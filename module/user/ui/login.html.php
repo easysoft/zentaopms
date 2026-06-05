@@ -66,7 +66,7 @@ if($unsafeSites and !empty($unsafeSites[$zentaoDirName]))
 }
 jsVar('loginTimeoutTip', $lang->user->error->loginTimeoutTip);
 
-$imgBasePath        = $config->webRoot . 'theme/default/images/main/';
+$imgBasePath        = $app->getWebRoot() . 'theme/default/images/main/';
 $logoVerticalMargin = !empty($config->safe->loginCaptcha) ? '80px' : '60px';
 $aiVerticalMargin   = !empty($config->safe->loginCaptcha) ? '64px' : '48px';
 set::zui(true);
