@@ -394,30 +394,34 @@ class dbh
     /**
      * Check db exits or not.
      *
+     * @param  string       $dbName
      * @access public
-     * @return bool
+     * @return object|false
+     * @throws PDOException
      */
-    public function dbExists()
+    public function dbExists($dbName = '')
     {
+        if($dbName === '') $dbName = $this->dbConfig->name;
+
         if($this->dbConfig->driver == 'dm')
         {
-            $sql = "SELECT * FROM ALL_OBJECTS WHERE object_type='SCH' AND owner='{$this->dbConfig->name}'";
-            return $this->rawQuery($sql)->fetch();
+            $sql = "SELECT * FROM ALL_OBJECTS WHERE object_type = ? AND owner = ?";
+            return $this->execute($sql, array('SCH', $dbName))->fetch();
         }
 
         if(in_array($this->dbConfig->driver, $this->config->mysqlDriverList))
         {
-            $sql = "SHOW DATABASES like '{$this->dbConfig->name}'";
-            return $this->rawQuery($sql)->fetch();
+            $sql = "SELECT SCHEMA_NAME FROM information_schema.SCHEMATA WHERE SCHEMA_NAME = ?";
+            return $this->execute($sql, array($dbName))->fetch();
         }
 
         if(in_array($this->dbConfig->driver, $this->config->pgsqlDriverList))
         {
-            $sql = "SELECT * FROM pg_database WHERE datname ='{$this->dbConfig->name}'";
-            return $this->rawQuery($sql)->fetch();
+            $sql = "SELECT * FROM pg_database WHERE datname = ?";
+            return $this->execute($sql, array($dbName))->fetch();
         }
 
-        return false;
+        throw new PDOException("Unsupported database driver: " . $this->dbConfig->driver);
     }
 
     /**
