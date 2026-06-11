@@ -11,7 +11,7 @@
  */
 ?>
 <?php
-$webRoot   = $config->webRoot;
+$webRoot   = $app->getWebRoot();
 $jsRoot    = $webRoot . "js/";
 $themeRoot = $webRoot . "theme/";
 ?>

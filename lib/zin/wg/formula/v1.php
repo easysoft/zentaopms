@@ -112,7 +112,7 @@ class formula extends wg
         }
 
         $expressionHTML = array();
-        $expressionHTML[] = h::importJs($config->webRoot . 'js/math.js');
+        $expressionHTML[] = h::importJs($app->getWebRoot() . 'js/math.js');
         $expressionHTML[] = div
         (
             setID('expressionDIV'),

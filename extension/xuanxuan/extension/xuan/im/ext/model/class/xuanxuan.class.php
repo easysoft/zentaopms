@@ -57,7 +57,7 @@ class xuanxuanIm extends imModel
         $data->name        = 'zentao-integrated';
         $data->displayName = $this->lang->im->zentaoIntegrate;
         $data->webViewUrl  = trim($baseURL . $this->config->webRoot, '/');
-        $data->download    = $baseURL . $this->config->webRoot . 'data/xuanxuan/zentao-integrated.zip';
+        $data->download    = $baseURL . $this->app->getWebRoot() . 'data/xuanxuan/zentao-integrated.zip';
         $data->md5         = md5_file($this->app->getDataRoot() . 'xuanxuan/zentao-integrated.zip');
 
         $data->data['actions']  = $actions;

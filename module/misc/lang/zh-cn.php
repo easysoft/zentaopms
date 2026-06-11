@@ -50,12 +50,12 @@ $lang->misc->zentao->service['zentaotrain'] = '禅道使用培训';
 $lang->misc->zentao->service['idc']         = '禅道在线托管';
 $lang->misc->zentao->service['custom']      = '禅道定制开发';
 
-global $config;
-$lang->misc->zentao->others['chanzhi']  = "<img src='{$config->webRoot}theme/default/images/main/chanzhi.ico' /> 蝉知门户";
-$lang->misc->zentao->others['zdoo']     = "<img src='{$config->webRoot}theme/default/images/main/zdoo.ico' /> ZDOO协同";
-$lang->misc->zentao->others['xuanxuan'] = "<img src='{$config->webRoot}theme/default/images/main/xuanxuan.ico' /> 喧喧聊天";
-$lang->misc->zentao->others['ydisk']    = "<img src='{$config->webRoot}theme/default/images/main/ydisk.ico' /> 悦库网盘";
-$lang->misc->zentao->others['meshiot' ] = "<img src='{$config->webRoot}theme/default/images/main/meshiot.ico' /> 易天物联";
+global $app;
+$lang->misc->zentao->others['chanzhi']  = "<img src='" . $app->getWebRoot() . "theme/default/images/main/chanzhi.ico' /> 蝉知门户";
+$lang->misc->zentao->others['zdoo']     = "<img src='" . $app->getWebRoot() . "theme/default/images/main/zdoo.ico' /> ZDOO协同";
+$lang->misc->zentao->others['xuanxuan'] = "<img src='" . $app->getWebRoot() . "theme/default/images/main/xuanxuan.ico' /> 喧喧聊天";
+$lang->misc->zentao->others['ydisk']    = "<img src='" . $app->getWebRoot() . "theme/default/images/main/ydisk.ico' /> 悦库网盘";
+$lang->misc->zentao->others['meshiot' ] = "<img src='" . $app->getWebRoot() . "theme/default/images/main/meshiot.ico' /> 易天物联";
 
 $lang->misc->mobile      = "手机访问";
 $lang->misc->noGDLib     = "请用手机浏览器访问：<strong>%s</strong>";

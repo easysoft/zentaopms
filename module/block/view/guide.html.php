@@ -156,12 +156,12 @@ $(function()
               <nav class="menu pull-left col-md-3" data-ride="menu">
                 <ul class="tree tree-menu" data-ride="tree">
                   <?php foreach($lang->block->zentaoclient->edition as $edition => $editionName):?>
-                  <li><?php echo html::a($this->createLink('misc', 'downloadClient', "action=getPackage&os=$edition", '', true), '<div class="avatar has-img avatar-circle">' . html::image($config->webRoot . "theme/default/images/guide/edition_{$edition}.png") . "</div> $editionName", '', 'class="iframe"');?></li>
+                  <li><?php echo html::a($this->createLink('misc', 'downloadClient', "action=getPackage&os=$edition", '', true), '<div class="avatar has-img avatar-circle">' . html::image($app->getWebRoot() . "theme/default/images/guide/edition_{$edition}.png") . "</div> $editionName", '', 'class="iframe"');?></li>
                   <?php endforeach;?>
                 </ul>
               </nav>
               <div class="pull-left col-md-9 client-desc">
-                <?php echo html::image($config->webRoot . 'theme/default/images/guide/' . (common::checkNotCN() ? 'client_en.png' : 'client_cn.png'));?>
+                <?php echo html::image($app->getWebRoot() . 'theme/default/images/guide/' . (common::checkNotCN() ? 'client_en.png' : 'client_cn.png'));?>
               </div>
             </div>
           </div>
@@ -174,12 +174,12 @@ $(function()
             <div class="col dataTitle"><?php echo $lang->block->zentaoapp->desc;?></div>
             <div class='col pull-left col-md-12'>
               <div class="pull-left col-md-8 os-and-desc">
-                <div class="col-md-4"><?php echo html::image($config->webRoot . 'theme/default/images/guide/app_index.png');?></div>
-                <div class="col-md-4"><?php echo html::image($config->webRoot . 'theme/default/images/guide/app_execution.png');?></div>
-                <div class="col-md-4"><?php echo html::image($config->webRoot . 'theme/default/images/guide/app_statistic.png');?></div>
+                <div class="col-md-4"><?php echo html::image($app->getWebRoot() . 'theme/default/images/guide/app_index.png');?></div>
+                <div class="col-md-4"><?php echo html::image($app->getWebRoot() . 'theme/default/images/guide/app_execution.png');?></div>
+                <div class="col-md-4"><?php echo html::image($app->getWebRoot() . 'theme/default/images/guide/app_statistic.png');?></div>
               </div>
               <div class="pull-left col-md-4 text-center qrcode-down">
-                <div><?php echo html::image($config->webRoot . 'theme/default/images/main/mobile_qrcode.png');?></div>
+                <div><?php echo html::image($app->getWebRoot() . 'theme/default/images/main/mobile_qrcode.png');?></div>
                 <div class="text-center text-primary"><?php echo $lang->block->zentaoapp->downloadTip;?></div>
               </div>
             </div>

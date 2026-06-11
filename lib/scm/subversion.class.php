@@ -726,7 +726,7 @@ class subversionRepo
 
         $zfile = $app->loadClass('zfile');
         $zfile->removeDir($repoDir);
-        return $config->webRoot . $app->getAppName() . 'data' . DS . 'repo' . DS . $this->repo->name . '.zip';
+        return $app->getWebRoot() . $app->getAppName() . 'data' . DS . 'repo' . DS . $this->repo->name . '.zip';
     }
 
     /**
