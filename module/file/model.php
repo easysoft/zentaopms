@@ -556,7 +556,7 @@ class fileModel extends model
         if($file->objectType == 'traincourse' or $file->objectType == 'traincontents')
         {
             $file->realPath = $this->app->getWwwRoot() . 'data/course/' . $file->pathname;
-            $file->webPath  = $this->config->webRoot . 'data/course/' . $file->pathname;
+            $file->webPath  = $this->app->getWebRoot() . 'data/course/' . $file->pathname;
         }
         else
         {

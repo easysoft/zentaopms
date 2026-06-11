@@ -18,7 +18,7 @@ if($type != 'html')
 }
 if($type == 'html')
 {
-    $webRoot   = $config->webRoot;
+    $webRoot   = $app->getWebRoot();
     $jsRoot    = $webRoot . "js/";
     $themeRoot = $webRoot . "theme/";
     include '../../common/view/kindeditor.html.php';

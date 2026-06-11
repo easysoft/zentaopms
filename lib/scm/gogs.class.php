@@ -815,7 +815,7 @@ class gogsRepo
         $zip      = new pclzip($fileName);
         $zip->create($files, PCLZIP_OPT_REMOVE_PATH, $this->root);
 
-        return $config->webRoot . $app->getAppName() . 'data' . DS . 'repo' . DS . "{$this->repo->name}_$branch.zip";
+        return $app->getWebRoot() . $app->getAppName() . 'data' . DS . 'repo' . DS . "{$this->repo->name}_$branch.zip";
     }
 
     /**

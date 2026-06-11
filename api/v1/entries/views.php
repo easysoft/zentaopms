@@ -45,8 +45,8 @@ class viewsEntry extends entry
         if($position == 'footer') $output .= $controller->printViewFile($viewFile);
 
         $sysURL = common::getSysURL();
-        $output = str_replace("href='{$this->config->webRoot}", "href='{$sysURL}{$this->config->webRoot}", $output);
-        $output = str_replace("src='{$this->config->webRoot}", "src='{$sysURL}{$this->config->webRoot}", $output);
+        $output = str_replace("href='" . $this->config->webRoot, "href='{$sysURL}" . $this->config->webRoot, $output);
+        $output = str_replace("src='" . $this->app->getWebRoot(), "src='{$sysURL}" . $this->app->getWebRoot(), $output);
 
         return $this->send(200, array('html' => $output));
     }

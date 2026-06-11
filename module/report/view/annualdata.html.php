@@ -7,8 +7,8 @@
 <?php $annualDataConfig = $config->report->annualData;?>
 <?php $soFar = sprintf($annualDataLang->soFar, $year);?>
 <?php js::set('contributionGroups', $contributionGroups); ?>
-<div id='container' style='background-image: url(<?php echo $config->webRoot . 'theme/default/images/main/annual_data_bg.png'?>)'>
-  <main id='main' style='background: url(<?php echo $config->webRoot . 'theme/default/images/main/annual_layout_header.png'?>) top no-repeat'>
+<div id='container' style='background-image: url(<?php echo $app->getWebRoot() . 'theme/default/images/main/annual_data_bg.png'?>)'>
+  <main id='main' style='background: url(<?php echo $app->getWebRoot() . 'theme/default/images/main/annual_layout_header.png'?>) top no-repeat'>
     <header id='header'>
       <h1 class='text-holder' data-id='title'><?php echo $title;?></h1>
     </header>

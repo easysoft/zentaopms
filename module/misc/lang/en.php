@@ -50,12 +50,12 @@ $lang->misc->zentao->service['zentaotrain'] = 'ZenTao Training';
 $lang->misc->zentao->service['idc']         = 'ZenTao Cloud';
 $lang->misc->zentao->service['custom']      = 'Custom Development';
 
-global $config;
-$lang->misc->zentao->others['chanzhi']  = "<img src='{$config->webRoot}theme/default/images/main/chanzhi.ico' /> Zsite";
-$lang->misc->zentao->others['zdoo']     = "<img src='{$config->webRoot}theme/default/images/main/zdoo.ico' /> ZDOO";
+global $app;
+$lang->misc->zentao->others['chanzhi']  = "<img src='" . $app->getWebRoot() . "theme/default/images/main/chanzhi.ico' /> Zsite";
+$lang->misc->zentao->others['zdoo']     = "<img src='" . $app->getWebRoot() . "theme/default/images/main/zdoo.ico' /> ZDOO";
 
-$lang->misc->zentao->others['ydisk']    = "<img src='{$config->webRoot}theme/default/images/main/ydisk.ico' /> Y Disk";
-$lang->misc->zentao->others['meshiot' ] = "<img src='{$config->webRoot}theme/default/images/main/meshiot.ico' /> MeshioT";
+$lang->misc->zentao->others['ydisk']    = "<img src='" . $app->getWebRoot() . "theme/default/images/main/ydisk.ico' /> Y Disk";
+$lang->misc->zentao->others['meshiot' ] = "<img src='" . $app->getWebRoot() . "theme/default/images/main/meshiot.ico' /> MeshioT";
 
 $lang->misc->mobile      = "Mobile Access";
 $lang->misc->noGDLib     = "Access via mobile browser: <strong>%s</strong>";
