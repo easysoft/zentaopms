@@ -3,7 +3,7 @@ declare(strict_types=1);
 /**
  * The model file of product module of ZenTaoPMS.
  *
- * @copyright   Copyright 2009-2023 禅道软件（青岛）有限公司(ZenTao Software (Qingdao) Co., Ltd. www.zentao.net)
+ * @copyright   Copyright 2009-2023 禅道软件（青岛）集团有限公司(ZenTao Software (Qingdao) Co., Ltd. www.zentao.net)
  * @license     ZPL(https://zpl.pub/page/zplv12.html) or AGPL(https://www.gnu.org/licenses/agpl-3.0.en.html)
  * @author      Chunsheng Wang <chunsheng@cnezsoft.com>
  * @package     product
@@ -737,7 +737,7 @@ class productModel extends model
             $productID = key($products);
             $showAll   = true;
         }
-        $product = ($this->app->tab == 'project' && empty($productID)) || !empty($showAll) ? $products : array();
+        $product = $this->app->tab == 'project' || !empty($showAll) ? $products : array();
         if(empty($product) && isset($products[$productID])) $product = array($productID => $products[$productID]);
         $searchConfig['params']['product']['values'] = array('' => '') + $product + array('all' => $this->lang->product->allProduct);
 
@@ -1500,12 +1500,13 @@ class productModel extends model
      */
     public function formatDataForList(object $product, array $users): object
     {
-        $product->type        = 'product';
-        $product->productLine = $product->lineName;
-        $product->PO          = !empty($product->PO)        ? zget($users, $product->PO)  : '';
-        $product->PMT         = !empty($product->PMT)       ? zget($users, $product->PMT) : '';
-        $product->createdBy   = !empty($product->createdBy) ? zget($users, $product->createdBy)  : '';
-        $product->createdDate = substr($product->createdDate, 0, 10);
+        $product->type          = 'product';
+        $product->productLine   = $product->lineName;
+        $product->workflowGroup = !empty($product->workflowGroup) ? $product->workflowGroup : 0;
+        $product->PO            = !empty($product->PO)        ? zget($users, $product->PO)  : '';
+        $product->PMT           = !empty($product->PMT)       ? zget($users, $product->PMT) : '';
+        $product->createdBy     = !empty($product->createdBy) ? zget($users, $product->createdBy)  : '';
+        $product->createdDate   = substr($product->createdDate, 0, 10);
 
         if($this->config->vision == 'or') return $product;
 
@@ -1623,6 +1624,9 @@ class productModel extends model
             ->beginIF($status == 'review')
             ->andWhere("FIND_IN_SET('{$this->app->user->account}', t1.reviewers)")
             ->andWhere('t1.reviewStatus')->eq('doing')
+            ->fi()
+            ->beginIF($status == 'reviewedby')
+            ->andWhere("FIND_IN_SET('{$this->app->user->account}', t1.reviewedBy)")
             ->fi()
             ->filterTpl('skip')
             ->orderBy("{$programOrder}t1.line_desc, t1.order_asc")

@@ -3,7 +3,7 @@ declare(strict_types=1);
 /**
  * The model file of repo module of ZenTaoPMS.
  *
- * @copyright   Copyright 2009-2023 禅道软件（青岛）有限公司(ZenTao Software (Qingdao) Co., Ltd. www.cnezsoft.com)
+ * @copyright   Copyright 2009-2023 禅道软件（青岛）集团有限公司(ZenTao Software (Qingdao) Co., Ltd. www.cnezsoft.com)
  * @license     ZPL(http://zpl.pub/page/zplv12.html) or AGPL(https://www.gnu.org/licenses/agpl-3.0.en.html)
  * @author      Yanyi Cao <caoyanyi@cnezsoft.com>
  * @package     repo
@@ -98,7 +98,7 @@ class repoModel extends model
      */
     public function getList(int $projectID = 0, string $SCM = '', string $orderBy = 'id_desc', ?object $pager = null, bool $getCodePath = false, bool $lastSubmitTime = false, string $type = '', int $param = 0): array
     {
-        $repoQuery = $type == 'bySearch' ? $this->repoTao->processSearchQuery($param) : '';
+        $repoQuery = $type == 'bysearch' ? $this->repoTao->processSearchQuery($param) : '';
         $repos     = $this->getListByCondition($repoQuery, $SCM, $orderBy, $pager);
 
         /* Get products. */

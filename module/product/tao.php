@@ -3,7 +3,7 @@ declare(strict_types=1);
 /**
  * The model file of product module of ZenTaoPMS.
  *
- * @copyright   Copyright 2009-2023 禅道软件（青岛）有限公司(ZenTao Software (Qingdao) Co., Ltd. www.zentao.net)
+ * @copyright   Copyright 2009-2023 禅道软件（青岛）集团有限公司(ZenTao Software (Qingdao) Co., Ltd. www.zentao.net)
  * @license     ZPL(https://zpl.pub/page/zplv12.html) or AGPL(https://www.gnu.org/licenses/agpl-3.0.en.html)
  * @author      chen.tao<chentao@easycorp.ltd>
  * @package     product
@@ -758,7 +758,7 @@ class productTao extends productModel
         $projectIdList = array_column($executions, 'project');
 
         /* 现在只有阶段有子阶段，所以只查询阶段类型的执行。 */
-        $stages      = $this->dao->select('id,name,attribute,parent,path')->from(TABLE_EXECUTION)->where('type')->eq('stage')->andWhere('project')->in($projectIdList)->andWhere('deleted')->eq('0')->fetchAll('id');
+        $stages      = $this->dao->select('id,name,attribute,parent,path')->from(TABLE_EXECUTION)->where('type')->in('sprint,stage,kanban')->andWhere('project')->in($projectIdList)->andWhere('deleted')->eq('0')->fetchAll('id');
         $stageFilter = str_contains($mode, 'stagefilter');
         foreach($stages as $exec) $parents[$exec->parent] = true;
 
