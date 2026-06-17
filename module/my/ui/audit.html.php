@@ -2,7 +2,7 @@
 declare(strict_types=1);
 /**
  * The audit view file of my module of ZenTaoPMS.
- * @copyright   Copyright 2009-2023 禅道软件（青岛）有限公司(ZenTao Software (Qingdao) Co., Ltd. www.zentao.net)
+ * @copyright   Copyright 2009-2023 禅道软件（青岛）集团有限公司(ZenTao Software (Qingdao) Co., Ltd. www.zentao.net)
  * @license     ZPL(https://zpl.pub/page/zplv12.html) or AGPL(https://www.gnu.org/licenses/agpl-3.0.en.html)
  * @author      Tingting Dai <daitingting@easycorp.ltd>
  * @package     my
@@ -74,7 +74,7 @@ foreach($reviewList as $review)
     $review->typeKey = $review->type;
 
     if(isset($lang->{$review->type}->common)) $typeName = $lang->{$review->type}->common;
-    if($review->type == 'projectreview')      $typeName = $lang->project->common;
+    if($review->type == 'projectreview')      $typeName = $lang->my->projectReview;
     if(isset($flows[$review->type]))          $typeName = $flows[$review->type];
     if($type == 'story')
     {

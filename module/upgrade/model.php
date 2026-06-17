@@ -3,7 +3,7 @@ declare(strict_types=1);
 /**
  * The model file of upgrade module of ZenTaoPMS.
  *
- * @copyright   Copyright 2009-2023 禅道软件（青岛）有限公司(ZenTao Software (Qingdao) Co., Ltd. www.cnezsoft.com)
+ * @copyright   Copyright 2009-2023 禅道软件（青岛）集团有限公司(ZenTao Software (Qingdao) Co., Ltd. www.cnezsoft.com)
  * @license     ZPL(http://zpl.pub/page/zplv12.html) or AGPL(https://www.gnu.org/licenses/agpl-3.0.en.html)
  * @author      Chunsheng Wang <chunsheng@cnezsoft.com>
  * @package     upgrade
@@ -779,7 +779,7 @@ class upgradeModel extends model
     public function deleteFiles(string $script): string
     {
         $dir = dirname($script);
-        if(!is_writable($dir)) return "chmod 777 {$dir}";
+        if(!is_writable($dir)) return helper::buildGrantPermissionCommand($dir);
 
         $command = array();
         $zfile   = $this->app->loadClass('zfile');
@@ -800,7 +800,7 @@ class upgradeModel extends model
                     if(!is_writable($fullPath) || ($isDir && !$zfile->removeDir($fullPath)) ||
                        (!$isDir && !$zfile->removeFile($fullPath)))
                     {
-                        $command[] = 'rm -fr ' . $fullPath;
+                        $command[] = helper::buildDeleteCommand($fullPath, $isDir);
                     }
                 }
             }
@@ -815,18 +815,25 @@ class upgradeModel extends model
             if(!is_writable($patchPath) || ($isDir && !$zfile->removeDir($patchPath)) ||
                 (!$isDir && !$zfile->removeDir($patchPath)))
             {
-                $command[] = 'rm -fr ' . $patchPath;
+                $command[] = helper::buildDeleteCommand($patchPath, $isDir);
             }
         }
 
         if(!$command) return '';
 
-        asort($command);
+        return helper::writeCommandScript($script, $command);
+    }
 
-        $content = "#!/bin/bash\n" . implode("\n", $command);
-        file_put_contents($script, $content);
-
-        return "/bin/bash $script";
+    /**
+     * 获取删除脚本路径。
+     * Get delete script path.
+     *
+     * @access public
+     * @return string
+     */
+    public function getDeleteScriptPath(): string
+    {
+        return $this->app->getTmpRoot() . 'deleteFiles' . (helper::isWindows() ? '.bat' : '.sh');
     }
 
     /**
@@ -5291,7 +5298,7 @@ class upgradeModel extends model
                 if(!mkdir($dirRoot, 0777, true))
                 {
                     $response['result']  = 'fail';
-                    $response['command'] = 'chmod o=rwx -R '. $this->app->appRoot . 'extension/custom';
+                    $response['command'] = helper::buildGrantPermissionCommand($customRoot, true, 'o=rwx');
 
                     return $response;
                 }
@@ -5316,7 +5323,7 @@ class upgradeModel extends model
     public function removeEncryptedDir(string $script): string
     {
         $dir = dirname($script);
-        if(!is_writable($dir)) return "chmod 777 {$dir}";
+        if(!is_writable($dir)) return helper::buildGrantPermissionCommand($dir);
 
         $command       = [];
         $zfile         = $this->app->loadClass('zfile');
@@ -5329,17 +5336,12 @@ class upgradeModel extends model
             if(in_array($module, $this->config->upgrade->openModules)) continue; // If the module is open module, skip it.
 
             $dirPath = $this->app->moduleRoot . $module;
-            if(!$zfile->removeDir($dirPath)) $command[] = 'rm -f -r ' . $dirPath; // If the directory can't be removed, append the command for deleting a directory.
+            if(!$zfile->removeDir($dirPath)) $command[] = helper::buildDeleteCommand($dirPath, true); // If the directory can't be removed, append the command for deleting a directory.
         }
 
         if(!$command) return '';
 
-        asort($command);
-
-        $content = "#!/bin/bash\n" . implode("\n", $command);
-        file_put_contents($script, $content);
-
-        return "/bin/bash $script";
+        return helper::writeCommandScript($script, $command);
     }
 
     /**
@@ -9454,7 +9456,7 @@ class upgradeModel extends model
      * @access public
      * @return void
      */
-    public function importBuildinWorkflow($vision = 'all', $importModule = '')
+    public function importBuildinWorkflow($vision = 'all', $importModule = '', $importAction = '', $hasGroup = 0)
     {
         $this->loadModel('workflow');
         $this->loadModel('workflowaction');
@@ -9505,7 +9507,7 @@ class upgradeModel extends model
 
                 if($vision != 'all' && $vision != $data->vision) continue;
 
-                $this->dao->delete()->from(TABLE_WORKFLOW)->where('app')->eq($app)->andWhere('module')->eq($module)->andWhere('vision')->eq($data->vision)->exec();
+                $this->dao->delete()->from(TABLE_WORKFLOW)->where('app')->eq($app)->andWhere('module')->eq($module)->andWhere('vision')->eq($data->vision)->beginIF($hasGroup)->andWhere('`group`')->eq(0)->fi()->exec();
                 $this->dao->insert(TABLE_WORKFLOW)->data($data)->exec();
             }
         }
@@ -9524,6 +9526,7 @@ class upgradeModel extends model
             $data->module = $module;
             foreach($moduleActions as $action)
             {
+                if($importAction && strpos(",$importAction,", ",{$module}-{$action},") === false) continue;
                 $data->action = $action;
 
                 /* Use default action name if not set flow action name. */
@@ -9555,7 +9558,7 @@ class upgradeModel extends model
 
                 if($vision != 'all' && $vision != $data->vision) continue;
 
-                $this->dao->delete()->from(TABLE_WORKFLOWACTION)->where('module')->eq($module)->andWhere('action')->eq($action)->andWhere('vision')->eq($data->vision)->exec();
+                $this->dao->delete()->from(TABLE_WORKFLOWACTION)->where('module')->eq($module)->andWhere('action')->eq($action)->andWhere('vision')->eq($data->vision)->beginIF($hasGroup)->andWhere('`group`')->eq(0)->fi()->exec();
                 $this->dao->insert(TABLE_WORKFLOWACTION)->data($data)->exec();
             }
         }
@@ -9599,7 +9602,7 @@ class upgradeModel extends model
 
                 if(is_object($data->options) or is_array($data->options)) $data->options = helper::jsonEncode($data->options);
 
-                $this->dao->delete()->from(TABLE_WORKFLOWFIELD)->where('module')->eq($module)->andWhere('field')->eq($field)->exec();
+                $this->dao->delete()->from(TABLE_WORKFLOWFIELD)->where('module')->eq($module)->andWhere('field')->eq($field)->beginIF($hasGroup)->andWhere('`group`')->eq(0)->fi()->exec();
                 $this->dao->insert(TABLE_WORKFLOWFIELD)->data($data)->exec();
             }
         }
@@ -9629,7 +9632,7 @@ class upgradeModel extends model
 
                     if($vision != 'all' && $vision != $data->vision) continue;
 
-                    $this->dao->delete()->from(TABLE_WORKFLOWLAYOUT)->where('module')->eq($module)->andWhere('action')->eq($action)->andWhere('field')->eq($field)->andWhere('vision')->eq($data->vision)->exec();
+                    $this->dao->delete()->from(TABLE_WORKFLOWLAYOUT)->where('module')->eq($module)->andWhere('action')->eq($action)->andWhere('field')->eq($field)->andWhere('vision')->eq($data->vision)->beginIF($hasGroup)->andWhere('`group`')->eq(0)->fi()->exec();
                     $this->dao->insert(TABLE_WORKFLOWLAYOUT)->data($data)->exec();
                 }
             }
@@ -9699,7 +9702,7 @@ class upgradeModel extends model
                     $data->order = $order;
                     $order++;
 
-                    $this->dao->delete()->from(TABLE_WORKFLOWLABEL)->where('module')->eq($module)->andWhere('code')->eq($key)->exec();
+                    $this->dao->delete()->from(TABLE_WORKFLOWLABEL)->where('module')->eq($module)->andWhere('code')->eq($key)->beginIF($hasGroup)->andWhere('`group`')->eq(0)->fi()->exec();
                     $this->dao->insert(TABLE_WORKFLOWLABEL)->data($data)->exec();
                 }
             }
@@ -13301,6 +13304,107 @@ class upgradeModel extends model
             $schedule = !empty($schedule) ? json_encode($schedule) : null;
             $this->dao->update(TABLE_PROJECT)->set('schedule')->eq($schedule)->where('id')->eq($project->id)->exec();
         }
+        return !dao::isError();
+    }
+
+    /**
+     * 为已开启审批流的工作流真实表补充 reviewedBy 字段，并从审批节点回填已审批人。
+     * Add reviewedBy field for workflow tables with approval enabled and backfill from approval nodes.
+     *
+     * @access public
+     * @return bool
+     */
+    public function updateReviewedByField(): bool
+    {
+        if($this->config->edition == 'open') return true;
+
+        $tables = $this->dao->select('`module`, `table`')->from(TABLE_WORKFLOW)
+            ->where('approval')->eq('enabled')
+            ->fetchPairs();
+        if(empty($tables)) return true;
+
+        $nodes = $this->dao->select('approval,account')->from(TABLE_APPROVALNODE)
+            ->where('status')->in('done,reverted')
+            ->andWhere('type')->eq('review')
+            ->andWhere('result')->ne('ignore')
+            ->orderBy('id')
+            ->fetchAll();
+
+        $reviewedByMap = array();
+        foreach($nodes as $node)
+        {
+            if(!isset($reviewedByMap[$node->approval])) $reviewedByMap[$node->approval] = array();
+            $reviewedByMap[$node->approval][$node->account] = $node->account;
+        }
+        foreach($reviewedByMap as $approvalID => $accounts) $reviewedByMap[$approvalID] = implode(',', $accounts);
+
+        $this->app->loadLang('workflowlabel');
+        $this->app->loadLang('workflowfield');
+        foreach($tables as $module => $table)
+        {
+            if(!$this->checkFieldsExists($table, 'reviewedBy')) $this->dbh->exec("ALTER TABLE `{$table}` ADD `reviewedBy` text NULL");
+            if(!$this->checkFieldsExists($table, 'approval')) continue;
+
+            $approvalIDs = $this->dao->select('approval')->from($table)->where('approval')->gt(0)->fetchPairs();
+            foreach($approvalIDs as $approvalID)
+            {
+                if(!isset($reviewedByMap[$approvalID])) continue;
+                $this->dao->update($table)->set('reviewedBy')->eq($reviewedByMap[$approvalID])->where('approval')->eq($approvalID)->exec();
+            }
+
+            $workflowField = new stdclass();
+            $workflowField->module      = $module;
+            $workflowField->field       = 'reviewedBy';
+            $workflowField->name        = $this->lang->workflowfield->approval->fields['reviewedBy'];
+            $workflowField->type        = 'text';
+            $workflowField->control     = 'multi-select';
+            $workflowField->options     = 'user';
+            $workflowField->readonly    = '1';
+            $workflowField->buildin     = '0';
+            $workflowField->role        = 'approval';
+            $workflowField->createdBy   = 'admin';
+            $workflowField->createdDate = helper::now();
+            $this->dao->insert(TABLE_WORKFLOWFIELD)->data($workflowField)->autoCheck()->exec();
+
+            $workflowlabel = new stdclass();
+            $workflowlabel->module      = $module;
+            $workflowlabel->action      = 'browse';
+            $workflowlabel->code        = 'reviewedby';
+            $workflowlabel->label       = $this->lang->workflowlabel->approval->labels['reviewedby'];
+            $workflowlabel->params      = '[{"field":"deleted","operator":"equal","value":"0"},{"field":"reviewedBy","operator":"include","value":"currentUser"}]';
+            $workflowlabel->role        = 'approval';
+            $workflowlabel->createdBy   = 'admin';
+            $workflowlabel->createdDate = helper::now();
+            $this->dao->insert(TABLE_WORKFLOWLABEL)->data($workflowlabel)->autoCheck()->exec();
+        }
+
+        return !dao::isError();
+    }
+
+    /**
+     * 升级时，当用户拥有某个权限的时候新增另一个权限。
+     * Add user group.
+     *
+     * @param  array  $checkedPrivs   array(0 => array('module' => 'bug', 'method' => 'create'))
+     * @param  array  $addPrivs       array(0 => array('module' => 'bug', 'method' => 'copy'))
+     * @access public
+     * @return bool
+     */
+    public function addUserGroup(array $checkedPrivs, array $addPrivs): bool
+    {
+        foreach($checkedPrivs as $index => $checkedPriv)
+        {
+            if(empty($addPrivs[$index])) continue;
+
+            $privList = $this->dao->select('*')->from(TABLE_GROUPPRIV)->where('module')->eq($checkedPriv['module'])->andWhere('method')->eq($checkedPriv['method'])->fetchAll();
+            $addPriv  = $addPrivs[$index];
+            foreach($privList as $priv)
+            {
+                $this->dao->delete()->from(TABLE_GROUPPRIV)->where('group')->eq($priv->group)->andWhere('module')->eq($addPriv['module'])->andWhere('method')->eq($addPriv['method'])->exec();
+                $this->dao->insert(TABLE_GROUPPRIV)->set('group')->eq($priv->group)->set('module')->eq($addPriv['module'])->set('method')->eq($addPriv['method'])->exec();
+            }
+        }
+
         return !dao::isError();
     }
 }

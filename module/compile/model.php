@@ -3,7 +3,7 @@ declare(strict_types=1);
 /**
  * The model file of compile module of ZenTaoPMS.
  *
- * @copyright   Copyright 2009-2023 禅道软件（青岛）有限公司(ZenTao Software (Qingdao) Co., Ltd. www.cnezsoft.com)
+ * @copyright   Copyright 2009-2023 禅道软件（青岛）集团有限公司(ZenTao Software (Qingdao) Co., Ltd. www.cnezsoft.com)
  * @license     ZPL(http://zpl.pub/page/zplv12.html) or AGPL(https://www.gnu.org/licenses/agpl-3.0.en.html)
  * @author      Yidong Wang <yidong@cnezsoft.com>
  * @package     compile
@@ -57,7 +57,7 @@ class compileModel extends model
     public function getList(int $repoID, int $jobID, string $browseType = '', int $queryID = 0, string $orderBy = 'id_desc', ?object $pager = null): array
     {
         $compileQuery = '';
-        if($browseType == 'bySearch')
+        if($browseType == 'bysearch')
         {
             $query = $this->loadModel('search')->getQuery($queryID);
             if($query)
