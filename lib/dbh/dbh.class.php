@@ -499,28 +499,34 @@ class dbh
     /**
      * Create database.
      *
-     * @param  string    $version
+     * @param  string $name
+     * @param  string $driver
+     * @param  string $user
      * @access public
      * @return PDOStatement|false
      */
-    public function createDB($version)
+    public function createDB(string $name = '', string $driver = '', string $user = ''): PDOStatement|false
     {
-        if($this->dbConfig->driver == 'dm')
+        if(empty($name))   $name   = $this->dbConfig->name;
+        if(empty($driver)) $driver = $this->dbConfig->driver;
+        if(empty($user))   $user   = $this->dbConfig->user;
+
+        if($driver == 'dm')
         {
-            $createSchema = "CREATE SCHEMA {$this->dbConfig->name} AUTHORIZATION {$this->dbConfig->user}";
+            $createSchema = "CREATE SCHEMA {$name} AUTHORIZATION {$user}";
             return $this->rawQuery($createSchema);
         }
 
-        if($this->dbConfig->driver == 'mysql')
+        if($driver == 'mysql')
         {
             $result = $this->getServerCharsetAndCollation();
-            $sql    = "CREATE DATABASE `{$this->dbConfig->name}` DEFAULT CHARACTER SET {$result['charset']} COLLATE {$result['collation']}";
+            $sql    = "CREATE DATABASE `{$name}` DEFAULT CHARACTER SET {$result['charset']} COLLATE {$result['collation']}";
             return $this->rawQuery($sql);
         }
 
-        if($this->dbConfig->driver == 'oceanbase' || in_array($this->dbConfig->driver, $this->config->pgsqlDriverList))
+        if($driver == 'oceanbase' || in_array($driver, $this->config->pgsqlDriverList))
         {
-            $sql = "CREATE DATABASE {$this->dbConfig->name}";
+            $sql = "CREATE DATABASE {$name}";
             return $this->rawQuery($sql);
         }
 
