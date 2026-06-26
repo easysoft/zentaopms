@@ -110,19 +110,28 @@ class installModel extends model
      * Replace contants in SQL.
      *
      * @param  string $sql
+     * @param  string $name
+     * @param  string $driver
+     * @param  string $defaultPrefix
+     * @param  string $prefix
      * @access public
      * @return string
      */
-    public function replaceContantsInSQL(string $sql): string
+    public function replaceContantsInSQL(string $sql, string $name = '', string $driver = '', string $defaultPrefix = '', string $prefix = ''): string
     {
         $sql = trim($sql);
         if(!$sql) return '';
 
-        $prefix = in_array($this->config->db->driver, $this->config->pgsqlDriverList) ? 'public' : $this->config->db->name;
-        $sql    = str_replace("`{$this->config->db->defaultPrefix}", $prefix . ".`{$this->config->db->defaultPrefix}", $sql);
-        $sql    = str_replace('`ztv_', $prefix . '.`ztv_', $sql);
-        $sql    = str_replace($this->config->db->defaultPrefix, $this->config->db->prefix, $sql);
-        $sql    = str_replace('__DATABASE__', $this->config->db->name, $sql);
+        if(empty($name))          $name          = $this->config->db->name;
+        if(empty($driver))        $driver        = $this->config->db->driver;
+        if(empty($defaultPrefix)) $defaultPrefix = $this->config->db->defaultPrefix;
+        if(empty($prefix))        $prefix        = $this->config->db->prefix;
+
+        $schema = in_array($driver, $this->config->pgsqlDriverList) ? 'public' : $name;
+        $sql    = str_replace("`{$defaultPrefix}", $schema . ".`{$defaultPrefix}", $sql);
+        $sql    = str_replace('`ztv_', $schema . '.`ztv_', $sql);
+        $sql    = str_replace($defaultPrefix, $prefix, $sql);
+        $sql    = str_replace('__DATABASE__', $name, $sql);
         return $sql;
     }
 
