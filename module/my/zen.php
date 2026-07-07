@@ -39,6 +39,7 @@ class myZen extends my
             $task->canBeChanged  = common::canBeChanged('task', $task);
             $task->isChild       = false;
             $task->parentName    = '';
+            $task->executionName = !empty($task->executionMultiple) ? $task->executionName : '';
 
             if($task->status == 'changed') $task->rawStatus = 'changed';
             if($task->parent > 0)
@@ -78,11 +79,11 @@ class myZen extends my
             if($case->lastRunResult && $case->lastRunResult != 'pass') $failCount ++;
             if($case->needconfirm)
             {
-                $case->status = $this->lang->story->changed;
+                $case->status = 'changed';
             }
             else if(isset($case->fromCaseVersion) and $case->fromCaseVersion > $case->version and !$case->needconfirm)
             {
-                $case->status = $this->lang->testcase->changed;
+                $case->status = 'casechanged';
             }
             if(!$case->lastRunResult) $case->lastRunResult = $this->lang->testcase->unexecuted;
         }

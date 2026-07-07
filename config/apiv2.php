@@ -23,21 +23,23 @@ $routes['/products/:productID/requirements'] = array('redirect' => '/products/br
 $routes['/requirements/:storyID']            = array('response' => 'story|requirement,actions(array)');
 
 $routes['/products/:productID/productplans'] = array('redirect' => '/productplans?productID=:productID', 'response' => 'plans(array)|productplans,pager', 'search' => array('enabled' => true));
-$routes['/productplans/:planID']             = array('response' => 'plan|productplan,actions(array)');
+$routes['/productplans/:planID']             = array('get' => array ('response' => 'plan|productplan,actions(array)'), 'put' => array ('response' => '*'));
 
 $routes['/products/:productID/releases'] = array('redirect' => '/releases?productID=:productID', 'response' => 'releases,pager', 'search' => array('enabled' => true));
 $routes['/projects/:projectID/releases'] = array('redirect' => '/projectreleases?projectID=:projectID', 'response' => 'releases,pager', 'search' => array('enabled' => true, 'searchModule' => 'release'));
 $routes['/releases/:releaseID']          = array('response' => 'release,actions(array)');
 
-$routes['/projects']                  = array('response' => 'projectStats|projects,pager', 'search' => array('enabled' => true));
-$routes['/projects/list/:browseType'] = array('redirect' => '/projects?browseType=:browseType');
-$routes['/projects/execution']        = array('response' => 'executionStats|executions,pager');
-$routes['/projects/build']            = array('response' => 'builds,pager', 'search' => array('enabled' => true, 'searchModule' => 'build', 'querySessionKey' => 'projectBuild'));
-$routes['/projects/bug']              = array('response' => 'bugs,pager', 'response' => 'bugs(array),pager', 'search' => array('enabled' => true, 'searchModule' => 'bug', 'querySessionKey' => 'projectBug'));
-$routes['/projects/testcase']         = array('response' => 'cases(array)|testcases,pager', 'search' => array('enabled' => true, 'searchModule' => 'testcase', 'querySessionKey' => 'testcase'));
-$routes['/projects/testtask']         = array('response' => 'tasks(array)|testtasks,pager');
-$routes['/projects/testreport']       = array('response' => 'reports(array)|testreports,pager');
-$routes['/projects/:projectID']       = array('response' => 'project');
+$routes['/projects']                    = array('response' => 'projectStats|projects,pager', 'search' => array('enabled' => true));
+$routes['/projects/list/:browseType']   = array('redirect' => '/projects?browseType=:browseType');
+$routes['/projects/execution']          = array('response' => 'executionStats|executions,pager');
+$routes['/projects/build']              = array('response' => 'builds,pager', 'search' => array('enabled' => true, 'searchModule' => 'build', 'querySessionKey' => 'projectBuild'));
+$routes['/projects/bug']                = array('response' => 'bugs,pager', 'response' => 'bugs(array),pager', 'search' => array('enabled' => true, 'searchModule' => 'bug', 'querySessionKey' => 'projectBug'));
+$routes['/projects/testcase']           = array('response' => 'cases(array)|testcases,pager', 'search' => array('enabled' => true, 'searchModule' => 'testcase', 'querySessionKey' => 'testcase'));
+$routes['/projects/testtask']           = array('response' => 'tasks(array)|testtasks,pager');
+$routes['/projects/testreport']         = array('response' => 'reports(array)|testreports,pager');
+$routes['/projects/team']               = array('response' => 'teamMembers(array)|members');
+$routes['/projects/:projectID/members'] = array('get' => array('redirect' => '/projects/team?projectID=:projectID'), 'put' => array('redirect' => '/projects/manageMembers?projectID=:projectID'));
+$routes['/projects/:projectID']         = array('response' => 'project');
 
 $routes['/executions']                     = array('method' => 'all', 'response' => 'executionStats|executions,pager', 'search' => array('enabled' => true, 'searchModule' => 'execution', 'querySessionKey' => 'execution'));
 $routes['/projects/:projectID/executions'] = array('redirect' => '/projects/execution?projectID=:projectID');
@@ -65,7 +67,7 @@ $routes['/bugs/:bugID']                  = array('response' => 'bug,actions(arra
 $routes['/products/:productID/testcases']     = array('redirect' => '/testcases?productID=:productID', 'response' => 'cases(array)|testcases,pager', 'search' => array('enabled' => true, 'searchModule' => 'testcase', 'querySessionKey' => 'testcase'));
 $routes['/projects/:projectID/testcases']     = array('redirect' => '/projects/testcase?projectID=:projectID', 'search' => array('enabled' => true, 'searchModule' => 'testcase', 'querySessionKey' => 'testcase'));
 $routes['/executions/:executionID/testcases'] = array('redirect' => '/executions/testcase?executionID=:executionID', 'search' => array('enabled' => true, 'searchModule' => 'testcase', 'querySessionKey' => 'executionCase'));
-$routes['/testcases/:caseID']                 = array('response' => 'testcase,actions(array)');
+$routes['/testcases/:caseID']                 = array('get' => array('response' => 'testcase,actions(array)'), 'put' => array());
 
 $routes['/products/:productID/testtasks']     = array('redirect' => '/testtasks?productID=:productID', 'response' => 'tasks(array)|testtasks,pager');
 $routes['/projects/:projectID/testtasks']     = array('redirect' => '/projects/testtask?projectID=:projectID');
@@ -147,11 +149,11 @@ $routes['/my/activity/feedbacks']    = array('redirect' => '/my/contribute?mode=
 
 $routes['/doc/my/spaces'] = array(
     'get'  => array('redirect' => '/doc/ajaxGetSpaceData?type=mine&picks=space'),
-    'post' => array('redirect' => '/doc/createSpace?type=mine')
+    'post' => array('redirect' => '/doc/createSpace?type=mine', 'data' => 'type=mine')
 );
 $routes['/doc/team/spaces'] = array(
     'get'  => array('redirect' => '/doc/ajaxGetSpaceData?type=custom&picks=space'),
-    'post' => array('redirect' => '/doc/createSpace?type=custom')
+    'post' => array('redirect' => '/doc/createSpace?type=custom', 'data' => 'type=custom')
 );
 $routes['/doc/product/spaces'] = array('redirect' => '/doc/ajaxGetSpaceData?type=product&picks=space');
 $routes['/doc/project/spaces'] = array('redirect' => '/doc/ajaxGetSpaceData?type=project&picks=space');
@@ -164,19 +166,19 @@ $routes['/doc/spaces/:spaceID'] = array(
 
 $routes['/doc/my/spaces/:spaceID/libs'] = array(
     'get'  => array('redirect' => '/doc/ajaxGetSpaceData?type=mine&spaceID=:spaceID&picks=lib'),
-    'post' => array('redirect' => '/doc/createLib?type=mine&objectID=:spaceID&libID=0')
+    'post' => array('redirect' => '/doc/createLib?type=mine&objectID=:spaceID&libID=0', 'data' => 'type=mine&parent=:spaceID')
 );
 $routes['/doc/team/spaces/:spaceID/libs'] = array(
     'get'  => array('redirect' => '/doc/ajaxGetSpaceData?type=custom&spaceID=:spaceID&picks=lib'),
-    'post' => array('redirect' => '/doc/createLib?type=custom&objectID=:spaceID&libID=0')
+    'post' => array('redirect' => '/doc/createLib?type=custom&objectID=:spaceID&libID=0', 'data' => 'type=custom&parent=:spaceID')
 );
 $routes['/doc/product/spaces/:productID/libs'] = array(
     'get'  => array('redirect' => '/doc/ajaxGetSpaceData?type=product&spaceID=:productID&picks=lib'),
-    'post' => array('redirect' => '/doc/createLib?type=product&objectID=:productID&libID=0')
+    'post' => array('redirect' => '/doc/createLib?type=product&objectID=:productID&libID=0', 'data' => 'type=product&product=:productID')
 );
 $routes['/doc/project/spaces/:projectID/libs'] = array(
     'get'  => array('redirect' => '/doc/ajaxGetSpaceData?type=project&spaceID=:projectID&picks=lib'),
-    'post' => array('redirect' => '/doc/createLib?type=project&objectID=:projectID&libID=0')
+    'post' => array('redirect' => '/doc/createLib?type=project&objectID=:projectID&libID=0', 'data' => 'type=project&project=:projectID')
 );
 $routes['/doc/libs/:libID'] = array(
     'get'    => array('redirect' => '/doc/editLib?libID=:libID', 'response' => 'lib'),
@@ -227,19 +229,19 @@ $routes['/files/:fileID/download'] = array('method' => 'download');
 /* Modules. */
 $routes['/doc/my/spaces/:spaceID/libs/:libID/modules'] = array(
     'get'  => array('redirect' => '/doc/ajaxGetSpaceData?type=mine&spaceID=:spaceID&libID=:libID&picks=module'),
-    'post' => array('redirect' => '/tree/ajaxCreateModule?libID=:libID&moduleType=doc')
+    'post' => array('redirect' => '/tree/ajaxCreateModule', 'data' => 'libID=:libID&moduleType=doc')
 );
 $routes['/doc/team/spaces/:spaceID/libs/:libID/modules'] = array(
     'get'  => array('redirect' => '/doc/ajaxGetSpaceData?type=custom&spaceID=:spaceID&libID=:libID&picks=module'),
-    'post' => array('redirect' => '/tree/ajaxCreateModule?libID=:libID&moduleType=doc')
+    'post' => array('redirect' => '/tree/ajaxCreateModule', 'data' => 'libID=:libID&moduleType=doc')
 );
 $routes['/doc/product/spaces/:productID/libs/:libID/modules'] = array(
     'get'  => array('redirect' => '/doc/ajaxGetSpaceData?type=product&spaceID=:productID&libID=:libID&picks=module'),
-    'post' => array('redirect' => '/tree/ajaxCreateModule?libID=:libID&moduleType=doc')
+    'post' => array('redirect' => '/tree/ajaxCreateModule', 'data' => 'libID=:libID&moduleType=doc')
 );
 $routes['/doc/project/spaces/:projectID/libs/:libID/modules'] = array(
     'get'  => array('redirect' => '/doc/ajaxGetSpaceData?type=project&spaceID=:projectID&libID=:libID&picks=module'),
-    'post' => array('redirect' => '/tree/ajaxCreateModule?libID=:libID&moduleType=doc')
+    'post' => array('redirect' => '/tree/ajaxCreateModule', 'data' => 'libID=:libID&moduleType=doc')
 );
 $routes['/doc/modules/:moduleID'] = array(
     'put'    => array('redirect' => '/tree/edit?moduleID=:moduleID&type=doc'),
@@ -248,25 +250,25 @@ $routes['/doc/modules/:moduleID'] = array(
 
 $routes['/executions/:executionID/task/modules'] = array(
     'get'  => array('redirect' => '/tree/browsetask?rootID=:executionID', 'response' => 'tree'),
-    'post' => array('redirect' => '/tree/ajaxCreateModule?libID=:executionID&moduleType=task')
+    'post' => array('redirect' => '/tree/ajaxCreateModule', 'data' => 'libID=:executionID&moduleType=task')
 );
 $routes['/products/:productID/story/modules'] = array(
     'get'  => array('redirect' => '/tree/browse?viewType=story&rootID=:productID', 'response' => 'tree'),
-    'post' => array('redirect' => '/tree/ajaxCreateModule?libID=:productID&moduleType=story')
+    'post' => array('redirect' => '/tree/ajaxCreateModule', 'data' => 'libID=:productID&moduleType=story')
 );
 $routes['/products/:productID/bug/modules'] = array(
     'get'  => array('redirect' => '/tree/browse?viewType=bug&rootID=:productID', 'response' => 'tree'),
-    'post' => array('redirect' => '/tree/ajaxCreateModule?libID=:productID&moduleType=bug')
+    'post' => array('redirect' => '/tree/ajaxCreateModule', 'data' => 'libID=:productID&moduleType=bug')
 );
 $routes['/products/:productID/testcase/modules'] = array(
     'get'  => array('redirect' => '/tree/browse?viewType=case&rootID=:productID', 'response' => 'tree'),
-    'post' => array('redirect' => '/tree/ajaxCreateModule?libID=:productID&moduleType=case')
+    'post' => array('redirect' => '/tree/ajaxCreateModule', 'data' => 'libID=:productID&moduleType=case')
 );
 $routes['/testcase/modules/:moduleID'] = array(
-    'put'    => array('redirect' => '/tree/edit?moduleID=:moduleID&type=case'),
+    'put'    => array('redirect' => '/tree/edit?moduleID=:moduleID&type=case', 'data' => 'moduleID=:moduleID&type=case'),
     'delete' => array('redirect' => '/tree/delete?moduleID=:moduleID')
 );
 $routes['/:type/modules/:moduleID'] = array(
-    'put'    => array('redirect' => '/tree/edit?moduleID=:moduleID&type=:type'),
+    'put'    => array('redirect' => '/tree/edit?moduleID=:moduleID&type=:type', 'data' => 'moduleID=:moduleID&type=:type'),
     'delete' => array('redirect' => '/tree/delete?moduleID=:moduleID')
 );

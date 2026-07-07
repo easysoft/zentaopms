@@ -51,7 +51,7 @@ class story extends control
      * @access public
      * @return void
      */
-    public function create(int $productID = 0, string $branch = '', int $moduleID = 0, int $storyID = 0, int $objectID = 0, int $bugID = 0, int $planID = 0, int $todoID = 0, string $extra = '', string $storyType = 'story')
+    public function create(int $productID, string $branch = '', int $moduleID = 0, int $storyID = 0, int $objectID = 0, int $bugID = 0, int $planID = 0, int $todoID = 0, string $extra = '', string $storyType = 'story')
     {
         /* Set menu. */
         $this->story->replaceURLang($storyType);
@@ -1314,16 +1314,22 @@ class story extends control
      */
     public function batchChangeParent(int $productID = 0, string $storyType = 'story')
     {
-        if($_POST)
+        $storyIdList = $this->post->storyIdList ?? '';
+
+        if(isset($_POST['parent']))
         {
-            $storyIdList = $this->cookie->checkedItem;
-            $result      = $this->story->batchChangeParent($storyIdList, (int)$this->post->parent, $storyType);
+            if(empty($storyIdList)) return $this->send(array('result' => 'success', 'load' => true));
+
+            $result = $this->story->batchChangeParent($storyIdList, (int)$this->post->parent, $storyType);
             if($result) return $this->send(array('result' => 'fail', 'callback' => "zui.Modal.alert('$result');", 'closeModal' => true, 'load' => true));
 
             return $this->send(array('result' => 'success', 'load' => true, 'closeModal' => true));
         }
 
-        $this->view->parents = $this->story->getParentStoryPairs($productID, '', $storyType);
+        if(empty($storyIdList)) return;
+
+        $this->view->storyIdList = $storyIdList;
+        $this->view->parents     = $this->story->getParentStoryPairs($productID, '', $storyType);
         $this->display();
     }
 

@@ -210,7 +210,16 @@ class installModel extends model
         foreach($tables as $table)
         {
             $table = $this->replaceContantsInSQL($table);
-            if($table) $this->dbh->exec($table);
+            if($this->config->db->driver == 'gauss') $table = dbh::formatGaussFunctions($table);
+            try
+            {
+                /* Run function DDL without SQL formatting to avoid rewriting function names like YEAR(). */
+                if($table) $this->dbh->rawQuery($table);
+            }
+            catch (Throwable $e)
+            {
+                /* Some databases in MySQL model have default functions, will throw errors. */
+            }
         }
 
         return true;
@@ -242,7 +251,14 @@ class installModel extends model
         foreach($tables as $table)
         {
             $table = $this->replaceContantsInSQL($table);
-            if($table) $this->dbh->exec($table);
+            try
+            {
+                if($table) $this->dbh->exec($table);
+            }
+            catch(throwable $e)
+            {
+                /* GaussDB has no gin index. */
+            }
         }
 
         return true;

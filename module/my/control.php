@@ -144,7 +144,7 @@ class my extends control
      * @access public
      * @return void
      */
-    public function todo(string $browseType = 'before', string $userID = '', string $status = 'all', string $orderBy = "date_desc,status,begin", int $recTotal = 0, int $recPerPage = 20, int $pageID = 1)
+    public function todo(string $browseType = 'all', string $userID = '', string $status = 'all', string $orderBy = "date_desc,status,begin", int $recTotal = 0, int $recPerPage = 20, int $pageID = 1)
     {
         /* Save session. */
         $uri = $this->app->getURI(true);
@@ -1361,6 +1361,9 @@ class my extends control
     public function team(string $orderBy = 'id_desc', int $recTotal = 0, int $recPerPage = 15, int $pageID = 1)
     {
         $this->lang->navGroup->my = 'system';
+
+        /* Save session. */
+        $this->session->set('userList', $this->app->getURI(true), 'my');
 
         /* Set the pager. */
         $this->app->loadClass('pager', true);

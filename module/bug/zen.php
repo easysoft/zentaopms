@@ -966,7 +966,7 @@ class bugZen extends bug
 
         if(!empty($bug->allBuilds))
         {
-            $builds = $this->build->getBuildPairs(array($productID), empty($branch) ? 'all' : $branch, 'noempty,noterminate,nodone,withbranch,noreleased,noreplace', 0, '');
+            $builds = $this->build->getBuildPairs(array($productID), empty($branch) ? 'all' : $branch, 'noempty,noterminate,nodone,withbranch,noreplace', 0, '');
         }
         elseif($executionID)
         {
@@ -2232,8 +2232,8 @@ class bugZen extends bug
             if(!$task->deleted)
             {
                 $confirmedURL = $this->createLink('task', 'view', "taskID={$bug->toTask}");
-                $canceledURL  = $this->createLink('bug', 'view', "bugID={$bug->id}");
-                return $this->send(array('result' => 'success', 'load' => array('confirm' => sprintf($this->lang->bug->notice->remindTask, $bug->toTask), 'confirmed' => $confirmedURL, 'canceled' => $canceledURL)));
+                $confirmTips  = sprintf($this->lang->bug->notice->remindTask, $bug->toTask);
+                return $this->send(array('result' => 'success', 'callback' => "zui.Modal.confirm({message: '{$confirmTips}'}).then((res) => {if(res) zui.Modal.open({url:'{$confirmedURL}', size: 'lg'})});", 'load' => true));
             }
         }
 

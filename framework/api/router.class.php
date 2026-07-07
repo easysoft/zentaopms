@@ -112,6 +112,23 @@ class api extends router
     public $rawGet = array();
 
     /**
+     * APIV2 路由中显式声明并写入 POST/PUT 请求体的数据。
+     * The route-declared payload merged into POST/PUT requests in APIV2.
+     *
+     * @var array
+     * @access public
+     */
+    public $routeData = array();
+
+    /**
+     * Workflow create actions need save step only for the final dispatch.
+     *
+     * @var bool
+     * @access public
+     */
+    public $workflowSaveStep = false;
+
+    /**
      * 构造方法, 设置请求路径，版本等
      *
      * The construct function.
@@ -299,14 +316,17 @@ class api extends router
     public function parseRouteV2($routes)
     {
         $methodName = '';
+        $this->routeData = array();
 
         list($info, $paramValues) = $this->matchRoutes($routes);
+        $originParamValues = $paramValues;
         $httpActions = array('get', 'post', 'put', 'delete', 'options');
         if($info && array_intersect($httpActions, array_keys($info))) $info = zget($info, $this->action, array());
 
         $this->originRouteInfo = $info ?: array();
         $this->routeInfo       = $this->originRouteInfo;
         $this->realRouteInfo   = $this->originRouteInfo;
+        if($info && isset($info['data'])) $this->routeData = $this->parseRouteData((string) $info['data'], $originParamValues);
 
         if($info)
         {
@@ -318,7 +338,7 @@ class api extends router
                 {
                     if(is_numeric($key)) continue;
 
-                    $_GET[$key]       = $value;
+                    $_GET[$key] = $value;
                     $info['redirect'] = str_replace(':'.$key, $value, $info['redirect']);
                 }
                 if(isset($info['response'])) $this->responseExtractor = $info['response'];
@@ -983,7 +1003,7 @@ class api extends router
                 }
                 else
                 {
-                    $_GET[$moduleName.'ID'] = $pathItems[1];
+                    $_GET[$moduleName . 'ID'] = $pathItems[1];
                 }
             }
             else
@@ -1066,6 +1086,18 @@ class api extends router
         $this->rawModule = $moduleName;
         $this->rawMethod = $methodName;
 
+        /* 工作流必须传step参数才能提交，setFormData不能提交，所以先标记一下，在最终真实POST时注入。 */
+        if($this->action == 'post' && in_array($methodName, array('create', 'batchcreate'))) $this->workflowSaveStep = true;
+
+        if($this->action == 'get' && $methodName == 'browse')
+        {
+            $this->responseExtractor = 'dataList(array),pager';
+        }
+        elseif($methodName == 'view')
+        {
+            $this->responseExtractor = 'data';
+        }
+
         $this->setModuleName($moduleName);
         $this->setMethodName($methodName);
         $this->setControlFile();
@@ -1116,6 +1148,25 @@ class api extends router
     }
 
     /**
+     * Validate that all required params declared by the target method are present.
+     *
+     * @param  array $defaultParams
+     * @param  array $sourceParams
+     * @access protected
+     * @return void
+     */
+    protected function validateRequiredParams(array $defaultParams, array $sourceParams): void
+    {
+        foreach($defaultParams as $key => $defaultItem)
+        {
+            if($defaultItem['default'] !== '_NOT_SET') continue;
+            if(array_key_exists($key, $sourceParams)) continue;
+
+            $this->sendV2Error("Missing required parameter: {$key}.");
+        }
+    }
+
+    /**
      * Normalize GET params according to current target control method signature.
      *
      * @param  array $defaultParams
@@ -1154,6 +1205,26 @@ class api extends router
     {
         $this->paramNames[] = $m[1];
         return '(?P<' . $m[1] . '>[^/]+)';
+    }
+
+    /**
+     * Parse one route data template into a payload array.
+     *
+     * @param  string $data
+     * @param  array  $paramValues
+     * @access protected
+     * @return array
+     */
+    protected function parseRouteData(string $data, array $paramValues): array
+    {
+        foreach($paramValues as $key => $value)
+        {
+            if(is_numeric($key)) continue;
+            $data = str_replace(':' . $key, (string) $value, $data);
+        }
+
+        parse_str($data, $payload);
+        return $payload;
     }
 
     /**
@@ -1362,6 +1433,8 @@ class api extends router
                     $this->checkAccess();
                 }
 
+                if($this->workflowSaveStep && in_array($this->methodName, array('create', 'batchcreate'))) $this->params['step'] = 'save';
+
                 return parent::loadModule();
             }
             elseif(!$this->apiVersion)
@@ -1406,6 +1479,7 @@ class api extends router
         $requestBody = file_get_contents("php://input");
         $postData = json_decode($requestBody, true);
         $_POST    = is_array($postData) ? $postData : array();
+        $this->normalizeBatchPostData();
 
         /* Avoid empty post body. */
         if(in_array($this->control->moduleName, ['feedback', 'ticket']))
@@ -1424,6 +1498,7 @@ class api extends router
         {
             if(isset($this->params[$key])) $this->params[$key] = $value;
         }
+        $this->normalizeRouteParamsAfterPostMerge();
 
         $this->checkAccess();
 
@@ -1478,14 +1553,102 @@ class api extends router
      */
     protected function mergeRouteParamsToPost(): void
     {
-        foreach($this->rawGet as $key => $value)
+        if(in_array($this->action, array('post', 'put')))
         {
-            if(!isset($_POST[$key])) $_POST[$key] = $value;
+            foreach($this->routeData as $key => $value)
+            {
+                if(!isset($_POST[$key])) $_POST[$key] = $value;
+            }
+        }
+    }
+
+    /**
+     * 将按行组织的批量 JSON 请求体标准化为按列组织的表单数组。
+     *
+     * @access protected
+     * @return void
+     */
+    protected function normalizeBatchPostData(): void
+    {
+        if(empty($_POST) || !array_is_list($_POST)) return;
+
+        $formConfig = $this->getCurrentFormConfig();
+        if(empty($formConfig) || !is_array($formConfig)) return;
+
+        $baseFields = array_filter($formConfig, function($config)
+        {
+            return is_array($config) && !empty($config['base']);
+        });
+        if(empty($baseFields)) return;
+
+        $_POST = $this->transposeBatchPostRows($_POST);
+    }
+
+    /**
+     * 将按行组织的批量 JSON 数据转置为按字段组织的列式数组。
+     *
+     * @param  array $rows
+     * @access protected
+     * @return array
+     */
+    protected function transposeBatchPostRows(array $rows): array
+    {
+        $fieldNames = array();
+        foreach($rows as $row)
+        {
+            if(is_object($row)) $row = (array)$row;
+            if(!is_array($row)) return $rows;
+            $fieldNames = array_unique(array_merge($fieldNames, array_keys($row)));
         }
 
-        foreach($this->params as $key => $value)
+        $columns = array();
+        foreach($rows as $rowIndex => $row)
         {
-            if(!isset($_POST[$key])) $_POST[$key] = $value;
+            $row = (array)$row;
+            foreach($fieldNames as $field)
+            {
+                $columns[$field][$rowIndex] = array_key_exists($field, $row) ? $row[$field] : null;
+            }
+        }
+
+        return $columns;
+    }
+
+    /**
+     * 按当前模块和方法获取表单配置，方法名匹配时忽略大小写。
+     *
+     * @access protected
+     * @return array|null
+     */
+    protected function getCurrentFormConfig(): ?array
+    {
+        $moduleConfig = zget($this->config, $this->moduleName, null);
+        if(empty($moduleConfig) || empty($moduleConfig->form) || !is_object($moduleConfig->form)) return null;
+
+        if(isset($moduleConfig->form->{$this->methodName})) return $moduleConfig->form->{$this->methodName};
+
+        foreach(get_object_vars($moduleConfig->form) as $methodName => $formConfig)
+        {
+            if(strtolower($methodName) !== $this->methodName) continue;
+            return $formConfig;
+        }
+
+        return null;
+    }
+
+    /**
+     * 在 POST 数据覆盖路由参数后，按目标方法签名重新标准化当前参数类型。
+     *
+     * @access protected
+     * @return void
+     */
+    protected function normalizeRouteParamsAfterPostMerge(): void
+    {
+        $defaultParams = $this->resolveDefaultParams();
+        foreach($defaultParams as $key => $defaultItem)
+        {
+            if(!array_key_exists($key, $this->params)) continue;
+            $this->params[$key] = helper::convertType($this->params[$key], $defaultItem['type']);
         }
     }
 
@@ -1500,6 +1663,7 @@ class api extends router
     {
         $defaultParams = $this->resolveDefaultParams();
         $this->rawGet = $_GET;
+        $this->validateRequiredParams($defaultParams, $_GET);
         $this->params = $this->normalizeGetParams($defaultParams, $_GET);
 
         if($this->config->framework->filterParam == 2)

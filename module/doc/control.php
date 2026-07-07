@@ -365,7 +365,7 @@ class doc extends control
             if(dao::isError()) return $this->send(array('result' => 'fail', 'message' => dao::getError()));
 
             $this->loadModel('action')->create('docspace', $spaceID, 'created');
-            return $this->send(array('result' => 'success', 'message' => $this->lang->saveSuccess, 'closeModal' => true, 'load' => $this->createLink('doc', 'teamSpace', "objectID={$spaceID}"), 'docApp' => array('call' => 'selectSpace', 'args' => array($spaceID, true))));
+            return $this->send(array('result' => 'success', 'id' => $spaceID, 'message' => $this->lang->saveSuccess, 'closeModal' => true, 'load' => $this->createLink('doc', 'teamSpace', "objectID={$spaceID}"), 'docApp' => array('call' => 'selectSpace', 'args' => array($spaceID, true))));
         }
 
         $this->display();
@@ -822,6 +822,17 @@ class doc extends control
      */
     public function uploadDocs(int $docID, string $objectType, int $objectID, int $libID, int $moduleID = 0, string $docType = '', $from = '')
     {
+        $chapterID = 0;
+        if(!empty($docID))
+        {
+            $targetDoc = $this->doc->getByID($docID);
+            if($targetDoc && $targetDoc->type === 'chapter')
+            {
+                $chapterID = (int)$docID;
+                $docID     = 0;
+            }
+        }
+
         if(!empty($_POST))
         {
             /* parent带‘m_’前缀为目录。*/
@@ -855,6 +866,12 @@ class doc extends control
             if(empty($docID))  $docData->addedBy  = $this->app->user->account;
             if(!empty($docID)) $docData->editedBy = $this->app->user->account;
 
+            if(empty($docID) && $docData->parent && !$docData->module)
+            {
+                $parentDoc = $this->doc->getByID($docData->parent);
+                $docData->module = $parentDoc->module;
+            }
+
             if(!empty($docID))
             {
                 $docResult   = $this->doc->update($docID, $docData);
@@ -880,6 +897,7 @@ class doc extends control
         }
 
         $this->docZen->assignVarsForUploadDocs($docID, $objectType, $objectID, $libID, $moduleID, $docType);
+        if($chapterID) $this->view->defaultParent = $chapterID;
         $this->display();
     }
 
@@ -2112,7 +2130,11 @@ class doc extends control
         $executions = $this->loadModel('execution')->getPairs(0, 'all', 'multiple,leaf');
 
         $libPairs = $this->doc->getLibPairs($type, 'withObject', $spaceID, '', $products, $projects, $executions);
-        if($type == 'project') $libPairs += $this->doc->getExecutionLibPairsByProject($spaceID, 'withObject', $executions);
+        if($type == 'project')
+        {
+            $project = $this->loadModel('project')->getByID($spaceID, '');
+            if($project && $project->multiple) $libPairs += $this->doc->getExecutionLibPairsByProject($spaceID, 'withObject', $executions);
+        }
 
         if(!isset($libPairs[$libID])) $libID = (int)key($libPairs);
 
@@ -2235,6 +2257,7 @@ class doc extends control
             $mode = ($isNotDocTab || $type == 'execution' || $showList) ? 'list' : 'home';
         }
 
+        $this->app->loadModuleConfig('api');
         $this->app->loadLang('file');
 
         /* For product drop menu. */
@@ -2446,7 +2469,11 @@ class doc extends control
         $data   = array();
         $libs   = $this->doc->getLibsOfSpace($type, $spaceID);
         $libIds = array_keys($libs);
-        foreach($libs as $lib) $lib->order = (int)$lib->order;
+        foreach($libs as $lib)
+        {
+            $lib->order = (int)$lib->order;
+            if($spaceID && empty($lib->space)) $lib->space = $spaceID;
+        }
 
         if($noPicks || strpos($picks, ',space,') !== false)  $data['spaces']  = $spaces;
         if($noPicks || strpos($picks, ',lib,') !== false)    $data['libs']    = array_values($libs);
