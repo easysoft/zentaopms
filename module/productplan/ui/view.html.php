@@ -231,10 +231,6 @@ foreach($actions as $actionType => $typeActions)
     }
 }
 
-$extendItems  = array();
-$extendFields = $this->printExtendFields($plan, 'items', 'position=all', false);
-foreach($extendFields as $field) $extendItems[] = item(set::name($field['text']), html($field['value']));
-
 $suffixActions = null;
 if(!$isInModal && !$plan->deleted)
 {
@@ -245,6 +241,9 @@ if(!$isInModal && !$plan->deleted)
         $actions ? btnGroup(set::items($actions['suffixActions'])) : null
     );
 }
+$extendItems  = array();
+$extendFields = $this->printExtendFields($plan, 'items', 'position=all', false);
+foreach($extendFields as $field) $extendItems[] = item(set::name($field['text']), html($field['value']));
 
 detailHeader
 (

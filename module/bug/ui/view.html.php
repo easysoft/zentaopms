@@ -35,7 +35,7 @@ $canModify    = !empty($project) ? common::canModify('project', $project) : true
 $isInModal    = isInModal();
 $canCreateBug = $canModify && $this->app->tab != 'devops' && hasPriv('bug', 'create');
 $canViewRepo  = hasPriv('repo', 'revision');
-$canViewMR    = hasPriv('mr', 'view');
+$canViewMR    = hasPriv('ppm', 'view');
 $canViewBug   = hasPriv('bug', 'view');
 $operateList  = $this->loadModel('common')->buildOperateMenu($bug);
 
@@ -66,7 +66,7 @@ if(!$bug->deleted && $canModify)
     }
 
     $this->loadModel('repo');
-    $hasRepo = $this->repo->getListByProduct($bug->product, implode(',', $config->repo->gitServiceTypeList), 1);
+    $hasRepo = $this->repo->getListByProduct($bug->product, 1);
     foreach($actions as $key => $action)
     {
         if(!$hasRepo && isset($action['icon']) && $action['icon'] == 'treemap')
