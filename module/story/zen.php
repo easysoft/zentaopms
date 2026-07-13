@@ -324,9 +324,11 @@ class storyZen extends story
      */
     public function initStoryForCreate(int $planID, int $storyID, int $bugID, int $todoID, string $extra = ''): object
     {
+        $output = $this->story->parseExtra($extra);
+
         $initStory = new stdclass();
         $initStory->source     = '';
-        $initStory->sourceNote = '';
+        $initStory->sourceNote = zget($output, 'sourceNote', '');
         $initStory->pri        = 3;
         $initStory->estimate   = '';
         $initStory->title      = '';
@@ -1976,6 +1978,42 @@ class storyZen extends story
     }
 
     /**
+     * Build stories for batch submit review.
+     *
+     * @access protected
+     * @return array
+     */
+    protected function buildStoriesForBatchSubmitReview(): array
+    {
+        $data       = form::batchData($this->config->story->form->batchSubmitReview)->get();
+        $idList     = array();
+        foreach($data as $item) if(isset($item->id)) $idList[] = $item->id;
+        $oldStories = $this->story->getByList($idList);
+        $stories    = array();
+
+        foreach($data as $item)
+        {
+            $storyID  = $item->id;
+            if(!isset($oldStories[$storyID])) continue;
+
+            $oldStory  = $oldStories[$storyID];
+            $storyType = $oldStory->type;
+
+            if(isset($item->reviewer)) $item->reviewer = array_filter((array)$item->reviewer);
+            $needNotReview = !empty($item->needNotReview);
+
+            $forceReview = $this->story->checkForceReview($storyType);
+            if(!$needNotReview && empty($item->reviewer) && $forceReview)
+            {
+                dao::$errors["reviewer[{$storyID}]"] = $this->lang->story->errorEmptyReviewedBy;
+                continue;
+            }
+            $stories[$storyID] = $item;
+        }
+        return $stories;
+    }
+
+    /**
      * Get linked objects. e.g. bugs,cases,linkedMRs,linkedCommits,twins,reviewers,relations.
      *
      * @param  object    $story
@@ -1989,7 +2027,7 @@ class storyZen extends story
         $this->view->bugs          = $this->dao->select('id,title,status,pri,severity')->from(TABLE_BUG)->where('story')->eq($story->id)->andWhere('deleted')->eq(0)->fetchAll();
         $this->view->fromBug       = $story->fromBug ? $this->dao->select('id,title')->from(TABLE_BUG)->where('id')->eq($story->fromBug)->fetch() : '';
         $this->view->cases         = $this->dao->select('id,title,status,pri')->from(TABLE_CASE)->where('story')->eq($story->id)->andWhere('deleted')->eq(0)->fetchAll();
-        $this->view->linkedMRs     = $this->loadModel('mr')->getLinkedMRPairs($story->id, 'story');
+        $this->view->linkedMRs     = $this->loadModel('ppm')->getLinkedMRPairs($story->id, 'story');
         $this->view->linkedCommits = $this->loadModel('repo')->getCommitsByObject($story->id, 'story');
         $this->view->modulePath    = $this->tree->getParents($story->module);
         $this->view->storyModule   = empty($story->module) ? '' : $this->tree->getById($story->module);

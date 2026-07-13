@@ -129,10 +129,11 @@ class storyModel extends model
      *
      * @param  array|string $storyIdList
      * @param  string       $mode     all
+     * @param  string       $orderBy
      * @access public
      * @return array
      */
-    public function getByList(array|string $storyIdList, string $mode = ''): array
+    public function getByList(array|string $storyIdList, string $mode = '', string $orderBy = ''): array
     {
         if(empty($storyIdList)) return array();
 
@@ -154,6 +155,7 @@ class storyModel extends model
             ->andWhere('t1.id')->in($storyIdList)
             ->beginIF($mode != 'all')->andWhere('t1.deleted')->eq('0')->fi()
             ->beginIF($this->config->vision == 'or')->andWhere("FIND_IN_SET('or', t1.vision)")->fi()
+            ->beginIF($orderBy)->orderBy($orderBy)->fi()
             ->fetchAll('id', false);
     }
 
@@ -601,7 +603,11 @@ class storyModel extends model
         /* Create actions. Record submit review action. */
         $bugAction = empty($storyFrom) ? 'Opened' : 'From' . ucfirst($storyFrom);
         $action    = $bugID == 0 ? $bugAction : 'Frombug';
-        $this->action->create('story', $storyID, $action, '', $extra);
+        $actionID  = $this->action->create('story', $storyID, $action, '', $extra);
+
+        $story->id = $storyID;
+        $this->loadModel('message')->sendMentionNotice($story->type, 'create', $actionID, $story);
+
         if($story->status == 'reviewing') $this->action->create('story', $storyID, 'submitReview');
         if(!empty($story->assignedTo)) $this->action->create('story', $storyID, 'Assigned', '', $story->assignedTo);
 
@@ -833,6 +839,20 @@ class storyModel extends model
         }
 
         $changes = common::createChanges($oldStory, $story);
+
+        if($this->post->comment != '' or !empty($changes))
+        {
+            $action   = !empty($changes) ? 'Changed' : 'Commented';
+            $actionID = $this->loadModel('action')->create('story', $storyID, $action, $this->post->comment);
+            $this->action->logHistory($actionID, $changes);
+
+            $this->loadModel('message')->sendMentionNotice($oldStory->type, 'change', $actionID, $story, $oldStory);
+
+            /* Record submit review action. */
+            $story = $this->fetchByID($storyID);
+            if($story->status == 'reviewing') $this->action->create('story', $storyID, 'submitReview');
+        }
+
         if(isset($story->relievedTwins))
         {
             $this->relieveTwins($oldStory->product, $storyID);
@@ -853,7 +873,7 @@ class storyModel extends model
      * @access public
      * @return bool|int
      */
-    public function update(int $storyID, object $story, string|bool $comment = ''): bool|int
+    public function update(int $storyID, object $story): bool|int
     {
         $oldStory = $this->getByID($storyID);
 
@@ -868,7 +888,7 @@ class storyModel extends model
         if(isset($story->estimate)) $story->estimate = round((float)$story->estimate, 2);
 
         $moduleName = $this->app->rawModule;
-        $this->dao->update(TABLE_STORY)->data($story, 'reviewer,spec,verify,deleteFiles,renameFiles,files,finalResult,oldDocs,docVersions')
+        $this->dao->update(TABLE_STORY)->data($story, 'reviewer,spec,verify,deleteFiles,renameFiles,files,finalResult,oldDocs,docVersions,comment')
             ->autoCheck()
             ->batchCheck($this->config->{$moduleName}->edit->requiredFields, 'notempty')
             ->checkIF(!empty($story->closedBy), 'closedReason', 'notempty')
@@ -972,11 +992,15 @@ class storyModel extends model
 
         $story   = $this->loadModel('file')->replaceImgURL($story, 'spec,verify');
         $changes = common::createChanges($oldStory, $story);
-        if(!empty($comment) or !empty($changes))
+        if(!empty($story->comment) or !empty($changes))
         {
             $action   = !empty($changes) ? 'Edited' : 'Commented';
-            $actionID = $this->action->create('story', $storyID, $action, $comment);
+            $actionID = $this->action->create('story', $storyID, $action, $story->comment);
             $this->action->logHistory($actionID, $changes);
+
+            $story->type = $oldStory->type;
+            $this->loadModel('message')->sendMentionNotice($oldStory->type, 'edit', $actionID, $story, $oldStory);
+
             if(isset($story->finalResult))
             {
                 if($story->finalResult == 'clarify')
@@ -1508,6 +1532,30 @@ class storyModel extends model
         if(!dao::isError()) return $changes;
 
         return false;
+    }
+
+    /**
+     * Batch submit review.
+     *
+     * @param  array $stories
+     * @access public
+     * @return bool
+     */
+    public function batchSubmitReview(array $stories): bool
+    {
+        foreach($stories as $storyID => $story)
+        {
+            $changes = $this->submitReview((int)$storyID, $story);
+            if($changes === false) return false;
+
+            if($changes)
+            {
+                $actionID = $this->loadModel('action')->create('story', (int)$storyID, 'submitReview');
+                $this->action->logHistory($actionID, $changes);
+            }
+        }
+
+        return !dao::isError();
     }
 
     /**
@@ -2799,7 +2847,7 @@ class storyModel extends model
                 $products   += $productList;
             }
         }
-        elseif($this->app->rawModule == 'mr' && $this->session->repoID)
+        elseif($this->app->rawModule == 'ppm' && $this->session->repoID)
         {
             $repo     = $this->loadModel('repo')->fetchByID((int)$this->session->repoID);
             $products = $repo ? array_flip(explode(',', $repo->product)) : array();

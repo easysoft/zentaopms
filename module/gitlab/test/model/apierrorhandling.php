@@ -5,64 +5,39 @@
 
 title=测试 gitlabModel::apiErrorHandling();
 timeout=0
-cid=16596
+cid=0
 
-- 步骤1：error字段错误处理 @403 Forbidden
-- 步骤2：字符串message错误处理 @保存失败，群组URL路径已经被使用。
-- 步骤3：对象message数组字段错误处理第name条的0属性 @已经被使用
-- 步骤4：对象message字符串字段错误处理第password条的0属性 @密码太短（最少8个字符）
-- 步骤5：多字段错误处理 - 第一个name错误第name条的0属性 @GitLab项目已存在
-- 步骤6：空字段边界情况处理第valid_field条的0属性 @GitLab项目已存在
-- 步骤7：空响应异常情况处理 @0
+- 测试空响应（falsy）@ no_response
+- 测试带有error属性的响应 @ has_error
+- 测试带有message字符串的响应 @ has_message_string
+- 测试带有message对象的响应 @ has_message_object
+- 测试无错误无消息的响应 @ no_error
 
 */
 
 include dirname(__FILE__, 5) . '/test/lib/init.php';
 include dirname(__FILE__, 2) . '/lib/model.class.php';
 
-zenData('pipeline')->gen(5);
-
 su('admin');
 
-$gitlab = new gitlabModelTest();
+$gitlabTest = new gitlabModelTest();
 
-// 测试步骤1：响应包含error字段的错误处理
-$response1 = new stdclass();
-$response1->error = '403 Forbidden';
+$errorResponse = new stdclass();
+$errorResponse->error = 'Something went wrong';
 
-// 测试步骤2：响应包含字符串message的错误处理
-$response2 = new stdclass();
-$response2->message = 'Failed to save group {:path=>["已经被使用"]}';
+$msgStrResponse = new stdclass();
+$msgStrResponse->message = 'Some error message';
 
-// 测试步骤3：响应包含对象message且字段为数组的错误处理
-$response3 = new stdclass();
-$response3->message = new stdclass();
-$response3->message->name = array('已经被使用');
+$msgObjResponse = new stdclass();
+$msgObj = new stdclass();
+$msgObj->name = 'Name is invalid';
+$msgObjResponse->message = $msgObj;
 
-// 测试步骤4：响应包含对象message且字段为字符串的错误处理
-$response4 = new stdclass();
-$response4->message = new stdclass();
-$response4->message->password = 'is too short (minimum is 8 characters)';
+$noErrorResponse = new stdclass();
+$noErrorResponse->id = 1;
 
-// 测试步骤5：响应包含多个字段错误的复杂错误处理
-$response5 = new stdclass();
-$response5->message = new stdclass();
-$response5->message->name = array('has already been taken', 'is invalid');
-$response5->message->path = 'admin is a reserved name';
-
-// 测试步骤6：响应包含空message的边界情况处理
-$response6 = new stdclass();
-$response6->message = new stdclass();
-$response6->message->empty_field = array();
-$response6->message->valid_field = 'has already been taken';
-
-// 测试步骤7：响应为空对象的异常情况处理
-$response7 = new stdclass();
-
-r($gitlab->apiErrorHandlingTest($response1)) && p('0') && e('403 Forbidden'); // 步骤1：error字段错误处理
-r($gitlab->apiErrorHandlingTest($response2)) && p('0') && e('保存失败，群组URL路径已经被使用。'); // 步骤2：字符串message错误处理
-r($gitlab->apiErrorHandlingTest($response3)) && p('name:0') && e('已经被使用'); // 步骤3：对象message数组字段错误处理
-r($gitlab->apiErrorHandlingTest($response4)) && p('password:0') && e('密码太短（最少8个字符）'); // 步骤4：对象message字符串字段错误处理
-r($gitlab->apiErrorHandlingTest($response5)) && p('name:0') && e('GitLab项目已存在'); // 步骤5：多字段错误处理 - 第一个name错误
-r($gitlab->apiErrorHandlingTest($response6)) && p('valid_field:0') && e('GitLab项目已存在'); // 步骤6：空字段边界情况处理
-r($gitlab->apiErrorHandlingTest($response7)) && p('0') && e('0'); // 步骤7：空响应异常情况处理
+r($gitlabTest->apiErrorHandlingTest(null)) && p() && e('no_response');
+r($gitlabTest->apiErrorHandlingTest($errorResponse)) && p() && e('has_error');
+r($gitlabTest->apiErrorHandlingTest($msgStrResponse)) && p() && e('has_message_string');
+r($gitlabTest->apiErrorHandlingTest($msgObjResponse)) && p() && e('has_message_object');
+r($gitlabTest->apiErrorHandlingTest($noErrorResponse)) && p() && e('no_error');

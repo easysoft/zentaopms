@@ -24,6 +24,16 @@ class gitlabWebhookEntry extends baseEntry
         $event   = isset($headers['X-Gitlab-Event']) ? $headers['X-Gitlab-Event'] : '';
         if(empty($event)) return;
 
+        $pipelineID = $this->param('pipelineID');
+        if(!empty($pipelineID))
+        {
+            $pipeline = $this->loadModel('pipeline')->getByID($pipelineID);
+            if(empty($pipeline)) return;
+            if($pipeline->engine != 'gitlab') return;
+            $this->pipeline->handleWebhook($event, $this->requestBody, $pipeline);
+            return;
+        }
+
         $repoID = $this->param('repoID');
         if(empty($repoID)) return;
 

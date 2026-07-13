@@ -1105,6 +1105,43 @@ class projectModel extends model
     }
 
     /**
+     * 构造测试单列表的搜索表单。
+     * Build testtask search form.
+     *
+     * @param  array  $projectID
+     * @param  array  $products
+     * @param  int    $queryID
+     * @param  string $actionURL
+     * @access public
+     * @return void
+     */
+    public function buildTesttaskSearchForm(int $projectID, array $products, int $queryID, string $actionURL, bool $cacheSearchFunc = true)
+    {
+        $searchConfig           = $this->config->testtask->search;
+        $searchConfig['module'] = 'projectTesttask';
+        if($cacheSearchFunc)
+        {
+            $this->cacheSearchFunc('projectTesttask', __METHOD__, func_get_args());
+            return $searchConfig;
+        }
+        $searchConfig['actionURL'] = $actionURL;
+        $searchConfig['queryID']   = $queryID;
+
+        unset($searchConfig['fields']['project']);
+        unset($searchConfig['params']['project']);
+
+        $executionPairs = $this->loadModel('execution')->getPairs($projectID);
+        $searchConfig['params']['execution']['values'] = $executionPairs;
+
+        $productPairs = array(0 => '');
+        foreach($products as $product) $productPairs[$product->id] = $product->name;
+        $searchConfig['params']['product']['values'] = $productPairs + array('all' => $this->lang->product->allProductsOfProject);
+
+        $this->loadModel('search')->setSearchParams($searchConfig);
+        return $searchConfig;
+    }
+
+    /**
      * 根据项目集和模型获取项目列表(列表索引为项目编号)。
      * Get project pairs by model and project.
      *
@@ -2367,9 +2404,9 @@ class projectModel extends model
      *
      * @param  int    $projectID
      * @access public
-     * @return int|false
+     * @return int|bool
      */
-    public function setMenu(int $projectID): int|false
+    public function setMenu(int $projectID): int|bool
     {
         $moduleName = $this->app->rawModule;
         $methodName = $this->app->rawMethod;
@@ -2399,7 +2436,7 @@ class projectModel extends model
 
         if($project->acl == 'open') unset($this->lang->project->menu->settings['subMenu']->whitelist);
 
-        if($this->app->getModuleName() == 'repo' || $this->app->getModuleName() == 'mr') $this->loadModel('repo')->setHideMenu($projectID);
+        if($this->app->getModuleName() == 'repo' || $this->app->getModuleName() == 'ppm') $this->loadModel('repo')->setHideMenu($projectID);
 
         if(!empty($project->isTpl)) dao::$filterTpl = 'never';
         return $projectID;

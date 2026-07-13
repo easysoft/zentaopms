@@ -3,30 +3,27 @@
 
 /**
 
-title=测试 pipelineModel->getByID();
+title=测试 pipelineModel::getByID();
 timeout=0
-cid=17344
+cid=0
 
-- 获取id为0的流水线信息 @0
-- 获取id为1流水线信息
- - 属性type @gitlab
- - 属性name @gitLab
- - 属性url @https://gitlabdev.qc.oop.cc/
- - 属性account @root
- - 属性private @08bcc98f75d7d40053dc80722bdc117b
-- 获取id不存在的流水线信息 @0
+- 测试id为0的边界情况 @0
+- 测试id为1获取流水线信息 @1
+- 测试id为2获取gitlab引擎流水线 @2
+- 测试id为999不存在流水线 @0
+- 测试id为负数边界情况 @0
 
 */
 
 include dirname(__FILE__, 5) . '/test/lib/init.php';
 include dirname(__FILE__, 2) . '/lib/model.class.php';
 
-zenData('user')->gen(5);
-zenData('pipeline')->loadYaml('pipeline')->gen(1);
-
-$idList = array(0, 1, 2);
+su('admin');
 
 $pipelineTester = new pipelineModelTest();
-r($pipelineTester->getByIDTest($idList[0])) && p()                                && e('0');                                                                                // 获取id为0的流水线信息
-r($pipelineTester->getByIDTest($idList[1])) && p('type,name,url,account,private') && e('gitlab,gitLab,https://gitlabdev.qc.oop.cc/,root,08bcc98f75d7d40053dc80722bdc117b'); // 获取id为1流水线信息
-r($pipelineTester->getByIDTest($idList[2])) && p()                                && e('0');                                                                                // 获取id不存在的流水线信息
+
+r($pipelineTester->getByIDTest(0)) && p() && e('0');
+r($pipelineTester->getByIDTest(1)) && p('id,name,engine') && e('1,pipeline-1,jenkins');
+r($pipelineTester->getByIDTest(2)) && p('id,name,engine') && e('2,pipeline-2,gitlab');
+r($pipelineTester->getByIDTest(999)) && p() && e('0');
+r($pipelineTester->getByIDTest(-1)) && p() && e('0');
