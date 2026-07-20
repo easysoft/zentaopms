@@ -1813,7 +1813,7 @@ class repoModel extends model
      */
     public function handleWebhook(string $event, object $data, object $repo): bool
     {
-        if(!in_array($event, array('Push Hook', 'Merge Request Hook', 'branch_updated'))) return false;
+        if(!in_array($event, array('Push Hook', 'Merge Request Hook', 'branch_updated', 'branch_created'))) return false;
         if(empty($data->commits)) return false;
 
         $scm = $this->app->loadClass('scm');
@@ -3276,7 +3276,7 @@ class repoModel extends model
             ->andWhere('t3.deleted', true)->eq('0')
             ->orWhere('t3.id')->isNULL()
             ->markRight(true)
-            ->beginIF(!empty($spaceProducts))->andWhere('t1.product')->in($spaceProducts)->fi()
+            ->beginIF($space)->andWhere('t1.product')->in($spaceProducts)->fi()
             ->beginIF(!empty($systemQuery))->andWhere($systemQuery)->fi()
             ->orderBy('deployCreatedDate_asc')
             ->fetchAll('id');
@@ -3490,7 +3490,7 @@ class repoModel extends model
                 $params->provider->host     = $path['scheme'] . '://' . $path['host'];
                 $params->provider->password = $formData->password;
                 $params->provider->username = $formData->account;
-                $params->provider->slug     = $path['path'];
+                $params->provider->slug     = $formData->slug ? $formData->slug : $path['path'];
             }
         }
         else

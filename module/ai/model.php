@@ -163,6 +163,19 @@ class aiModel extends model
     }
 
     /**
+     * Get the source module used by prompt sample data.
+     *
+     * @param  string $module
+     * @access protected
+     * @return string
+     */
+    protected function getPromptSampleModule($module): string
+    {
+        $module = (string)$module;
+        return in_array($module, array('epic', 'requirement')) ? 'story' : $module;
+    }
+
+    /**
      * Build localized prompt data source definition for a module.
      *
      * @param  string $module
@@ -2097,7 +2110,8 @@ class aiModel extends model
      */
     public function generateDemoDataPrompt($module, $source)
     {
-        if(empty($this->lang->ai->demoData->$module)) return $this->lang->ai->demoData->notExist;
+        $sampleModule = $this->getPromptSampleModule($module);
+        if(empty($this->lang->ai->demoData->$sampleModule)) return $this->lang->ai->demoData->notExist;
 
         $sources = explode(',', $source);
         $sources = array_filter($sources);
@@ -2116,7 +2130,7 @@ class aiModel extends model
             $objectKey  = $source[1];
             if(empty($data[$objectName])) $data[$objectName] = array();
 
-            $moduleDemoData = $this->lang->ai->demoData->$module;
+            $moduleDemoData = $this->lang->ai->demoData->$sampleModule;
             $demoData       = zget($moduleDemoData, $objectName, array());
             if(empty($demoData)) continue;
 
@@ -2155,21 +2169,158 @@ class aiModel extends model
      *
      * @param  string $form
      * @access public
-     * @return array
+     * @return array|object|string
      */
     public function getFunctionCallSchema($form)
     {
         if($form == 'empty.empty') return $form;
 
-        $formPath = explode('.', $form);
+        $formPath = explode('.', $form, 2);
         if(count($formPath) !== 2) return array();
 
-        $targetForm = $this->config->ai->targetForm[$formPath[0]][$formPath[1]] ?? null;
-        if(empty($targetForm)) return array();
+        list($module, $action) = $formPath;
+        $targetForm = $this->config->ai->targetForm[$module][$action] ?? null;
+        if(!empty($targetForm))
+        {
+            $schema = $this->lang->ai->formSchema[strtolower($targetForm->m)][strtolower($targetForm->f)] ?? null;
+            if(!empty($schema)) return $schema;
+        }
 
-        $schema = $this->lang->ai->formSchema[strtolower($targetForm->m)][strtolower($targetForm->f)] ?? null;
+        return $this->getWorkflowFunctionCallSchema($module, $action); // 找不到语言项定义的，就去工作流中获取
+    }
 
-        return empty($schema) ? array() : $schema;
+    /**
+     * 从工作流动作动态构建 function call schema。
+     * Build function call schema from workflow action fields.
+     *
+     * @param  string $module
+     * @param  string $action
+     * @access public
+     * @return array|object
+     */
+    public function getWorkflowFunctionCallSchema(string $module, string $action)
+    {
+        if($this->config->edition == 'open') return array();
+
+        $workflowAction = $this->getWorkflowActionForPrompt($module, $action);
+        if(empty($workflowAction)) return array();
+
+        $this->ensureWorkflowTargetForm($module, $action, $workflowAction);
+
+        $fields = $this->loadModel('workflowaction')->getPageFields($module, $action);
+        if(empty($fields)) return array();
+
+        $schema = new stdclass();
+        $schema->title      = !empty($workflowAction->name) ? $workflowAction->name : $module;
+        $schema->type       = 'object';
+        $schema->properties = new stdclass();
+        $required           = array();
+
+        foreach($fields as $fieldName => $field)
+        {
+            if(empty($field) || !is_object($field)) continue;
+            if(!empty($field->readonly)) continue;
+            if(strpos((string)$fieldName, 'sub_') === 0) continue;
+            if(in_array($fieldName, array('actions', 'id', 'deleted', 'uid'), true)) continue;
+
+            $prop = new stdclass();
+            $prop->type        = 'string';
+            $prop->description = !empty($field->name) ? $field->name : $fieldName;
+
+            if(!empty($field->options) && is_array($field->options))
+            {
+                $enum = array();
+                foreach($field->options as $key => $value)
+                {
+                    if($key === '' || $key === null) continue;
+                    $enum[] = (string)$key;
+                }
+                if(!empty($enum)) $prop->enum = $enum;
+            }
+
+            $rules = !empty($field->rules) ? ",{$field->rules}," : '';
+            if(strpos($rules, ',notempty,') !== false || strpos($rules, ',1,') !== false) $required[] = $fieldName;
+
+            $schema->properties->$fieldName = $prop;
+        }
+
+        if(empty(get_object_vars($schema->properties))) return array();
+
+        $schema->required = $required;
+        if(empty($this->lang->ai->formSchema[$module])) $this->lang->ai->formSchema[$module] = array();
+        $this->lang->ai->formSchema[$module][$action] = $schema;
+
+        return $schema;
+    }
+
+    /**
+     * 获取智能体可用的工作流动作。
+     * Get workflow action for prompt target form.
+     *
+     * @param  string $module
+     * @param  string $action
+     * @access public
+     * @return object|false
+     */
+    public function getWorkflowActionForPrompt(string $module, string $action)
+    {
+        return $this->dao->select('module, action, method, name')->from(TABLE_WORKFLOWACTION)
+            ->where('module')->eq($module)
+            ->andWhere('action')->eq($action)
+            ->andWhere('status')->eq('enable')
+            ->andWhere('`virtual`')->eq(0)
+            ->andWhere('buildin')->eq(0)
+            ->fetch();
+    }
+
+    /**
+     * 确保工作流目标表单配置存在。
+     * Ensure workflow target form config exists.
+     *
+     * @param  string $module
+     * @param  string $action
+     * @param  object $workflowAction
+     * @access public
+     * @return object
+     */
+    public function ensureWorkflowTargetForm(string $module, string $action, object $workflowAction): object
+    {
+        if(empty($this->config->ai->targetForm[$module][$action]))
+        {
+            $this->config->ai->targetForm[$module][$action] = (object)array('m' => $module, 'f' => $action, 'for' => $module);
+        }
+
+        if(empty($this->lang->ai->targetForm[$module]['common']) && !empty($workflowAction->name))
+        {
+            if(empty($this->lang->ai->targetForm[$module])) $this->lang->ai->targetForm[$module] = array();
+            $this->lang->ai->targetForm[$module]['common'] = $workflowAction->name;
+        }
+        if(empty($this->lang->ai->targetForm[$module][$action]) && !empty($workflowAction->name))
+        {
+            $this->lang->ai->targetForm[$module][$action] = $workflowAction->name;
+        }
+
+        return $this->config->ai->targetForm[$module][$action];
+    }
+
+    /**
+     * 构建工作流目标表单的链接参数配置。
+     * Build target form vars config for workflow action.
+     *
+     * @param  string $module
+     * @param  string $action
+     * @access public
+     * @return object
+     */
+    public function buildWorkflowTargetFormVars(string $module, string $action): object
+    {
+        $actionLower = strtolower($action);
+        if($actionLower == 'create' || $actionLower == 'copy' || strpos($actionLower, 'batchcreate') !== false)
+        {
+            return (object)array('format' => '', 'args' => array());
+        }
+
+        return (object)array('format' => 'dataID=%d', 'args' => array($module => 1));
     }
 
     /**
@@ -2310,8 +2461,14 @@ class aiModel extends model
 
         switch($module)
         {
+            case 'epic':
+            case 'requirement':
             case 'story':
-                if(isset($sourceGroups['story'])) $object->story = $this->loadModel('story')->getById($objectId);
+                if(isset($sourceGroups['story']))
+                {
+                    $object->story = $this->loadModel('story')->getById($objectId);
+                    if($module != 'story') $object->$module = $object->story;
+                }
                 return $object;
             case 'execution':
                 if(isset($sourceGroups['execution'])) $object->execution = $this->loadModel('execution')->getByID($objectId);
@@ -2357,6 +2514,9 @@ class aiModel extends model
             case 'bug':
                 if(isset($sourceGroups['bug'])) $object->bug = $this->loadModel('bug')->getById($objectId);
                 return $object;
+            case 'feedback':
+                if(isset($sourceGroups['feedback'])) $object->feedback = zget($this->loadModel('feedback')->getByList(array($objectId)), $objectId, null);
+                return $object;
             case 'ticket':
                 if(isset($sourceGroups['ticket'])) $object->ticket = $this->loadModel('ticket')->getByID($objectId);
                 return $object;
@@ -2371,6 +2531,15 @@ class aiModel extends model
                 return $object;
             case 'my':
             default:
+                if($this->config->edition != 'open')
+                {
+                    $flow = $this->loadModel('workflow')->getByModule($module);
+                    if($flow && $flow->type == 'flow' && empty($flow->buildin))
+                    {
+                        $data = $this->loadModel('flow')->getDataByID($flow, $objectId);
+                        if(!empty($data)) $object->$module = $data;
+                    }
+                }
                 return $object;
         }
     }
@@ -2436,6 +2605,7 @@ class aiModel extends model
      * @param  int|object    $object    object (or id) to execute prompt on.
      * @access public
      * @return string|int    returns either JSON string or negative integer on error.
+     *
      * @throws AIResponseException
      */
     public function executePrompt($prompt, $object)
@@ -2564,9 +2734,12 @@ class aiModel extends model
                 return $this->dao->select('MAX(id) AS maxId')->from(TABLE_PROJECT)
                     ->where('id')->in($this->app->user->view->projects)
                     ->fetch('maxId');
+            case 'epic':
+            case 'requirement':
             case 'story':
                 return $this->dao->select('MAX(id) AS maxId')->from(TABLE_STORY)
                     ->where('product')->in($this->app->user->view->products)
+                    ->andWhere('type')->eq($module)
                     ->fetch('maxId');
             case 'execution':
                 $executionIds = array_map('intval', explode(',', $this->app->user->view->sprints));
@@ -2658,18 +2831,27 @@ class aiModel extends model
         if(count($targetFormPath) !== 2) return array(false, true);
 
         list($m, $f) = $targetFormPath;
-        if(empty($this->config->ai->targetForm[$m][$f])) return array(false, true);
+        if(empty($this->config->ai->targetForm[$m][$f]))
+        {
+            $workflowAction = $this->getWorkflowActionForPrompt($m, $f);
+            if(empty($workflowAction)) return array(false, true);
+            $this->ensureWorkflowTargetForm($m, $f, $workflowAction);
+        }
 
         $targetFormConfig = $this->config->ai->targetForm[$m][$f];
         $module = strtolower($targetFormConfig->m);
         $method = strtolower($targetFormConfig->f);
+        $promptObject = !empty($object->{$prompt->module}) ? $object->{$prompt->module} : null;
+        if(empty($promptObject) && in_array($prompt->module, array('epic', 'requirement')) && !empty($object->story)) $promptObject = $object->story;
 
         if($targetForm == 'doc.create')
         {
             $objectType = '';
             $params     = '';
-            $objectData = $object->{$prompt->module};
-            if(in_array($prompt->module, array('product', 'story', 'productplan', 'release', 'case', 'bug')))
+            $objectData = $promptObject;
+            if(empty($objectData)) return array(helper::createLink('ai', 'promptExecutionReset', 'failed=1'), true);
+
+            if(in_array($prompt->module, array('product', 'epic', 'requirement', 'story', 'productplan', 'release', 'case', 'bug')))
             {
                 $objectType = 'product';
                 $productID  = $prompt->module == 'product' ? $objectData->id : $objectData->product;
@@ -2692,7 +2874,8 @@ class aiModel extends model
         }
 
         /* Try to assemble link vars from both passed-in `$linkArgs` and object props. */
-        $varsConfig = isset($this->config->ai->targetFormVars[$m][$f]) ? $this->config->ai->targetFormVars[$m][$f] : $this->config->ai->targetFormVars[$module][$method];
+        $varsConfig = isset($this->config->ai->targetFormVars[$m][$f]) ? $this->config->ai->targetFormVars[$m][$f] : ($this->config->ai->targetFormVars[$module][$method] ?? null);
+        if(empty($varsConfig)) $varsConfig = $this->buildWorkflowTargetFormVars($module, $method);
         $vars = array();
         foreach($varsConfig->args as $arg => $isRequired)
         {
@@ -2705,9 +2888,17 @@ class aiModel extends model
             {
                 $var = $object->$arg->id;
             }
-            elseif(!empty($object->{$prompt->module}->$arg)) // If object has the prop, use it.
+            elseif(!empty($promptObject->$arg)) // If object has the prop, use it.
             {
-                $var = $object->{$prompt->module}->$arg;
+                $var = $promptObject->$arg;
+            }
+            elseif(!empty($promptObject->id) && ($arg == $prompt->module || $arg == $module)) // Workflow object itself.
+            {
+                $var = $promptObject->id;
+            }
+            elseif(!empty($object->id) && ($arg == $prompt->module || $arg == $module)) // Flat workflow object.
+            {
+                $var = $object->id;
             }
             else
             {
@@ -2728,11 +2919,11 @@ class aiModel extends model
             if(!empty($isRequired) && empty($var)) return array(helper::createLink('ai', 'promptExecutionReset', 'failed=1'), true);
             $vars[] = $var;
         }
-        $linkVars = vsprintf($varsConfig->format, $vars);
+        $linkVars = empty($varsConfig->format) ? '' : vsprintf($varsConfig->format, $vars);
 
-        /* Overrides for stories. */
-        if($module == 'story' && $method == 'change' && !empty($object->story) && $object->story->status == 'draft') $method = 'edit';
-        if($module == 'story' && $method == 'change' && !empty($object->story) && $object->story->type == 'epic')    $module = 'epic';
+        /* Overrides for requirements. */
+        if(in_array($module, array('story', 'epic', 'requirement')) && $method == 'change' && !empty($object->story) && $object->story->status == 'draft') $method = 'edit';
+        if($module == 'story' && $method == 'change' && !empty($object->story) && in_array($object->story->type, array('epic', 'requirement'))) $module = $object->story->type;
 
         return array(helper::createLink($module, $method, $linkVars) . (empty($varsConfig->app) ? '' : "#app=$varsConfig->app"), false);
     }
@@ -2760,13 +2951,16 @@ class aiModel extends model
         $vars = array();
 
         /* If a native object of a module exists, try getting stuff related to its id. */
-        if(!empty($object->{$prompt->module}) && is_object($object->{$prompt->module}) && !empty($object->{$prompt->module}->id))
+        $promptObject = !empty($object->{$prompt->module}) ? $object->{$prompt->module} : null;
+        if(empty($promptObject) && in_array($prompt->module, array('epic', 'requirement')) && !empty($object->story)) $promptObject = $object->story;
+        if(!empty($promptObject) && is_object($promptObject) && !empty($promptObject->id))
         {
-            $objectId = $object->{$prompt->module}->id;
+            $objectId = $promptObject->id;
+            $promptModule = $this->getPromptSampleModule($prompt->module);
             foreach($objectNames as $objectName)
             {
                 /* Note that modules are within (product, story, productplan, release, project, execution, task, bug, case, doc). */
-                switch ($prompt->module)
+                switch ($promptModule)
                 {
                     case 'product': // story, branch, productplan, execution, task, bug, case, project, doc
                         if(in_array($objectName, array('story', 'branch', 'productplan', 'task', 'bug', 'case', 'doc')))
@@ -3184,11 +3378,12 @@ class aiModel extends model
     {
         $module       = $prompt->module ?? '';
         $promptSource = $prompt->source ?? '';
+        $sampleModule = $this->getPromptSampleModule($module);
         $source       = explode(',', (string)$promptSource);
         $source       = array_filter($source, function($value) {return !empty($value);});
 
         $titleData = $this->getPromptDataSourceDefinition($module);
-        $testData  = $this->lang->ai->prompts->testData[$module] ?? array();
+        $testData  = $this->lang->ai->prompts->testData[$sampleModule] ?? array();
         if(empty($module) || empty($source) || empty($titleData) || empty($testData)) return array($testData, '');
 
         $categorized = array();
@@ -3394,8 +3589,8 @@ class aiModel extends model
         $targetForm = $this->config->ai->targetForm[$form[0]][$form[1]];
         if(empty($targetForm)) return;
 
-        /* Override method for story drafts. */
-        if($targetForm->m == 'story' && $targetForm->f == 'change') $_SESSION['aiInjectData']['story']['edit'] = is_string($data) ? $data : json_encode($data);
+        /* Override method for requirement drafts. */
+        if(in_array($targetForm->m, array('story', 'epic', 'requirement')) && $targetForm->f == 'change') $_SESSION['aiInjectData'][$targetForm->m]['edit'] = is_string($data) ? $data : json_encode($data);
 
         $_SESSION['aiInjectData'][$targetForm->m][$targetForm->f] = is_string($data) ? $data : json_encode($data);
     }

@@ -135,7 +135,7 @@ class gitlabModel extends model
         $url = sprintf($apiRoot, "/projects/{$projectID}/pipeline");
         return json_decode(commonModel::http($url, $params, array(), array("Content-Type: application/json")));
     }
-    
+
     /**
      * 错误处理。
      * Api error handling.
@@ -183,5 +183,67 @@ class gitlabModel extends model
 
         if(!$response) dao::$errors[] = false;
         return false;
+    }
+
+    /**
+     * 通过api获取执行信息。
+     * Get execution info by api.
+     *
+     * @param  int    $number
+     * @param  string $pipelineName
+     * @param  object $provider
+     * @access public
+     * @return array|object
+     */
+    public function apiGetExecInfo(int $number, string $pipelineName, object $provider): array|object
+    {
+        if(empty($provider->token) || empty($provider->url)) return array();
+
+        $url = rtrim($provider->url, '/') . '/api/v4%s' . "?private_token={$provider->token}";
+        $url = sprintf($url, "/projects/{$pipelineName}/pipelines/{$number}");
+
+        $response = json_decode(common::http($url, null, array(), array('Accept: application/json'), 'json'));
+        if(empty($response) || empty($response->status)) return array();
+        return $response;
+    }
+
+    /**
+     * 通过api获取流水线的日志。
+     * Get pipeline logs by api.
+     *
+     * @param  int    $buildNumber
+     * @param  string $pipelineName
+     * @param  object $provider
+     * @access public
+     * @return string
+     */
+    public function getLogs(int $buildNumber, string $pipelineName, object $provider): string
+    {
+        if(empty($provider->token) || empty($provider->url)) return '';
+
+        $apiURL = rtrim($provider->url, '/') . '/api/v4%s' . "?private_token={$provider->token}";
+        $url    = sprintf($apiURL, "/projects/{$pipelineName}/pipelines/{$buildNumber}/jobs");
+        $jobs   = json_decode(commonModel::http($url));
+        if(empty($jobs)) return '';
+
+        $this->loadModel('ci');
+        $logs = '';
+        foreach($jobs as $gitlabJob)
+        {
+            if(!is_object($gitlabJob)) continue;
+
+            if(empty($gitlabJob->duration)) $gitlabJob->duration = '-';
+            $logs .= "<font style='font-weight:bold'>&gt;&gt;&gt; Job: {$gitlabJob->name}, Stage: {$gitlabJob->stage}, Status: {$gitlabJob->status}, Duration: {$gitlabJob->duration} Sec\r\n </font>";
+            $logs .= "Job URL: <a href=\"{$gitlabJob->web_url}\" target='_blank'>$gitlabJob->web_url</a> \r\n";
+
+            $jobLogUrl = sprintf($apiURL, "/projects/{$pipelineName}/jobs/{$gitlabJob->id}/trace");
+            $jobLog    = commonModel::http($jobLogUrl);
+            if(empty($jobLog)) continue;
+
+            $logs .= $this->ci->transformAnsiToHtml($jobLog);
+        }
+
+        $this->dao->update(TABLE_PIPELINEEXEC)->set('logs')->eq($logs)->where('number')->eq($buildNumber)->exec();
+        return $logs;
     }
 }

@@ -309,7 +309,7 @@ CREATE TABLE IF NOT EXISTS `ops_pipeline_executions` (
   `duration` int unsigned NOT NULL DEFAULT 0 COMMENT '执行时长(s)',
   `status` varchar(50) NOT NULL DEFAULT '' COMMENT '执行状态',
   `error` varchar(500) NOT NULL DEFAULT '' COMMENT '执行错误信息（无错误则为空字符串）',
-  `queue` int unsigned NOT NULL DEFAULT 0 COMMENT 'Jenkins队列号，用于后续状态查询和去重',
+  `number` int unsigned NOT NULL DEFAULT 0 COMMENT 'Jenkins队列号，用于后续状态查询和去重',
   `logs` longtext DEFAULT NULL COMMENT 'Jenkins,GitLab的流水线日志，支持 longtext（最大 4GB）',
   `createdBy` varchar(30) NOT NULL DEFAULT '' COMMENT '由谁创建',
   `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
@@ -387,6 +387,7 @@ CREATE TABLE IF NOT EXISTS `ops_ppm` (
   `reviewers` varchar(255) NOT NULL DEFAULT '' COMMENT '最新节点评审人',
   `approvalflow` int unsigned NOT NULL DEFAULT 0 COMMENT '审批流模板',
   `reviewStatus` varchar(20) NOT NULL DEFAULT '' COMMENT '审批状态',
+  `deleted` tinyint unsigned NOT NULL DEFAULT 0 COMMENT '是否删除',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB COMMENT='合并请求主表';
 CREATE INDEX `idx_createdBy` ON `ops_ppm` (`createdBy`);
@@ -1074,3 +1075,9 @@ DELETE FROM `zt_cron` WHERE `command` = 'moduleName=mr&methodName=syncMR';
 DELETE FROM `zt_cron` WHERE `command` = 'moduleName=compile&methodName=ajaxSyncCompile';
 DELETE FROM `zt_cron` WHERE `command` = 'moduleName=ci&methodName=initQueue';
 DELETE FROM `zt_cron` WHERE `command` = 'moduleName=instance&methodName=cronCleanBackup';
+
+ALTER TABLE `zt_testrun` ADD COLUMN `caseVersion` smallint unsigned NOT NULL DEFAULT 0 COMMENT '用例版本' AFTER `case`;
+ALTER TABLE `zt_suitecase` ADD COLUMN `caseVersion` smallint unsigned NOT NULL DEFAULT 0 COMMENT '用例版本' AFTER `case`;
+
+INSERT INTO `zt_config`(`vision`, `owner`, `module`, `section`, `key`, `value`) VALUES ('', 'system', 'project',   '', 'ganttVersionSettings', 'deliverable');
+INSERT INTO `zt_config`(`vision`, `owner`, `module`, `section`, `key`, `value`) VALUES ('', 'system', 'execution', '', 'ganttVersionSettings', 'gantt');

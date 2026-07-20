@@ -154,23 +154,6 @@ class pipelineModel extends model
     }
 
      /**
-     * 获取流水线列表根据版本库ID。
-     * Get pipeline list by RepoID.
-     *
-     * @param  int    $repoID
-     * @access public
-     * @return array
-     */
-    public function getListByRepoID(int $repoID): array
-    {
-        return $this->dao->select('id, name, lastStatus')->from(TABLE_PIPELINE)
-            ->where('deleted')->eq('0')
-            ->andWhere('repoID')->eq($repoID)
-            ->orderBy('id_desc')
-            ->fetchAll('id');
-    }
-
-     /**
      * 获取流水线键值对根据版本库ID。
      * Get pipeline pairs by RepoID.
      *
@@ -185,22 +168,6 @@ class pipelineModel extends model
             ->andWhere('repoID')->eq($repoID)
             ->orderBy('id_desc')
             ->fetchPairs();
-    }
-
-   /**
-     * Get list by triggerType field.
-     *
-     * @param  string  $triggerType
-     * @param  array   $repoIdList
-     * @access public
-     * @return array
-     */
-    public function getListByTriggerType(string $triggerType, array $repoIdList = array()): array
-    {
-        return $this->dao->select('*')->from(TABLE_PIPELINE)
-            ->where('deleted')->eq('0')
-            ->beginIF($repoIdList)->andWhere('repo')->in($repoIdList)->fi()
-            ->fetchAll('id');
     }
 
     /**
@@ -376,6 +343,11 @@ class pipelineModel extends model
             $this->execGitlabPipeline($pipeline);
             return !dao::isError() ? new stdclass() : false;
         }
+        if($pipeline->engine == 'jenkins')
+        {
+            $this->execJenkinsPipeline($pipeline);
+            return !dao::isError() ? new stdclass() : false;
+        }
 
         $apiRoot = $this->loadModel('gitfox')->getApiRoot();
         $url     = sprintf($apiRoot->url, '/pipeline/executions');
@@ -394,10 +366,11 @@ class pipelineModel extends model
      * Exec gitlab pipeline.
      *
      * @param  object $pipeline
+     * @param  string $triggerType
      * @access public
      * @return bool
      */
-    public function execGitlabPipeline(object $pipeline): bool
+    public function execGitlabPipeline(object $pipeline, string $triggerType = 'manual'): bool
     {
         $provider = $this->loadModel('provider')->getByID($pipeline->providerID);
 
@@ -437,12 +410,86 @@ class pipelineModel extends model
         }
         else
         {
-            $execution->queue  = $result->id;
+            $execution->number = $result->id;
             $execution->status = zget($result, 'status', 'create_fail');
         }
 
         $execution->pipelineID   = $pipeline->id;
-        $execution->trigger      = 'manual';
+        $execution->trigger      = $triggerType;
+        $execution->commit       = '';
+        $execution->ref          = $params->ref;
+        $execution->params       = json_encode($params);
+        $execution->startedDate  = helper::now();
+        $execution->createdBy    = $this->app->user->account;
+        $execution->createdDate  = helper::now();
+
+        $this->dao->insert(TABLE_PIPELINEEXEC)->data($execution)->exec();
+        return !dao::isError();
+    }
+
+    /**
+     * 执行 Jenkins 流水线。
+     * Exec jenkins pipeline.
+     *
+     * @param  object $pipeline
+     * @param  string $triggerType
+     * @access public
+     * @return bool
+     */
+    public function execJenkinsPipeline(object $pipeline, string $triggerType = 'manual'): bool
+    {
+        $provider = $this->loadModel('provider')->getByID($pipeline->providerID);
+        $baseUrl  = $provider->url . $pipeline->externalPipeline;
+        $userPWD  = $provider->account . ':' . $provider->token;
+
+        $params = new stdclass();
+        $params->ref = $pipeline->defaultBranch ?: 'main';
+        if(!empty($pipeline->customParam))
+        {
+            $customParams = json_decode($pipeline->customParam, true);
+            if(!empty($customParams))
+            {
+                foreach($customParams as $key => $value)
+                {
+                    $params[$key] = $value;
+                }
+            }
+        }
+
+        $isParameterized = $this->loadModel('jenkins')->checkParameterizedBuild($baseUrl, $userPWD);
+        $url = $baseUrl . ($isParameterized ? 'buildWithParameters' : 'build');
+
+        $result = $this->jenkins->apiCreatePipeline($url, (object)$params, $userPWD);
+        $execution = new stdclass();
+        if(empty($result))
+        {
+            dao::$errors['apiMessage'] = $this->lang->pipeline->execFail;
+            $execution->status = 'create_fail';
+        }
+        else
+        {
+            $number = 0;
+            $maxRetry  = 10;
+            for($i = 0; $i < $maxRetry; $i ++)
+            {
+                sleep(1);
+                $number = $this->jenkins->apiGetJobNumberByQueueID($provider->url, $result, $userPWD);
+                if(!empty($number)) break;
+            }
+            if(empty($number))
+            {
+                dao::$errors['apiMessage'] = $this->lang->pipeline->execFail;
+                $execution->status = 'create_fail';
+            }
+            else
+            {
+                $execution->number = $number;
+                $execution->status = 'created';
+            }
+        }
+
+        $execution->pipelineID   = $pipeline->id;
+        $execution->trigger      = $triggerType;
         $execution->commit       = '';
         $execution->ref          = $params->ref;
         $execution->params       = json_encode($params);
@@ -1038,5 +1085,70 @@ class pipelineModel extends model
         }
 
         return dao::isError();
+    }
+
+    /**
+     * 获取外部流水线。
+     * Get external pipelines.
+     *
+     * @param  array $statusList
+     * @access public
+     * @return array
+     */
+    public function getExternalPipeline(array $statusList = array()): array
+    {
+        return $this->dao->select('t1.*, t2.`providerID`, t2.`externalPipeline`, t2.`engine`')->from(TABLE_PIPELINEEXEC)->alias('t1')
+            ->leftJoin(TABLE_PIPELINE)->alias('t2')->on('t1.pipelineID=t2.id')
+            ->where('t2.deleted')->eq(0)
+            ->andWhere('t2.engine')->in('gitlab,jenkins')
+            ->andWhere('t1.number')->ne(0)
+            ->beginIF($statusList)->andWhere('t1.status')->in($statusList)->fi()
+            ->fetchAll('id');
+    }
+
+    /**
+     * 同步外部流水线。
+     * Sync external pipelines.
+     *
+     * @access public
+     * @return bool
+     */
+    public function syncExternalPipeline(): bool
+    {
+        $syncStatus = array('', 'created', 'pending', 'running', 'building');
+        $externalPipelines = $this->getExternalPipeline($syncStatus);
+        if(empty($externalPipelines)) return true;
+
+        $providerList = $this->loadModel('provider')->getList();
+
+        $this->loadModel('jenkins');
+        $this->loadModel('gitlab');
+        foreach($externalPipelines as $externalPipeline)
+        {
+            if(!isset($providerList[$externalPipeline->providerID])) continue;
+
+            $provider = $providerList[$externalPipeline->providerID];
+            $engine   = $externalPipeline->engine;
+            $execInfo = $this->$engine->apiGetExecInfo($externalPipeline->number, $externalPipeline->externalPipeline, $provider);
+            if(empty($execInfo)) continue;
+
+            $syncData = new stdclass();
+            if($engine == 'jenkins')
+            {
+                $syncData->status       = strtolower(zget($execInfo, 'result', ''));
+                $syncData->finishedDate = empty($execInfo->timestamp) ? null : date('Y-m-d H:i:s', intval($execInfo->timestamp / 1000));
+                $syncData->duration     = zget($execInfo, 'estimatedDuration', 0);
+            }
+            elseIF($engine == 'gitlab')
+            {
+                $syncData->status       = strtolower(zget($execInfo, 'status', ''));
+                $syncData->finishedDate = empty($execInfo->finished_at) ? null : date('Y-m-d H:i:s', strtotime($execInfo->finished_at));
+                $syncData->duration     = zget($execInfo, 'duration', 0);
+            }
+
+            $this->dao->update(TABLE_PIPELINEEXEC)->data($syncData)->where('id')->eq($externalPipeline->id)->exec();
+        }
+
+        return !dao::isError();
     }
 }
