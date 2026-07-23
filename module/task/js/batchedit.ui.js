@@ -149,7 +149,13 @@ window.clickSubmit = async function(e)
 
         const formData   = new FormData($taskBatchForm[0]);
         const confirmURL = $taskBatchForm.attr('action');
-        $.ajaxSubmit({url: confirmURL, data: formData});
+        $.ajaxSubmit({
+            url: confirmURL,
+            data: formData,
+            onSuccess: function(resp){
+                if(resp.result === 'success') zui.formAutoSave.clearCache($taskBatchForm[0]);
+            },
+        });
     });
     return false;
 };

@@ -742,4 +742,10 @@ if(!helper::hasFeature('program')) unset($lang->searchObjects['program'], $lang-
 if(!helper::hasFeature('caselib')) unset($lang->searchObjects['caselib']);
 if(!helper::hasFeature('kanban') ) unset($lang->createObjects['kanban'], $lang->createObjects['kanbanspace']);
 
+$lang->formAutoSave = new stdclass();
+$lang->formAutoSave->indicatorText  = 'Automatisch gespeichert';
+$lang->formAutoSave->restoreContent = 'Es wurden nicht gespeicherte Daten gefunden. Wiederherstellen?';
+$lang->formAutoSave->restore        = 'Wiederherstellen';
+$lang->formAutoSave->ignore         = 'Ignorieren';
+
 include (dirname(__FILE__) . '/menu.php');
