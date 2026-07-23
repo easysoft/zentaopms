@@ -31,7 +31,8 @@ class formBase extends wg
         'back?: string="APP"',          // 表单返回行为。
         'backUrl?: string',             // 表单返回链接。
         'morph?: bool|"preserve"',      // 是否禁用表单平滑更新，或者使用特殊值“preserve”在平滑更新时忽略。
-        'ajax?:array'                   // Ajax 表单选项。
+        'ajax?:array',                  // Ajax 表单选项。
+        'autoSave?: bool|array=false'   // 是否启用表单自动保存。
     );
 
     protected static array $defineBlocks = array(
@@ -117,19 +118,50 @@ class formBase extends wg
         }
         if($target === 'ajax')
         {
-            $props = array_merge($props, zui::create('ajaxForm', $this->prop('ajax')));
+            $ajaxOptions = $this->prop('ajax') ?: array();
+
+            $autoSave = $this->prop('autoSave');
+            if($autoSave)
+            {
+                $ajaxOptions['autoSave'] = is_array($autoSave) ? $autoSave : array('enabled' => true);
+
+                if(!isset($ajaxOptions['autoSave']['url']))
+                {
+                    $ajaxOptions['autoSave']['url'] = $_SERVER['REQUEST_URI'];
+                }
+
+                global $app;
+                $ajaxOptions['autoSave']['i18n'] = array(
+                    'indicatorText'  => $app->lang->formAutoSave->indicatorText,
+                    'restoreContent' => $app->lang->formAutoSave->restoreContent,
+                    'restore'        => $app->lang->formAutoSave->restore,
+                    'ignore'         => $app->lang->formAutoSave->ignore,
+                    'lastSavedHint'  => $app->lang->formAutoSave->lastSavedHint,
+                );
+
+                if($this instanceof formBatch) $ajaxOptions['autoSave']['batch'] = true;
+            }
+
+            $props = array_merge($props, zui::create('zentaoAjaxForm', $ajaxOptions));
         }
         return $props;
     }
 
     protected function build()
     {
-        $tagName = $this->prop('tagName');
+        $tagName  = $this->prop('tagName');
+        $children = $this->children();
+        $autoSave = $this->prop('autoSave');
+        if($autoSave)
+        {
+            $id = $this->prop('id');
+            $children[] = h::js("\$('#{$id}').zuiInit({update: true});");
+        }
         return h::$tagName
         (
             $this->buildProps(),
             set($this->getRestProps()),
-            $this->children()
+            $children
         );
     }
 }
