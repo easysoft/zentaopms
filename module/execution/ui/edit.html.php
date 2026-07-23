@@ -27,7 +27,7 @@ $beforeSubmit = jsRaw("() =>
         {
             const formData = new FormData($('#zin_execution_edit_{$execution->id}_formGridPanel form')[0]);
             const confirmURL = $('#zin_execution_edit_{$execution->id}_formGridPanel form').attr('action');
-            $.ajaxSubmit({url: confirmURL, data: formData});
+            $.ajaxSubmit({url: confirmURL, data: formData, onSuccess: function(resp){if(resp.result === 'success') zui.formAutoSave.clearCache($('#zin_execution_edit_{$execution->id}_formGridPanel form')[0]);}});
         }
     });
     return false;

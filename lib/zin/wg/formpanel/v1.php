@@ -66,7 +66,8 @@ class formPanel extends panel
         'customBtn?: array|bool',                      // 是否显示表单自定义按钮。
         'customFields?: array=[]',                     // @deprecated 自定义表单项。
         'showExtra?: bool=true',                       // 是否显示工作流字段。
-        'autoAIEntry?: bool=true'                      // 是否自动注入 AI 入口。
+        'autoAIEntry?: bool=true',                     // 是否自动注入 AI 入口。
+        'autoSave?: bool|array=false'                 // 是否启用表单自动保存，可为 bool 或配置数组。
     );
 
     public static function getPageJS(): ?string
@@ -442,6 +443,8 @@ class formPanel extends panel
         global $app;
 
         list($moduleName, $methodName) = $this->getModuleAndMethodForExtend();
+        $this->buildAutoSave($moduleName, $methodName);
+
         return div
         (
             setClass('panel-body ' . $this->prop('bodyClass')),
@@ -454,5 +457,61 @@ class formPanel extends panel
             ),
             html($app->control->appendExtendCssAndJS($moduleName, $methodName, $this->getData()))
         );
+    }
+
+    /**
+     * 构建自动保存初始化脚本。
+     * Build auto-save initialization script.
+     *
+     * @param  string $moduleName
+     * @param  string $methodName
+     * @access protected
+     * @return void
+     */
+    protected function buildAutoSave(string $moduleName, string $methodName): void
+    {
+        global $app;
+        $autoSave = $this->prop('autoSave');
+        if(!$autoSave) return;
+
+        $params  = is_array($autoSave) ? $autoSave : array();
+        $isModal = helper::isAjaxRequest('modal');
+
+        $params['url'] = $params['url'] ?? ($isModal ? ($_SERVER['HTTP_REFERER'] ?? $_SERVER['REQUEST_URI']) : $_SERVER['REQUEST_URI']);
+
+        $params['i18n'] = array(
+            'indicatorText'  => $app->lang->formAutoSave->indicatorText,
+            'restoreContent' => $app->lang->formAutoSave->restoreContent,
+            'restore'        => $app->lang->formAutoSave->restore,
+            'ignore'         => $app->lang->formAutoSave->ignore,
+        );
+        if($this instanceof formBatchPanel) $params['batch'] = true;
+
+        $formID = $this->prop('formID');
+
+        if($formID === '$AUTO')    $params['formElId'] = "form-{$moduleName}-{$methodName}";
+        elseif($formID !== '$GID') $params['formElId'] = $formID;
+        else
+        {
+            $id = $this->prop('id');
+            if($id !== '$GID') $params['formElId'] = $id;
+        }
+
+        if($isModal)
+        {
+            if(empty($params['formId']))
+            {
+                if(empty($params['formElId']))
+                {
+                    $this->triggerError('autoSave in modal requires an explicit formId on the formPanel.');
+                    return;
+                }
+                $params['formId'] = $params['formElId'];
+            }
+            elseif(empty($params['formElId'])) $params['formElId'] = $params['formId'];
+        }
+        else unset($params['formId']);
+
+        pageJS('zui.formAutoSave.init(' . json_encode($params) . ');');
     }
 }
