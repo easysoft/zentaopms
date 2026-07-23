@@ -747,5 +747,6 @@ $lang->formAutoSave->indicatorText  = 'Enregistré automatiquement';
 $lang->formAutoSave->restoreContent = 'Des données non enregistrées ont été trouvées. Restaurer ?';
 $lang->formAutoSave->restore        = 'Restaurer';
 $lang->formAutoSave->ignore         = 'Ignorer';
+$lang->formAutoSave->lastSavedHint  = 'Dernier enregistrement';
 
 include (dirname(__FILE__) . '/menu.php');

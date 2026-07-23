@@ -749,5 +749,6 @@ $lang->formAutoSave->indicatorText  = 'Auto-saved';
 $lang->formAutoSave->restoreContent = 'The system detected unsaved content. Recover?';
 $lang->formAutoSave->restore        = 'Restore';
 $lang->formAutoSave->ignore         = 'Ignore';
+$lang->formAutoSave->lastSavedHint  = 'Last saved';
 
 include (dirname(__FILE__) . '/menu.php');

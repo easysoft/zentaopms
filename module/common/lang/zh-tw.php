@@ -525,5 +525,6 @@ $lang->formAutoSave->indicatorText  = '已自動保存';
 $lang->formAutoSave->restoreContent = '系統檢查到您之前有未正常保存的內容，是否恢復？';
 $lang->formAutoSave->restore        = '恢復';
 $lang->formAutoSave->ignore         = '忽略';
+$lang->formAutoSave->lastSavedHint  = '已自動保存';
 
 include(dirname(__FILE__) . '/menu.php');
