@@ -748,5 +748,6 @@ $lang->formAutoSave->restoreContent = 'Des données non enregistrées ont été 
 $lang->formAutoSave->restore        = 'Restaurer';
 $lang->formAutoSave->ignore         = 'Ignorer';
 $lang->formAutoSave->lastSavedHint  = 'Dernier enregistrement';
+$lang->formAutoSave->tips           = 'Pour éviter la perte de données, les données du formulaire sont automatiquement sauvegardées dans le navigateur local. Si les données ne sont pas soumises normalement, le système peut vous aider à les restaurer la prochaine fois.';
 
 include (dirname(__FILE__) . '/menu.php');

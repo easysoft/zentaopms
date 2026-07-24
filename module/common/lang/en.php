@@ -750,5 +750,6 @@ $lang->formAutoSave->restoreContent = 'The system detected unsaved content. Reco
 $lang->formAutoSave->restore        = 'Restore';
 $lang->formAutoSave->ignore         = 'Ignore';
 $lang->formAutoSave->lastSavedHint  = 'Last saved';
+$lang->formAutoSave->tips           = 'To prevent data loss, form data is automatically saved to local browser. If data is not submitted normally, the system can help you restore it next time.';
 
 include (dirname(__FILE__) . '/menu.php');

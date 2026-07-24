@@ -133,12 +133,14 @@ class formBase extends wg
                 }
 
                 global $app;
+                $tips = !empty($autoSaveConfig['i18n']['tips']) ? $autoSaveConfig['i18n']['tips'] : $app->lang->formAutoSave->tips ?? '';
                 $autoSaveConfig['i18n'] = array(
                     'indicatorText'  => $app->lang->formAutoSave->indicatorText,
                     'restoreContent' => $app->lang->formAutoSave->restoreContent,
                     'restore'        => $app->lang->formAutoSave->restore,
                     'ignore'         => $app->lang->formAutoSave->ignore,
                     'lastSavedHint'  => $app->lang->formAutoSave->lastSavedHint,
+                    'tips'           => $tips,
                 );
 
                 if($this instanceof formBatch) $autoSaveConfig['batch'] = true;

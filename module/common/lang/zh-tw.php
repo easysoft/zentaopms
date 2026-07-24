@@ -526,5 +526,6 @@ $lang->formAutoSave->restoreContent = '系統檢查到您之前有未正常保�
 $lang->formAutoSave->restore        = '恢復';
 $lang->formAutoSave->ignore         = '忽略';
 $lang->formAutoSave->lastSavedHint  = '已自動保存';
+$lang->formAutoSave->tips           = '為避免異常情況發生，系統已自動將表單數據保存到本地瀏覽器，如因異常情況未正常保存數據，下次進入當前表單系統可以幫助您恢復數據。';
 
 include(dirname(__FILE__) . '/menu.php');
