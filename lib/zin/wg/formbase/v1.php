@@ -120,18 +120,20 @@ class formBase extends wg
         {
             $ajaxOptions = $this->prop('ajax') ?: array();
 
+            if($ajaxOptions) $props = array_merge($props, zui::create('ajaxForm', $ajaxOptions));
+
             $autoSave = $this->prop('autoSave');
             if($autoSave)
             {
-                $ajaxOptions['autoSave'] = is_array($autoSave) ? $autoSave : array('enabled' => true);
+                $autoSaveConfig = is_array($autoSave) ? $autoSave : array('enabled' => true);
 
-                if(!isset($ajaxOptions['autoSave']['url']))
+                if(!isset($autoSaveConfig['url']))
                 {
-                    $ajaxOptions['autoSave']['url'] = $_SERVER['REQUEST_URI'];
+                    $autoSaveConfig['url'] = $_SERVER['REQUEST_URI'];
                 }
 
                 global $app;
-                $ajaxOptions['autoSave']['i18n'] = array(
+                $autoSaveConfig['i18n'] = array(
                     'indicatorText'  => $app->lang->formAutoSave->indicatorText,
                     'restoreContent' => $app->lang->formAutoSave->restoreContent,
                     'restore'        => $app->lang->formAutoSave->restore,
@@ -139,10 +141,16 @@ class formBase extends wg
                     'lastSavedHint'  => $app->lang->formAutoSave->lastSavedHint,
                 );
 
-                if($this instanceof formBatch) $ajaxOptions['autoSave']['batch'] = true;
-            }
+                if($this instanceof formBatch) $autoSaveConfig['batch'] = true;
 
-            $props = array_merge($props, zui::create('zentaoAjaxForm', $ajaxOptions));
+                if(!isset($autoSaveConfig['formId']))
+                {
+                    global $app;
+                    $autoSaveConfig['formId'] = "form-{$app->rawModule}-{$app->rawMethod}";
+                }
+
+                $props = array_merge($props, zui::create('zentaoAjaxForm', array('autoSave' => $autoSaveConfig)));
+            }
         }
         return $props;
     }

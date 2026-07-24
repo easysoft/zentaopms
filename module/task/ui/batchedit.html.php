@@ -47,6 +47,7 @@ jsVar('taskDateLimit', empty($project) ? '' : $project->taskDateLimit);
 formBatchPanel
 (
     set::title($lang->task->batchEdit),
+    set::autoSave(true),
     set::mode('edit'),
     set::data(array_values($tasks)),
     set::onRenderRow(jsRaw('renderRowData')),

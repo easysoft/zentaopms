@@ -99,6 +99,7 @@ if($type != 'story') $createFields->autoLoad('branch', 'module,plan');
 
 formGridPanel
 (
+    set::autoSave(true),
     set::ajax(array('beforeSubmit' => jsRaw('clickSubmit'))),
     to::heading(div
     (

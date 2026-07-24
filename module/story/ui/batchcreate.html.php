@@ -112,6 +112,7 @@ if($storyID > 0 && $story->type != 'story' && $config->{$story->type}->gradeRule
 formBatchPanel
 (
     setID('dataform'),
+    set::autoSave(true),
     on::change('[data-name="branch"]', 'setModuleAndPlanByBranch'),
     on::change('[data-name="parent"]', 'setGrade'),
     on::change('[data-name="region"]', 'changeRegion'),

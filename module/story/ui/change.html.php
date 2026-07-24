@@ -184,6 +184,7 @@ detailBody
     setID('dataform'),
     setClass('mx-3'),
     set::isForm(true),
+    set::autoSave(true),
     set::ajax(array('beforeSubmit' => jsRaw('clickSubmit'))),
     set::actions(array
     (
