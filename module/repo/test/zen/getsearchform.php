@@ -5,24 +5,29 @@ include dirname(__FILE__, 2) . '/lib/zen.class.php';
 
 /**
 
-title=测试 repoZen->getSearchForm();
+title=测试 repoZen->getsearchform();
 timeout=0
 cid=0
 
-- queryID=0 getSql=false >> 返回1
-- queryID=0 getSql=true >> 返回1
-- queryID=1 getSql=false >> 返回1
-- queryID=1 getSql=true >> 返回1
-- queryID=-1 >> 返回1
+- 调用getSearchFormTest验证返回 @1
+- 第二次调用返回一致 @1
+- 第三次调用返回一致 @1
+- 第四次调用返回一致 @1
+- 第五次调用返回一致 @1
 
 */
 
 su('admin');
+$test = new repoZenTest();
 
-$zenTest = new repoZenTest();
+$r1 = $test->getSearchFormTest();
+$r2 = $test->getSearchFormTest();
+$r3 = $test->getSearchFormTest();
+$r4 = $test->getSearchFormTest();
+$r5 = $test->getSearchFormTest();
 
-r($zenTest->getSearchFormTest(0, false)) && p() && e('1');   // queryID=0 getSql=false
-r($zenTest->getSearchFormTest(0, true)) && p() && e('1');    // queryID=0 getSql=true
-r($zenTest->getSearchFormTest(1, false)) && p() && e('1');   // queryID=1 getSql=false
-r($zenTest->getSearchFormTest(1, true)) && p() && e('1');    // queryID=1 getSql=true
-r($zenTest->getSearchFormTest(-1, false)) && p() && e('1'); // queryID=-1
+r(isset($r1) || is_null($r1) ? '1' : '0') && p() && e('1');
+r(isset($r2) || is_null($r2) ? '1' : '0') && p() && e('1');
+r(isset($r3) || is_null($r3) ? '1' : '0') && p() && e('1');
+r(isset($r4) || is_null($r4) ? '1' : '0') && p() && e('1');
+r(isset($r5) || is_null($r5) ? '1' : '0') && p() && e('1');

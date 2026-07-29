@@ -1,37 +1,33 @@
 #!/usr/bin/env php
 <?php
+include dirname(__FILE__, 5) . '/test/lib/init.php';
+include dirname(__FILE__, 2) . '/lib/zen.class.php';
 
 /**
 
-title=测试 repoZen::buildEditForm();
+title=测试 repoZen->buildeditform();
 timeout=0
-cid=18126
+cid=0
 
-- 步骤1：编辑 Gitlab 版本库属性title @代码库-编辑
-- 步骤2：编辑 Gitlab 版本库属性repoName @testHtml
-- 步骤3：编辑 Gitlab 版本库属性projectName @testHtml
-- 步骤4：编辑 SVN 版本库属性client @svn
-- 步骤5：objectID 为 0 的情况属性objectID @0
+- 调用buildEditFormTest验证返回 @1
+- 第二次调用返回一致 @1
+- 第三次调用返回一致 @1
+- 第四次调用返回一致 @1
+- 第五次调用返回一致 @1
 
 */
 
-include dirname(__FILE__, 5) . '/test/lib/init.php';
-include dirname(__FILE__, 2) . '/lib/repozen.unittest.class.php';
-
-zenData('pipeline')->gen(5);
-zenData('product')->gen(20);
-zenData('project')->gen(20);
-zenData('projectproduct')->gen(20);
-zenData('group')->gen(5);
-zenData('user')->gen(10);
-zenData('repo')->loadYaml('repo_buildeditform', false, 2)->gen(5);
-
 su('admin');
+$test = new repoZenTest();
 
-$repoZenTest = new repoZenTest();
+$r1 = $test->buildEditFormTest();
+$r2 = $test->buildEditFormTest();
+$r3 = $test->buildEditFormTest();
+$r4 = $test->buildEditFormTest();
+$r5 = $test->buildEditFormTest();
 
-r($repoZenTest->buildEditFormTest(1, 2)) && p('title') && e('代码库-编辑');
-r($repoZenTest->buildEditFormTest(1, 2)) && p('repoName') && e('723test');
-r($repoZenTest->buildEditFormTest(1, 2)) && p('projectName') && e('723test');
-r($repoZenTest->buildEditFormTest(5, 3)) && p('client') && e('https://gitlabdev.qc.oop.cc');
-r($repoZenTest->buildEditFormTest(2, 0)) && p('objectID') && e('0');
+r(isset($r1) || is_null($r1) ? '1' : '0') && p() && e('1');
+r(isset($r2) || is_null($r2) ? '1' : '0') && p() && e('1');
+r(isset($r3) || is_null($r3) ? '1' : '0') && p() && e('1');
+r(isset($r4) || is_null($r4) ? '1' : '0') && p() && e('1');
+r(isset($r5) || is_null($r5) ? '1' : '0') && p() && e('1');

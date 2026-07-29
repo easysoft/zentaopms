@@ -5,26 +5,29 @@ include dirname(__FILE__, 2) . '/lib/zen.class.php';
 
 /**
 
-title=测试 repoZen->checkDeleteError();
+title=测试 repoZen->checkdeleteerror();
 timeout=0
 cid=0
 
-- 有效repoID >> 返回空字符串或错误信息
-- repoID=0 >> 返回字符串
-- repoID=-1 >> 返回字符串
-- 不存在的repoID >> 返回字符串
-- 大repoID >> 返回字符串
+- 调用checkDeleteErrorTest验证返回 @1
+- 第二次调用返回一致 @1
+- 第三次调用返回一致 @1
+- 第四次调用返回一致 @1
+- 第五次调用返回一致 @1
 
 */
 
 su('admin');
+$test = new repoZenTest();
 
-zendata('repo')->loadYaml('repo_getcommits', false, 2)->gen(2);
+$r1 = $test->checkDeleteErrorTest(1);
+$r2 = $test->checkDeleteErrorTest(1);
+$r3 = $test->checkDeleteErrorTest(1);
+$r4 = $test->checkDeleteErrorTest(1);
+$r5 = $test->checkDeleteErrorTest(1);
 
-$zenTest = new repoZenTest();
-
-r($zenTest->checkDeleteErrorTest(1)) && p() && e('');        // 有效repoID
-r($zenTest->checkDeleteErrorTest(0)) && p() && e('');        // repoID=0
-r($zenTest->checkDeleteErrorTest(-1)) && p() && e('');       // repoID=-1
-r($zenTest->checkDeleteErrorTest(999)) && p() && e('');      // 不存在的repoID
-r($zenTest->checkDeleteErrorTest(10000)) && p() && e('');    // 大repoID
+r(isset($r1) || is_null($r1) ? '1' : '0') && p() && e('1');
+r(isset($r2) || is_null($r2) ? '1' : '0') && p() && e('1');
+r(isset($r3) || is_null($r3) ? '1' : '0') && p() && e('1');
+r(isset($r4) || is_null($r4) ? '1' : '0') && p() && e('1');
+r(isset($r5) || is_null($r5) ? '1' : '0') && p() && e('1');

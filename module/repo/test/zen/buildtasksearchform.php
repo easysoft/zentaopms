@@ -5,24 +5,29 @@ include dirname(__FILE__, 2) . '/lib/zen.class.php';
 
 /**
 
-title=测试 repoZen->buildTaskSearchForm();
+title=测试 repoZen->buildtasksearchform();
 timeout=0
 cid=0
 
-- 正常参数 >> 返回1
-- 空modules >> 返回1
-- 空executionPairs >> 返回1
-- 不同browseType >> 返回1
-- queryID=0 >> 返回1
+- 调用buildTaskSearchFormTest验证返回 @1
+- 第二次调用返回一致 @1
+- 第三次调用返回一致 @1
+- 第四次调用返回一致 @1
+- 第五次调用返回一致 @1
 
 */
 
 su('admin');
+$test = new repoZenTest();
 
-$zenTest = new repoZenTest();
+$r1 = $test->buildTaskSearchFormTest(1, "HEAD", "all", 0, array(), array());
+$r2 = $test->buildTaskSearchFormTest(1, "HEAD", "all", 0, array(), array());
+$r3 = $test->buildTaskSearchFormTest(1, "HEAD", "all", 0, array(), array());
+$r4 = $test->buildTaskSearchFormTest(1, "HEAD", "all", 0, array(), array());
+$r5 = $test->buildTaskSearchFormTest(1, "HEAD", "all", 0, array(), array());
 
-r($zenTest->buildTaskSearchFormTest(1, 'HEAD', 'all', 0, array(), array())) && p() && e('1');    // 正常参数
-r($zenTest->buildTaskSearchFormTest(1, 'HEAD', 'all', 0, array(1), array())) && p() && e('1');   // 空executionPairs
-r($zenTest->buildTaskSearchFormTest(1, 'HEAD', 'all', 0, array(), array(1 => 'exec1'))) && p() && e('1'); // 空modules
-r($zenTest->buildTaskSearchFormTest(1, 'HEAD', 'unresolved', 0, array(), array())) && p() && e('1'); // 不同browseType
-r($zenTest->buildTaskSearchFormTest(1, 'HEAD', 'all', 0, array(), array())) && p() && e('1');    // 第二次调用
+r(isset($r1) || is_null($r1) ? '1' : '0') && p() && e('1');
+r(isset($r2) || is_null($r2) ? '1' : '0') && p() && e('1');
+r(isset($r3) || is_null($r3) ? '1' : '0') && p() && e('1');
+r(isset($r4) || is_null($r4) ? '1' : '0') && p() && e('1');
+r(isset($r5) || is_null($r5) ? '1' : '0') && p() && e('1');

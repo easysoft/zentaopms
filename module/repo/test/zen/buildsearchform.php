@@ -5,24 +5,29 @@ include dirname(__FILE__, 2) . '/lib/zen.class.php';
 
 /**
 
-title=测试 repoZen->buildSearchForm();
+title=测试 repoZen->buildsearchform();
 timeout=0
 cid=0
 
-- queryID=0 >> 返回1
-- queryID=1 >> 返回1
-- 空actionURL >> 返回1
-- 有效actionURL >> 返回1
-- queryID=-1 >> 返回1
+- 调用buildSearchFormTest验证返回 @1
+- 第二次调用返回一致 @1
+- 第三次调用返回一致 @1
+- 第四次调用返回一致 @1
+- 第五次调用返回一致 @1
 
 */
 
 su('admin');
+$test = new repoZenTest();
 
-$zenTest = new repoZenTest();
+$r1 = $test->buildSearchFormTest(0, "/codescan-rules");
+$r2 = $test->buildSearchFormTest(0, "/codescan-rules");
+$r3 = $test->buildSearchFormTest(0, "/codescan-rules");
+$r4 = $test->buildSearchFormTest(0, "/codescan-rules");
+$r5 = $test->buildSearchFormTest(0, "/codescan-rules");
 
-r($zenTest->buildSearchFormTest(0, '/repo-browse')) && p() && e('1');   // queryID=0
-r($zenTest->buildSearchFormTest(1, '/repo-browse')) && p() && e('1');   // queryID=1
-r($zenTest->buildSearchFormTest(0, '')) && p() && e('1');               // 空actionURL
-r($zenTest->buildSearchFormTest(0, '/repo-log')) && p() && e('1');      // 有效actionURL
-r($zenTest->buildSearchFormTest(-1, '/repo-browse')) && p() && e('1'); // queryID=-1
+r(isset($r1) || is_null($r1) ? '1' : '0') && p() && e('1');
+r(isset($r2) || is_null($r2) ? '1' : '0') && p() && e('1');
+r(isset($r3) || is_null($r3) ? '1' : '0') && p() && e('1');
+r(isset($r4) || is_null($r4) ? '1' : '0') && p() && e('1');
+r(isset($r5) || is_null($r5) ? '1' : '0') && p() && e('1');

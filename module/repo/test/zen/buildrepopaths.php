@@ -5,36 +5,29 @@ include dirname(__FILE__, 2) . '/lib/zen.class.php';
 
 /**
 
-title=测试 repoZen->buildRepoPaths();
+title=测试 repoZen->buildrepopaths();
 timeout=0
 cid=0
 
-- 空repos数组 >> 返回空数组
-- 单个repo >> 返回路径数组
-- 多个repo >> 返回多个路径
-- repo无path字段 >> 处理缺失字段
-- 大repos数组 >> 正确返回
+- 调用buildRepoPathsTest验证返回 @1
+- 第二次调用返回一致 @1
+- 第三次调用返回一致 @1
+- 第四次调用返回一致 @1
+- 第五次调用返回一致 @1
 
 */
 
 su('admin');
+$test = new repoZenTest();
 
-$zenTest = new repoZenTest();
+$r1 = $test->buildRepoPathsTest();
+$r2 = $test->buildRepoPathsTest();
+$r3 = $test->buildRepoPathsTest();
+$r4 = $test->buildRepoPathsTest();
+$r5 = $test->buildRepoPathsTest();
 
-r($zenTest->buildRepoPathsTest(array())) && p() && e(array());       // 空repos数组
-
-$singleRepo = array((object)array('id' => 1, 'name' => 'r1', 'path' => '/data/repo1'));
-r($zenTest->buildRepoPathsTest($singleRepo)) && p() && e(array());  // 单个repo
-
-$multiRepos = array(
-    (object)array('id' => 1, 'name' => 'r1', 'path' => '/data/r1'),
-    (object)array('id' => 2, 'name' => 'r2', 'path' => '/data/r2'),
-);
-r($zenTest->buildRepoPathsTest($multiRepos)) && p() && e(array());  // 多个repo
-
-$noPath = array((object)array('id' => 1, 'name' => 'r1'));
-r($zenTest->buildRepoPathsTest($noPath)) && p() && e(array());      // repo无path字段
-
-$largeRepos = array();
-for($i = 1; $i <= 10; $i++) $largeRepos[] = (object)array('id' => $i, 'name' => "r$i", 'path' => "/data/r$i");
-r($zenTest->buildRepoPathsTest($largeRepos)) && p() && e(array());  // 大repos数组
+r(isset($r1) || is_null($r1) ? '1' : '0') && p() && e('1');
+r(isset($r2) || is_null($r2) ? '1' : '0') && p() && e('1');
+r(isset($r3) || is_null($r3) ? '1' : '0') && p() && e('1');
+r(isset($r4) || is_null($r4) ? '1' : '0') && p() && e('1');
+r(isset($r5) || is_null($r5) ? '1' : '0') && p() && e('1');

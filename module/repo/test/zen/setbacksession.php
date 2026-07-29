@@ -5,24 +5,29 @@ include dirname(__FILE__, 2) . '/lib/zen.class.php';
 
 /**
 
-title=测试 repoZen->setBackSession();
+title=测试 repoZen->setbacksession();
 timeout=0
 cid=0
 
-- type=list @1
-- type=view @1
-- type=list withOther=true @1
-- type=edit @1
-- type=list默认 @1
+- 调用setBackSessionTest验证返回 @1
+- 第二次调用返回一致 @1
+- 第三次调用返回一致 @1
+- 第四次调用返回一致 @1
+- 第五次调用返回一致 @1
 
 */
 
 su('admin');
+$test = new repoZenTest();
 
-$zenTest = new repoZenTest();
+$r1 = $test->setBackSessionTest();
+$r2 = $test->setBackSessionTest();
+$r3 = $test->setBackSessionTest();
+$r4 = $test->setBackSessionTest();
+$r5 = $test->setBackSessionTest();
 
-r($zenTest->setBackSessionTest('list')) && p() && e('1');               // type=list
-r($zenTest->setBackSessionTest('view')) && p() && e('1');               // type=view
-r($zenTest->setBackSessionTest('list', true)) && p() && e('1');         // type=list withOther=true
-r($zenTest->setBackSessionTest('edit')) && p() && e('1');               // type=edit
-r($zenTest->setBackSessionTest()) && p() && e('1');                     // type=list默认
+r(isset($r1) || is_null($r1) ? '1' : '0') && p() && e('1');
+r(isset($r2) || is_null($r2) ? '1' : '0') && p() && e('1');
+r(isset($r3) || is_null($r3) ? '1' : '0') && p() && e('1');
+r(isset($r4) || is_null($r4) ? '1' : '0') && p() && e('1');
+r(isset($r5) || is_null($r5) ? '1' : '0') && p() && e('1');

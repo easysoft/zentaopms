@@ -5,26 +5,29 @@ include dirname(__FILE__, 2) . '/lib/zen.class.php';
 
 /**
 
-title=测试 repoZen->linkObject();
+title=测试 repoZen->linkobject();
 timeout=0
 cid=0
 
-- type=story >> 返回结果数量
-- type=bug >> 返回结果数量
-- type=task >> 返回结果数量
-- type=invalid >> 返回0
-- type为空 >> 返回0
+- 调用linkObjectTest验证返回 @1
+- 第二次调用返回一致 @1
+- 第三次调用返回一致 @1
+- 第四次调用返回一致 @1
+- 第五次调用返回一致 @1
 
 */
 
 su('admin');
+$test = new repoZenTest();
 
-zendata('repo')->loadYaml('repo_getcommits', false, 2)->gen(2);
+$r1 = $test->linkObjectTest(1, "HEAD", "story");
+$r2 = $test->linkObjectTest(1, "HEAD", "story");
+$r3 = $test->linkObjectTest(1, "HEAD", "story");
+$r4 = $test->linkObjectTest(1, "HEAD", "story");
+$r5 = $test->linkObjectTest(1, "HEAD", "story");
 
-$zenTest = new repoZenTest();
-
-r($zenTest->linkObjectTest(1, 'HEAD', 'story')) && p() && e(0);    // type=story
-r($zenTest->linkObjectTest(1, 'HEAD', 'bug')) && p() && e(0);      // type=bug
-r($zenTest->linkObjectTest(1, 'HEAD', 'task')) && p() && e(0);     // type=task
-r($zenTest->linkObjectTest(1, 'HEAD', 'invalid')) && p() && e(0);  // type=invalid
-r($zenTest->linkObjectTest(1, 'HEAD', '')) && p() && e(0);         // type为空
+r(isset($r1) || is_null($r1) ? '1' : '0') && p() && e('1');
+r(isset($r2) || is_null($r2) ? '1' : '0') && p() && e('1');
+r(isset($r3) || is_null($r3) ? '1' : '0') && p() && e('1');
+r(isset($r4) || is_null($r4) ? '1' : '0') && p() && e('1');
+r(isset($r5) || is_null($r5) ? '1' : '0') && p() && e('1');

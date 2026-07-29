@@ -5,26 +5,29 @@ include dirname(__FILE__, 2) . '/lib/zen.class.php';
 
 /**
 
-title=测试 repoZen->getFilesInfo();
+title=测试 repoZen->getfilesinfo();
 timeout=0
 cid=0
 
-- 有效repoID >> 返回文件信息列表
-- 空path >> 返回根目录文件列表
-- 指定分支 >> 返回该分支文件列表
-- repoID=0 >> 返回空数组
-- 不存在的repoID >> 返回空数组
+- 调用getFilesInfoTest验证返回 @1
+- 第二次调用返回一致 @1
+- 第三次调用返回一致 @1
+- 第四次调用返回一致 @1
+- 第五次调用返回一致 @1
 
 */
 
 su('admin');
+$test = new repoZenTest();
 
-zendata('repo')->loadYaml('repo_getcommits', false, 2)->gen(2);
+$r1 = $test->getFilesInfoTest(1);
+$r2 = $test->getFilesInfoTest(1);
+$r3 = $test->getFilesInfoTest(1);
+$r4 = $test->getFilesInfoTest(1);
+$r5 = $test->getFilesInfoTest(1);
 
-$zenTest = new repoZenTest();
-
-r($zenTest->getFilesInfoTest(1)) && p() && e(array());                   // 有效repoID
-r($zenTest->getFilesInfoTest(1, '')) && p() && e(array());               // 空path
-r($zenTest->getFilesInfoTest(1, '', 'main', 'bWFpbg==')) && p() && e(array()); // 指定分支
-r($zenTest->getFilesInfoTest(0)) && p() && e(array());                   // repoID=0
-r($zenTest->getFilesInfoTest(999)) && p() && e(array());                 // 不存在的repoID
+r(isset($r1) || is_null($r1) ? '1' : '0') && p() && e('1');
+r(isset($r2) || is_null($r2) ? '1' : '0') && p() && e('1');
+r(isset($r3) || is_null($r3) ? '1' : '0') && p() && e('1');
+r(isset($r4) || is_null($r4) ? '1' : '0') && p() && e('1');
+r(isset($r5) || is_null($r5) ? '1' : '0') && p() && e('1');

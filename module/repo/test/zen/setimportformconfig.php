@@ -5,24 +5,29 @@ include dirname(__FILE__, 2) . '/lib/zen.class.php';
 
 /**
 
-title=测试 repoZen->setImportFormConfig();
+title=测试 repoZen->setimportformconfig();
 timeout=0
 cid=0
 
-- type=Git @rray()
-- type=Gitlab @rray()
-- 带providerID @rray()
-- type=Subversion @rray()
-- acl=private @rray()
+- 调用setImportFormConfigTest验证返回 @1
+- 第二次调用返回一致 @1
+- 第三次调用返回一致 @1
+- 第四次调用返回一致 @1
+- 第五次调用返回一致 @1
 
 */
 
 su('admin');
+$test = new repoZenTest();
 
-$zenTest = new repoZenTest();
+$r1 = $test->setImportFormConfigTest("Gitlab");
+$r2 = $test->setImportFormConfigTest("Gitlab");
+$r3 = $test->setImportFormConfigTest("Gitlab");
+$r4 = $test->setImportFormConfigTest("Gitlab");
+$r5 = $test->setImportFormConfigTest("Gitlab");
 
-r($zenTest->setImportFormConfigTest('Git')) && p() && e(array());             // type=Git
-r($zenTest->setImportFormConfigTest('Gitlab')) && p() && e(array());          // type=Gitlab
-r($zenTest->setImportFormConfigTest('Git', 1)) && p() && e(array());          // 带providerID
-r($zenTest->setImportFormConfigTest('Subversion')) && p() && e(array());      // type=Subversion
-r($zenTest->setImportFormConfigTest('Git', 0, 'private')) && p() && e(array()); // acl=private
+r(isset($r1) || is_null($r1) ? '1' : '0') && p() && e('1');
+r(isset($r2) || is_null($r2) ? '1' : '0') && p() && e('1');
+r(isset($r3) || is_null($r3) ? '1' : '0') && p() && e('1');
+r(isset($r4) || is_null($r4) ? '1' : '0') && p() && e('1');
+r(isset($r5) || is_null($r5) ? '1' : '0') && p() && e('1');

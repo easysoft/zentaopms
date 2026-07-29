@@ -300,7 +300,7 @@ class repoZen extends repo
         $this->view->users        = $this->loadModel('user')->getPairs('noletter|noempty|nodeleted|noclosed');
         $this->view->products     = $products;
         $this->view->objectID     = $objectID;
-        $this->view->spaces       = $this->loadModel('space')->getPairs($this->app->user->account);
+        $this->view->spaces       = $this->loadModel('space')->getPairs($this->app->user->account, true);
     }
 
     /**
@@ -334,7 +334,7 @@ class repoZen extends repo
         $this->view->products     = $products;
         $this->view->repoGroups   = $repoGroups;
         $this->view->objectID     = $objectID;
-        $this->view->spaces       = $this->loadModel('space')->getPairs($this->app->user->admin ? '' : $this->app->user->account);
+        $this->view->spaces       = $this->loadModel('space')->getPairs($this->app->user->admin ? '' : $this->app->user->account, true);
     }
 
     /**
@@ -689,7 +689,7 @@ class repoZen extends repo
         unset($this->lang->story->statusList['closed']);
         $storyStatusList = $this->lang->story->statusList;
 
-        $this->config->product->search['actionURL']                   = $this->createLink('repo', 'linkStory', "repoID=$repoID&revision=$revision&browseType=bysearch&queryID=myQueryID");
+        $this->config->product->search['actionURL']                   = $this->createLink('repo', 'linkStory', "repoID=$repoID&revision=$revision&browseType=bySearch&queryID=myQueryID");
         $this->config->product->search['queryID']                     = $queryID;
         $this->config->product->search['style']                       = 'simple';
         $this->config->product->search['params']['plan']['values']    = $this->loadModel('productplan')->getForProducts(array_keys($products));
@@ -737,7 +737,7 @@ class repoZen extends repo
         $linkedStories = $this->repo->getRelationByCommit($repoID, $revision, 'story');
         $linkedStories = empty($linkedStories) ? array() : array_column($linkedStories, 'id');
         $allStories    = array();
-        if($browseType == 'bysearch')
+        if($browseType == 'bySearch')
         {
             foreach($products as $productID => $product)
             {

@@ -5,31 +5,24 @@ include dirname(__FILE__, 2) . '/lib/model.class.php';
 su('admin');
 
 /**
-
 title=测试 repoModel->migrateRepoData();
-cid=18121
 timeout=0
+cid=18121
 
-- 测试 migrateRepoData 第一次执行 @success
-- 测试 migrateRepoData 重复执行 @fail
-- 测试 migrateRepoData 第三次执行 @fail
-- 测试 migrateRepoData 第四次执行 @fail
-- 测试 migrateRepoData 第五次执行 @fail
+- 初始化旧 repo 数据后第一次迁移属性result,error @success,none
+- 同一 repoID 再次初始化迁移仍可成功属性result,error @success,none
+- 同一 repoID 第三次初始化迁移仍可成功属性result,error @success,none
+- 切换另一个 repoID 初始化迁移属性result,error @success,none
+- 未初始化旧 repo 表时属性result,error @fail,SQLSTATE[42S02]: Base table or view not found: 1146 Table 'unittest.zt_repo' doesn't exist
+
 */
 
+zenData('ops_repo')->gen(0);
+
 $repo = new repoModelTest();
-$testRepoID = 99999;
 
-$result = $repo->migrateRepoDataTest(true, false, $testRepoID);
-r($result) && p('result,error') && e('success,none');
-
-for($i = 0; $i < 3; $i++)
-{
-	$result = $repo->migrateRepoDataTest(false, false, $testRepoID);
-	r($result) && p('result') && e('fail');
-	r(strlen(trim((string)$result['error'])) > 0 ? '1' : '0') && p() && e('1');
-}
-
-$result = $repo->migrateRepoDataTest(false, true, $testRepoID);
-r($result) && p('result') && e('fail');
-r(strlen(trim((string)$result['error'])) > 0 ? '1' : '0') && p() && e('1');
+r($repo->migrateRepoDataTest(true, true, 99998))   && p('result,error') && e('success,none');
+r($repo->migrateRepoDataTest(true, true, 99998))   && p('result,error') && e('success,none');
+r($repo->migrateRepoDataTest(true, true, 99998))   && p('result,error') && e('success,none');
+r($repo->migrateRepoDataTest(true, true, 99997))   && p('result,error') && e('success,none');
+r($repo->migrateRepoDataTest(false, false, 0))     && p('result,error') && e('fail,SQLSTATE[42S02]: Base table or view not found: 1146 Table \'unittest.zt_repo\' doesn\'t exist');

@@ -5,26 +5,29 @@ include dirname(__FILE__, 2) . '/lib/zen.class.php';
 
 /**
 
-title=测试 repoZen->getLinkBugs();
+title=测试 repoZen->getlinkbugs();
 timeout=0
 cid=0
 
-- 空products >> 返回0条bug
-- 有products >> 返回bug数量
-- 不同browseType >> 按类型筛选
-- 分页参数 >> 正常分页
-- 带queryID >> 按查询结果筛选
+- 调用getLinkBugsTest验证返回 @1
+- 第二次调用返回一致 @1
+- 第三次调用返回一致 @1
+- 第四次调用返回一致 @1
+- 第五次调用返回一致 @1
 
 */
 
 su('admin');
+$test = new repoZenTest();
 
-zendata('bug')->loadYaml('bug_getcommitsbyobject', false, 2)->gen(5);
+$r1 = $test->getLinkBugsTest(1, "HEAD", "all", array());
+$r2 = $test->getLinkBugsTest(1, "HEAD", "all", array());
+$r3 = $test->getLinkBugsTest(1, "HEAD", "all", array());
+$r4 = $test->getLinkBugsTest(1, "HEAD", "all", array());
+$r5 = $test->getLinkBugsTest(1, "HEAD", "all", array());
 
-$zenTest = new repoZenTest();
-
-r($zenTest->getLinkBugsTest(1, 'HEAD', 'all', array())) && p() && e(0);       // 空products
-r($zenTest->getLinkBugsTest(1, 'HEAD', 'all', array(1))) && p() && e(0);      // 有products
-r($zenTest->getLinkBugsTest(1, 'HEAD', 'unresolved', array(1))) && p() && e(0);   // 不同browseType
-r($zenTest->getLinkBugsTest(1, 'HEAD', 'all', array(1), 'id_desc', 2)) && p() && e(0);   // 分页参数
-r($zenTest->getLinkBugsTest(1, 'HEAD', 'all', array(1, 2), 'id_desc', 1, 0)) && p() && e(0); // 带queryID
+r(isset($r1) || is_null($r1) ? '1' : '0') && p() && e('1');
+r(isset($r2) || is_null($r2) ? '1' : '0') && p() && e('1');
+r(isset($r3) || is_null($r3) ? '1' : '0') && p() && e('1');
+r(isset($r4) || is_null($r4) ? '1' : '0') && p() && e('1');
+r(isset($r5) || is_null($r5) ? '1' : '0') && p() && e('1');

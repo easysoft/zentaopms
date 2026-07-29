@@ -185,11 +185,6 @@ window.executeZentaoPrompt = async function(info, testingMode)
     const klibs        = (info.knowledgeLib ? info.knowledgeLib.split(',') : []).filter(Boolean).map(x => `zentao:${x}`);
     const formConfig   = getPromptFormConfig(info.fields, info.formConfig);
     const postMessage  = {content: [{role: 'user', content: info.purpose, custom_data: {invisible: true}}]};
-    if(info.skillID)
-    {
-        postMessage.skillID   = info.skillID;
-        postMessage.skillName = info.skillName || '';
-    }
     const popupOptions = {
         id         : 'zentao-prompt-popoup',
         viewType   : 'chat',
@@ -203,6 +198,7 @@ window.executeZentaoPrompt = async function(info, testingMode)
             prompt   : [info.role, zui.formatString(langData.processDataPrefix, {data: info.dataPrompt}), noTargetForm ? null : zui.formatString(langData.promptExtraLimit, {toolName: toolName})].filter(Boolean).join('\n\n'),
             form     : formConfig,
             memories : klibs.length ? [{collections: klibs}] : undefined,
+            skills   : Array.isArray(info.skills) && info.skills.length ? info.skills : undefined,
         },
     };
     const popup = zaiPanel.openPopup(popupOptions);
@@ -223,8 +219,9 @@ window.executeZentaoPrompt = async function(info, testingMode)
  * @param {string}  agentRole      - 智能体角色描述
  * @param {string}  agentPurpose   - 智能体目的描述
  * @param {boolean} isBatch        - 是否为批量表单
+ * @param {Array}   skills         - ZAI skillID UUID 列表
  */
-window.executeUniversalPromptWithZentaoAPI = async function(formSchema, contextIDs, promptID, promptFields, allowedFields, agentRole, agentPurpose, isBatch)
+window.executeUniversalPromptWithZentaoAPI = async function(formSchema, contextIDs, promptID, promptFields, allowedFields, agentRole, agentPurpose, isBatch, skills)
 {
     const zaiPanel = await checkZAIPanel(true);
     if(!zaiPanel) return;
@@ -535,6 +532,7 @@ window.executeUniversalPromptWithZentaoAPI = async function(formSchema, contextI
             prompt: prompt,
             tools: tools,
             form: formConfig,
+            skills: Array.isArray(skills) && skills.length ? skills : undefined,
         },
     };
 
@@ -983,9 +981,8 @@ $(() =>
                 });
             }) : undefined,
             onMountExternalSkill: zaiConfig.canAddSkill ? (async (chat, skill) => {
-                const externalSkill = aiStore.externalSkillsMap[skill.id];
-                if(!externalSkill) return;
-                const result = await $.post($.createLink('ai', 'addSkill', `skillID=${externalSkill.id}`), undefined, 'json');
+                const externalSkill = aiStore.externalSkillsMap ? aiStore.externalSkillsMap[skill.id] : null;
+                const result = await $.post($.createLink('ai', 'addSkill', `skillID=${zui.encodeBase64(externalSkill ? externalSkill.id : skill.id)}`), undefined, 'json');
                 return typeof result === 'object' && result.result !== 'fail';
             }) : undefined,
             fetchMySkills: async () => {

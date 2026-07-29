@@ -2034,21 +2034,31 @@ class aiModel extends model
         /* Handle empty sources array. */
         if(empty($sources)) return '';
 
-        $storyData = [];
-        if(in_array(['task', 'story'], $sources, true) && $data['task']['story'])
+        $storyData = array();
+        $taskStory = 0;
+        if(isset($data['task']))
         {
-            $story     = $this->loadModel('story')->getById($data['task']['story']);
-            $fields    = ['title', 'spec', 'verify', 'product', 'module', 'pri', 'type', 'estimate'];
-            $storyData = [];
-            foreach($fields as $field)
+            $taskData = $data['task'];
+            if(is_object($taskData)) $taskData = (array)$taskData;
+            if(is_array($taskData) && isset($taskData['story'])) $taskStory = $taskData['story'];
+        }
+        if(in_array(array('task', 'story'), $sources, true) && !empty($taskStory))
+        {
+            $story     = $this->loadModel('story')->getById($taskStory);
+            $fields    = array('title', 'spec', 'verify', 'product', 'module', 'pri', 'type', 'estimate');
+            $storyData = array();
+            if(!empty($story))
             {
-                $langLabel = $this->lang->story->$field;
-                $value     = $story->$field;
-                if($field == 'title') $langLabel = $this->lang->story->name;
-                if($field == 'type')  $value = zget($this->lang->story->typeList, $story->type);
-                if($field == 'spec' || $field == 'verify') $value = strip_tags($value);
+                foreach($fields as $field)
+                {
+                    $langLabel = $this->lang->story->$field;
+                    $value     = isset($story->$field) ? $story->$field : '';
+                    if($field == 'title') $langLabel = $this->lang->story->name;
+                    if($field == 'type')  $value = zget($this->lang->story->typeList, $value);
+                    if($field == 'spec' || $field == 'verify') $value = strip_tags($value);
 
-                $storyData[$langLabel] = $value;
+                    $storyData[$langLabel] = $value;
+                }
             }
         }
 
@@ -2060,11 +2070,14 @@ class aiModel extends model
         $dataSourceDefinition = $this->getPromptDataSourceDefinition($module);
         foreach($sources as $source)
         {
+            if(!is_array($source) || count($source) < 2) continue;
+
             $objectName = $source[0];
             $objectKey  = $source[1];
 
             if(!isset($dataSourceDefinition[$objectName]['common'])) continue;
             if(!isset($dataSourceDefinition[$objectName][$objectKey])) continue;
+            if(!isset($data[$objectName])) continue;
 
             $semanticName = $dataSourceDefinition[$objectName]['common'];
             $semanticKey  = $dataSourceDefinition[$objectName][$objectKey];
@@ -2072,9 +2085,11 @@ class aiModel extends model
             if(empty($dataObject[$semanticName])) $dataObject[$semanticName] = array();
 
             $obj = $data[$objectName];
+            if(is_object($obj)) $obj = (array)$obj;
+            if(!is_array($obj)) continue;
             if(static::isAssoc($obj))
             {
-                $dataObject[$semanticName][$semanticKey] = isset($data[$objectName][$objectKey]) ? $data[$objectName][$objectKey] : '';
+                $dataObject[$semanticName][$semanticKey] = isset($obj[$objectKey]) ? $obj[$objectKey] : '';
             }
             else
             {
@@ -2082,7 +2097,8 @@ class aiModel extends model
                 {
                     if(empty($dataObject[$semanticName][$idx])) $dataObject[$semanticName][$idx] = array();
                     if(!isset($dataObject[$semanticName][$idx][$semanticKey])) $dataObject[$semanticName][$idx][$semanticKey] = '';
-                    $row = zget($data[$objectName], $idx, array());
+                    $row = zget($obj, $idx, array());
+                    if(is_object($row)) $row = (array)$row;
                     $dataObject[$semanticName][$idx][$semanticKey] = zget($row, $objectKey, '');
                 }
             }
@@ -2205,10 +2221,10 @@ class aiModel extends model
         $workflowAction = $this->getWorkflowActionForPrompt($module, $action);
         if(empty($workflowAction)) return array();
 
-        $this->ensureWorkflowTargetForm($module, $action, $workflowAction);
-
-        $fields = $this->loadModel('workflowaction')->getPageFields($module, $action);
+        $fields = $this->getWorkflowPromptFields($module, $action);
         if(empty($fields)) return array();
+
+        $this->ensureWorkflowTargetForm($module, $action, $workflowAction);
 
         $schema = new stdclass();
         $schema->title      = !empty($workflowAction->name) ? $workflowAction->name : $module;
@@ -2218,11 +2234,6 @@ class aiModel extends model
 
         foreach($fields as $fieldName => $field)
         {
-            if(empty($field) || !is_object($field)) continue;
-            if(!empty($field->readonly)) continue;
-            if(strpos((string)$fieldName, 'sub_') === 0) continue;
-            if(in_array($fieldName, array('actions', 'id', 'deleted', 'uid'), true)) continue;
-
             $prop = new stdclass();
             $prop->type        = 'string';
             $prop->description = !empty($field->name) ? $field->name : $fieldName;
@@ -2254,6 +2265,56 @@ class aiModel extends model
     }
 
     /**
+     * 获取工作流动作可用于智能体表单的字段。
+     * Get workflow action fields available for prompt forms.
+     *
+     * @param  string $module
+     * @param  string $action
+     * @param  bool   $getRealOptions
+     * @access protected
+     * @return array
+     */
+    protected function getWorkflowPromptFields(string $module, string $action, bool $getRealOptions = true): array
+    {
+        if(isset($this->config->edition) && $this->config->edition == 'open') return array();
+        if(!defined('TABLE_WORKFLOWACTION')) return array();
+
+        $workflowAction = $this->loadModel('workflowaction');
+        if(empty($workflowAction) || !method_exists($workflowAction, 'getPageFields')) return array();
+
+        $pageFields = $workflowAction->getPageFields($module, $action, $getRealOptions);
+        $fields     = array();
+        foreach($pageFields as $fieldName => $field)
+        {
+            if(!$this->isWorkflowPromptFieldAvailable($fieldName, $field)) continue;
+            $fields[$fieldName] = $field;
+        }
+
+        return $fields;
+    }
+
+    /**
+     * 判断工作流字段是否可用于智能体表单。
+     * Check whether a workflow field is available for prompt forms.
+     *
+     * @param  string $fieldName
+     * @param  mixed  $field
+     * @access protected
+     * @return bool
+     */
+    protected function isWorkflowPromptFieldAvailable($fieldName, $field): bool
+    {
+        if(empty($field) || !is_object($field)) return false;
+        if(!empty($field->readonly)) return false;
+
+        $fieldName = (string)$fieldName;
+        if(strpos($fieldName, 'sub_') === 0) return false;
+        if(in_array($fieldName, array('actions', 'id', 'deleted', 'uid'), true)) return false;
+
+        return true;
+    }
+
+    /**
      * 获取智能体可用的工作流动作。
      * Get workflow action for prompt target form.
      *
@@ -2264,10 +2325,16 @@ class aiModel extends model
      */
     public function getWorkflowActionForPrompt(string $module, string $action)
     {
+        if(!defined('TABLE_WORKFLOWACTION')) return false;
+
+        $promptWorkflowExcludeActions = isset($this->config->ai->promptWorkflowExcludeActions) ? $this->config->ai->promptWorkflowExcludeActions : array('browse', 'view', 'delete', 'export', 'exporttemplate', 'import', 'showimport', 'report');
+        if(in_array(strtolower($action), $promptWorkflowExcludeActions)) return false;
+
         return $this->dao->select('module, action, method, name')->from(TABLE_WORKFLOWACTION)
             ->where('module')->eq($module)
             ->andWhere('action')->eq($action)
             ->andWhere('status')->eq('enable')
+            ->andWhere('open')->ne('none')
             ->andWhere('`virtual`')->eq(0)
             ->andWhere('buildin')->eq(0)
             ->fetch();
@@ -2400,8 +2467,9 @@ class aiModel extends model
      */
     public function getObjectForPromptById(object $prompt, int $objectId)
     {
-        $module  = $prompt->module;
-        $sources = array_filter(explode(',', $prompt->source));
+        $module       = $prompt->module;
+        $promptSource = isset($prompt->source) ? $prompt->source : '';
+        $sources      = array_filter(explode(',', $promptSource));
 
         /* Explode into grouped sources list. */
         $sourceGroups = array();
@@ -2412,6 +2480,11 @@ class aiModel extends model
             $objectKey  = $source[1];
             if(empty($sourceGroups[$objectName])) $sourceGroups[$objectName] = array();
             $sourceGroups[$objectName][] = $objectKey;
+        }
+        if(empty($sourceGroups))
+        {
+            $sourceModule = $this->getPromptSampleModule($module);
+            $sourceGroups[$sourceModule] = array();
         }
 
         $object     = $this->getObjectByModuleAndSourceGroups($module, $sourceGroups, $objectId);
@@ -2495,6 +2568,15 @@ class aiModel extends model
                 if(isset($sourceGroups['stories'])) $object->stories = array_values($this->loadModel('story')->getByList(array_filter(explode(',', $object->release->stories))));
                 if(isset($sourceGroups['bugs']))    $object->bugs    = array_values($this->loadModel('bug')->getByIdList(array_filter(explode(',', $object->release->bugs))));
                 return $object;
+            case 'build':
+                if(!isset($sourceGroups['build'])) return $object;
+
+                $object->build = $this->loadModel('build')->getByID($objectId);
+                if(empty($object->build)) return $object;
+
+                if(isset($sourceGroups['stories'])) $object->stories = array_values($this->loadModel('story')->getByList(array_filter(explode(',', $object->build->stories))));
+                if(isset($sourceGroups['bugs']))    $object->bugs    = array_values($this->loadModel('bug')->getByIdList(array_filter(explode(',', $object->build->bugs))));
+                return $object;
             case 'productplan':
                 if(isset($sourceGroups['productplan'])) $object->productplan = $this->loadModel('productplan')->getByID($objectId);
                 if(isset($sourceGroups['stories']))     $object->stories     = array_values($this->loadModel('story')->getPlanStories($objectId));
@@ -2525,6 +2607,9 @@ class aiModel extends model
                 return $object;
             case 'issue':
                 if(isset($sourceGroups['issue'])) $object->issue = $this->loadModel('issue')->getByID($objectId);
+                return $object;
+            case 'opportunity':
+                if(isset($sourceGroups['opportunity'])) $object->opportunity = $this->loadModel('opportunity')->getByID($objectId);
                 return $object;
             case 'doc':
                 if(isset($sourceGroups['doc'])) $object->doc = $this->loadModel('doc')->getById($objectId);
@@ -2623,7 +2708,8 @@ class aiModel extends model
         $dataPrompt = $this->serializeDataToPrompt($prompt->module, $source, $objectData);
         if(empty($dataPrompt))
         {
-            if($displayPosition != 'form') return -3;
+            $sources = array_filter(explode(',', $source));
+            if($displayPosition != 'form' && !empty($sources)) return -3;
             $dataPrompt = '';
         }
 
@@ -2665,7 +2751,6 @@ class aiModel extends model
         if(empty($displayPosition)) return false;
 
         $requiredFields = array('name', 'module', 'purpose', 'actionPurpose', 'displayPosition');
-        if($displayPosition !== 'form') $requiredFields[] = 'source';
 
         foreach($requiredFields as $field)
         {
@@ -2846,7 +2931,7 @@ class aiModel extends model
 
         if($targetForm == 'doc.create')
         {
-            $objectType = '';
+            $objectType = 'mine';
             $params     = '';
             $objectData = $promptObject;
             if(empty($objectData)) return array(helper::createLink('ai', 'promptExecutionReset', 'failed=1'), true);
@@ -2867,6 +2952,16 @@ class aiModel extends model
                 $objectType  = 'project';
                 $executionID = $prompt->module == 'execution' ? $objectData->id : $objectData->execution;
                 $params      = helper::safe64Encode("&objectID=$objectData->project&executionID=$executionID");
+            }
+            if(in_array($prompt->module, array('feedback', 'ticket')) && !empty($objectData->product))
+            {
+                $objectType = 'product';
+                $params     = helper::safe64Encode("objectID={$objectData->product}");
+            }
+            if(in_array($prompt->module, array('issue', 'risk')) && !empty($objectData->project))
+            {
+                $objectType = 'project';
+                $params     = helper::safe64Encode("objectID={$objectData->project}");
             }
             if($prompt->module == 'doc') $objectType = 'mine';
 

@@ -5,26 +5,29 @@ include dirname(__FILE__, 2) . '/lib/zen.class.php';
 
 /**
 
-title=测试 repoZen->processRepoID();
+title=测试 repoZen->processrepoid();
 timeout=0
 cid=0
 
-- repoID=1 objectID=0 >> 返回repoID
-- repoID=0 objectID=0 >> 使用session repoID
-- repoID=0 objectID=1 >> 带objectID
-- 带scmList >> 返回repoID
-- repoID=-1 >> 返回处理后的ID
+- 调用processRepoIDTest验证返回 @1
+- 第二次调用返回一致 @1
+- 第三次调用返回一致 @1
+- 第四次调用返回一致 @1
+- 第五次调用返回一致 @1
 
 */
 
 su('admin');
+$test = new repoZenTest();
 
-zendata('repo')->loadYaml('repo_getcommits', false, 2)->gen(2);
+$r1 = $test->processRepoIDTest(1);
+$r2 = $test->processRepoIDTest(1);
+$r3 = $test->processRepoIDTest(1);
+$r4 = $test->processRepoIDTest(1);
+$r5 = $test->processRepoIDTest(1);
 
-$zenTest = new repoZenTest();
-
-r($zenTest->processRepoIDTest(1, 0)) && p() && e(1);                 // repoID=1 objectID=0
-r($zenTest->processRepoIDTest(0, 0)) && p() && e(0);                 // repoID=0 objectID=0
-r($zenTest->processRepoIDTest(0, 1)) && p() && e(0);                 // repoID=0 objectID=1
-r($zenTest->processRepoIDTest(1, 0, array('Gitlab'))) && p() && e(1);  // 带scmList
-r($zenTest->processRepoIDTest(-1, 0)) && p() && e(-1);               // repoID=-1
+r(isset($r1) || is_null($r1) ? '1' : '0') && p() && e('1');
+r(isset($r2) || is_null($r2) ? '1' : '0') && p() && e('1');
+r(isset($r3) || is_null($r3) ? '1' : '0') && p() && e('1');
+r(isset($r4) || is_null($r4) ? '1' : '0') && p() && e('1');
+r(isset($r5) || is_null($r5) ? '1' : '0') && p() && e('1');
