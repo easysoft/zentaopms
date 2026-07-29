@@ -742,7 +742,12 @@ class searchTao extends searchModel
                         ->where('id')->in(array_keys($parentIds))->fetchAll('id');
                     foreach($parentIds as $parentObjID => $fileID)
                     {
-                        if(!isset($parents[$parentObjID])) continue;
+                        if(!isset($parents[$parentObjID]))
+                        {
+                            $recordID = $objectIdList[$fileID];
+                            unset($results[$recordID]);
+                            continue;
+                        }
                         if(!$this->loadModel($groupName)->checkPriv((int)$parents[$parentObjID]->{$groupName}))
                         {
                             $recordID = $objectIdList[$fileID];
@@ -774,7 +779,12 @@ class searchTao extends searchModel
                         ->where('id')->in(array_keys($parentIds))->fetchAll('id');
                     foreach($parentIds as $fbID => $fileID)
                     {
-                        if(!isset($feedbacks[$fbID])) continue;
+                        if(!isset($feedbacks[$fbID]))
+                        {
+                            $recordID = $objectIdList[$fileID];
+                            unset($results[$recordID]);
+                            continue;
+                        }
                         $fb = $feedbacks[$fbID];
                         if($fb->openedBy != $this->app->user->account && !isset($grantProducts[$fb->product]))
                         {
@@ -791,7 +801,12 @@ class searchTao extends searchModel
                         ->where('id')->in(array_keys($parentIds))->fetchAll('id');
                     foreach($parentIds as $buildID => $fileID)
                     {
-                        if(!isset($builds[$buildID])) continue;
+                        if(!isset($builds[$buildID]))
+                        {
+                            $recordID = $objectIdList[$fileID];
+                            unset($results[$recordID]);
+                            continue;
+                        }
                         $executionID = $builds[$buildID]->execution;
                         if($executionID)
                         {
@@ -816,7 +831,12 @@ class searchTao extends searchModel
                         ->where('id')->in(array_keys($parentIds))->fetchAll('id');
                     foreach($parentIds as $releaseID => $fileID)
                     {
-                        if(!isset($releases[$releaseID])) continue;
+                        if(!isset($releases[$releaseID]))
+                        {
+                            $recordID = $objectIdList[$fileID];
+                            unset($results[$recordID]);
+                            continue;
+                        }
                         if(!$this->loadModel('product')->checkPriv((int)$releases[$releaseID]->product))
                         {
                             $recordID = $objectIdList[$fileID];
@@ -912,6 +932,7 @@ class searchTao extends searchModel
         $objectList = array();
         foreach($idListGroup as $module => $idList)
         {
+            if($module == 'file') continue;
             if(!isset($this->config->objectTables[$module])) continue;
 
             $fields = '';
@@ -971,6 +992,10 @@ class searchTao extends searchModel
      */
     protected function processResults(array $results, array $objectList, string $words): array
     {
+        $fileCache        = $this->fetchFileRecords($results);
+        $parentTitles     = $this->fetchParentTitles($fileCache);
+        $parentObjectList = $this->fetchParentObjects($fileCache);
+
         foreach($results as $record)
         {
             $record->title   = str_replace('</span> ', '</span>', $this->decode($this->markKeywords($record->title, $words)));
@@ -978,7 +1003,8 @@ class searchTao extends searchModel
             $record->summary = str_replace('</span> ', '</span>', $this->getSummary($record->content, $words));
             $record->summary = str_replace('_', '', $record->summary);
 
-            $record = $this->processRecord($record, $objectList);
+            if($record->objectType == 'file') $record = $this->processFileRecord($record, $fileCache, $parentTitles, $parentObjectList);
+            else $record = $this->processRecord($record, $objectList);
         }
 
         return $results;
@@ -1274,6 +1300,166 @@ class searchTao extends searchModel
         }
 
         $record->url = helper::createLink($module, $method, "id={$record->objectID}", '', false, 0, true);
+        return $record;
+    }
+
+    /**
+     * 预加载搜索结果的附件信息。
+     *
+     * @param  array $results
+     * @access private
+     * @return array   [fileID => object]
+     */
+    private function fetchFileRecords(array $results): array
+    {
+        $fileIds = array();
+        foreach($results as $record)
+        {
+            if($record->objectType == 'file') $fileIds[] = $record->objectID;
+        }
+        if(empty($fileIds)) return array();
+
+        return $this->dao->select('id, objectType, objectID, title, extension, addedBy')
+            ->from(TABLE_FILE)->where('id')->in($fileIds)->fetchAll('id');
+    }
+
+    /**
+     * 批量获取文件父对象的标题。
+     *
+     * @param  array $fileCache  [fileID => object] 来自 fetchFileRecords
+     * @access private
+     * @return array   [fileID => parentTitle]
+     */
+    private function fetchParentTitles(array $fileCache): array
+    {
+        $supportedTypes = array(
+            'task', 'bug', 'story', 'requirement', 'epic', 'doc', 'testcase',
+            'release', 'build', 'product', 'project', 'execution', 'productplan',
+            'testtask', 'feedback', 'todo', 'design', 'issue', 'testsuite',
+            'testreport', 'program', 'aiapp', 'meeting',
+        );
+        $titleFields = array(
+            'bug'         => 'title',
+            'story'       => 'title',
+            'requirement' => 'title',
+            'epic'        => 'title',
+            'doc'         => 'title',
+            'testcase'    => 'title',
+            'productplan' => 'title',
+            'feedback'    => 'title',
+            'issue'       => 'title',
+            'testreport'  => 'title',
+        );
+
+        $titles = array();
+        $groupByType = array();
+        foreach($fileCache as $fileID => $file) $groupByType[$file->objectType][$file->objectID] = $fileID;
+
+        foreach($groupByType as $objectType => $idMap)
+        {
+            $module = $objectType == 'case' ? 'testcase' : $objectType;
+            $table  = zget($this->config->objectTables, $module, '');
+            if(!$table || !in_array($objectType, $supportedTypes)) continue;
+
+            $field = zget($titleFields, $objectType, 'name');
+
+            $rows = $this->dao->select("id, {$field}")->from($table)
+                ->where('id')->in(array_keys($idMap))->fetchPairs();
+
+            foreach($idMap as $parentID => $fileID) $titles[$fileID] = zget($rows, $parentID, '');
+        }
+
+        return $titles;
+    }
+
+    /**
+     * 批量获取父对象数据，供 processRecord() 生成标准 URL。
+     *
+     * @param  array $fileCache  [fileID => object] 来自 fetchFileRecords
+     * @access private
+     * @return array   $objectList 按类型索引，与 processRecord() 要求的格式一致
+     */
+    private function fetchParentObjects(array $fileCache): array
+    {
+        $objectList  = array();
+        $groupByType = array();
+        foreach($fileCache as $fileID => $file) $groupByType[$file->objectType][$file->objectID] = $fileID;
+
+        foreach($groupByType as $objectType => $idMap)
+        {
+            $module = $objectType == 'case' ? 'testcase' : $objectType;
+            $table  = zget($this->config->objectTables, $module, '');
+            if(!$table) continue;
+
+            $fields = '';
+            if($objectType == 'issue')     $fields = ($this->config->edition == 'max' || $this->config->edition == 'ipd') ? 'id,project,owner,lib' : 'id,project,owner';
+            if($objectType == 'project')   $fields = 'id,model';
+            if($objectType == 'execution') $fields = 'id,type,project';
+            if(in_array($objectType, array('story', 'requirement', 'epic')))
+            {
+                $fields = ($this->config->edition == 'max' || $this->config->edition == 'ipd') ? 'id,type,lib' : 'id,type';
+            }
+            if($objectType == 'doc' && ($this->config->edition == 'max' || $this->config->edition == 'ipd'))
+            {
+                $fields = 'id,assetLib,assetLibType';
+            }
+            if(empty($fields)) continue;
+
+            $records = $this->dao->select($fields)->from($table)
+                ->where('id')->in(array_keys($idMap))->fetchAll('id');
+            if(!empty($records)) $objectList[$objectType] = $records;
+        }
+
+        return $objectList;
+    }
+
+    /**
+     * 处理附件搜索记录的链接和摘要。
+     *
+     * @param  object $record
+     * @param  array  $fileCache        [fileID => object]
+     * @param  array  $parentTitles     [fileID => parentTitle]
+     * @param  array  $parentObjectList processRecord 所需的父表数据
+     * @access private
+     * @return object
+     */
+    private function processFileRecord(object $record, array $fileCache, array $parentTitles, array $parentObjectList): object
+    {
+        $file = isset($fileCache[$record->objectID]) ? $fileCache[$record->objectID] : null;
+
+        if($file && !empty($file->objectID))
+        {
+            $parentType = $file->objectType;
+            $parentID   = (int)$file->objectID;
+            $extension  = $file->extension;
+
+            if(strpos($record->title, ".{$extension}") === false)
+            {
+                $record->title .= '.' . $extension;
+            }
+
+            $parentRecord = new stdclass();
+            $parentRecord->objectType = $parentType;
+            $parentRecord->objectID   = $parentID;
+            $parentRecord = $this->processRecord($parentRecord, $parentObjectList);
+
+            $record->url = $parentRecord->url;
+            if(!empty($parentRecord->dataApp)) $record->dataApp = $parentRecord->dataApp;
+
+            $parentLabel = zget($this->lang->search->modules, $parentType, $parentType);
+            $record->summary = sprintf(
+                $this->lang->search->fileSummary,
+                $parentLabel,
+                $parentID,
+                isset($parentTitles[$record->objectID]) ? $parentTitles[$record->objectID] : ''
+            );
+        }
+        else
+        {
+            $record->url     = helper::createLink('file', 'download', "fileID={$record->objectID}");
+            $record->summary = '';
+        }
+
         return $record;
     }
 
