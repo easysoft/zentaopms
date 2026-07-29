@@ -461,6 +461,12 @@ class searchTao extends searchModel
 
         foreach($this->config->search->fields as $objectType => $fields)
         {
+            if($objectType == 'file')
+            {
+                $allowedObjects[] = 'file';
+                continue;
+            }
+
             $module = $objectType;
             $method = 'view';
             if($module == 'case') $module = 'testcase';
@@ -685,6 +691,7 @@ class searchTao extends searchModel
      */
     private function checkObjectPriv(string $objectType, string $table, array $results, array $objectIdList, string $products, string $executions): array
     {
+        if($objectType == 'file')      return $results;
         if($objectType == 'product')   return $this->checkProductPriv($results, $objectIdList, $products);
         if($objectType == 'program')   return $this->checkProgramPriv($results, $objectIdList);
         if($objectType == 'project')   return $this->checkProjectPriv($results, $objectIdList);
@@ -712,6 +719,117 @@ class searchTao extends searchModel
      */
     private function checkRelatedObjectPriv(string $objectType, string $table, array $results, array $objectIdList, string $products, string $executions): array
     {
+        if($objectType == 'file')
+        {
+            $fileRecords = $this->dao->select('id, objectType, objectID')
+                ->from(TABLE_FILE)->where('id')->in(array_keys($objectIdList))
+                ->andWhere('deleted')->eq('0')->fetchAll('id');
+
+            $groupByType = array();
+            foreach($fileRecords as $file) $groupByType[$file->objectType][$file->objectID] = $file->id;
+
+            foreach($groupByType as $parentType => $parentIds)
+            {
+                $parentModule = $parentType == 'case' ? 'testcase' : $parentType;
+                $parentTable  = zget($this->config->objectTables, $parentModule, '');
+                if(!$parentTable) continue;
+
+                $groupPrivs = $this->config->file->objectGroup;
+                $groupName  = zget($groupPrivs, $parentType, '');
+                if(!empty($groupName))
+                {
+                    $parents = $this->dao->select('id, ' . $groupName)->from($parentTable)
+                        ->where('id')->in(array_keys($parentIds))->fetchAll('id');
+                    foreach($parentIds as $parentObjID => $fileID)
+                    {
+                        if(!isset($parents[$parentObjID])) continue;
+                        if(!$this->loadModel($groupName)->checkPriv((int)$parents[$parentObjID]->{$groupName}))
+                        {
+                            $recordID = $objectIdList[$fileID];
+                            unset($results[$recordID]);
+                        }
+                    }
+                    continue;
+                }
+
+                if($parentType == 'doc')
+                {
+                    $docs = $this->dao->select('id, lib')->from($parentTable)
+                        ->where('id')->in(array_keys($parentIds))->fetchAll('id');
+                    foreach($parentIds as $docID => $fileID)
+                    {
+                        if(!isset($docs[$docID]) || !$this->loadModel('doc')->checkPrivDoc($docs[$docID]))
+                        {
+                            $recordID = $objectIdList[$fileID];
+                            unset($results[$recordID]);
+                        }
+                    }
+                    continue;
+                }
+
+                if($parentType == 'feedback')
+                {
+                    $grantProducts = $this->loadModel('feedback')->getGrantProducts();
+                    $feedbacks = $this->dao->select('id, product, openedBy')->from($parentTable)
+                        ->where('id')->in(array_keys($parentIds))->fetchAll('id');
+                    foreach($parentIds as $fbID => $fileID)
+                    {
+                        if(!isset($feedbacks[$fbID])) continue;
+                        $fb = $feedbacks[$fbID];
+                        if($fb->openedBy != $this->app->user->account && !isset($grantProducts[$fb->product]))
+                        {
+                            $recordID = $objectIdList[$fileID];
+                            unset($results[$recordID]);
+                        }
+                    }
+                    continue;
+                }
+
+                if($parentType == 'build')
+                {
+                    $builds = $this->dao->select('id, project, execution')->from($parentTable)
+                        ->where('id')->in(array_keys($parentIds))->fetchAll('id');
+                    foreach($parentIds as $buildID => $fileID)
+                    {
+                        if(!isset($builds[$buildID])) continue;
+                        $executionID = $builds[$buildID]->execution;
+                        if($executionID)
+                        {
+                            if(!$this->loadModel('execution')->checkPriv((int)$executionID))
+                            {
+                                $recordID = $objectIdList[$fileID];
+                                unset($results[$recordID]);
+                            }
+                        }
+                        elseif(!$this->loadModel('project')->checkPriv((int)$builds[$buildID]->project))
+                        {
+                            $recordID = $objectIdList[$fileID];
+                            unset($results[$recordID]);
+                        }
+                    }
+                    continue;
+                }
+
+                if($parentType == 'release')
+                {
+                    $releases = $this->dao->select('id, product')->from($parentTable)
+                        ->where('id')->in(array_keys($parentIds))->fetchAll('id');
+                    foreach($parentIds as $releaseID => $fileID)
+                    {
+                        if(!isset($releases[$releaseID])) continue;
+                        if(!$this->loadModel('product')->checkPriv((int)$releases[$releaseID]->product))
+                        {
+                            $recordID = $objectIdList[$fileID];
+                            unset($results[$recordID]);
+                        }
+                    }
+                    continue;
+                }
+            }
+
+            return $results;
+        }
+
         $objectProducts   = array();
         $objectExecutions = array();
         if(strpos(',bug,case,testcase,productplan,release,story,testtask,', ",$objectType,") !== false)

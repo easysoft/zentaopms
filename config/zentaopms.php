@@ -598,6 +598,7 @@ $config->objectTables['ops_review_flow'] = TABLE_REVIEWFLOW;
 
 $config->objectTables['repobranchtype'] = TABLE_BRANCHTYPE;
 $config->objectTables['provider']       = TABLE_PROVIDER;
+$config->objectTables['file']           = TABLE_FILE;
 
 $config->newFeatures      = array('introduction', 'tutorial', 'youngBlueTheme', 'visions', 'aiPrompts', 'promptDesign', 'promptExec');
 $config->disabledFeatures = '';
