@@ -1475,6 +1475,33 @@ class searchTao extends searchModel
      */
     protected function processDataList(string $module, object $field, array $dataList): array
     {
+        if($module == 'file')
+        {
+            $groupByType = array();
+            foreach($dataList as $id => $data)
+            {
+                $data->comment = '';
+                $groupByType[$data->objectType][$data->objectID] = $id;
+            }
+
+            foreach($groupByType as $parentType => $parentIds)
+            {
+                $parentModule = $parentType == 'case' ? 'testcase' : $parentType;
+                $parentTable  = zget($this->config->objectTables, $parentModule, '');
+                if(!$parentTable) continue;
+
+                $parents = $this->dao->select('id, vision')->from($parentTable)
+                    ->where('id')->in(array_keys($parentIds))->fetchAll('id');
+
+                foreach($parentIds as $parentID => $dataID)
+                {
+                    $dataList[$dataID]->vision = isset($parents[$parentID]) ? $parents[$parentID]->vision : 'rnd';
+                }
+            }
+
+            return $dataList;
+        }
+
         if($module == 'case') $caseStep = $this->dao->select('*')->from(TABLE_CASESTEP)->where('`case`')->in(array_keys($dataList))->fetchGroup('case', 'id');
         $actions = $this->dao->select('*')->from(TABLE_ACTION)->where('objectType')->eq($module)->andWhere('objectID')->in(array_keys($dataList))->orderBy('date asc')->fetchGroup('objectID', 'id');
         $files   = $this->dao->select('id,objectID,title,extension')->from(TABLE_FILE)->where('objectType')->eq($module)->andWhere('objectID')->in(array_keys($dataList))->orderBy('id asc')->fetchGroup('objectID', 'id');
