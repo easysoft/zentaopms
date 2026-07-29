@@ -214,7 +214,9 @@ class fileModel extends model
             if($extra) $file['extra'] = $extra;
             unset($file['tmpname']);
             $this->dao->insert(TABLE_FILE)->data($file)->exec();
-            $fileTitles[$this->dao->lastInsertId()] = $file['title'];
+            $fileID = $this->dao->lastInsertId();
+            $this->updateSearchIndex($fileID, $file['title'], $now);
+            $fileTitles[$fileID] = $file['title'];
         }
         return $fileTitles;
     }
@@ -247,8 +249,11 @@ class fileModel extends model
         unset($file['tmpname']);
         $this->dao->insert(TABLE_FILE)->data($file)->exec();
 
+        $fileID = $this->dao->lastInsertId();
+        $this->updateSearchIndex($fileID, $file['title'], $now);
+
         $fileTitle        = new stdclass();
-        $fileTitle->id    = $this->dao->lastInsertId();
+        $fileTitle->id    = $fileID;
         $fileTitle->title = $file['title'];
 
         return $fileTitle;
@@ -1489,6 +1494,42 @@ class fileModel extends model
     }
 
     /**
+     * 更新文件的搜索索引。
+     *
+     * @param  int    $fileID
+     * @param  string $title     文件名
+     * @param  string $addedDate 上传时间（可选，默认当前时间）
+     * @access public
+     * @return bool
+     */
+    public function updateSearchIndex(int $fileID, string $title, string $addedDate = ''): bool
+    {
+        $this->loadModel('search');
+
+        $file = $this->dao->select('objectType, objectID')->from(TABLE_FILE)->where('id')->eq($fileID)->fetch();
+        if(empty($file)) return false;
+
+        $parentModule = $file->objectType == 'case' ? 'testcase' : $file->objectType;
+        $parentTable  = zget($this->config->objectTables, $parentModule, '');
+        $vision = 'rnd';
+        if($parentTable)
+        {
+            $parentVision = $this->dao->select('vision')->from($parentTable)
+                ->where('id')->eq($file->objectID)->fetch('vision');
+            if($parentVision) $vision = $parentVision;
+        }
+
+        $data = new stdclass();
+        $data->id        = $fileID;
+        $data->title     = $title;
+        $data->addedDate = $addedDate ?: helper::today();
+        $data->vision    = $vision;
+        $data->comment   = '';
+
+        return $this->search->saveIndex('file', $data);
+    }
+
+    /**
      * Process file differcences for object.
      *
      * @param  string $objectType
@@ -1507,6 +1548,8 @@ class fileModel extends model
         $deleteFiles = array();
         if(!empty($newObject->deleteFiles))
         {
+            foreach($newObject->deleteFiles as $fileID) $this->loadModel('search')->deleteIndex('file', (int)$fileID);
+
             if(!isset($this->config->file->logicalDeletionType[$objectType]))
             {
                 $this->dao->delete()->from(TABLE_FILE)->where('id')->in($newObject->deleteFiles)->exec();
@@ -1530,6 +1573,7 @@ class fileModel extends model
             foreach($newObject->renameFiles as $renamedFileID => $newName)
             {
                 $this->dao->update(TABLE_FILE)->set('title')->eq($newName)->where('id')->in($renamedFileID)->exec();
+                $this->updateSearchIndex((int)$renamedFileID, $newName);
                 $renameFiles[$renamedFileID] = array('old' => isset($oldObject->{$filesName}[$renamedFileID]) ? $oldObject->{$filesName}[$renamedFileID]->title : '', 'new' => $newName);
             }
         }
