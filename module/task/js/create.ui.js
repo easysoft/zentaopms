@@ -2,6 +2,72 @@ window.waitDom('#form-task-create [name=story]', function(){setPreview();})
 window.waitDom('#form-task-create [name=story]', function(){setStoryRelated();})
 
 /**
+ * 自动保存恢复表单数据后，检查多人任务 UI 状态。
+ * Check team UI after form data restore.
+ */
+window.afterFormRestore = function(formData)
+{
+    if(!formData || formData.multiple !== 'on') return;
+
+    toggleTeam();
+
+    /* 从 picker 配置构建账号→显示名映射 */
+    const nameMap = {};
+    const pickerData = $('.taskAssignedToBox[zui-create-picker]').first();
+    if(pickerData.length)
+    {
+        try
+        {
+            const config = JSON.parse(pickerData.attr('zui-create-picker'));
+            if(config && config.items)
+            {
+                config.items.forEach(function(item)
+                {
+                    if(item.value) nameMap[item.value] = item.text || item.value;
+                });
+            }
+        } catch(e) {}
+    }
+
+    /* 从缓存数据收集团队成员，按序号排序 */
+    const teamEntries = [];
+    let totalEstimate = 0;
+    const mode = formData.mode || 'multi';
+
+    for(const key in formData)
+    {
+        const match = key.match(/^team\[(\d+)\]$/);
+        if(match && formData[key])
+        {
+            teamEntries.push({rowIdx: parseInt(match[1], 10) - 1, account: formData[key]});
+        }
+    }
+    teamEntries.sort(function(a, b){return a.rowIdx - b.rowIdx;});
+
+    if(teamEntries.length < 2) return;
+
+    /* 重建成员标签 */
+    let tags = '';
+    teamEntries.forEach(function(item)
+    {
+        const displayName = nameMap[item.account] || item.account;
+        tags += '<div class="picker-multi-selection" data-index="' + item.rowIdx + '" data-account="' + item.account + '">'
+              + '<span class="text">' + displayName + '</span>'
+              + '<div class="picker-deselect-btn btn size-xs ghost"><span class="close"></span></div></div>';
+
+        const estKey = 'teamEstimate[' + (item.rowIdx + 1) + ']';
+        const estVal = parseFloat(formData[estKey]);
+        if(!isNaN(estVal) && estVal > 0) totalEstimate += estVal;
+
+        if(mode === 'linear') tags += '<i class="icon icon-arrow-right"></i>';
+    });
+    tags = tags.replace(/<i class="icon icon-arrow-right"><\/i>$/, '');
+
+    $('div.assignedToList').html(tags);
+    $('[data-name=estimate] input').val(totalEstimate);
+};
+
+/**
  * 根据多人任务是否勾选展示团队。
  * Show team menu box.
  *
