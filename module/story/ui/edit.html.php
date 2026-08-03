@@ -90,7 +90,6 @@ detailBody
 (
     setID('dataform'),
     set::isForm(true),
-    set::autoSave(true),
     set::ajax(array('beforeSubmit' => jsRaw('clickSubmit'))),
     on::change('[name=parent]', 'loadGrade'),
     on::change('[name=grade]', 'checkGrade'),

@@ -117,7 +117,6 @@ if(in_array($config->edition, array('max', 'ipd')))
 formBatchPanel
 (
     set::title($lang->bug->batchCreate),
-    set::autoSave(true),
     set::uploadParams('module=bug&params=' . helper::safe64Encode("productID=$product->id&branch=$branch&executionID=$executionID&moduleID=$moduleID")),
     set::customFields(array('list' => $customFields, 'show' => explode(',', $showFields), 'key' => 'batchCreateFields')),
     set::pasteField('title'),

@@ -744,9 +744,10 @@ if(!helper::hasFeature('kanban') ) unset($lang->createObjects['kanban'], $lang->
 
 $lang->formAutoSave = new stdclass();
 $lang->formAutoSave->indicatorText  = 'Enregistré automatiquement';
-$lang->formAutoSave->restoreContent = 'Des données non enregistrées ont été trouvées. Restaurer ?';
+$lang->formAutoSave->restoreContent = 'Le système a détecté des données non enregistrées. Restaurer ?';
 $lang->formAutoSave->restore        = 'Restaurer';
 $lang->formAutoSave->ignore         = 'Ignorer';
+$lang->formAutoSave->expiredContent = 'Le système a détecté des données non enregistrées datant de {x} jour(s). Restaurer ?';
 $lang->formAutoSave->lastSavedHint  = 'Dernier enregistrement';
 $lang->formAutoSave->tips           = 'Pour éviter la perte de données, les données du formulaire sont automatiquement sauvegardées dans le navigateur local. Si les données ne sont pas soumises normalement, le système peut vous aider à les restaurer la prochaine fois.';
 

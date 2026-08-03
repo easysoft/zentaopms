@@ -746,9 +746,10 @@ if(!helper::hasFeature('kanban') ) unset($lang->createObjects['kanban'], $lang->
 
 $lang->formAutoSave = new stdclass();
 $lang->formAutoSave->indicatorText  = 'Auto-saved';
-$lang->formAutoSave->restoreContent = 'The system detected unsaved content. Recover?';
+$lang->formAutoSave->restoreContent = 'The system detected unsaved content. Restore?';
 $lang->formAutoSave->restore        = 'Restore';
 $lang->formAutoSave->ignore         = 'Ignore';
+$lang->formAutoSave->expiredContent = 'The system detected unsaved content from {x} day(s) ago. Restore?';
 $lang->formAutoSave->lastSavedHint  = 'Last saved';
 $lang->formAutoSave->tips           = 'To prevent data loss, form data is automatically saved to local browser. If data is not submitted normally, the system can help you restore it next time.';
 

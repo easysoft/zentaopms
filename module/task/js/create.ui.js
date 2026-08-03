@@ -2,11 +2,26 @@ window.waitDom('#form-task-create [name=story]', function(){setPreview();})
 window.waitDom('#form-task-create [name=story]', function(){setStoryRelated();})
 
 /**
+ * 自动保存恢复前后，禁用/启用表单字段联动加载。
+ */
+window.beforeFormRestore = function()
+{
+    const formGrid = $('.form-grid').zui('FormGrid');
+    if(formGrid) formGrid.disableAutoLoad();
+};
+
+/**
  * 自动保存恢复表单数据后，检查多人任务 UI 状态。
  * Check team UI after form data restore.
  */
 window.afterFormRestore = function(formData)
 {
+    setTimeout(function()
+    {
+        const formGrid = $('.form-grid').zui('FormGrid');
+        if(formGrid) formGrid.enableAutoLoad();
+    }, 2000);
+
     if(!formData || formData.multiple !== 'on') return;
 
     toggleTeam();

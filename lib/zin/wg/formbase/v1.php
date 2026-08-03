@@ -32,7 +32,7 @@ class formBase extends wg
         'backUrl?: string',             // 表单返回链接。
         'morph?: bool|"preserve"',      // 是否禁用表单平滑更新，或者使用特殊值“preserve”在平滑更新时忽略。
         'ajax?:array',                  // Ajax 表单选项。
-        'autoSave?: bool|array=false'   // 是否启用表单自动保存。
+        'autoSave?: bool|array=true'    // 是否启用表单自动保存。
     );
 
     protected static array $defineBlocks = array(
@@ -139,6 +139,7 @@ class formBase extends wg
                     'restoreContent' => $app->lang->formAutoSave->restoreContent,
                     'restore'        => $app->lang->formAutoSave->restore,
                     'ignore'         => $app->lang->formAutoSave->ignore,
+                    'expiredContent' => $app->lang->formAutoSave->expiredContent,
                     'lastSavedHint'  => $app->lang->formAutoSave->lastSavedHint,
                     'tips'           => $tips,
                 );
@@ -148,7 +149,9 @@ class formBase extends wg
                 if(!isset($autoSaveConfig['formId']))
                 {
                     global $app;
-                    $autoSaveConfig['formId'] = "form-{$app->rawModule}-{$app->rawMethod}";
+                    $formId = $this->prop('id');
+                    if(empty($formId) || $formId === '$GID') $formId = "form-{$app->rawModule}-{$app->rawMethod}";
+                    $autoSaveConfig['formId'] = $formId;
                 }
 
                 if(!isset($autoSaveConfig['module'])) $autoSaveConfig['module'] = $app->rawModule;

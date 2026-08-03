@@ -19,7 +19,6 @@ modalHeader(set::title($lang->task->editEffort));
 formPanel
 (
     setID('editEffortForm'),
-    set::autoSave(true),
     set::shadow(!isAjaxRequest('modal')),
     set::ajax(array('beforeSubmit' => jsRaw("clickSubmit"))),
     formGroup
