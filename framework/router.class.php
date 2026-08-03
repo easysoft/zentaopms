@@ -574,10 +574,10 @@ class router extends baseRouter
      * @param   bool    $exitIfNone     没有找到该控制器文件的情况：如果该参数为true，则终止程序；如果为false，则打印错误日志
      *                                  The controller file was not found: if the parameter is true, the program is terminated;
      *                                                                     if false, the error log is printed.
-     * @access  public
+     * @access  protected
      * @return  bool
      */
-    public function setControlFile($exitIfNone = true)
+    protected function setWorkflowControlFile($exitIfNone = true)
     {
         /* Set raw module and method name for fetch control. */
         if(empty($this->rawModule)) $this->rawModule = $this->moduleName;
@@ -640,6 +640,55 @@ class router extends baseRouter
 
         /* Call method of parent. */
         return parent::setControlFile($exitIfNone);
+    }
+
+    /**
+     * 设置控制器文件，并在找不到普通控制器时交由工作流路由处理。
+     * Set the controller file and hand the request to workflow routing when the regular controller is not found.
+     *
+     * @param bool $exitIfNone 没有找到该控制器文件的情况：如果该参数为true，则终止程序；如果为false，则打印错误日志
+     *                                  The controller file was not found: if the parameter is true, the program is terminated;
+     *                                                                     if false, the error log is printed.
+     * @access  public
+     * @return  bool
+    */
+    public function setControlFile($exitIfNone = true)
+    {
+        if(empty($this->rawModule)) $this->rawModule = $this->moduleName;
+        if(empty($this->rawMethod)) $this->rawMethod = $this->methodName;
+
+        if($this->config->edition == 'open' or $this->installing or $this->upgrading) return parent::setControlFile($exitIfNone);
+
+        /* Load the regular controller and its extensions first; use workflow routing only when it is not found. */
+        parent::setControlFile(false);
+        if(file_exists($this->controlFile)) return true;
+
+        /* Workflow-only modules have no regular controller file, so let workflow routing handle the request. */
+        return $this->setWorkflowControlFile($exitIfNone);
+    }
+
+    /**
+     * 获取要被调用的方法的参数和类型，普通控制器中没有对应方法时尝试工作流路由。
+     * Get the default parameters for the requested method and fall back to workflow routing when the regular controller has no matching method.
+     *
+     * @access public
+     * @return array
+     */
+    public function getDefaultParams()
+    {
+        /* Import the regular controller file before checking whether it defines the requested method. */
+        if(!$this->isFlow and file_exists($this->controlFile))
+        {
+            $this->importControlFile();
+            $className = class_exists("my{$this->moduleName}") ? "my{$this->moduleName}" : $this->moduleName;
+
+            if(class_exists($className) and method_exists($className, $this->methodName)) return parent::getDefaultParams();
+
+            $this->setWorkflowControlFile(false);
+        }
+
+        /* Return the default parameters processed by the parent implementation. */
+        return parent::getDefaultParams();
     }
 
     /**
