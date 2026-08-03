@@ -43,7 +43,6 @@ jsVar('projectExecutionPairs', $projectExecutionPairs);
 formGridPanel
 (
     set::title($lang->bug->create),
-    set::autoSave(true),
     set::fields($fields),
     set::loadUrl($loadUrl)
 );

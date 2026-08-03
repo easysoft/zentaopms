@@ -76,7 +76,6 @@ foreach($stories as $storyID => $story)
 formBatchPanel
 (
     set::title($lang->story->batchEdit),
-    set::autoSave(true),
     on::change('[data-name="source"]')->call('setSourceNote', jsRaw('event')),
     set::onRenderCol(jsRaw('window.handleRenderFieldCol')),
     set::mode('edit'),

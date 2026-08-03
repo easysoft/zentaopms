@@ -164,7 +164,6 @@ detailBody
 (
     set::isForm(true),
     set::formID("taskEditForm{$task->id}"),
-    set::autoSave(true),
     set::ajax(array('beforeSubmit' => jsRaw('clickSubmit'))),
     sectionList
     (

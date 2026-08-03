@@ -50,7 +50,6 @@ detailHeader
 $editorUid = uniqid();
 detailBody
 (
-    set::autoSave(true),
     on::change('[name="product"]',       'changeProduct'),
     on::change('[name="branch"]',        'changeBranch'),
     on::change('[name="project"]',       'changeProject'),

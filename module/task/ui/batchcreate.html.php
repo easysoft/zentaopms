@@ -155,7 +155,6 @@ if($config->vision == 'lite') unset($batchFormOptions['fixedActions'], $batchFor
 formBatchPanel
 (
     set::id('taskBatchCreateForm'),
-    set::autoSave(true),
     set::title($lang->task->batchCreate),
     set::pasteField('name'),
     set::customFields(array('list' => $customFields, 'show' => explode(',', $showFields), 'key' => 'batchCreateFields')),

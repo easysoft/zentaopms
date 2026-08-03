@@ -49,7 +49,6 @@ $assignedToList = array_merge($users, array('closed' => 'Closed'));
 formBatchPanel
 (
     set::title($lang->bug->batchEdit),
-    set::autoSave(true),
     set::mode('edit'),
     set::data(array_values($bugs)),
     set::onRenderRow(jsRaw('renderRowData')),
