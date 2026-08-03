@@ -126,7 +126,7 @@ class formBase extends wg
             if($autoSave)
             {
                 $autoSaveConfig = is_array($autoSave) ? $autoSave : array('enabled' => true);
-// 222
+
                 global $app;
                 $tips = !empty($autoSaveConfig['i18n']['tips']) ? $autoSaveConfig['i18n']['tips'] : $app->lang->formAutoSave->tips ?? '';
                 $autoSaveConfig['i18n'] = array(
