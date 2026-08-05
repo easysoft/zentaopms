@@ -4,31 +4,32 @@ include dirname(__FILE__, 5) . '/test/lib/init.php';
 include dirname(__FILE__, 2) . '/lib/model.class.php';
 
 /**
+
 title=测试 repoModel->update();
 timeout=0
 cid=18109
 
-- 更新版本库1名字
+- 执行repo模块的updateTest方法，参数是1, $data1, true
  - 第0条的field属性 @name
  - 第0条的old属性 @testHtml
  - 第0条的new属性 @repo1
-- 更新版本库1所属产品
+- 执行repo模块的updateTest方法，参数是1, $data2, true
  - 第0条的field属性 @product
  - 第0条的old属性 @1
  - 第0条的new属性 @2
-- 更新版本库1相关项目
+- 执行repo模块的updateTest方法，参数是1, $data3, true
  - 第0条的field属性 @projects
  - 第0条的old属性 @~~
  - 第0条的new属性 @3
-- 更新版本库1仓库服务项目
+- 执行repo模块的updateTest方法，参数是1, $data4, true
  - 第0条的field属性 @serviceProject
  - 第0条的old属性 @2
  - 第0条的new属性 @1
-- 更新版本库1名字为repo1_rename
+- 执行repo模块的updateTest方法，参数是1, $data5, true
  - 第0条的field属性 @name
  - 第0条的old属性 @repo1
  - 第0条的new属性 @repo1_rename
-- 更新版本库1产品为3
+- 执行repo模块的updateTest方法，参数是1, $data6, true
  - 第0条的field属性 @product
  - 第0条的old属性 @2
  - 第0条的new属性 @3
@@ -64,27 +65,25 @@ SQL);
 
 zenData('ops_repouser')->gen(0);
 
-$repoTable = zenData('ops_repo');
-$repoTable->id->range('1');
-$repoTable->space->range('1');
-$repoTable->spaceID->range('1');
-$repoTable->product->range('1');
-$repoTable->name->range('testHtml');
-$repoTable->path->range('http://repo.local/testhtml');
-$repoTable->SCM->range('Gitlab');
-$repoTable->serviceHost->range('1');
-$repoTable->serviceProject->range('2');
-$repoTable->projects->range('');
-$repoTable->gitUID->range('uid1');
-$repoTable->acl->range('private');
-$repoTable->status->range('active');
-$repoTable->deleted->range('0');
-$repoTable->gen(1);
-
-$repoUserTable = zenData('ops_repouser');
-$repoUserTable->repo->range('1');
-$repoUserTable->account->range('admin');
-$repoUserTable->gen(1);
+$tester->dao->insert(TABLE_REPO)->data((object)array(
+    'id'             => 1,
+    'space'          => 1,
+    'spaceID'        => 1,
+    'product'        => '1',
+    'name'           => 'testHtml',
+    'path'           => 'http://repo.local/testhtml',
+    'SCM'            => 'Gitlab',
+    'serviceHost'    => '1',
+    'serviceProject' => '2',
+    'projects'       => '',
+    'gitUID'         => 'uid1',
+    'acl'            => 'private',
+    'status'         => 'active',
+    'deleted'        => 0,
+    'providerID'     => 0,
+    'mirror'         => 0,
+))->exec();
+$tester->dao->insert(TABLE_DEVOPSREPOUSER)->data((object)array('repo' => 1, 'account' => 'admin'))->exec();
 
 su('admin');
 
@@ -98,6 +97,8 @@ $data5 = (object)array('space' => 1, 'product' => '2', 'projects' => '3', 'SCM' 
 $data6 = (object)array('space' => 1, 'product' => '3', 'projects' => '3', 'SCM' => 'Gitlab', 'name' => 'repo1_rename', 'serviceHost' => '1', 'serviceProject' => '1', 'acl' => 'private', 'members' => 'admin');
 
 $repo = new repoModelTest();
+$repo->seedGitFoxEntry();
+
 r($repo->updateTest(1, $data1, true)) && p('0:field,old,new') && e('name,testHtml,repo1');
 r($repo->updateTest(1, $data2, true)) && p('0:field,old,new') && e('product,1,2');
 r($repo->updateTest(1, $data3, true)) && p('0:field,old,new') && e('projects,~~,3');

@@ -3,6 +3,20 @@
 include dirname(__FILE__, 5) . '/test/lib/init.php';
 include dirname(__FILE__, 2) . '/lib/model.class.php';
 
+class repoCreateHttpClient
+{
+    public function request($url, $data = null, $options = array(), $headers = array(), $dataType = 'data', $method = 'POST', $timeout = 30, $httpCode = false, $log = true)
+    {
+        if(strpos($url, '/webhooks') !== false)
+        {
+            if(strtoupper($method) == 'GET') return json_encode((object)array('code' => 'success', 'data' => array()));
+            return json_encode((object)array('code' => 'success', 'data' => (object)array('id' => 1)));
+        }
+
+        return json_encode((object)array('code' => 'success', 'data' => (object)array('gitURL' => 'http://localhost:3000/repo.git', 'path' => 'repo', 'importing' => false)));
+    }
+}
+
 /**
 
 title=测试 repoModel->create();
@@ -50,34 +64,19 @@ CREATE TABLE `ops_repo` (
 SQL);
 
 zenData('ops_repouser')->gen(0);
-zenData('entry')->gen(0);
-
-$entry = zenData('entry');
-$entry->id->range('1');
-$entry->name->range('GitFox');
-$entry->account->range('');
-$entry->code->range('gitfox');
-$entry->key->range('cd65d97989fcb1fdb0d82471c3238a3a');
-$entry->freePasswd->range('1');
-$entry->ip->range('*');
-$entry->createdBy->range('admin');
-$entry->createdDate->range('2026-01-01 00:00:00');
-$entry->calledTime->range('0');
-$entry->editedBy->range('admin');
-$entry->editedDate->range('2026-01-01 00:00:00');
-$entry->deleted->range('0');
-$entry->gen(1);
 
 $_SERVER['REQUEST_URI'] = 'http://unittest.com';
 
 su('admin');
 
 $repo = new repoModelTest();
-$repo->instance->config->devops->gitfoxURL  = 'http://localhost';
-$repo->instance->config->devops->gitfoxPort = 3000;
+$oldHttpClient = common::$httpClient;
+common::$httpClient = new repoCreateHttpClient();
+$repo->seedGitFoxEntry();
 
 $gitlab = array(
     'SCM'            => 'Gitlab',
+    'acl'            => 'private',
     'serviceHost'    => 1,
     'serviceProject' => 100,
     'name'           => 'zzxx',
@@ -89,6 +88,7 @@ $gitlab = array(
 
 $gitea = array(
     'SCM'            => 'Gitea',
+    'acl'            => 'private',
     'serviceHost'    => 4,
     'serviceProject' => 'gitea/unittest',
     'name'           => 'Demo',
@@ -101,6 +101,7 @@ $gitea = array(
 
 $git = array(
     'SCM'            => 'Git',
+    'acl'            => 'private',
     'name'           => '本地git',
     'path'           => '/var/www/html/zentaopms/',
     'encoding'       => 'utf-8',
@@ -111,6 +112,7 @@ $git = array(
 $svn = array(
     'product'        => '1',
     'SCM'            => 'Subversion',
+    'acl'            => 'private',
     'name'           => 'svn',
     'path'           => 'https://svn.zcorp.cc',
     'encoding'       => 'utf-8',
@@ -128,3 +130,5 @@ $gitea['client'] = '/usr/bin/git';
 r($repo->createTest($gitea))             && p('SCM')    && e('Gitea');
 r($repo->createTest($git, false))        && p('client:0') && e('『客户端』不能为空。');
 r($repo->createTest($svn, false))        && p('client:0') && e('『客户端』不能为空。');
+
+common::$httpClient = $oldHttpClient;
