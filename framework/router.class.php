@@ -574,10 +574,10 @@ class router extends baseRouter
      * @param   bool    $exitIfNone     没有找到该控制器文件的情况：如果该参数为true，则终止程序；如果为false，则打印错误日志
      *                                  The controller file was not found: if the parameter is true, the program is terminated;
      *                                                                     if false, the error log is printed.
-     * @access  protected
+     * @access  public
      * @return  bool
      */
-    protected function setWorkflowControlFile($exitIfNone = true)
+    public function setControlFile($exitIfNone = true)
     {
         /* Set raw module and method name for fetch control. */
         if(empty($this->rawModule)) $this->rawModule = $this->moduleName;
@@ -590,6 +590,9 @@ class router extends baseRouter
         $flow = $this->dbQuery("SELECT * FROM " . TABLE_WORKFLOW . " WHERE `module` = '$this->moduleName'")->fetch();
         if(!$flow) return parent::setControlFile($exitIfNone);
         if($flow->status != 'normal') helper::end("<html><head><meta charset='utf-8'></head><body>{$this->lang->flowNotRelease}</body></html>");
+
+        /* 自定义流程存在手写控制器时，直接路由到该控制器，其余情况仍改写为flow引擎。 */
+        if($flow->buildin == 0 && $flow->type == 'flow' && $this->hasCustomControl($this->moduleName, $this->methodName)) return parent::setControlFile($exitIfNone);
 
         /**
          * 工作流中配置的标签应该请求browse方法，而某些内置流程本身包含browse方法。在这里处理请求的时候会无法区分是内置的browse方法还是工作
@@ -643,52 +646,36 @@ class router extends baseRouter
     }
 
     /**
-     * 设置控制器文件，并在找不到普通控制器时交由工作流路由处理。
-     * Set the controller file and hand the request to workflow routing when the regular controller is not found.
+     * 检查自定义流程是否配置了手写控制器。
+     * Check if the custom flow has a handwritten control.
      *
-     * @param bool $exitIfNone 没有找到该控制器文件的情况：如果该参数为true，则终止程序；如果为false，则打印错误日志
-     *                                  The controller file was not found: if the parameter is true, the program is terminated;
-     *                                                                     if false, the error log is printed.
-     * @access  public
-     * @return  bool
-    */
-    public function setControlFile($exitIfNone = true)
-    {
-        if(empty($this->rawModule)) $this->rawModule = $this->moduleName;
-        if(empty($this->rawMethod)) $this->rawMethod = $this->methodName;
-
-        if($this->config->edition == 'open' or $this->installing or $this->upgrading) return parent::setControlFile($exitIfNone);
-
-        /* Load the regular controller and its extensions first; use workflow routing only when it is not found. */
-        parent::setControlFile(false);
-        if(file_exists($this->controlFile)) return true;
-
-        /* Workflow-only modules have no regular controller file, so let workflow routing handle the request. */
-        return $this->setWorkflowControlFile($exitIfNone);
-    }
-
-    /**
-     * 获取要被调用的方法的参数和类型，普通控制器中没有对应方法时尝试工作流路由。
-     * Get the default parameters for the requested method and fall back to workflow routing when the regular controller has no matching method.
-     *
-     * @access public
-     * @return array
+     * @param  string $module
+     * @param  string $method
+     * @access protected
+     * @return bool
      */
-    public function getDefaultParams()
+    protected function hasCustomControl(string $module, string $method): bool
     {
-        /* Import the regular controller file before checking whether it defines the requested method. */
-        if(!$this->isFlow and file_exists($this->controlFile))
+        if(!$this->checkModuleName($module) || !$this->checkMethodName($method, false)) return false;
+
+        /* 按方法拆文件的扩展动作存在时，路由到手写控制器，加载与优先级由框架原生机制处理。 */
+        if($this->setActionExtFile())
         {
-            $this->importControlFile();
-            $className = class_exists("my{$this->moduleName}") ? "my{$this->moduleName}" : $this->moduleName;
-
-            if(class_exists($className) and method_exists($className, $this->methodName)) return parent::getDefaultParams();
-
-            $this->setWorkflowControlFile(false);
+            /* 手写控制类可能继承flow控制类，先确保flow类已加载。 */
+            helper::importControl('flow');
+            return true;
         }
 
-        /* Return the default parameters processed by the parent implementation. */
-        return parent::getDefaultParams();
+
+        $controlFile = $this->getModulePath() . 'control.php';
+        if(!file_exists($controlFile)) return false;
+
+        /* 手写控制类可能继承flow控制类，先确保flow类已加载，再导入手写控制文件判断方法是否存在。 */
+        helper::importControl('flow');
+        helper::import($controlFile);
+
+        $className = class_exists("my{$module}") ? "my{$module}" : $module;
+        return class_exists($className) && method_exists($className, $method);
     }
 
     /**
