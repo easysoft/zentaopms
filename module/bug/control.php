@@ -216,10 +216,14 @@ class bug extends control
         $this->session->set('storyList', '', 'product');
         $this->session->set('projectList', $this->app->getURI(true) . "#app={$this->app->tab}", 'project');
 
+        $actions = $this->loadModel('action')->getList('bug', $bug->id);
+        $actions = $this->bug->mergeTaskActions($actions);
+
         $this->view->title       = "BUG #$bug->id $bug->title - " . $product->name;
         $this->view->branchID    = $bug->branch;
         $this->view->product     = $product;
         $this->view->project     = $this->loadModel('project')->getByID($bug->project);
+        $this->view->execution   = $this->loadModel('execution')->fetchByID($bug->execution);
         $this->view->projects    = $projects;
         $this->view->executions  = $this->product->getExecutionPairsByProduct($bug->product, (string)$bug->branch, (int)$projectID, 'noclosed');
         $this->view->bug         = $bug;
@@ -230,7 +234,7 @@ class bug extends control
         $this->view->branchName  = $product->type == 'normal' ? '' : zget($branches, $bug->branch, '');
         $this->view->builds      = $builds;
         $this->view->linkCommits = $this->loadModel('repo')->getCommitsByObject($bug->id, 'bug');
-        $this->view->actions     = $this->loadModel('action')->getList('bug', $bug->id);
+        $this->view->actions     = $actions;
         $this->view->preAndNext  = $this->loadModel('common')->getPreAndNextObject('bug', $bugID);
 
         $this->display();
@@ -258,6 +262,17 @@ class bug extends control
         parse_str($extras, $params);
 
         $from = isset($params['from']) ? $params['from'] : '';
+
+        /* 项目型项目没有显式产品，创建 Bug 时自动使用项目的影子产品。For a non-product project, automatically use its shadow product when creating a bug. */
+        if(empty($productID) && !empty($params['projectID']))
+        {
+            $project = $this->loadModel('project')->getByID($params['projectID']);
+            if($project && empty($project->hasProduct))
+            {
+                $productID        = $this->loadModel('product')->getShadowProductByProject($params['projectID'])->id;
+                $_POST['product'] = $productID;
+            }
+        }
 
         if(!empty($_POST))
         {
@@ -527,7 +542,7 @@ class bug extends control
         $this->qa->setMenu($oldBug->product, $oldBug->branch);
 
         $users  = $this->loadModel('user')->getPairs('noclosed');
-        $builds = $this->loadModel('build')->getBuildPairs(array($oldBug->product), $oldBug->branch, 'withbranch,noreleased,nofail');
+        $builds = $this->loadModel('build')->getBuildPairs(array($oldBug->product), $oldBug->branch, 'noterminate,withbranch,noreleased,nofail');
 
         /* 展示相关变量。 */
         /* Show the variables associated. */

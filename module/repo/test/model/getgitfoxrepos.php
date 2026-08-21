@@ -5,33 +5,40 @@ include dirname(__FILE__, 2) . '/lib/model.class.php';
 su('admin');
 
 /**
+
 title=测试 repoModel->getGitFoxRepos();
 timeout=0
 cid=0
 
-- 正常调用返回数组 >> 1
-- 返回结果包含未删除且非importing状态的repo1 >> 1
-- 返回结果包含repo2 >> 1
-- 返回结果包含repo3 >> 1
-- importing状态的repo4不在结果中 >> 1
-- 已删除的repo5不在结果中 >> 1
-- 返回数组数量 >= 3 >> 1
+- 执行repoTest模块的getGitFoxReposTest方法 属性1 @repo1
+- 执行repoTest模块的getGitFoxReposTest方法 属性2 @repo2
+- 执行repoTest模块的getGitFoxReposTest方法 属性3 @repo3
+- 执行repoTest模块的getGitFoxReposTest方法
+ - 属性4 @~~
+ - 属性5 @~~
+- 执行repoTest模块的getGitFoxReposTest方法
+ - 属性1 @repo1
+ - 属性2 @repo2
+ - 属性3 @repo3
 
 */
 
-$repoTable = zenData('ops_repo');
-$repoTable->id->range('1-5');
-$repoTable->spaceID->range('1');
-$repoTable->product->range('1');
-$repoTable->name->range('repo1,repo2,repo3,repo4,repo5');
-$repoTable->scmType->range('git');
-$repoTable->gitUID->range('uid1,uid2,uid3,uid4,uid5');
-$repoTable->status->range('active{3},importing,active');
-$repoTable->deleted->range('0{3},0,1');
-$repoTable->acl->range('open');
-$repoTable->gen(5);
+$repo = zendata('ops_repo');
+$repo->id->range('1-5');
+$repo->spaceID->range('1{5}');
+$repo->product->range('1{5}');
+$repo->name->range('repo1,repo2,repo3,repo4,repo5');
+$repo->scmType->range('git{5}');
+$repo->gitUID->range('uid1,uid2,uid3,uid4,uid5');
+$repo->providerID->setNull();
+$repo->mirror->setNull();
+$repo->acl->range('open{5}');
+$repo->status->range('active{3},importing,active');
+$repo->deleted->range('0{4},1');
+$repo->gen(5);
 
 $repoTest = new repoModelTest();
+$repoTest->seedGitFoxEntry();
 r($repoTest->getGitFoxReposTest()) && p('1')     && e('repo1');
 r($repoTest->getGitFoxReposTest()) && p('2')     && e('repo2');
 r($repoTest->getGitFoxReposTest()) && p('3')     && e('repo3');

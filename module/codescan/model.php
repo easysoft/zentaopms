@@ -844,7 +844,7 @@ class codescanModel extends model
         foreach($issueIdList as $issueID)
         {
             $issue = $this->getScanIssue($issueID, false);
-            $extra = empty($issue) || empty($repoPair[$issue->repoID]) ? '' : "{$issue->message}|issueID={$issueID}&repoID={$repoPair[$issue->repoID]}";
+            $extra = empty($issue) || empty($repoPair[$issue->repoID]) ? '' : "{$issue->title}|issueID={$issueID}&repoID={$repoPair[$issue->repoID]}";
             $this->action->create('codescanissue', $issueID, $status . 'ScanIssue', '', $extra);
         }
 
@@ -880,7 +880,7 @@ class codescanModel extends model
 
         if(empty($result) || empty($result->data)) return array();
 
-        $bugList = $this->dao->select('issueKey,id')->from(TABLE_BUG)->where('issueKey')->in(array_column($result->data, 'id'))->fetchPairs();
+        $bugList = $this->dao->select('`issueKey`,id')->from(TABLE_BUG)->where('issueKey')->in(array_column($result->data, 'id'))->fetchPairs();
         foreach($result->data as $issue)
         {
             $issue->bugID     = isset($bugList[$issue->id]) ? $bugList[$issue->id] : 0;
@@ -935,13 +935,15 @@ class codescanModel extends model
         $result->tool               = zget($result->payload, 'tool', '');
         $result->snippet            = zget($result->payload, 'snippet', '');
         $result->snippetWithContext = zget($result->payload, 'snippetWithContext', '');
-        $result->rangeStartLine     = (int)zget($result->payload->location->range, 'startLine', 0);
-        $result->rangeEndLine       = (int)zget($result->payload->location->range, 'endLine', 0);
-        $result->commit             = zget($result->payload->location, 'commit', array());
-        if($result->rangeStartLine < 1 && !empty($result->line))
+        $location = !empty($result->payload) ? zget($result->payload, 'location', new stdclass()) : new stdclass();
+        $range    = !empty($location) ? zget($location, 'range', new stdclass()) : new stdclass();
+        $result->rangeStartLine     = (int)zget($range, 'startLine', 0);
+        $result->rangeEndLine       = (int)zget($range, 'endLine', 0);
+        $result->commit             = zget($location, 'commit', array());
+        if($result->rangeStartLine < 1 && !empty($result->startLine))
         {
-            $result->rangeStartLine = (int)$result->line;
-            $result->rangeEndLine   = (int)$result->line;
+            $result->rangeStartLine = (int)$result->startLine;
+            $result->rangeEndLine   = !empty($result->endLine) ? (int)$result->endLine : (int)$result->startLine;
         }
         elseif($result->rangeEndLine < $result->rangeStartLine || ($result->rangeEndLine === 0 && $result->rangeStartLine > 0))
         {
@@ -1029,12 +1031,12 @@ class codescanModel extends model
     {
         return $this->dao->select('t2.realname, count(t1.id) as count')->from(TABLE_BUG)->alias('t1')
             ->leftJoin(TABLE_USER)->alias('t2')
-            ->on('t1.resolvedBy = t2.account')
+            ->on('t1.`resolvedBy` = t2.account')
             ->where('t1.deleted')->eq(0)
-            ->andWhere('t1.issueKey')->ne('')
+            ->andWhere('t1.`issueKey`')->ne('')
             ->andWhere('t1.resolution')->eq('fixed')
             ->beginIF($repoID)->andWhere('t1.repo')->eq($repoID)->fi()
-            ->groupBy('t1.resolvedBy')
+            ->groupBy('t1.`resolvedBy`')
             ->orderBy('count_desc')
             ->limit($top)
             ->fetchPairs();

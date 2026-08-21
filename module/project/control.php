@@ -603,7 +603,7 @@ class project extends control
 
         $project = commonModel::isTutorialMode() ? $this->loadModel('tutorial')->getProject() : $this->project->fetchByID($projectID);
         if(!empty($project->deleted)) return $this->sendError($this->lang->project->deletedTip, $this->createLink('project', 'browse'));
-        if(!defined('RUN_MODE') || RUN_MODE != 'api') $projectID = $this->project->checkAccess((int)$projectID, $this->project->getPairsByProgram());
+        if(!helper::isApiRequest()) $projectID = $this->project->checkAccess((int)$projectID, $this->project->getPairsByProgram());
         if(is_bool($projectID)) return $this->send(array('result' => 'success', 'load' => array('alert' => $this->lang->project->accessDenied, 'locate' => $this->createLink('project', 'browse'))));
 
         $this->session->set('teamList', $this->app->getURI(true), 'project');
@@ -612,7 +612,7 @@ class project extends control
 
         if(empty($project) || strpos('scrum,waterfall,kanban,agileplus,waterfallplus,ipd', $project->model) === false)
         {
-            if(defined('RUN_MODE') && RUN_MODE == 'api') return $this->send(array('status' => 'fail', 'code' => 404, 'message' => '404 Not found'));
+            if(helper::isApiRequest()) return $this->send(array('status' => 'fail', 'code' => 404, 'message' => '404 Not found'));
             return $this->send(array('result' => 'success', 'load' => array('alert' => $this->lang->notFound, 'locate' => $this->createLink('project', 'browse'))));
         }
 
@@ -823,14 +823,14 @@ class project extends control
         if(!$project->multiple)
         {
             $executionID = $this->execution->getNoMultipleID($projectID);
-            if(defined('RUN_MODE') && RUN_MODE == 'api')
+            if(helper::isApiRequest())
             {
                 $this->view->executionStats = array($this->execution->getByID($executionID));
                 return $this->display();
             }
             return $this->locate($this->createLink('execution', 'task', "executionID=$executionID"));
         }
-        if(!empty($project->model) && $project->model == 'kanban' && !(defined('RUN_MODE') && RUN_MODE == 'api')) return $this->locate(inlink('index', "projectID=$projectID"));
+        if(!empty($project->model) && $project->model == 'kanban' && !(helper::isApiRequest())) return $this->locate(inlink('index', "projectID=$projectID"));
 
         /* Load pager and get tasks. */
         $this->app->loadClass('pager', true);
@@ -1018,6 +1018,7 @@ class project extends control
         $this->view->productID = $productID;
         $this->view->projectID = $projectID;
         $this->view->type      = $type;
+        $this->view->param     = $param;
         $this->view->pager     = $pager;
         $this->view->orderBy   = $orderBy;
         $this->view->users     = $this->loadModel('user')->getPairs('noclosed|noletter');
@@ -1345,7 +1346,7 @@ class project extends control
         $group      = $this->group->getById($groupID);
         $project    = $this->project->getByID((int)$group->project);
         $groupUsers = $this->group->getUserPairs($groupID);
-        $allUsers   = $this->loadModel('dept')->getDeptUserPairs($deptID);
+        $allUsers   = $this->loadModel('dept')->getDeptUserPairs($deptID, 'account', 'inside', '', false);
         $otherUsers = array_diff_assoc($allUsers, $groupUsers);
 
         if($project->acl != 'open')
@@ -1357,7 +1358,7 @@ class project extends control
             }
         }
 
-        $outsideUsers = $this->loadModel('user')->getPairs('outside|noclosed|noletter|noempty');
+        $outsideUsers = $this->loadModel('user')->getPairs('outside|noclosed|noletter|noempty', '', 0, '', false);
         if($project->acl != 'open')
         {
             foreach($outsideUsers as $account => $outsideUser)

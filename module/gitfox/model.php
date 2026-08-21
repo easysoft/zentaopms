@@ -14,13 +14,13 @@ class gitfoxModel extends model
     protected $repos = array();
 
     /**
-     * 检查服务是否健康。
-     * Check service health.
+     * 获取 GitFox 健康状态及版本信息。
+     * Get GitFox health status and version info.
      *
      * @access public
-     * @return bool|string
+     * @return object|false
      */
-    public function checkHealth(): bool|string
+    public function getHealth(): object|false
     {
         $url = $this->config->devops->gitfoxURL;
         if($this->config->devops->gitfoxPort) $url .= ':' . $this->config->devops->gitfoxPort;
@@ -30,12 +30,28 @@ class gitfoxModel extends model
         $result  = json_decode(common::http($url));
         if(empty($result) || empty($result->status) || $result->status != 'healthy') return false;
 
-        $checkResult = 'healthy';
-        $version     = zget($result, 'version', '');
-        if($version != $this->config->devops->gitfoxVersion) $checkResult = 'upgrade';
-        if(!$version) $checkResult = 'beta';
+        return $result;
+    }
 
-        return $checkResult;
+    /**
+     * 检查服务是否健康。
+     * Check service health.
+     *
+     * @param  object|false $health
+     * @access public
+     * @return bool|string
+     */
+    public function checkHealth(object|false|null $health = null): bool|string
+    {
+        if($health === null) $health = $this->getHealth();
+        if(!$health) return false;
+
+        $version = trim((string)zget($health, 'version', ''));
+        if($version === '') return 'beta';
+
+        $currentVersion  = ltrim($version, 'vV');
+        $requiredVersion = ltrim((string)$this->config->devops->gitfoxVersion, 'vV');
+        return version_compare($currentVersion, $requiredVersion, '<') ? 'upgrade' : 'healthy';
     }
 
     /**
@@ -86,7 +102,7 @@ class gitfoxModel extends model
      * @access public
      * @return object|array|bool
      */
-    public function request($url, $method = 'GET', $data = array()): object|array|bool
+    public function request($url, $method = 'GET', $data = array(), $parseResponse = true): object|array|bool
     {
         $originURL = $url;
         if($method == 'GET')
@@ -102,6 +118,8 @@ class gitfoxModel extends model
 
         $url    = sprintf($apiRoot->url, $url);
         $result = json_decode(common::http($url, $data, $options, $apiRoot->header, 'json', $method));
+        if(!$parseResponse) return $result;
+
         $result = $this->getResponse($result);
         if(isset($result->pager) && $result->pager->total > 0 && empty($result->data))
         {
@@ -1086,5 +1104,26 @@ class gitfoxModel extends model
 
         $response = json_decode(common::http($url, $data, array(CURLOPT_CUSTOMREQUEST => 'PUT'), $apiRoot->header, 'json', 'PUT'));
         return $this->getResponse($response);
+    }
+
+    /**
+     * 获取仓库的差异。
+     * Get repo diffs.
+     *
+     * @param  int $repoID
+     * @param  string $from
+     * @param  string $to
+     * @access public
+     * @return string
+     */
+    public function apiGetRepoDiffs(int $repoID, string $from, string $to): string
+    {
+        $apiRoot = $this->getApiRoot();
+        $url     = sprintf($apiRoot->url, "/repos/{$repoID}/diff");
+
+        $result = common::http($url, array('range' => "{$from}...{$to}"), array(), $apiRoot->header, 'json');
+        if(empty($result)) return '';
+
+        return $result;
     }
 }

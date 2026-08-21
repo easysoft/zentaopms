@@ -49,6 +49,7 @@ class repo extends control
     {
         $serverHeath = $this->loadModel('gitfox')->checkHealth();
         if(!$serverHeath) return $this->locate($this->createLink('gitfox', "installGitFox"));
+        if($serverHeath == 'upgrade') return $this->locate($this->createLink('gitfox', 'upgradeGitFox'));
 
         $fromModal = in_array($this->app->rawModule, array('git', 'svn'));
         $tab       = $fromModal ? '' :$this->app->tab;
@@ -112,6 +113,7 @@ class repo extends control
     {
         $serverHeath = $this->loadModel('gitfox')->checkHealth();
         if(!$serverHeath) return $this->locate($this->createLink('gitfox', "installGitFox"));
+        if($serverHeath == 'upgrade') return $this->locate($this->createLink('gitfox', 'upgradeGitFox'));
 
         if(!$inSpace) $this->session->set('repoID', 0);
 
@@ -144,48 +146,6 @@ class repo extends control
         $this->view->spaceID  = $space;
         $this->view->spaces   = $this->loadModel('space')->getPairs($this->app->user->admin ? '' : $this->app->user->account);
         $this->view->inSpace  = $inSpace;
-
-        $this->display();
-    }
-
-    /**
-     * 创建版本库（关联代码库）。
-     * Create a repo(Associate with an existing repo).
-     *
-     * @param  int    $objectID  projectID|executionID
-     * @access public
-     * @return void
-     */
-    public function create(int $objectID = 0, int $spaceID = 0)
-    {
-        if($_POST)
-        {
-            /* Prepare data. */
-            $formData         = form::data($this->config->repo->form->create);
-            $isPipelineServer = in_array(strtolower($this->post->SCM), $this->config->repo->gitServiceList);
-            $repo             = $this->repoZen->prepareCreate($formData, $isPipelineServer);
-
-            /* Create a repo. */
-            if($repo) $repoID = $this->repo->create($repo, $isPipelineServer);
-            if(dao::isError()) return $this->send(array('result' => 'fail', 'message' => dao::getError()));
-
-            if(in_array($this->post->SCM, $this->config->repo->notSyncSCM))
-            {
-                /* Add webhook. */
-                $repo = $this->repo->getByID($repoID);
-                $this->loadModel($this->post->SCM)->updateCodePath($repo->serviceHost, (int)$repo->serviceProject, (int)$repo->id);
-                $this->repo->updateCommitDate($repoID);
-            }
-
-            $this->loadModel('action')->create('repo', $repoID, 'created');
-
-            if($this->viewType == 'json') return $this->send(array('result' => 'success', 'message' => $this->lang->saveSuccess, 'id' => $repoID));
-            $link = $this->repo->createLink('showSyncCommit', "repoID=$repoID&objectID=$objectID", '', false);
-            return $this->send(array('result' => 'success', 'message' => $this->lang->saveSuccess, 'locate' => $link, 'callback' => "importJob($repoID)"));
-        }
-
-        $this->commonAction(0, $objectID, $spaceID);
-        $this->repoZen->buildCreateForm($objectID);
 
         $this->display();
     }
@@ -523,6 +483,7 @@ class repo extends control
     {
         $serverHeath = $this->loadModel('gitfox')->checkHealth();
         if(!$serverHeath) return $this->locate($this->createLink('gitfox', "installGitFox"));
+        if($serverHeath == 'upgrade') return $this->locate($this->createLink('gitfox', 'upgradeGitFox'));
 
         $hasDevOpsLink = !empty($this->config->devopsLink) && $this->config->devopsLink == 'repo-browse';
         if(!$repoID && !empty($this->config->devopsLink) && $hasDevOpsLink) $repoID = (int)$this->config->lastRepo;
@@ -2450,7 +2411,7 @@ class repo extends control
         if(!empty($_POST))
         {
             $now  = helper::now();
-            $bug  = $this->loadModel('bug')->getByID($this->post->objectID);
+            $bug  = $this->loadModel('bug')->getByID((int)$this->post->objectID);
             $data = fixer::input('post')
                 ->add('objectType', 'bug')
                 ->add('product', ',' . $bug->product . ',')
@@ -2650,7 +2611,6 @@ class repo extends control
         $this->view->allRepo    = $isAllRepo;
         $this->view->repoPairs  = $repoPairs;
         $this->view->repos      = $this->repo->getList($objectID);
-        $this->view->repoGroup  = $this->repo->getRepoGroup($this->app->tab);
         $this->view->orderBy    = $orderBy;
         $this->view->repoID     = $repoID;
         $this->view->objectID   = $objectID;
@@ -2736,9 +2696,9 @@ class repo extends control
         if($objectID != 0)
         {
             $repoGroup = $this->repo->getRepoGroup('project', $objectID,  $this->config->repo->notSyncSCM);
-            if($repoGroup)
+            if($repoGroup && !empty($repoGroup['product']))
             {
-                foreach($repoGroup as $groups)
+                foreach($repoGroup['product'] as $groups)
                 {
                     if(empty($groups['items'])) continue;
                     foreach ($groups['items'] as $groupItem) $repoPairs[$groupItem['id']] = $groupItem['text'];
@@ -2802,6 +2762,7 @@ class repo extends control
     public function createTag(int $objectID, int $repoID = 0)
     {
         $repoGroup = $this->repo->getRepoGroup('project', $objectID);
+        $repoGroup = zget($repoGroup, 'product', array());
         $repoPairs = [];
         if($repoGroup)
         {
