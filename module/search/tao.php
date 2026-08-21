@@ -725,8 +725,35 @@ class searchTao extends searchModel
                 ->from(TABLE_FILE)->where('id')->in(array_keys($objectIdList))
                 ->andWhere('deleted')->eq('0')->fetchAll('id');
 
+            $commentIds = array();
+            foreach($fileRecords as $file)
+            {
+                if($file->objectType == 'comment') $commentIds[$file->objectID] = $file->id;
+            }
+
+            $commentActions = array();
+            if(!empty($commentIds))
+            {
+                $commentActions = $this->dao->select('id, objectType, objectID')
+                    ->from(TABLE_ACTION)->where('id')->in(array_keys($commentIds))->fetchAll('id');
+            }
+
             $groupByType = array();
-            foreach($fileRecords as $file) $groupByType[$file->objectType][$file->objectID] = $file->id;
+            foreach($fileRecords as $file)
+            {
+                if($file->objectType == 'comment')
+                {
+                    if(!isset($commentActions[$file->objectID]))
+                    {
+                        $recordID = $objectIdList[$file->id];
+                        unset($results[$recordID]);
+                        continue;
+                    }
+                    $action = $commentActions[$file->objectID];
+                    $groupByType[$action->objectType][$action->objectID] = $file->id;
+                }
+                else $groupByType[$file->objectType][$file->objectID] = $file->id;
+            }
 
             foreach($groupByType as $parentType => $parentIds)
             {
@@ -992,9 +1019,10 @@ class searchTao extends searchModel
      */
     protected function processResults(array $results, array $objectList, string $words): array
     {
-        $fileCache        = $this->fetchFileRecords($results);
-        $parentTitles     = $this->fetchParentTitles($fileCache);
-        $parentObjectList = $this->fetchParentObjects($fileCache);
+        $fileCache          = $this->fetchFileRecords($results);
+        $resolvedFileParents = $this->resolveFileParents($fileCache);
+        $parentTitles       = $this->fetchParentTitles($resolvedFileParents);
+        $parentObjectList   = $this->fetchParentObjects($resolvedFileParents);
 
         foreach($results as $record)
         {
@@ -1003,7 +1031,7 @@ class searchTao extends searchModel
             $record->summary = str_replace('</span> ', '</span>', $this->getSummary($record->content, $words));
             $record->summary = str_replace('_', '', $record->summary);
 
-            if($record->objectType == 'file') $record = $this->processFileRecord($record, $fileCache, $parentTitles, $parentObjectList);
+            if($record->objectType == 'file') $record = $this->processFileRecord($record, $fileCache, $resolvedFileParents, $parentTitles, $parentObjectList);
             else $record = $this->processRecord($record, $objectList);
         }
 
@@ -1102,7 +1130,7 @@ class searchTao extends searchModel
             {
                 $words[$key] = strlen($word) == 5 ? str_replace('_', '', $word) : $word;
             }
-            $markedWords[] = $leftMark . $this->decode($word) . $rightMark;
+            $markedWords[] = $leftMark . trim($this->decode($word)) . $rightMark;
         }
 
         $content = str_replace($words, $markedWords, $content . ' ');
@@ -1324,13 +1352,67 @@ class searchTao extends searchModel
     }
 
     /**
-     * 批量获取文件父对象的标题。
+     * 解析附件记录的真实归属对象。
+     * Resolve the real parent object of file records.
      *
-     * @param  array $fileCache  [fileID => object] 来自 fetchFileRecords
+     * @param  array $fileCache
      * @access private
-     * @return array   [fileID => parentTitle]
+     * @return array
      */
-    private function fetchParentTitles(array $fileCache): array
+    private function resolveFileParents(array $fileCache): array
+    {
+        $resolved    = array();
+        $commentIds  = array();
+        foreach($fileCache as $fileID => $file)
+        {
+            if($file->objectType == 'comment')
+            {
+                $commentIds[$file->objectID] = $fileID;
+                continue;
+            }
+
+            $resolved[$fileID] = new stdclass();
+            $resolved[$fileID]->fileID       = $fileID;
+            $resolved[$fileID]->fileType     = $file->objectType;
+            $resolved[$fileID]->fileObjectID = $file->objectID;
+            $resolved[$fileID]->resolvedType = $file->objectType;
+            $resolved[$fileID]->resolvedID   = $file->objectID;
+        }
+
+        if(!empty($commentIds))
+        {
+            $actions = $this->dao->select('id, objectType, objectID, vision')
+                ->from(TABLE_ACTION)->where('id')->in(array_keys($commentIds))->fetchAll('id');
+
+            foreach($commentIds as $actionID => $fileID)
+            {
+                $resolved[$fileID] = new stdclass();
+                $resolved[$fileID]->fileID       = $fileID;
+                $resolved[$fileID]->fileType     = 'comment';
+                $resolved[$fileID]->fileObjectID = $actionID;
+
+                $resolved[$fileID]->resolvedType = 'comment';
+                $resolved[$fileID]->resolvedID   = $actionID;
+                if(isset($actions[$actionID]))
+                {
+                    $resolved[$fileID]->resolvedType = $actions[$actionID]->objectType;
+                    $resolved[$fileID]->resolvedID   = $actions[$actionID]->objectID;
+                }
+            }
+        }
+
+        return $resolved;
+    }
+
+    /**
+     * 批量获取文件父对象的标题。
+     * Fetch titles of file parent objects.
+     *
+     * @param  array $resolvedFileParents
+     * @access private
+     * @return array
+     */
+    private function fetchParentTitles(array $resolvedFileParents): array
     {
         $supportedTypes = array(
             'task', 'bug', 'story', 'requirement', 'epic', 'doc', 'testcase',
@@ -1353,7 +1435,7 @@ class searchTao extends searchModel
 
         $titles = array();
         $groupByType = array();
-        foreach($fileCache as $fileID => $file) $groupByType[$file->objectType][$file->objectID] = $fileID;
+        foreach($resolvedFileParents as $fileID => $file) $groupByType[$file->resolvedType][$file->resolvedID] = $fileID;
 
         foreach($groupByType as $objectType => $idMap)
         {
@@ -1374,16 +1456,17 @@ class searchTao extends searchModel
 
     /**
      * 批量获取父对象数据，供 processRecord() 生成标准 URL。
+     * Fetch parent objects data for processRecord() to build standard URL.
      *
-     * @param  array $fileCache  [fileID => object] 来自 fetchFileRecords
+     * @param  array $resolvedFileParents
      * @access private
-     * @return array   $objectList 按类型索引，与 processRecord() 要求的格式一致
+     * @return array
      */
-    private function fetchParentObjects(array $fileCache): array
+    private function fetchParentObjects(array $resolvedFileParents): array
     {
         $objectList  = array();
         $groupByType = array();
-        foreach($fileCache as $fileID => $file) $groupByType[$file->objectType][$file->objectID] = $fileID;
+        foreach($resolvedFileParents as $fileID => $file) $groupByType[$file->resolvedType][$file->resolvedID] = $fileID;
 
         foreach($groupByType as $objectType => $idMap)
         {
@@ -1415,25 +1498,28 @@ class searchTao extends searchModel
 
     /**
      * 处理附件搜索记录的链接和摘要。
+     * Process file record link and summary.
      *
      * @param  object $record
-     * @param  array  $fileCache        [fileID => object]
-     * @param  array  $parentTitles     [fileID => parentTitle]
-     * @param  array  $parentObjectList processRecord 所需的父表数据
+     * @param  array  $fileCache
+     * @param  array  $resolvedFileParents
+     * @param  array  $parentTitles
+     * @param  array  $parentObjectList
      * @access private
      * @return object
      */
-    private function processFileRecord(object $record, array $fileCache, array $parentTitles, array $parentObjectList): object
+    private function processFileRecord(object $record, array $fileCache, array $resolvedFileParents, array $parentTitles, array $parentObjectList): object
     {
-        $file = isset($fileCache[$record->objectID]) ? $fileCache[$record->objectID] : null;
+        $file     = isset($fileCache[$record->objectID]) ? $fileCache[$record->objectID] : null;
+        $resolved = isset($resolvedFileParents[$record->objectID]) ? $resolvedFileParents[$record->objectID] : null;
 
-        if($file && !empty($file->objectID))
+        if($file && $resolved && !empty($resolved->resolvedID) && $resolved->resolvedType != 'comment')
         {
-            $parentType = $file->objectType;
-            $parentID   = (int)$file->objectID;
+            $parentType = $resolved->resolvedType;
+            $parentID   = (int)$resolved->resolvedID;
             $extension  = $file->extension;
 
-            if(strpos($record->title, ".{$extension}") === false)
+            if(strpos($file->title, '.') === false)
             {
                 $record->title .= '.' . $extension;
             }
@@ -1478,10 +1564,27 @@ class searchTao extends searchModel
         if($module == 'file')
         {
             $groupByType = array();
+            $commentIds  = array();
             foreach($dataList as $id => $data)
             {
                 $data->comment = '';
+                if($data->objectType == 'comment')
+                {
+                    $commentIds[$data->objectID] = $id;
+                    continue;
+                }
                 $groupByType[$data->objectType][$data->objectID] = $id;
+            }
+
+            if(!empty($commentIds))
+            {
+                $actions = $this->dao->select('id, vision')->from(TABLE_ACTION)
+                    ->where('id')->in(array_keys($commentIds))->fetchAll('id');
+
+                foreach($commentIds as $actionID => $dataID)
+                {
+                    $dataList[$dataID]->vision = isset($actions[$actionID]) ? $actions[$actionID]->vision : 'rnd';
+                }
             }
 
             foreach($groupByType as $parentType => $parentIds)
