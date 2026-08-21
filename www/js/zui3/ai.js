@@ -76,16 +76,15 @@ window.getPromptFormConfig = function(fields, extraConfig)
     }, extraConfig);
 }
 
-window.executeZentaoPrompt = async function(info, testingMode)
+window.getAgentCreatingOptions = function(info, langData)
 {
-    testingMode = testingMode && testingMode !== '0';
-    const zaiPanel = await checkZAIPanel(true);
-    if(!zaiPanel) return;
+    langData = langData || zui.AIPanel.shared.options.langData || {};
 
-    const langData      = zaiPanel.options.langData || {};
-    const noTargetForm  = !info.targetForm || info.targetForm === 'empty.empty';
-    const toolName      = `zentao_tool_${info.promptID}`;
-    const agentTool     = noTargetForm ? null : {
+    const noTargetForm = !info.targetForm || info.targetForm === 'empty.empty';
+    const toolName     = `zentao_tool_${info.promptID}`;
+    const klibs        = (info.knowledgeLib ? info.knowledgeLib.split(',') : []).filter(Boolean).map(x => `zentao:${x}`);
+    const formConfig   = getPromptFormConfig(info.fields, info.formConfig);
+    const agentTool    = noTargetForm ? null : {
         name       : toolName,
         displayName: info.name,
         description: info.name,
@@ -177,30 +176,40 @@ window.executeZentaoPrompt = async function(info, testingMode)
             {
                 role: 'user',
                 content: [info.name + zui.formatString(langData.processedDataResult, {data: JSON.stringify(result)}), zui.formatString(langData.promptResultReturn, {formName: info.targetFormName})].join('\n\n'),
-                custom_data: {taskResults: [taskResult], asRole: 'assistant'}
+                custom_data: {taskResults: [taskResult], asRole: 'assistant'},
             };
-            return {message: message};
+            return {message: message, noTools: true};
         },
     }];
-    const klibs        = (info.knowledgeLib ? info.knowledgeLib.split(',') : []).filter(Boolean).map(x => `zentao:${x}`);
-    const formConfig   = getPromptFormConfig(info.fields, info.formConfig);
+
+    return {
+        title    : info.name,
+        type     : 'agent',
+        model    : info.model,
+        agent    : 'zentao-api-readonly',
+        tools    : tools,
+        prompt   : [info.role, zui.formatString(langData.processDataPrefix, {data: info.dataPrompt}), noTargetForm ? null : zui.formatString(langData.promptExtraLimit, {toolName: toolName})].filter(Boolean).join('\n\n'),
+        form     : formConfig,
+        memories : klibs.length ? [{collections: klibs}] : undefined,
+        skills   : Array.isArray(info.skills) && info.skills.length ? info.skills : undefined,
+    };
+};
+
+window.executeZentaoPrompt = async function(info, testingMode)
+{
+    testingMode = testingMode && testingMode !== '0';
+    const zaiPanel = await checkZAIPanel(true);
+    if(!zaiPanel) return;
+
     const postMessage  = {content: [{role: 'user', content: info.purpose, custom_data: {invisible: true}}]};
     const popupOptions = {
         id         : 'zentao-prompt-popoup',
         viewType   : 'chat',
         width      : info.content ? 800 : 600,
         postMessage,
-        creatingChat: {
-            title    : info.name,
-            type     : 'agent',
-            model    : info.model,
-            tools    : tools,
-            prompt   : [info.role, zui.formatString(langData.processDataPrefix, {data: info.dataPrompt}), noTargetForm ? null : zui.formatString(langData.promptExtraLimit, {toolName: toolName})].filter(Boolean).join('\n\n'),
-            form     : formConfig,
-            memories : klibs.length ? [{collections: klibs}] : undefined,
-            skills   : Array.isArray(info.skills) && info.skills.length ? info.skills : undefined,
-        },
+        creatingChat: getAgentCreatingOptions(info),
     };
+    if(testingMode) delete popupOptions.creatingChat.agent;
     const popup = zaiPanel.openPopup(popupOptions);
     await new Promise(resolve => requestAnimationFrame(resolve));
     return popup;
@@ -279,6 +288,7 @@ window.executeUniversalPromptWithZentaoAPI = async function(formSchema, contextI
                 return o.value !== undefined ? String(o.value) : String(o);
             });
         }
+        if(field.controlType === 'zenEditor' || field.controlType === 'editor') prop.format = 'html';
         properties[name] = prop;
         if(field.required) required.push(name);
         if(field.label && field.label !== name) labelToName[field.label] = name;
@@ -477,7 +487,7 @@ window.executeUniversalPromptWithZentaoAPI = async function(formSchema, contextI
                     }
                 }
                 const taskResult = {
-                    agentID: 'zentao-api',
+                    agentID: 'zentao-api-readonly',
                     id: 'zentao-agent-result-' + Date.now(),
                     tool: agentToolDef,
                     title: response.title,
@@ -496,8 +506,7 @@ window.executeUniversalPromptWithZentaoAPI = async function(formSchema, contextI
                     content: [
                         langData.formResultGenerated,
                         JSON.stringify(result),
-                        '',
-                        langData.formApplyDataTip,
+                        zui.formatString(langData.promptResultReturn, {formName: langData.formCurrentTarget})
                     ].join('\n\n'),
                     custom_data: {
                         taskResults: [taskResult],
@@ -506,6 +515,7 @@ window.executeUniversalPromptWithZentaoAPI = async function(formSchema, contextI
                 };
                 return {
                     message,
+                    noTools: true,
                 };
             },
         },
@@ -527,11 +537,12 @@ window.executeUniversalPromptWithZentaoAPI = async function(formSchema, contextI
             ],
         },
         creatingChat: {
-            agent: 'zentao-api',
+            agent: 'zentao-api-readonly',
             title: langData.formFillTitle,
+            type:  'agent',
             prompt: prompt,
-            tools: tools,
-            form: formConfig,
+            tools:  tools,
+            form:   formConfig,
             skills: Array.isArray(skills) && skills.length ? skills : undefined,
         },
     };
@@ -558,7 +569,15 @@ window.openAITaskPopup = async function(taskID)
 window.callZentaoAgent = async function(agentID, objectID)
 {
     const res = await $.ajax({url: $.createLink('ai', 'promptExecute', `promptId=${agentID}&objectId=${objectID}`), 'dataType': 'json'});
-    if(!res || res.result !== 'success' || !res.callback) return;
+    if(!res) return;
+
+    if(res.result !== 'success')
+    {
+        if(res.message) zui.Messager.show({content: res.message, type: 'danger', className: 'bg-danger text-canvas gap-2 messager-fail'});
+        return;
+    }
+
+    if(!res.callback) return;
     return executeZentaoPrompt(res.callback.params[0], res.callback.params[1]);
 };
 
@@ -705,7 +724,7 @@ function registerZentaoAIPlugin(lang)
                     if(new RegExp(`@(${objectName}${objectType !== objectName ? `|${objectType}` : ''})`, 'i').test(userPrompt)) return {};
                 }
             };
-        })
+        }).filter(Boolean)
     });
 
     plugin.defineContextProvider(

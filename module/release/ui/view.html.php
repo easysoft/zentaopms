@@ -70,20 +70,31 @@ jsVar('releaseID', $release->id);
 jsVar('showGrade', $showGrade);
 jsVar('grades', $grades);
 
+$bugCols = $this->loadModel('datatable')->getSetting('release', 'bug');
 if(!empty($release->releases) || $release->deleted || ($app->tab == 'project' && !common::canModify('project', $project)))
 {
     $config->release->dtable->story->fieldList['id']['type']      = 'ID';
-    $config->release->dtable->bug->fieldList['id']['type']        = 'ID';
+    $bugCols['id']['type']                                        = 'ID';
     $config->release->dtable->leftBug->fieldList['id']['type']    = 'ID';
     $config->release->dtable->escapedBug->fieldList['id']['type'] = 'ID';
 
     unset($config->release->dtable->story->fieldList['actions']);
-    unset($config->release->dtable->bug->fieldList['actions']);
+    unset($bugCols['actions']);
     unset($config->release->dtable->leftBug->fieldList['actions']);
 }
 
+if($product->type == 'normal')     unset($bugCols['branch']);
+if(isset($bugCols['module']))      $bugCols['module']['map']     = $modules;
+if(isset($bugCols['branch']))      $bugCols['branch']['map']     = array(BRANCH_MAIN => $lang->trunk) + $branches;
+if(isset($bugCols['project']))     $bugCols['project']['map']    = array('') + $projectPairs;
+if(isset($bugCols['execution']))   $bugCols['execution']['map']  = array('') + $executions;
+if(isset($bugCols['openedBuild'])) $bugCols['openedBuild']['map'] = array('') + $builds;
+if(isset($bugCols['story']))       $bugCols['story']['map']      = array('') + $bugStories;
+if(isset($bugCols['task']))        $bugCols['task']['map']       = array('') + $bugTasks;
+if(isset($bugCols['toTask']))      $bugCols['toTask']['map']     = array('') + $bugTasks;
+
 if(!common::hasPriv($releaseModule, 'unlinkStory')) unset($config->release->dtable->story->fieldList['actions']['list']['unlinkStory']);
-if(!common::hasPriv($releaseModule, 'unlinkBug'))   unset($config->release->dtable->bug->fieldList['actions']['list']['unlinkBug']);
+if(!common::hasPriv($releaseModule, 'unlinkBug'))   unset($bugCols['actions']['list']['unlinkBug']);
 
 /* Table data and setting for finished stories tab. */
 jsVar('storyCases', $storyCases);
@@ -103,8 +114,8 @@ if($canBatchCloseStory)  $storyFootToolbar['items'][] = array('className' => 'bt
 jsVar('confirmunlinkbug', $lang->release->confirmUnlinkBug);
 jsVar('unlinkbugurl', helper::createLink($releaseModule, 'unlinkBug', "releaseID={$release->id}&bugID=%s"));
 
-$config->release->dtable->bug->fieldList['resolvedBuild']['map'] = $builds;
-$bugTableData = initTableData($bugs, $config->release->dtable->bug->fieldList, $this->release);
+$bugCols['resolvedBuild']['map'] = $builds;
+$bugTableData = initTableData($bugs, $bugCols, $this->release);
 $bugTableData = array_map(function($bug)
 {
     if(helper::isZeroDate($bug->resolvedDate)) $bug->resolvedDate = '';
@@ -248,6 +259,7 @@ detailBody
             set::className('w-full'),
             set::id('releaseTabs'),
             set::headerClass('border-b'),
+            on::shown('.tab-pane')->call('$.apps.updateAppUrl', jsRaw('$this.data("url")')),
 
             /* Linked story table. */
             tabPane
@@ -256,6 +268,7 @@ detailBody
                 set::key('finishedStory'),
                 set::title($lang->release->stories),
                 set::active($type == 'story'),
+                setData('url', sprintf($tabUrl, 'story')),
                 div
                 (
                     setClass('tab-actions'),
@@ -287,6 +300,7 @@ detailBody
                 set::key('resolvedBug'),
                 set::title($lang->release->bugs),
                 set::active($type == 'bug'),
+                setData('url', sprintf($tabUrl, 'bug')),
                 div
                 (
                     setClass('tab-actions'),
@@ -296,9 +310,11 @@ detailBody
                 dtable
                 (
                     setID('resolvedBugDTable'),
+                    set::methodName('bug'),
                     set::style(array('min-width' => '100%')),
                     set::userMap($users),
-                    set::cols(array_values($config->release->dtable->bug->fieldList)),
+                    set::customCols(true),
+                    set::cols(array_values($bugCols)),
                     set::data($bugTableData),
                     set::checkable(empty($release->releases) && ($canBatchUnlinkBug || $canBatchCloseBug)),
                     set::sortLink(createLink($releaseModule, 'view', "releaseID={$release->id}&type=bug&link={$link}&param={$param}&orderBy={name}_{sortType}")),
@@ -316,6 +332,7 @@ detailBody
                 set::key('leftBug'),
                 set::title($lang->release->generatedBugs),
                 set::active($type == 'leftBug'),
+                setData('url', sprintf($tabUrl, 'leftBug')),
                 div
                 (
                     setClass('tab-actions'),
@@ -346,6 +363,7 @@ detailBody
                 to::suffix(set::title($lang->release->escapedBugTip), icon('help')),
                 set::title($lang->release->escapedBugs),
                 set::active($type == 'escapedBug'),
+                setData('url', sprintf($tabUrl, 'escapedBug')),
                 div
                 (
                     setClass('tab-actions'),
@@ -373,6 +391,7 @@ detailBody
                 set::key('releaseInfo'),
                 set::title($lang->release->basicInfo),
                 set::active($type == 'releaseInfo'),
+                setData('url', sprintf($tabUrl, 'releaseInfo')),
                 div
                 (
                     setClass('tab-actions'),

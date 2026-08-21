@@ -127,7 +127,7 @@ class installModel extends model
         if(empty($defaultPrefix)) $defaultPrefix = $this->config->db->defaultPrefix;
         if(empty($prefix))        $prefix        = $this->config->db->prefix;
 
-        $schema = in_array($driver, $this->config->pgsqlDriverList) ? 'public' : $name;
+        $schema = $this->config->db->schema ?? 'public';
         $sql    = str_replace("`{$defaultPrefix}", $schema . ".`{$defaultPrefix}", $sql);
         $sql    = str_replace('`ztv_', $schema . '.`ztv_', $sql);
         $sql    = str_replace($defaultPrefix, $prefix, $sql);
@@ -460,9 +460,11 @@ class installModel extends model
         $this->loadModel('bi');
 
         /* Prepare built-in sqls of bi. */
+        $isMysql = in_array($this->config->db->driver, $this->config->mysqlDriverList);
+        $isPgsql = in_array($this->config->db->driver, $this->config->pgsqlDriverList);
 
         $insertTables = array();
-        if(in_array($this->config->db->driver, $this->config->mysqlDriverList) || in_array($this->config->db->driver, $this->config->pgsqlDriverList))
+        if($isMysql || $isPgsql)
         {
             $chartSQLs    = $this->bi->prepareBuiltinChartSQL();
             $pivotSQLs    = $this->bi->prepareBuiltinPivotSQL();
@@ -470,7 +472,7 @@ class installModel extends model
         }
 
         $metricSQLs   = $this->bi->prepareBuiltinMetricSQL();
-        $screenSQLs   = $this->bi->prepareBuiltinScreenSQL();
+        $screenSQLs   = $isMysql ? $this->bi->prepareBuiltinScreenSQL() : [];
         $insertTables = array_merge($insertTables, $metricSQLs, $screenSQLs);
 
         try
