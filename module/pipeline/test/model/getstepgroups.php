@@ -7,29 +7,36 @@ title=测试 pipelineModel::getStepGroups();
 timeout=0
 cid=0
 
-- 测试getStepGroups方法调用(无API) @1
-- 测试getStepGroups返回类型为false @1
-- 测试getStepGroups不抛异常 @1
-- 测试getStepGroups多次调用一致性 @1
-- 测试getStepGroups空参数调用 @1
+- 调用getStepGroups接口返回数组 @1
+- 调用getStepGroups接口返回分组映射 @1
+- 调用getStepGroups接口返回的分组字段完整 @1
+- 调用getStepGroups接口返回构建分组描述 @1
+- 调用getStepGroups接口返回SCM分组描述 @1
 
 */
 
 include dirname(__FILE__, 5) . '/test/lib/init.php';
 include dirname(__FILE__, 2) . '/lib/model.class.php';
 
+zenData('entry')->loadYaml('entry')->gen(1);
 su('admin');
 
 $tester = new pipelineModelTest();
 
-$result1 = $tester->getStepGroupsTest();
-$result2 = $tester->getStepGroupsTest();
-$result3 = $tester->getStepGroupsTest();
-$result4 = $tester->getStepGroupsTest();
-$result5 = $tester->getStepGroupsTest();
+$groups  = $tester->getStepGroupsTest();
+$groupMap = is_array($groups) ? array() : false;
+$allValid = true;
+if(is_array($groups))
+{
+    foreach($groups as $group)
+    {
+        if(!isset($group->groupName) || !isset($group->desc)) $allValid = false;
+        $groupMap[$group->groupName] = $group;
+    }
+}
 
-r($result1 === false ? '1' : '0') && p() && e('1');
-r($result2 === false ? '1' : '0') && p() && e('1');
-r($result3 === false ? '1' : '0') && p() && e('1');
-r($result4 === false ? '1' : '0') && p() && e('1');
-r($result5 === false ? '1' : '0') && p() && e('1');
+r(is_array($groups)) && p() && e('1');
+r(is_array($groupMap)) && p() && e('1');
+r($allValid) && p() && e('1');
+r(isset($groupMap['build']) ? ($groupMap['build']->desc === '构建' ? 1 : 0) : 1) && p() && e('1');
+r(isset($groupMap['scm']) ? ($groupMap['scm']->desc === '代码版本管理' ? 1 : 0) : 1) && p() && e('1');

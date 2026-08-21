@@ -710,7 +710,7 @@ class pipeline extends control
                 $task->name  = $plugin->name;
                 $task->type  = $plugin->kind;
                 $task->alias = $plugin->alias;
-                $task->icon  = 'code';
+                $task->image = '/static/svg/pipeline-' . $plugin->name . '.svg';
                 $tasks[] = $task;
             }
             $object->tasks = $tasks;
@@ -728,7 +728,7 @@ class pipeline extends control
      * @access public
      * @return void
      */
-    public function ajaxGetStepSchema(string $stepName)
+    public function ajaxGetStepSchema(string $stepName, int $pipelineID = 0, string $params = '')
     {
         $stepSchema = $this->pipeline->getStepSchema($stepName);
         if(dao::isError())
@@ -736,6 +736,15 @@ class pipeline extends control
             $error = dao::getError();
             return $this->sendError(zget($error, 'apiMessage', 'api error'));
         }
+
+        $pipeline = $this->pipeline->fetchByID($pipelineID);
+        $renderSchemaKeywords = $this->pipelineZen->renderSchemaKeywords($this->config->pipeline->jsonSchemaKeywords, $pipeline, $params);
+
+        foreach($renderSchemaKeywords as $key => $link)
+        {
+            $stepSchema = str_replace('%' . $key . '%', $link, $stepSchema);
+        }
+
         $this->send(array('result' => 'success', 'data' => $stepSchema));
     }
 
@@ -1008,7 +1017,7 @@ class pipeline extends control
         /* Sync delete cron job to gitfox. */
         if($field == 'cron')
         {
-            $trigger  = $this->dao->select('pipelineID')->from(TABLE_PIPELINETRIGGER)->where('id')->eq($triggerID)->fetch();
+            $trigger  = $this->dao->select('`pipelineID`')->from(TABLE_PIPELINETRIGGER)->where('id')->eq($triggerID)->fetch();
             $pipeline = $trigger ? $this->pipeline->getByID((int)$trigger->pipelineID) : null;
             if($pipeline) $this->pipeline->deleteTriggerCronJob((int)$trigger->pipelineID, $pipeline->engine);
         }
@@ -1163,5 +1172,76 @@ class pipeline extends control
         $this->view->logs      = $execution->logs ? $logs : '';
 
         $this->display();
+    }
+
+    /**
+     * 获取运行器。
+     * Get runner.
+     *
+     * @access public
+     * @return void
+     */
+    public function ajaxGetRunners()
+    {
+        $runners = $this->loadModel('runner')->getList();
+
+        $runnerList = array();
+        if(empty($runners)) return $runnerList;
+
+        foreach($runners as $runner)
+        {
+            if(empty($runner->runtime)) continue;
+
+            $runner->runtimeAction = $runner->runtime == 'Docker' ? $runner->runtime : $runner->os . ' ' . $runner->runtime;
+            $runnerList[] = $runner;
+        }
+        $this->send(array('result' => 'success', 'data' => $runnerList));
+    }
+
+    /**
+     * 编排一个流水线。
+     * Arrange a pipeline.
+     *
+     * @param  int    $pipelineID
+     * @access public
+     * @return void
+     */
+    public function arrange(int $id, int $space = 0, int $repoID = 0, $type = 'space')
+    {
+        $this->commonAction($space);
+        if($repoID)
+        {
+            $this->checkRepoEmpty();
+            $repoID = $this->loadModel('repo')->saveState($repoID);
+
+            /* Set session. */
+            $this->loadModel('ci')->setMenu($repoID);
+        }
+        else
+        {
+            $this->session->set('repoID', '');
+        }
+
+        $this->view->title    = $this->lang->pipeline->pipeline . $this->lang->hyphen . $this->lang->pipeline->edit;
+        $this->view->pipeline = $this->pipeline->getByID($id);
+        $this->view->repoID   = $repoID;
+        $this->view->type     = $type;
+        $this->view->repo     = $this->loadModel('repo')->getByID($repoID);
+
+        $this->display();
+    }
+
+    public function ajaxGetRepos(int $spaceID = 0)
+    {
+        $repos = $this->loadModel('repo')->getList(0, $spaceID);
+        a($repos);die;
+
+        $repoList = array();
+        foreach($repos as $repo)
+        {
+            $repoList[] = array('value' => $repo->id, 'text' => $repo->name, 'key' => $repo->name);
+        }
+
+        echo json_encode($repoList);
     }
 }

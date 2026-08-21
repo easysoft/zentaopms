@@ -39,23 +39,21 @@ jsVar('sseURL', "{$config->devops->gitfoxURL}:{$config->devops->gitfoxPort}/api/
 
 h:css("#monacoTree .text-clip {overflow: visible;}");
 
-$dropMenus = array();
-if(common::hasPriv('repo', 'download')) $dropMenus[] = array('text' => $this->lang->repo->downloadDiff, 'icon' => 'download', 'url' => $this->repo->createLink('download', "repoID={$ppm->repoID}&path=$currentEntry&fromRevision=$oldRevision&toRevision=$newRevision&type=path"), 'target' => '_self');
-
-$dropMenus[] = array('text' => $this->lang->repo->viewDiffList['inline'], 'icon' => 'snap-house', 'id' => 'inline', 'class' => 'inline-appose');
-$dropMenus[] = array('text' => $this->lang->repo->viewDiffList['appose'], 'icon' => 'col-archive', 'id' => 'appose', 'class' => 'inline-appose');
-
 $encoding      = empty($encoding) ? '' : $encoding;
 $checkMessage  = zget($checkResult, 'message', '');
 $conflictFiles = zget($checkResult, 'conflictFiles', array());
 $minReviewers  = empty($flow) ? 0 : $flow->definition->reviewFlow->approvals->minReviewers;
+$issueListTotal = $bugPager->recTotal + (int)data('aiIssueCount');
 
 $basicItems = array();
-$basicItems[] = item(set::name($lang->ppm->author),       zget($users, $ppm->createdBy));
-$basicItems[] = item(set::name($lang->ppm->createdDate),  $ppm->createdDate);
-$basicItems[] = item(set::name($lang->ppm->targetBranch), $ppm->targetBranch);
-$basicItems[] = item(set::name($lang->ppm->sourceBranch), $ppm->sourceBranch);
-$basicItems[] = item(set::name($lang->ppm->description),  !empty($ppm->desc) ? strip_tags($ppm->desc) : $lang->noData);
+if($type != 'files')
+{
+    $basicItems[] = item(set::name($lang->ppm->author),       zget($users, $ppm->createdBy));
+    $basicItems[] = item(set::name($lang->ppm->createdDate),  $ppm->createdDate);
+    $basicItems[] = item(set::name($lang->ppm->targetBranch), $ppm->targetBranch);
+    $basicItems[] = item(set::name($lang->ppm->sourceBranch), $ppm->sourceBranch);
+    $basicItems[] = item(set::name($lang->ppm->description),  !empty($ppm->desc) ? strip_tags($ppm->desc) : $lang->noData);
+}
 
 $canMerge = zget($checkResult, 'canMerge', false);
 
@@ -129,7 +127,7 @@ div
                             setClass('nav-item'),
                             a
                             (
-                                $lang->ppm->issueList . " ({$bugPager->recTotal})",
+                                $lang->ppm->issueList . " ({$issueListTotal})",
                                 setClass('font-medium font-bold text-md'),
                                 set::href(createLink('ppm', 'view', "id={$ppm->id}&type=bug")),
                                 set('data-app', $app->tab),
@@ -186,7 +184,7 @@ div
                         )
                     )
                 ),
-                div(setClass('tab-content'), $domBox),
+                div(setID("$type-tab"), setClass('tab-content'), $domBox),
             )
         ),
         center
@@ -200,12 +198,12 @@ div
             )
         ),
     ),
-    div
+    $type == 'files' ? null : div
     (
         setClass('w-2'),
         setStyle('background', 'var(--zt-page-bg)')
     ),
-    div
+    $type == 'files' ? null : div
     (
         setStyle(array('width' => '370px')),
         setClass('detail-side flex-none relative'),

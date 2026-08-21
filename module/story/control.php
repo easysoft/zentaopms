@@ -133,7 +133,7 @@ class story extends control
         if(!isset($params['needNotReview'])) $extra .= ',needNotReview={needNotReview}';
         if(in_array($this->config->edition, array('max', 'ipd'))) $extra .= ",source={source},sourceNote={sourceNote}";
         $this->view->needNotReview = $params['needNotReview'] ?? !$this->view->forceReview;
-        $this->view->loadUrl       = $this->createLink($storyType, $this->app->rawMethod, "productID={product}&branch={branch}&moduleID=$moduleID&story=$storyID&objectID=$objectID&bugID=$bugID&planID=$planID&todoID=$todoID&extra=$extra&storyType=$storyType");
+        $this->view->loadUrl       = $this->createLink($this->app->rawModule, $this->app->rawMethod, "productID={product}&branch={branch}&moduleID=$moduleID&story=$storyID&objectID=$objectID&bugID=$bugID&planID=$planID&todoID=$todoID&extra=$extra&storyType=$storyType");
 
         $this->display();
     }
@@ -342,6 +342,7 @@ class story extends control
 
         if(!empty($_POST))
         {
+            if(isset($_POST['reviewer']) && !is_array($_POST['reviewer'])) $_POST['reviewer'] = array();
             $storyData = $this->storyZen->buildStoryForEdit($storyID);
             if(!$storyData) return $this->send(array('result' => 'fail', 'message' => dao::getError()));
 
@@ -351,13 +352,14 @@ class story extends control
 
             $message = $this->executeHooks($storyID);
             if(empty($message)) $message = $this->lang->saveSuccess;
-            if(defined('RUN_MODE') && RUN_MODE == 'api') return $this->send(array('status' => 'success', 'data' => $storyID));
+            if(helper::isApiRequest()) return $this->send(array('status' => 'success', 'data' => $storyID));
 
             $response = $this->storyZen->getResponseInModal($message);
             if($response) return $this->send($response);
 
             $response = array('result' => 'success', 'message' => $message);
             $response['load'] = $this->storyZen->getAfterEditLocation($storyID, $storyType);
+            if($this->post->locate == 'change') $response['load'] = $this->createLink($this->app->rawModule, 'change', "storyID=$storyID&from=&storyType={$storyType}");
             return $this->send($response);
         }
 
@@ -459,7 +461,7 @@ class story extends control
 
             $message = $this->executeHooks($storyID);
             if(empty($message)) $message = $this->lang->saveSuccess;
-            if(defined('RUN_MODE') and RUN_MODE == 'api') return $this->send(array('status' => 'success', 'data' => $storyID));
+            if(helper::isApiRequest()) return $this->send(array('status' => 'success', 'data' => $storyID));
 
             $response = $this->storyZen->getResponseInModal($message);
             if($response) return $this->send($response);
@@ -546,7 +548,7 @@ class story extends control
         $story   = $this->story->getById($storyID, $version, true);
         $product = $this->product->getByID((int)$story->product);
 
-        $isAPI = defined('RUN_MODE') && RUN_MODE == 'api';
+        $isAPI = helper::isApiRequest();
         if(!isInModal() && $tab == 'product' && !empty($product->shadow) && !$isAPI) return $this->send(array('result' => 'success', 'open' => array('url' => $uri, 'app' => 'project')));
 
         if(!$story || (isset($story->type) && $story->type != $storyType))
@@ -710,7 +712,7 @@ class story extends control
 
             $this->executeHooks($storyID);
 
-            if(defined('RUN_MODE') && RUN_MODE == 'api') return $this->send(array('status' => 'success'));
+            if(helper::isApiRequest()) return $this->send(array('status' => 'success'));
             if($this->app->tab == 'execution' and $from == 'taskkanban') return $this->send(array('result' => 'success', 'closeModal' => true, 'callback' => "refreshKanban()"));
 
             $locateLink = $this->session->storyList ? $this->session->storyList : $this->createLink('product', 'browse', "productID={$story->product}");
@@ -746,7 +748,7 @@ class story extends control
                 if($this->app->tab == 'execution') $this->loadModel('kanban')->updateLane($this->session->execution, 'story', $storyID);
                 return $this->send($this->storyZen->getResponseInModal($message));
             }
-            if(defined('RUN_MODE') and RUN_MODE == 'api') return $this->send(array('status' => 'success', 'data' => $storyID));
+            if(helper::isApiRequest()) return $this->send(array('status' => 'success', 'data' => $storyID));
 
             $location = $this->storyZen->getAfterReviewLocation($storyID, $storyType, $from);
             return $this->send(array('result' => 'success', 'message' => $message, 'load' => $location));
@@ -896,7 +898,7 @@ class story extends control
 
         /* Get story reviewer. */
         $reviewerList    = $this->story->getReviewerPairs($story->id, $story->version);
-        $story->reviewer = array_keys($reviewerList);
+        $story->reviewer = !empty($reviewerList) ? array_keys($reviewerList) : $story->prevReviewers;
 
         $this->view->story        = $story;
         $this->view->actions      = $this->action->getList('story', $storyID);
@@ -935,21 +937,35 @@ class story extends control
         $storyIdList = $storyIdList ? explode(',', $storyIdList) : array();
         if(empty($storyIdList)) return $this->send(array('result' => 'success', 'load' => $this->session->storyList));
 
-        /* Get reviewers. */
-        $product   = $this->product->getById($productID);
-        $reviewers = '';
-        if($product)
+        $stories = $this->story->getByList($storyIdList);
+
+        /* 产品入口 productID 有效取当前产品；项目入口当productID 为 0 时遍历选中需求所属产品，为每行按其所属产品取评审人，与单个提交评审保持一致。 */
+        $productIdList = $productID ? array($productID) : array_unique(array_column($stories, 'product'));
+
+        $productList = array();
+        foreach($productIdList as $pid)
         {
-            $reviewers = $product->reviewer;
-            if(!$reviewers and $product->acl != 'open') $reviewers = $this->loadModel('user')->getProductViewListUsers($product);
+            $productObj = $this->product->getById($pid);
+            if($productObj) $productList[$pid] = $productObj;
         }
 
-        $this->view->stories   = $this->story->getByList($storyIdList);
-        $this->view->product   = $product;
-        $this->view->productID = $productID;
-        $this->view->storyType = $storyType;
-        $this->view->message   = '';
-        $this->view->reviewers = $this->user->getPairs('noclosed|nodeleted', '', 0, $reviewers);
+        $product = $productID && isset($productList[$productID]) ? $productList[$productID] : null;
+
+        $productReviewers = array();
+        foreach($productList as $pid => $productObj)
+        {
+            $pReviewers = $productObj->reviewer;
+            if(!$pReviewers and $productObj->acl != 'open') $pReviewers = $this->loadModel('user')->getProductViewListUsers($productObj);
+
+            $productReviewers[$pid] = $this->user->getPairs('noclosed|nodeleted', '', 0, $pReviewers);
+        }
+        $reviewers = count($productList) == 1 ? reset($productReviewers) : $this->user->getPairs('noclosed|nodeleted');
+
+        $this->view->stories          = $stories;
+        $this->view->product          = $product;
+        $this->view->storyType        = $storyType;
+        $this->view->reviewers        = $reviewers;
+        $this->view->productReviewers = $productReviewers;
 
         $this->display();
     }
@@ -1057,7 +1073,7 @@ class story extends control
                 }
             }
 
-            if(defined('RUN_MODE') && RUN_MODE == 'api') return $this->send(array('status' => 'success', 'data' => $storyID));
+            if(helper::isApiRequest()) return $this->send(array('status' => 'success', 'data' => $storyID));
 
             $module = $this->app->tab == 'project' ? 'projectstory' : 'story';
             $params = $this->app->tab == 'project' ? "storyID=$storyID&project={$this->session->project}" : "storyID=$storyID&version=0&param=0&storyType=$storyType";
@@ -1074,12 +1090,13 @@ class story extends control
         if($story->status == 'draft') unset($reasonList['cancel']);
         unset($reasonList['subdivided']);
 
-        $this->view->title      = $this->lang->story->close . "STORY" . $this->lang->hyphen . $story->title;
-        $this->view->product    = $product;
-        $this->view->story      = $story;
-        $this->view->actions    = $this->action->getList('story', $storyID);
-        $this->view->users      = $this->loadModel('user')->getPairs();
-        $this->view->reasonList = $reasonList;
+        $this->view->title       = $this->lang->story->close . "STORY" . $this->lang->hyphen . $story->title;
+        $this->view->product     = $product;
+        $this->view->story       = $story;
+        $this->view->actions     = $this->action->getList('story', $storyID);
+        $this->view->users       = $this->loadModel('user')->getPairs();
+        $this->view->reasonList  = $reasonList;
+        $this->view->undoneTasks = $this->dao->select('count(id) as count')->from(TABLE_TASK)->where('story')->eq($storyID)->andWhere('status')->in('wait,doing,pause')->andWhere('deleted')->eq(0)->fetch('count');
         $this->display();
     }
 
@@ -1151,11 +1168,12 @@ class story extends control
         $errorTips = '';
         if($closedStory) $errorTips .= sprintf($this->lang->story->closedStory, implode(',', $closedStory));
 
-        $this->view->productID  = $productID;
-        $this->view->stories    = $stories;
-        $this->view->storyType  = $storyType;
-        $this->view->twinsCount = $twinsCount;
-        $this->view->errorTips  = $errorTips;
+        $this->view->productID   = $productID;
+        $this->view->stories     = $stories;
+        $this->view->undoneTasks = $this->dao->select('story,count(id) as count')->from(TABLE_TASK)->where('story')->in($storyIdList)->andWhere('status')->in('wait,doing,pause')->andWhere('deleted')->eq(0)->groupBy('story')->fetchPairs('story', 'count');
+        $this->view->storyType   = $storyType;
+        $this->view->twinsCount  = $twinsCount;
+        $this->view->errorTips   = $errorTips;
         $this->display();
     }
 

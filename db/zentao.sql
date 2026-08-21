@@ -965,6 +965,7 @@ CREATE TABLE IF NOT EXISTS `zt_effort` (
   `product` text DEFAULT NULL,
   `project` int unsigned NOT NULL DEFAULT 0,
   `execution` int unsigned NOT NULL DEFAULT 0,
+  `team` int unsigned NOT NULL DEFAULT 0 COMMENT '团队',
   `account` varchar(30) NOT NULL DEFAULT '',
   `work` text DEFAULT NULL,
   `date` date DEFAULT NULL,
@@ -1238,6 +1239,7 @@ CREATE TABLE IF NOT EXISTS `zt_kanbangroup` (
 CREATE TABLE IF NOT EXISTS `zt_kanbanlane` (
   `id` int unsigned NOT NULL AUTO_INCREMENT,
   `execution` int unsigned NOT NULL DEFAULT 0,
+  `team` int unsigned NOT NULL DEFAULT 0 COMMENT '团队',
   `type` varchar(30) NOT NULL DEFAULT '',
   `region` int unsigned NOT NULL DEFAULT 0,
   `group` int unsigned NOT NULL DEFAULT 0,
@@ -1253,11 +1255,22 @@ CREATE TABLE IF NOT EXISTS `zt_kanbanlane` (
 CREATE INDEX `execution` ON `zt_kanbanlane`(`execution`);
 CREATE INDEX `group` ON `zt_kanbanlane`(`group`);
 
+-- DROP TABLE IF EXISTS `zt_kanbanlinks`;
+CREATE TABLE IF NOT EXISTS `zt_kanbanlinks` (
+  `kanban` int unsigned NOT NULL DEFAULT 0 COMMENT '看板ID',
+  `from` char(30) NOT NULL DEFAULT '' COMMENT '源ID',
+  `to` char(30) NOT NULL DEFAULT '' COMMENT '目标ID'
+) ENGINE=InnoDB COMMENT='看板关联表';
+CREATE UNIQUE INDEX `uk_kanbanlinks` ON `zt_kanbanlinks`(`kanban`,`from`,`to`);
+
 -- DROP TABLE IF EXISTS `zt_kanbancolumn`;
 CREATE TABLE IF NOT EXISTS `zt_kanbancolumn` (
   `id` int unsigned NOT NULL AUTO_INCREMENT,
   `parent` int NOT NULL DEFAULT 0,
   `type` varchar(30) NOT NULL DEFAULT '',
+  `execution` int unsigned NOT NULL DEFAULT 0 COMMENT '执行',
+  `capacity` varchar(255) NOT NULL DEFAULT '0' COMMENT '容量',
+  `piexecution` int unsigned NOT NULL DEFAULT 0 COMMENT 'PI执行',
   `region` int unsigned NOT NULL DEFAULT 0,
   `group` int unsigned NOT NULL DEFAULT 0,
   `name` varchar(255) NOT NULL DEFAULT '',
@@ -1500,6 +1513,7 @@ CREATE TABLE IF NOT EXISTS `zt_project` (
   `consumed` decimal(12,2) unsigned NOT NULL DEFAULT 0.00,
   `teamCount` int unsigned NOT NULL DEFAULT 0,
   `market` int unsigned NOT NULL DEFAULT 0,
+  `PI` int unsigned NOT NULL DEFAULT 0 COMMENT 'PI',
   `openedBy` varchar(30) NOT NULL DEFAULT '',
   `openedDate` datetime DEFAULT NULL,
   `openedVersion` varchar(20) NOT NULL DEFAULT '',
@@ -1710,7 +1724,7 @@ CREATE TABLE IF NOT EXISTS `zt_release` (
   `releases` varchar(255) NOT NULL DEFAULT '',
   `marker` tinyint unsigned NOT NULL DEFAULT 0,
   `date` date DEFAULT NULL,
-  `releasedDate` date DEFAULT NULL,
+  `releasedDate` datetime DEFAULT NULL,
   `stories` text DEFAULT NULL,
   `bugs` text DEFAULT NULL,
   `leftBugs` text DEFAULT NULL,
@@ -1843,8 +1857,10 @@ CREATE TABLE IF NOT EXISTS `zt_story` (
   `status` varchar(10) NOT NULL DEFAULT '',
   `subStatus` varchar(30) NOT NULL DEFAULT '',
   `color` char(7) NOT NULL DEFAULT '',
+  `cardColor` char(30) NOT NULL DEFAULT '' COMMENT '卡片颜色',
   `stage` varchar(10) NOT NULL DEFAULT 'wait',
   `stagedBy` varchar(30) NOT NULL DEFAULT '',
+  `prevReviewers` text DEFAULT NULL,
   `mailto` text DEFAULT NULL,
   `lib` int unsigned NOT NULL DEFAULT 0,
   `fromStory` int unsigned NOT NULL DEFAULT 0,
@@ -2093,6 +2109,7 @@ CREATE TABLE IF NOT EXISTS `zt_team` (
   `id` int unsigned NOT NULL AUTO_INCREMENT,
   `root` int unsigned NOT NULL DEFAULT 0,
   `type` varchar(10) NOT NULL DEFAULT 'project',
+  `teamgroup` int unsigned NOT NULL DEFAULT 0 COMMENT '团队组',
   `account` varchar(30) NOT NULL DEFAULT '',
   `role` varchar(30) NOT NULL DEFAULT '',
   `position` varchar(30) NOT NULL DEFAULT '',
@@ -2107,6 +2124,28 @@ CREATE TABLE IF NOT EXISTS `zt_team` (
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
 CREATE UNIQUE INDEX `team` ON `zt_team`(`root`,`type`,`account`);
+
+-- DROP TABLE IF EXISTS `zt_teamgroup`;
+CREATE TABLE IF NOT EXISTS `zt_teamgroup` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT COMMENT 'ID',
+  `type` char(30) NOT NULL DEFAULT '' COMMENT '类型',
+  `logo` text DEFAULT NULL COMMENT '团队logo',
+  `name` varchar(255) NOT NULL DEFAULT '' COMMENT '团队名称',
+  `manager` text DEFAULT NULL COMMENT '负责人',
+  `parent` int unsigned NOT NULL DEFAULT 0 COMMENT '所属团队',
+  `grade` smallint unsigned NOT NULL DEFAULT 1 COMMENT '级别',
+  `path` text DEFAULT NULL COMMENT '路径',
+  `status` char(30) NOT NULL DEFAULT 'enable' COMMENT '状态',
+  `slogan` varchar(255) NOT NULL DEFAULT '' COMMENT '团队口号',
+  `declaration` text DEFAULT NULL COMMENT '团队信条',
+  `createdBy` char(30) NOT NULL DEFAULT '' COMMENT '由谁创建',
+  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
+  `lastEditedBy` char(30) NOT NULL DEFAULT '' COMMENT '由谁编辑',
+  `lastEditedDate` datetime DEFAULT NULL COMMENT '编辑时间',
+  `disbandedDate` datetime DEFAULT NULL COMMENT '解散时间',
+  `deleted` tinyint unsigned NOT NULL DEFAULT 0 COMMENT '是否删除',
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB COMMENT='团队组织结构表';
 
 -- DROP TABLE IF EXISTS `zt_testreport`;
 CREATE TABLE IF NOT EXISTS `zt_testreport` (
@@ -2443,7 +2482,8 @@ REPLACE INTO `zt_cron` (`m`, `h`, `dom`, `mon`, `dow`, `command`, `remark`, `typ
 ('30',  '23', '*', '*', '*', 'moduleName=execution&methodName=computeTaskEffort',        '计算任务剩余工时',                   'zentao', 1, 'normal', NULL),
 ('40',  '23', '*', '*', '*', 'moduleName=execution&methodName=computeburn',              '更新燃尽图',                         'zentao', 1, 'normal', NULL),
 ('50',  '23', '*', '*', '*', 'moduleName=execution&methodName=computecfd',               '更新累积流图',                       'zentao', 1, 'normal', NULL),
-('2',   '2',  '*', '*', '*', 'moduleName=auditplan&methodName=ajaxCreateCycleAuditplan', '生成周期性活动检查',                 'zentao', 1, 'normal', NULL);
+('2',   '2',  '*', '*', '*', 'moduleName=auditplan&methodName=ajaxCreateCycleAuditplan', '生成周期性活动检查',                 'zentao', 1, 'normal', NULL),
+('*/5', '*',  '*', '*', '*', 'moduleName=zai&methodName=syncVectorization',              '自动同步向量化数据',                 'zentao', 1, 'normal', NULL);
 
 REPLACE INTO `zt_group` (`vision`, `name`, `role`, `desc`) VALUES
 ('rnd',  'ADMIN',          'admin',          'for administrator'),
@@ -12934,11 +12974,6 @@ REPLACE INTO `zt_grouppriv` (`group`, `module`, `method`) VALUES
 (21, 'reporeviewflow', 'create'),
 (21, 'reporeviewflow', 'delete'),
 (21, 'reporeviewflow', 'edit'),
-(21, 'runner', 'browse'),
-(21, 'runner', 'changeState'),
-(21, 'runner', 'create'),
-(21, 'runner', 'delete'),
-(21, 'runner', 'edit'),
 (21, 'serverroom', 'browse'),
 (21, 'serverroom', 'create'),
 (21, 'serverroom', 'delete'),
@@ -12964,6 +12999,11 @@ REPLACE INTO `zt_grouppriv` (`group`, `module`, `method`) VALUES
 (21, 'provider', 'create'),
 (21, 'provider', 'edit'),
 (21, 'provider', 'delete'),
+(21, 'runner', 'browse'),
+(21, 'runner', 'changeState'),
+(21, 'runner', 'create'),
+(21, 'runner', 'edit'),
+(21, 'runner', 'delete'),
 (22, 'codescan', 'browse'),
 (22, 'codescan', 'issue'),
 (22, 'codescan', 'issueView'),
@@ -13001,7 +13041,6 @@ REPLACE INTO `zt_grouppriv` (`group`, `module`, `method`) VALUES
 (22, 'repo', 'view'),
 (22, 'repobranchtype', 'browse'),
 (22, 'reporeviewflow', 'browse'),
-(22, 'runner', 'browse'),
 (22, 'serverroom', 'browse'),
 (22, 'serverroom', 'view'),
 (22, 'space', 'browse'),
@@ -13011,6 +13050,7 @@ REPLACE INTO `zt_grouppriv` (`group`, `module`, `method`) VALUES
 (22, 'system', 'view'),
 (22, 'artifact', 'browse'),
 (22, 'provider', 'browse'),
+(22, 'runner', 'browse'),
 (23, 'artifact', 'browse'),
 (23, 'artifact', 'createDir'),
 (23, 'artifact', 'deleteDir'),
@@ -13082,7 +13122,6 @@ REPLACE INTO `zt_grouppriv` (`group`, `module`, `method`) VALUES
 (23, 'repo', 'view'),
 (23, 'repobranchtype', 'browse'),
 (23, 'reporeviewflow', 'browse'),
-(23, 'runner', 'browse'),
 (23, 'serverroom', 'browse'),
 (23, 'serverroom', 'view'),
 (23, 'space', 'browse'),
@@ -13090,7 +13129,8 @@ REPLACE INTO `zt_grouppriv` (`group`, `module`, `method`) VALUES
 (23, 'space', 'group'),
 (23, 'space', 'members'),
 (23, 'system', 'view'),
-(23, 'provider', 'browse');
+(23, 'provider', 'browse'),
+(23, 'runner', 'browse');
 
 REPLACE INTO `zt_grouppriv`(`module`, `method`,`group`)
 SELECT `module`, `method`, 14 FROM `zt_grouppriv` WHERE `group` = 1;
@@ -14229,6 +14269,32 @@ CREATE TABLE IF NOT EXISTS `zt_solutions` (
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
 
+-- DROP TABLE IF EXISTS `zt_art`;
+CREATE TABLE IF NOT EXISTS `zt_art` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT COMMENT 'ID',
+  `name` varchar(255) NOT NULL DEFAULT '' COMMENT '名称',
+  `status` char(30) NOT NULL DEFAULT 'normal' COMMENT '状态',
+  `product` text DEFAULT NULL COMMENT '关联产品',
+  `RTE` varchar(255) NOT NULL DEFAULT '' COMMENT 'RTE',
+  `manager` varchar(255) NOT NULL DEFAULT '' COMMENT '负责人',
+  `PO` varchar(255) NOT NULL DEFAULT '' COMMENT 'PO',
+  `architect` varchar(255) NOT NULL DEFAULT '' COMMENT '架构师',
+  `team` varchar(255) NOT NULL DEFAULT '' COMMENT '团队',
+  `desc` longtext DEFAULT NULL COMMENT '描述',
+  `acl` varchar(30) NOT NULL DEFAULT 'open' COMMENT '访问控制',
+  `whitelist` text DEFAULT NULL COMMENT '白名单',
+  `createdBy` varchar(255) NOT NULL DEFAULT '' COMMENT '由谁创建',
+  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
+  `lastEditedBy` char(30) NOT NULL DEFAULT '' COMMENT '由谁编辑',
+  `lastEditedDate` datetime DEFAULT NULL COMMENT '编辑时间',
+  `closedBy` varchar(255) NOT NULL DEFAULT '' COMMENT '由谁关闭',
+  `closedDate` datetime DEFAULT NULL COMMENT '关闭时间',
+  `activatedBy` varchar(255) NOT NULL DEFAULT '' COMMENT '由谁激活',
+  `activatedDate` datetime DEFAULT NULL COMMENT '激活时间',
+  `deleted` tinyint unsigned NOT NULL DEFAULT 0 COMMENT '是否删除',
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB COMMENT='项目组表';
+
 -- DROP TABLE IF EXISTS `zt_artifactrepo`;
 CREATE TABLE IF NOT EXISTS `zt_artifactrepo` (
   `id` smallint unsigned NOT NULL AUTO_INCREMENT,
@@ -14308,6 +14374,8 @@ CREATE TABLE IF NOT EXISTS `zt_risk` (
   `id` int unsigned NOT NULL AUTO_INCREMENT,
   `project` int unsigned NOT NULL DEFAULT 0,
   `execution` int unsigned NOT NULL DEFAULT 0,
+  `PI` int unsigned NOT NULL DEFAULT 0 COMMENT '规划',
+  `team` int unsigned NOT NULL DEFAULT 0 COMMENT '团队',
   `name` varchar(255) NOT NULL DEFAULT '',
   `source` varchar(30) NOT NULL DEFAULT '',
   `category` varchar(30) NOT NULL DEFAULT '',
@@ -14481,6 +14549,51 @@ REPLACE INTO `zt_approvalflowobject` (`id`, `root`, `flow`, `objectType`, `objec
 (2,   '0',  '3', 'charter',     '0',   'completionApproval'),
 (3,   '0',  '4', 'charter',     '0',   'cancelProjectApproval'),
 (4,   '0',  '5', 'charter',     '0',   'activateProjectApproval');
+
+-- DROP TABLE IF EXISTS `zt_pi`;
+CREATE TABLE IF NOT EXISTS `zt_pi` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT COMMENT 'ID',
+  `ART` int unsigned NOT NULL DEFAULT 0 COMMENT '项目组 ID',
+  `name` varchar(255) NOT NULL DEFAULT '' COMMENT '名称',
+  `product` text DEFAULT NULL COMMENT '关联产品',
+  `team` text DEFAULT NULL COMMENT '关联团队',
+  `status` char(30) NOT NULL DEFAULT 'normal' COMMENT '状态',
+  `desc` text DEFAULT NULL COMMENT '描述',
+  `acl` char(30) NOT NULL DEFAULT 'extends' COMMENT '访问控制',
+  `whitelist` text DEFAULT NULL COMMENT '白名单',
+  `teamkanban` int unsigned NOT NULL DEFAULT 0 COMMENT '团队看板',
+  `plankanban` int unsigned NOT NULL DEFAULT 0 COMMENT '项目看板',
+  `createdBy` char(30) NOT NULL DEFAULT '' COMMENT '由谁创建',
+  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
+  `lastEditedBy` char(30) NOT NULL DEFAULT '' COMMENT '由谁编辑',
+  `lastEditedDate` datetime DEFAULT NULL COMMENT '编辑时间',
+  `closedBy` char(30) NOT NULL DEFAULT '' COMMENT '由谁关闭',
+  `closedDate` datetime DEFAULT NULL COMMENT '关闭时间',
+  `closedReason` text DEFAULT NULL COMMENT '关闭原因',
+  `activatedBy` char(30) NOT NULL DEFAULT '' COMMENT '由谁激活',
+  `activatedDate` datetime DEFAULT NULL COMMENT '激活时间',
+  `deleted` tinyint unsigned NOT NULL DEFAULT 0 COMMENT '是否删除',
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB COMMENT='PI表';
+
+-- DROP TABLE IF EXISTS `zt_pistory`;
+CREATE TABLE IF NOT EXISTS `zt_pistory` (
+  `pi` int unsigned NOT NULL DEFAULT 0 COMMENT 'PI ID',
+  `story` int unsigned NOT NULL DEFAULT 0 COMMENT '需求 ID',
+  `order` int unsigned NOT NULL DEFAULT 0 COMMENT '顺序'
+) ENGINE=InnoDB COMMENT='PI需求关联表';
+CREATE UNIQUE INDEX `uk_pistory` ON `zt_pistory` (`pi`,`story`);
+
+-- DROP TABLE IF EXISTS `zt_piexecution`;
+CREATE TABLE IF NOT EXISTS `zt_piexecution` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT COMMENT 'ID',
+  `pi` int unsigned NOT NULL DEFAULT 0 COMMENT 'PI ID',
+  `name` varchar(255) NOT NULL DEFAULT '' COMMENT '名称',
+  `begin` date DEFAULT NULL COMMENT '开始时间',
+  `end` date DEFAULT NULL COMMENT '结束时间',
+  `order` int unsigned NOT NULL DEFAULT 0 COMMENT '顺序',
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB COMMENT='PI执行表';
 
 -- DROP TABLE IF EXISTS `zt_pivot`;
 CREATE TABLE IF NOT EXISTS `zt_pivot` (
@@ -14944,7 +15057,7 @@ CREATE TABLE IF NOT EXISTS `zt_ai_agent` (
   `desc` text DEFAULT NULL,
   `model` varchar(255) NOT NULL DEFAULT '',
   `knowledgeLib` varchar(255) NOT NULL DEFAULT '' COMMENT '关联的知识库ID列表',
-  `skill` int unsigned NOT NULL DEFAULT 0 COMMENT '关联的技能ID',
+  `skill` varchar(255) NOT NULL DEFAULT '' COMMENT '关联的技能ID列表',
   `module` varchar(30) NOT NULL DEFAULT '',
   `displayPosition` varchar(20) NOT NULL DEFAULT '' COMMENT '显示位置，目前包括：详情页（detail）、表单页（form）',
   `actionPurpose` varchar(100) NOT NULL DEFAULT '' COMMENT '操作目的编码',
@@ -15254,6 +15367,21 @@ CREATE TABLE `zt_ai_skill` (
   `deleted` tinyint unsigned NOT NULL DEFAULT 0 COMMENT '是否删除',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
+
+-- DROP TABLE IF EXISTS `zt_ai_vectorqueue`;
+CREATE TABLE IF NOT EXISTS `zt_ai_vectorqueue` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT COMMENT '主键ID',
+  `objectType` varchar(255) NOT NULL DEFAULT '' COMMENT '对象类型',
+  `objectID` int unsigned NOT NULL DEFAULT 0 COMMENT '对象ID',
+  `retries` tinyint unsigned NOT NULL DEFAULT 0 COMMENT '重试次数',
+  `lastError` text NULL DEFAULT NULL COMMENT '最后错误',
+  `lastSyncTime` datetime NULL DEFAULT NULL COMMENT '最后同步时间',
+  `createdDate` datetime NULL DEFAULT NULL COMMENT '创建时间',
+  `editedDate` datetime NULL DEFAULT NULL COMMENT '更新时间',
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB;
+CREATE UNIQUE INDEX `uk_object` ON `zt_ai_vectorqueue` (`objectType`, `objectID`);
+CREATE INDEX `idx_retries` ON `zt_ai_vectorqueue` (`retries`);
 
 -- DROP TABLE IF EXISTS `zt_market`;
 CREATE TABLE IF NOT EXISTS `zt_market` (
@@ -16006,11 +16134,13 @@ CREATE TABLE IF NOT EXISTS `ops_runner` (
   `ip` varchar(45) NOT NULL DEFAULT '' COMMENT 'IP地址',
   `os` varchar(50) NOT NULL DEFAULT '' COMMENT '操作系统',
   `arch` varchar(20) NOT NULL DEFAULT '' COMMENT '系统架构',
-  `labels` text DEFAULT NULL COMMENT '标签（JSON格式）',
+  `runtime` varchar(50) NOT NULL DEFAULT '' COMMENT '运行方式',
+  `labels` varchar(255) NOT NULL DEFAULT '' COMMENT '标签',
   `token` varchar(255) NOT NULL DEFAULT '' COMMENT '认证令牌',
   `heartBeat` int unsigned NOT NULL DEFAULT 0 COMMENT '心跳时间戳',
   `online` varchar(20) NOT NULL DEFAULT 'offline' COMMENT '在线状态 (online:离线, offline:在线)',
   `status` varchar(20) NOT NULL DEFAULT 'disable' COMMENT 'Runner状态 (disable:停用, enable:启用)',
+  `isDefault` tinyint unsigned NOT NULL DEFAULT 0 COMMENT '是否为默认 runner(0:不是, 1:是)',
   `createdBy` varchar(30) NOT NULL DEFAULT '' COMMENT '由谁创建',
   `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
   `editedBy` varchar(30) NOT NULL DEFAULT '' COMMENT '由谁编辑',
@@ -16037,23 +16167,32 @@ CREATE INDEX `idx_issueID` ON `ops_scan_issue_task_binds` (`issueID`);
 CREATE TABLE IF NOT EXISTS `ops_scan_issues` (
   `id` int unsigned NOT NULL AUTO_INCREMENT COMMENT 'ID',
   `issueKey` varchar(255) NOT NULL DEFAULT '' COMMENT '问题唯一标识（SHA1）',
+  `ppmID` int unsigned NOT NULL DEFAULT 0 COMMENT '合并请求ID',
   `ruleID` int unsigned NOT NULL DEFAULT 0 COMMENT '关联规则ID',
-  `message` text DEFAULT NULL COMMENT '问题描述信息',
+  `title` varchar(500) NOT NULL DEFAULT '' COMMENT '问题描述信息',
+  `content` text DEFAULT NULL COMMENT '问题详细内容',
   `path` varchar(500) NOT NULL DEFAULT '' COMMENT '文件路径',
-  `line` bigint unsigned NOT NULL DEFAULT 0 COMMENT '行号',
+  `startLine` int unsigned NOT NULL DEFAULT 0 COMMENT '问题起始行',
+  `endLine` int unsigned NOT NULL DEFAULT 0 COMMENT '问题结束行',
+  `oldCode` text DEFAULT NULL COMMENT '原代码片段',
+  `newCode` text DEFAULT NULL COMMENT '建议代码片段',
   `repoID` int unsigned NOT NULL DEFAULT 0 COMMENT '仓库ID',
   `repoBranch` varchar(255) NOT NULL DEFAULT '' COMMENT '仓库分支',
   `createdByTaskID` int unsigned NOT NULL DEFAULT 0 COMMENT '创建该问题的任务ID',
   `updatedByTaskID` int unsigned NOT NULL DEFAULT 0 COMMENT '最后更新该问题的任务ID',
   `status` varchar(20) NOT NULL DEFAULT 'wait' COMMENT '问题状态（wait/todo/solving/solved/closed/ignore）',
-  `scanMethod` varchar(20) NOT NULL DEFAULT '' COMMENT '扫描方法（check/smell）',
+  `scanMethod` varchar(20) NOT NULL DEFAULT '' COMMENT '扫描方法（check/smell/ai）',
+  `category` varchar(30) NOT NULL DEFAULT 'other' COMMENT '问题类别（critical,high,medium,low）',
+  `severity` varchar(30) NOT NULL DEFAULT '' COMMENT '严重程度（bug,security,performance,maintainability,test,style,documentation,other）',
   `payload` text DEFAULT NULL COMMENT '扩展数据（JSON）',
+  `createdBy` varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
   `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
+  `editedBy` varchar(30) NOT NULL DEFAULT '' COMMENT '更新人',
   `editedDate` datetime DEFAULT NULL COMMENT '编辑时间',
   `resolution` varchar(50) NOT NULL DEFAULT '' COMMENT '问题解决方案（bydesign/duplicate/external/fixed/notrepro/postponed/willnotfix/tostory）',
-  `resolved` datetime DEFAULT NULL COMMENT '问题解决时间',
-  `closed` datetime DEFAULT NULL COMMENT '问题关闭时间',
-  `ignored` bigint unsigned NOT NULL DEFAULT 0 COMMENT '问题忽略到期时间',
+  `resolvedDate` datetime DEFAULT NULL COMMENT '问题解决时间',
+  `closedDate` datetime DEFAULT NULL COMMENT '问题关闭时间',
+  `ignoredDate` bigint NOT NULL DEFAULT 0 COMMENT '问题忽略到期时间',
   `deleted` tinyint unsigned NOT NULL DEFAULT 0 COMMENT '是否删除',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB COMMENT='扫描问题表';
@@ -16064,6 +16203,8 @@ CREATE INDEX `idx_status` ON `ops_scan_issues` (`status`);
 CREATE INDEX `idx_scanMethod` ON `ops_scan_issues` (`scanMethod`);
 CREATE INDEX `idx_deleted` ON `ops_scan_issues` (`deleted`);
 CREATE INDEX `idx_resolution` ON `ops_scan_issues` (`resolution`);
+CREATE INDEX `idx_createdByTaskID` ON `ops_scan_issues` (`createdByTaskID`);
+CREATE INDEX `idx_ppmID` ON `ops_scan_issues` (`ppmID`);
 
 -- DROP TABLE IF EXISTS `ops_scan_plan_conditions`;
 CREATE TABLE IF NOT EXISTS `ops_scan_plan_conditions` (

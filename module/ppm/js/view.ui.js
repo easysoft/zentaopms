@@ -279,7 +279,7 @@ function htmlspecialchars_decode(str){
     str = str.replace(/&amp;/g, '&');
     str = str.replace(/&lt;/g, '<');
     str = str.replace(/&gt;/g, '>');
-    str = str.replace(/&quot;/g, "''");
+    str = str.replace(/&quot;/g, '"');
     str = str.replace(/&#039;/g, "'");
     return str;
 }
@@ -306,6 +306,20 @@ window.getDiffs = function(fileName)
     {
         if(diff.fileName == fileName)
         {
+            /* 有完整文件内容时直接使用，避免多 hunk 拼接缺失中间行导致 diff 错乱。 */
+            if(diff.oldContent !== undefined && diff.newContent !== undefined)
+            {
+                result.code.old = htmlspecialchars_decode(diff.oldContent);
+                result.code.new = htmlspecialchars_decode(diff.newContent);
+                const oldLineCount = result.code.old.split('\n').length;
+                const newLineCount = result.code.new.split('\n').length;
+                for(let line = 1; line <= oldLineCount; line ++) result.line.old.push(line);
+                for(let line = 1; line <= newLineCount; line ++) result.line.new.push(line);
+                result.oldRanges = diff.oldRanges;
+                result.newRanges = diff.newRanges;
+                return result;
+            }
+
             if(!diff.contents || typeof diff.contents[0].lines != 'object') return result;
 
             $.each(diff.contents, function(k, content)
@@ -505,3 +519,82 @@ window.loadMergeBtn = function(mergeType)
     $.cookie.set('mergeType', mergeType, {expires:config.cookieLife, path:config.webRoot});
     loadCurrentPage('#mr-detail');
 }
+
+/**
+ * Toggle fullscreen for files tab and recalculate content heights.
+ *
+ * @access public
+ * @return void
+ */
+window.toggleFilesFullscreen = function()
+{
+    var $target   = $('#files-tab');
+    var wasInFull = $target.hasClass('is-in-fullscreen');
+
+    $target.fullscreen();
+
+    /* Reset height caches so getIframeHeight/getSidebarHeight recalculate. */
+    iframeHeight  = 0;
+    sidebarHeight = 0;
+
+    setTimeout(function()
+    {
+        if(!wasInFull)
+        {
+            /* Entering fullscreen: cache fullscreen-height values. */
+            iframeHeight  = $(window).height() - 110;
+            sidebarHeight = $(window).height() - 100;
+        }
+
+        updateFilesContentHeight();
+    }, 300);
+};
+
+/**
+ * Update iframe and sidebar heights to match current viewport.
+ *
+ * @access public
+ * @return void
+ */
+window.updateFilesContentHeight = function()
+{
+    var height     = getIframeHeight();
+    var treeHeight = getSidebarHeight();
+    var isFS       = $('#files-tab').hasClass('is-in-fullscreen');
+
+    $('#files-tab iframe.repo-iframe').each(function()
+    {
+        $(this).attr('height', height);
+    });
+
+    $('#monacoTree').css('height', (treeHeight - (isFS ? 88 : 8)) + 'px');
+};
+
+/* Watch for ZUI fullscreen exit (close button / ESC) and recalculate heights. */
+$(function()
+{
+    var $target = $('#files-tab');
+    if(!$target.length) return;
+
+    var observer = new MutationObserver(function(mutations)
+    {
+        mutations.forEach(function(mutation)
+        {
+            if(mutation.type === 'attributes' && mutation.attributeName === 'class')
+            {
+                if(!$target.hasClass('is-in-fullscreen'))
+                {
+                    /* Fullscreen exited via ZUI close button or ESC. */
+                    iframeHeight  = 0;
+                    sidebarHeight = 0;
+                    setTimeout(function()
+                    {
+                        updateFilesContentHeight();
+                    }, 300);
+                }
+            }
+        });
+    });
+
+    observer.observe($target[0], {attributes: true, attributeFilter: ['class']});
+});

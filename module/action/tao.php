@@ -351,10 +351,10 @@ class actionTao extends actionModel
             ->orWhere('(action')->eq('deleted')->andWhere('objectID')->in($modules)->markRight(1)->markRight(1)
             ->fi()
             ->beginIF(!empty($subTables))
-            ->where('(objectType')->eq($objectType)
+            ->where('(`objectType`')->eq($objectType)
             ->andWhere('objectID')->in($objectID)
             ->markRight(1)
-            ->orWhere('(objectType')->in($subTables)
+            ->orWhere('(`objectType`')->in($subTables)
             ->andWhere('extra')->in($objectID)
             ->markRight(1)
             ->fi()
@@ -484,6 +484,82 @@ class actionTao extends actionModel
                 if(!$isMultipleProject) $misc = "data-app='project'";
             }
             $action->extra = $condition && $addLink ? html::a(helper::createLink($type, $method, $this->processParamString($action, $type)), "#{$action->extra} " . $object->{$fields}, '', $misc) : "#{$action->extra} " . $object->{$fields};
+        }
+    }
+
+    /**
+     * 处理changedstorystage action的extra字段。
+     * Process changedstorystage action extra.
+     *
+     * @param  object $action
+     * @access public
+     * @return void
+     */
+    public function processChangedStoryStageActionExtra(object $action): void
+    {
+        $parts = explode('|', $action->extra);
+        if(count($parts) < 3) return;
+
+        $triggerType     = $parts[0];
+        $triggerObjectID = $parts[1];
+        $newStage        = $parts[2];
+
+        $objectLink = '';
+        $actionText = zget($this->lang->action->changedStoryStage, $triggerType, '');
+        $stageName  = zget($this->lang->story->stageList, $newStage, $newStage);
+        switch($triggerType)
+        {
+            case 'linkPlan':
+            case 'unlinkPlan':
+                $plan = $this->fetchObjectInfoByID(TABLE_PRODUCTPLAN, (int)$triggerObjectID, 'title');
+                if($plan && $plan->title) $objectLink = common::hasPriv('productplan', 'view') ? html::a(helper::createLink('productplan', 'view', "planID={$triggerObjectID}"), $plan->title) : $plan->title;
+                break;
+            case 'linkProject':
+            case 'unlinkProject':
+                $project = $this->fetchObjectInfoByID(TABLE_PROJECT, (int)$triggerObjectID, 'name');
+                if($project && $project->name) $objectLink = common::hasPriv('project', 'view') ? html::a(helper::createLink('project', 'view', "projectID={$triggerObjectID}"), $project->name) : $project->name;
+                break;
+            case 'createTask':
+            case 'startTask':
+            case 'activateTask':
+            case 'finishTask':
+            case 'cancelTask':
+            case 'closeTask':
+            case 'editTask':
+            case 'deleteTask':
+            case 'undeleteTask':
+                $task = $this->fetchObjectInfoByID(TABLE_TASK, (int)$triggerObjectID, 'name,type');
+                if($task && $task->name)
+                {
+                    $taskTypeName = zget($this->lang->task->typeList, $task->type, $task->type);
+                    $actionText   = sprintf($actionText, $taskTypeName);
+                    $objectLink   = common::hasPriv('task', 'view') ? html::a(helper::createLink('task', 'view', "taskID={$triggerObjectID}"), $task->name) : $task->name;
+                }
+                break;
+            case 'recordEffort':
+            case 'editEffort':
+            case 'deleteEffort':
+                $task = $this->fetchObjectInfoByID(TABLE_TASK, (int)$triggerObjectID, 'name,type');
+                if($task && $task->name)
+                {
+                    $taskLink   = common::hasPriv('task', 'view') ? html::a(helper::createLink('task', 'view', "taskID={$triggerObjectID}"), $task->name) : $task->name;
+                    $actionText = sprintf($actionText, "<strong>{$taskLink}</strong>");
+                }
+                break;
+            case 'linkRelease':
+            case 'unlinkRelease':
+            case 'editRelease':
+            case 'publishRelease':
+                $release = $this->fetchObjectInfoByID(TABLE_RELEASE, (int)$triggerObjectID, 'name');
+                if($release && $release->name) $objectLink = common::hasPriv('release', 'view') ? html::a(helper::createLink('release', 'view', "releaseID={$triggerObjectID}"), $release->name) : $release->name;
+                break;
+        }
+
+        $action->extra = sprintf($this->lang->action->changedStoryStage->common, $actionText, $stageName);
+        if($objectLink)
+        {
+            $objectLink = "<strong>{$objectLink}</strong>";
+            $action->extra = sprintf($this->lang->action->changedStoryStage->commonWithLink, $actionText, $objectLink, $stageName);
         }
     }
 
@@ -871,7 +947,7 @@ class actionTao extends actionModel
     {
         if($action->objectType == 'doc')
         {
-            $assetLibType = $this->dao->select('assetLibType')->from(TABLE_DOC)->where('id')->eq($action->objectID)->fetch('assetLibType');
+            $assetLibType = $this->dao->select('`assetLibType`')->from(TABLE_DOC)->where('id')->eq($action->objectID)->fetch('assetLibType');
             if($assetLibType) $method = $assetLibType == 'practice' ? 'practiceView' : 'componentView';
         }
         else

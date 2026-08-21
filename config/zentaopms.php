@@ -459,6 +459,7 @@ define('TABLE_AI_MINIPROGRAMSTAR',  '`' . $config->db->prefix . 'ai_miniprograms
 define('TABLE_AI_MESSAGE',          '`' . $config->db->prefix . 'ai_message`');
 define('TABLE_AI_MODEL',            '`' . $config->db->prefix . 'ai_model`');
 define('TABLE_AI_ASSISTANT',        '`' . $config->db->prefix . 'ai_assistant`');
+define('TABLE_AI_VECTORQUEUE',      '`' . $config->db->prefix . 'ai_vectorqueue`');
 
 define('TABLE_SQLITE_QUEUE', '`' . $config->db->prefix . 'sqlite_queue`');
 define('TABLE_DUCKDBQUEUE', '`' . $config->db->prefix . 'duckdbqueue`');
@@ -500,6 +501,7 @@ define('TABLE_ARTIFACTGROUPS',   '`ops_artifact_groups`');
 define('TABLE_ARTIFACTPACKAGES', '`ops_artifact_packages`');
 define('TABLE_ARTIFACTVERSIONS', '`ops_artifact_versions`');
 define('TABLE_PROVIDER',         '`ops_provider`');
+define('TABLE_RUNNER',           '`ops_runner`');
 
 $config->objectTables['dept']           = TABLE_DEPT;
 $config->objectTables['product']        = TABLE_PRODUCT;
@@ -598,6 +600,7 @@ $config->objectTables['ops_review_flow'] = TABLE_REVIEWFLOW;
 
 $config->objectTables['repobranchtype'] = TABLE_BRANCHTYPE;
 $config->objectTables['provider']       = TABLE_PROVIDER;
+$config->objectTables['runner']         = TABLE_RUNNER;
 
 $config->newFeatures      = array('introduction', 'tutorial', 'youngBlueTheme', 'visions', 'aiPrompts', 'promptDesign', 'promptExec');
 $config->disabledFeatures = '';

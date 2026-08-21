@@ -38,25 +38,7 @@ detailHeader
 $actionObject = '';
 if(!empty($prompt->actionPurpose))
 {
-    $actionPurposePath = explode('.', $prompt->actionPurpose, 2);
-    if(count($actionPurposePath) == 2)
-    {
-        $actionObjectCommon = $lang->ai->targetForm[$actionPurposePath[0]]['common'] ?? '';
-        $actionObjectName   = $lang->ai->targetForm[$actionPurposePath[0]][$actionPurposePath[1]] ?? '';
-        if(!empty($actionObjectName)) $actionObject = $prompt->actionPurpose == 'empty.empty' || empty($actionObjectCommon) ? $actionObjectName : $actionObjectCommon . ' / ' . $actionObjectName;
-
-        if(empty($actionObject) && method_exists($this->ai, 'getPromptActionPurposeListByModule'))
-        {
-            $moduleItems = isset($lang->ai->prompts->modules) ? $lang->ai->prompts->modules : array();
-            if(method_exists($this->ai, 'getPromptProcessObjectList')) $moduleItems = $this->ai->getPromptProcessObjectList();
-
-            $actionPurposeData  = $this->ai->getPromptActionPurposeListByModule($moduleItems);
-            $nameMap            = isset($actionPurposeData['nameMap']) ? $actionPurposeData['nameMap'] : array();
-            $actionObjectCommon = zget($moduleItems, $actionPurposePath[0], '');
-            $actionObjectName   = zget($nameMap, $prompt->actionPurpose, '');
-            if(!empty($actionObjectName)) $actionObject = $prompt->actionPurpose == 'empty.empty' || empty($actionObjectCommon) ? $actionObjectName : $actionObjectCommon . ' / ' . $actionObjectName;
-        }
-    }
+    $actionObject = $this->ai->getTargetFormLabel($prompt->actionPurpose, true, $prompt->module);
 }
 
 $fnBuildPublishInfo = function() use ($actions, $prompt, $users, $lang)
@@ -93,7 +75,15 @@ $actionList = $this->loadModel('common')->buildOperateMenu($prompt);
 $promptContent = $prompt->purpose;
 if(!empty($prompt->elaboration)) $promptContent .= "\n\n" . $prompt->elaboration;
 
-$skillName = !empty($skill) && !empty($skill->name) ? $skill->name : '';
+$skillNames = array();
+if(!empty($skills))
+{
+    foreach($skills as $skill)
+    {
+        if(!empty($skill->name)) $skillNames[] = $skill->name;
+    }
+}
+$skillName = implode($lang->ai->prompts->fieldSeparator, $skillNames);
 
 $knowledgeLibNames = array();
 if(!empty($knowledgeLibs))
@@ -105,9 +95,10 @@ if(!empty($knowledgeLibs))
 }
 $knowledgeLibText = implode($lang->ai->prompts->fieldSeparator, $knowledgeLibNames);
 $displayPosition  = isset($prompt->displayPosition) && isset($lang->ai->prompts->displayPositionList[$prompt->displayPosition]) ? $lang->ai->prompts->displayPositionList[$prompt->displayPosition] : '';
+$isFormPosition   = isset($prompt->displayPosition) && $prompt->displayPosition == 'form';
 
 $formConfigItems = array();
-if(!empty($fieldConfig))
+if($isFormPosition && !empty($fieldConfig))
 {
     foreach($fieldConfig as $field)
     {
@@ -127,7 +118,7 @@ if(!empty($fieldConfig))
             $fieldValue = !empty($field->placeholder) ? $field->placeholder : '-';
         }
 
-        $formConfigItems[] = div("{$fieldName}（{$typeLabel}, {$requiredText}）{$lang->colon} {$fieldValue}");
+        $formConfigItems[] = htmlspecialchars("{$fieldName}（{$typeLabel}, {$requiredText}）{$lang->colon} {$fieldValue}", ENT_QUOTES);
     }
 }
 
@@ -141,12 +132,13 @@ $promptSections = array
     section(set::title($lang->ai->prompts->actionPurpose), set::content($actionObject)),
     section(set::title($lang->ai->prompts->displayPosition), set::content($displayPosition))
 );
-if(isset($prompt->displayPosition) && $prompt->displayPosition == 'form')
+if($isFormPosition)
 {
     $promptSections[] = section
     (
         set::title($lang->ai->miniPrograms->field->fields),
-        empty($formConfigItems) ? set::content($lang->noData) : div(...$formConfigItems)
+        empty($formConfigItems) ? set::content($lang->noData) : set::content(implode('<br />', $formConfigItems)),
+        empty($formConfigItems) ? null : set::useHtml(true)
     );
 }
 $promptSections[] = section(set::title($lang->ai->prompts->role), set::content($prompt->role));
