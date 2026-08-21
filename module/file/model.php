@@ -1495,10 +1495,11 @@ class fileModel extends model
 
     /**
      * 更新文件的搜索索引。
+     * Update search index of a file.
      *
      * @param  int    $fileID
-     * @param  string $title     文件名
-     * @param  string $addedDate 上传时间（可选，默认当前时间）
+     * @param  string $title
+     * @param  string $addedDate
      * @access public
      * @return bool
      */
@@ -1509,14 +1510,23 @@ class fileModel extends model
         $file = $this->dao->select('objectType, objectID')->from(TABLE_FILE)->where('id')->eq($fileID)->fetch();
         if(empty($file)) return false;
 
-        $parentModule = $file->objectType == 'case' ? 'testcase' : $file->objectType;
-        $parentTable  = zget($this->config->objectTables, $parentModule, '');
         $vision = 'rnd';
-        if($parentTable)
+        if($file->objectType == 'comment')
         {
-            $parentVision = $this->dao->select('vision')->from($parentTable)
+            $action = $this->dao->select('vision')->from(TABLE_ACTION)
                 ->where('id')->eq($file->objectID)->fetch('vision');
-            if($parentVision) $vision = $parentVision;
+            if($action) $vision = $action;
+        }
+        else
+        {
+            $parentModule = $file->objectType == 'case' ? 'testcase' : $file->objectType;
+            $parentTable  = zget($this->config->objectTables, $parentModule, '');
+            if($parentTable)
+            {
+                $parentVision = $this->dao->select('vision')->from($parentTable)
+                    ->where('id')->eq($file->objectID)->fetch('vision');
+                if($parentVision) $vision = $parentVision;
+            }
         }
 
         $data = new stdclass();
