@@ -186,6 +186,7 @@ window.getAgentCreatingOptions = function(info, langData)
         title    : info.name,
         type     : 'agent',
         model    : info.model,
+        agent    : 'zentao-api-readonly',
         tools    : tools,
         prompt   : [info.role, zui.formatString(langData.processDataPrefix, {data: info.dataPrompt}), noTargetForm ? null : zui.formatString(langData.promptExtraLimit, {toolName: toolName})].filter(Boolean).join('\n\n'),
         form     : formConfig,
@@ -208,6 +209,7 @@ window.executeZentaoPrompt = async function(info, testingMode)
         postMessage,
         creatingChat: getAgentCreatingOptions(info),
     };
+    if(testingMode) delete popupOptions.creatingChat.agent;
     const popup = zaiPanel.openPopup(popupOptions);
     await new Promise(resolve => requestAnimationFrame(resolve));
     return popup;
@@ -485,7 +487,7 @@ window.executeUniversalPromptWithZentaoAPI = async function(formSchema, contextI
                     }
                 }
                 const taskResult = {
-                    agentID: 'zentao-api',
+                    agentID: 'zentao-api-readonly',
                     id: 'zentao-agent-result-' + Date.now(),
                     tool: agentToolDef,
                     title: response.title,
@@ -535,7 +537,7 @@ window.executeUniversalPromptWithZentaoAPI = async function(formSchema, contextI
             ],
         },
         creatingChat: {
-            agent: 'zentao-api',
+            agent: 'zentao-api-readonly',
             title: langData.formFillTitle,
             type:  'agent',
             prompt: prompt,
@@ -567,7 +569,15 @@ window.openAITaskPopup = async function(taskID)
 window.callZentaoAgent = async function(agentID, objectID)
 {
     const res = await $.ajax({url: $.createLink('ai', 'promptExecute', `promptId=${agentID}&objectId=${objectID}`), 'dataType': 'json'});
-    if(!res || res.result !== 'success' || !res.callback) return;
+    if(!res) return;
+
+    if(res.result !== 'success')
+    {
+        if(res.message) zui.Messager.show({content: res.message, type: 'danger', className: 'bg-danger text-canvas gap-2 messager-fail'});
+        return;
+    }
+
+    if(!res.callback) return;
     return executeZentaoPrompt(res.callback.params[0], res.callback.params[1]);
 };
 
@@ -714,7 +724,7 @@ function registerZentaoAIPlugin(lang)
                     if(new RegExp(`@(${objectName}${objectType !== objectName ? `|${objectType}` : ''})`, 'i').test(userPrompt)) return {};
                 }
             };
-        })
+        }).filter(Boolean)
     });
 
     plugin.defineContextProvider(

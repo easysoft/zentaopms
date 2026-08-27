@@ -1235,7 +1235,8 @@ class baseRouter
 
         if(ini_get('session.save_handler') == 'files' || $useToken)
         {
-            $savePath = $this->getTmpRoot() . ($useToken ? 'apisession' : 'session');
+            $sessionPathEnv = $useToken ? 'ZT_APISESSION_PATH' : 'ZT_SESSION_PATH';
+            $savePath       = getenv($sessionPathEnv) ?: $this->getTmpRoot() . ($useToken ? 'apisession' : 'session');
             if(!is_dir($savePath)) mkdir($savePath, 0777, true);
 
             if(is_writable($savePath))
@@ -1246,6 +1247,9 @@ class baseRouter
                 session_set_save_handler($ztSessionHandler, true);
             }
         }
+
+        $sessionLife = !empty($this->config->sessionLife) ? $this->config->sessionLife : 86400;
+        ini_set('session.gc_maxlifetime', (string)$sessionLife);
 
         $sessionName = $this->config->sessionVar;
         session_name($sessionName);
@@ -3135,6 +3139,7 @@ class baseRouter
         $slaveDB->encoding   = $config->db->encoding;
         $slaveDB->strictMode = $config->db->strictMode;
         $slaveDB->prefix     = $config->db->prefix;
+        $slaveDB->schema     = $config->db->schema ?? 'public';
 
         return $slaveDB;
     }
@@ -3300,9 +3305,10 @@ class baseRouter
      */
     public function saveError(int $level, string $message, string $file, int $line)
     {
-        if(empty($this->config->debug))  return true;
-        if(!is_dir($this->logRoot))      return true;
-        if(!is_writable($this->logRoot)) return true;
+        if(empty($this->config->debug))   return true;
+        if(!is_dir($this->logRoot))       return true;
+        if(!is_writable($this->logRoot))  return true;
+        if(!(error_reporting() & $level)) return true; // 代码里使用错误抑制符(@)不输出错误日志
 
         /*
          * 删除设定时间之前的日志。
@@ -3941,7 +3947,12 @@ class ztSessionHandler implements SessionHandlerInterface
 
         if(!is_file($sessFile) && !touch($sessFile)) return true;
         if(!is_writable($sessFile)) return true;
-        if(md5_file($sessFile) == md5($sessData)) return true;
+        if(md5_file($sessFile) == md5($sessData))
+        {
+            /* 内容未变也要更新 mtime，否则心跳无法阻止 GC 回收 session。 */
+            touch($sessFile);
+            return true;
+        }
         if(file_put_contents($sessFile, $sessData, LOCK_EX)) return true;
         return true;
     }
@@ -3974,7 +3985,7 @@ class ztSessionHandler implements SessionHandlerInterface
     {
         /* API session never expires. */
         global $config;
-        if((defined('RUN_MODE') && RUN_MODE == 'api') || isset($_GET[$config->sessionVar])) return 0;
+        if((helper::isApiRequest()) || isset($_GET[$config->sessionVar])) return 0;
 
         $time  = time();
         $count = 0;

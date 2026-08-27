@@ -236,7 +236,8 @@ class searchModel extends model
             if($andOr != 'AND' and $andOr != 'OR') $andOr = 'AND';
 
             /* Set operator. */
-            $value    = addcslashes(trim($this->post->$valueName), '%');
+            $value    = addcslashes(trim((string)$this->post->$valueName), '%');
+            $value    = htmlspecialchars($value, ENT_QUOTES);
             $operator = $this->post->$operatorName;
             if(!isset($this->lang->search->operators[$operator])) $operator = '=';
 
@@ -251,7 +252,7 @@ class searchModel extends model
                 }
                 else
                 {
-                    $condition = $fieldControl == 'select' ? " LIKE CONCAT('%,', '{$value}', ',%')" : ' LIKE ' . $this->dbh->quote("%$value%");
+                    $condition = $fieldControl == 'select' ? ' LIKE ' . $this->dbh->quote('%,' . $value . ',%') : ' LIKE ' . $this->dbh->quote('%' . $value . '%');
                 }
             }
             elseif($operator == "notinclude")
@@ -263,7 +264,7 @@ class searchModel extends model
                 }
                 else
                 {
-                    $condition = $fieldControl == 'select' ? " NOT LIKE CONCAT('%,', '{$value}', ',%')" : ' NOT LIKE ' . $this->dbh->quote("%$value%");
+                    $condition = $fieldControl == 'select' ? ' NOT LIKE ' . $this->dbh->quote('%,' . $value . ',%') : ' NOT LIKE ' . $this->dbh->quote('%' . $value . '%');
                 }
             }
             elseif($operator == 'belong')
@@ -606,14 +607,14 @@ class searchModel extends model
             $filterObjects[] = $object;
         }
 
-        $typeCount = $this->dao->select("objectType, COUNT(1) AS objectCount")->from(TABLE_SEARCHINDEX)
+        $typeCount = $this->dao->select("`objectType`, COUNT(1) AS objectCount")->from(TABLE_SEARCHINDEX)
             ->where('((vision')->eq($this->config->vision)
             ->andWhere('objectType')->in($allowedObjects)
             ->markRight(1)
-            ->orWhere('(objectType')->in($filterObjects)
+            ->orWhere('(`objectType`')->in($filterObjects)
             ->markRight(2)
             ->andWhere('addedDate')->le(helper::now())
-            ->groupBy('objectType')
+            ->groupBy('`objectType`')
             ->fetchPairs();
         arsort($typeCount);
         return $typeCount;
@@ -678,7 +679,7 @@ class searchModel extends model
             ->andWhere('((vision')->eq($this->config->vision)
             ->andWhere('objectType')->in($allowedObjects)
             ->markRight(1)
-            ->orWhere('(objectType')->in($filterObjects)
+            ->orWhere('(`objectType`')->in($filterObjects)
             ->markRight(2)
             ->andWhere('addedDate')->le(helper::now())
             ->orderBy('score_desc, editedDate_desc')

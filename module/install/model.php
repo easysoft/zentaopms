@@ -111,25 +111,27 @@ class installModel extends model
      *
      * @param  string $sql
      * @param  string $name
+     * @param  string $schema
      * @param  string $driver
      * @param  string $defaultPrefix
      * @param  string $prefix
      * @access public
      * @return string
      */
-    public function replaceContantsInSQL(string $sql, string $name = '', string $driver = '', string $defaultPrefix = '', string $prefix = ''): string
+    public function replaceContantsInSQL(string $sql, string $name = '', string $schema = '', string $driver = '', string $defaultPrefix = '', string $prefix = ''): string
     {
         $sql = trim($sql);
         if(!$sql) return '';
 
         if(empty($name))          $name          = $this->config->db->name;
+        if(empty($schema))        $schema        = $this->config->db->schema ?? 'public';
         if(empty($driver))        $driver        = $this->config->db->driver;
         if(empty($defaultPrefix)) $defaultPrefix = $this->config->db->defaultPrefix;
         if(empty($prefix))        $prefix        = $this->config->db->prefix;
 
-        $schema = in_array($driver, $this->config->pgsqlDriverList) ? 'public' : $name;
-        $sql    = str_replace("`{$defaultPrefix}", $schema . ".`{$defaultPrefix}", $sql);
-        $sql    = str_replace('`ztv_', $schema . '.`ztv_', $sql);
+        $dbName = in_array($driver, $this->config->pgsqlDriverList) ? $schema : $name;
+        $sql    = str_replace("`{$defaultPrefix}", $dbName . ".`{$defaultPrefix}", $sql);
+        $sql    = str_replace('`ztv_', $dbName . '.`ztv_', $sql);
         $sql    = str_replace($defaultPrefix, $prefix, $sql);
         $sql    = str_replace('__DATABASE__', $name, $sql);
         return $sql;
@@ -460,9 +462,11 @@ class installModel extends model
         $this->loadModel('bi');
 
         /* Prepare built-in sqls of bi. */
+        $isMysql = in_array($this->config->db->driver, $this->config->mysqlDriverList);
+        $isPgsql = in_array($this->config->db->driver, $this->config->pgsqlDriverList);
 
         $insertTables = array();
-        if(in_array($this->config->db->driver, $this->config->mysqlDriverList) || in_array($this->config->db->driver, $this->config->pgsqlDriverList))
+        if($isMysql || $isPgsql)
         {
             $chartSQLs    = $this->bi->prepareBuiltinChartSQL();
             $pivotSQLs    = $this->bi->prepareBuiltinPivotSQL();
@@ -470,7 +474,7 @@ class installModel extends model
         }
 
         $metricSQLs   = $this->bi->prepareBuiltinMetricSQL();
-        $screenSQLs   = $this->bi->prepareBuiltinScreenSQL();
+        $screenSQLs   = $isMysql ? $this->bi->prepareBuiltinScreenSQL() : [];
         $insertTables = array_merge($insertTables, $metricSQLs, $screenSQLs);
 
         try
