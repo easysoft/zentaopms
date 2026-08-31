@@ -240,10 +240,15 @@ $lang->kanban->importList['on']  = '启用导入功能（可以导入自己有�
 $lang->kanban->importList['off'] = '不启用导入功能';
 
 $lang->kanban->importObjectList = array();
+$lang->kanban->importObjectList['programs']   = '项目集';
+$lang->kanban->importObjectList['projects']   = $lang->projectCommon;
+$lang->kanban->importObjectList['executions'] = $lang->execution->common;
+$lang->kanban->importObjectList['tasks']      = '任务';
+$lang->kanban->importObjectList['stories']    = '需求';
+$lang->kanban->importObjectList['bugs']       = 'Bug';
 $lang->kanban->importObjectList['plans']      = '计划';
 $lang->kanban->importObjectList['releases']   = '发布';
 $lang->kanban->importObjectList['builds']     = '构建';
-$lang->kanban->importObjectList['executions'] = $lang->execution->common;
 if($this->config->edition != 'open') $lang->kanban->importObjectList['tickets'] = '工单';
 $lang->kanban->importObjectList['cards']      = '其他看板卡片';
 
