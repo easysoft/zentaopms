@@ -69,6 +69,7 @@ $privs['canImportTicket']    = common::hasPriv('kanban', 'importTicket');
 
 $app->loadLang('release');
 $app->loadLang('execution');
+$app->loadLang('program');
 $this->loadModel('productplan');
 $expireDays = isset($config->kanban->reminder->expireDays) ? $config->kanban->reminder->expireDays : 1;
 jsVar('laneCount',  $laneCount);
@@ -80,6 +81,7 @@ jsVar('executionLang', $lang->execution);
 jsVar('releaseLang', $lang->release);
 jsVar('productplanLang', $lang->productplan);
 jsVar('ticketLang', isset($lang->ticket) ? $lang->ticket : '');
+jsVar('programLang', $lang->program);
 jsVar('kanbanID', $kanban->id);
 jsVar('kanban', $kanban);
 jsVar('groupCols', $groupCols);
@@ -93,6 +95,7 @@ jsVar('canViewRelease', common::hasPriv('release', 'view') && $config->vision !=
 jsVar('canViewExecution', common::hasPriv('execution', 'task') && $config->vision != 'lite');
 jsVar('canViewBuild', common::hasPriv('build', 'view') && $config->vision != 'lite');
 jsVar('canViewTicket', common::hasPriv('ticket', 'view'));
+jsVar('canViewProgram', common::hasPriv('program', 'view') && $config->vision != 'lite');
 jsVar('userList', $userList);
 jsVar('expireDays', $expireDays);
 jsVar('today', helper::today());

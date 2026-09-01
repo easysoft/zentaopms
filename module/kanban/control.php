@@ -1234,6 +1234,69 @@ class kanban extends control
     }
 
     /**
+     * 导入项目集。
+     * Import program.
+     *
+     * @param  int    $kanbanID
+     * @param  int    $regionID
+     * @param  int    $groupID
+     * @param  int    $columnID
+     * @param  string $browseType
+     * @param  int    $param
+     * @param  int    $recTotal
+     * @param  int    $recPerPage
+     * @param  int    $pageID
+     * @access public
+     * @return void
+     */
+    public function importProgram(int $kanbanID = 0, int $regionID = 0, int $groupID = 0, int $columnID = 0, string $browseType = 'all', int $param = 0, int $recTotal = 0, int $recPerPage = 20, int $pageID = 1)
+    {
+        if($_POST)
+        {
+            $importedIDList = $this->kanban->importObject($kanbanID, $regionID, $groupID, $columnID, 'program');
+            if(dao::isError()) return $this->send(array('result' => 'fail', 'message' => dao::getError()));
+
+            foreach($importedIDList as $cardID => $programID)
+            {
+                $this->loadModel('action')->create('kanbancard', $cardID, 'importedProgram', '', $programID);
+            }
+
+            $callback = $this->kanban->getKanbanCallback($kanbanID, $regionID);
+            return $this->send(array('result' => 'success', 'message' => $this->lang->saveSuccess, 'closeModal' => true, 'callback' => $callback));
+        }
+
+        /* Load pager. */
+        $this->app->loadClass('pager', true);
+        $pager = new pager($recTotal, $recPerPage, $pageID);
+
+        $browseType = strtolower($browseType);
+        $queryID    = ($browseType == 'bysearch') ? $param : 0;
+
+        /* Reuse the program list query and search. */
+        if($browseType != 'bysearch') $this->session->set('programQuery', ' 1 = 1');
+        $programs2Imported = $this->loadModel('program')->getListBySearch('id_desc', $queryID, false, $pager);
+
+        /* Build the search form. */
+        $actionURL = $this->createLink('kanban', 'importProgram', "kanbanID=$kanbanID&regionID=$regionID&groupID=$groupID&columnID=$columnID&browseType=bySearch&param=myQueryID&recTotal=$recTotal&recPerPage=$recPerPage&pageID=$pageID");
+        $this->config->program->search['actionURL'] = $actionURL;
+        $this->config->program->search['queryID']   = $queryID;
+        $this->loadModel('search')->setSearchParams($this->config->program->search);
+
+        $this->view->lanePairs           = $this->kanban->getLanePairsByGroup($groupID);
+        $this->view->programs2Imported   = $programs2Imported;
+        $this->view->users               = $this->loadModel('user')->getPairs('noletter|nodeleted');
+        $this->view->pager               = $pager;
+        $this->view->kanbanID            = $kanbanID;
+        $this->view->regionID            = $regionID;
+        $this->view->groupID             = $groupID;
+        $this->view->columnID            = $columnID;
+        $this->view->browseType          = $browseType;
+        $this->view->param               = $param;
+
+        $this->display();
+    }
+
+    /**
      * 导入工单。
      * Import ticket.
      *
