@@ -78,6 +78,11 @@ $lang->kanban->import              = 'Import';
 $lang->kanban->importAB            = 'Import ';
 $lang->kanban->showClosed          = 'Show Closed';
 $lang->kanban->importCard          = 'Shift Cards';
+$lang->kanban->importProgram       = 'Program';
+$lang->kanban->importProject       = $lang->projectCommon;
+$lang->kanban->importTask          = 'Task';
+$lang->kanban->importStory         = 'Story';
+$lang->kanban->importBug           = 'Bug';
 $lang->kanban->importPlan          = 'Plan';
 $lang->kanban->importRelease       = 'Release';
 $lang->kanban->importExecution     = $lang->execution->common;
@@ -240,10 +245,15 @@ $lang->kanban->importList['on']  = 'Enable Import (Import items you have access 
 $lang->kanban->importList['off'] = 'Disable Import';
 
 $lang->kanban->importObjectList = array();
-$lang->kanban->importObjectList['plans']      = 'Plan';
+$lang->kanban->importObjectList['programs']   = 'Program';
+$lang->kanban->importObjectList['projects']   = $lang->projectCommon;
+$lang->kanban->importObjectList['executions'] = $lang->execution->common;
+$lang->kanban->importObjectList['tasks']      = 'Task';
+$lang->kanban->importObjectList['stories']    = 'Story';
+$lang->kanban->importObjectList['bugs']       = 'Bug';
+$lang->kanban->importObjectList['plans']      = 'Product Plan';
 $lang->kanban->importObjectList['releases']   = 'Release';
 $lang->kanban->importObjectList['builds']     = 'Build';
-$lang->kanban->importObjectList['executions'] = 'Execution';
 if($this->config->edition != 'open') $lang->kanban->importObjectList['tickets'] = 'Ticket';
 $lang->kanban->importObjectList['cards']      = 'Cards from other Kanban';
 

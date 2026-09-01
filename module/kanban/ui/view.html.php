@@ -52,6 +52,21 @@ $regionMenu   = array();
 $regionMenu[] = li(set::className($regionID == 'all' ? 'active' : ''), a(set::href('javascript:;'), span(set::title($lang->kanbanregion->all), $lang->kanbanregion->all)), set('data-on', 'click'), set('data-call', 'clickRegionMenu'), set('data-params', 'event'), set('data-region', 'all'));
 foreach($regions as $currentRegionID => $regionName) $regionMenu[] = li(set::className($regionID == $currentRegionID ? 'active' : ''), a(set::href('javascript:;'), span(set::title($regionName), $regionName)), set('data-on', 'click'), set('data-call', 'clickRegionMenu'), set('data-params', 'event'), set('data-region', $currentRegionID));
 
+$privs = array();
+$privs['canCreateCard']      = common::hasPriv('kanban', 'createCard');
+$privs['canBatchCreateCard'] = common::hasPriv('kanban', 'batchCreateCard');
+$privs['canImportCard']      = common::hasPriv('kanban', 'importCard');
+$privs['canImportProgram']   = common::hasPriv('kanban', 'importProgram');
+$privs['canImportProject']   = common::hasPriv('kanban', 'importProject');
+$privs['canImportTask']      = common::hasPriv('kanban', 'importTask');
+$privs['canImportStory']     = common::hasPriv('kanban', 'importStory');
+$privs['canImportBug']       = common::hasPriv('kanban', 'importBug');
+$privs['canImportPlan']      = common::hasPriv('kanban', 'importPlan');
+$privs['canImportRelease']   = common::hasPriv('kanban', 'importRelease');
+$privs['canImportExecution'] = common::hasPriv('kanban', 'importExecution');
+$privs['canImportBuild']     = common::hasPriv('kanban', 'importBuild');
+$privs['canImportTicket']    = common::hasPriv('kanban', 'importTicket');
+
 $app->loadLang('release');
 $app->loadLang('execution');
 $this->loadModel('productplan');
@@ -81,6 +96,7 @@ jsVar('canViewTicket', common::hasPriv('ticket', 'view'));
 jsVar('userList', $userList);
 jsVar('expireDays', $expireDays);
 jsVar('today', helper::today());
+jsVar('privs', $privs);
 
 dropmenu(set::tab('kanban'), set::objectID($kanban->id));
 
