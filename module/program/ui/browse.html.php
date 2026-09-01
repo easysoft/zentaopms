@@ -77,8 +77,8 @@ foreach($programs as $program)
     if(!empty($program->PM))
     {
         $userName = zget($users, $program->PM, '');
-        $program->PMAvatar = $usersAvatar[$program->PM];
-        $program->PMUserID = $PMList[$program->PM]->id;
+        $program->PMAvatar = zget($usersAvatar, $program->PM, '');
+        $program->PMUserID = zget(zget($PMList, $program->PM, array()), 'id', 0);
         $program->PM       = $userName;
     }
     else

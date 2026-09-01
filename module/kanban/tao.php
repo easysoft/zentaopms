@@ -301,6 +301,15 @@ class kanbanTao extends kanbanModel
             $objectCard->children = !empty($children) ? $children : 0;
         }
 
+        if($fromType == 'program')
+        {
+            if($object->status != 'closed' and $object->status != 'suspended')
+            {
+                $delay = helper::diffDate(helper::today(), $object->end);
+                if($delay > 0) $objectCard->delay = $delay;
+            }
+        }
+
         $objectCard->originDesc   = str_replace(array('<p>', '</p>'), "\n", $object->desc);
         $objectCard->originDesc   = strip_tags($objectCard->originDesc);
         $objectCard->desc         = strip_tags(htmlspecialchars_decode($object->desc));
