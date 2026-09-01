@@ -1680,6 +1680,7 @@ class kanbanModel extends model
         $cardData['estimate']    = zget($object, 'estimate', 0);
         $cardData['assignedTo']  = $object->assignedTo;
         $cardData['deadline']    = zget($object, 'deadline', '');
+        $cardData['delay']       = zget($object, 'delay', 0);
         $cardData['severity']    = zget($object, 'severity', 0);
         $cardData['actionList']  = zget(zget($menus, $laneType, array()), $object->id, array());
         $cardData['canAssignTo'] = true;
