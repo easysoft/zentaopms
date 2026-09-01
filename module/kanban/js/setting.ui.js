@@ -12,3 +12,8 @@ window.toggleImportObjectBox = function(e)
         $('#objectBox').show();
     }
 }
+
+window.waitDom('input[name=fluidBoard]', function()
+{
+    handleKanbanWidthAttr();
+});

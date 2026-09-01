@@ -44,7 +44,8 @@ formPanel
                     (
                         set::name('fluidBoard'),
                         set::items(array('0' => $lang->kanbancolumn->fluidBoardList[0])),
-                        set::value($kanban->fluidBoard)
+                        set::value($kanban->fluidBoard),
+                        on::change('handleKanbanWidthAttr')
                     ),
                     div
                     (
@@ -62,7 +63,8 @@ formPanel
                     (
                         set::name('fluidBoard'),
                         set::items(array(1 => $lang->kanbancolumn->fluidBoardList[1])),
-                        set::value($kanban->fluidBoard)
+                        set::value($kanban->fluidBoard),
+                        on::change('handleKanbanWidthAttr')
                     ),
                     div
                     (
