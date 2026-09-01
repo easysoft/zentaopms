@@ -2026,6 +2026,13 @@ class kanbanModel extends model
         if($space->type == 'cooperation' || $space->type == 'public') $space->whitelist = '';
         if($space->type != 'private') $this->config->kanban->editspace->requiredFields .= ',owner';
 
+        /* 公共空间编辑为协作空间时,如果团队中没有当前用户,则将当前用户追加到团队,避免操作者失去访问权限。 */
+        if($oldSpace->type == 'public' && $space->type == 'cooperation')
+        {
+            $account = $this->app->user->account;
+            if(strpos(",{$space->team},", ",$account,") === false) $space->team .= ",$account";
+        }
+
         $this->dao->update(TABLE_KANBANSPACE)->data($space)
             ->autoCheck()
             ->batchCheck($this->config->kanban->editspace->requiredFields, 'notempty')
