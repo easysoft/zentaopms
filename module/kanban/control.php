@@ -1424,6 +1424,8 @@ class kanban extends control
                 $project->executionCount = count(zget($executionGroup, $project->id, array()));
                 $project->invested       = !empty($this->config->execution->defaultWorkhours) ? round($project->consumed / $this->config->execution->defaultWorkhours, 2) : 0;
                 $project->end            = $project->end == LONG_TIME ? $this->lang->project->longTime : $project->end;
+                $project->estimate       = helper::formatHours($project->estimate);
+                $project->consume        = helper::formatHours($project->consumed);
             }
         }
 
