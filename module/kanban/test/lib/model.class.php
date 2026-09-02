@@ -1647,6 +1647,23 @@ class kanbanModelTest extends baseTest
     }
 
     /**
+     * Test get task list that can be imported to kanban.
+     *
+     * @param  int    $executionID
+     * @param  int    $queryID
+     * @param  string $orderBy
+     * @param  object $pager
+     * @param  array  $excludeTaskIdList
+     * @access public
+     * @return array
+     */
+    public function getTasks2ImportedTest($executionID = 0, $queryID = 0, $orderBy = 'id_desc', $pager = null, $excludeTaskIdList = array())
+    {
+        $tasks = $this->invokeArgs('getTasks2Imported', [$executionID, $queryID, $orderBy, $pager, $excludeTaskIdList]);
+        return $tasks;
+    }
+
+    /**
      * Test get Kanban cards menus by execution id.
      *
      * @param  int    $executionID

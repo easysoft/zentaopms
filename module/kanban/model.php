@@ -1302,6 +1302,60 @@ class kanbanModel extends model
     }
 
     /**
+     * 获取看板中可导入的任务列表，复用地盘待处理任务列表的查询。
+     * Get the task list that can be imported to the kanban, reuse the query of the workbench task list.
+     *
+     * @param  int    $executionID
+     * @param  int    $queryID
+     * @param  string $orderBy
+     * @param  object $pager
+     * @param  array  $excludeTaskIdList
+     * @access public
+     * @return array
+     */
+    public function getTasks2Imported(int $executionID = 0, int $queryID = 0, string $orderBy = 'id_desc', ?object $pager = null, array $excludeTaskIdList = array()): array
+    {
+        $query = ' 1 = 1';
+        if($queryID)
+        {
+            $searchQuery = $this->loadModel('search')->getQuery($queryID);
+            $query       = $searchQuery ? $searchQuery->sql : ' 1 = 1';
+        }
+        elseif($this->session->workTaskQuery)
+        {
+            $query = $this->session->workTaskQuery;
+        }
+
+        $query = preg_replace('/`(\w+)`/', 't1.`$1`', $query);
+        $query = str_replace('t1.`project`', 't2.`project`', $query);
+        if(strpos($query, "t2.`project` = 'all'") !== false)   $query = str_replace("t2.`project` = 'all'", "t2.`project` != '0'", $query);
+        if(strpos($query, "t2.`project` != 'all'") !== false)  $query = str_replace("t2.`project` != 'all'", "t2.`project` = '0'", $query);
+        if(strpos($query, "t1.`execution` = 'all'") !== false) $query = str_replace("t1.`execution` = 'all'", "t1.`execution` != '0'", $query);
+
+        $orderBy = str_replace('pri_', 'priOrder_', $orderBy);
+        $tasks = $this->dao->select("t1.*, t2.id as executionID, t2.name as executionName, t2.multiple as executionMultiple, t2.type as executionType, t4.id as project, t4.name as projectName, t3.id as storyID, t3.title as storyTitle, t3.status AS storyStatus, t3.version AS latestStoryVersion, IF(t1.`pri` = 0, {$this->config->maxPriValue}, t1.`pri`) as priOrder")
+            ->from(TABLE_TASK)->alias('t1')
+            ->leftJoin(TABLE_EXECUTION)->alias('t2')->on('t1.execution = t2.id')
+            ->leftJoin(TABLE_STORY)->alias('t3')->on('t1.story = t3.id')
+            ->leftJoin(TABLE_PROJECT)->alias('t4')->on('t2.project = t4.id')
+            ->where($query)
+            ->andWhere('t1.deleted')->eq(0)
+            ->andWhere('t2.deleted')->eq(0)
+            ->andWhere('(t2.status')->ne('suspended')->orWhere('t4.status')->ne('suspended')->markRight(1)
+            ->beginIF($executionID)->andWhere('t1.execution')->eq($executionID)->fi()
+            ->beginIF(!empty($excludeTaskIdList))->andWhere('t1.id')->notin($excludeTaskIdList)->fi()
+            ->beginIF($this->config->vision)->andWhere('t1.vision')->eq($this->config->vision)->fi()
+            ->beginIF($this->config->vision)->andWhere('t2.vision')->eq($this->config->vision)->fi()
+            ->beginIF(!$this->app->user->admin)->andWhere('t1.execution')->in($this->app->user->view->sprints)->fi()
+            ->orderBy($orderBy)
+            ->page($pager, 't1.id')
+            ->fetchAll('id');
+
+        if(empty($tasks)) return array();
+        return $this->loadModel('task')->processTasks($tasks);
+    }
+
+    /**
      * 获取已经导入的卡片。
      * Get imported cards.
      *
