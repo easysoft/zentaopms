@@ -17,6 +17,7 @@ foreach($cards as $card)
     if($card->fromType == '')          $assignedToList = explode(',', $card->assignedTo);
     if($card->fromType == 'execution') $assignedToList = $card->PM;
     if($card->fromType == 'program')   $assignedToList = $card->PM;
+    if($card->fromType == 'project')   $assignedToList = $card->PM;
     if($card->fromType == 'build')     $assignedToList = $card->builder;
     if($card->fromType == 'release' or $card->fromType == 'productplan') $assignedToList = $card->createdBy;
     if($card->fromType == 'ticket')    $assignedToList = $card->assignedTo;
