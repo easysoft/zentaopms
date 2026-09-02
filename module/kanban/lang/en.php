@@ -442,6 +442,7 @@ $lang->kanbancard->archivedDate    = 'Archived on';
 $lang->kanbancard->lblHour         = 'h';
 $lang->kanbancard->noAssigned      = 'No Assigned';
 $lang->kanbancard->deadlineAB      = 'Due';
+$lang->kanbancard->delayWarning    = 'Delayed by %s day(s)';
 $lang->kanbancard->beginAB         = 'Start';
 $lang->kanbancard->to              = '~';
 $lang->kanbancard->archived        = 'Archived';
