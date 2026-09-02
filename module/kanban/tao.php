@@ -319,6 +319,31 @@ class kanbanTao extends kanbanModel
             }
         }
 
+        if($fromType == 'task')
+        {
+            if($object->status != 'done' and $object->status != 'cancel' and $object->status != 'closed' and !helper::isZeroDate($object->deadline))
+            {
+                $delay = helper::diffDate(helper::today(), $object->deadline);
+                if($delay > 0) $objectCard->delay = $delay;
+            }
+
+            if($object->consumed == 0 && $object->left == 0)
+            {
+                $objectCard->progress = 0;
+            }
+            elseif($object->consumed != 0 && $object->left == 0)
+            {
+                $objectCard->progress = 100;
+            }
+            else
+            {
+                $objectCard->progress = round($object->consumed / ((float)$object->consumed + (float)$object->left), 2) * 100;
+            }
+
+            $objectCard->begin = $object->estStarted;
+            $objectCard->end   = $object->deadline;
+        }
+
         $objectCard->originDesc   = str_replace(array('<p>', '</p>'), "\n", $object->desc);
         $objectCard->originDesc   = strip_tags($objectCard->originDesc);
         $objectCard->desc         = strip_tags(htmlspecialchars_decode($object->desc));

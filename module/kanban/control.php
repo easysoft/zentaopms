@@ -1234,6 +1234,72 @@ class kanban extends control
     }
 
     /**
+     * 导入任务。
+     * Import task.
+     *
+     * @param  int    $kanbanID
+     * @param  int    $regionID
+     * @param  int    $groupID
+     * @param  int    $columnID
+     * @param  int    $selectedExecutionID
+     * @param  string $browseType
+     * @param  int    $param
+     * @param  int    $recTotal
+     * @param  int    $recPerPage
+     * @param  int    $pageID
+     * @access public
+     * @return void
+     */
+    public function importTask(int $kanbanID = 0, int $regionID = 0, int $groupID = 0, int $columnID = 0, int $selectedExecutionID = 0, string $browseType = 'all', int $param = 0, int $recTotal = 0, int $recPerPage = 20, int $pageID = 1)
+    {
+        if($_POST)
+        {
+            $importedIDList = $this->kanban->importObject($kanbanID, $regionID, $groupID, $columnID, 'task');
+            if(dao::isError()) return $this->send(array('result' => 'fail', 'message' => dao::getError()));
+
+            $this->loadModel('action');
+            foreach($importedIDList as $cardID => $taskID) $this->action->create('kanbancard', $cardID, 'importedTask', '', $taskID);
+
+            $callback = $this->kanban->getKanbanCallback($kanbanID, $regionID);
+            return $this->send(array('result' => 'success', 'message' => $this->lang->saveSuccess, 'closeModal' => true, 'callback' => $callback));
+        }
+
+        /* Load pager. */
+        $this->app->loadClass('pager', true);
+        $pager = new pager($recTotal, $recPerPage, $pageID);
+
+        $this->loadModel('my');
+        $this->loadModel('task');
+
+        $browseType = strtolower($browseType);
+        $queryID    = ($browseType == 'bysearch') ? $param : 0;
+
+        /* Reuse the workbench task list query and search. */
+        if($browseType != 'bysearch') $this->session->set('workTaskQuery', ' 1 = 1');
+        $importedTaskIdList = $this->kanban->getImportedObjectIdList($kanbanID, 'task');
+        $tasks2Imported     = $this->kanban->getTasks2Imported($selectedExecutionID, $queryID, 'id_desc', $pager, $importedTaskIdList);
+
+        /* Build the search form. */
+        $actionURL = $this->createLink('kanban', 'importTask', "kanbanID=$kanbanID&regionID=$regionID&groupID=$groupID&columnID=$columnID&selectedExecutionID=$selectedExecutionID&browseType=bySearch&param=myQueryID&recTotal=$recTotal&recPerPage=$recPerPage&pageID=$pageID");
+        $this->my->buildTaskSearchForm($queryID, $actionURL, 'workTask');
+        $this->kanbanZen->buildExecutionItems();
+
+        $this->view->lanePairs             = $this->kanban->getLanePairsByGroup($groupID);
+        $this->view->tasks2Imported        = $tasks2Imported;
+        $this->view->selectedExecutionID   = $selectedExecutionID;
+        $this->view->users                 = $this->loadModel('user')->getPairs('noletter|nodeleted');
+        $this->view->pager                 = $pager;
+        $this->view->kanbanID              = $kanbanID;
+        $this->view->regionID              = $regionID;
+        $this->view->groupID               = $groupID;
+        $this->view->columnID              = $columnID;
+        $this->view->browseType            = $browseType;
+        $this->view->param                 = $param;
+
+        $this->display();
+    }
+
+    /**
      * 导入项目集。
      * Import program.
      *

@@ -91,6 +91,7 @@ $lang->kanban->importTicket        = '工单';
 $lang->kanban->allKanban           = '所有看板';
 $lang->kanban->allProjects         = '所有' . $lang->projectCommon;
 $lang->kanban->allProducts         = "所有{$lang->productCommon}";
+$lang->kanban->allExecutions       = "所有{$lang->executionCommon}";
 $lang->kanban->mine                = '我负责';
 $lang->kanban->alignment           = '列标题对齐方式';
 $lang->kanban->allUsers            = '加载所有用户';
@@ -132,10 +133,11 @@ $lang->kanban->confirmDeleteSpace  = '您确认要删除该空间吗？';
 $lang->kanban->confirmDeleteKanban = '您确认要删除该看板吗？';
 $lang->kanban->cardCountTip        = '请输入卡片数量';
 
-$lang->kanban->selectedKanban  = '请选择看板';
-$lang->kanban->selectedProduct = "请选择{$lang->productCommon}";
-$lang->kanban->selectedProject = '请选择' . $lang->projectCommon;
-$lang->kanban->selectedLane    = '目标泳道';
+$lang->kanban->selectedKanban    = '请选择看板';
+$lang->kanban->selectedProduct   = "请选择{$lang->productCommon}";
+$lang->kanban->selectedProject   = '请选择' . $lang->projectCommon;
+$lang->kanban->selectedExecution = '请选择' . $lang->execution->common;
+$lang->kanban->selectedLane      = '目标泳道';
 
 $lang->kanban->aclGroup['open']    = '公开';
 $lang->kanban->aclGroup['private'] = '私有';
