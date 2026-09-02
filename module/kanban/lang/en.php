@@ -91,6 +91,7 @@ $lang->kanban->importTicket        = 'Ticket';
 $lang->kanban->allKanban           = 'All Boards';
 $lang->kanban->allProjects         = "All {$lang->projectCommon}s";
 $lang->kanban->allProducts         = "All {$lang->productCommon}s";
+$lang->kanban->allExecutions       = "All {$lang->executionCommon}s";
 $lang->kanban->mine                = 'Managed by Me';
 $lang->kanban->alignment           = 'Alignment';
 $lang->kanban->allUsers            = 'Load All Users';
@@ -132,10 +133,11 @@ $lang->kanban->confirmDeleteSpace  = 'Are you sure you want to delete the Space?
 $lang->kanban->confirmDeleteKanban = 'Are you sure you want to delete the Kanban?';
 $lang->kanban->cardCountTip        = 'Please enter the number of cards.';
 
-$lang->kanban->selectedKanban  = 'Please select Kanban.';
-$lang->kanban->selectedProduct = "Please select {$lang->productCommon}";
-$lang->kanban->selectedProject = 'Please select ' . $lang->projectCommon;
-$lang->kanban->selectedLane    = 'Target Lane';
+$lang->kanban->selectedKanban    = 'Please select Kanban';
+$lang->kanban->selectedProduct   = "Please select {$lang->productCommon}";
+$lang->kanban->selectedProject   = 'Please select ' . $lang->projectCommon;
+$lang->kanban->selectedExecution = 'Please select ' . $lang->execution->common;
+$lang->kanban->selectedLane      = 'Target Lane';
 
 $lang->kanban->aclGroup['open']    = 'Public';
 $lang->kanban->aclGroup['private'] = 'Private';

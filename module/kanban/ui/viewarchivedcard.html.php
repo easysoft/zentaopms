@@ -21,6 +21,7 @@ foreach($cards as $card)
     if($card->fromType == 'build')     $assignedToList = $card->builder;
     if($card->fromType == 'release' or $card->fromType == 'productplan') $assignedToList = $card->createdBy;
     if($card->fromType == 'ticket')    $assignedToList = $card->assignedTo;
+    if($card->fromType == 'task')      $assignedToList = $card->assignedTo;
 
     $members       = '';
     $count         = 0;
@@ -114,7 +115,7 @@ foreach($cards as $card)
                     )
                 )
             ),
-            ($kanban->performable and ($card->fromType == 'execution' or empty($card->fromType))) ? div
+            ($kanban->performable and ($card->fromType == 'execution' or $card->fromType == 'task' or empty($card->fromType))) ? div
             (
                 setClass('card-footer'),
                 div
