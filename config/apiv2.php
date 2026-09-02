@@ -1,6 +1,8 @@
 <?php
 $routes = array();
 
+$routes['/workflowgroups'] = array('redirect' => '/workflowgroups/project', 'response' => 'groups(array),pager');
+
 $routes['/workflows'] = array(
     'get'  => array('redirect' => '/workflows/browseFlow', 'response' => 'flows(array),pager'), 'search' => array('enabled' => true, 'searchModule' => 'workflow', 'querySessionKey' => 'workflowQuery'),
     'post' => array('redirect' => '/workflows/create?type=flow', 'data' => 'type=flow')
@@ -77,6 +79,7 @@ $routes['/projects/:projectID/stories']     = array(
 );
 $routes['/executions/:executionID/stories'] = array('redirect' => '/executions/story?executionID=:executionID', 'search' => array('enabled' => true, 'searchModule' => 'executionStory', 'querySessionKey' => 'executionStory'));
 $routes['/stories/:storyID']                = array('response' => 'story,actions(array)');
+$routes['/storygrades']                     = array('redirect' => '/story/ajaxGetGradeList', 'response' => 'grades(array)');
 
 $routes['/products/:productID/epics']     = array('redirect' => '/products/browse?productID=:productID&storyType=epic', 'response' => 'stories(array)|epics,pager', 'search' => array('enabled' => true));
 $routes['/epics/:storyID'] = array(
@@ -290,23 +293,23 @@ $routes['/doc/libs/:libID'] = array(
 );
 $routes['/doc/my/spaces/:spaceID/libs/:libID/docs'] = array(
     'get'  => array('redirect' => '/doc/ajaxGetSpaceData?type=mine&spaceID=:spaceID&libID=:libID&picks=doc'),
-    'post' => array('redirect' => '/doc/create?objectType=mine&objectID=:spaceID&libID=:libID&moduleID=0&docType=', 'data' => 'lib=:libID&module=0&contentType=html')
+    'post' => array('redirect' => '/doc/create?objectType=mine&objectID=:spaceID&libID=:libID&moduleID=0&docType=', 'data' => 'lib=:libID&module=0&contentType=doc', 'transform' => 'markdown')
 );
 $routes['/doc/team/spaces/:spaceID/libs/:libID/docs'] = array(
     'get'  => array('redirect' => '/doc/ajaxGetSpaceData?type=custom&spaceID=:spaceID&libID=:libID&picks=doc'),
-    'post' => array('redirect' => '/doc/create?objectType=custom&objectID=:spaceID&libID=:libID&moduleID=0&docType=', 'data' => 'lib=:libID&module=0&contentType=html')
+    'post' => array('redirect' => '/doc/create?objectType=custom&objectID=:spaceID&libID=:libID&moduleID=0&docType=', 'data' => 'lib=:libID&module=0&contentType=doc', 'transform' => 'markdown')
 );
 $routes['/doc/product/spaces/:productID/libs/:libID/docs'] = array(
     'get'  => array('redirect' => '/doc/ajaxGetSpaceData?type=product&spaceID=:productID&libID=:libID&picks=doc'),
-    'post' => array('redirect' => '/doc/create?objectType=product&objectID=:productID&libID=:libID&moduleID=0&docType=', 'data' => 'lib=:libID&module=0&contentType=html')
+    'post' => array('redirect' => '/doc/create?objectType=product&objectID=:productID&libID=:libID&moduleID=0&docType=', 'data' => 'lib=:libID&module=0&contentType=doc', 'transform' => 'markdown')
 );
 $routes['/doc/project/spaces/:projectID/libs/:libID/docs'] = array(
     'get'  => array('redirect' => '/doc/ajaxGetSpaceData?type=project&spaceID=:projectID&libID=:libID&picks=doc'),
-    'post' => array('redirect' => '/doc/create?objectType=project&objectID=:projectID&libID=:libID&moduleID=0&docType=', 'data' => 'lib=:libID&module=0&contentType=html')
+    'post' => array('redirect' => '/doc/create?objectType=project&objectID=:projectID&libID=:libID&moduleID=0&docType=', 'data' => 'lib=:libID&module=0&contentType=doc', 'transform' => 'markdown')
 );
 $routes['/doc/docs/:docID'] = array(
-    'get'    => array('redirect' => '/doc/ajaxGetDoc?docID=:docID'),
-    'put'    => array('redirect' => '/doc/edit?docID=:docID', 'data' => 'contentType=html'),
+    'get'    => array('redirect' => '/doc/ajaxGetDoc?docID=:docID', 'transform' => 'markdown'),
+    'put'    => array('redirect' => '/doc/edit?docID=:docID', 'data' => 'contentType=doc', 'transform' => 'markdown'),
     'delete' => array('redirect' => '/doc/delete?docID=:docID')
 );
 $routes['/doc/docs/:docID/collect'] = array(
@@ -375,3 +378,9 @@ $routes['/:type/modules/:moduleID'] = array(
     'put'    => array('redirect' => '/tree/edit?moduleID=:moduleID&type=:type', 'data' => 'moduleID=:moduleID&type=:type'),
     'delete' => array('redirect' => '/tree/delete?moduleID=:moduleID')
 );
+
+/* 加载扩展模块的路由配置。Load the route configuration of the extension module. */
+foreach(glob(__DIR__ . DS . 'ext' . DS . 'apiv2' . DS . '*.php') as $file)
+{
+    if(is_file($file)) include_once $file;
+}

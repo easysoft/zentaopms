@@ -266,11 +266,11 @@ class bug extends control
         /* 项目型项目没有显式产品，创建 Bug 时自动使用项目的影子产品。For a non-product project, automatically use its shadow product when creating a bug. */
         if(empty($productID) && !empty($params['projectID']))
         {
-            $project = $this->loadModel('project')->getByID($params['projectID']);
+            $project = $this->loadModel('project')->getByID((int)$params['projectID']);
             if($project && empty($project->hasProduct))
             {
-                $productID        = $this->loadModel('product')->getShadowProductByProject($params['projectID'])->id;
-                $_POST['product'] = $productID;
+                $productID = $this->loadModel('product')->getShadowProductByProject((int)$params['projectID'])->id;
+                if(!empty($_POST)) $_POST['product'] = $productID;
             }
         }
 
@@ -1690,17 +1690,25 @@ class bug extends control
      *
      * @param  int    $productID
      * @param  int    $branchID
+     * @param  string $search
+     * @param  int    $limit
+     * @param  int    $caseID
      * @access public
      * @return string
      */
-    public function ajaxGetProductCases(int $productID, int $branchID = 0)
+    public function ajaxGetProductCases(int $productID, int $branchID = 0, string $search = '', int $limit = 0, int $caseID = 0)
     {
         $items = array();
-        $cases = $this->loadModel('testcase')->getPairsByProduct($productID, array(0, $branchID));
-        foreach($cases as $caseID => $caseTitle)
+        $cases = $this->loadModel('testcase')->getPairsByProduct($productID, array(0, $branchID), $search, $limit);
+        if($caseID && empty($cases[$caseID]))
         {
-            if(empty($caseID)) continue;
-            $items[] = array('text' => $caseTitle, 'value' => $caseID);
+            $caseInfo = $this->testcase->fetchByID($caseID);
+            if($caseInfo) $cases[$caseID] = $caseInfo->id . ':' . $caseInfo->title;
+        }
+        foreach($cases as $id => $caseTitle)
+        {
+            if(empty($id)) continue;
+            $items[] = array('text' => $caseTitle, 'value' => $id);
         }
 
         return print(helper::jsonEncode($items));

@@ -1572,6 +1572,7 @@ $lang->resource->pipeline->browse    = 'browse';
 $lang->resource->pipeline->execution = 'executionAction';
 $lang->resource->pipeline->create    = 'create';
 $lang->resource->pipeline->edit      = 'edit';
+$lang->resource->pipeline->arrange   = 'arrange';
 $lang->resource->pipeline->delete    = 'delete';
 $lang->resource->pipeline->exec      = 'exec';
 $lang->resource->pipeline->execView  = 'execViewAction';
@@ -2013,6 +2014,8 @@ $lang->resource->admin->sso             = 'ssoAction';
 $lang->resource->admin->register        = 'register';
 $lang->resource->admin->resetPWDSetting = 'resetPWDSetting';
 $lang->resource->admin->tableEngine     = 'tableEngine';
+$lang->resource->admin->charset         = 'charset';
+$lang->resource->admin->dbview          = 'dbView';
 
 $lang->admin->methodOrder[0]  = 'index';
 $lang->admin->methodOrder[10] = 'safeIndex';
@@ -2021,6 +2024,8 @@ $lang->admin->methodOrder[20] = 'sso';
 $lang->admin->methodOrder[25] = 'register';
 $lang->admin->methodOrder[35] = 'resetPWDSetting';
 $lang->admin->methodOrder[40] = 'tableEngine';
+$lang->admin->methodOrder[45] = 'charset';
+$lang->admin->methodOrder[50] = 'dbview';
 
 /* Cache. */
 $lang->resource->cache = new stdclass();

@@ -495,6 +495,7 @@ class myModel extends model
         $searchConfig['params']['execution']['values'] = $executions + array('all' => $this->lang->execution->allExecutions);
 
         $searchConfig['params']['module']['values'] = $this->loadModel('tree')->getAllModulePairs();
+        $searchConfig['params']['story']['values'] = $this->loadModel('story')->getProductStoryPairs();
 
         $this->loadModel('search')->setSearchParams($searchConfig);
 
@@ -1783,7 +1784,9 @@ class myModel extends model
         $url      = sprintf($apiRoot->url, '/user/keys');
         $result   = json_decode(common::http($url, null, array(), $apiRoot->header, 'json'));
         $response = $this->gitfox->getResponse($result);
-        return isset($response->data) ? $response->data : $response;
+        $sshList  = isset($response->data) ? $response->data : $response;
+
+        return is_array($sshList) ? $sshList : array();
     }
 
     /**
