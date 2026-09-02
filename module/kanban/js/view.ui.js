@@ -114,12 +114,12 @@ window.buildColCardActions = function(col)
         let items = [];
         if(privs['canImportProgram']   && kanban.object.indexOf('programs') != -1)   items.push({text: kanbanLang.importProgram,   url: $.createLink('kanban', 'importProgram',   `kanbanID=${kanbanID}&regionID=${col.region}&groupID=${col.group}&columnID=${col.id}`), 'data-toggle': 'modal', 'data-size': 'lg'});
         if(privs['canImportProject']   && kanban.object.indexOf('projects') != -1)   items.push({text: kanbanLang.importProject,   url: $.createLink('kanban', 'importProject',   `kanbanID=${kanbanID}&regionID=${col.region}&groupID=${col.group}&columnID=${col.id}`), 'data-toggle': 'modal', 'data-size': 'lg'});
+        if(privs['canImportExecution'] && kanban.object.indexOf('executions') != -1) items.push({text: kanbanLang.importExecution, url: $.createLink('kanban', 'importExecution', `kanbanID=${kanbanID}&regionID=${col.region}&groupID=${col.group}&columnID=${col.id}`), 'data-toggle': 'modal', 'data-size': 'lg'});
         if(privs['canImportTask']      && kanban.object.indexOf('tasks') != -1)      items.push({text: kanbanLang.importTask,      url: $.createLink('kanban', 'importTask',      `kanbanID=${kanbanID}&regionID=${col.region}&groupID=${col.group}&columnID=${col.id}`), 'data-toggle': 'modal', 'data-size': 'lg'});
         if(privs['canImportStory']     && kanban.object.indexOf('stories') != -1)    items.push({text: kanbanLang.importStory,     url: $.createLink('kanban', 'importStory',     `kanbanID=${kanbanID}&regionID=${col.region}&groupID=${col.group}&columnID=${col.id}`), 'data-toggle': 'modal', 'data-size': 'lg'});
         if(privs['canImportBug']       && kanban.object.indexOf('bugs') != -1)       items.push({text: kanbanLang.importBug,       url: $.createLink('kanban', 'importBug',       `kanbanID=${kanbanID}&regionID=${col.region}&groupID=${col.group}&columnID=${col.id}`), 'data-toggle': 'modal', 'data-size': 'lg'});
         if(privs['canImportPlan']      && kanban.object.indexOf('plans') != -1)      items.push({text: kanbanLang.importPlan,      url: $.createLink('kanban', 'importPlan',      `kanbanID=${kanbanID}&regionID=${col.region}&groupID=${col.group}&columnID=${col.id}`), 'data-toggle': 'modal', 'data-size': 'lg'});
         if(privs['canImportRelease']   && kanban.object.indexOf('releases') != -1)   items.push({text: kanbanLang.importRelease,   url: $.createLink('kanban', 'importRelease',   `kanbanID=${kanbanID}&regionID=${col.region}&groupID=${col.group}&columnID=${col.id}`), 'data-toggle': 'modal', 'data-size': 'lg'});
-        if(privs['canImportExecution'] && kanban.object.indexOf('executions') != -1) items.push({text: kanbanLang.importExecution, url: $.createLink('kanban', 'importExecution', `kanbanID=${kanbanID}&regionID=${col.region}&groupID=${col.group}&columnID=${col.id}`), 'data-toggle': 'modal', 'data-size': 'lg'});
         if(privs['canImportBuild']     && kanban.object.indexOf('builds') != -1)     items.push({text: kanbanLang.importBuild,     url: $.createLink('kanban', 'importBuild',     `kanbanID=${kanbanID}&regionID=${col.region}&groupID=${col.group}&columnID=${col.id}`), 'data-toggle': 'modal', 'data-size': 'lg'});
         if(privs['canImportTicket']    && kanban.object.indexOf('tickets') != -1)    items.push({text: kanbanLang.importTicket,    url: $.createLink('kanban', 'importTicket',    `kanbanID=${kanbanID}&regionID=${col.region}&groupID=${col.group}&columnID=${col.id}`), 'data-toggle': 'modal'});
         actions.push(
@@ -192,6 +192,10 @@ window.getItem = function(info)
     else if(info.item.fromType == 'project')
     {
         renderProjectItem(info);
+    }
+    else if(info.item.fromType == 'task')
+    {
+        renderTaskItem(info);
     }
     else
     {
@@ -448,6 +452,69 @@ window.renderProjectItem = function(info)
       </div>
     `;
     info.item.content = {html: content};
+}
+
+window.renderTaskItem = function(info)
+{
+    info.item.icon       = 'task-box';
+    info.item.titleUrl   = canViewTask ? $.createLink('task', 'view', `taskID=${info.item.fromID}`) : null;
+    info.item.titleAttrs = {'class': 'card-title clip', 'title': info.item.title, 'data-toggle': 'modal', 'data-size': 'lg'};
+    if(info.item.delay)
+    {
+        info.item.suffix      = taskLang.delayed;
+        info.item.suffixClass = 'label danger rounded-xl';
+    }
+
+    let statusBox = '';
+    if(info.item.deleted == '0')
+    {
+        statusBox = '<span class="label label-' + info.item.objectStatus + '">' + taskLang.statusList[info.item.objectStatus] + '</span>';
+    }
+    else
+    {
+        statusBox = '<span class="label label-deleted">' + taskLang.deleted + '</span>';
+    }
+
+    let beginAndEnd = '';
+    if(info.item.begin > '1970-01-01' && info.item.end > '1970-01-01')
+    {
+        beginAndEnd = info.item.begin.slice(5) + ' ' + taskLang.to + ' ' + info.item.end.slice(5);
+    }
+    else if(info.item.end > '1970-01-01')
+    {
+        beginAndEnd = info.item.end.slice(5) + ' ' + cardLang.deadlineAB;
+    }
+    else if(info.item.begin > '1970-01-01')
+    {
+        beginAndEnd = info.item.begin.slice(5) + ' ' + cardLang.beginAB;
+    }
+    const date = beginAndEnd ? '<span class="ml-2 label ghost">' + beginAndEnd + '</span>' : '';
+
+    const pri = '<span class="pri-' + info.item.pri + '">' + info.item.pri + '</span>';
+
+    let avatar = '';
+    if(info.item.assignedTo && typeof userList[info.item.assignedTo] != 'undefined')
+    {
+        const user       = userList[info.item.assignedTo];
+        const assignedTo = user.realname;
+        const userAvatar = user.avatar ? "<img src='" + user.avatar + "' />" : info.item.assignedTo.substr(0, 1).toUpperCase();
+
+        avatar = "<span class='avatar rounded-full size-xs ml-1 primary' title=" + assignedTo + '>' + userAvatar + '</span>';
+    }
+
+    const content = `
+      <div class='flex items-center'>
+        ${statusBox}
+        ${pri}
+        ${date}
+        <div class='flex-1 flex justify-end'>${avatar}</div>
+      </div>
+    `;
+    info.item.content = {html: content};
+    if(kanban.performable == 1)
+    {
+        info.item.footer = {html: "<div class='flex'><div class='circle progress mt-3 flex-1' style='width:80%'><div class='progress-bar' style='width: " + info.item.progress + '%\'></div></div><div class="mt-2 ml-2">' + info.item.progress + '%' + '</div></div>'};
+    }
 }
 
 window.renderTicketItem = function(info)

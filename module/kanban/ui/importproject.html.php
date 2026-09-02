@@ -53,13 +53,19 @@ unset($config->project->dtable->fieldList['PM']['link']);
 unset($config->project->dtable->fieldList['PM']['data-toggle']);
 unset($config->project->dtable->fieldList['PM']['data-size']);
 unset($config->project->dtable->fieldList['name']['link']);
-unset($config->project->dtable->fieldList['deliverable']);
-unset($config->project->dtable->fieldList['workflowGroup']);
-unset($config->project->dtable->fieldList['actions']);
 
-foreach($config->project->dtable->fieldList as $id => $field) $config->project->dtable->fieldList[$id]['sortType'] = false;
-
-$cols = array_values($config->project->dtable->fieldList);
+/* 弹窗项目列表固定字段：ID、项目名称、项目代号、计划开始、状态、负责人、预计、消耗、进度、执行数、预算、人数、已投入、计划完成、实际开始、实际完成。 */
+$projectColumnList = array('id', 'name', 'code', 'begin', 'status', 'PM', 'estimate', 'consume', 'progress', 'executionCount', 'budget', 'teamCount', 'invested', 'end', 'realBegan', 'realEnd');
+$cols = array();
+foreach($projectColumnList as $field)
+{
+    if(!isset($config->project->dtable->fieldList[$field])) continue;
+    $col = $config->project->dtable->fieldList[$field];
+    $col['show']     = true;
+    $col['sortType'] = false;
+    $cols[$field]    = $col;
+}
+$cols = array_values($cols);
 
 formBase
 (
