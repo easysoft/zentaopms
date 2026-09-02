@@ -1258,12 +1258,30 @@ class kanbanModel extends model
     }
 
     /**
+     * 获取看板中已经导入的对象ID列表。
+     * Get imported object id list of a kanban.
+     *
+     * @param  int    $kanbanID
+     * @param  string $fromType
+     * @access public
+     * @return array
+     */
+    public function getImportedObjectIdList(int $kanbanID, string $fromType): array
+    {
+        return $this->dao->select('fromID')->from(TABLE_KANBANCARD)
+            ->where('kanban')->eq($kanbanID)
+            ->andWhere('fromType')->eq($fromType)
+            ->andWhere('deleted')->eq(0)
+            ->fetchPairs('fromID', 'fromID');
+    }
+
+    /**
      * 获取已经导入的卡片。
      * Get imported cards.
      *
      * @param  int    $kanbanID
      * @param  array  $cards
-     * @param  array  $fromType
+     * @param  string $fromType
      * @param  int    $archived
      * @param  int    $regionID
      * @access public

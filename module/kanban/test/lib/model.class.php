@@ -1633,6 +1633,20 @@ class kanbanModelTest extends baseTest
     }
 
     /**
+     * Test get imported object id list of a kanban.
+     *
+     * @param  int    $kanbanID
+     * @param  string $fromType
+     * @access public
+     * @return array
+     */
+    public function getImportedObjectIDListTest($kanbanID, $fromType)
+    {
+        $idList = $this->invokeArgs('getImportedObjectIDList', [$kanbanID, $fromType]);
+        return implode(',', $idList);
+    }
+
+    /**
      * Test get Kanban cards menus by execution id.
      *
      * @param  int    $executionID

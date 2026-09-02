@@ -189,6 +189,10 @@ window.getItem = function(info)
     {
         renderProgramItem(info);
     }
+    else if(info.item.fromType == 'project')
+    {
+        renderProjectItem(info);
+    }
     else
     {
         renderGeneralItem(info);
@@ -356,6 +360,57 @@ window.renderProgramItem = function(info)
     else
     {
         statusBox = '<span class="label label-deleted">' + programLang.deleted + '</span>';
+    }
+
+    let beginAndEnd = '';
+    if(info.item.begin > '1970-01-01' && info.item.end > '1970-01-01')
+    {
+        beginAndEnd = info.item.begin.slice(5) + ' ' + productplanLang.to + ' ' + info.item.end.slice(5);
+    }
+    else if(info.item.end > '1970-01-01')
+    {
+        beginAndEnd = info.item.end.slice(5) + ' ' + cardLang.deadlineAB;
+    }
+    else if(info.item.begin > '1970-01-01')
+    {
+        beginAndEnd = info.item.begin.slice(5) + ' ' + cardLang.beginAB;
+    }
+    const date = beginAndEnd ? '<span class="ml-2 label ghost">' + beginAndEnd + '</span>' : '';
+
+    let avatar = '';
+    if(info.item.PM && typeof userList[info.item.PM] != 'undefined')
+    {
+        const user       = userList[info.item.PM];
+        const PM         = user.realname;
+        const userAvatar = user.avatar ? "<img src='" + user.avatar + "' />" : info.item.PM.substr(0, 1).toUpperCase();
+
+        avatar = "<span class='avatar rounded-full size-xs ml-1 primary' title=" + PM + '>' + userAvatar + '</span>';
+    }
+
+    const content = `
+      <div class='flex items-center'>
+        ${statusBox}
+        ${date}
+        <div class='flex-1 flex justify-end'>${avatar}</div>
+      </div>
+    `;
+    info.item.content = {html: content};
+}
+
+window.renderProjectItem = function(info)
+{
+    info.item.icon       = 'project';
+    info.item.titleUrl   = canViewProject ? $.createLink('project', 'index', `projectID=${info.item.fromID}`) : '';
+    info.item.titleAttrs = {'class': 'card-title clip', 'title': info.item.title};
+
+    let statusBox = '';
+    if(info.item.deleted == '0')
+    {
+        statusBox = '<span class="label label-' + info.item.objectStatus + '">' + projectLang.statusList[info.item.objectStatus] + '</span>';
+    }
+    else
+    {
+        statusBox = '<span class="label label-deleted">' + projectLang.deleted + '</span>';
     }
 
     let beginAndEnd = '';
