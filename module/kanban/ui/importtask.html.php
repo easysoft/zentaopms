@@ -48,7 +48,7 @@ searchForm
     set::onSearch(jsRaw("window.onSearchTasks"))
 );
 
-/* Reuse the workbench task list fields, support advanced table. */
+/* 复用任务字段定义，弹窗中按固定字段展示。 */
 if(empty($config->my->task->dtable->fieldList['name']))
 {
     include $app->getModulePath('', 'my') . 'config/dtable/task.php';
@@ -56,7 +56,6 @@ if(empty($config->my->task->dtable->fieldList['name']))
 
 $config->my->task->dtable->fieldList['name']['nestedToggle'] = false;
 unset($config->my->task->dtable->fieldList['actions']);
-foreach($config->my->task->dtable->fieldList as $id => $field) $config->my->task->dtable->fieldList[$id]['sortType'] = false;
 
 $tasks = $tasks2Imported;
 $parents = array();
@@ -72,7 +71,6 @@ foreach($tasks as $task)
     $task->consumed = $task->consumed . $this->lang->execution->workHourUnit;
     $task->left     = $task->left     . $this->lang->execution->workHourUnit;
     $task->status   = !empty($task->storyStatus) && $task->storyStatus == 'active' && $task->latestStoryVersion > $task->storyVersion && !in_array($task->status, array('cancel', 'closed')) ? 'changed' : $task->status;
-    $task->executionName = !empty($task->executionMultiple) ? $task->executionName : '';
 
     if($task->parent > 0)
     {
@@ -89,9 +87,19 @@ foreach($tasks as $task)
 }
 
 $tasks = initTableData($tasks, $config->my->task->dtable->fieldList, $this->task);
-$cols  = $this->loadModel('datatable')->getSetting('my', 'task');
-unset($cols['actions']);
-foreach($cols as $id => $col) $cols[$id]['sortType'] = false;
+
+/* 弹窗任务列表固定字段：ID、任务名称、P、状态、指派人、进度、预计、消耗、剩余、所属项目、所属执行、预计开始、截止、实际开始、实际完成、创建者、完成者。 */
+$taskColumnList = array('id', 'name', 'pri', 'status', 'assignedTo', 'progress', 'estimate', 'consumed', 'left', 'projectName', 'executionName', 'estStarted', 'deadline', 'realStarted', 'finishedDate', 'openedBy', 'finishedBy');
+$cols = array();
+foreach($taskColumnList as $field)
+{
+    if(!isset($config->my->task->dtable->fieldList[$field])) continue;
+    $col = $config->my->task->dtable->fieldList[$field];
+    $col['show']     = true;
+    $col['sortType'] = false;
+    $cols[$field]    = $col;
+}
+if(isset($cols['name'])) $cols['name']['nestedToggle'] = false;
 
 $lang->task->statusList['changed'] = $lang->task->storyChange;
 $data = array();
@@ -115,7 +123,6 @@ formBase
         set::id('table-kanban-importtask'),
         set::checkable(true),
         set::userMap($users),
-        set::customCols(true),
         set::cols(array_values($cols)),
         set::data($data),
         set::footToolbar(array('items' => array(array('text' => $lang->kanban->importAB, 'btnType' => 'primary', 'className' => 'size-sm batch-btn', 'data-url' => inlink('importTask', "kanbanID=$kanbanID&regionID=$regionID&groupID=$groupID&columnID=$columnID"))))),
