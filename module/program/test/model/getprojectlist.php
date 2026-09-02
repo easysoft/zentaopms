@@ -45,6 +45,7 @@ timeout=0
 cid=17696
 
 - 获取所有项目列表数量 @6
+- 排除已导入项目后的项目列表数量 @3
 - 获取未完成项目列表数量 @3
 - 获取按照开始日期倒序排列的项目列表数量 @3
 - 带项目集名称的项目列表数量 @3
@@ -89,8 +90,10 @@ $programDoingProjects     = $programTester->getProjectList(1, 'doing');
 $programSuspendedProjects = $programTester->getProjectList(1, 'suspended');
 $programClosedProjects    = $programTester->getProjectList(1, 'closed');
 $programSearchProjects    = $programTester->getProjectList(1, 'bysearch', 1);
+$excludeProjects          = $programTester->getProjectList(0, 'all', 0, 'id_desc', '', false, null, array(3, 4, 5));
 
 r(count($allProjects))              && p() && e('6'); // 获取所有项目列表数量
+r(count($excludeProjects))          && p() && e('3'); // 排除已导入项目后的项目列表数量
 r(count($undoneProjects))           && p() && e('3'); // 获取未完成项目列表数量
 r(count($sortProjects))             && p() && e('3'); // 获取按照开始日期倒序排列的项目列表数量
 r(count($withProgramProjects))      && p() && e('3'); // 带项目集名称的项目列表数量
@@ -105,6 +108,7 @@ r(count($programClosedProjects))    && p() && e('2'); // 获取项目集1下已�
 r(count($programSearchProjects))    && p() && e('1'); // 获取项目集1下进行中项目的数量
 
 r($allProjects)              && p('4:name') && e('项目2');         // 不带项目集名称的项目名称
+r($excludeProjects)          && p('8:name') && e('项目6');         // 排除已导入项目后剩余项目的名称
 r($undoneProjects)           && p('8:name') && e('项目6');         // 获取未完成项目名称
 r($sortProjects)             && p('8:name') && e('项目6');         // 获取按照开始日期倒序排列的项目名称
 r($withProgramProjects)      && p('5:name') && e('项目集2/项目3'); // 带项目集名称的项目名称
