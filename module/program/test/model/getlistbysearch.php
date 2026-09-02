@@ -10,6 +10,7 @@ cid=17687
 - 按照id正序查看，所有名称包含项目集并且进行中的第一个项目集第2条的name属性 @项目集2
 - 按照id正序查看，符合搜索条件id=1，的第一个项目集第1条的name属性 @项目集1
 - 按照id正序查看，所有名称包含项目集的项目类型的数据。第18条的name属性 @项目集18
+- 排除已经导入的项目集ID后，按照id正序查看，第一个项目集第4条的name属性 @项目集6
 - 加分页参数后，检查结果条目数。 @2
 - 检查分页总条目。 @5
 - 按照id倒序查看，所有名称包含项目集并且未开始的第一个项目集第1条的name属性 @项目集1
@@ -55,6 +56,7 @@ r($programTester->getListBySearchTest('id_desc', 0, $sql1))       && p('17:name'
 r($programTester->getListBySearchTest('id_asc',  0, $sql2))       && p('2:name')  && e('项目集2');  // 按照id正序查看，所有名称包含项目集并且进行中的第一个项目集
 r($programTester->getListBySearchTest('id_asc',  1))              && p('1:name')  && e('项目集1');  // 按照id正序查看，符合搜索条件id=1，的第一个项目集
 r($programTester->getListBySearchTest('id_asc',  0, $sql2, true)) && p('18:name') && e('项目集18'); // 按照id正序查看，所有名称包含项目集的项目类型的数据。
+r($programTester->getListBySearchTest('id_asc', 0, '', false, null, array(1, 2))) && p('6:name') && e('项目集6'); // 排除已导入的项目集ID后，按照id正序查看第一个项目集
 
 $programTester->program->app->moduleName = 'program';
 $programTester->program->app->methodName = 'browse';
