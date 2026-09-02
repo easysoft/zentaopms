@@ -245,11 +245,13 @@ window.renderGeneralItem = function(info)
     }
 
     const avatar = renderAvatar(info.item.avatarList);
+    const delay  = info.item.delay > 0 ? `<span class='label danger-pale rounded-full ml-1 flex-none nowrap'>${cardLang.delayWarning.replace('%s', info.item.delay)}</span>` : '';
 
     const content = `
       <div class='flex items-center'>
         <span class='pri-${info.item.pri}'>${info.item.pri}</span>
         <span class='date ml-1'>${beginAndEnd}</span>
+        ${delay}
         <div class='flex-1 flex justify-end' title='${info.item.realnames}'>${avatar}</div>
       </div>
     `;

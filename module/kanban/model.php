@@ -1206,6 +1206,32 @@ class kanbanModel extends model
             ->andWhere('fromID')->eq(0)
             ->fetchAll('id', false);
 
+        /* 为所有卡片添加延期天数，未完成且已过截止日期的卡片按任务延期逻辑计算延期天数。Add delay key to all cards, compute delay days for unfinished overdue cards by task delay logic. */
+        $today      = helper::today();
+        $delayCards = array();
+        foreach($cards as $cardID => $card)
+        {
+            $card->delay = 0;
+            if(helper::isZeroDate($card->end) || $card->progress == 100 || $card->end >= $today) continue;
+            $delayCards[$cardID] = $card->end;
+        }
+
+        if(!empty($delayCards))
+        {
+            $workingDays = $this->loadModel('holiday')->getActualWorkingDays(min($delayCards), $today);
+            if(!empty($workingDays))
+            {
+                foreach($delayCards as $cardID => $end)
+                {
+                    $betweenDays = $this->loadModel('holiday')->getDaysBetween($end, $today);
+                    $delayDays   = array_intersect($betweenDays, $workingDays);
+                    $delay       = 0;
+                    if(!empty($delayDays)) $delay = count($delayDays) - 1;
+                    if($delay > 0) $cards[$cardID]->delay = $delay;
+                }
+            }
+        }
+
         foreach($this->config->kanban->fromType as $fromType) $cards = $this->getImportedCards($kanbanID, $cards, $fromType);
 
         $cellList = $this->dao->select('*')->from(TABLE_KANBANCELL)
