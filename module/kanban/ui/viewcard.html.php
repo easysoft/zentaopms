@@ -19,6 +19,13 @@ foreach($assignedToPairs as $index => $assignedTo)
     if($userName) $assignedToList .= $userName . ' ';
 }
 
+$files = array();
+foreach((array)$card->files as $file)
+{
+    if($file->extra != '') continue;
+    $files[] = $file;
+}
+
 detailHeader
 (
     to::title
@@ -46,6 +53,7 @@ detailBody
             set::useHtml(true)
         )
     ),
+    fileList(set::files($files), set::padding(false)),
     history(set(array('objectType' => 'kanbancard', 'objectID' => $card->id))),
     $canModify ? floatToolbar
     (

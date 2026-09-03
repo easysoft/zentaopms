@@ -9,6 +9,14 @@ declare(strict_types=1);
  * @link        https://www.zentao.net
  */
 namespace zin;
+
+$cardFiles = array();
+foreach((array)$card->files as $file)
+{
+    if($file->extra != '') continue;
+    $cardFiles[] = $file;
+}
+
 modalHeader(set::title($lang->kanbancard->edit), set::entityText($card->name), set::entityID($card->id));
 
 formPanel
@@ -101,6 +109,11 @@ formPanel
             set::label($lang->kanbancard->desc),
             editor(set::name('desc'), html($card->desc))
         )
+    ),
+    formGroup
+    (
+        set::label($lang->files),
+        fileSelector($cardFiles ? set::defaultFiles($cardFiles) : null)
     )
 );
 
