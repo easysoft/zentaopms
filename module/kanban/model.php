@@ -598,7 +598,9 @@ class kanbanModel extends model
      */
     public function importObject(int $kanbanID, int $regionID, int $groupID, int $columnID, string $objectType): array|false
     {
-        $objectIDList = $this->post->{$objectType . 's'};
+        $listKey = "{$objectType}s";
+        if($objectType == 'story') $listKey = 'stories';
+        $objectIDList = $this->post->{$listKey};
         $targetLaneID = $this->post->targetLane;
 
         $objectCards = array();
@@ -1353,6 +1355,60 @@ class kanbanModel extends model
 
         if(empty($tasks)) return array();
         return $this->loadModel('task')->processTasks($tasks);
+    }
+
+    /**
+     * 获取看板中可导入的需求列表，复用地盘待处理需求列表的查询。
+     * Get the story list that can be imported to the kanban, reuse the query of the workbench story list.
+     *
+     * @param  string $storyType
+     * @param  int    $queryID
+     * @param  string $orderBy
+     * @param  object $pager
+     * @param  array  $excludeStoryIdList
+     * @access public
+     * @return array
+     */
+    public function getStories2Imported(string $storyType = 'story', int $queryID = 0, string $orderBy = 'id_desc', ?object $pager = null, array $excludeStoryIdList = array()): array
+    {
+        $queryName = 'workStoryQuery';
+        if($storyType == 'requirement') $queryName = 'workRequirementQuery';
+        if($storyType == 'epic')        $queryName = 'workEpicQuery';
+
+        $query = ' 1 = 1';
+        if($queryID)
+        {
+            $searchQuery = $this->loadModel('search')->getQuery($queryID);
+            $query       = $searchQuery ? $searchQuery->sql : ' 1 = 1';
+        }
+        elseif($this->session->{$queryName})
+        {
+            $query = $this->session->{$queryName};
+        }
+
+        $query = preg_replace('/`(\w+)`/', 't1.`$1`', $query);
+        if(strpos($query, "t1.`product` = 'all'") !== false) $query = str_replace("t1.`product` = 'all'", "1 = 1", $query);
+        if(strpos($query, "t1.`result`") !== false)          $query = str_replace('t1.`result`', 't5.`result`', $query);
+        $query = preg_replace_callback("/t1\.`release`\s*(=|!=)\s*'(\d+)'/i", function($matches){$op = $matches[1] == '!=' ? 'NOT ' : ''; return "{$op}EXISTS (SELECT 1 FROM " . TABLE_RELEASE . " WHERE " . TABLE_RELEASE . ".id = '{$matches[2]}' AND " . TABLE_RELEASE . ".deleted = '0' AND FIND_IN_SET(t1.`id`, " . TABLE_RELEASE . ".stories))";}, $query);
+
+        $orderBy = str_replace('pri_', 'priOrder_', $orderBy);
+        $stories = $this->dao->select("DISTINCT t1.*, IF(t1.`pri` = 0, {$this->config->maxPriValue}, t1.`pri`) as priOrder, t2.name as productTitle, t3.name as moduleTitle")
+            ->from(TABLE_STORY)->alias('t1')
+            ->leftJoin(TABLE_PRODUCT)->alias('t2')->on('t1.product = t2.id')
+            ->leftJoin(TABLE_MODULE)->alias('t3')->on('t1.module = t3.id')
+            ->beginIF(strpos($query, 't5.') !== false)->leftJoin(TABLE_STORYREVIEW)->alias('t5')->on('t1.id = t5.story AND t1.version = t5.version')->fi()
+            ->where($query)
+            ->andWhere('t1.deleted')->eq(0)
+            ->andWhere('t1.product')->ne(0)
+            ->beginIF($storyType != 'all')->andWhere('t1.type')->eq($storyType)->fi()
+            ->beginIF(!empty($excludeStoryIdList))->andWhere('t1.id')->notin($excludeStoryIdList)->fi()
+            ->beginIF($this->config->vision)->andWhere("FIND_IN_SET('{$this->config->vision}', t1.vision)")->fi()
+            ->beginIF(!$this->app->user->admin)->andWhere('t1.product')->in($this->app->user->view->products)->fi()
+            ->orderBy($orderBy)
+            ->page($pager, 't1.id')
+            ->fetchAll('id');
+
+        return $stories;
     }
 
     /**

@@ -344,9 +344,9 @@ class kanbanTao extends kanbanModel
             $objectCard->end   = $object->deadline;
         }
 
-        $objectCard->originDesc   = str_replace(array('<p>', '</p>'), "\n", $object->desc);
-        $objectCard->originDesc   = strip_tags($objectCard->originDesc);
-        $objectCard->desc         = strip_tags(htmlspecialchars_decode($object->desc));
+        $originDesc = zget($object, 'desc', '');
+        $objectCard->originDesc   = strip_tags(str_replace(array('<p>', '</p>'), "\n", $originDesc));
+        $objectCard->desc         = strip_tags(htmlspecialchars_decode($originDesc));
         $objectCard->objectStatus = $objectCard->status;
         $objectCard->status       = $objectCard->progress == 100 ? 'done' : 'doing';
 
@@ -543,6 +543,7 @@ class kanbanTao extends kanbanModel
         $item['estimate']     = !empty($card->estimate) ? $card->estimate : 0;
         $item['deadline']     = !empty($card->deadline) ? $card->deadline : '';
         $item['severity']     = !empty($card->severity) ? $card->severity : '';
+        $item['stage']        = !empty($card->stage) ? $card->stage : '';
         $item['cardType']     = $cell->type;
         $item['avatarList']   = array();
         $item['realnames']    = '';

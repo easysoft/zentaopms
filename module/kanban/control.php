@@ -1300,6 +1300,107 @@ class kanban extends control
     }
 
     /**
+     * 导入需求。
+     * Import story.
+     *
+     * @param  int    $kanbanID
+     * @param  int    $regionID
+     * @param  int    $groupID
+     * @param  int    $columnID
+     * @param  string $storyType
+     * @param  string $browseType
+     * @param  int    $param
+     * @param  int    $recTotal
+     * @param  int    $recPerPage
+     * @param  int    $pageID
+     * @access public
+     * @return void
+     */
+    public function importStory(int $kanbanID = 0, int $regionID = 0, int $groupID = 0, int $columnID = 0, string $storyType = 'story', string $browseType = 'all', int $param = 0, int $recTotal = 0, int $recPerPage = 20, int $pageID = 1)
+    {
+        if($_POST)
+        {
+            $importedIDList = $this->kanban->importObject($kanbanID, $regionID, $groupID, $columnID, 'story');
+            if(dao::isError()) return $this->send(array('result' => 'fail', 'message' => dao::getError()));
+
+            $this->loadModel('action');
+            foreach($importedIDList as $cardID => $storyID) $this->action->create('kanbancard', $cardID, 'importedStory', '', $storyID);
+
+            $callback = $this->kanban->getKanbanCallback($kanbanID, $regionID);
+            return $this->send(array('result' => 'success', 'message' => $this->lang->saveSuccess, 'closeModal' => true, 'callback' => $callback));
+        }
+
+        /* Load pager. */
+        $this->app->loadClass('pager', true);
+        $pager = new pager($recTotal, $recPerPage, $pageID);
+
+        $this->loadModel('my');
+        $this->loadModel('story');
+
+        $browseType = strtolower($browseType);
+        $queryID    = ($browseType == 'bysearch') ? $param : 0;
+
+        /* Reuse the workbench list query and search of the selected story type. */
+        $searchModule = 'workStory';
+        $queryName    = 'workStoryQuery';
+        if($storyType == 'requirement')
+        {
+            $searchModule = 'workRequirement';
+            $queryName    = 'workRequirementQuery';
+        }
+        elseif($storyType == 'epic')
+        {
+            $searchModule = 'workEpic';
+            $queryName    = 'workEpicQuery';
+        }
+
+        if($browseType != 'bysearch') $this->session->set($queryName, ' 1 = 1');
+        $importedStoryIdList = $this->kanban->getImportedObjectIdList($kanbanID, 'story');
+        $stories2Imported    = $this->kanban->getStories2Imported($storyType, $queryID, 'id_desc', $pager, $importedStoryIdList);
+
+        /* Build the search form. */
+        $actionURL = $this->createLink('kanban', 'importStory', "kanbanID=$kanbanID&regionID=$regionID&groupID=$groupID&columnID=$columnID&storyType=$storyType&browseType=bySearch&param=myQueryID&recTotal=$recTotal&recPerPage=$recPerPage&pageID=$pageID");
+
+        $rawMethod = $this->app->rawMethod;
+        $this->app->rawMethod = 'work';
+        if($storyType == 'requirement')
+        {
+            $this->my->buildRequirementSearchForm($queryID, $actionURL);
+        }
+        elseif($storyType == 'epic')
+        {
+            $this->my->buildEpicSearchForm($queryID, $actionURL);
+        }
+        else
+        {
+            $this->my->buildStorySearchForm($queryID, $actionURL, 'work');
+        }
+        $this->app->rawMethod = $rawMethod;
+
+        $storyTypeList = array();
+        foreach(array('story', 'requirement', 'epic') as $type)
+        {
+            if(isset($this->lang->story->typeList[$type])) $storyTypeList[$type] = $this->lang->story->typeList[$type];
+        }
+
+        $this->view->lanePairs         = $this->kanban->getLanePairsByGroup($groupID);
+        $this->view->stories2Imported  = $stories2Imported;
+        $this->view->searchModule      = $searchModule;
+        $this->view->storyType         = $storyType;
+        $this->view->storyTypeList     = $storyTypeList;
+        $this->view->users             = $this->loadModel('user')->getPairs('noletter|nodeleted');
+        $this->view->pager             = $pager;
+        $this->view->kanbanID          = $kanbanID;
+        $this->view->regionID          = $regionID;
+        $this->view->groupID           = $groupID;
+        $this->view->columnID          = $columnID;
+        $this->view->browseType        = $browseType;
+        $this->view->param             = $param;
+
+        $this->display();
+    }
+
+    /**
      * 导入项目集。
      * Import program.
      *

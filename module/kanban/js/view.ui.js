@@ -197,6 +197,10 @@ window.getItem = function(info)
     {
         renderTaskItem(info);
     }
+    else if(info.item.fromType == 'story')
+    {
+        renderStoryItem(info);
+    }
     else
     {
         renderGeneralItem(info);
@@ -285,14 +289,9 @@ window.renderExecutionItem = function(info)
         info.item.suffixClass = 'label danger rounded-xl';
     }
 
-    if(info.item.deleted == '0')
-    {
-        statusBox = '<span class="label label-' + info.item.objectStatus + '">' + executionLang.statusList[info.item.objectStatus] + '</span>';
-    }
-    else
-    {
-        statusBox = '<span class="label label-deleted">' + executionLang.deleted + '</span>';
-    }
+    let statusBox = '<span class="label label-deleted">' + executionLang.deleted + '</span>';
+    if(info.item.deleted == '0') statusBox = '<span class="label label-' + info.item.objectStatus + '">' + executionLang.statusList[info.item.objectStatus] + '</span>';
+
     const date = '<span class="ml-2 label ' + (info.item.delay ? 'danger' : 'ghost') + '">' + info.item.end.slice(5) + ' ' + cardLang.deadlineAB + '</span>';
     info.item.content = {html: statusBox + date}
     if(kanban.performable == 1)
@@ -300,23 +299,20 @@ window.renderExecutionItem = function(info)
         info.item.footer = {html: "<div class='flex'><div class='circle progress mt-3 flex-1' style='width:80%'><div class='progress-bar' style='width: " + info.item.progress + '%\'></div></div><div class="mt-2 ml-2">' + info.item.progress + '%' + '</div></div>'};
     }
 }
+
 window.renderReleaseItem = function(info)
 {
     info.item.icon       = 'publish';
     info.item.titleUrl   = canViewRelease ? $.createLink('release', 'view', `id=${info.item.fromID}`) : '';
     info.item.titleAttrs = {'class': 'card-title clip', 'title' : info.item.title};
 
-    if(info.item.deleted == '0')
-    {
-        statusBox = '<span class="label label-' + info.item.objectStatus + '">' + releaseLang.statusList[info.item.objectStatus] + '</span>';
-    }
-    else
-    {
-        statusBox = '<span class="label label-deleted">' + releaseLang.deleted + '</span>';
-    }
+    let statusBox = '<span class="label label-deleted">' + releaseLang.deleted + '</span>';
+    if(info.item.deleted == '0') statusBox = '<span class="label label-' + info.item.objectStatus + '">' + releaseLang.statusList[info.item.objectStatus] + '</span>';
+
     const date = '<span class="ml-2 label gray-pale">' + info.item.date + '</span>';
     info.item.content = {html: statusBox + date}
 }
+
 window.renderBuildItem = function(info)
 {
     info.item.icon       = 'ver';
@@ -326,20 +322,15 @@ window.renderBuildItem = function(info)
     const date = '<span class="label gray-pale">' + info.item.date + '</span>';
     info.item.content = {html: date}
 }
+
 window.renderProductplanItem = function(info)
 {
     info.item.icon       = 'delay';
     info.item.titleUrl   = canViewPlan ? $.createLink('productplan', 'view', `id=${info.item.fromID}`) : '';
     info.item.titleAttrs = {'class': 'card-title clip', 'title': info.item.title};
 
-    if(info.item.deleted == '0')
-    {
-        statusBox = '<span class="label label-' + info.item.objectStatus + '">' + productplanLang.statusList[info.item.objectStatus] + '</span>';
-    }
-    else
-    {
-        statusBox = '<span class="label label-deleted">' + productplanLang.deleted + '</span>';
-    }
+    let statusBox = '<span class="label label-deleted">' + productplanLang.deleted + '</span>';
+    if(info.item.deleted == '0') statusBox = '<span class="label label-' + info.item.objectStatus + '">' + productplanLang.statusList[info.item.objectStatus] + '</span>';
 
     const today     = zui.formatDate(new Date(), 'yyyy-MM-dd');
     const labelType = (info.item.begin <= today && info.item.end >= today) ? 'danger' : 'ghost';
@@ -358,15 +349,8 @@ window.renderProgramItem = function(info)
     info.item.titleUrl   = canViewProgram ? $.createLink('program', 'view', `programID=${info.item.fromID}`) : '';
     info.item.titleAttrs = {'class': 'card-title clip', 'title': info.item.title};
 
-    let statusBox = '';
-    if(info.item.deleted == '0')
-    {
-        statusBox = '<span class="label label-' + info.item.objectStatus + '">' + programLang.statusList[info.item.objectStatus] + '</span>';
-    }
-    else
-    {
-        statusBox = '<span class="label label-deleted">' + programLang.deleted + '</span>';
-    }
+    let statusBox = '<span class="label label-deleted">' + programLang.deleted + '</span>';
+    if(info.item.deleted == '0') statusBox = '<span class="label label-' + info.item.objectStatus + '">' + programLang.statusList[info.item.objectStatus] + '</span>';
 
     let beginAndEnd = '';
     if(info.item.begin > '1970-01-01' && info.item.end > '1970-01-01')
@@ -383,16 +367,7 @@ window.renderProgramItem = function(info)
     }
     const date = beginAndEnd ? '<span class="ml-2 label ghost">' + beginAndEnd + '</span>' : '';
 
-    let avatar = '';
-    if(info.item.PM && typeof userList[info.item.PM] != 'undefined')
-    {
-        const user       = userList[info.item.PM];
-        const PM         = user.realname;
-        const userAvatar = user.avatar ? "<img src='" + user.avatar + "' />" : info.item.PM.substr(0, 1).toUpperCase();
-
-        avatar = "<span class='avatar rounded-full size-xs ml-1 primary' title=" + PM + '>' + userAvatar + '</span>';
-    }
-
+    let avatar    = buildAvatar(info.item.PM);
     const content = `
       <div class='flex items-center'>
         ${statusBox}
@@ -409,15 +384,8 @@ window.renderProjectItem = function(info)
     info.item.titleUrl   = canViewProject ? $.createLink('project', 'index', `projectID=${info.item.fromID}`) : '';
     info.item.titleAttrs = {'class': 'card-title clip', 'title': info.item.title};
 
-    let statusBox = '';
-    if(info.item.deleted == '0')
-    {
-        statusBox = '<span class="label label-' + info.item.objectStatus + '">' + projectLang.statusList[info.item.objectStatus] + '</span>';
-    }
-    else
-    {
-        statusBox = '<span class="label label-deleted">' + projectLang.deleted + '</span>';
-    }
+    let statusBox = '<span class="label label-deleted">' + projectLang.deleted + '</span>';
+    if(info.item.deleted == '0') statusBox = '<span class="label label-' + info.item.objectStatus + '">' + projectLang.statusList[info.item.objectStatus] + '</span>';
 
     let beginAndEnd = '';
     if(info.item.begin > '1970-01-01' && info.item.end > '1970-01-01')
@@ -434,15 +402,7 @@ window.renderProjectItem = function(info)
     }
     const date = beginAndEnd ? '<span class="ml-2 label ghost">' + beginAndEnd + '</span>' : '';
 
-    let avatar = '';
-    if(info.item.PM && typeof userList[info.item.PM] != 'undefined')
-    {
-        const user       = userList[info.item.PM];
-        const PM         = user.realname;
-        const userAvatar = user.avatar ? "<img src='" + user.avatar + "' />" : info.item.PM.substr(0, 1).toUpperCase();
-
-        avatar = "<span class='avatar rounded-full size-xs ml-1 primary' title=" + PM + '>' + userAvatar + '</span>';
-    }
+    let avatar = buildAvatar(info.item.PM);
 
     const content = `
       <div class='flex items-center'>
@@ -465,15 +425,8 @@ window.renderTaskItem = function(info)
         info.item.suffixClass = 'label danger rounded-xl';
     }
 
-    let statusBox = '';
-    if(info.item.deleted == '0')
-    {
-        statusBox = '<span class="label label-' + info.item.objectStatus + '">' + taskLang.statusList[info.item.objectStatus] + '</span>';
-    }
-    else
-    {
-        statusBox = '<span class="label label-deleted">' + taskLang.deleted + '</span>';
-    }
+    let statusBox = '<span class="label label-deleted">' + taskLang.deleted + '</span>';
+    if(info.item.deleted == '0') statusBox = '<span class="label label-' + info.item.objectStatus + '">' + taskLang.statusList[info.item.objectStatus] + '</span>';
 
     let beginAndEnd = '';
     if(info.item.begin > '1970-01-01' && info.item.end > '1970-01-01')
@@ -490,22 +443,14 @@ window.renderTaskItem = function(info)
     }
     const date = beginAndEnd ? '<span class="ml-2 label ghost">' + beginAndEnd + '</span>' : '';
 
-    const pri = '<span class="pri-' + info.item.pri + '">' + info.item.pri + '</span>';
+    const pri = '<span class="mr-2 pri-' + info.item.pri + '">' + info.item.pri + '</span>';
 
-    let avatar = '';
-    if(info.item.assignedTo && typeof userList[info.item.assignedTo] != 'undefined')
-    {
-        const user       = userList[info.item.assignedTo];
-        const assignedTo = user.realname;
-        const userAvatar = user.avatar ? "<img src='" + user.avatar + "' />" : info.item.assignedTo.substr(0, 1).toUpperCase();
-
-        avatar = "<span class='avatar rounded-full size-xs ml-1 primary' title=" + assignedTo + '>' + userAvatar + '</span>';
-    }
+    let avatar = buildAvatar(info.item.assignedTo);
 
     const content = `
       <div class='flex items-center'>
-        ${statusBox}
         ${pri}
+        ${statusBox}
         ${date}
         <div class='flex-1 flex justify-end'>${avatar}</div>
       </div>
@@ -517,33 +462,55 @@ window.renderTaskItem = function(info)
     }
 }
 
+window.renderStoryItem = function(info)
+{
+    info.item.icon       = 'product';
+    info.item.titleUrl   = canViewStory ? $.createLink(info.item.type ? info.item.type : 'story', 'view', `storyID=${info.item.fromID}`) : null;
+    info.item.titleAttrs = {'class': 'card-title clip', 'title': info.item.title};
+
+    let statusBox = '<span class="label label-deleted">' + storyLang.deleted + '</span>';
+    if(info.item.deleted == '0')
+    {
+        const statusText = storyLang.statusList[info.item.objectStatus] ? storyLang.statusList[info.item.objectStatus] : info.item.objectStatus;
+        statusBox = '<span class="label label-' + info.item.objectStatus + '">' + statusText + '</span>';
+    }
+
+    let stageBox = '';
+    if(info.item.stage)
+    {
+        const stageText = storyLang.stageList[info.item.stage] ? storyLang.stageList[info.item.stage] : info.item.stage;
+        stageBox = '<span class="label ghost ml-1">' + stageText + '</span>';
+    }
+
+    const pri = '<span class="mr-2 pri-' + info.item.pri + '">' + info.item.pri + '</span>';
+
+    let avatar = buildAvatar(info.item.assignedTo);
+
+    const content = `
+      <div class='flex items-center'>
+        ${pri}
+        ${statusBox}
+        <div class='flex-1 flex justify-end'>
+          ${stageBox}
+          ${avatar}
+        </div>
+      </div>
+    `;
+    info.item.content = {html: content};
+}
+
 window.renderTicketItem = function(info)
 {
     info.item.icon       = 'ticket';
     info.item.titleUrl   = canViewTicket ? $.createLink('ticket', 'view', `id=${info.item.fromID}`) : '';
     info.item.titleAttrs = {'class': 'card-title clip', 'title': info.item.title};
 
-    let statusBox = '';
-    if(info.item.deleted == '0')
-    {
-        statusBox = '<span class="label label-' + info.item.objectStatus + '">' + ticketLang.statusList[info.item.objectStatus] + '</span>';
-    }
-    else
-    {
-        statusBox = '<span class="label label-deleted">' + ticketLang.deleted + '</span>';
-    }
+    let statusBox = '<span class="label label-deleted">' + ticketLang.deleted + '</span>';
+    if(info.item.deleted == '0') statusBox = '<span class="label label-' + info.item.objectStatus + '">' + ticketLang.statusList[info.item.objectStatus] + '</span>';
 
     const date = info.item.deadline && info.item.deadline != '0000-00-00' ? '<span class="ml-2 label gray-pale">' + info.item.deadline.slice(5) + ' ' + cardLang.deadlineAB + '</span>' : '';
 
-    let avatar = '';
-    if(info.item.assignedTo && typeof userList[info.item.assignedTo] != 'undefined')
-    {
-        const user       = userList[info.item.assignedTo];
-        const assignedTo = user.realname;
-        const userAvatar = user.avatar ? "<img src='" + user.avatar + "' />" : info.item.assignedTo.substr(0, 1).toUpperCase();
-
-        avatar = "<span class='avatar rounded-full size-xs ml-1 primary' title=" + assignedTo + '>' + userAvatar + '</span>';
-    }
+    let avatar = buildAvatar(info.item.assignedTo);
     const content = `
       <div class='flex items-center'>
         ${statusBox}
@@ -552,6 +519,20 @@ window.renderTicketItem = function(info)
       </div>
     `;
     info.item.content = {html: content};
+}
+
+function buildAvatar(account)
+{
+    let avatar = '';
+    if(typeof account != 'undefined' && typeof userList[account] != 'undefined')
+    {
+        const user       = userList[account];
+        const assignedTo = user.realname;
+        const userAvatar = user.avatar ? "<img src='" + user.avatar + "' />" : assignedTo.substr(0, 1).toUpperCase();
+
+        avatar = "<span class='avatar rounded-full size-xs ml-1 primary' title=" + assignedTo + '>' + userAvatar + '</span>';
+    }
+    return avatar;
 }
 
 function renderAvatar(avatarList)
