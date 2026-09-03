@@ -138,6 +138,7 @@ $lang->kanban->selectedProduct   = "请选择{$lang->productCommon}";
 $lang->kanban->selectedProject   = '请选择' . $lang->projectCommon;
 $lang->kanban->selectedExecution = '请选择' . $lang->execution->common;
 $lang->kanban->selectedLane      = '目标泳道';
+$lang->kanban->selectedStoryType = '需求类型';
 
 $lang->kanban->aclGroup['open']    = '公开';
 $lang->kanban->aclGroup['private'] = '私有';
