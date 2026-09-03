@@ -13,3 +13,8 @@ $(document).off('click', '.batch-btn').on('click', '.batch-btn', function()
     return false;
 });
 
+window.onSearchPlans = function(result)
+{
+    loadComponent('#linkPlan', {url: result.load, component: 'dtable', partial: true});
+    return false;
+};

@@ -23,7 +23,12 @@ window.changeProduct = function()
 {
     const targetID = $('[name=product]').val();
     const url      = $.createLink('kanban', methodName, 'kanbanID=' + kanbanID + '&regionID=' + regionID + '&groupID=' + groupID + '&columnID=' + columnID + '&targetID=' + targetID);
-    loadPartial(url, '#linkForm');
+    loadPartial(url, '#linkForm', {success: function()
+    {
+        /* Partial render won't remount the React search form, reload it with the product context. */
+        const $searchForm = $('.linkSearchForm');
+        if($searchForm.length) zui.SearchForm.get($searchForm).$.load(true);
+    }});
 }
 
 window.changeProject = function()
