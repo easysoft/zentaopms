@@ -23,6 +23,7 @@ foreach($cards as $card)
     if($card->fromType == 'ticket')    $assignedToList = $card->assignedTo;
     if($card->fromType == 'task')      $assignedToList = $card->assignedTo;
     if($card->fromType == 'story')     $assignedToList = $card->assignedTo;
+    if($card->fromType == 'bug')       $assignedToList = $card->assignedTo;
 
     $members       = '';
     $count         = 0;

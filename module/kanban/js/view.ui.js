@@ -201,6 +201,10 @@ window.getItem = function(info)
     {
         renderStoryItem(info);
     }
+    else if(info.item.fromType == 'bug')
+    {
+        renderBugItem(info);
+    }
     else
     {
         renderGeneralItem(info);
@@ -474,8 +478,8 @@ window.renderTaskItem = function(info)
 window.renderStoryItem = function(info)
 {
     info.item.icon       = 'product';
-    info.item.titleUrl   = canViewStory ? $.createLink(info.item.type ? info.item.type : 'story', 'view', `storyID=${info.item.fromID}`) : null;
-    info.item.titleAttrs = {'class': 'card-title clip', 'title': info.item.title};
+    info.item.titleUrl   = canViewStory ? $.createLink(info.item.storyType ? info.item.storyType : 'story', 'view', `storyID=${info.item.fromID}`) : null;
+    info.item.titleAttrs = {'class': 'card-title clip', 'title': info.item.title, 'data-toggle': 'modal', 'data-size': 'lg'};
 
     let statusBox = '<span class="label label-deleted">' + storyLang.deleted + '</span>';
     if(info.item.deleted == '0')
@@ -503,6 +507,33 @@ window.renderStoryItem = function(info)
           ${stageBox}
           ${avatar}
         </div>
+      </div>
+    `;
+    info.item.content = {html: content};
+}
+
+window.renderBugItem = function(info)
+{
+    info.item.icon       = 'bug';
+    info.item.titleUrl   = canViewBug ? $.createLink('bug', 'view', `bugID=${info.item.fromID}`) : null;
+    info.item.titleAttrs = {'class': 'card-title clip', 'title': info.item.title, 'data-toggle': 'modal', 'data-size': 'lg'};
+
+    let statusBox = '<span class="label label-deleted">' + bugLang.deleted + '</span>';
+    if(info.item.deleted == '0')
+    {
+        const statusText = bugLang.statusList[info.item.objectStatus] ? bugLang.statusList[info.item.objectStatus] : info.item.objectStatus;
+        statusBox = '<span class="label label-' + info.item.objectStatus + '">' + statusText + '</span>';
+    }
+
+    const pri = '<span class="mr-2 pri-' + info.item.pri + '">' + info.item.pri + '</span>';
+
+    let avatar = buildAvatar(info.item.assignedTo);
+
+    const content = `
+      <div class='flex items-center'>
+        ${pri}
+        ${statusBox}
+        <div class='flex-1 flex justify-end'>${avatar}</div>
       </div>
     `;
     info.item.content = {html: content};

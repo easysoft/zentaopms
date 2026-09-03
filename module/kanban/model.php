@@ -1271,7 +1271,7 @@ class kanbanModel extends model
                         }
                         else
                         {
-                            if(common::hasPriv($fromType, 'view')) $item['actionList'][] = $action;
+                            if(common::hasPriv($card->fromType, 'view')) $item['actionList'][] = $action;
                         }
                         continue;
                     }
@@ -1408,6 +1408,53 @@ class kanbanModel extends model
             ->fetchAll('id');
 
         return $stories;
+    }
+
+    /**
+     * 获取看板中可导入的 Bug 列表，复用地盘待处理 Bug 列表的查询。
+     * Get the bug list that can be imported to the kanban, reuse the query of the workbench bug list.
+     *
+     * @param  int    $queryID
+     * @param  string $orderBy
+     * @param  object $pager
+     * @param  array  $excludeBugIdList
+     * @access public
+     * @return array
+     */
+    public function getBugs2Imported(int $queryID = 0, string $orderBy = 'id_desc', ?object $pager = null, array $excludeBugIdList = array()): array
+    {
+        $query = ' 1 = 1';
+        if($queryID)
+        {
+            $searchQuery = $this->loadModel('search')->getQuery($queryID);
+            $query       = $searchQuery ? $searchQuery->sql : ' 1 = 1';
+        }
+        elseif($this->session->workBugQuery)
+        {
+            $query = $this->session->workBugQuery;
+        }
+
+        $query = preg_replace('/`(\w+)`/', 't1.`$1`', $query);
+        if(strpos($query, "t1.`product` = 'all'") !== false)   $query = str_replace("t1.`product` = 'all'", '1 = 1', $query);
+        if(strpos($query, "t1.`project` = 'all'") !== false)   $query = str_replace("t1.`project` = 'all'", '1 = 1', $query);
+        if(strpos($query, "t1.`execution` = 'all'") !== false) $query = str_replace("t1.`execution` = 'all'", '1 = 1', $query);
+
+        $orderBy = str_replace('pri_', 'priOrder_', $orderBy);
+        $orderBy = str_replace('severity_', 'severityOrder_', $orderBy);
+        $bugs = $this->dao->select("t1.*, IF(t1.`pri` = 0, {$this->config->maxPriValue}, t1.`pri`) AS `priOrder`, IF(t1.`severity` = 0, {$this->config->maxPriValue}, t1.`severity`) AS `severityOrder`, t2.name AS `productTitle`, t3.name AS `moduleTitle`")
+            ->from(TABLE_BUG)->alias('t1')
+            ->leftJoin(TABLE_PRODUCT)->alias('t2')->on('t1.product = t2.id')
+            ->leftJoin(TABLE_MODULE)->alias('t3')->on('t1.module = t3.id')
+            ->where($query)
+            ->andWhere('t1.deleted')->eq(0)
+            ->andWhere('t2.deleted')->eq(0)
+            ->beginIF(!empty($excludeBugIdList))->andWhere('t1.id')->notin($excludeBugIdList)->fi()
+            ->beginIF(!$this->app->user->admin)->andWhere('t1.product')->in($this->app->user->view->products)->fi()
+            ->orderBy($orderBy)
+            ->page($pager, 't1.id')
+            ->fetchAll('id');
+
+        return $bugs;
     }
 
     /**

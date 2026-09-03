@@ -1426,6 +1426,72 @@ class kanban extends control
     }
 
     /**
+     * 导入Bug。
+     * Import bug.
+     *
+     * @param  int    $kanbanID
+     * @param  int    $regionID
+     * @param  int    $groupID
+     * @param  int    $columnID
+     * @param  string $browseType
+     * @param  int    $param
+     * @param  int    $recTotal
+     * @param  int    $recPerPage
+     * @param  int    $pageID
+     * @access public
+     * @return void
+     */
+    public function importBug(int $kanbanID = 0, int $regionID = 0, int $groupID = 0, int $columnID = 0, string $browseType = 'all', int $param = 0, int $recTotal = 0, int $recPerPage = 20, int $pageID = 1)
+    {
+        if($_POST)
+        {
+            $importedIDList = $this->kanban->importObject($kanbanID, $regionID, $groupID, $columnID, 'bug');
+            if(dao::isError()) return $this->send(array('result' => 'fail', 'message' => dao::getError()));
+
+            $this->loadModel('action');
+            foreach($importedIDList as $cardID => $bugID) $this->action->create('kanbancard', $cardID, 'importedBug', '', $bugID);
+
+            $callback = $this->kanban->getKanbanCallback($kanbanID, $regionID);
+            return $this->send(array('result' => 'success', 'message' => $this->lang->saveSuccess, 'closeModal' => true, 'callback' => $callback));
+        }
+
+        /* Load pager. */
+        $this->app->loadClass('pager', true);
+        $pager = new pager($recTotal, $recPerPage, $pageID);
+
+        $this->loadModel('my');
+        $this->loadModel('bug');
+
+        $browseType = strtolower($browseType);
+        $queryID    = ($browseType == 'bysearch') ? $param : 0;
+
+        /* Reuse the workbench bug list query and search. */
+        if($browseType != 'bysearch') $this->session->set('workBugQuery', ' 1 = 1');
+        $importedBugIdList = $this->kanban->getImportedObjectIdList($kanbanID, 'bug');
+        $bugs2Imported     = $this->kanban->getBugs2Imported($queryID, 'id_desc', $pager, $importedBugIdList);
+
+        /* Build the search form. */
+        $actionURL = $this->createLink('kanban', 'importBug', "kanbanID=$kanbanID&regionID=$regionID&groupID=$groupID&columnID=$columnID&browseType=bySearch&param=myQueryID&recTotal=$recTotal&recPerPage=$recPerPage&pageID=$pageID");
+        $rawMethod = $this->app->rawMethod;
+        $this->app->rawMethod = 'work';
+        $this->my->buildBugSearchForm($queryID, $actionURL);
+        $this->app->rawMethod = $rawMethod;
+
+        $this->view->lanePairs     = $this->kanban->getLanePairsByGroup($groupID);
+        $this->view->bugs2Imported = $bugs2Imported;
+        $this->view->users         = $this->loadModel('user')->getPairs('noletter|nodeleted');
+        $this->view->pager         = $pager;
+        $this->view->kanbanID      = $kanbanID;
+        $this->view->regionID      = $regionID;
+        $this->view->groupID       = $groupID;
+        $this->view->columnID      = $columnID;
+        $this->view->browseType    = $browseType;
+        $this->view->param         = $param;
+
+        $this->display();
+    }
+
+    /**
      * 导入项目集。
      * Import program.
      *

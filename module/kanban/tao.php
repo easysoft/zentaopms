@@ -319,6 +319,8 @@ class kanbanTao extends kanbanModel
             }
         }
 
+        if($fromType == 'story') $objectCard->storyType = $object->type;
+
         if($fromType == 'task')
         {
             if($object->status != 'done' and $object->status != 'cancel' and $object->status != 'closed' and !helper::isZeroDate($object->deadline))
@@ -544,6 +546,7 @@ class kanbanTao extends kanbanModel
         $item['deadline']     = !empty($card->deadline) ? $card->deadline : '';
         $item['severity']     = !empty($card->severity) ? $card->severity : '';
         $item['stage']        = !empty($card->stage) ? $card->stage : '';
+        $item['storyType']    = !empty($card->storyType) ? $card->storyType : 'story';
         $item['cardType']     = $cell->type;
         $item['avatarList']   = array();
         $item['realnames']    = '';

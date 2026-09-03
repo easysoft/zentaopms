@@ -1684,6 +1684,25 @@ class kanbanModelTest extends baseTest
     }
 
     /**
+     * Test get bug list that can be imported to kanban.
+     *
+     * @param  int    $queryID
+     * @param  string $orderBy
+     * @param  object $pager
+     * @param  array  $excludeBugIdList
+     * @access public
+     * @return array
+     */
+    public function getBugs2ImportedTest(int $queryID = 0, string $orderBy = 'id_desc', ?object $pager = null, array $excludeBugIdList = array())
+    {
+        $bugs = $this->invokeArgs('getBugs2Imported', [$queryID, $orderBy, $pager, $excludeBugIdList]);
+
+        if(dao::isError()) return dao::getError();
+
+        return $bugs;
+    }
+
+    /**
      * Test get Kanban cards menus by execution id.
      *
      * @param  int    $executionID
