@@ -71,7 +71,7 @@ window.getCol = function(col)
 
 window.getColActions = function(col)
 {
-    if(!canModify) return [];
+    if(!privs['canModify']) return [];
     let actionList = [];
 
     /* 父列不需要创建卡片相关的操作按钮。 */
@@ -106,22 +106,22 @@ window.buildColCardActions = function(col)
 
     if(privs['canCreateCard'] && col.actionList.includes('createCard')) actions.push({text: kanbanLang.createCard, url: $.createLink('kanban', 'createCard', `kanbanID=${kanbanID}&reginID=${col.region}&groupID=${col.group}&columnID=${col.id}`), 'data-toggle': 'modal'});
     if(privs['canBatchCreateCard'] && col.actionList.includes('batchCreateCard')) actions.push({text: kanbanLang.batchCreateCard, url: $.createLink('kanban', 'batchCreateCard', `kanbanID=${kanbanID}&reginID=${col.region}&groupID=${col.group}&columnID=${col.id}`), 'data-toggle': 'modal', 'data-size': 'lg'});
-    if(privs['canImportCard'] && kanban.object.indexOf('cards') != -1) actions.push({text: kanbanLang.importCard, url: $.createLink('kanban', 'importCard', `kanbanID=${kanbanID}&regionID=${col.region}&groupID=${col.group}&columnID=${col.id}`), 'data-toggle': 'modal', 'data-size': 'lg'});
+    if(kanban.object.indexOf('cards') != -1) actions.push({text: kanbanLang.importCard, url: $.createLink('kanban', 'importCard', `kanbanID=${kanbanID}&regionID=${col.region}&groupID=${col.group}&columnID=${col.id}`), 'data-toggle': 'modal', 'data-size': 'lg'});
     if(kanban.object && kanban.object != 'cards' && vision != 'lite')
     {
         actions.push({type: 'divider'});
 
         let items = [];
-        if(privs['canImportProgram']   && kanban.object.indexOf('programs') != -1)   items.push({text: kanbanLang.importProgram,   url: $.createLink('kanban', 'importProgram',   `kanbanID=${kanbanID}&regionID=${col.region}&groupID=${col.group}&columnID=${col.id}`), 'data-toggle': 'modal', 'data-size': 'lg'});
-        if(privs['canImportProject']   && kanban.object.indexOf('projects') != -1)   items.push({text: kanbanLang.importProject,   url: $.createLink('kanban', 'importProject',   `kanbanID=${kanbanID}&regionID=${col.region}&groupID=${col.group}&columnID=${col.id}`), 'data-toggle': 'modal', 'data-size': 'lg'});
-        if(privs['canImportExecution'] && kanban.object.indexOf('executions') != -1) items.push({text: kanbanLang.importExecution, url: $.createLink('kanban', 'importExecution', `kanbanID=${kanbanID}&regionID=${col.region}&groupID=${col.group}&columnID=${col.id}`), 'data-toggle': 'modal', 'data-size': 'lg'});
-        if(privs['canImportTask']      && kanban.object.indexOf('tasks') != -1)      items.push({text: kanbanLang.importTask,      url: $.createLink('kanban', 'importTask',      `kanbanID=${kanbanID}&regionID=${col.region}&groupID=${col.group}&columnID=${col.id}`), 'data-toggle': 'modal', 'data-size': 'lg'});
-        if(privs['canImportStory']     && kanban.object.indexOf('stories') != -1)    items.push({text: kanbanLang.importStory,     url: $.createLink('kanban', 'importStory',     `kanbanID=${kanbanID}&regionID=${col.region}&groupID=${col.group}&columnID=${col.id}`), 'data-toggle': 'modal', 'data-size': 'lg'});
-        if(privs['canImportBug']       && kanban.object.indexOf('bugs') != -1)       items.push({text: kanbanLang.importBug,       url: $.createLink('kanban', 'importBug',       `kanbanID=${kanbanID}&regionID=${col.region}&groupID=${col.group}&columnID=${col.id}`), 'data-toggle': 'modal', 'data-size': 'lg'});
-        if(privs['canImportPlan']      && kanban.object.indexOf('plans') != -1)      items.push({text: kanbanLang.importPlan,      url: $.createLink('kanban', 'importPlan',      `kanbanID=${kanbanID}&regionID=${col.region}&groupID=${col.group}&columnID=${col.id}`), 'data-toggle': 'modal', 'data-size': 'lg'});
-        if(privs['canImportRelease']   && kanban.object.indexOf('releases') != -1)   items.push({text: kanbanLang.importRelease,   url: $.createLink('kanban', 'importRelease',   `kanbanID=${kanbanID}&regionID=${col.region}&groupID=${col.group}&columnID=${col.id}`), 'data-toggle': 'modal', 'data-size': 'lg'});
-        if(privs['canImportBuild']     && kanban.object.indexOf('builds') != -1)     items.push({text: kanbanLang.importBuild,     url: $.createLink('kanban', 'importBuild',     `kanbanID=${kanbanID}&regionID=${col.region}&groupID=${col.group}&columnID=${col.id}`), 'data-toggle': 'modal', 'data-size': 'lg'});
-        if(privs['canImportTicket']    && kanban.object.indexOf('tickets') != -1)    items.push({text: kanbanLang.importTicket,    url: $.createLink('kanban', 'importTicket',    `kanbanID=${kanbanID}&regionID=${col.region}&groupID=${col.group}&columnID=${col.id}`), 'data-toggle': 'modal'});
+        if(kanban.object.indexOf('programs') != -1)   items.push({text: kanbanLang.importProgram,   url: $.createLink('kanban', 'importProgram',   `kanbanID=${kanbanID}&regionID=${col.region}&groupID=${col.group}&columnID=${col.id}`), 'data-toggle': 'modal', 'data-size': 'lg'});
+        if(kanban.object.indexOf('projects') != -1)   items.push({text: kanbanLang.importProject,   url: $.createLink('kanban', 'importProject',   `kanbanID=${kanbanID}&regionID=${col.region}&groupID=${col.group}&columnID=${col.id}`), 'data-toggle': 'modal', 'data-size': 'lg'});
+        if(kanban.object.indexOf('executions') != -1) items.push({text: kanbanLang.importExecution, url: $.createLink('kanban', 'importExecution', `kanbanID=${kanbanID}&regionID=${col.region}&groupID=${col.group}&columnID=${col.id}`), 'data-toggle': 'modal', 'data-size': 'lg'});
+        if(kanban.object.indexOf('tasks') != -1)      items.push({text: kanbanLang.importTask,      url: $.createLink('kanban', 'importTask',      `kanbanID=${kanbanID}&regionID=${col.region}&groupID=${col.group}&columnID=${col.id}`), 'data-toggle': 'modal', 'data-size': 'lg'});
+        if(kanban.object.indexOf('stories') != -1)    items.push({text: kanbanLang.importStory,     url: $.createLink('kanban', 'importStory',     `kanbanID=${kanbanID}&regionID=${col.region}&groupID=${col.group}&columnID=${col.id}`), 'data-toggle': 'modal', 'data-size': 'lg'});
+        if(kanban.object.indexOf('bugs') != -1)       items.push({text: kanbanLang.importBug,       url: $.createLink('kanban', 'importBug',       `kanbanID=${kanbanID}&regionID=${col.region}&groupID=${col.group}&columnID=${col.id}`), 'data-toggle': 'modal', 'data-size': 'lg'});
+        if(kanban.object.indexOf('plans') != -1)      items.push({text: kanbanLang.importPlan,      url: $.createLink('kanban', 'importPlan',      `kanbanID=${kanbanID}&regionID=${col.region}&groupID=${col.group}&columnID=${col.id}`), 'data-toggle': 'modal', 'data-size': 'lg'});
+        if(kanban.object.indexOf('releases') != -1)   items.push({text: kanbanLang.importRelease,   url: $.createLink('kanban', 'importRelease',   `kanbanID=${kanbanID}&regionID=${col.region}&groupID=${col.group}&columnID=${col.id}`), 'data-toggle': 'modal', 'data-size': 'lg'});
+        if(kanban.object.indexOf('builds') != -1)     items.push({text: kanbanLang.importBuild,     url: $.createLink('kanban', 'importBuild',     `kanbanID=${kanbanID}&regionID=${col.region}&groupID=${col.group}&columnID=${col.id}`), 'data-toggle': 'modal', 'data-size': 'lg'});
+        if(kanban.object.indexOf('tickets') != -1)    items.push({text: kanbanLang.importTicket,    url: $.createLink('kanban', 'importTicket',    `kanbanID=${kanbanID}&regionID=${col.region}&groupID=${col.group}&columnID=${col.id}`), 'data-toggle': 'modal'});
         actions.push(
             {
                 text: kanbanLang.importAB,
@@ -285,7 +285,7 @@ window.renderGeneralItem = function(info)
 window.renderExecutionItem = function(info)
 {
     info.item.icon       = 'run';
-    info.item.titleUrl   = canViewExecution ? $.createLink('execution', 'task', `id=${info.item.fromID}`) : null;
+    info.item.titleUrl   = privs.canViewExecution ? $.createLink('execution', 'task', `id=${info.item.fromID}`) : null;
     info.item.titleAttrs = {'class': 'card-title clip', 'title' : info.item.title};
     if(info.item.delay)
     {
@@ -307,7 +307,7 @@ window.renderExecutionItem = function(info)
 window.renderReleaseItem = function(info)
 {
     info.item.icon       = 'publish';
-    info.item.titleUrl   = canViewRelease ? $.createLink('release', 'view', `id=${info.item.fromID}`) : '';
+    info.item.titleUrl   = privs['canViewRelease'] ? $.createLink('release', 'view', `id=${info.item.fromID}`) : '';
     info.item.titleAttrs = {'class': 'card-title clip', 'title' : info.item.title};
 
     let statusBox = '<span class="label label-deleted">' + releaseLang.deleted + '</span>';
@@ -320,7 +320,7 @@ window.renderReleaseItem = function(info)
 window.renderBuildItem = function(info)
 {
     info.item.icon       = 'ver';
-    info.item.titleUrl   = canViewBuild ? $.createLink('build', 'view', `id=${info.item.fromID}`) : '';
+    info.item.titleUrl   = privs.canViewBuild ? $.createLink('build', 'view', `id=${info.item.fromID}`) : '';
     info.item.titleAttrs = {'class': 'card-title clip', 'title': info.item.title, 'data-app': 'project'};
 
     const date = '<span class="label gray-pale">' + info.item.date + '</span>';
@@ -330,7 +330,7 @@ window.renderBuildItem = function(info)
 window.renderProductplanItem = function(info)
 {
     info.item.icon       = 'delay';
-    info.item.titleUrl   = canViewPlan ? $.createLink('productplan', 'view', `id=${info.item.fromID}`) : '';
+    info.item.titleUrl   = privs['canViewPlan'] ? $.createLink('productplan', 'view', `id=${info.item.fromID}`) : '';
     info.item.titleAttrs = {'class': 'card-title clip', 'title': info.item.title};
 
     let statusBox = '<span class="label label-deleted">' + productplanLang.deleted + '</span>';
@@ -359,7 +359,7 @@ window.renderProductplanItem = function(info)
 window.renderProgramItem = function(info)
 {
     info.item.icon       = 'program';
-    info.item.titleUrl   = canViewProgram ? $.createLink('program', 'view', `programID=${info.item.fromID}`) : '';
+    info.item.titleUrl   = privs.canViewProgram ? $.createLink('program', 'view', `programID=${info.item.fromID}`) : '';
     info.item.titleAttrs = {'class': 'card-title clip', 'title': info.item.title};
 
     let statusBox = '<span class="label label-deleted">' + programLang.deleted + '</span>';
@@ -394,7 +394,7 @@ window.renderProgramItem = function(info)
 window.renderProjectItem = function(info)
 {
     info.item.icon       = 'project';
-    info.item.titleUrl   = canViewProject ? $.createLink('project', 'index', `projectID=${info.item.fromID}`) : '';
+    info.item.titleUrl   = privs.canViewProject ? $.createLink('project', 'index', `projectID=${info.item.fromID}`) : '';
     info.item.titleAttrs = {'class': 'card-title clip', 'title': info.item.title};
 
     let statusBox = '<span class="label label-deleted">' + projectLang.deleted + '</span>';
@@ -430,7 +430,7 @@ window.renderProjectItem = function(info)
 window.renderTaskItem = function(info)
 {
     info.item.icon       = 'task-box';
-    info.item.titleUrl   = canViewTask ? $.createLink('task', 'view', `taskID=${info.item.fromID}`) : null;
+    info.item.titleUrl   = privs.canViewTask ? $.createLink('task', 'view', `taskID=${info.item.fromID}`) : null;
     info.item.titleAttrs = {'class': 'card-title clip', 'title': info.item.title, 'data-toggle': 'modal', 'data-size': 'lg'};
     if(info.item.delay)
     {
@@ -477,8 +477,13 @@ window.renderTaskItem = function(info)
 
 window.renderStoryItem = function(info)
 {
+    let canView = false;
+    if(info.item.storyType == 'epic') canView = privs.canViewEpic;
+    if(info.item.storyType == 'requirement') canView = privs.canViewRequirement;
+    if(info.item.storyType == 'story') canView = privs.canViewStory;
+
     info.item.icon       = 'product';
-    info.item.titleUrl   = canViewStory ? $.createLink(info.item.storyType ? info.item.storyType : 'story', 'view', `storyID=${info.item.fromID}`) : null;
+    info.item.titleUrl   = canView ? $.createLink(info.item.storyType ? info.item.storyType : 'story', 'view', `storyID=${info.item.fromID}`) : null;
     info.item.titleAttrs = {'class': 'card-title clip', 'title': info.item.title, 'data-toggle': 'modal', 'data-size': 'lg'};
 
     let statusBox = '<span class="label label-deleted">' + storyLang.deleted + '</span>';
@@ -515,7 +520,7 @@ window.renderStoryItem = function(info)
 window.renderBugItem = function(info)
 {
     info.item.icon       = 'bug';
-    info.item.titleUrl   = canViewBug ? $.createLink('bug', 'view', `bugID=${info.item.fromID}`) : null;
+    info.item.titleUrl   = privs.canViewBug ? $.createLink('bug', 'view', `bugID=${info.item.fromID}`) : null;
     info.item.titleAttrs = {'class': 'card-title clip', 'title': info.item.title, 'data-toggle': 'modal', 'data-size': 'lg'};
 
     let statusBox = '<span class="label label-deleted">' + bugLang.deleted + '</span>';
@@ -542,7 +547,7 @@ window.renderBugItem = function(info)
 window.renderTicketItem = function(info)
 {
     info.item.icon       = 'ticket';
-    info.item.titleUrl   = canViewTicket ? $.createLink('ticket', 'view', `id=${info.item.fromID}`) : '';
+    info.item.titleUrl   = privs.canViewTicket ? $.createLink('ticket', 'view', `id=${info.item.fromID}`) : '';
     info.item.titleAttrs = {'class': 'card-title clip', 'title': info.item.title};
 
     let statusBox = '<span class="label label-deleted">' + ticketLang.deleted + '</span>';
@@ -599,7 +604,7 @@ function renderAvatar(avatarList)
 
 window.getItemActions = function(item)
 {
-    if(!canModify) return [];
+    if(!privs['canModify']) return [];
     return [{
         type: 'dropdown',
         icon: 'ellipsis-v',
@@ -687,7 +692,7 @@ window.canDrop = function(dragInfo, dropInfo)
 
 window.onDrop = function(changes, dropInfo)
 {
-    if(!dropInfo || !canMoveCard) return false;
+    if(!dropInfo || !privs['canMoveCard']) return false;
 
     const item     = dropInfo['drag']['item'];
     const toColID  = dropInfo['drop']['col']
