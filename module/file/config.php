@@ -15,6 +15,7 @@ $config->file->maxImport = 100;
 
 $config->file->objectType['stepResult']  = 'testcase';
 $config->file->objectType['requirement'] = 'story';
+$config->file->objectType['kanbancard']  = 'kanban';
 
 $config->file->convertURL['common']['view']       = '1';
 $config->file->convertURL['story']['edit']        = '1';
