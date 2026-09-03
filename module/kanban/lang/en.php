@@ -138,6 +138,7 @@ $lang->kanban->selectedProduct   = "Please select {$lang->productCommon}";
 $lang->kanban->selectedProject   = 'Please select ' . $lang->projectCommon;
 $lang->kanban->selectedExecution = 'Please select ' . $lang->execution->common;
 $lang->kanban->selectedLane      = 'Target Lane';
+$lang->kanban->selectedStoryType = 'Story Type';
 
 $lang->kanban->aclGroup['open']    = 'Public';
 $lang->kanban->aclGroup['private'] = 'Private';
