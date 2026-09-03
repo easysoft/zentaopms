@@ -1038,13 +1038,15 @@ class kanban extends control
      * @param  int    $groupID
      * @param  int    $columnID
      * @param  int    $selectedProductID
+     * @param  string $browseType
+     * @param  int    $param
      * @param  int    $recTotal
      * @param  int    $recPerPage
      * @param  int    $pageID
      * @access public
      * @return void
      */
-    public function importPlan(int $kanbanID = 0, int $regionID = 0, int $groupID = 0, int $columnID = 0, int $selectedProductID = 0, int $recTotal = 0, int $recPerPage = 20, int $pageID = 1)
+    public function importPlan(int $kanbanID = 0, int $regionID = 0, int $groupID = 0, int $columnID = 0, int $selectedProductID = 0, string $browseType = 'all', int $param = 0, int $recTotal = 0, int $recPerPage = 20, int $pageID = 1)
     {
         if($_POST)
         {
@@ -1059,18 +1061,41 @@ class kanban extends control
             $callback = $this->kanban->getKanbanCallback($kanbanID, $regionID);
             return $this->send(array('result' => 'success', 'message' => $this->lang->saveSuccess, 'closeModal' => true, 'callback' => $callback));
         }
+        $this->loadModel('productplan');
 
         /* Load pager. */
         $this->app->loadClass('pager', true);
         $pager = new pager($recTotal, $recPerPage, $pageID);
 
+        $browseType = strtolower($browseType);
+        $queryID    = ($browseType == 'bysearch') ? $param : 0;
+
+        /* 复用计划列表的查询条件与搜索。Reuse the plan list query and search. */
+        if($browseType != 'bysearch') $this->session->set('productplanQuery', ' 1 = 1');
+
         $productPairs      = $this->kanban->getCanImportProducts('productplan');
         $selectedProductID = empty($selectedProductID) ? key($productPairs) : $selectedProductID;
+        $product           = $selectedProductID ? $this->loadModel('product')->fetchByID($selectedProductID) : null;
+
+        /* Build the search form. 复用计划列表的搜索配置。*/
+        $actionURL = $this->createLink('kanban', 'importPlan', "kanbanID=$kanbanID&regionID=$regionID&groupID=$groupID&columnID=$columnID&selectedProductID=$selectedProductID&browseType=bySearch&param=myQueryID&recTotal=$recTotal&recPerPage=$recPerPage&pageID=$pageID");
+        if(!empty($product))
+        {
+            $this->productplan->buildSearchForm($queryID, $actionURL, $product);
+        }
+        else
+        {
+            /* 全部产品模式下没有统一的产品上下文，隐藏分支字段。*/
+            $this->config->productplan->search['actionURL'] = $actionURL;
+            $this->config->productplan->search['queryID']   = $queryID;
+            unset($this->config->productplan->search['fields']['branch']);
+            $this->loadModel('search')->setSearchParams($this->config->productplan->search);
+        }
 
         $this->view->products          = $productPairs;
         $this->view->selectedProductID = $selectedProductID;
         $this->view->lanePairs         = $this->kanban->getLanePairsByGroup($groupID);
-        $this->view->plans2Imported    = $this->loadModel('productplan')->getList($selectedProductID, '0', 'all', $pager, 'begin_desc', 'skipparent|noproduct');
+        $this->view->plans2Imported    = $this->productplan->getList($selectedProductID, '0', $browseType, $pager, 'begin_desc', 'skipparent|noproduct', $queryID);
         $this->view->pager             = $pager;
         $this->view->kanbanID          = $kanbanID;
         $this->view->regionID          = $regionID;

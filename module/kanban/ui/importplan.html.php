@@ -18,11 +18,21 @@ featureBar
 (
     inputGroup
     (
+        setClass('mb-2'),
         span(set::className('input-group-addon'), $lang->kanban->selectedProduct),
         picker(set::name('product'), set::items($products), set::value($selectedProductID), set::style(array('width' => '200px')), set('data-on', 'change'), set('data-call', 'changeProduct'), set::required(true)),
         span(set::className('input-group-addon'), $lang->kanban->selectedLane),
         picker(set::name('lane'), set::items($lanePairs), set::style(array('width' => '200px')), set::required(true))
     )
+);
+
+searchForm
+(
+    set::className('linkSearchForm'),
+    set::module('productplan'),
+    set::simple(true),
+    set::show(true),
+    set::onSearch(jsRaw('window.onSearchPlans'))
 );
 
 unset($config->productplan->dtable->fieldList['title']['link']);
@@ -39,20 +49,23 @@ foreach($plans2Imported as $plan)
     if($plan->end   == $this->config->productplan->future) $plan->end   = $this->lang->productplan->future;
 }
 
-formBase
+div
 (
-    set::id('linkForm'),
-    set::actions(''),
-    set::className('mt-2'),
-    dtable
+    set::className('mb-2'),
+    setStyle('height', 'calc(100vh - 240px)'),
+    formBase
     (
-        set::id('linkPlan'),
-        set::fixedLeftWidth('0.33'),
-        set::checkable(true),
-        set::sortType(false),
-        set::cols(array_values($config->productplan->dtable->fieldList)),
-        set::data(array_values($plans2Imported)),
-        set::footToolbar(array('items' => array(array('text' => $lang->kanban->importAB, 'btnType' => 'primary', 'className' => 'size-sm batch-btn', 'data-url'  => inlink('importplan', "kanbanID=$kanbanID&regionID=$regionID&groupID=$groupID&columnID=$columnID"))))),
-        set::footPager(usePager())
+        set::id('linkForm'),
+        set::actions(''),
+        dtable
+        (
+            set::id('linkPlan'),
+            set::checkable(true),
+            set::sortType(false),
+            set::cols(array_values($config->productplan->dtable->fieldList)),
+            set::data(array_values($plans2Imported)),
+            set::footToolbar(array('items' => array(array('text' => $lang->kanban->importAB, 'btnType' => 'primary', 'className' => 'size-sm batch-btn', 'data-url'  => inlink('importplan', "kanbanID=$kanbanID&regionID=$regionID&groupID=$groupID&columnID=$columnID"))))),
+            set::footPager(usePager())
+        )
     )
 );

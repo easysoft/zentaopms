@@ -53,7 +53,7 @@ detailBody
             set::useHtml(true)
         )
     ),
-    fileList(set::files($files), set::padding(false)),
+    fileList(set::files($files), set::padding(false), set::object($card)),
     history(set(array('objectType' => 'kanbancard', 'objectID' => $card->id))),
     $canModify ? floatToolbar
     (
