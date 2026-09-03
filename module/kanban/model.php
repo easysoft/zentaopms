@@ -1441,8 +1441,7 @@ class kanbanModel extends model
 
         $orderBy = str_replace('pri_', 'priOrder_', $orderBy);
         $orderBy = str_replace('severity_', 'severityOrder_', $orderBy);
-        $bugs = $this->dao->select("t1.*, IF(t1.`pri` = 0, {$this->config->maxPriValue}, t1.`pri`) AS `priOrder`, IF(t1.`severity` = 0, {$this->config->maxPriValue}, t1.`severity`) AS `severityOrder`, t2.name AS `productTitle`, t3.name AS `moduleTitle`")
-            ->from(TABLE_BUG)->alias('t1')
+        $bugs = $this->dao->select("t1.*, IF(t1.`pri` = 0, {$this->config->maxPriValue}, t1.`pri`) AS `priOrder`, IF(t1.`severity` = 0, {$this->config->maxPriValue}, t1.`severity`) AS `severityOrder`, t2.name AS `productTitle`, t3.name AS `moduleTitle`")->from(TABLE_BUG)->alias('t1')
             ->leftJoin(TABLE_PRODUCT)->alias('t2')->on('t1.product = t2.id')
             ->leftJoin(TABLE_MODULE)->alias('t3')->on('t1.module = t3.id')
             ->where($query)

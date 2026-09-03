@@ -546,7 +546,7 @@ class kanbanTao extends kanbanModel
         $item['deadline']     = !empty($card->deadline) ? $card->deadline : '';
         $item['severity']     = !empty($card->severity) ? $card->severity : '';
         $item['stage']        = !empty($card->stage) ? $card->stage : '';
-        $item['storyType']    = !empty($card->storyType) ? $card->storyType : 'story';
+        $item['storyType']    = !empty($card->storyType) ? $card->storyType : '';
         $item['cardType']     = $cell->type;
         $item['avatarList']   = array();
         $item['realnames']    = '';
