@@ -1388,18 +1388,9 @@ class kanban extends control
 
         $rawMethod = $this->app->rawMethod;
         $this->app->rawMethod = 'work';
-        if($storyType == 'requirement')
-        {
-            $this->my->buildRequirementSearchForm($queryID, $actionURL);
-        }
-        elseif($storyType == 'epic')
-        {
-            $this->my->buildEpicSearchForm($queryID, $actionURL);
-        }
-        else
-        {
-            $this->my->buildStorySearchForm($queryID, $actionURL, 'work');
-        }
+        if($storyType == 'epic') $this->my->buildEpicSearchForm($queryID, $actionURL);
+        if($storyType == 'requirement') $this->my->buildRequirementSearchForm($queryID, $actionURL);
+        if($storyType == 'story') $this->my->buildStorySearchForm($queryID, $actionURL, 'work');
         $this->app->rawMethod = $rawMethod;
 
         $storyTypeList = array();
