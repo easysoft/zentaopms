@@ -1664,6 +1664,26 @@ class kanbanModelTest extends baseTest
     }
 
     /**
+     * Test get story list that can be imported to kanban.
+     *
+     * @param  string $storyType
+     * @param  int    $queryID
+     * @param  string $orderBy
+     * @param  object $pager
+     * @param  array  $excludeStoryIdList
+     * @access public
+     * @return array
+     */
+    public function getStories2ImportedTest(string $storyType = 'story', int $queryID = 0, string $orderBy = 'id_desc', ?object $pager = null, array $excludeStoryIdList = array())
+    {
+        $stories = $this->invokeArgs('getStories2Imported', [$storyType, $queryID, $orderBy, $pager, $excludeStoryIdList]);
+
+        if(dao::isError()) return dao::getError();
+
+        return $stories;
+    }
+
+    /**
      * Test get Kanban cards menus by execution id.
      *
      * @param  int    $executionID

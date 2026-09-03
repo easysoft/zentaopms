@@ -1309,17 +1309,17 @@ class kanban extends control
         $this->my->buildTaskSearchForm($queryID, $actionURL, 'workTask');
         $this->kanbanZen->buildExecutionItems();
 
-        $this->view->lanePairs             = $this->kanban->getLanePairsByGroup($groupID);
-        $this->view->tasks2Imported        = $tasks2Imported;
-        $this->view->selectedExecutionID   = $selectedExecutionID;
-        $this->view->users                 = $this->loadModel('user')->getPairs('noletter|nodeleted');
-        $this->view->pager                 = $pager;
-        $this->view->kanbanID              = $kanbanID;
-        $this->view->regionID              = $regionID;
-        $this->view->groupID               = $groupID;
-        $this->view->columnID              = $columnID;
-        $this->view->browseType            = $browseType;
-        $this->view->param                 = $param;
+        $this->view->lanePairs           = $this->kanban->getLanePairsByGroup($groupID);
+        $this->view->tasks2Imported      = $tasks2Imported;
+        $this->view->selectedExecutionID = $selectedExecutionID;
+        $this->view->users               = $this->loadModel('user')->getPairs('noletter|nodeleted');
+        $this->view->pager               = $pager;
+        $this->view->kanbanID            = $kanbanID;
+        $this->view->regionID            = $regionID;
+        $this->view->groupID             = $groupID;
+        $this->view->columnID            = $columnID;
+        $this->view->browseType          = $browseType;
+        $this->view->param               = $param;
 
         $this->display();
     }
@@ -1408,19 +1408,19 @@ class kanban extends control
             if(isset($this->lang->story->typeList[$type])) $storyTypeList[$type] = $this->lang->story->typeList[$type];
         }
 
-        $this->view->lanePairs         = $this->kanban->getLanePairsByGroup($groupID);
-        $this->view->stories2Imported  = $stories2Imported;
-        $this->view->searchModule      = $searchModule;
-        $this->view->storyType         = $storyType;
-        $this->view->storyTypeList     = $storyTypeList;
-        $this->view->users             = $this->loadModel('user')->getPairs('noletter|nodeleted');
-        $this->view->pager             = $pager;
-        $this->view->kanbanID          = $kanbanID;
-        $this->view->regionID          = $regionID;
-        $this->view->groupID           = $groupID;
-        $this->view->columnID          = $columnID;
-        $this->view->browseType        = $browseType;
-        $this->view->param             = $param;
+        $this->view->lanePairs        = $this->kanban->getLanePairsByGroup($groupID);
+        $this->view->stories2Imported = $stories2Imported;
+        $this->view->searchModule     = $searchModule;
+        $this->view->storyType        = $storyType;
+        $this->view->storyTypeList    = $storyTypeList;
+        $this->view->users            = $this->loadModel('user')->getPairs('noletter|nodeleted');
+        $this->view->pager            = $pager;
+        $this->view->kanbanID         = $kanbanID;
+        $this->view->regionID         = $regionID;
+        $this->view->groupID          = $groupID;
+        $this->view->columnID         = $columnID;
+        $this->view->browseType       = $browseType;
+        $this->view->param            = $param;
 
         $this->display();
     }
@@ -1473,16 +1473,16 @@ class kanban extends control
         $this->config->program->search['queryID']   = $queryID;
         $this->loadModel('search')->setSearchParams($this->config->program->search);
 
-        $this->view->lanePairs           = $this->kanban->getLanePairsByGroup($groupID);
-        $this->view->programs2Imported   = $programs2Imported;
-        $this->view->users               = $this->loadModel('user')->getPairs('noletter|nodeleted');
-        $this->view->pager               = $pager;
-        $this->view->kanbanID            = $kanbanID;
-        $this->view->regionID            = $regionID;
-        $this->view->groupID             = $groupID;
-        $this->view->columnID            = $columnID;
-        $this->view->browseType          = $browseType;
-        $this->view->param               = $param;
+        $this->view->lanePairs         = $this->kanban->getLanePairsByGroup($groupID);
+        $this->view->programs2Imported = $programs2Imported;
+        $this->view->users             = $this->loadModel('user')->getPairs('noletter|nodeleted');
+        $this->view->pager             = $pager;
+        $this->view->kanbanID          = $kanbanID;
+        $this->view->regionID          = $regionID;
+        $this->view->groupID           = $groupID;
+        $this->view->columnID          = $columnID;
+        $this->view->browseType        = $browseType;
+        $this->view->param             = $param;
 
         $this->display();
     }
@@ -1546,7 +1546,7 @@ class kanban extends control
                     if($story->isParent) continue;
                     $project->storyPoints += $story->estimate;
                 }
-                $project->storyPoints   = helper::formatHours($project->storyPoints) . ' ' . $this->config->hourUnit;
+                $project->storyPoints    = helper::formatHours($project->storyPoints) . ' ' . $this->config->hourUnit;
                 $project->executionCount = count(zget($executionGroup, $project->id, array()));
                 $project->invested       = !empty($this->config->execution->defaultWorkhours) ? round($project->consumed / $this->config->execution->defaultWorkhours, 2) : 0;
                 $project->end            = $project->end == LONG_TIME ? $this->lang->project->longTime : $project->end;
@@ -1559,16 +1559,16 @@ class kanban extends control
         $actionURL = $this->createLink('kanban', 'importProject', "kanbanID=$kanbanID&regionID=$regionID&groupID=$groupID&columnID=$columnID&browseType=bySearch&param=myQueryID&recTotal=$recTotal&recPerPage=$recPerPage&pageID=$pageID");
         $this->loadModel('project')->buildSearchForm($queryID, $actionURL);
 
-        $this->view->lanePairs           = $this->kanban->getLanePairsByGroup($groupID);
-        $this->view->projects2Imported   = $projects2Imported;
-        $this->view->users               = $this->loadModel('user')->getPairs('noletter|nodeleted');
-        $this->view->pager               = $pager;
-        $this->view->kanbanID            = $kanbanID;
-        $this->view->regionID            = $regionID;
-        $this->view->groupID             = $groupID;
-        $this->view->columnID            = $columnID;
-        $this->view->browseType          = $browseType;
-        $this->view->param               = $param;
+        $this->view->lanePairs         = $this->kanban->getLanePairsByGroup($groupID);
+        $this->view->projects2Imported = $projects2Imported;
+        $this->view->users             = $this->loadModel('user')->getPairs('noletter|nodeleted');
+        $this->view->pager             = $pager;
+        $this->view->kanbanID          = $kanbanID;
+        $this->view->regionID          = $regionID;
+        $this->view->groupID           = $groupID;
+        $this->view->columnID          = $columnID;
+        $this->view->browseType        = $browseType;
+        $this->view->param             = $param;
 
         $this->display();
     }
