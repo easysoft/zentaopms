@@ -99,6 +99,11 @@ formPanel
             set::label($lang->kanbancard->desc),
             editor(set::name('desc'))
         )
+    ),
+    formGroup
+    (
+        set::label($lang->files),
+        fileSelector()
     )
 );
 

@@ -115,6 +115,8 @@ $config->kanban->form->editCard['end']            = array('type' => 'date',     
 $config->kanban->form->editCard['desc']           = array('type' => 'string',   'required' => false, 'default' => '', 'control' => 'editor');
 $config->kanban->form->editCard['lastEditedBy']   = array('type' => 'string',   'required' => false, 'default' => '');
 $config->kanban->form->editCard['lastEditedDate'] = array('type' => 'datetime', 'required' => false, 'default' => $now);
+$config->kanban->form->editCard['deleteFiles']    = array('type' => 'array',    'required' => false, 'default' => array());
+$config->kanban->form->editCard['renameFiles']    = array('type' => 'array',    'required' => false, 'default' => array());
 
 $config->kanban->form->activateCard['comment'] = array('type' => 'string', 'required' => false, 'default' => '', 'control' => 'editor');
 

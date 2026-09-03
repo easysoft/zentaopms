@@ -3140,7 +3140,7 @@ class kanbanModel extends model
 
         $card = $this->loadModel('file')->processImgURL($card, $this->config->kanban->editor->editcard['id'], $this->post->uid);
 
-        $this->dao->update(TABLE_KANBANCARD)->data($card)
+        $this->dao->update(TABLE_KANBANCARD)->data($card, 'deleteFiles,renameFiles,files')
             ->autoCheck()
             ->checkIF($card->estimate != '', 'estimate', 'float')
             ->batchcheck($this->config->kanban->editcard->requiredFields, 'notempty')
@@ -3149,8 +3149,7 @@ class kanbanModel extends model
 
         if(dao::isError()) return false;
 
-        $this->file->saveUpload('kanbancard', $cardID);
-        $this->file->updateObjectID($this->post->uid, $cardID, 'kanbancard');
+        $this->file->processFileDiffsForObject('kanbancard', $oldCard, $card);
 
         $changes = common::createChanges($oldCard, $card);
 
@@ -3752,6 +3751,7 @@ class kanbanModel extends model
         if(!$card) return false;
 
         $card = $this->loadModel('file')->replaceImgURL($card, 'desc');
+        $card->files = $this->file->getByObject('kanbancard', $cardID);
 
         return $card;
     }
