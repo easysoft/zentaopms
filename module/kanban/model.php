@@ -1392,17 +1392,16 @@ class kanbanModel extends model
         $query = preg_replace_callback("/t1\.`release`\s*(=|!=)\s*'(\d+)'/i", function($matches){$op = $matches[1] == '!=' ? 'NOT ' : ''; return "{$op}EXISTS (SELECT 1 FROM " . TABLE_RELEASE . " WHERE " . TABLE_RELEASE . ".id = '{$matches[2]}' AND " . TABLE_RELEASE . ".deleted = '0' AND FIND_IN_SET(t1.`id`, " . TABLE_RELEASE . ".stories))";}, $query);
 
         $orderBy = str_replace('pri_', 'priOrder_', $orderBy);
-        $stories = $this->dao->select("DISTINCT t1.*, IF(t1.`pri` = 0, {$this->config->maxPriValue}, t1.`pri`) as priOrder, t2.name as productTitle, t3.name as moduleTitle")
-            ->from(TABLE_STORY)->alias('t1')
+        $stories = $this->dao->select("DISTINCT t1.*, IF(t1.`pri` = 0, {$this->config->maxPriValue}, t1.`pri`) AS `priOrder`, t2.name AS `productTitle`, t3.name AS `moduleTitle`")->from(TABLE_STORY)->alias('t1')
             ->leftJoin(TABLE_PRODUCT)->alias('t2')->on('t1.product = t2.id')
             ->leftJoin(TABLE_MODULE)->alias('t3')->on('t1.module = t3.id')
             ->beginIF(strpos($query, 't5.') !== false)->leftJoin(TABLE_STORYREVIEW)->alias('t5')->on('t1.id = t5.story AND t1.version = t5.version')->fi()
             ->where($query)
             ->andWhere('t1.deleted')->eq(0)
             ->andWhere('t1.product')->ne(0)
+            ->andWhere('t1.vision')->eq($this->config->vision)
             ->beginIF($storyType != 'all')->andWhere('t1.type')->eq($storyType)->fi()
             ->beginIF(!empty($excludeStoryIdList))->andWhere('t1.id')->notin($excludeStoryIdList)->fi()
-            ->beginIF($this->config->vision)->andWhere("FIND_IN_SET('{$this->config->vision}', t1.vision)")->fi()
             ->beginIF(!$this->app->user->admin)->andWhere('t1.product')->in($this->app->user->view->products)->fi()
             ->orderBy($orderBy)
             ->page($pager, 't1.id')
