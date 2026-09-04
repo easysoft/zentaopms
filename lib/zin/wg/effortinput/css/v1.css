@@ -1,0 +1,44 @@
+.effort-input {
+  display: flex;
+  align-items: center;
+  padding: 0;
+  overflow: hidden;
+  height: 32px;
+}
+.effort-input-cell {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  padding: 0 8px;
+  height: 100%;
+}
+.effort-input-cell + .effort-input-cell {
+  border-left: 1px solid var(--color-border, #d0d7de);
+}
+.effort-input .form-control,
+.effort-input input {
+  border: 0;
+  box-shadow: none;
+  outline: none;
+  width: 100%;
+  min-width: 0;
+  height: auto;
+  padding: 0;
+  background: transparent;
+}
+.effort-input-unit {
+  color: var(--color-gray-500, #9ea3b0);
+  flex: none;
+  margin-left: 4px;
+  line-height: 1;
+}
+.effort-input-hour-only .effort-input-days-cell {
+  display: none;
+}
+.effort-input-hour-only .effort-input-hours-cell {
+  border-left: 0;
+}
+.effort-input-days-only .effort-input-hours-cell {
+  display: none;
+}
