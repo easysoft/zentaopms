@@ -43,34 +43,47 @@ class effortInput extends wg
         list($name, $id, $value, $required, $readonly, $disabled, $mode, $format, $workhours) = $this->prop(array('name', 'id', 'value', 'required', 'readonly', 'disabled', 'mode', 'format', 'workhours'));
 
         $value = (float)$value;
-        if(empty($mode))      $mode      = zget($config->execution, 'effortUnit', 'hour');
-        if(empty($workhours)) $workhours = !empty($config->execution->defaultWorkhours) ? (float)$config->execution->defaultWorkhours : 8.0;
-        if(empty($format))    $format    = stripos((string)$name, 'estimate') != false ? 'days' : 'split'; // 预计工时只填天数
+        if(empty($mode)) $mode = zget($config->execution, 'effortUnit', 'hour');
+        if(!$this->hasProp('id') && !empty($name)) $id = substr($name, -2) == '[]' ? substr($name, 0, -2) : $name;
 
-        $isDaysOnly = $mode == 'day' && $format == 'days';
+        /* 未开启人天，还是用普通input框。 */
+        if($mode != 'day')
+        {
+            return div
+            (
+                setClass('effort-input-plain form-control', $required ? 'is-required' : null),
+                input
+                (
+                    set::name($name),
+                    set::id($id),
+                    set::value(helper::formatHours($value)),
+                    set::readonly($readonly),
+                    set::disabled($disabled),
+                    set($this->getRestProps())
+                ),
+                span(setClass('effort-input-unit'), 'h')
+            );
+        }
+
+        if(empty($workhours)) $workhours = !empty($config->execution->defaultWorkhours) ? (float)$config->execution->defaultWorkhours : 8.0;
+        if(empty($format))    $format    = stripos((string)$name, 'estimate') !== false ? 'days' : 'split'; // 预计工时只填天数
+
+        $isDaysOnly = $format == 'days';
         if($isDaysOnly)
         {
-            $daysValue  = helper::formatHours($workhours > 0 ? $value / $workhours : 0);
+            $daysValue  = helper::formatHours($workhours > 0 ? $value / $workhours : 0, 1);
             $hoursValue = '0';
         }
-        elseif($mode == 'day')
+        else
         {
             $parts      = helper::hoursToDays($value);
             $daysValue  = $parts->days;
             $hoursValue = helper::formatHours($parts->hours);
         }
-        else
-        {
-            $daysValue  = 0;
-            $hoursValue = helper::formatHours($value);
-        }
-
-        if(!$this->hasProp('id') && !empty($name)) $id = substr($name, -2) == '[]' ? substr($name, 0, -2) : $name;
 
         $wrapClass = 'effort-input form-control';
-        if($mode == 'hour') $wrapClass .= ' effort-input-hour-only';
-        if($isDaysOnly)     $wrapClass .= ' effort-input-days-only';
-        if($required)       $wrapClass .= ' is-required';
+        if($isDaysOnly) $wrapClass .= ' effort-input-days-only';
+        if($required)   $wrapClass .= ' is-required';
 
         return div
         (
@@ -89,7 +102,6 @@ class effortInput extends wg
                     set::value($daysValue),
                     set::readonly($readonly),
                     set::disabled($disabled),
-                    set('inputmode', $isDaysOnly ? 'decimal' : 'numeric'),
                     set('autocomplete', 'off')
                 ),
                 span(setClass('effort-input-unit'), 'd')
@@ -104,7 +116,6 @@ class effortInput extends wg
                     set::value($hoursValue),
                     set::readonly($readonly),
                     set::disabled($disabled),
-                    set('inputmode', 'decimal'),
                     set('autocomplete', 'off')
                 ),
                 span(setClass('effort-input-unit'), 'h')
