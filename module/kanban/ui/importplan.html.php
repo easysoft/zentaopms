@@ -37,7 +37,7 @@ searchForm
 
 unset($config->productplan->dtable->fieldList['title']['link']);
 unset($config->productplan->dtable->fieldList['title']['nestedToggle']);
-unset($config->productplan->dtable->fieldList['branch']);
+unset($config->productplan->dtable->fieldList['branchName']);
 unset($config->productplan->dtable->fieldList['execution']);
 unset($config->productplan->dtable->fieldList['actions']);
 
