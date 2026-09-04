@@ -120,8 +120,10 @@ window.loadScenesForBatch = function(productID, moduleID, $currentRow)
     let branchID = $currentRow.find('.form-batch-control[data-name="branch"] .pick-value').val();
     if(!branchID) branchID = 0;
 
+    const cacheKey  = moduleID + '_' + branchID;
     const sceneLink = $.createLink('testcase', 'ajaxGetScenes', 'productID=' + productID + '&branch=' + branchID + '&moduleID=' + moduleID);
-    $.getJSON(sceneLink, function(scenes)
+
+    const renderScenes = function(scenes)
     {
         let $row = $currentRow;
         while($row.length)
@@ -133,7 +135,17 @@ window.loadScenesForBatch = function(productID, moduleID, $currentRow)
             $row = $row.next('tr');
             if(!$row.find('td[data-name="module"][data-ditto="on"]').length) break;
         }
-    });
+    };
+
+    if(!window._testcaseSceneCache) window._testcaseSceneCache = new Map();
+    if(window._testcaseSceneCache.has(cacheKey))
+    {
+        window._testcaseSceneCache.get(cacheKey).done(renderScenes);
+    }
+    else
+    {
+        window._testcaseSceneCache.set(cacheKey, $.getJSON(sceneLink, renderScenes));
+    }
 }
 
 /**
@@ -150,8 +162,10 @@ window.loadStoriesForBatch = function(productID, moduleID, num, $currentRow = nu
     let branchID = $currentRow.find('.form-batch-control[data-name="branch"]').length ? $currentRow.find('.form-batch-control[data-name="branch"] .pick-value').val() : 0;
     if(!branchID) branchID = 0;
 
-    const storyLink  = $.createLink('story', 'ajaxGetProductStories', 'productID=' + productID + '&branch=' + branchID + '&moduleID=' + moduleID + '&storyID=0&onlyOption=false&status=active&limit=0&type=&hasParent=0&objectID=0&number=' + num);
-    $.getJSON(storyLink, function(stories)
+    const cacheKey  = moduleID + '_' + branchID;
+    const storyLink = $.createLink('story', 'ajaxGetProductStories', 'productID=' + productID + '&branch=' + branchID + '&moduleID=' + moduleID + '&storyID=0&onlyOption=false&status=active&limit=0&type=&hasParent=0&objectID=0&number=' + num);
+
+    const renderStories = function(stories)
     {
         let $row = $currentRow;
         while($row.length)
@@ -164,5 +178,15 @@ window.loadStoriesForBatch = function(productID, moduleID, num, $currentRow = nu
 
             if(($row.find('td[data-name="branch"]').length && !$row.find('td[data-name="branch"][data-ditto="on"]').length) || !$row.find('td[data-name="module"][data-ditto="on"]').length) break;
         }
-    });
+    };
+
+    if(!window._testcaseStoryCache) window._testcaseStoryCache = new Map();
+    if(window._testcaseStoryCache.has(cacheKey))
+    {
+        window._testcaseStoryCache.get(cacheKey).done(renderStories);
+    }
+    else
+    {
+        window._testcaseStoryCache.set(cacheKey, $.getJSON(storyLink, renderStories));
+    }
 }

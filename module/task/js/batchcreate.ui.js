@@ -14,14 +14,24 @@ function setStories(event)
     let $row = $currentRow;
     if($row.length == 0) return;
 
-    $.getJSON(getStoryLink, function(stories)
+    const renderStories = function(stories)
     {
         const $storyPicker = $row.find('[name^=story]').zui('picker');
         const storyID      = $row.find('[name^=story]').val();
 
-        $storyPicker.render({items: stories})
+        $storyPicker.render({items: stories});
         $storyPicker.$.setValue(storyID);
-    });
+    };
+
+    if(!window._taskStoryLinkCache) window._taskStoryLinkCache = new Map();
+    if(window._taskStoryLinkCache.has(moduleID))
+    {
+        window._taskStoryLinkCache.get(moduleID).done(renderStories);
+    }
+    else
+    {
+        window._taskStoryLinkCache.set(moduleID, $.getJSON(getStoryLink, renderStories));
+    }
 }
 
 /**
@@ -71,7 +81,7 @@ function setStoryRelated(event)
 
     if(storyID > 0)
     {
-        $.getJSON(link, function(data)
+        const renderInfo = function(data)
         {
             const storyInfo = data['storyInfo'];
 
@@ -83,7 +93,17 @@ function setStoryRelated(event)
             $preview.removeClass('disabled');
             $preview.css('pointer-events', 'auto');
             $preview.attr('data-url', $.createLink('story', 'view', "storyID=" + storyID));
-        });
+        };
+
+        if(!window._taskStoryInfoCache) window._taskStoryInfoCache = new Map();
+        if(window._taskStoryInfoCache.has(storyID))
+        {
+            window._taskStoryInfoCache.get(storyID).done(renderInfo);
+        }
+        else
+        {
+            window._taskStoryInfoCache.set(storyID, $.getJSON(link, renderInfo));
+        }
     }
     else
     {

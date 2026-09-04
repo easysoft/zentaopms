@@ -32,7 +32,7 @@ class formBase extends wg
         'backUrl?: string',             // 表单返回链接。
         'morph?: bool|"preserve"',      // 是否禁用表单平滑更新，或者使用特殊值“preserve”在平滑更新时忽略。
         'ajax?:array',                  // Ajax 表单选项。
-        'autoSave?: bool|array=true'    // 是否启用表单自动保存。
+        'autoSave?: bool|array'         // 是否启用表单自动保存。
     );
 
     protected static array $defineBlocks = array(
@@ -45,6 +45,39 @@ class formBase extends wg
 
         $actions = isAjaxRequest('modal') ? array('submit') : array('submit', 'cancel');
         $this->setDefaultProps(array('actions' => $actions));
+    }
+
+    /**
+     * 判断当前页面是否命中集中配置。
+     * Determine whether the current page hits the centralized config.
+     *
+     * @access protected
+     * @return bool
+     */
+    protected function isFormAutoSaveEnabled(): bool
+    {
+        global $app;
+        $configPages = isset($app->config->formAutoSave->pages) ? $app->config->formAutoSave->pages : array();
+        if(!is_array($configPages)) return false;
+        if(!isset($configPages[$app->rawModule]) || !is_array($configPages[$app->rawModule])) return false;
+
+        return in_array($app->rawMethod, $configPages[$app->rawModule], true);
+    }
+
+    /**
+     * 解析 autoSave 配置。
+     * Resolve the autoSave config.
+     *
+     * @access protected
+     * @return array|null
+     */
+    protected function getAutoSaveConfig(): ?array
+    {
+        $autoSave = $this->prop('autoSave');
+        if($autoSave === null) return $this->isFormAutoSaveEnabled() ? array('enabled' => true) : null;
+        if($autoSave === false) return null;
+
+        return is_array($autoSave) ? $autoSave : array('enabled' => true);
     }
 
     protected function buildActions(): node|array|null
@@ -122,11 +155,9 @@ class formBase extends wg
 
             if($ajaxOptions) $props = array_merge($props, zui::create('ajaxForm', $ajaxOptions));
 
-            $autoSave = $this->prop('autoSave');
-            if($autoSave)
+            $autoSaveConfig = $this->getAutoSaveConfig();
+            if($autoSaveConfig !== null)
             {
-                $autoSaveConfig = is_array($autoSave) ? $autoSave : array('enabled' => true);
-
                 global $app;
                 $tips = !empty($autoSaveConfig['i18n']['tips']) ? $autoSaveConfig['i18n']['tips'] : $app->lang->formAutoSave->tips ?? '';
                 $autoSaveConfig['i18n'] = array(
@@ -162,8 +193,8 @@ class formBase extends wg
     {
         $tagName  = $this->prop('tagName');
         $children = $this->children();
-        $autoSave = $this->prop('autoSave');
-        if($autoSave)
+        $autoSaveConfig = $this->getAutoSaveConfig();
+        if($autoSaveConfig !== null)
         {
             $id = $this->prop('id');
             $children[] = h::js("\$('#{$id}').zuiInit({update: true});");

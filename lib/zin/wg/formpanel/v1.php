@@ -67,7 +67,7 @@ class formPanel extends panel
         'customFields?: array=[]',                     // @deprecated 自定义表单项。
         'showExtra?: bool=true',                       // 是否显示工作流字段。
         'autoAIEntry?: bool=true',                     // 是否自动注入 AI 入口。
-        'autoSave?: bool|array=true'                   // 是否启用表单自动保存，可为 bool 或配置数组。
+        'autoSave?: bool|array'                        // 是否启用表单自动保存，可为 bool 或配置数组。
     );
 
     public static function getPageJS(): ?string
