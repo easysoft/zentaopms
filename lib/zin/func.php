@@ -166,6 +166,7 @@ function globalSearch(): globalSearch {return createWg('globalSearch', func_get_
 function stepsEditor(): stepsEditor {return createWg('stepsEditor', func_get_args());}
 function tableChart(): tableChart {return createWg('tableChart', func_get_args());}
 function password(): password {return createWg('password', func_get_args());}
+function effortInput(): effortInput {return createWg('effortInput', func_get_args());}
 function mindmap(): mindmap {return createWg('mindmap', func_get_args());}
 function treemap(): treemap {return createWg('treemap', func_get_args());}
 function imgCutter(): imgCutter {return createWg('imgCutter', func_get_args());}

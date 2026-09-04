@@ -704,6 +704,111 @@ class helper extends baseHelper
         }
         return $html;
     }
+
+    /**
+     * 将小时拆成人天和剩余小时。
+     * 按执行默认每日工时（config->execution->defaultWorkhours，未配置时按 8 小时）把传入的总小时数拆成「整天数 + 剩余小时」。
+     * 小时数小于 0 时按 0 处理。整天数用向下取整：floor(小时 / 每日工时)。
+     * 剩余小时 = 总小时 - 整天数 * 每日工时，四舍五入保留两位小数；若浮点误差导致剩余小于 0，则置为 0。
+     * 若四舍五入后剩余小时大于等于每日工时，则整天数加 1，并从剩余小时中再减去一份每日工时，避免进位溢出。
+     * 剩余小时会再经过 formatHours 格式化。展示文案 display：有整天时先拼「{天数}d」；剩余小时大于 0，或整天数为 0 时，再拼「{剩余小时}h」。
+     * 因此 0 小时显示为「0h」；刚好整除（如 8 小时、每日 8 小时）只显示「1d」，不带小时。
+     * 返回对象：days 为整天数，hours 为格式化后的剩余小时（浮点数），display 为拼接后的展示文案（如 1d2h、2h）。
+     *
+     * @param  float $hours
+     * @access public
+     * @return object
+     */
+    public static function hoursToDays(float $hours): object
+    {
+    }
+
+    /**
+     * 与 hoursToDays 相反：把「整天数 + 剩余小时」折算回库内统一存储的小时数。
+     * 每日工时取 config->execution->defaultWorkhours，未配置时按 8 小时。
+     * 人天数、剩余小时小于 0 时都按 0 处理。换算公式为：整天数 * 每日工时 + 剩余小时，再经 formatHours 格式化后以浮点数返回。
+     * 第二个参数 hours 默认为 0，因此只传入人天数时，等价于「人天数 * 每日工时」。
+     *
+     * @param  int|float $days
+     * @param  float     $hours
+     * @access public
+     * @return float
+     */
+    public static function daysToHours(int|float $days, float $hours = 0): float
+    {
+    }
+
+    /**
+     * 判断当前工时单位是否为人天。
+     * 读取执行配置 config->execution->effortUnit，判断当前系统工时展示单位是否为人天。
+     * 配置值为 day 时返回 true，表示前台应按人天展示和录入；未配置或为其他值（默认 hour）时返回 false，表示按小时处理。
+     *
+     * @access public
+     * @return bool
+     */
+    public static function isEffortDay(): bool
+    {
+        global $config;
+        return zget($config->execution, 'effortUnit', 'hour') == 'day';
+    }
+
+    /**
+     * 按当前工时单位和文案风格返回单位后缀，供 formatEffort 等展示方法拼接。
+     * style 为 short 时返回短单位：人天返回「d」，小时返回 lang->execution->workHourUnit（中文一般为「h」）。
+     * style 为 long 时返回长单位：人天返回 lang->execution->day（如「天」），小时返回 lang->execution->workHour（如「工时」）。
+     *
+     * @param  string $style  short|long
+     * @access public
+     * @return string
+     */
+    public static function getEffortUnit(string $style = 'short'): string
+    {
+    }
+
+    /**
+     * 按工时单位格式化已存小时，用于列表、统计和导出。
+     * 库内工时统一按小时存储。本方法按当前系统工时单位把已存小时格式化成带单位的展示文案，供列表、统计、导出使用。
+     * 小时数小于 0 时按 0 处理。若当前单位为人天，则用已存小时除以每日工时（config->execution->defaultWorkhours，未配置按 8；每日工时不大于 0 时结果按 0）得到人天数。
+     * 数值经 formatHours 格式化后，再拼接 getEffortUnit 返回的单位。style 为 short 时形如「1.25d」「8h」，为 long 时形如「1.25天」「8工时」。
+     * 人天模式下这里是小数人天，不会拆成「XdXh」；拆分展示请用 formatEffortSplit。
+     *
+     * @param  float  $hours
+     * @param  string $style  short: 1.25d / 8h; long: 1.25天 / 8工时
+     * @access public
+     * @return string
+     */
+    public static function formatEffort(float $hours, string $style = 'short'): string
+    {
+    }
+
+    /**
+     * 用于详情页等需要把已存小时按「整天 + 剩余小时」展示的场景（如消耗、剩余）。
+     * 当前单位为人天时，调用 hoursToDays 取 display，得到「1d2h」「1d」「2h」这类拆分文案。
+     * 当前单位为小时时，退回 formatEffort，按普通小时格式展示（如「8h」）。
+     *
+     * @param  float $hours
+     * @access public
+     * @return string
+     */
+    public static function formatEffortSplit(float $hours): string
+    {
+    }
+
+    /**
+     * 将搜索框中按展示单位输入的工时折成小时。
+     * 搜索条件里用户按当前展示单位输入工时，而库内按小时存储，因此查询前要把输入值折成小时。
+     * 仅在工时单位为人天、字段为 estimate/consumed/left、模块为 task 或以 Task 结尾（如 executionTask）、且值为数字时才换算。
+     * 满足条件时把输入值当作人天数，调用 daysToHours 折成小时后以字符串返回；任一条件不满足则原样返回，避免误改非工时条件或非数字输入。
+     *
+     * @param  string $module
+     * @param  string $field
+     * @param  string $value
+     * @access public
+     * @return string
+     */
+    public static function convertEffortSearchValue(string $module, string $field, string $value): string
+    {
+    }
 }
 
 /**
