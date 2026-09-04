@@ -1114,13 +1114,15 @@ class kanban extends control
      * @param  int    $groupID
      * @param  int    $columnID
      * @param  int    $selectedProductID
+     * @param  string $browseType
+     * @param  int    $param
      * @param  int    $recTotal
      * @param  int    $recPerPage
      * @param  int    $pageID
      * @access public
      * @return void
      */
-    public function importRelease(int $kanbanID = 0, int $regionID = 0, int $groupID = 0, int $columnID = 0, int $selectedProductID = 0, int $recTotal = 0, int $recPerPage = 20, int $pageID = 1)
+    public function importRelease(int $kanbanID = 0, int $regionID = 0, int $groupID = 0, int $columnID = 0, int $selectedProductID = 0, string $browseType = 'all', int $param = 0, int $recTotal = 0, int $recPerPage = 20, int $pageID = 1)
     {
         if($_POST)
         {
@@ -1140,10 +1142,22 @@ class kanban extends control
         $this->app->loadClass('pager', true);
         $pager = new pager($recTotal, $recPerPage, $pageID);
 
-        $this->view->products          = $this->kanban->getCanImportProducts('release');
+        $browseType = strtolower($browseType);
+        $queryID    = ($browseType == 'bysearch') ? $param : 0;
+
+        /* 复用发布列表的查询条件与搜索。Reuse the release list query and search. */
+        $productPairs      = $this->kanban->getCanImportProducts('release');
+        $selectedProductID = empty($selectedProductID) ? key($productPairs) : $selectedProductID;
+        $product           = $selectedProductID ? $this->loadModel('product')->fetchByID($selectedProductID) : null;
+
+        /* Build the search form. 复用发布列表的搜索配置。*/
+        $actionURL    = $this->createLink('kanban', 'importRelease', "kanbanID=$kanbanID&regionID=$regionID&groupID=$groupID&columnID=$columnID&selectedProductID=$selectedProductID&browseType=bySearch&param=myQueryID&recTotal=$recTotal&recPerPage=$recPerPage&pageID=$pageID");
+        $releaseQuery = $this->kanban->buildImportReleaseSearchForm($queryID, $actionURL, $product, $browseType);
+
+        $this->view->products          = $productPairs;
         $this->view->selectedProductID = $selectedProductID;
         $this->view->lanePairs         = $this->kanban->getLanePairsByGroup($groupID);
-        $this->view->releases2Imported = $this->loadModel('release')->getList($selectedProductID, 'all', 'all', 't1.date_desc', '', $pager);
+        $this->view->releases2Imported = $this->loadModel('release')->getList($selectedProductID, 'all', $browseType, 't1.date_desc', $releaseQuery, $pager);
         $this->view->pager             = $pager;
         $this->view->kanbanID          = $kanbanID;
         $this->view->regionID          = $regionID;
