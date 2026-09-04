@@ -709,8 +709,7 @@ class helper extends baseHelper
      * 将小时拆成人天和剩余小时。
      * 按执行默认每日工时（config->execution->defaultWorkhours，未配置时按 8 小时）把传入的总小时数拆成「整天数 + 剩余小时」。
      * 小时数小于 0 时按 0 处理。整天数用向下取整：floor(小时 / 每日工时)。
-     * 剩余小时 = 总小时 - 整天数 * 每日工时，四舍五入保留两位小数；若浮点误差导致剩余小于 0，则置为 0。
-     * 若四舍五入后剩余小时大于等于每日工时，则整天数加 1，并从剩余小时中再减去一份每日工时，避免进位溢出。
+     * 剩余小时 = 总小时 % 整天数，四舍五入保留两位小数。
      * 剩余小时会再经过 formatHours 格式化。展示文案 display：有整天时先拼「{天数}d」；剩余小时大于 0，或整天数为 0 时，再拼「{剩余小时}h」。
      * 因此 0 小时显示为「0h」；刚好整除（如 8 小时、每日 8 小时）只显示「1d」，不带小时。
      * 返回对象：days 为整天数，hours 为格式化后的剩余小时（浮点数），display 为拼接后的展示文案（如 1d2h、2h）。
@@ -721,6 +720,23 @@ class helper extends baseHelper
      */
     public static function hoursToDays(float $hours): object
     {
+        global $config;
+
+        $workhours = !empty($config->execution->defaultWorkhours) ? (float)$config->execution->defaultWorkhours : 8.0;
+        $hours     = max(0, $hours);
+        $days      = (int)floor($hours / $workhours);
+        $rest      = round($hours % $workhours, 2);
+
+        $restText = static::formatHours($rest);
+        $display  = '';
+        if($days > 0) $display .= $days . 'd';
+        if($rest > 0 || $days == 0) $display .= $restText . 'h';
+
+        $result = new stdclass();
+        $result->days    = $days;
+        $result->hours   = (float)$restText;
+        $result->display = $display;
+        return $result;
     }
 
     /**
@@ -736,6 +752,12 @@ class helper extends baseHelper
      */
     public static function daysToHours(int|float $days, float $hours = 0): float
     {
+        global $config;
+
+        $workhours = !empty($config->execution->defaultWorkhours) ? (float)$config->execution->defaultWorkhours : 8.0;
+        $days      = max(0, (float)$days);
+        $hours     = max(0, $hours);
+        return (float)static::formatHours($days * $workhours + $hours);
     }
 
     /**
@@ -763,6 +785,10 @@ class helper extends baseHelper
      */
     public static function getEffortUnit(string $style = 'short'): string
     {
+        global $lang;
+        if(static::isEffortDay()) return $style == 'long' ? $lang->execution->day : 'd';
+        if($style == 'long') return $lang->execution->workHour;
+        return $lang->execution->workHourUnit;
     }
 
     /**
@@ -779,6 +805,15 @@ class helper extends baseHelper
      */
     public static function formatEffort(float $hours, string $style = 'short'): string
     {
+        global $config;
+
+        $hours = max(0, $hours);
+        if(static::isEffortDay())
+        {
+            $workhours = !empty($config->execution->defaultWorkhours) ? (float)$config->execution->defaultWorkhours : 8.0;
+            $hours     = $workhours > 0 ? $hours / $workhours : 0;
+        }
+        return static::formatHours($hours) . static::getEffortUnit($style);
     }
 
     /**
@@ -792,22 +827,8 @@ class helper extends baseHelper
      */
     public static function formatEffortSplit(float $hours): string
     {
-    }
-
-    /**
-     * 将搜索框中按展示单位输入的工时折成小时。
-     * 搜索条件里用户按当前展示单位输入工时，而库内按小时存储，因此查询前要把输入值折成小时。
-     * 仅在工时单位为人天、字段为 estimate/consumed/left、模块为 task 或以 Task 结尾（如 executionTask）、且值为数字时才换算。
-     * 满足条件时把输入值当作人天数，调用 daysToHours 折成小时后以字符串返回；任一条件不满足则原样返回，避免误改非工时条件或非数字输入。
-     *
-     * @param  string $module
-     * @param  string $field
-     * @param  string $value
-     * @access public
-     * @return string
-     */
-    public static function convertEffortSearchValue(string $module, string $field, string $value): string
-    {
+        if(static::isEffortDay()) return static::hoursToDays($hours)->display;
+        return static::formatEffort($hours);
     }
 }
 
