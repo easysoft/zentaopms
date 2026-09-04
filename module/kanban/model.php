@@ -1457,6 +1457,88 @@ class kanbanModel extends model
     }
 
     /**
+     * 构建看板导入发布的搜索表单与检索SQL，复用发布列表的搜索配置。
+     * Build the search form and search SQL for import release to kanban, reuse the search config of release list.
+     *
+     * @param  int    $queryID
+     * @param  string $actionURL
+     * @param  object $product
+     * @param  string $browseType
+     * @access public
+     * @return string
+     */
+    public function buildImportReleaseSearchForm(int $queryID, string $actionURL, ?object $product = null, string $browseType = 'all'): string
+    {
+        $this->loadModel('release');
+        $this->loadModel('search');
+
+        /* Build the search form. 复用发布列表的搜索配置。*/
+        $this->config->release->search['actionURL'] = $actionURL;
+        $this->config->release->search['queryID']   = $queryID;
+        if(!empty($product))
+        {
+            if($product->type == 'normal')
+            {
+                /* 普通产品没有分支，隐藏分支检索项。Hide branch search item when product is normal. */
+                unset($this->config->release->search['fields']['branch']);
+                unset($this->config->release->search['params']['branch']);
+            }
+            else
+            {
+                $this->config->release->search['params']['branch']['values'] = $this->loadModel('branch')->getPairs($product->id, 'all');
+            }
+            $this->config->release->search['params']['build']['values'] = $this->loadModel('build')->getBuildPairs(array($product->id), 'all', 'notrunk|withbranch|hasproject', 0, 'execution', '', false);
+        }
+        else
+        {
+            /* 全部产品模式下没有统一的产品上下文，隐藏分支检索项。Hide branch search item when no product is selected. */
+            unset($this->config->release->search['fields']['branch']);
+            unset($this->config->release->search['params']['branch']);
+
+            /* 全部产品模式下构建检索项展示所有产品下符合条件的构建。Show builds of all products when no product is selected. */
+            $this->config->release->search['params']['build']['values'] = $this->loadModel('build')->getBuildPairs(0, 'all', 'notrunk|withbranch|hasproject', 0, 'execution', '', false);
+        }
+        $this->search->setSearchParams($this->config->release->search);
+
+        /* 非按查询浏览时，切换产品后上次搜索中选中的构建可能已不在当前产品的构建选项中，将该条件的值置空，避免搜索表单的构建下拉展示构建ID。Empty the value of the build condition when the selected build is not in the build options of current product. */
+        if($browseType != 'bysearch' && is_array($this->session->releaseForm))
+        {
+            $buildPairs = $this->config->release->search['params']['build']['values'];
+            $queryForm  = $this->session->releaseForm;
+            $updated    = false;
+            foreach($queryForm as $index => $condition)
+            {
+                if(empty($condition['field']) || $condition['field'] != 'build' || empty($condition['value']) || !is_scalar($condition['value'])) continue;
+                if(isset($buildPairs[$condition['value']])) continue;
+                $queryForm[$index]['value'] = '';
+                $updated = true;
+            }
+            if($updated) $this->session->set('releaseForm', $queryForm);
+        }
+
+        /* 复用发布列表的检索SQL。Reuse the search condition of release list. */
+        if($browseType != 'bysearch') return '';
+
+        if($queryID)
+        {
+            $query = $this->search->getQuery($queryID);
+            if($query)
+            {
+                $this->session->set('releaseQuery', $query->sql);
+                $this->session->set('releaseForm', $query->form);
+            }
+        }
+
+        if($this->session->releaseQuery === false) $this->session->set('releaseQuery', ' 1 = 1');
+        $releaseQuery = $this->session->releaseQuery;
+
+        /* Replace the condition of all branch to 1. */
+        $allBranch = "`branch` = 'all'";
+        if(strpos($releaseQuery, $allBranch) !== false) $releaseQuery = str_replace($allBranch, '1', $releaseQuery);
+        return preg_replace('/`(\w+)`/', 't1.`$1`', $releaseQuery);
+    }
+
+    /**
      * 获取已经导入的卡片。
      * Get imported cards.
      *
