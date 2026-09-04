@@ -52,7 +52,6 @@ $config->project->dtable->fieldList['PM']['type'] = 'user';
 unset($config->project->dtable->fieldList['PM']['link']);
 unset($config->project->dtable->fieldList['PM']['data-toggle']);
 unset($config->project->dtable->fieldList['PM']['data-size']);
-unset($config->project->dtable->fieldList['name']['link']);
 
 /* 弹窗项目列表固定字段：ID、项目名称、项目代号、计划开始、状态、负责人、预计、消耗、进度、执行数、预算、人数、已投入、计划完成、实际开始、实际完成。 */
 $projectColumnList = array('id', 'name', 'code', 'begin', 'status', 'PM', 'estimate', 'consume', 'progress', 'executionCount', 'budget', 'teamCount', 'invested', 'end', 'realBegan', 'realEnd');
@@ -67,20 +66,25 @@ foreach($projectColumnList as $field)
 }
 $cols = array_values($cols);
 
-formBase
+div
 (
-    setID('linkForm'),
-    set::actions(''),
-    setClass('mt-2'),
-    dtable
+    set::className('mb-2'),
+    setStyle('height', 'calc(100vh - 240px)'),
+    formBase
     (
-        set::id('table-kanban-importproject'),
-        set::fixedLeftWidth('0.33'),
-        set::checkable(true),
-        set::userMap($users),
-        set::cols($cols),
-        set::data($projectList),
-        set::footToolbar(array('items' => array(array('text' => $lang->kanban->importAB, 'btnType' => 'primary', 'className' => 'size-sm batch-btn', 'data-url' => inlink('importProject', "kanbanID=$kanbanID&regionID=$regionID&groupID=$groupID&columnID=$columnID"))))),
-        set::footPager(usePager())
+        setID('linkForm'),
+        set::actions(''),
+        setClass('mt-2'),
+        dtable
+        (
+            set::id('table-kanban-importproject'),
+            set::fixedLeftWidth('0.33'),
+            set::checkable(true),
+            set::userMap($users),
+            set::cols($cols),
+            set::data($projectList),
+            set::footToolbar(array('items' => array(array('text' => $lang->kanban->importAB, 'btnType' => 'primary', 'className' => 'size-sm batch-btn', 'data-url' => inlink('importProject', "kanbanID=$kanbanID&regionID=$regionID&groupID=$groupID&columnID=$columnID"))))),
+            set::footPager(usePager())
+        )
     )
 );

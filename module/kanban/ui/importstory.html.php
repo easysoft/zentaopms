@@ -57,7 +57,6 @@ if(empty($config->my->story->dtable->fieldList['title']))
 $config->my->story->dtable->fieldList['id']['type']           = 'checkID';
 $config->my->story->dtable->fieldList['id']['checkbox']       = true;
 $config->my->story->dtable->fieldList['title']['nestedToggle'] = false;
-unset($config->my->story->dtable->fieldList['title']['link']);
 
 $config->my->story->dtable->fieldList['moduleTitle']['name']     = 'moduleTitle';
 $config->my->story->dtable->fieldList['moduleTitle']['title']    = $lang->story->module;
@@ -81,19 +80,24 @@ $cols['stage']['statusMap'] = $lang->story->stageList + $lang->requirement->stag
 
 $stories = array_values($stories2Imported);
 
-formBase
+div
 (
-    set::id('linkForm'),
-    set::actions(''),
-    set::className('mt-2'),
-    dtable
+    set::className('mb-2'),
+    setStyle('height', 'calc(100vh - 240px)'),
+    formBase
     (
-        set::id('table-kanban-importstory'),
-        set::checkable(true),
-        set::userMap($users),
-        set::cols(array_values($cols)),
-        set::data($stories),
-        set::footToolbar(array('items' => array(array('text' => $lang->kanban->importAB, 'btnType' => 'primary', 'className' => 'size-sm batch-btn', 'data-url' => inlink('importStory', "kanbanID=$kanbanID&regionID=$regionID&groupID=$groupID&columnID=$columnID&storyType=$storyType"))))),
-        set::footPager(usePager())
+        set::id('linkForm'),
+        set::actions(''),
+        set::className('mt-2'),
+        dtable
+        (
+            set::id('table-kanban-importstory'),
+            set::checkable(true),
+            set::userMap($users),
+            set::cols(array_values($cols)),
+            set::data($stories),
+            set::footToolbar(array('items' => array(array('text' => $lang->kanban->importAB, 'btnType' => 'primary', 'className' => 'size-sm batch-btn', 'data-url' => inlink('importStory', "kanbanID=$kanbanID&regionID=$regionID&groupID=$groupID&columnID=$columnID&storyType=$storyType"))))),
+            set::footPager(usePager())
+        )
     )
 );
