@@ -746,7 +746,7 @@ if(!helper::hasFeature('caselib')) unset($lang->searchObjects['caselib']);
 if(!helper::hasFeature('kanban') ) unset($lang->createObjects['kanban'], $lang->createObjects['kanbanspace']);
 
 $lang->formAutoSave = new stdclass();
-$lang->formAutoSave->indicatorText  = 'Auto-saved';
+$lang->formAutoSave->indicatorText  = 'Auto-saved at %s';
 $lang->formAutoSave->restoreContent = 'The system detected unsaved content. Restore?';
 $lang->formAutoSave->restore        = 'Restore';
 $lang->formAutoSave->ignore         = 'Ignore';
