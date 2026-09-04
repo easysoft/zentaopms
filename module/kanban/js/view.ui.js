@@ -359,7 +359,7 @@ window.renderProductplanItem = function(info)
 window.renderProgramItem = function(info)
 {
     info.item.icon       = 'program';
-    info.item.titleUrl   = privs.canViewProgram ? $.createLink('program', 'view', `programID=${info.item.fromID}`) : '';
+    info.item.titleUrl   = privs.canViewProgram ? $.createLink('program', 'project', `programID=${info.item.fromID}`) : '';
     info.item.titleAttrs = {'class': 'card-title clip', 'title': info.item.title};
 
     let statusBox = '<span class="label label-deleted">' + programLang.deleted + '</span>';
