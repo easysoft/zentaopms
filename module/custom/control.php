@@ -558,6 +558,7 @@ class custom extends control
             if($data['weekend'] != 1) unset($data['restDay']);
 
             if($type == 'hours' && ($data['defaultWorkhours'] < 0 || $data['defaultWorkhours'] > 24)) $this->sendError($this->lang->custom->hoursError);
+            if($type == 'hours' && !empty($data['effortUnit']) && !in_array($data['effortUnit'], array('hour', 'day'), true)) $data['effortUnit'] = 'hour';
 
             $this->loadModel('setting')->setItems('system.execution', $data);
             return $this->sendSuccess(array('load' => inLink('hours', "type={$type}")));
@@ -565,12 +566,13 @@ class custom extends control
 
         $this->app->loadConfig('execution');
 
-        $this->view->title     = $this->lang->workingHour;
-        $this->view->type      = $type;
-        $this->view->weekend   = $this->config->execution->weekend;
-        $this->view->workhours = $this->config->execution->defaultWorkhours;
-        $this->view->restDay   = zget($this->config->execution, 'restDay', 0);
-        $this->view->module    = 'setDate';
+        $this->view->title      = $this->lang->workingHour;
+        $this->view->type       = $type;
+        $this->view->weekend    = $this->config->execution->weekend;
+        $this->view->workhours  = $this->config->execution->defaultWorkhours;
+        $this->view->effortUnit = zget($this->config->execution, 'effortUnit', 'hour');
+        $this->view->restDay    = zget($this->config->execution, 'restDay', 0);
+        $this->view->module     = 'setDate';
 
         $this->display();
     }
