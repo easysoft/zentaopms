@@ -113,19 +113,24 @@ foreach($tasks as $task)
     $data[] = $task;
 }
 
-formBase
+div
 (
-    set::id('linkForm'),
-    set::actions(''),
-    set::className('mt-2'),
-    dtable
+    set::className('mb-2'),
+    setStyle('height', 'calc(100vh - 240px)'),
+    formBase
     (
-        set::id('table-kanban-importtask'),
-        set::checkable(true),
-        set::userMap($users),
-        set::cols(array_values($cols)),
-        set::data($data),
-        set::footToolbar(array('items' => array(array('text' => $lang->kanban->importAB, 'btnType' => 'primary', 'className' => 'size-sm batch-btn', 'data-url' => inlink('importTask', "kanbanID=$kanbanID&regionID=$regionID&groupID=$groupID&columnID=$columnID"))))),
-        set::footPager(usePager())
+        set::id('linkForm'),
+        set::actions(''),
+        set::className('mt-2'),
+        dtable
+        (
+            set::id('table-kanban-importtask'),
+            set::checkable(true),
+            set::userMap($users),
+            set::cols(array_values($cols)),
+            set::data($data),
+            set::footToolbar(array('items' => array(array('text' => $lang->kanban->importAB, 'btnType' => 'primary', 'className' => 'size-sm batch-btn', 'data-url' => inlink('importTask', "kanbanID=$kanbanID&regionID=$regionID&groupID=$groupID&columnID=$columnID"))))),
+            set::footPager(usePager())
+        )
     )
 );

@@ -49,19 +49,24 @@ $cols['status'] = array('name' => 'status', 'title' => $lang->bug->abbr->status,
 
 $bugs = array_values($bugs2Imported);
 
-formBase
+div
 (
-    set::id('linkForm'),
-    set::actions(''),
-    set::className('mt-2'),
-    dtable
+    set::className('mb-2'),
+    setStyle('height', 'calc(100vh - 240px)'),
+    formBase
     (
-        set::id('table-kanban-importbug'),
-        set::checkable(true),
-        set::userMap($users),
-        set::cols(array_values($cols)),
-        set::data($bugs),
-        set::footToolbar(array('items' => array(array('text' => $lang->kanban->importAB, 'btnType' => 'primary', 'className' => 'size-sm batch-btn', 'data-url' => inlink('importBug', "kanbanID=$kanbanID&regionID=$regionID&groupID=$groupID&columnID=$columnID"))))),
-        set::footPager(usePager())
+        set::id('linkForm'),
+        set::actions(''),
+        set::className('mt-2'),
+        dtable
+        (
+            set::id('table-kanban-importbug'),
+            set::checkable(true),
+            set::userMap($users),
+            set::cols(array_values($cols)),
+            set::data($bugs),
+            set::footToolbar(array('items' => array(array('text' => $lang->kanban->importAB, 'btnType' => 'primary', 'className' => 'size-sm batch-btn', 'data-url' => inlink('importBug', "kanbanID=$kanbanID&regionID=$regionID&groupID=$groupID&columnID=$columnID"))))),
+            set::footPager(usePager())
+        )
     )
 );

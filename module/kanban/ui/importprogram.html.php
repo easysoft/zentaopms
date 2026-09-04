@@ -61,20 +61,25 @@ if(common::hasPriv('program', 'view'))
     $programCols['name']['link'] = array('module' => 'program', 'method' => 'view', 'params' => 'programID={id}');
 }
 
-formBase
+div
 (
-    set::id('linkForm'),
-    set::actions(''),
-    set::className('mt-2'),
-    dtable
+    set::className('mb-2'),
+    setStyle('height', 'calc(100vh - 240px)'),
+    formBase
     (
-        set::id('table-kanban-importprogram'),
-        set::fixedLeftWidth('0.33'),
-        set::checkable(true),
-        set::userMap($users),
-        set::cols(array_values($programCols)),
-        set::data($programList),
-        set::footToolbar(array('items' => array(array('text' => $lang->kanban->importAB, 'btnType' => 'primary', 'className' => 'size-sm batch-btn', 'data-url' => inlink('importProgram', "kanbanID=$kanbanID&regionID=$regionID&groupID=$groupID&columnID=$columnID"))))),
-        set::footPager(usePager())
+        set::id('linkForm'),
+        set::actions(''),
+        set::className('mt-2'),
+        dtable
+        (
+            set::id('table-kanban-importprogram'),
+            set::fixedLeftWidth('0.33'),
+            set::checkable(true),
+            set::userMap($users),
+            set::cols(array_values($programCols)),
+            set::data($programList),
+            set::footToolbar(array('items' => array(array('text' => $lang->kanban->importAB, 'btnType' => 'primary', 'className' => 'size-sm batch-btn', 'data-url' => inlink('importProgram', "kanbanID=$kanbanID&regionID=$regionID&groupID=$groupID&columnID=$columnID"))))),
+            set::footPager(usePager())
+        )
     )
 );
