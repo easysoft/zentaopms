@@ -267,11 +267,15 @@ $lang->custom->setHours       = 'Work Hour Settings';
 $lang->custom->setWeekend     = 'Rest Day Settings';
 $lang->custom->setHoliday     = 'Holiday Settings';
 $lang->custom->workingHours   = 'Available Work Hours per Day';
+$lang->custom->effortUnit     = 'Effort Unit';
 $lang->custom->weekendRole    = 'Rule Settings';
 $lang->custom->weekendList[1] = '1-Day Off';
 $lang->custom->weekendList[2] = '2-Days Off';
 $lang->custom->restDayList[6] = 'Saturday Off';
 $lang->custom->restDayList[0] = 'Sunday Off';
+
+$lang->custom->effortUnitList['hour'] = 'Hour (h)';
+$lang->custom->effortUnitList['day']  = 'Day (d)';
 
 global $config;
 $lang->custom->sprintConceptList[0] = 'Project Product Iteration';
