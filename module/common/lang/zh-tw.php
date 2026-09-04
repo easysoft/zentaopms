@@ -522,7 +522,7 @@ $lang->aiapp->models       = '模型列表';
 $lang->aiapp->config       = 'ZAI配置';
 
 $lang->formAutoSave = new stdclass();
-$lang->formAutoSave->indicatorText  = '已自動保存';
+$lang->formAutoSave->indicatorText  = '已於 %s 自動保存';
 $lang->formAutoSave->restoreContent = '系統檢查到您之前有未正常保存的內容，是否恢復？';
 $lang->formAutoSave->restore        = '恢復';
 $lang->formAutoSave->ignore         = '忽略';

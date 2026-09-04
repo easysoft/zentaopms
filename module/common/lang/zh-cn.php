@@ -745,7 +745,7 @@ if(!helper::hasFeature('caselib')) unset($lang->searchObjects['caselib']);
 if(!helper::hasFeature('kanban') ) unset($lang->createObjects['kanban'], $lang->createObjects['kanbanspace']);
 
 $lang->formAutoSave = new stdclass();
-$lang->formAutoSave->indicatorText  = '已自动保存';
+$lang->formAutoSave->indicatorText  = '已于 %s 自动保存';
 $lang->formAutoSave->restoreContent = '系统检查到您之前有未正常保存的内容，是否恢复？';
 $lang->formAutoSave->restore        = '恢复';
 $lang->formAutoSave->ignore         = '忽略';

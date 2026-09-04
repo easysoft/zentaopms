@@ -744,7 +744,7 @@ if(!helper::hasFeature('caselib')) unset($lang->searchObjects['caselib']);
 if(!helper::hasFeature('kanban') ) unset($lang->createObjects['kanban'], $lang->createObjects['kanbanspace']);
 
 $lang->formAutoSave = new stdclass();
-$lang->formAutoSave->indicatorText  = 'Enregistré automatiquement';
+$lang->formAutoSave->indicatorText  = 'Enregistré automatiquement à %s';
 $lang->formAutoSave->restoreContent = 'Le système a détecté des données non enregistrées. Restaurer ?';
 $lang->formAutoSave->restore        = 'Restaurer';
 $lang->formAutoSave->ignore         = 'Ignorer';
