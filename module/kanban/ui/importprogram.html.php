@@ -56,10 +56,7 @@ $programCols['budget'] = array('name' => 'budget', 'title' => $lang->program->bu
 $programCols['begin']  = array('name' => 'begin',  'title' => $lang->program->begin,   'type' => 'date',    'sortType' => false);
 $programCols['end']    = array('name' => 'end',    'title' => $lang->program->end,     'type' => 'date',    'sortType' => false);
 
-if(common::hasPriv('program', 'view'))
-{
-    $programCols['name']['link'] = array('module' => 'program', 'method' => 'view', 'params' => 'programID={id}');
-}
+if(common::hasPriv('program', 'view')) $programCols['name']['link'] = array('module' => 'program', 'method' => 'view', 'params' => 'programID={id}');
 
 div
 (

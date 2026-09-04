@@ -47,6 +47,8 @@ $cols['openedBy'] = array('name' => 'openedBy', 'title' => $lang->bug->abbr->ope
 $cols['assignedTo'] = array('name' => 'assignedTo', 'title' => $lang->bug->assignedTo, 'type' => 'user', 'show' => true, 'sortType' => false);
 $cols['status'] = array('name' => 'status', 'title' => $lang->bug->abbr->status, 'type' => 'status', 'statusMap' => $lang->bug->statusList, 'show' => true, 'sortType' => false);
 
+if(common::hasPriv('bug', 'view')) $cols['title']['link'] = array('module' => 'bug', 'method' => 'view', 'params' => 'bugID={id}');
+
 $bugs = array_values($bugs2Imported);
 
 div
