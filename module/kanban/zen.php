@@ -142,17 +142,18 @@ class kanbanZen extends kanban
         $projectPairs = array();
         foreach($projects as $project)
         {
+            $projectPairs[$project->id] = $project->name;
             foreach(zget($executionGroups, $project->id, array()) as $execution)
             {
+                $executionItem = array('text' => $execution->name, 'value' => $execution->id, 'keys' => $project->name);
                 if($execution->status == 'closed')
                 {
-                    $closedGroups[$project->id][] = array('text' => $execution->name, 'value' => $execution->id);
+                    $closedGroups[$project->id][] = $executionItem;
                 }
                 else
                 {
-                    $itemGroups[$project->id][] = array('text' => $execution->name, 'value' => $execution->id);
+                    $itemGroups[$project->id][] = $executionItem;
                 }
-                $projectPairs[$project->id] = $project->name;
             }
         }
 

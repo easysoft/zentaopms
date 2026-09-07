@@ -7,11 +7,12 @@ title=测试 kanbanZen::buildExecutionItems();
 timeout=0
 cid=17701
 
-- 关闭执行归入末尾分组后，总分组数 @3
-- 非关闭执行按项目分组后，第一组文案 @项目1
+- 关闭执行归入末尾分组后，总分组数 @4
+- 非关闭执行按项目分组后，第一组文案 @所有执行
 - 第一组包含的执行数 @1
 - 第一组第一个执行的文案 @执行A
 - 第一组第一个执行的值 @11
+- 第一组第一个执行包含所属项目搜索键 @项目1
 - 第二组文案 @项目2
 - 第二组第一个执行的值 @13
 - 末尾分组文案与执行状态文案一致 @已关闭
@@ -44,14 +45,15 @@ $closedLabel = zget($lang->program->statusList, 'closed', '');
 $kanbanTest = new kanbanZenTest();
 $items = $kanbanTest->buildExecutionItemsTest();
 
-r(count($items))                       && p() && e('3');              // 关闭执行归入末尾分组后，总分组数
-r($items[0]['text'])                   && p() && e('项目1');           // 非关闭执行按项目分组后，第一组文案
-r(count($items[0]['items']))           && p() && e('1');              // 第一组包含的执行数
-r($items[0]['items'][0]['text'])       && p() && e('执行A');           // 第一组第一个执行的文案
-r($items[0]['items'][0]['value'])      && p() && e('11');             // 第一组第一个执行的值
-r($items[1]['text'])                   && p() && e('项目2');           // 第二组文案
-r($items[1]['items'][0]['value'])      && p() && e('13');             // 第二组第一个执行的值
-r($items[2]['text'])                   && p() && e($closedLabel);     // 末尾分组文案与执行状态文案一致
-r($items[2]['items'][0]['text'])       && p() && e('项目1');           // 末尾分组内项目文案
-r($items[2]['items'][0]['items'][0]['text']) && p() && e('执行B');     // 末尾分组内关闭执行文案
-r($items[2]['items'][0]['items'][0]['value']) && p() && e('12');       // 末尾分组内关闭执行的值
+r(count($items))                       && p() && e('4');              // 关闭执行归入末尾分组后，总分组数
+r($items[0]['text'])                   && p() && e('所有执行');       // 非关闭执行按项目分组后，第一组文案
+r(count($items[1]['items']))           && p() && e('1');              // 第一组包含的执行数
+r($items[1]['items'][0]['text'])       && p() && e('执行A');           // 第一组第一个执行的文案
+r($items[1]['items'][0]['value'])      && p() && e('11');             // 第一组第一个执行的值
+r($items[1]['items'][0]['keys'])       && p() && e('项目1');           // 第一组第一个执行包含所属项目搜索键
+r($items[2]['text'])                   && p() && e('项目2');           // 第二组文案
+r($items[2]['items'][0]['value'])      && p() && e('13');             // 第二组第一个执行的值
+r($items[3]['text'])                   && p() && e('已关闭');         // 末尾分组文案与执行状态文案一致
+r($items[3]['items'][0]['text'])       && p() && e('项目1');           // 末尾分组内项目文案
+r($items[3]['items'][0]['items'][0]['text']) && p() && e('执行B');     // 末尾分组内关闭执行文案
+r($items[3]['items'][0]['items'][0]['value']) && p() && e('12');       // 末尾分组内关闭执行的值
