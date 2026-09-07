@@ -129,6 +129,7 @@ div
             set::userMap($users),
             set::cols(array_values($cols)),
             set::data($data),
+            set::onRenderCell(jsRaw('window.renderImportTaskCell')),
             set::footToolbar(array('items' => array(array('text' => $lang->kanban->importAB, 'btnType' => 'primary', 'className' => 'size-sm batch-btn', 'data-url' => inlink('importTask', "kanbanID=$kanbanID&regionID=$regionID&groupID=$groupID&columnID=$columnID"))))),
             set::footPager(usePager())
         )
