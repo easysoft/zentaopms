@@ -10,6 +10,9 @@ declare(strict_types=1);
  */
 namespace zin;
 
+$app->loadLang('project');
+$app->loadLang('program');
+
 $cardItems  = array();
 $CRKanban   = !(isset($this->config->CRKanban) and $this->config->CRKanban == '0' and $kanban->status == 'closed');
 $noPriTypes = array('execution', 'program', 'project', 'build', 'release', 'productplan', 'ticket');
@@ -64,7 +67,12 @@ foreach($cards as $card)
         }
     }
 
-    if($card->begin < '1970-01-01' && $card->end > '1970-01-01')
+    if(in_array($card->fromType, array('program', 'project')) && str_contains($card->end, LONG_TIME))
+    {
+        $longTimeText = $card->fromType == 'program' ? $lang->program->longTime : $lang->project->longTime;
+        $beginAndEnd  = $card->begin > '1970-01-01' ? date("m-d", strtotime($card->begin)) . ' ~ ' . $longTimeText : $longTimeText;
+    }
+    else if($card->begin < '1970-01-01' && $card->end > '1970-01-01')
     {
         $beginAndEnd = date("m/d", strtotime($card->end)) . $lang->kanbancard->deadlineAB;
     }
