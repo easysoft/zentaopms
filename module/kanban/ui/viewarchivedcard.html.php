@@ -10,8 +10,9 @@ declare(strict_types=1);
  */
 namespace zin;
 
-$cardItems = array();
-$CRKanban  = !(isset($this->config->CRKanban) and $this->config->CRKanban == '0' and $kanban->status == 'closed');
+$cardItems  = array();
+$CRKanban   = !(isset($this->config->CRKanban) and $this->config->CRKanban == '0' and $kanban->status == 'closed');
+$noPriTypes = array('execution', 'program', 'project', 'build', 'release', 'productplan', 'ticket');
 foreach($cards as $card)
 {
     if($card->fromType == '')          $assignedToList = explode(',', $card->assignedTo);
@@ -107,7 +108,7 @@ foreach($cards as $card)
                 div
                 (
                     setClass('flex items-center'),
-                    span(setClass("pri-{$card->pri}"), $lang->kanbancard->priList[$card->pri]),
+                    in_array($card->fromType, $noPriTypes) ? null : span(setClass("pri-{$card->pri}"), $lang->kanbancard->priList[$card->pri]),
                     span(setClass('date ml-1'), $beginAndEnd),
                     div
                     (
