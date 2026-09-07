@@ -826,7 +826,7 @@ class metricZen extends metric
         $this->app->loadLang('custom');
         $key = zget($this->config->custom, 'hourPoint', '0');
 
-        $this->lang->metric->unitList['measure'] = $this->lang->custom->conceptOptions->hourPoint[$key];
+        $this->lang->metric->unitList['measure'] = zget($this->lang->custom->conceptOptions->hourPoint, $key, $this->lang->custom->conceptOptions->hourPoint['0']);
     }
 
     /**
