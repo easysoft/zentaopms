@@ -158,43 +158,22 @@ formBatchPanel
     (
         set::name('estimate'),
         set::label($lang->task->estimateAB),
-        set::width('64px'),
-        set::control
-        (
-            array(
-                'type' => 'inputControl',
-                'suffix' => $lang->task->suffixHour,
-                'suffixWidth' => 20
-            )
-        )
+        set::width('140px'),
+        set::control('effortInput')
     ),
     formBatchItem
     (
         set::name('consumed'),
         set::label($lang->task->consumedThisTime),
-        set::width('64px'),
-        set::control
-        (
-            array(
-                'type' => 'inputControl',
-                'suffix' => $lang->task->suffixHour,
-                'suffixWidth' => 20
-            )
-        )
+        set::width('140px'),
+        set::control('effortInput')
     ),
     formBatchItem
     (
         set::name('left'),
         set::label($lang->task->leftAB),
-        set::width('64px'),
-        set::control
-        (
-            array(
-                'type' => 'inputControl',
-                'suffix' => $lang->task->suffixHour,
-                'suffixWidth' => 20
-            )
-        )
+        set::width('140px'),
+        set::control('effortInput')
     )
 );
 /* ====== Render page ====== */

@@ -47,7 +47,7 @@ else
                 set::label($lang->task->my . $lang->task->hasConsumed),
                 div(
                     set::className('consumed'),
-                    $task->myConsumed . $lang->task->suffixHour
+                    helper::formatEffort((float)$task->myConsumed)
                 )
             );
 
@@ -87,7 +87,7 @@ else
                 span
                 (
                     setClass('label secondary-pale'),
-                    $task->consumed . $lang->task->suffixHour
+                    helper::formatEffort((float)$task->consumed)
                 )
             ),
             span
@@ -100,9 +100,8 @@ else
                     span
                     (
                         setID('totalConsumed'),
-                        $task->consumed
-                    ),
-                    $lang->task->suffixHour
+                        helper::formatEffort((float)$task->consumed)
+                    )
                 )
             )
         )
@@ -117,16 +116,10 @@ else
         (
             set::width('1/2'),
             set::label($lang->task->currentConsumed),
-            inputControl
+            effortInput
             (
-                input
-                (
-                    set::name('currentConsumed'),
-                    set::value(0),
-                    set::type('text')
-                ),
-                to::suffix($lang->task->suffixHour),
-                set::suffixWidth(20)
+                set::name('currentConsumed'),
+                set::value(0)
             )
         ),
         $assignedToControl,
