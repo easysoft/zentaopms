@@ -29,6 +29,7 @@ foreach($releases2Imported as $release)
     }
     $release->build   = $builds;
     $release->project = $projects;
+    $release->desc    = strip_tags($release->desc);
 }
 
 featureBar
