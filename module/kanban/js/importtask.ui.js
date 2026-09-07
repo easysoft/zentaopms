@@ -20,6 +20,16 @@ window.changeExecution = function()
     loadModal(url);
 }
 
+window.renderImportTaskCell = function(result, info)
+{
+    if(info.col.name == 'status' && result)
+    {
+        result[0] = {html: `<span class='status-${info.row.data.rawStatus}'>` + info.row.data.status + '</span>'};
+    }
+
+    return result;
+};
+
 window.onSearchTasks = function(result)
 {
     loadComponent('#table-kanban-importtask', {url: result.load, component: 'dtable', partial: true});

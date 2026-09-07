@@ -13,6 +13,17 @@ $(document).off('click', '.batch-btn').on('click', '.batch-btn', function()
     return false;
 });
 
+window.renderImportProjectCell = function(result, {col, row})
+{
+    if(col.name === 'invested')
+    {
+        result[result.length] = {html: '<span class="text-gray text-xs">' + langManDay + '</span>'};
+        return result;
+    }
+
+    return result;
+};
+
 window.onSearchProjects = function(result)
 {
     loadComponent('#table-kanban-importproject', {url: result.load, component: 'dtable', partial: true});

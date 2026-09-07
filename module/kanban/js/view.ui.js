@@ -366,7 +366,11 @@ window.renderProgramItem = function(info)
     if(info.item.deleted == '0') statusBox = '<span class="label label-' + info.item.objectStatus + '">' + programLang.statusList[info.item.objectStatus] + '</span>';
 
     let beginAndEnd = '';
-    if(info.item.begin > '1970-01-01' && info.item.end > '1970-01-01')
+    if(info.item.end == LONG_TIME)
+    {
+        beginAndEnd = info.item.begin > '1970-01-01' ? info.item.begin.slice(5) + ' ' + productplanLang.to + ' ' + programLang.longTime : programLang.longTime;
+    }
+    else if(info.item.begin > '1970-01-01' && info.item.end > '1970-01-01')
     {
         beginAndEnd = info.item.begin.slice(5) + ' ' + productplanLang.to + ' ' + info.item.end.slice(5);
     }
@@ -401,7 +405,11 @@ window.renderProjectItem = function(info)
     if(info.item.deleted == '0') statusBox = '<span class="label label-' + info.item.objectStatus + '">' + projectLang.statusList[info.item.objectStatus] + '</span>';
 
     let beginAndEnd = '';
-    if(info.item.begin > '1970-01-01' && info.item.end > '1970-01-01')
+    if(info.item.end == LONG_TIME)
+    {
+        beginAndEnd = info.item.begin > '1970-01-01' ? info.item.begin.slice(5) + ' ' + productplanLang.to + ' ' + projectLang.longTime : projectLang.longTime;
+    }
+    else if(info.item.begin > '1970-01-01' && info.item.end > '1970-01-01')
     {
         beginAndEnd = info.item.begin.slice(5) + ' ' + productplanLang.to + ' ' + info.item.end.slice(5);
     }

@@ -18,6 +18,8 @@ jsVar('methodName', $this->app->rawMethod);
 $app->loadLang('project');
 $app->loadLang('program');
 
+jsVar('langManDay', $lang->project->manDay);
+
 featureBar
 (
     inputGroup
@@ -44,6 +46,7 @@ foreach($projects2Imported as $project)
 {
     $budget          = $projectModel->getBudgetWithUnit($project->budget);
     $project->budget = !empty($project->budget) ? (isset($currencySymbol[$project->budgetUnit]) ? $currencySymbol[$project->budgetUnit] : '') . ' ' . $budget : '';
+    if(!is_null($project->end) && str_contains($project->end, LONG_TIME)) $project->end = $lang->project->longTime;
     $projectList[]   = $project;
 }
 
@@ -60,6 +63,7 @@ foreach($projectColumnList as $field)
 {
     if(!isset($config->project->dtable->fieldList[$field])) continue;
     $col = $config->project->dtable->fieldList[$field];
+    $col['name']     = $field;
     $col['show']     = true;
     $col['sortType'] = false;
     $cols[$field]    = $col;
@@ -83,6 +87,7 @@ div
             set::userMap($users),
             set::cols($cols),
             set::data($projectList),
+            set::onRenderCell(jsRaw('window.renderImportProjectCell')),
             set::footToolbar(array('items' => array(array('text' => $lang->kanban->importAB, 'btnType' => 'primary', 'className' => 'size-sm batch-btn', 'data-url' => inlink('importProject', "kanbanID=$kanbanID&regionID=$regionID&groupID=$groupID&columnID=$columnID"))))),
             set::footPager(usePager())
         )
