@@ -60,6 +60,7 @@ foreach($projectColumnList as $field)
 {
     if(!isset($config->project->dtable->fieldList[$field])) continue;
     $col = $config->project->dtable->fieldList[$field];
+    $col['name']     = $field;
     $col['show']     = true;
     $col['sortType'] = false;
     $cols[$field]    = $col;
