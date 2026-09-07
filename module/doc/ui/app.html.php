@@ -124,6 +124,7 @@ docApp
     set::spaceType($type),
     set::libTypes($libTypes),
     set::mode($mode),
+    set::autoSaveEnabled(true),
     set::noSpace($noSpace),
     set::homeName($homeName),
     set::pager(array('recTotal' => $recTotal, 'recPerPage' => $recPerPage, 'page' => $pageID)),
