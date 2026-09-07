@@ -18,6 +18,8 @@ jsVar('methodName', $this->app->rawMethod);
 $app->loadLang('project');
 $app->loadLang('program');
 
+jsVar('langManDay', $lang->project->manDay);
+
 featureBar
 (
     inputGroup
@@ -84,6 +86,7 @@ div
             set::userMap($users),
             set::cols($cols),
             set::data($projectList),
+            set::onRenderCell(jsRaw('window.renderImportProjectCell')),
             set::footToolbar(array('items' => array(array('text' => $lang->kanban->importAB, 'btnType' => 'primary', 'className' => 'size-sm batch-btn', 'data-url' => inlink('importProject', "kanbanID=$kanbanID&regionID=$regionID&groupID=$groupID&columnID=$columnID"))))),
             set::footPager(usePager())
         )
