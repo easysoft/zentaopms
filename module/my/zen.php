@@ -32,9 +32,9 @@ class myZen extends my
         $parentPairs = $this->loadModel('task')->getPairsByIdList($parents);
         foreach($tasks as $task)
         {
-            $task->estimate      = $task->estimate . $this->lang->execution->workHourUnit;
-            $task->consumed      = $task->consumed . $this->lang->execution->workHourUnit;
-            $task->left          = $task->left     . $this->lang->execution->workHourUnit;
+            $task->estimate      = helper::formatHours($task->estimate);
+            $task->consumed      = helper::formatHours($task->consumed);
+            $task->left          = helper::formatHours($task->left);
             $task->status        = !empty($task->storyStatus) && $task->storyStatus == 'active' && $task->latestStoryVersion > $task->storyVersion && !in_array($task->status, array('cancel', 'closed')) ? 'changed' : $task->status;
             $task->canBeChanged  = common::canBeChanged('task', $task);
             $task->isChild       = false;
