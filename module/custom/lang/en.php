@@ -365,9 +365,10 @@ $lang->custom->conceptOptions->URAndSR['1'] = 'Yes';
 $lang->custom->conceptOptions->URAndSR['0'] = 'No';
 
 $lang->custom->conceptOptions->hourPoint      = array();
-$lang->custom->conceptOptions->hourPoint['0'] = 'Work Hours';
-$lang->custom->conceptOptions->hourPoint['1'] = 'Story Points';
-$lang->custom->conceptOptions->hourPoint['2'] = 'Function Points';
+$lang->custom->conceptOptions->hourPoint['3'] = 'Work Hours (Days)';
+$lang->custom->conceptOptions->hourPoint['0'] = 'Work Hours (Hours)';
+$lang->custom->conceptOptions->hourPoint['1'] = 'Story Points (SP)';
+$lang->custom->conceptOptions->hourPoint['2'] = 'Function Points (FP)';
 
 $lang->custom->scrum = new stdclass();
 $lang->custom->scrum->setConcept = "Set {$lang->projectCommon} Concept";

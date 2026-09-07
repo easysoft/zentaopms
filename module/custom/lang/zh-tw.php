@@ -238,9 +238,10 @@ $lang->custom->conceptOptions->URAndSR['1'] = '是';
 $lang->custom->conceptOptions->URAndSR['0'] = '否';
 
 $lang->custom->conceptOptions->hourPoint      = array();
-$lang->custom->conceptOptions->hourPoint['0'] = '工時';
-$lang->custom->conceptOptions->hourPoint['1'] = '故事點';
-$lang->custom->conceptOptions->hourPoint['2'] = '功能點';
+$lang->custom->conceptOptions->hourPoint['3'] = '工時(天)';
+$lang->custom->conceptOptions->hourPoint['0'] = '工時(小時)';
+$lang->custom->conceptOptions->hourPoint['1'] = '故事點(SP)';
+$lang->custom->conceptOptions->hourPoint['2'] = '功能點(FP)';
 
 $lang->custom->scrum = new stdclass();
 $lang->custom->scrum->setConcept = '設置項目概念';

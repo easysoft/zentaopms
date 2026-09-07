@@ -364,9 +364,10 @@ $lang->custom->conceptOptions->URAndSR['1'] = '是';
 $lang->custom->conceptOptions->URAndSR['0'] = '否';
 
 $lang->custom->conceptOptions->hourPoint      = array();
-$lang->custom->conceptOptions->hourPoint['0'] = '工时';
-$lang->custom->conceptOptions->hourPoint['1'] = '故事点';
-$lang->custom->conceptOptions->hourPoint['2'] = '功能点';
+$lang->custom->conceptOptions->hourPoint['3'] = '工时(天)';
+$lang->custom->conceptOptions->hourPoint['0'] = '工时(小时)';
+$lang->custom->conceptOptions->hourPoint['1'] = '故事点(SP)';
+$lang->custom->conceptOptions->hourPoint['2'] = '功能点(FP)';
 
 $lang->custom->scrum = new stdclass();
 $lang->custom->scrum->setConcept = "设置{$lang->projectCommon}概念";
