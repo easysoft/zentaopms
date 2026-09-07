@@ -18,17 +18,22 @@ window.manageTeam = function()
     $assignedToPicker.render({items: teamItems, disabled: showTeam});
 
     $('.multi-append').empty();
-    $('.member-done').find('input[name^=teamLeft]').val(0);
+    $('.member-done').find('input[name^=teamLeft]').each(function()
+    {
+        if(typeof setEffortInputValue === 'function') setEffortInputValue(this, 0);
+        else $(this).val(0);
+    });
 
-    $('#left').val('');
+    if(typeof setEffortInputValue === 'function') setEffortInputValue('#left', 0);
+    else $('#left').val('');
     if(showTeam)
     {
-        $('#left').attr('readonly', true);
+        $('#left').attr('readonly', true).closest('.effort-input').find('.effort-input-days, .effort-input-hours').attr('readonly', true);
         $('.team-group').removeClass('hidden');
     }
     else
     {
-        $('#left').removeAttr('readonly');
+        $('#left').removeAttr('readonly').closest('.effort-input').find('.effort-input-days, .effort-input-hours').removeAttr('readonly');
         $('.team-group').addClass('hidden');
     }
 
@@ -47,7 +52,7 @@ function setTeamUser()
     $('.multi-append').empty();
 
     const assignedTo = $('[name=assignedTo]').val();
-    const estimate   = parseInt($('#left').val());
+    const estimate   = parseFloat($('#left').val());
 
     if(!assignedTo || !estimate) return;
 
@@ -55,7 +60,12 @@ function setTeamUser()
     {
         $('.member-done').each(function()
         {
-            if($(this).find('[name^team]').val() == assignedTo) $(this).find('input[name^=teamLeft]').val(estimate);
+            if($(this).find('[name^team]').val() == assignedTo)
+            {
+                const $teamLeft = $(this).find('input[name^=teamLeft]');
+                if(typeof setEffortInputValue === 'function') setEffortInputValue($teamLeft, estimate);
+                else $teamLeft.val(estimate);
+            }
         });
     }
     else
@@ -125,7 +135,8 @@ $(document).off('click', '#confirmButton').on('click', '#confirmButton', functio
         return false;
     }
 
-    $('#left').val(totalLeft);
+    if(typeof setEffortInputValue === 'function') setEffortInputValue('#left', totalLeft);
+    else $('#left').val(totalLeft);
 
     updateAssignedTo();
     zui.Modal.hide();
@@ -187,7 +198,8 @@ function computeTotalLeft()
         let left     = parseFloat($leftBox.val());
         if(!isNaN(left)) totalLeft += left;
     });
-    $('#left').val(totalLeft);
+    if(typeof setEffortInputValue === 'function') setEffortInputValue('#left', totalLeft);
+    else $('#left').val(totalLeft);
 }
 
 $('#teamTable').on('change', '.picker-box [name^=team]', function()
@@ -205,8 +217,16 @@ $('#teamTable').on('change', '.picker-box [name^=team]', function()
         consumed = $tr.attr('data-consumed');
         estimate = $tr.attr('data-estimate');
     }
-    $tr.find('[name^=teamConsumed]').val(consumed);
-    $tr.find('[name^=teamEstimate]').val(estimate);
+    $tr.find('[name^=teamConsumed]').each(function()
+    {
+        if(typeof setEffortInputValue === 'function') setEffortInputValue(this, consumed);
+        else $(this).val(consumed);
+    });
+    $tr.find('[name^=teamEstimate]').each(function()
+    {
+        if(typeof setEffortInputValue === 'function') setEffortInputValue(this, estimate);
+        else $(this).val(estimate);
+    });
 });
 
 window.clickSubmit = function()
