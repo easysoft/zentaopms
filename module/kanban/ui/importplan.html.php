@@ -47,6 +47,7 @@ foreach($plans2Imported as $plan)
 {
     if($plan->begin == $this->config->productplan->future) $plan->begin = $this->lang->productplan->future;
     if($plan->end   == $this->config->productplan->future) $plan->end   = $this->lang->productplan->future;
+    $plan->desc     = strip_tags($plan->desc);
 }
 
 div
