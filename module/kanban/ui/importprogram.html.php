@@ -44,6 +44,7 @@ foreach($programs2Imported as $program)
 {
     $budget         = $projectModel->getBudgetWithUnit($program->budget);
     $program->budget = !empty($program->budget) ? (isset($currencySymbol[$program->budgetUnit]) ? $currencySymbol[$program->budgetUnit] : '') . ' ' . $budget : '';
+    if(!is_null($program->end) && str_contains($program->end, LONG_TIME)) $program->end = $lang->program->longTime;
     $programList[]  = $program;
 }
 

@@ -102,6 +102,7 @@ jsVar('groupCols', $groupCols);
 jsVar('vision', $config->vision);
 jsVar('colorList', $config->kanban->cardColorList);
 jsVar('futureDate', $config->productplan->future);
+jsVar('LONG_TIME', LONG_TIME);
 jsVar('userList', $userList);
 jsVar('expireDays', $expireDays);
 jsVar('today', helper::today());
