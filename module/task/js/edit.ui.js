@@ -214,7 +214,7 @@ window.saveTeam = function()
         setEffortInputValue('#estimate', totalEstimate);
         setEffortInputValue('#left', totalLeft);
         const $effort = $('#estimate').closest('.effort-input');
-        $('#consumedSpan').html(typeof formatEffortDays === 'function' ? formatEffortDays(totalConsumed, $effort.data('mode'), $effort.data('workhours')) : totalConsumed);
+        $('#consumedSpan').html(typeof formatEffortSplit === 'function' ? formatEffortSplit(totalConsumed, $effort.data('mode'), $effort.data('workhours')) : totalConsumed);
     }
     else
     {

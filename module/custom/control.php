@@ -355,15 +355,38 @@ class custom extends control
      */
     public function flow()
     {
+        $this->app->loadConfig('execution');
+
         if($_POST)
         {
+            $oldHourPoint = (string)zget($this->config->custom, 'hourPoint', '0');
+            $newHourPoint = (string)$this->post->hourPoint;
+            $scaleFactor  = $this->post->scaleFactor;
+
+            if($oldHourPoint !== $newHourPoint && (empty($scaleFactor) || !is_numeric($scaleFactor) || (float)$scaleFactor <= 0))
+            {
+                return $this->sendError(sprintf($this->lang->error->float, $this->lang->custom->convertFactor));
+            }
+
             $this->custom->setConcept($_POST['sprintConcept']);
-            $this->loadModel('setting')->setItem('system.custom.hourPoint', $this->post->hourPoint);
+            $this->loadModel('setting')->setItem('system.custom.hourPoint', $newHourPoint);
+
+            if($oldHourPoint !== $newHourPoint)
+            {
+                $this->setting->setItem('system.custom.scaleFactor', $scaleFactor);
+                if(!$this->custom->convertStoryEstimate((float)$scaleFactor)) return $this->sendError(dao::getError());
+            }
 
             return $this->sendSuccess(array('load' => true));
         }
 
-        $this->view->title = $this->lang->custom->flow;
+        $clientLang = $this->app->getClientLang();
+
+        $this->view->title            = $this->lang->custom->flow;
+        $this->view->hourPoint        = (string)zget($this->config->custom, 'hourPoint', '0');
+        $this->view->scaleFactor      = (string)zget($this->config->custom, 'scaleFactor', '');
+        $this->view->defaultWorkhours = !empty($this->config->execution->defaultWorkhours) ? (float)$this->config->execution->defaultWorkhours : 8.0;
+        $this->view->hourCommonList   = $this->config->hourPointCommonList[$clientLang] ?? $this->config->hourPointCommonList['en'];
 
         $this->display();
     }

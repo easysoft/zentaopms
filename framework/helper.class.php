@@ -709,7 +709,7 @@ class helper extends baseHelper
      * 将小时拆成人天和剩余小时。
      * 按执行默认每日工时（config->execution->defaultWorkhours，未配置时按 8 小时）把传入的总小时数拆成「整天数 + 剩余小时」。
      * 小时数小于 0 时按 0 处理。整天数用向下取整：floor(小时 / 每日工时)。
-     * 剩余小时 = 总小时 % 整天数，四舍五入保留两位小数。
+     * 剩余小时用 fmod(总小时, 每日工时) 计算，四舍五入保留两位小数，避免 PHP 的 % 先转整数丢掉小数小时。
      * 剩余小时会再经过 formatHours 格式化。展示文案 display：有整天时先拼「{天数}d」；剩余小时大于 0，或整天数为 0 时，再拼「{剩余小时}h」。
      * 因此 0 小时显示为「0h」；刚好整除（如 8 小时、每日 8 小时）只显示「1d」，不带小时。
      * 返回对象：days 为整天数，hours 为格式化后的剩余小时（浮点数），display 为拼接后的展示文案（如 1d2h、2h）。
@@ -725,7 +725,7 @@ class helper extends baseHelper
         $workhours = !empty($config->execution->defaultWorkhours) ? (float)$config->execution->defaultWorkhours : 8.0;
         $hours     = max(0, $hours);
         $days      = (int)floor($hours / $workhours);
-        $rest      = round($hours % $workhours, 2);
+        $rest      = round(fmod($hours, $workhours), 2);
 
         $restText = static::formatHours($rest);
         $display  = '';

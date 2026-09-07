@@ -426,6 +426,41 @@ class customModelTest extends baseTest
     }
 
     /**
+     * 测试需求规模单位切换的默认换算系数。
+     *
+     * @param  string $fromUnit
+     * @param  string $toUnit
+     * @param  float  $workhours
+     * @param  string $scaleFactor
+     * @access public
+     * @return string
+     */
+    public function getDefaultConvertFactorTest(string $fromUnit, string $toUnit, float $workhours = 8, string $scaleFactor = ''): string
+    {
+        $this->instance->config->execution->defaultWorkhours = $workhours;
+        $this->instance->config->custom->scaleFactor         = $scaleFactor;
+        return $this->instance->getDefaultConvertFactor($fromUnit, $toUnit);
+    }
+
+    /**
+     * 测试按换算系数批量更新需求预计规模。
+     *
+     * @param  float $scaleFactor
+     * @access public
+     * @return string|array
+     */
+    public function convertStoryEstimateTest(float $scaleFactor): string|array
+    {
+        dao::$errors = array();
+        $result = $this->instance->convertStoryEstimate($scaleFactor);
+        if(dao::isError()) return dao::getError();
+        if($result === false) return array();
+
+        $estimate = $this->instance->dao->select('estimate')->from(TABLE_STORY)->orderBy('id')->limit(1)->fetch('estimate');
+        return helper::formatHours((float)$estimate);
+    }
+
+    /**
      * 设置需求概念。
      * Test set UR and SR concept.
      *

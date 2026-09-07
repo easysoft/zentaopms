@@ -535,7 +535,7 @@ detailBody
                     (
                         setClass('span-text'),
                         setID('consumedSpan'),
-                        helper::formatEffort((float)$task->consumed)
+                        helper::formatEffortSplit((float)$task->consumed)
                     ),
                     $this->task->isClickable($task, 'recordWorkhour') ? btn
                     (

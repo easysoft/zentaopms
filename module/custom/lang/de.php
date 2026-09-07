@@ -364,9 +364,10 @@ $lang->custom->conceptOptions->URAndSR['1'] = 'Yes';
 $lang->custom->conceptOptions->URAndSR['0'] = 'No';
 
 $lang->custom->conceptOptions->hourPoint      = array();
-$lang->custom->conceptOptions->hourPoint['0'] = 'Stunde';
-$lang->custom->conceptOptions->hourPoint['1'] = 'Story Point';
-$lang->custom->conceptOptions->hourPoint['2'] = 'Function Point';
+$lang->custom->conceptOptions->hourPoint['3'] = 'Stunde (Tag)';
+$lang->custom->conceptOptions->hourPoint['0'] = 'Stunde (Stunde)';
+$lang->custom->conceptOptions->hourPoint['1'] = 'Story Point (SP)';
+$lang->custom->conceptOptions->hourPoint['2'] = 'Function Point (FP)';
 
 $lang->custom->scrum = new stdclass();
 $lang->custom->scrum->setConcept = 'Set concept';
