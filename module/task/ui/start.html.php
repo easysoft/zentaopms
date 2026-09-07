@@ -104,30 +104,20 @@ else
             (
                 set::width('1/2'),
                 set::label($task->mode == 'linear' ? $lang->task->myConsumed : $lang->task->consumed),
-                inputControl
+                effortInput
                 (
-                    input
-                    (
-                        set::name('consumed'),
-                        set::value(!empty($currentTeam) ? helper::formatHours((float)$currentTeam->consumed) : helper::formatHours((float)$task->consumed))
-                    ),
-                    to::suffix($lang->task->suffixHour),
-                    set::suffixWidth(20)
+                    set::name('consumed'),
+                    set::value(!empty($currentTeam) ? (float)$currentTeam->consumed : (float)$task->consumed)
                 )
             ),
             formGroup
             (
                 set::width('1/2'),
                 set::label($lang->task->left),
-                inputControl
+                effortInput
                 (
-                    input
-                    (
-                        set::name('left'),
-                        set::value(!empty($currentTeam) ? helper::formatHours((float)$currentTeam->left) : helper::formatHours((float)$task->left))
-                    ),
-                    to::suffix($lang->task->suffixHour),
-                    set::suffixWidth(20)
+                    set::name('left'),
+                    set::value(!empty($currentTeam) ? (float)$currentTeam->left : (float)$task->left)
                 )
             )
         ),

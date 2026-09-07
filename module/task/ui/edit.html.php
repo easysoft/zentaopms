@@ -447,12 +447,7 @@ detailBody
                         set::width('135px'),
                         set::control('inputGroup'),
                         set::required(true),
-                        inputControl
-                        (
-                            input(set::name("teamEstimate")),
-                            to::suffix($lang->task->suffixHour),
-                            set::suffixWidth(20)
-                        )
+                        effortInput(set::name("teamEstimate"))
                     ),
                     !empty($task->team) ? formBatchItem
                     (
@@ -460,12 +455,7 @@ detailBody
                         set::label($lang->task->consumedAB),
                         set::width('135px'),
                         set::control('inputGroup'),
-                        inputControl
-                        (
-                            input(set::name("teamConsumed")),
-                            to::suffix($lang->task->suffixHour),
-                            set::suffixWidth(20)
-                        )
+                        effortInput(set::name("teamConsumed"))
                     ) : null,
                     !empty($task->team) ? formBatchItem
                     (
@@ -474,12 +464,7 @@ detailBody
                         set::width('135px'),
                         set::control('inputGroup'),
                         set::required(true),
-                        inputControl
-                        (
-                            input(set::name("teamLeft")),
-                            to::suffix($lang->task->suffixHour),
-                            set::suffixWidth(20)
-                        )
+                        effortInput(set::name("teamLeft"))
                     ) : null,
                     formBatchItem
                     (
@@ -532,16 +517,11 @@ detailBody
                 set::required(strpos(",{$this->config->task->edit->requiredFields},", ",estimate,") !== false),
                 formGroup
                 (
-                    inputControl
+                    effortInput
                     (
-                        input
-                        (
-                            set::name('estimate'),
-                            set::value(helper::formatHours($task->estimate)),
-                            !empty($task->team) || !empty($task->children) ? set::readonly(true) : null
-                        ),
-                        to::suffix($lang->task->suffixHour),
-                        set::suffixWidth(20)
+                        set::name('estimate'),
+                        set::value((float)$task->estimate),
+                        !empty($task->team) || !empty($task->children) ? set::readonly(true) : null
                     )
                 )
             ),
@@ -555,7 +535,7 @@ detailBody
                     (
                         setClass('span-text'),
                         setID('consumedSpan'),
-                        $task->consumed . $lang->task->suffixHour
+                        helper::formatEffort((float)$task->consumed)
                     ),
                     $this->task->isClickable($task, 'recordWorkhour') ? btn
                     (
@@ -572,16 +552,11 @@ detailBody
                 set::name($lang->task->left),
                 formGroup
                 (
-                    inputControl
+                    effortInput
                     (
-                        input
-                        (
-                            set::name('left'),
-                            set::value(helper::formatHours($task->left)),
-                            !empty($task->team) || !empty($task->children) ? set::readonly(true) : null
-                        ),
-                        to::suffix($lang->task->suffixHour),
-                        set::suffixWidth(20)
+                        set::name('left'),
+                        set::value((float)$task->left),
+                        !empty($task->team) || !empty($task->children) ? set::readonly(true) : null
                     )
                 )
             )

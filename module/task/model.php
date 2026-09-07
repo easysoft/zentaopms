@@ -2812,7 +2812,7 @@ class taskModel extends model
         $dataList = array();
         foreach($tasks as $task)
         {
-            $key = strpos(',estimate,consumed,left,', ",{$field},") !== false ? helper::formatHours($task->$field) : (string)$task->$field;
+            $key = strpos(',estimate,consumed,left,', ",{$field},") !== false ? helper::formatEffort((float)$task->$field) : (string)$task->$field;
             if(!isset($fields[$key])) $fields[$key] = 0;
             $fields[$key] ++;
         }
@@ -2855,9 +2855,9 @@ class taskModel extends model
 
                 foreach($team as $userInfo)
                 {
-                    $tasks[$taskID]->estimate .= zget($users, $userInfo->account) . ':' . $userInfo->estimate . "\n";
-                    $tasks[$taskID]->left     .= zget($users, $userInfo->account) . ':' . $userInfo->left . "\n";
-                    $tasks[$taskID]->consumed .= zget($users, $userInfo->account) . ':' . $userInfo->consumed . "\n";
+                    $tasks[$taskID]->estimate .= zget($users, $userInfo->account) . ':' . helper::formatEffort((float)$userInfo->estimate) . "\n";
+                    $tasks[$taskID]->left     .= zget($users, $userInfo->account) . ':' . helper::formatEffort((float)$userInfo->left) . "\n";
+                    $tasks[$taskID]->consumed .= zget($users, $userInfo->account) . ':' . helper::formatEffort((float)$userInfo->consumed) . "\n";
                 }
             }
         }

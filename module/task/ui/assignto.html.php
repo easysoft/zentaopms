@@ -60,18 +60,11 @@ formPanel
         set::width("1/3"),
         set::label($lang->task->left),
         set::required(true),
-        inputControl
+        effortInput
         (
-            input
-            (
-                setID('left'),
-                set::name('left'),
-                set::value($task->left),
-                set::type('text'),
-                set::disabled(false)
-            ),
-            to::suffix($lang->task->suffixHour),
-            set::suffixWidth(20)
+            setID('left'),
+            set::name('left'),
+            set::value((float)$task->left)
         )
     ) : null,
     formGroup

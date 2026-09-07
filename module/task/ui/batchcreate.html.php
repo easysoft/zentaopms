@@ -234,16 +234,9 @@ formBatchPanel
     (
         set::name('estimate'),
         set::label($lang->task->estimateAB),
-        set::width('110px'),
+        set::width('140px'),
         set::ditto(true),
-        set::control
-        (
-            array(
-                'type' => 'inputControl',
-                'suffix' => $lang->task->suffixHour,
-                'suffixWidth' => 20
-            )
-        )
+        set::control('effortInput')
     ),
     formBatchItem
     (

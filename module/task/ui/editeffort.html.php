@@ -37,31 +37,21 @@ formPanel
             set::width('1/4'),
             set::label($lang->task->currentConsumed),
             set::required(true),
-            inputControl
+            effortInput
             (
-                input
-                (
-                    set::name('consumed'),
-                    set::value(helper::formatHours($effort->consumed))
-                ),
-                to::suffix($lang->task->suffixHour),
-                set::suffixWidth(20)
+                set::name('consumed'),
+                set::value((float)$effort->consumed)
             )
         ),
         formGroup
         (
             set::width('1/4'),
             set::label($lang->task->left),
-            inputControl
+            effortInput
             (
-                input
-                (
-                    set::name('left'),
-                    set::value(helper::formatHours($effort->left)),
-                    set::readonly($readonly)
-                ),
-                to::suffix($lang->task->suffixHour),
-                set::suffixWidth(20)
+                set::name('left'),
+                set::value((float)$effort->left),
+                set::readonly($readonly)
             )
         )
     ),

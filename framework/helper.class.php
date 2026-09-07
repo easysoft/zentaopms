@@ -740,27 +740,6 @@ class helper extends baseHelper
     }
 
     /**
-     * 与 hoursToDays 相反：把「整天数 + 剩余小时」折算回库内统一存储的小时数。
-     * 每日工时取 config->execution->defaultWorkhours，未配置时按 8 小时。
-     * 人天数、剩余小时小于 0 时都按 0 处理。换算公式为：整天数 * 每日工时 + 剩余小时，再经 formatHours 格式化后以浮点数返回。
-     * 第二个参数 hours 默认为 0，因此只传入人天数时，等价于「人天数 * 每日工时」。
-     *
-     * @param  int|float $days
-     * @param  float     $hours
-     * @access public
-     * @return float
-     */
-    public static function daysToHours(int|float $days, float $hours = 0): float
-    {
-        global $config;
-
-        $workhours = !empty($config->execution->defaultWorkhours) ? (float)$config->execution->defaultWorkhours : 8.0;
-        $days      = max(0, (float)$days);
-        $hours     = max(0, $hours);
-        return (float)static::formatHours($days * $workhours + $hours);
-    }
-
-    /**
      * 判断当前工时单位是否为人天。
      * 读取执行配置 config->execution->effortUnit，判断当前系统工时展示单位是否为人天。
      * 配置值为 day 时返回 true，表示前台应按人天展示和录入；未配置或为其他值（默认 hour）时返回 false，表示按小时处理。

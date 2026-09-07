@@ -4050,7 +4050,7 @@ class executionModel extends model
             $taskSum ++;
         }
 
-        return sprintf($this->lang->execution->taskSummary, $taskSum, $summations['wait'], $summations['doing'], round($totalEstimate, 1), round($totalConsumed, 1), round($totalLeft, 1));
+        return sprintf($this->lang->execution->taskSummary, $taskSum, $summations['wait'], $summations['doing'], helper::formatEffort($totalEstimate, 'long'), helper::formatEffort($totalConsumed, 'long'), helper::formatEffort($totalLeft, 'long'));
     }
 
     /**

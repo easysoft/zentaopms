@@ -84,9 +84,10 @@ window.setStatistics = function(element, checkedIDList)
     summary =  summary.replace('%total%', totalCount)
         .replace('%wait%', waitCount)
         .replace('%doing%', doingCount)
-        .replace('%estimate%', totalEstimate.toFixed(1))
-        .replace('%consumed%', totalConsumed.toFixed(1))
-        .replace('%left%', totalLeft.toFixed(1));
+        .replace('%estimate%', window.formatEffortNumber(totalEstimate))
+        .replace('%consumed%', window.formatEffortNumber(totalConsumed))
+        .replace('%left%', window.formatEffortNumber(totalLeft))
+        .replaceAll('%unit%', typeof effortUnitLong != 'undefined' ? effortUnitLong : '');
 
     $('.dtable-check-info').attr('title', summary.replace(/<[^>]+>/g,""));
 
@@ -181,7 +182,7 @@ window.renderCell = function(result, info)
         }
     }
 
-    if(['estimate', 'consumed','left'].includes(info.col.name) && result) result[0] = {html: result[0] + ' h'};
+    if(['estimate', 'consumed','left'].includes(info.col.name) && result) result[0] = {html: window.formatEffort(result[0])};
     if(info.col.name == 'design')
     {
         result[0] = {html: task.designName};

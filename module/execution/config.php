@@ -1,6 +1,7 @@
 <?php
 if(!isset($config->execution)) $config->execution = new stdclass();
-$config->execution->defaultWorkhours  = '7.0';
+$config->execution->defaultWorkhours  = '8.0';
+$config->execution->effortUnit        = 'hour';
 $config->execution->orderBy           = 'isDone,status,order_desc';
 $config->execution->maxBurnDay        = '31';
 $config->execution->weekend           = '2';
