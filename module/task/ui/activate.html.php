@@ -107,11 +107,10 @@ if($task->isParent == '0')
     $leftBox = formGroup(
         set::width('1/2'),
         set::label($lang->task->left),
-        set::name('left'),
-        inputControl
+        effortInput
         (
-            to::suffix($lang->task->suffixHour),
-            set::suffixWidth(20)
+            set::name('left'),
+            set::value((float)$task->left)
         )
     );
 }
@@ -201,12 +200,7 @@ formPanel
                     set::label($lang->task->estimateAB),
                     set::width('135px'),
                     set::control('inputGroup'),
-                    inputControl
-                    (
-                        input(set::name("teamEstimate")),
-                        to::suffix($lang->task->suffixHour),
-                        set::suffixWidth(20)
-                    )
+                    effortInput(set::name("teamEstimate"))
                 ),
                 !empty($task->team) ? formBatchItem
                 (
@@ -214,12 +208,7 @@ formPanel
                     set::label($lang->task->consumedAB),
                     set::width('135px'),
                     set::control('inputGroup'),
-                    inputControl
-                    (
-                        input(set::name("teamConsumed")),
-                        to::suffix($lang->task->suffixHour),
-                        set::suffixWidth(20)
-                    )
+                    effortInput(set::name("teamConsumed"))
                 ) : null,
                 !empty($task->team) ? formBatchItem
                 (
@@ -228,12 +217,7 @@ formPanel
                     set::width('135px'),
                     set::control('inputGroup'),
                     set::required(true),
-                    inputControl
-                    (
-                        input(set::name("teamLeft")),
-                        to::suffix($lang->task->suffixHour),
-                        set::suffixWidth(20)
-                    )
+                    effortInput(set::name("teamLeft"))
                 ) : null,
                 formBatchItem
                 (

@@ -84,12 +84,7 @@ formBatch
         set::name('testEstimate'),
         set::label($lang->task->estimateAB),
         set::required(isset($requiredFields['estimate'])),
-        set::width('80px'),
-        set::control(array
-        (
-            'control'     => 'inputControl',
-            'suffix'      => $lang->task->suffixHour,
-            'suffixWidth' => 20
-        ))
+        set::width('140px'),
+        set::control('effortInput')
     )
 );
