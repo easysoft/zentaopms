@@ -162,11 +162,11 @@ global $config;
 $lang->execution->aclList['private'] = "私有（團隊成員和項目負責人、干係人可訪問）";
 $lang->execution->aclList['open']    = "繼承項目訪問權限（能訪問當前項目，即可訪問）";
 
-$lang->execution->storyPoint = '故事點';
+$lang->execution->storyPoint = '需求規模';
 
 $lang->execution->burnByList['left']       = '按剩餘工時查看';
 $lang->execution->burnByList['estimate']   = "按計劃工時查看";
-$lang->execution->burnByList['storyPoint'] = '按故事點查看';
+$lang->execution->burnByList['storyPoint'] = '按需求規模查看';
 
 /* 方法列表。*/
 $lang->execution->index             = "{$lang->execution->common}主頁";

@@ -222,11 +222,11 @@ $lang->execution->aclList['private'] = "Private (for team members and {$lang->pr
 $lang->execution->kanbanAclList['open']    = "Inherited {$lang->projectCommon}";
 $lang->execution->kanbanAclList['private'] = 'Private';
 
-$lang->execution->storyPoint = 'Story Point';
+$lang->execution->storyPoint = 'Story Scale';
 
 $lang->execution->burnByList['left']       = 'View by left hours';
 $lang->execution->burnByList['estimate']   = "View by plan hours";
-$lang->execution->burnByList['storyPoint'] = 'View by story point';
+$lang->execution->burnByList['storyPoint'] = 'View by story scale';
 
 /* Method list. */
 $lang->execution->index                     = "{$lang->executionCommon} Home";
