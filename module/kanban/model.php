@@ -1556,7 +1556,7 @@ class kanbanModel extends model
         $searchConfig['params']['product']['values'] = array();
         if($cacheSearchFunc)
         {
-            $this->cacheSearchFunc('projectBuild', __METHOD__, func_get_args());
+            $this->cacheSearchFunc('kanbanBuild', __METHOD__, func_get_args());
             return $searchConfig;
         }
 
@@ -1564,7 +1564,7 @@ class kanbanModel extends model
         $this->loadModel('search');
 
         /* 构建搜索表单，复用构建列表的搜索配置。Build the search form, reusing the search config of the build list. */
-        $searchConfig['module']    = 'projectBuild';
+        $searchConfig['module']    = 'kanbanBuild';
         $searchConfig['actionURL'] = $actionURL;
         $searchConfig['queryID']   = $queryID;
         $searchConfig['params']['system']['values'] = $this->loadModel('system')->getPairs();
@@ -1572,21 +1572,6 @@ class kanbanModel extends model
         /* 产品检索项展示所选项目关联的产品，未选择项目时展示全部产品。Show the products linked to the selected project, or all products when no project is selected. */
         $productPairs = $projectID ? $this->product->getProductPairsByProject($projectID) : $this->product->getPairs();
         $searchConfig['params']['product']['values'] = $productPairs;
-
-        /* 非按查询浏览时，切换项目后上次搜索中选中的产品可能已不在当前项目的产品选项中，将该条件的值置空，避免搜索表单的产品下拉展示产品ID。Empty the value of the product condition when the selected product is not in the product options of current project. */
-        if($browseType != 'bysearch' && is_array($this->session->buildForm))
-        {
-            $queryForm = $this->session->buildForm;
-            $updated   = false;
-            foreach($queryForm as $index => $condition)
-            {
-                if(empty($condition['field']) || $condition['field'] != 'product' || empty($condition['value']) || !is_scalar($condition['value'])) continue;
-                if(isset($productPairs[$condition['value']])) continue;
-                $queryForm[$index]['value'] = '';
-                $updated = true;
-            }
-            if($updated) $this->session->set('buildForm', $queryForm);
-        }
         $this->search->setSearchParams($searchConfig);
         return $searchConfig;
     }

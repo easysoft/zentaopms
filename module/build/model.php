@@ -133,18 +133,20 @@ class buildModel extends model
     public function getProjectBuildsBySearch(int $projectID, int $queryID, string $orderBy = 't1.date_desc,t1.id_desc', ?object $pager = null): array
     {
         /* If there are saved query conditions, reset the session. */
+        $queryVar = $this->app->rawModule == 'kanban' ? 'kanbanBuildQuery' : 'projectBuildQuery';
+        $formVar  = $this->app->rawModule == 'kanban' ? 'kanbanBuildForm' : 'projectBuildForm';
         if((int)$queryID)
         {
             $query = $this->loadModel('search')->getQuery($queryID);
             if($query)
             {
-                $this->session->set('projectBuildQuery', $query->sql);
-                $this->session->set('projectBuildForm', $query->form);
+                $this->session->set($queryVar, $query->sql);
+                $this->session->set($formVar, $query->form);
             }
         }
-        if($this->session->projectBuildQuery == false) $this->session->set('projectBuildQuery', ' 1 = 1');
+        if($this->session->{$queryVar} == false) $this->session->set($queryVar, ' 1 = 1');
 
-        $buildQuery = $this->session->projectBuildQuery;
+        $buildQuery = $this->session->{$queryVar};
 
         /* Distinguish between repeated fields. */
         $fields = array('id' => '`id`', 'name' => '`name`', 'product' => '`product`', 'desc' => '`desc`', 'project' => '`project`');
