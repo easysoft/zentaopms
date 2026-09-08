@@ -1722,22 +1722,23 @@ class kanbanModelTest extends baseTest
     }
 
     /**
-     * Test build the search form and search SQL for import build to kanban.
+     * Test build the search form for import build to kanban.
      *
      * @param  int    $queryID
      * @param  string $actionURL
      * @param  int    $projectID
      * @param  string $browseType
+     * @param  bool   $cacheSearchFunc
      * @access public
-     * @return string|array
+     * @return array
      */
-    public function buildImportBuildSearchFormTest(int $queryID = 0, string $actionURL = '', int $projectID = 0, string $browseType = 'all')
+    public function buildImportBuildSearchFormTest(int $queryID = 0, string $actionURL = '', int $projectID = 0, string $browseType = 'all', bool $cacheSearchFunc = false)
     {
-        $buildQuery = $this->invokeArgs('buildImportBuildSearchForm', [$queryID, $actionURL, $projectID, $browseType]);
+        $searchConfig = $this->invokeArgs('buildImportBuildSearchForm', [$queryID, $actionURL, $projectID, $browseType, $cacheSearchFunc]);
 
         if(dao::isError()) return dao::getError();
 
-        return $buildQuery;
+        return $searchConfig;
     }
 
     /**

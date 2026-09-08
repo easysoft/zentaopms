@@ -6,21 +6,18 @@ title=测试 kanbanModel::buildImportBuildSearchForm();
 timeout=0
 cid=0
 
-- 项目+使用保存的检索条件时，为检索SQL字段添加表别名 @t1.`product` = 1 AND t1.`name` LIKE '%build%'
-- 选择项目时产品检索项展示项目关联的产品 @1
-- 选择项目时产品检索项不包含未关联的产品 @0
+- 选择项目时搜索表单模块为看板构建 @kanbanBuild
+- 选择项目时产品检索项展示项目关联产品 @产品1
+- 选择项目时产品检索项不包含未关联产品 @0
 - 所属应用检索项展示全部应用 @1
-- 未选择项目时非检索浏览不生成检索SQL @0
-- 未选择项目时产品检索项包含产品1 @1
-- 未选择项目时产品检索项包含产品2 @1
-- 使用会话中的检索条件时，为字段添加表别名 @t1.`date` >= '2026-06-01' AND t1.`system` = 1
-- 会话检索条件为空时回退为默认条件 @ 1 = 1
-- 非检索浏览模式下即使存在保存的检索条件也不生成检索SQL @0
-- 切换项目时非检索浏览不生成检索SQL @0
-- 切换项目后不在当前项目产品选项中的产品条件值被置空 @0
-- 切换项目后其他条件值不受影响 @abc
-- 切换项目时非检索浏览不生成检索SQL @0
-- 切换项目后选项内产品条件值保留 @1
+- 搜索配置保留构建检索字段 @1
+- 构建搜索参数写入会话 @kanbanBuild
+- 未选择项目时产品检索项包含全部产品 @1
+- 未选择项目时产品检索项数量 @2
+- 不存在关联项目时产品检索项为空 @1
+- 缓存模式下缓存搜索参数构造方法 @buildImportBuildSearchForm
+- 缓存模式下缓存所选项目与浏览方式 @1,all
+- 缓存模式下不查询产品列表选项为空 @1
 
 */
 include dirname(__FILE__, 5) . '/test/lib/init.php';
@@ -47,36 +44,26 @@ $system->name->range('应用1,应用2');
 $system->deleted->range('0{2}');
 $system->gen(2);
 
-$query = zenData('userquery');
-$query->id->range('1');
-$query->module->range('build');
-$query->sql->range("`product` = 1 AND `name` LIKE '%build%'");
-$query->gen(1);
-
-global $config;
 $kanban = new kanbanModelTest();
 
-r($kanban->buildImportBuildSearchFormTest(1, 'http://localhost/kanban-importBuild.html', 1, 'bysearch')) && p() && e("t1.`product` = 1 AND t1.`name` LIKE '%build%'"); // 项目+使用保存的检索条件时，为检索SQL字段添加表别名
-r(isset($config->build->search['params']['product']['values'][1]))                                       && p() && e(1);                                               // 选择项目时产品检索项展示项目关联的产品
-r(isset($config->build->search['params']['product']['values'][2]))                                       && p() && e(0);                                               // 选择项目时产品检索项不包含未关联的产品
-r(isset($config->build->search['params']['system']['values'][1]))                                        && p() && e(1);                                               // 所属应用检索项展示全部应用
+$actionURL = 'http://localhost/kanban-importBuild.html';
+$searchConfig = $kanban->buildImportBuildSearchFormTest(2, $actionURL, 1, 'all', false);
 
-r($kanban->buildImportBuildSearchFormTest(0, 'http://localhost/kanban-importBuild.html', 0, 'all')) && p() && e('0'); // 非检索浏览模式不生成检索SQL
-r(isset($config->build->search['params']['product']['values'][1]))                                  && p() && e(1);   // 未选择项目时产品检索项包含产品1
-r(isset($config->build->search['params']['product']['values'][2]))                                  && p() && e(1);   // 未选择项目时产品检索项包含产品2
+r($searchConfig['module'] ?? '')                                                                               && p() && e('kanbanBuild'); // 选择项目时搜索表单模块为看板构建
+r($searchConfig['params']['product']['values'][1] ?? '')                                                       && p() && e('产品1');       // 选择项目时产品检索项展示项目关联产品
+r(isset($searchConfig['params']['product']['values'][2]))                                                      && p() && e(0);             // 选择项目时产品检索项不包含未关联产品
+r(isset($searchConfig['params']['system']['values'][1], $searchConfig['params']['system']['values'][2]))       && p() && e(1);             // 所属应用检索项展示全部应用
+r(isset($searchConfig['fields']['name'], $searchConfig['fields']['product'], $searchConfig['fields']['date'])) && p() && e(1);             // 搜索配置保留构建检索字段
+r($_SESSION['kanbanBuildsearchParams']['module'] ?? '')                                                        && p() && e('kanbanBuild'); // 构建搜索参数写入会话
 
-$_SESSION['buildQuery'] = "`date` >= '2026-06-01' AND `system` = 1";
-r($kanban->buildImportBuildSearchFormTest(0, 'http://localhost/kanban-importBuild.html', 1, 'bysearch')) && p() && e("t1.`date` >= '2026-06-01' AND t1.`system` = 1"); // 使用会话中的检索条件时，为字段添加表别名
+$allConfig = $kanban->buildImportBuildSearchFormTest(0, $actionURL, 0, 'all', false);
+r(isset($allConfig['params']['product']['values'][1], $allConfig['params']['product']['values'][2])) && p() && e(1); // 未选择项目时产品检索项包含全部产品
+r(count($allConfig['params']['product']['values']))                                                  && p() && e(2); // 未选择项目时产品检索项数量
 
-$_SESSION['buildQuery'] = false;
-r($kanban->buildImportBuildSearchFormTest(0, 'http://localhost/kanban-importBuild.html', 1, 'bysearch')) && p() && e(' 1 = 1'); // 会话检索条件为空时回退为默认条件
-r($kanban->buildImportBuildSearchFormTest(1, 'http://localhost/kanban-importBuild.html', 1, 'all'))      && p() && e('0');      // 非检索浏览模式下即使存在保存的检索条件也不生成检索SQL
+$emptyConfig = $kanban->buildImportBuildSearchFormTest(0, $actionURL, 999, 'all', false);
+r(empty($emptyConfig['params']['product']['values'])) && p() && e(1);                 // 不存在关联项目时产品检索项为空
 
-$_SESSION['buildForm'] = array(array('field' => 'product', 'value' => '5', 'operator' => '='), array('field' => 'name', 'value' => 'abc', 'operator' => 'include'));
-r($kanban->buildImportBuildSearchFormTest(0, 'http://localhost/kanban-importBuild.html', 1, 'all')) && p() && e('0');   // 非检索浏览模式不生成检索SQL
-r($_SESSION['buildForm'][0]['value'])                                                               && p() && e('0');   // 切换项目后不在当前项目产品选项中的产品条件值被置空
-r($_SESSION['buildForm'][1]['value'])                                                               && p() && e('abc'); // 切换项目后其他条件值不受影响
-
-$_SESSION['buildForm'] = array(array('field' => 'product', 'value' => '1', 'operator' => '='));
-r($kanban->buildImportBuildSearchFormTest(0, 'http://localhost/kanban-importBuild.html', 1, 'all')) && p() && e('0'); // 非检索浏览模式不生成检索SQL
-r($_SESSION['buildForm'][0]['value'])                                                               && p() && e('1'); // 切换项目后选项内产品条件值保留
+$cacheConfig = $kanban->buildImportBuildSearchFormTest(0, $actionURL, 1, 'all', true);
+r($_SESSION['kanbanBuildSearchFunc']['funcName'] ?? '')                                                                                             && p() && e('buildImportBuildSearchForm'); // 缓存模式下缓存搜索参数构造方法
+r(($_SESSION['kanbanBuildSearchFunc']['funcArgs']['projectID'] ?? '') . ',' . ($_SESSION['kanbanBuildSearchFunc']['funcArgs']['browseType'] ?? '')) && p() && e('1,all');                      // 缓存模式下缓存所选项目与浏览方式
+r(empty($cacheConfig['params']['product']['values']))                                                                                               && p() && e(1);                            // 缓存模式下不查询产品列表选项为空
