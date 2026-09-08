@@ -19,6 +19,12 @@ if(!$longBlock)
     unset($config->block->execution->dtable->fieldList['burns']);
 }
 
+foreach($executions as $execution)
+{
+    $execution->totalEstimate = helper::formatEffort((float)zget($execution, 'totalEstimate', 0));
+    $execution->totalConsumed = helper::formatEffort((float)zget($execution, 'totalConsumed', 0));
+}
+
 blockPanel
 (
     setClass('executionlist-block list-block'),

@@ -44,6 +44,7 @@ $config->block->workMethods = 'task,story,requirement,bug,testcase,testtask,issu
 $config->block->storyUnitList['0'] = 'H';
 $config->block->storyUnitList['1'] = 'SP';
 $config->block->storyUnitList['2'] = 'FP';
+$config->block->storyUnitList['3'] = 'D';
 
 global $lang;
 $config->block->params['default'] = new stdclass();

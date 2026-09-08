@@ -54,6 +54,7 @@ $lang->custom->execution            = '執行';
 $lang->custom->unitList['efficiency'] = '工時/';
 $lang->custom->unitList['manhour']    = '人時/';
 $lang->custom->unitList['cost']       = '元/小時';
+$lang->custom->unitList['costDay']    = '元/天';
 $lang->custom->unitList['hours']      = '小時';
 $lang->custom->unitList['days']       = '天';
 $lang->custom->unitList['loc']        = 'KLOC';
