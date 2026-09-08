@@ -6,8 +6,18 @@ title=测试 buildModel->getProjectBuildsBySearch();
 timeout=0
 cid=15497
 
-*/
+- 项目id为0查询
+ - 第8条的project属性 @100
+ - 第8条的name属性 @版本8
+- 正常项目查询属性7 @0
+- 项目id为0查询统计 @20
+- 正常项目查询统计 @0
+- 查询条件查询
+ - 第7条的project属性 @61
+ - 第7条的name属性 @版本7
+- 查询条件查询统计 @20
 
+*/
 include dirname(__FILE__, 5) . '/test/lib/init.php';
 include dirname(__FILE__, 2) . '/lib/model.class.php';
 

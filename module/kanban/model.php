@@ -1539,6 +1539,44 @@ class kanbanModel extends model
     }
 
     /**
+     * 构建看板导入构建的搜索表单与检索SQL，复用构建列表的搜索配置。
+     * Build the search form and search SQL for import build to kanban, reuse the search config of build list.
+     *
+     * @param  int    $queryID
+     * @param  string $actionURL
+     * @param  int    $projectID
+     * @param  string $browseType
+     * @access public
+     * @return array
+     */
+    public function buildImportBuildSearchForm(int $queryID, string $actionURL, int $projectID = 0, string $browseType = 'all', bool $cacheSearchFunc = true): array
+    {
+        $this->loadModel('build');
+        $searchConfig = $this->config->build->search;
+        $searchConfig['params']['product']['values'] = array();
+        if($cacheSearchFunc)
+        {
+            $this->cacheSearchFunc('kanbanBuild', __METHOD__, func_get_args());
+            return $searchConfig;
+        }
+
+        $this->loadModel('product');
+        $this->loadModel('search');
+
+        /* 构建搜索表单，复用构建列表的搜索配置。Build the search form, reusing the search config of the build list. */
+        $searchConfig['module']    = 'kanbanBuild';
+        $searchConfig['actionURL'] = $actionURL;
+        $searchConfig['queryID']   = $queryID;
+        $searchConfig['params']['system']['values'] = $this->loadModel('system')->getPairs();
+
+        /* 产品检索项展示所选项目关联的产品，未选择项目时展示全部产品。Show the products linked to the selected project, or all products when no project is selected. */
+        $productPairs = $projectID ? $this->product->getProductPairsByProject($projectID) : $this->product->getPairs();
+        $searchConfig['params']['product']['values'] = $productPairs;
+        $this->search->setSearchParams($searchConfig);
+        return $searchConfig;
+    }
+
+    /**
      * 获取已经导入的卡片。
      * Get imported cards.
      *

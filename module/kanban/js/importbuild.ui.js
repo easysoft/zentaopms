@@ -13,3 +13,15 @@ $(document).off('click', '.batch-btn').on('click', '.batch-btn', function()
     return false;
 });
 
+window.changeProject = function()
+{
+    const targetID = $('[name=project]').val();
+    const url      = $.createLink('kanban', methodName, 'kanbanID=' + kanbanID + '&regionID=' + regionID + '&groupID=' + groupID + '&columnID=' + columnID + '&targetID=' + targetID);
+    loadModal(url);
+}
+
+window.onSearchBuilds = function(result)
+{
+    loadComponent('#linkBuild', {url: result.load, component: 'dtable', partial: true});
+    return false;
+};
