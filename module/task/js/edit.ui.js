@@ -499,3 +499,39 @@ function checkEstStartedAndDeadline(event)
         if(parentDeadline == '') $deadlinePicker.$.setValue('');
     }
 }
+
+/**
+ * 自动保存恢复后刷新指派给 picker 并同步成员工时合计
+ * @param formData - 主缓存字段值
+ */
+window.afterFormRestore = function(formData)
+{
+    if(!formData) return;
+
+    const assignedTo = formData.assignedTo;
+    if(assignedTo)
+    {
+        const picker = $('#assignedTo').zui('picker');
+        if(picker) picker.$.setValue(assignedTo);
+    }
+
+    const mode = formData.mode;
+    if(!mode) return;
+
+    let totalEstimate = 0;
+    let totalConsumed = 0;
+    let totalLeft     = 0;
+    $('#teamTable').find('.picker-box').each(function()
+    {
+        if(!$(this).find('[name^=team]').val()) return;
+
+        const row = $(this).closest('tr');
+        totalEstimate += parseFloat(row.find('[name^=teamEstimate]').val() || 0);
+        totalConsumed += parseFloat(row.find('[name^=teamConsumed]').val() || 0);
+        totalLeft     += parseFloat(row.find('[name^=teamLeft]').val() || 0);
+    });
+
+    if(totalEstimate > 0 && !$('[name=estimate]').val())  $('[name=estimate]').val(totalEstimate);
+    if(totalConsumed > 0 && $('#consumedSpan').length)    $('#consumedSpan').html(totalConsumed);
+    if(totalLeft > 0 && !$('[name=left]').val())          $('[name=left]').val(totalLeft);
+}

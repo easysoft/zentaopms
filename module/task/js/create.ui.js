@@ -47,7 +47,7 @@ window.afterFormRestore = function(formData)
     /* 从缓存数据收集团队成员，按序号排序 */
     const teamEntries = [];
     let totalEstimate = 0;
-    const mode = formData.mode || 'multi';
+    const mode = formData.mode || 'linear';
 
     for(const key in formData)
     {

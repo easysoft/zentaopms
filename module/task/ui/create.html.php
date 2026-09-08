@@ -99,6 +99,7 @@ formGridPanel
         ),
         formBatch
         (
+            set::autoSave(false),
             set::tagName('div'),
             setID('teamTable'),
             set::mode(!empty($task->team) ? 'edit' : 'add'),
