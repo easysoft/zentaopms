@@ -47,7 +47,7 @@ featureBar
 searchForm
 (
     set::className('linkSearchForm'),
-    set::module('release'),
+    set::module('kanbanRelease'),
     set::simple(true),
     set::show(true),
     set::onSearch(jsRaw('window.onSearchReleases'))

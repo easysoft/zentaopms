@@ -1138,6 +1138,8 @@ class kanban extends control
             return $this->send(array('result' => 'success', 'message' => $this->lang->saveSuccess, 'closeModal' => true, 'callback' => $callback));
         }
 
+        $this->loadModel('release');
+
         /* Load pager. */
         $this->app->loadClass('pager', true);
         $pager = new pager($recTotal, $recPerPage, $pageID);
@@ -1150,14 +1152,14 @@ class kanban extends control
         $selectedProductID = empty($selectedProductID) ? key($productPairs) : $selectedProductID;
         $product           = $selectedProductID ? $this->loadModel('product')->fetchByID($selectedProductID) : null;
 
-        /* Build the search form. 复用发布列表的搜索配置。*/
-        $actionURL    = $this->createLink('kanban', 'importRelease', "kanbanID=$kanbanID&regionID=$regionID&groupID=$groupID&columnID=$columnID&selectedProductID=$selectedProductID&browseType=bySearch&param=myQueryID&recTotal=$recTotal&recPerPage=$recPerPage&pageID=$pageID");
-        $releaseQuery = $this->kanban->buildImportReleaseSearchForm($queryID, $actionURL, $product, $browseType);
+        /* 构建搜索表单，复用发布列表的搜索配置。Build the search form, reusing the search config of the release list. */
+        $actionURL = $this->createLink('kanban', 'importRelease', "kanbanID=$kanbanID&regionID=$regionID&groupID=$groupID&columnID=$columnID&selectedProductID=$selectedProductID&browseType=bySearch&param=myQueryID&recTotal=$recTotal&recPerPage=$recPerPage&pageID=$pageID");
+        $this->kanban->buildImportReleaseSearchForm($queryID, $actionURL, $product, $browseType);
 
         $this->view->products          = $productPairs;
         $this->view->selectedProductID = $selectedProductID;
         $this->view->lanePairs         = $this->kanban->getLanePairsByGroup($groupID);
-        $this->view->releases2Imported = $this->loadModel('release')->getList($selectedProductID, 'all', $browseType, 't1.date_desc', $releaseQuery, $pager);
+        $this->view->releases2Imported = $browseType == 'bysearch' ? $this->release->getReleasesBySearch($selectedProductID, $queryID, 't1.date_desc', $pager) : $this->release->getList($selectedProductID, 'all', $browseType, 't1.date_desc', '', $pager);
         $this->view->pager             = $pager;
         $this->view->kanbanID          = $kanbanID;
         $this->view->regionID          = $regionID;
