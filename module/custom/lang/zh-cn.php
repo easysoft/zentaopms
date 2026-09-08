@@ -76,6 +76,7 @@ $lang->custom->gradeRuleList['stepwise'] = '否';
 $lang->custom->unitList['efficiency'] = '工时/';
 $lang->custom->unitList['manhour']    = '人时/';
 $lang->custom->unitList['cost']       = '元/小时';
+$lang->custom->unitList['costDay']    = '元/天';
 $lang->custom->unitList['hours']      = '小时';
 $lang->custom->unitList['days']       = '天';
 $lang->custom->unitList['loc']        = 'KLOC';
