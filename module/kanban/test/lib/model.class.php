@@ -1722,6 +1722,25 @@ class kanbanModelTest extends baseTest
     }
 
     /**
+     * Test build the search form and search SQL for import build to kanban.
+     *
+     * @param  int    $queryID
+     * @param  string $actionURL
+     * @param  int    $projectID
+     * @param  string $browseType
+     * @access public
+     * @return string|array
+     */
+    public function buildImportBuildSearchFormTest(int $queryID = 0, string $actionURL = '', int $projectID = 0, string $browseType = 'all')
+    {
+        $buildQuery = $this->invokeArgs('buildImportBuildSearchForm', [$queryID, $actionURL, $projectID, $browseType]);
+
+        if(dao::isError()) return dao::getError();
+
+        return $buildQuery;
+    }
+
+    /**
      * Test get Kanban cards menus by execution id.
      *
      * @param  int    $executionID

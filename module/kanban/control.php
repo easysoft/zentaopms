@@ -1177,13 +1177,15 @@ class kanban extends control
      * @param  int    $groupID
      * @param  int    $columnID
      * @param  int    $selectedProjectID
+     * @param  string $browseType
+     * @param  int    $param
      * @param  int    $recTotal
      * @param  int    $recPerPage
      * @param  int    $pageID
      * @access public
      * @return void
      */
-    public function importBuild(int $kanbanID = 0, int $regionID = 0, int $groupID = 0, int $columnID = 0, int $selectedProjectID = 0, int $recTotal = 0, int $recPerPage = 20, int $pageID = 1)
+    public function importBuild(int $kanbanID = 0, int $regionID = 0, int $groupID = 0, int $columnID = 0, int $selectedProjectID = 0, string $browseType = 'all', int $param = 0, int $recTotal = 0, int $recPerPage = 20, int $pageID = 1)
     {
         if($_POST)
         {
@@ -1203,14 +1205,19 @@ class kanban extends control
         $this->app->loadClass('pager', true);
         $pager = new pager($recTotal, $recPerPage, $pageID);
 
-        $builds2Imported = array();
-        $projects        = array($this->lang->kanban->allProjects);
-        $projects       += $this->loadModel('project')->getPairsByProgram(0, 'all', false, 'order_asc', 'kanban');
-        $builds2Imported = $this->loadModel('build')->getProjectBuilds($selectedProjectID, 'all', '0', 't1.date_desc,t1.id_desc', $pager);
+        $browseType = strtolower($browseType);
+        $queryID    = ($browseType == 'bysearch') ? $param : 0;
+
+        $projects  = array($this->lang->kanban->allProjects);
+        $projects += $this->loadModel('project')->getPairsByProgram(0, 'all', false, 'order_asc', 'kanban');
+
+        /* 构建搜索表单，复用构建列表的搜索配置。Build the search form, reusing the search config of the build list. */
+        $actionURL  = $this->createLink('kanban', 'importBuild', "kanbanID=$kanbanID&regionID=$regionID&groupID=$groupID&columnID=$columnID&selectedProjectID=$selectedProjectID&browseType=bySearch&param=myQueryID&recTotal=$recTotal&recPerPage=$recPerPage&pageID=$pageID");
+        $buildQuery = $this->kanban->buildImportBuildSearchForm($queryID, $actionURL, $selectedProjectID, $browseType);
 
         $this->view->projects          = $projects;
         $this->view->selectedProjectID = $selectedProjectID;
-        $this->view->builds2Imported   = $builds2Imported;
+        $this->view->builds2Imported   = $this->loadModel('build')->getProjectBuilds($selectedProjectID, $browseType, $browseType == 'bysearch' ? $buildQuery : '0', 't1.date_desc,t1.id_desc', $pager);
         $this->view->lanePairs         = $this->kanban->getLanePairsByGroup($groupID);
         $this->view->users             = $this->loadModel('user')->getPairs('noletter|nodeleted');
         $this->view->pager             = $pager;
