@@ -1200,6 +1200,7 @@ class kanban extends control
             $callback = $this->kanban->getKanbanCallback($kanbanID, $regionID);
             return $this->send(array('result' => 'success', 'message' => $this->lang->saveSuccess, 'closeModal' => true, 'callback' => $callback));
         }
+        $this->loadModel('build');
 
         /* Load pager. */
         $this->app->loadClass('pager', true);
@@ -1212,12 +1213,12 @@ class kanban extends control
         $projects += $this->loadModel('project')->getPairsByProgram(0, 'all', false, 'order_asc', 'kanban');
 
         /* 构建搜索表单，复用构建列表的搜索配置。Build the search form, reusing the search config of the build list. */
-        $actionURL  = $this->createLink('kanban', 'importBuild', "kanbanID=$kanbanID&regionID=$regionID&groupID=$groupID&columnID=$columnID&selectedProjectID=$selectedProjectID&browseType=bySearch&param=myQueryID&recTotal=$recTotal&recPerPage=$recPerPage&pageID=$pageID");
-        $buildQuery = $this->kanban->buildImportBuildSearchForm($queryID, $actionURL, $selectedProjectID, $browseType);
+        $actionURL = $this->createLink('kanban', 'importBuild', "kanbanID=$kanbanID&regionID=$regionID&groupID=$groupID&columnID=$columnID&selectedProjectID=$selectedProjectID&browseType=bySearch&param=myQueryID&recTotal=$recTotal&recPerPage=$recPerPage&pageID=$pageID");
+        $this->kanban->buildImportBuildSearchForm($queryID, $actionURL, $selectedProjectID, $browseType);
 
         $this->view->projects          = $projects;
         $this->view->selectedProjectID = $selectedProjectID;
-        $this->view->builds2Imported   = $this->loadModel('build')->getProjectBuilds($selectedProjectID, $browseType, $browseType == 'bysearch' ? $buildQuery : '0', 't1.date_desc,t1.id_desc', $pager);
+        $this->view->builds2Imported   = $browseType == 'bysearch' ? $this->build->getProjectBuildsBySearch($selectedProjectID, $queryID, 't1.date_desc,t1.id_desc', $pager) : $this->build->getProjectBuilds($selectedProjectID, $browseType, '', 't1.date_desc,t1.id_desc', $pager);
         $this->view->lanePairs         = $this->kanban->getLanePairsByGroup($groupID);
         $this->view->users             = $this->loadModel('user')->getPairs('noletter|nodeleted');
         $this->view->pager             = $pager;

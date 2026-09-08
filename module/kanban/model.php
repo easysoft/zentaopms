@@ -1547,22 +1547,31 @@ class kanbanModel extends model
      * @param  int    $projectID
      * @param  string $browseType
      * @access public
-     * @return string
+     * @return array
      */
-    public function buildImportBuildSearchForm(int $queryID, string $actionURL, int $projectID = 0, string $browseType = 'all'): string
+    public function buildImportBuildSearchForm(int $queryID, string $actionURL, int $projectID = 0, string $browseType = 'all', bool $cacheSearchFunc = true): array
     {
         $this->loadModel('build');
+        $searchConfig = $this->config->build->search;
+        $searchConfig['params']['product']['values'] = array();
+        if($cacheSearchFunc)
+        {
+            $this->cacheSearchFunc('projectBuild', __METHOD__, func_get_args());
+            return $searchConfig;
+        }
+
         $this->loadModel('product');
         $this->loadModel('search');
 
         /* 构建搜索表单，复用构建列表的搜索配置。Build the search form, reusing the search config of the build list. */
-        $this->config->build->search['actionURL'] = $actionURL;
-        $this->config->build->search['queryID']   = $queryID;
-        $this->config->build->search['params']['system']['values'] = $this->loadModel('system')->getPairs();
+        $searchConfig['module']    = 'projectBuild';
+        $searchConfig['actionURL'] = $actionURL;
+        $searchConfig['queryID']   = $queryID;
+        $searchConfig['params']['system']['values'] = $this->loadModel('system')->getPairs();
 
         /* 产品检索项展示所选项目关联的产品，未选择项目时展示全部产品。Show the products linked to the selected project, or all products when no project is selected. */
         $productPairs = $projectID ? $this->product->getProductPairsByProject($projectID) : $this->product->getPairs();
-        $this->config->build->search['params']['product']['values'] = $productPairs;
+        $searchConfig['params']['product']['values'] = $productPairs;
 
         /* 非按查询浏览时，切换项目后上次搜索中选中的产品可能已不在当前项目的产品选项中，将该条件的值置空，避免搜索表单的产品下拉展示产品ID。Empty the value of the product condition when the selected product is not in the product options of current project. */
         if($browseType != 'bysearch' && is_array($this->session->buildForm))
@@ -1578,25 +1587,8 @@ class kanbanModel extends model
             }
             if($updated) $this->session->set('buildForm', $queryForm);
         }
-        $this->search->setSearchParams($this->config->build->search);
-
-        /* 复用构建列表的检索SQL。Reuse the search condition of build list. */
-        if($browseType != 'bysearch') return '';
-
-        if($queryID)
-        {
-            $query = $this->search->getQuery($queryID);
-            if($query)
-            {
-                $this->session->set('buildQuery', $query->sql);
-                $this->session->set('buildForm', $query->form);
-            }
-        }
-
-        if($this->session->buildQuery === false) $this->session->set('buildQuery', ' 1 = 1');
-        $buildQuery = $this->session->buildQuery;
-
-        return preg_replace('/`(\w+)`/', 't1.`$1`', $buildQuery);
+        $this->search->setSearchParams($searchConfig);
+        return $searchConfig;
     }
 
     /**

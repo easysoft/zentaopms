@@ -30,7 +30,7 @@ featureBar
 searchForm
 (
     set::className('linkSearchForm'),
-    set::module('build'),
+    set::module('projectBuild'),
     set::simple(true),
     set::show(true),
     set::onSearch(jsRaw('window.onSearchBuilds'))
