@@ -18,6 +18,12 @@ if(!$longBlock)
     unset($config->block->task->dtable->fieldList['progress']);
 }
 
+foreach($tasks as $task)
+{
+    $task->estimate = helper::formatEffort((float)$task->estimate);
+    $task->left     = helper::formatEffort((float)$task->left);
+}
+
 blockPanel
 (
     setClass('list-block'),

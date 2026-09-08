@@ -24,12 +24,12 @@ $config->block->execution->dtable->fieldList['status']['sort']      = true;
 
 $config->block->execution->dtable->fieldList['totalEstimate']['name']  = 'totalEstimate';
 $config->block->execution->dtable->fieldList['totalEstimate']['title'] = $lang->execution->totalEstimate;
-$config->block->execution->dtable->fieldList['totalEstimate']['type']  = 'number';
+$config->block->execution->dtable->fieldList['totalEstimate']['type']  = 'string';
 $config->block->execution->dtable->fieldList['totalEstimate']['sort']  = 'number';
 
 $config->block->execution->dtable->fieldList['totalConsumed']['name']  = 'totalConsumed';
 $config->block->execution->dtable->fieldList['totalConsumed']['title'] = $lang->execution->totalConsumed;
-$config->block->execution->dtable->fieldList['totalConsumed']['type']  = 'number';
+$config->block->execution->dtable->fieldList['totalConsumed']['type']  = 'string';
 $config->block->execution->dtable->fieldList['totalConsumed']['sort']  = 'number';
 
 $config->block->execution->dtable->fieldList['progress']['name']  = 'progress';

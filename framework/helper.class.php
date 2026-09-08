@@ -774,15 +774,17 @@ class helper extends baseHelper
      * 按工时单位格式化已存小时，用于列表、统计和导出。
      * 库内工时统一按小时存储。本方法按当前系统工时单位把已存小时格式化成带单位的展示文案，供列表、统计、导出使用。
      * 小时数小于 0 时按 0 处理。若当前单位为人天，则用已存小时除以每日工时（config->execution->defaultWorkhours，未配置按 8；每日工时不大于 0 时结果按 0）得到人天数。
-     * 数值经 formatHours 格式化后，再拼接 getEffortUnit 返回的单位。style 为 short 时形如「1.25d」「8h」，为 long 时形如「1.25天」「8工时」。
+     * 数值经 formatHours 格式化后，默认再拼接 getEffortUnit 返回的单位。style 为 short 时形如「1.25d」「8h」，为 long 时形如「1.25天」「8工时」。
+     * onlyNumber 为 true 时只返回格式化后的数值（如「1.25」），不拼接单位，供统计卡片、图表等数字与单位分开展示的场景使用。
      * 人天模式下这里是小数人天，不会拆成「XdXh」；拆分展示请用 formatEffortSplit。
      *
      * @param  float  $hours
-     * @param  string $style  short: 1.25d / 8h; long: 1.25天 / 8工时
+     * @param  string $style       short: 1.25d / 8h; long: 1.25天 / 8工时
+     * @param  bool   $onlyNumber  true 时只返回数值，不拼接单位
      * @access public
      * @return string
      */
-    public static function formatEffort(float $hours, string $style = 'short'): string
+    public static function formatEffort(float $hours, string $style = 'short', bool $onlyNumber = false): string
     {
         global $config;
 
@@ -792,7 +794,10 @@ class helper extends baseHelper
             $workhours = !empty($config->execution->defaultWorkhours) ? (float)$config->execution->defaultWorkhours : 8.0;
             $hours     = $workhours > 0 ? $hours / $workhours : 0;
         }
-        return static::formatHours($hours) . static::getEffortUnit($style);
+
+        $formatted = static::formatHours($hours);
+        if($onlyNumber) return $formatted;
+        return $formatted . static::getEffortUnit($style);
     }
 
     /**

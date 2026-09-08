@@ -108,10 +108,25 @@ if($project)
             {
                 $field   = $item['field'];
                 $unit    = $item['unit'];
+                $value   = (float)zget($project, $field, 0);
+                $name    = $lang->block->projectstatistic->{$field};
+                if(in_array($field, array('consumed', 'remainder'), true))
+                {
+                    if(helper::isEffortDay())
+                    {
+                        $unit = 'personDay';
+                        if($field == 'consumed') $name = zget($lang->block->projectstatistic, 'consumedDay', $name);
+                    }
+                    $value = helper::formatEffort($value, 'short', true);
+                }
+                else
+                {
+                    $value = round($value, 2);
+                }
 
                 $cellItems[] = item
                 (
-                    set::name($lang->block->projectstatistic->{$field}),
+                    set::name($name),
                     to::suffixName
                     (
                         isset($lang->block->tooltips[$field]) ? icon
@@ -133,7 +148,7 @@ if($project)
                     span
                     (
                         setClass('font-bold text-black mr-0.5'),
-                        round(zget($project, $field, 0), 2)
+                        $value
                     ),
                     span
                     (
