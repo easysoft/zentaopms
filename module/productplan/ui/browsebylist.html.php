@@ -121,6 +121,8 @@ if($isFromDoc || $isFromAI)
 $tableData = initTableData($plans, $cols, $this->productplan);
 foreach($tableData as $plan)
 {
+    if(isset($plan->hour)) $plan->hour = helper::formatHours($plan->hour) . $config->hourUnit;
+
     $otherActions = array();
     foreach($plan->actions as $i => $action)
     {
