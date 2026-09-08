@@ -272,6 +272,43 @@ class releaseModel extends model
     }
 
     /**
+     * 根据搜索条件获取产品发布。
+     * Get releases of a product by search.
+     *
+     * @param  int    $productID
+     * @param  int    $queryID
+     * @param  string $orderBy
+     * @param  object $pager
+     * @access public
+     * @return array
+     */
+    public function getReleasesBySearch(int $productID, int $queryID, string $orderBy = 't1.date_desc', ?object $pager = null): array
+    {
+        /* If there are saved query conditions, reset the session. */
+        $queryVar = $this->app->rawModule == 'kanban' ? 'kanbanReleaseQuery' : 'releaseQuery';
+        $formVar  = $this->app->rawModule == 'kanban' ? 'kanbanReleaseForm' : 'releaseForm';
+        if($queryID)
+        {
+            $query = $this->loadModel('search')->getQuery($queryID);
+            if($query)
+            {
+                $this->session->set($queryVar, $query->sql);
+                $this->session->set($formVar, $query->form);
+            }
+        }
+        if($this->session->{$queryVar} == false) $this->session->set($queryVar, ' 1 = 1');
+
+        $releaseQuery = $this->session->{$queryVar};
+
+        /* Replace the condition of all branch to 1. */
+        $allBranch = "`branch` = 'all'";
+        if(strpos($releaseQuery, $allBranch) !== false) $releaseQuery = str_replace($allBranch, '1', $releaseQuery);
+        $releaseQuery = preg_replace('/`(\w+)`/', 't1.`$1`', $releaseQuery);
+
+        return $this->getList($productID, 'all', 'bysearch', $orderBy, $releaseQuery, $pager);
+    }
+
+    /**
      * 获取产品下的最新创建的发布。
      * Get last release.
      *

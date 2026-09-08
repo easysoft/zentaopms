@@ -13,6 +13,13 @@ $(document).off('click', '.batch-btn').on('click', '.batch-btn', function()
     return false;
 });
 
+window.changeProduct = function()
+{
+    const targetID = $('[name=product]').val();
+    const url      = $.createLink('kanban', methodName, 'kanbanID=' + kanbanID + '&regionID=' + regionID + '&groupID=' + groupID + '&columnID=' + columnID + '&targetID=' + targetID);
+    loadModal(url);
+}
+
 window.onSearchReleases = function(result)
 {
     loadComponent('#linkRelease', {url: result.load, component: 'dtable', partial: true});
