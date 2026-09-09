@@ -218,14 +218,26 @@ class releaseModel extends model
             ->fetchAll('id', false);
 
         $projectIdList = '';
-        foreach($releases as $release) $projectIdList .= trim($release->project, ',') . ',';
+        $productIdList = array();
+        foreach($releases as $release)
+        {
+            $projectIdList .= trim($release->project, ',') . ',';
+            $productIdList[$release->product] = (int)$release->product;
+        }
         $projectPairs = $this->dao->select('id,name')->from(TABLE_PROJECT)->where('id')->in($projectIdList)->fetchPairs();
 
-        $builds = $this->dao->select("t1.id, t1.name, t1.branch, t1.project, t1.execution, IF(t2.name IS NOT NULL, t2.name, '') AS projectName")
-            ->from(TABLE_BUILD)->alias('t1')
-            ->leftJoin(TABLE_PROJECT)->alias('t2')->on('t1.project = t2.id')
-            ->where("t1.product")->eq($productID)
-            ->fetchAll('id');
+        /* 全部产品模式下按发布涉及的产品获取关联构建，否则仅获取当前产品的构建。Get the builds of the products of these releases in all-products mode, otherwise get the builds of the current product. */
+        $builds = array();
+        if(!empty($releases))
+        {
+            $builds = $this->dao->select("t1.id, t1.name, t1.branch, t1.project, t1.execution, IF(t2.name IS NOT NULL, t2.name, '') AS projectName")
+                ->from(TABLE_BUILD)->alias('t1')
+                ->leftJoin(TABLE_PROJECT)->alias('t2')->on('t1.project = t2.id')
+                ->where('1=1')
+                ->beginIF($productID)->andWhere('t1.product')->eq((int)$productID)->fi()
+                ->beginIF(!$productID && !empty($productIdList))->andWhere('t1.product')->in($productIdList)->fi()
+                ->fetchAll('id');
+        }
         if(!empty($builds))
         {
             $branches = [];

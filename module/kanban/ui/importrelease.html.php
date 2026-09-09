@@ -17,18 +17,16 @@ jsVar('methodName', $this->app->rawMethod);
 
 foreach($releases2Imported as $release)
 {
-    $projects = '';
-    $builds   = '';
+    $builds = '';
     if($release->builds)
     {
         foreach($release->builds as $build)
         {
-            $builds   .= $build->name . ' ';
-            $projects .= $build->projectName . ' ';
+            $builds .= $build->name . ' ';
         }
     }
     $release->build   = $builds;
-    $release->project = $projects;
+    $release->project = $release->projectName;
     $release->desc    = strip_tags($release->desc);
 }
 
