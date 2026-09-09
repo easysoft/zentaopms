@@ -802,17 +802,31 @@ class helper extends baseHelper
 
     /**
      * 用于详情页等需要把已存小时按「整天 + 剩余小时」展示的场景（如消耗、剩余）。
-     * 当前单位为人天时，调用 hoursToDays 取 display，得到「1d2h」「1d」「2h」这类拆分文案。
-     * 当前单位为小时时，退回 formatEffort，按普通小时格式展示（如「8h」）。
+     * 当前单位为人天时，调用 hoursToDays 拆成整天和剩余小时：style 为 short 时得到「1d2h」「1d」「2h」；为 long 时得到「1天2小时」「1天」「2小时」。
+     * 0 天只展示小时，刚好整除时不带 0 小时。当前单位为小时时，退回 formatEffort，按普通小时格式展示（如「8h」「8小时」）。
      *
-     * @param  float $hours
+     * @param  float  $hours
+     * @param  string $style  short: 1d2h / 8h; long: 1天2小时 / 8小时
      * @access public
      * @return string
      */
-    public static function formatEffortSplit(float $hours): string
+    public static function formatEffortSplit(float $hours, string $style = 'short'): string
     {
-        if(static::isEffortDay()) return static::hoursToDays($hours)->display;
-        return static::formatEffort($hours);
+        global $lang;
+        if(!static::isEffortDay()) return static::formatEffort($hours, $style);
+        if($style != 'long') return static::hoursToDays($hours)->display;
+
+        $parts    = static::hoursToDays($hours);
+        $dayUnit  = $lang->execution->day;
+        $hourUnit = $lang->execution->workHour;
+        $display  = '';
+        if($parts->days > 0) $display .= $parts->days . ' ' . $dayUnit;
+        if($parts->hours > 0 || $parts->days == 0)
+        {
+            if($display !== '') $display .= ' ';
+            $display .= static::formatHours((float)$parts->hours) . ' ' . $hourUnit;
+        }
+        return $display;
     }
 }
 

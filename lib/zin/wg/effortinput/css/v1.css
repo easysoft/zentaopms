@@ -42,3 +42,8 @@
 .effort-input-days-only .effort-input-hours-cell {
   display: none;
 }
+.effort-input.disabled,
+.effort-input-plain.disabled {
+  opacity: 0.6;
+  pointer-events: none;
+}
