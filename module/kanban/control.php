@@ -1678,13 +1678,15 @@ class kanban extends control
      * @param  int    $groupID
      * @param  int    $columnID
      * @param  int    $selectedProductID
+     * @param  string $browseType
+     * @param  int    $param
      * @param  int    $recTotal
      * @param  int    $recPerPage
      * @param  int    $pageID
      * @access public
      * @return void
      */
-    public function importTicket(int $kanbanID = 0, int $regionID = 0, int $groupID = 0, int $columnID = 0, int $selectedProductID = 0, int $recTotal = 0, int $recPerPage = 20, int $pageID = 1)
+    public function importTicket(int $kanbanID = 0, int $regionID = 0, int $groupID = 0, int $columnID = 0, int $selectedProductID = 0, string $browseType = 'all', int $param = 0, int $recTotal = 0, int $recPerPage = 20, int $pageID = 1)
     {
         if($_POST)
         {
@@ -1704,10 +1706,30 @@ class kanban extends control
         $this->app->loadClass('pager', true);
         $pager = new pager($recTotal, $recPerPage, $pageID);
 
+        $this->loadModel('ticket');
+
+        $browseType = strtolower($browseType);
+        $queryID    = ($browseType == 'bysearch') ? $param : 0;
+        $productID  = $selectedProductID ? $selectedProductID : 'all';
+
+        /* 看板导入弹窗使用专属搜索模块，避免与工单列表的搜索会话互相影响。Use a dedicated search module for the import modal to isolate the search session from the ticket list. */
+        $this->config->ticket->search['module'] = 'kanbanTicket';
+
+        /* 搜索参数由 ticket 模块直接构造，无需方法缓存；清理会话中残留的旧构造方法缓存，避免调用已被移除的方法。The search params are built by the ticket module directly, clear the stale search func cache in session to avoid calling a removed method. */
+        $this->session->set('kanbanTicketSearchFunc', array());
+
+        /* 导入弹窗顶部已有产品选择器，搜索表单中移除产品检索项。The product picker above the table filters tickets by product, so remove the product search item from the search form. */
+        unset($this->config->ticket->search['fields']['product']);
+        unset($this->config->ticket->search['params']['product']);
+
+        /* 构建工单搜索表单，复用反馈下工单列表的搜索配置。Build the search form, reusing the search config of the ticket list. */
+        $actionURL = $this->createLink('kanban', 'importTicket', "kanbanID=$kanbanID&regionID=$regionID&groupID=$groupID&columnID=$columnID&selectedProductID=$selectedProductID&browseType=bySearch&param=myQueryID&recTotal=$recTotal&recPerPage=$recPerPage&pageID=$pageID");
+        $this->ticket->buildSearchForm($queryID, $actionURL, $productID);
+
         $this->view->products          = array('all' => $this->lang->kanban->allProducts) + $this->loadModel('feedback')->getGrantProducts();
         $this->view->selectedProductID = $selectedProductID;
         $this->view->lanePairs         = $this->kanban->getLanePairsByGroup($groupID);
-        $this->view->tickets2Imported  = $this->loadModel('ticket')->getTicketByProduct($selectedProductID, 'noclosed|nodone', 'id_desc', $pager);
+        $this->view->tickets2Imported  = $browseType == 'bysearch' ? $this->ticket->getBySearch($queryID, 'id_desc', $pager, $productID, 'noclosed|nodone') : $this->ticket->getTicketByProduct($productID, 'noclosed|nodone', 'id_desc', $pager);
         $this->view->users             = $this->loadModel('user')->getPairs('noletter');
         $this->view->pager             = $pager;
         $this->view->kanbanID          = $kanbanID;

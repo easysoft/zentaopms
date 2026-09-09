@@ -12,3 +12,16 @@ $(document).off('click', '.batch-btn').on('click', '.batch-btn', function()
     $.ajaxSubmit({url, data: form});
     return false;
 });
+
+window.changeProduct = function()
+{
+    const productID = $('[name=product]').val();
+    const url       = $.createLink('kanban', methodName, 'kanbanID=' + kanbanID + '&regionID=' + regionID + '&groupID=' + groupID + '&columnID=' + columnID + '&targetID=' + productID);
+    loadModal(url);
+}
+
+window.onSearchTickets = function(result)
+{
+    loadComponent('#linkTicket', {url: result.load, component: 'dtable', partial: true});
+    return false;
+};
