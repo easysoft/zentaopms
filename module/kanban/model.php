@@ -1539,12 +1539,14 @@ class kanbanModel extends model
         $searchConfig['module']    = 'kanbanBuild';
         $searchConfig['actionURL'] = $actionURL;
         $searchConfig['queryID']   = $queryID;
-        $searchConfig['params']['system']['values'] = $this->loadModel('system')->getPairs();
 
         /* 产品检索项展示所选项目关联的产品，未选择项目时展示全部产品。Show the products linked to the selected project, or all products when no project is selected. */
         $this->loadModel('product');
         $productPairs = $projectID ? $this->product->getProductPairsByProject($projectID) : $this->product->getPairs();
         $searchConfig['params']['product']['values'] = $productPairs;
+
+        /* 应用检索项仅展示产品检索项范围内产品下的应用。Show the apps under the products of the product search item. */
+        $searchConfig['params']['system']['values'] = $this->loadModel('system')->getPairsByProducts(array_keys($productPairs));
         $this->loadModel('search')->setSearchParams($searchConfig);
         return $searchConfig;
     }
