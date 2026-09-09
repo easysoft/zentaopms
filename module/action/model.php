@@ -1777,11 +1777,15 @@ class actionModel extends model
         foreach($histories as $history)
         {
             $history->fieldLabel = str_pad($history->fieldLabel, $maxLength, ' ');
-            if(in_array($objectType, array('task', 'effort'), true) && in_array($history->field, array('estimate', 'consumed', 'left'), true))
+            if($history->field == 'estimate' && in_array($objectType, array('task', 'effort', 'ticket', 'kanbancard'), true))
             {
-                $formatEffort = $history->field == 'estimate' ? 'formatEffort' : 'formatEffortSplit';
-                if(is_numeric($history->old)) $history->old = helper::$formatEffort((float)$history->old);
-                if(is_numeric($history->new)) $history->new = helper::$formatEffort((float)$history->new);
+                if(is_numeric($history->old)) $history->old = helper::formatEffort((float)$history->old);
+                if(is_numeric($history->new)) $history->new = helper::formatEffort((float)$history->new);
+            }
+            elseif(in_array($history->field, array('consumed', 'left'), true) && in_array($objectType, array('task', 'effort', 'ticket', 'story', 'bug', 'case', 'testcase', 'testtask', 'doc', 'build', 'release', 'issue', 'risk', 'feedback', 'kanbancard'), true))
+            {
+                if(is_numeric($history->old)) $history->old = helper::formatEffortSplit((float)$history->old);
+                if(is_numeric($history->new)) $history->new = helper::formatEffortSplit((float)$history->new);
             }
             if(strpos(',addDiff,removeDiff,', ",{$history->field},") !== false)
             {
@@ -2213,11 +2217,15 @@ class actionModel extends model
                 foreach($action->history as $i => $history)
                 {
                     $history->fieldName  = zget($objectLang, $history->field);
-                    if(in_array($action->objectType, array('task', 'effort'), true) && in_array($history->field, array('estimate', 'consumed', 'left'), true))
+                    if($history->field == 'estimate' && in_array($action->objectType, array('task', 'effort', 'ticket', 'kanbancard'), true))
                     {
-                        $formatEffort = $history->field == 'estimate' ? 'formatEffort' : 'formatEffortSplit';
-                        if(is_numeric($history->old)) $history->old = helper::$formatEffort((float)$history->old);
-                        if(is_numeric($history->new)) $history->new = helper::$formatEffort((float)$history->new);
+                        if(is_numeric($history->old)) $history->old = helper::formatEffort((float)$history->old);
+                        if(is_numeric($history->new)) $history->new = helper::formatEffort((float)$history->new);
+                    }
+                    elseif(in_array($history->field, array('consumed', 'left'), true) && in_array($action->objectType, array('task', 'effort', 'ticket', 'story', 'bug', 'case', 'testcase', 'testtask', 'doc', 'build', 'release', 'issue', 'risk', 'feedback', 'kanbancard'), true))
+                    {
+                        if(is_numeric($history->old)) $history->old = helper::formatEffortSplit((float)$history->old);
+                        if(is_numeric($history->new)) $history->new = helper::formatEffortSplit((float)$history->new);
                     }
                     $action->history[$i] = $history;
                 }
