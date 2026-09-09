@@ -261,7 +261,7 @@ $lang->project->endList[999] = '長期';
 
 $lang->project->empty                  = '暫時沒有項目';
 $lang->project->nextStep               = '下一步';
-$lang->project->hoursUnit              = '%s 工時';
+$lang->project->hoursUnit              = '%s 小時';
 $lang->project->membersUnit            = '%s人';
 $lang->project->lastIteration          = "近期{$lang->executionCommon}";
 $lang->project->ongoingStage           = '進行中的階段';

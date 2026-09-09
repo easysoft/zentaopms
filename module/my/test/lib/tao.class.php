@@ -888,9 +888,9 @@ class myTaoTest extends baseTest
         foreach($tasks as $task)
         {
             // 设置工时标签
-            $task->estimateLabel = $task->estimate . '工时';
-            $task->consumedLabel = $task->consumed . '工时';
-            $task->leftLabel     = $task->left     . '工时';
+            $task->estimateLabel = $task->estimate . '小时';
+            $task->consumedLabel = $task->consumed . '小时';
+            $task->leftLabel     = $task->left     . '小时';
 
             // 状态检查：如果需求状态为active且版本不一致，则设为changed
             $task->status = !empty($task->storyStatus) && $task->storyStatus == 'active' && $task->latestStoryVersion > $task->storyVersion && !in_array($task->status, array('cancel', 'closed')) ? 'changed' : $task->status;

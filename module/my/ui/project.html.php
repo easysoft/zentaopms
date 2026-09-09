@@ -13,6 +13,8 @@ namespace zin;
 jsVar('delayInfo', $lang->project->delayInfo);
 jsVar('confirmDeleteTip', $lang->project->confirmDelete);
 
+$this->app->loadLang('execution');
+
 featurebar
 (
     set::current($browseType),
@@ -64,8 +66,8 @@ foreach($projects as $project)
     }
 
     $project->end      = $project->end == LONG_TIME ? $lang->project->longTime : $project->end;
-    $project->estimate = helper::formatHours($project->estimate);
-    $project->consume  = helper::formatHours($project->consume);
+    $project->estimate = helper::formatEffort((float)$project->estimate);
+    $project->consume  = helper::formatEffort((float)$project->consumed);
 }
 
 $projects = array_values($projects);

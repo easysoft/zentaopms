@@ -10,6 +10,10 @@ declare(strict_types=1);
  */
 namespace zin;
 
+$this->app->loadLang('project');
+$isEffortDay       = helper::isEffortDay();
+$workingHoursTitle = $isEffortDay ? $lang->project->manDay : $lang->personnel->workingHours;
+
 dropmenu();
 ?>
 <div class='main-table bg-white'>
@@ -21,7 +25,7 @@ dropmenu();
         <th rowspan='2' class="c-user w-24"> <?php echo $lang->personnel->name;?></th>
         <th rowspan='2'><?php echo $lang->personnel->projects;?></th>
         <th rowspan='2'><?php echo $lang->personnel->executions;?></th>
-        <th colspan="2"><?php echo $lang->personnel->workingHours;?></th>
+        <th colspan="2"><?php echo $workingHoursTitle;?></th>
         <th colspan="3"><?php echo $lang->personnel->task;?></th>
         <th colspan="3"><?php echo $lang->personnel->bug;?></th>
         <th <?php echo $config->URAndSR ? "colspan='2' class='w-40'" : "rowspan='2' class='w-20'";?>><?php echo $lang->personnel->createStories;?></th>
@@ -61,8 +65,8 @@ dropmenu();
         <td title='<?php echo $personnel['realname'];?>'><?php echo $personnel['realname'];?></td>
         <td><?php echo $personnel['projects'];?></td>
         <td><?php echo $personnel['executions'];?></td>
-        <td><?php echo round($personnel['consumedTask'], 1);?></td>
-        <td><?php echo round($personnel['leftTask'], 1);?></td>
+        <td><?php echo $isEffortDay ? helper::formatEffort((float)$personnel['consumedTask'], 'short', true) : round($personnel['consumedTask'], 1);?></td>
+        <td><?php echo $isEffortDay ? helper::formatEffort((float)$personnel['leftTask'], 'short', true) : round($personnel['leftTask'], 1);?></td>
         <td><?php echo $personnel['createdTask'];?></td>
         <td><?php echo $personnel['finishedTask'];?></td>
         <td><?php echo $personnel['pendingTask'];?></td>

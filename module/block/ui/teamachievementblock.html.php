@@ -14,12 +14,8 @@ namespace zin;
 $isEn               = $app->getClientLang() === 'en';
 $yesterdayClassName = $isEn ? 'items-center text-gray border-r pr-2 col-reverse' : 'items-center text-gray border-r pr-2';
 $todayClassName     = $isEn ? 'items-center text-success pl-2 col-reverse' : 'items-center text-success pl-2';
-$isDay              = helper::isEffortDay();
-$effortUnit         = helper::getEffortUnit();
-$consumedLabel      = $isDay ? zget($lang->block->teamachievement, 'consumedHoursDay', $lang->block->teamachievement->consumedHours) : $lang->block->teamachievement->consumedHours;
-$yesterdayHours     = helper::formatEffort((float)$yesterdayHours, 'short', true);
-$consumedHours      = helper::formatEffort((float)$consumedHours, 'short', true);
-
+$yesterdayHours     = helper::formatHours((float)$yesterdayHours);
+$consumedHours      = helper::formatHours((float)$consumedHours);
 
 blockPanel
 (
@@ -169,7 +165,7 @@ blockPanel
                     set::width('50%'),
                     setClass('item-hour px-1 w-1/2'),
                     div(setClass('h-0 w-0'), div(setClass('item-icon h-9 w-9'))),
-                    div(setClass('text-gray pl-1'), $consumedLabel . ($isEn ? ' ' : ' / ') . $effortUnit),
+                    div(setClass('text-gray pl-1'), $lang->block->teamachievement->consumedHours . ($isEn ? ' ' : ' / ') . 'h'),
                     div
                     (
                         setClass('mt-2 items-center flex pl-1'),

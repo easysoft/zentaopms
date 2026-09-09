@@ -14,6 +14,8 @@ require_once dirname(__DIR__) . DS . 'input' . DS . 'v1.php';
 
 class effortInput extends wg
 {
+    protected static bool $langInited = false;
+
     protected static array $defineProps = array(
         'name?: string',
         'id?: string',
@@ -38,7 +40,16 @@ class effortInput extends wg
 
     protected function build()
     {
-        global $config;
+        global $app, $config, $lang;
+
+        if(!static::$langInited)
+        {
+            static::$langInited = true;
+            $app->loadLang('execution');
+            jsVar('effortDayLong',    trim((string)zget($lang->execution, 'day', 'd')));
+            jsVar('effortHourLong',   trim((string)zget($lang->execution, 'workHour', 'h')));
+            jsVar('effortSplitGlue',  common::checkNotCN() ? ' ' : '');
+        }
 
         list($name, $id, $value, $required, $readonly, $disabled, $mode, $format, $workhours) = $this->prop(array('name', 'id', 'value', 'required', 'readonly', 'disabled', 'mode', 'format', 'workhours'));
 
@@ -127,6 +138,7 @@ class effortInput extends wg
                 set::name($name),
                 set::id($id),
                 set::value(helper::formatHours($value)),
+                set::readonly($readonly),
                 set::disabled($disabled)
             )
         );
