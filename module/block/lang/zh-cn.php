@@ -712,7 +712,6 @@ $lang->block->teamachievement->createdStories   = '创建需求数量';
 $lang->block->teamachievement->closedBugs       = '关闭的Bug数';
 $lang->block->teamachievement->runCases         = '执行的用例数';
 $lang->block->teamachievement->consumedHours    = '消耗工时';
-$lang->block->teamachievement->consumedHoursDay = '消耗人天';
 $lang->block->teamachievement->totalWorkload    = '累计工作量';
 $lang->block->teamachievement->vs               = '较昨日';
 $lang->block->teamachievement->accrued          = '累计';
