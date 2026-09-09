@@ -24,13 +24,7 @@ featurebar
     set::linkParams("browseType={key}&orderBy={$orderBy}")
 );
 
-foreach($executions as $execution)
-{
-    $execution->isParent      = isset($parentGroup[$execution->id]);
-    $execution->totalEstimate = zget($execution, 'estimate', 0);
-    $execution->totalConsumed = zget($execution, 'consumed', 0);
-    $execution->totalLeft     = zget($execution, 'left', 0);
-}
+foreach($executions as $execution) $execution->isParent = isset($parentGroup[$execution->id]);
 
 $settings = $this->loadModel('datatable')->getSetting('my');
 
