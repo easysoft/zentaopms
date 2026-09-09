@@ -54,6 +54,9 @@ if(empty($config->my->story->dtable->fieldList['title']))
     include $app->getModulePath('', 'my') . 'config/dtable/story.php';
 }
 
+/* 表头名称列需随需求类型切换，展示为研发需求名称/业务需求名称/用户需求名称。 */
+$config->my->story->dtable->fieldList['title']['title'] = $lang->story->title;
+
 $config->my->story->dtable->fieldList['id']['type']           = 'checkID';
 $config->my->story->dtable->fieldList['id']['checkbox']       = true;
 $config->my->story->dtable->fieldList['title']['nestedToggle'] = false;
