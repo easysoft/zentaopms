@@ -900,10 +900,13 @@ class bugZen extends bug
         $executionID = (int)$bug->executionID;
         $product     = $this->product->getByID($productID);
 
+        if(($this->app->tab == 'execution' || $this->app->tab == 'qa') && $executionID && !$projectID)
+        {
+            $projectID = $this->dao->select('project')->from(TABLE_EXECUTION)->where('id')->eq($executionID)->fetch('project');
+        }
+
         $projects  = $this->product->getProjectPairsByProduct($productID, $branch);
         $projectID = isset($projects[$projectID]) ? $projectID : '';
-
-        if($this->app->tab == 'execution' && $executionID && !$projectID) $projectID = $this->dao->select('project')->from(TABLE_EXECUTION)->where('id')->eq($executionID)->fetch('project');
         if($product->shadow && !$projectID) $projectID = key($projects);
 
         $project = array();
@@ -1065,7 +1068,6 @@ class bugZen extends bug
         $bug = $this->getProjectsForCreate($bug);
         $bug = $this->getExecutionsForCreate($bug);
         $bug = $this->getBuildsForCreate($bug);
-        $bug = $this->getStoriesForCreate($bug);
         $bug = $this->gettasksForCreate($bug);
 
         $productMembers = $this->getProductMembersForCreate($bug);
@@ -1102,11 +1104,10 @@ class bugZen extends bug
         $this->view->bug                   = $bug;
         $this->view->allBuilds             = !empty($bug->allBuilds) ? $bug->allBuilds : '';
         $this->view->allUsers              = !empty($bug->allUsers)  ? $bug->allUsers  : '';
-        $this->view->releasedBuilds        = $this->loadModel('release')->getReleasedBuilds((int)$bug->productID, (string)$bug->branch);
         $this->view->resultFiles           = $resultFiles;
         $this->view->contactList           = $this->loadModel('user')->getContactLists();
         $this->view->branchID              = $bug->branch != 'all' ? $bug->branch : '0';
-        $this->view->cases                 = $this->loadModel('testcase')->getPairsByProduct((int)$bug->product, array(0, $this->view->branchID));
+        $this->view->cases                 = array();
         $this->view->copyBugID             = isset($bugID) ? $bugID : 0;
         $this->view->plans                 = $this->loadModel('productplan')->getPairs($bug->productID, $bug->branch, 'noclosed', true);
     }
@@ -1304,10 +1305,14 @@ class bugZen extends bug
             ->get();
 
         /* If the resolved build is not the trunk, get test plan id. */
-        if(isset($bug->resolvedBuild) && $bug->resolvedBuild != 'trunk')
+        if(!empty($bug->resolvedBuild) && $bug->resolvedBuild != 'trunk')
         {
-            $testtaskID = (int)$this->dao->select('id')->from(TABLE_TESTTASK)->where('build')->eq($bug->resolvedBuild)->orderBy('id_desc')->limit(1)->fetch('id');
-            if($testtaskID and empty($oldBug->testtask)) $bug->testtask = $testtaskID;
+            $buildId = (int)$bug->resolvedBuild;
+            if($buildId)
+            {
+                $testtaskID = (int)$this->dao->select('id')->from(TABLE_TESTTASK)->where('build')->eq($bug->resolvedBuild)->orderBy('id_desc')->limit(1)->fetch('id');
+                if($testtaskID and empty($oldBug->testtask)) $bug->testtask = $testtaskID;
+            }
         }
 
         return $this->loadModel('file')->processImgURL($bug, $this->config->bug->editor->resolve['id'], $this->post->uid);
@@ -1814,6 +1819,45 @@ class bugZen extends bug
                 foreach($productOpenedBuildItems as $buildID => $buildName) $productOpenedBuilds[$bug->product][] = array('text' => $buildName, 'value' => $buildID, 'keys' => $buildName);
             }
         }
+
+        /* 将 Bug 当前的影响版本补充到下拉选项，与编辑页逻辑保持一致，避免批量编辑时被清空。 */
+        foreach($bugs as $bug)
+        {
+            $bugOpenedBuilds = array_filter(array_map('trim', explode(',', $bug->openedBuild ?? '')));
+            if(empty($bugOpenedBuilds)) continue;
+
+            if($bug->execution)
+            {
+                $openedBuildListKey = $bug->execution;
+                $openedBuildList    = &$executionOpenedBuilds;
+            }
+            elseif($bug->project)
+            {
+                $openedBuildListKey = $bug->project;
+                $openedBuildList    = &$projectOpenedBuilds;
+            }
+            else
+            {
+                $openedBuildListKey = $bug->product;
+                $openedBuildList    = &$productOpenedBuilds;
+            }
+
+            if(!isset($openedBuildList[$openedBuildListKey])) $openedBuildList[$openedBuildListKey] = array();
+
+            $existingBuildIdList = array_column($openedBuildList[$openedBuildListKey], 'value');
+            foreach($bugOpenedBuilds as $bugOpenedBuild)
+            {
+                if(in_array($bugOpenedBuild, $existingBuildIdList)) continue;
+
+                $build = $this->build->getByID((int)$bugOpenedBuild);
+                if($build)
+                {
+                    $openedBuildList[$openedBuildListKey][] = array('text' => $build->name, 'value' => $build->id, 'keys' => $build->name);
+                    $existingBuildIdList[] = $build->id;
+                }
+            }
+        }
+        unset($openedBuildList);
 
         $this->view->noProductProjects     = $noProductProjects;
         $this->view->noSprintProjects      = $noSprintProjects;

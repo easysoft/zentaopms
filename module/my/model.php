@@ -495,6 +495,7 @@ class myModel extends model
         $searchConfig['params']['execution']['values'] = $executions + array('all' => $this->lang->execution->allExecutions);
 
         $searchConfig['params']['module']['values'] = $this->loadModel('tree')->getAllModulePairs();
+        $searchConfig['params']['story']['values'] = $this->loadModel('story')->getProductStoryPairs();
 
         $this->loadModel('search')->setSearchParams($searchConfig);
 
@@ -582,6 +583,7 @@ class myModel extends model
         $this->config->bug->search['params']['project']['values']       = $this->loadModel('project')->getPairsByProgram() + array('all' => $this->lang->bug->allProject);
         $this->config->bug->search['params']['execution']['values']     = $this->loadModel('execution')->getPairs(0, 'all', 'multiple');
         $this->config->bug->search['params']['product']['values']       = $products;
+        $this->config->bug->search['params']['story']['values']         = $this->loadModel('story')->getProductStoryPairs(array_keys($products), 'all', array(), 'all', 'id_desc', 0, '', 'story', false);
         $this->config->bug->search['params']['plan']['values']          = $this->loadModel('productplan')->getPairs();
         $this->config->bug->search['params']['module']['values']        = $this->loadModel('tree')->getAllModulePairs();
         $this->config->bug->search['params']['severity']['values']      = array(0 => '') + $this->lang->bug->severityList;
@@ -885,7 +887,13 @@ class myModel extends model
         $myStoryQuery = $this->session->{$queryName};
         $myStoryQuery = preg_replace('/`(\w+)`/', 't1.`$1`', $myStoryQuery);
         if(strpos($myStoryQuery, 'result') !== false) $myStoryQuery = str_replace('t1.`result`', 't5.`result`', $myStoryQuery);
-        $myStoryQuery = preg_replace_callback("/t1\.`release`\s*(=|!=)\s*'(\d+)'/i", function($matches){$op = $matches[1] == '!=' ? 'NOT ' : ''; return "{$op}EXISTS (SELECT 1 FROM " . TABLE_RELEASE . " WHERE " . TABLE_RELEASE . ".id = '{$matches[2]}' AND " . TABLE_RELEASE . ".deleted = '0' AND FIND_IN_SET(t1.`id`, " . TABLE_RELEASE . ".stories))";}, $myStoryQuery);
+        $myStoryQuery = preg_replace_callback("/t1\.`release`\s*(=|!=)\s*'(\d*)'/i", function($matches)
+        {
+            /* An empty release means the story is not in any release, no release id clause is needed. */
+            $idClause  = $matches[2] === '' ? '' : TABLE_RELEASE . ".id = '{$matches[2]}' AND ";
+            $notExists = $matches[2] === '' ? ($matches[1] == '=') : ($matches[1] == '!=');
+            return ($notExists ? 'NOT EXISTS' : 'EXISTS') . "(SELECT 1 FROM " . TABLE_RELEASE . " WHERE " . $idClause . TABLE_RELEASE . ".deleted = '0' AND FIND_IN_SET(t1.`id`, " . TABLE_RELEASE . ".stories))";
+        }, $myStoryQuery);
 
         return $this->myTao->fetchStoriesBySearch($myStoryQuery, $type, $orderBy, $pager, $type == 'contribute' ? $this->getAssignedByMe($this->app->user->account, null, $orderBy, 'story') : array());
     }
@@ -1783,7 +1791,9 @@ class myModel extends model
         $url      = sprintf($apiRoot->url, '/user/keys');
         $result   = json_decode(common::http($url, null, array(), $apiRoot->header, 'json'));
         $response = $this->gitfox->getResponse($result);
-        return isset($response->data) ? $response->data : $response;
+        $sshList  = isset($response->data) ? $response->data : $response;
+
+        return is_array($sshList) ? $sshList : array();
     }
 
     /**

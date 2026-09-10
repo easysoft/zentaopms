@@ -862,6 +862,9 @@ class codescanModel extends model
      */
     public function getScanIssueList(int $taskID, array $params = array()): object|array
     {
+        $file = zget($params, 'file', '');
+        if($file != '') $params['path'] = $file;
+        unset($params['file']);
         if(isset($params['repoID']))   $params['repoID'] = (int)$params['repoID'];
         if(isset($params['ruleID']))   $params['ruleID'] = (int)$params['ruleID'];
         if(isset($params['planID']))   $params['planID'] = (int)$params['planID'];
@@ -1048,14 +1051,16 @@ class codescanModel extends model
      *
      * @param  int    $repoID
      * @param  int    $taskID
-     * @param  string $type      file|rule
+     * @param  string $type        file|rule
+     * @param  array  $scanMethods 扫描方法过滤，如 array('check', 'smell') 或 array('ai')
      * @access public
      * @return array
      */
-    public function getIssueTreeList(int $repoID, int $taskID, string $type = 'file'): array
+    public function getIssueTreeList(int $repoID, int $taskID, string $type = 'file', array $scanMethods = array()): array
     {
         $url    = "/scan/issues/{$type}-tree";
         $params = array('repoID' => $repoID, 'taskID' => $taskID);
+        if(!empty($scanMethods)) $params['scanMethods'] = $scanMethods;
         $result = $this->loadModel('gitfox')->request($url, 'GET', $params);
         return array($result);
     }

@@ -834,6 +834,7 @@ class executionZen extends execution
         }
         $this->config->bug->search['params']['module']['values']      = $bugModules;
         $this->config->bug->search['params']['project']['values']     = $projects;
+        $this->config->bug->search['params']['story']['values']       = $this->loadModel('story')->getProductStoryPairs(array_keys($products), 'all', array(), 'all', 'id_desc', 0, '', 'story', false);
         $this->config->bug->search['params']['openedBuild']['values'] = $this->loadModel('build')->getBuildPairs(array_keys($products), 'all', 'withbranch|releasetag');
 
         unset($this->config->bug->search['fields']['resolvedBy']);
@@ -911,6 +912,30 @@ class executionZen extends execution
             }
         }
 
+        /* 关联产品和关联计划不在执行表中，单独校验。 */
+        $requiredFields = ",{$this->config->execution->create->requiredFields},";
+        if(strpos($requiredFields, ',products,') !== false && !empty($project->hasProduct))
+        {
+            $products = array_filter((array)zget($_POST, 'products', array()));
+            if(empty($products)) dao::$errors['products[0]'] = sprintf($this->lang->error->notempty, $this->lang->execution->manageProducts);
+        }
+        if(strpos($requiredFields, ',plans,') !== false)
+        {
+            $hasPlan = false;
+            $plans   = zget($_POST, 'plans', array());
+            foreach((array)$plans as $productPlans)
+            {
+                if(!empty(array_filter((array)$productPlans))) $hasPlan = true;
+            }
+            if(!$hasPlan)
+            {
+                $planErrorKey = 'plans[0][]';
+                if(!empty($plans) && is_array($plans)) $planErrorKey = 'plans[' . key($plans) . '][]';
+                dao::$errors[$planErrorKey] = sprintf($this->lang->error->notempty, $this->lang->execution->linkPlan);
+            }
+        }
+        if(dao::isError()) return false;
+
         /* Determine whether to add a sprint or a stage according to the model of the execution. */
         if($project->model == 'waterfall' || $project->model == 'waterfallplus')
         {
@@ -942,10 +967,21 @@ class executionZen extends execution
         if($project) $type = zget($this->config->execution->modelList, $project->model, 'sprint');
 
         $fields = $this->config->execution->form->create;
-        foreach(explode(',', trim($this->config->execution->create->requiredFields, ',')) as $field) $fields[$field]['required'] = true;
+        $requiredFields = explode(',', trim($this->config->execution->create->requiredFields, ','));
+        foreach($requiredFields as $field)
+        {
+            /* Products and plans are validated below with their actual control names so ZIN can show inline errors. */
+            if(in_array($field, array('products', 'plans'))) continue;
+            $fields[$field]['required'] = true;
+        }
         if(!isset($_POST['code'])) $fields['code']['required'] = false;
         if(!isset($_POST['percent'])) $fields['percent']['required'] = false;
-        $this->config->execution->create->requiredFields = implode(',', array_keys(array_filter(array_map(function($config){return $config['required'] == true;}, $fields))));
+        $requiredFieldNames = array_keys(array_filter(array_map(function($config){return $config['required'] == true;}, $fields)));
+        foreach(array('products', 'plans') as $field)
+        {
+            if(in_array($field, $requiredFields) && !in_array($field, $requiredFieldNames)) $requiredFieldNames[] = $field;
+        }
+        $this->config->execution->create->requiredFields = implode(',', $requiredFieldNames);
 
         $this->correctErrorLang();
         $execution = form::data($fields)

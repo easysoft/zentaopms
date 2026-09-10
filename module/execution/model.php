@@ -1082,7 +1082,8 @@ class executionModel extends model
         if(dao::isError() && !empty(dao::$errors['realEnd']) && count(dao::$errors['realEnd']) > 1) dao::$errors['realEnd'] = dao::$errors['realEnd'][0];
         if(dao::isError()) return false;
 
-        $changes = common::createChanges($oldExecution, $execution);
+        $changes  = common::createChanges($oldExecution, $execution);
+        $actionID = 0;
         if($this->post->comment != '' || !empty($changes))
         {
             $this->loadModel('action');
@@ -2545,7 +2546,53 @@ class executionModel extends model
         $oldProductKeys = array_keys($oldProducts);
         $needUpdate     = array_merge(array_diff($oldProductKeys, $products), array_diff($products, $oldProductKeys));
         if($needUpdate) $this->user->updateUserView($needUpdate, 'product', $members);
+
+        $this->syncPlansToProject($executionID, $plans);
         return true;
+    }
+
+    /**
+     * 将执行关联的计划同步到所属项目。
+     * Sync execution linked plans to the parent project.
+     *
+     * @param  int   $executionID
+     * @param  array $plans
+     * @access public
+     * @return bool
+     */
+    public function syncPlansToProject(int $executionID, array $plans): bool
+    {
+        if(empty($plans)) return true;
+
+        $execution = $this->fetchByID($executionID);
+
+        $projectProducts = $this->dao->select('*')->from(TABLE_PROJECTPRODUCT)
+            ->where('project')->eq((int)$execution->project)
+            ->fetchAll();
+        if(empty($projectProducts)) return true;
+
+        $syncedProducts = array();
+        foreach($projectProducts as $projectProduct)
+        {
+            if(isset($syncedProducts[$projectProduct->product])) continue;
+
+            $newPlans = array_values(array_filter(array_map('intval', (array)zget($plans, $projectProduct->product, array()))));
+            $syncedProducts[$projectProduct->product] = true;
+            if(empty($newPlans)) continue;
+
+            $oldPlans = array_values(array_filter(array_map('intval', explode(',', trim((string)$projectProduct->plan, ',')))));
+            $merged   = array_values(array_unique(array_merge($oldPlans, $newPlans)));
+            if($oldPlans == $merged) continue;
+
+            $plan = empty($merged) ? 0 : ',' . implode(',', $merged) . ',';
+            $this->dao->update(TABLE_PROJECTPRODUCT)
+                ->set('plan')->eq($plan)
+                ->where('project')->eq((int)$execution->project)
+                ->andWhere('product')->eq($projectProduct->product)
+                ->exec();
+        }
+
+        return !dao::isError();
     }
 
     /**
@@ -4218,6 +4265,7 @@ class executionModel extends model
         $this->config->bug->search['queryID']   = $queryID;
 
         $this->config->bug->search['params']['project']['values']       = $projects + array('all' => $this->lang->project->allProjects);
+        $this->config->bug->search['params']['story']['values']         = $this->loadModel('story')->getProductStoryPairs(array_keys($products), 'all', array(), 'all', 'id_desc', 0, '', 'story', false);
         $this->config->bug->search['params']['plan']['values']          = $this->loadModel('productplan')->getForProducts(array_keys($products));
         $this->config->bug->search['params']['module']['values']        = $modules;
         $this->config->bug->search['params']['openedBuild']['values']   = $builds;
@@ -5113,6 +5161,7 @@ class executionModel extends model
             $execution->hasChild    = !empty($execution->isParent);
             $execution->isParent    = !empty($execution->isParent) or !empty($execution->tasks);
             $execution->actions     = array();
+            $execution->progress    = (float)$execution->progress;
 
             if(isset($this->config->project->execution->dtable->actionsRule[$execution->projectModel]))
             {

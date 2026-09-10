@@ -263,6 +263,7 @@ class my extends control
                 $story->bugCount      = zget($storyBugs,  $story->id, 0);
                 $story->caseCount     = zget($storyCases, $story->id, 0);
                 $story->relatedObject = zget($relatedObjectList, $story->id, 0);
+                $story->productTitle  = htmlspecialchars_decode((string)$story->productTitle, ENT_QUOTES);
             }
         }
 
@@ -510,6 +511,12 @@ class my extends control
         $this->my->buildTaskSearchForm($queryID, $actionURL, $this->app->rawMethod . 'Task');
 
         $this->myZen->showWorkCount($recTotal, $recPerPage, $pageID);
+
+        foreach($tasks as $task)
+        {
+            $task->projectName   = htmlspecialchars_decode((string)$task->projectName, ENT_QUOTES);
+            $task->executionName = htmlspecialchars_decode((string)$task->executionName, ENT_QUOTES);
+        }
 
         /* Assign. */
         $this->view->title      = $this->lang->my->common . $this->lang->hyphen . $this->lang->my->task;
@@ -1308,7 +1315,13 @@ class my extends control
         {
             $tickets = $this->loadModel('ticket')->getBySearch($queryID, $orderBy, $pager);
         }
-        foreach($tickets as $ticket) $ticket->feedbackTip = $ticket->feedback != 0 ? '#' . $ticket->feedback : '';
+        /* Processing tickets consumed hours. */
+        $allConsumed = $this->loadModel('ticket')->getConsumedByTicket(array_keys($tickets));
+        foreach($tickets as $ticket)
+        {
+            $ticket->consumed    = isset($allConsumed[$ticket->id]) ? round((float)$allConsumed[$ticket->id], 2) : 0;
+            $ticket->feedbackTip = $ticket->feedback != 0 ? '#' . $ticket->feedback : '';
+        }
 
         $actionURL = $this->createLink('my', $this->app->rawMethod, "mode=ticket&browseType=bysearch&param=myQueryID&orderBy={$orderBy}&recTotal={$recTotal}&recPerPage={$recPerPage}&pageID={$pageID}");
         $this->my->buildTicketSearchForm($queryID, $actionURL);
@@ -1633,6 +1646,7 @@ class my extends control
         if($this->app->user->account == 'guest') return print(js::alert('guest') . js::locate('back'));
 
         $user = $this->user->getById($this->app->user->account);
+        unset($user->password);
 
         $this->view->title    = $this->lang->my->common . $this->lang->hyphen . $this->lang->my->profile;
         $this->view->user     = $user;

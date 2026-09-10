@@ -696,6 +696,7 @@ class codescanZen extends codescan
     protected function processIssueFileTree(array $fileTree, string $urlParam, array $params = array()): array
     {
         if(isset($params['branch'])) unset($params['branch']);
+        if(isset($params['path']))   unset($params['path']);
         if(isset($params['ruleID'])) unset($params['ruleID']);
         $extra = str_replace(array('&', '', '-'), array(',', ' ', '*'), http_build_query($params));
 
@@ -714,7 +715,10 @@ class codescanZen extends codescan
             else
             {
                 $dirPath = explode('/', $file->path);
-                $file->link = sprintf($urlParam, "{$extra},branch={$dirPath[0]}");
+                $ref     = !empty($file->ref) ? $file->ref : $file->path;
+                $file->fileRef = $ref;
+                unset($file->ref);
+                $file->link = sprintf($urlParam, "{$extra},branch={$dirPath[0]},path=" . rawurlencode($ref));
             }
             $treeList[] = $file;
         }
@@ -759,6 +763,8 @@ class codescanZen extends codescan
                 if($ruleID == $rule->ref) $this->view->ruleName = $rule->name;
                 $rule->url = sprintf($urlParam, "{$extra},ruleID=$rule->ref");
             }
+            /* 同上：ref 已并入 id，不再把字符串 ref 暴露给 preact 树。 */
+            unset($rule->ref);
             $treeList[] = $rule;
         }
         return $treeList;

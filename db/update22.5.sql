@@ -150,3 +150,82 @@ ALTER TABLE `zt_project` ADD `PI` int unsigned NOT NULL DEFAULT 0 COMMENT 'PI' A
 ALTER TABLE `zt_effort` ADD `team` int unsigned NOT NULL DEFAULT 0 COMMENT '团队' AFTER `execution`;
 
 ALTER TABLE `zt_story` ADD COLUMN `prevReviewers` text DEFAULT NULL AFTER `stagedBy`;
+
+ALTER TABLE `zt_ai_agent` ADD `type` varchar(20) NOT NULL DEFAULT 'normal' COMMENT '智能体类型：normal普通/timer定时' AFTER `code`;
+ALTER TABLE `zt_ai_agent` ADD `operation` varchar(30) NOT NULL DEFAULT '' COMMENT '定时操作目的：report/risk/notify' AFTER `actionPurpose`;
+ALTER TABLE `zt_ai_agent` ADD `cycleType` varchar(10) NOT NULL DEFAULT '' COMMENT '周期类型：day/week/month' AFTER `operation`;
+ALTER TABLE `zt_ai_agent` ADD `cycleConfig` text NULL DEFAULT NULL COMMENT '周期配置' AFTER `cycleType`;
+ALTER TABLE `zt_ai_agent` ADD `notifyRule` text NULL DEFAULT NULL COMMENT '通知规则JSON：roles/users/methods' AFTER `cycleConfig`;
+ALTER TABLE `zt_ai_agent` ADD `lastRunDate` datetime NULL DEFAULT NULL COMMENT '最近一次定时执行时间' AFTER `editedDate`;
+
+UPDATE `zt_ai_agent` SET `targetForm` = 'task.batchcreate', `actionPurpose` = 'task.batchcreate' WHERE `targetForm` = 'execution.batchcreatetask' OR `actionPurpose` = 'execution.batchcreatetask';
+
+CREATE TABLE IF NOT EXISTS `zt_ai_timerlog` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT COMMENT 'ID',
+  `agent` int unsigned NOT NULL DEFAULT 0 COMMENT '智能体ID',
+  `status` varchar(20) NOT NULL DEFAULT '' COMMENT '执行状态：success/fail/partial',
+  `successCount` int unsigned NOT NULL DEFAULT 0 COMMENT '成功数量',
+  `failCount` int unsigned NOT NULL DEFAULT 0 COMMENT '失败数量',
+  `message` varchar(500) NOT NULL DEFAULT '' COMMENT '展示文案',
+  `error` varchar(1000) NOT NULL DEFAULT '' COMMENT '错误摘要',
+  `createdDate` datetime NULL DEFAULT NULL COMMENT '执行时间',
+  `deleted` tinyint unsigned NOT NULL DEFAULT 0 COMMENT '是否删除',
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS `zt_ai_timerqueue` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT COMMENT 'ID',
+  `agent` int unsigned NOT NULL DEFAULT 0 COMMENT '智能体ID',
+  `objectType` varchar(30) NOT NULL DEFAULT '' COMMENT '对象类型',
+  `objectID` int unsigned NOT NULL DEFAULT 0 COMMENT '对象ID',
+  `status` varchar(10) NOT NULL DEFAULT 'wait' COMMENT '状态：wait/doing/done',
+  `content` mediumtext NULL DEFAULT NULL COMMENT 'AI通知正文',
+  `toList` varchar(1000) NOT NULL DEFAULT '' COMMENT '通知人账号列表',
+  `createdBy` varchar(30) NOT NULL DEFAULT '' COMMENT '由谁创建',
+  `createdDate` datetime NULL DEFAULT NULL COMMENT '创建时间',
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB;
+
+CREATE INDEX `idx_agent_status` ON `zt_ai_timerqueue`(`agent`, `status`);
+CREATE INDEX `idx_agent_object` ON `zt_ai_timerqueue`(`agent`, `objectType`, `objectID`);
+
+REPLACE INTO `zt_cron` (`m`, `h`, `dom`, `mon`, `dow`, `command`, `remark`, `type`, `buildin`, `status`, `lastTime`) VALUES
+('*/5', '*', '*', '*', '*', 'moduleName=ai&methodName=runTimerAgents', '执行定时智能体', 'zentao', 1, 'normal', NULL);
+
+ALTER TABLE `zt_ai_useragent` ADD COLUMN `type` varchar(30) NOT NULL DEFAULT '' COMMENT '类型：'' | executor' AFTER `agent`;
+
+ALTER TABLE `zt_notify` MODIFY COLUMN `action` int unsigned NOT NULL DEFAULT 0;
+
+-- DROP TABLE IF EXISTS `zt_errorlog`;
+CREATE TABLE IF NOT EXISTS `zt_errorlog` (
+  `md5` char(32) NOT NULL DEFAULT '' COMMENT '错误签名MD5',
+  `file` varchar(255) NOT NULL DEFAULT '' COMMENT '错误文件',
+  `line` int unsigned NOT NULL DEFAULT 0 COMMENT '错误行号',
+  `level` smallint unsigned NOT NULL DEFAULT 0 COMMENT '错误级别',
+  `message` text DEFAULT NULL COMMENT '错误信息',
+  `trace` text DEFAULT NULL COMMENT '错误堆栈',
+  PRIMARY KEY (`md5`)
+) ENGINE=InnoDB COMMENT='错误本体';
+
+-- DROP TABLE IF EXISTS `zt_errorlogreq`;
+CREATE TABLE IF NOT EXISTS `zt_errorlogreq` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '主键ID',
+  `requestID` varchar(64) NOT NULL DEFAULT '' COMMENT '请求ID',
+  `md5` char(32) NOT NULL DEFAULT '' COMMENT '错误签名MD5',
+  `module` varchar(30) NOT NULL DEFAULT '' COMMENT '模块',
+  `method` varchar(100) NOT NULL DEFAULT '' COMMENT '方法',
+  `account` varchar(30) NOT NULL DEFAULT '' COMMENT '用户账号',
+  `url` varchar(255) NOT NULL DEFAULT '' COMMENT '请求地址',
+  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB COMMENT='错误请求记录';
+CREATE UNIQUE INDEX `uk_requestID_md5` ON `zt_errorlogreq`(`requestID`, `md5`);
+CREATE INDEX `idx_requestID`   ON `zt_errorlogreq`(`requestID`);
+CREATE INDEX `idx_md5`         ON `zt_errorlogreq`(`md5`);
+CREATE INDEX `idx_createdDate` ON `zt_errorlogreq`(`createdDate`);
+
+REPLACE INTO `zt_cron` (`m`, `h`, `dom`, `mon`, `dow`, `command`, `remark`, `type`, `buildin`, `status`, `lastTime`) VALUES
+('*/5', '*', '*', '*', '*', 'moduleName=errorlog&methodName=deleteLog', '删除过期错误日志', 'zentao', 1, 'normal', NULL);
+
+DELETE FROM `zt_workflowfield`  WHERE `module` = 'ticket' AND `field` = 'consumed';
+DELETE FROM `zt_workflowlayout` WHERE `module` = 'ticket' AND `field` = 'consumed';
