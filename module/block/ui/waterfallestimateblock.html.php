@@ -13,7 +13,7 @@ namespace zin;
 
 $isDay         = helper::isEffortDay();
 $effortTitle   = $isDay ? $lang->block->estimate->workday : $lang->block->estimate->workhour;
-$effortUnit    = $isDay ? helper::getEffortUnit() : $lang->block->estimate->hour;
+$effortUnit    = helper::getEffortUnit();
 $expectValue   = $isDay ? helper::formatHours((float)zget($budget, 'duration', 0)) : zget($budget, 'duration', 0);
 $consumedValue = $isDay ? helper::formatEffort((float)$consumed, 'short', true) : ($consumed ? $consumed : 0);
 $leftValue     = $isDay ? helper::formatEffort((float)$totalLeft, 'short', true) : ($totalLeft ? $totalLeft : 0);

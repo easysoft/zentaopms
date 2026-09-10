@@ -150,10 +150,13 @@ $lang->execution->parentStage         = 'Parent Stage';
 $lang->execution->root          = 'Root';
 $lang->execution->estimate      = 'Estimate';
 $lang->execution->estimateHours = 'Estimate';
+$lang->execution->estimateDays  = 'Estimate PD';
 $lang->execution->consumed      = 'Consumed';
 $lang->execution->consumedHours = 'Consumed';
+$lang->execution->consumedDays  = 'Consumed PD';
 $lang->execution->left          = 'Left';
 $lang->execution->leftHours     = 'Left';
+$lang->execution->leftDays      = 'Left PD';
 
 $lang->execution->copyTeamTip        = "copy {$lang->projectCommon}/{$lang->execution->common} team members";
 $lang->execution->daysGreaterProject = 'Days cannot be greater than days of execution 『%s』';
