@@ -746,7 +746,7 @@ $lang->block->tooltips['deliveryRate']      = "{$lang->SRCommon} Completion Rate
 $lang->block->tooltips['resolvedRate']      = "Bug Fix Rate by {$lang->productCommon} = Fixed Bugs by {$lang->productCommon} / Valid Bugs by {$lang->productCommon}";
 $lang->block->tooltips['effectiveStory']    = "Total {$lang->SRCommon}s by {$lang->productCommon}: The sum of {$lang->SRCommon}s within {$lang->productCommon}. (Excludes deleted {$lang->SRCommon}s and {$lang->productCommon}s)";
 $lang->block->tooltips['deliveredStory']    = "Delivered {$lang->SRCommon}s by {$lang->productCommon}: Sum of {$lang->SRCommon}s in {$lang->productCommon} where Stage is \"Released\" or Closed Reason is \"Completed\". (Excludes deleted {$lang->SRCommon}s and {$lang->productCommon}s)";
-$lang->block->tooltips['costs']             = "Total Effort (FTE) =Hours Cost / Daily Capacity Configured in Admin";
+$lang->block->tooltips['costs']             = "Total Effort (FTE) = Sum of logged hours in the project / Daily Capacity Configured in Admin";
 $lang->block->tooltips['sv']                = "Schedule Variance = (EV - PV) / PV * 100% ";
 $lang->block->tooltips['ev']                = 'If Task Status is "Completed", sum Estimated Effort. <br/>If Task Status is "Closed" and Closed Reason is "Completed", sum Estimated Effort. <br/>If Task Status is "Doing" or "Paused", sum (Estimated Effort * Task Progress). <br/>';
 $lang->block->tooltips['pv']                = "If Task Deadline ≤ End Date of this week, sum Estimated Effort. <br/>If Task Estimated Start Date ≤ End Date of this week AND Estimated Deadline > End Date of this week, sum Estimated Effort = (Estimated Effort / Task Duration in Days) x Days from Estimated Start to End Date of this week. <br/>";
