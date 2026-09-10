@@ -16,6 +16,9 @@ h::css("#browseTypeList .menu-item .item-content{height:30px;}");
 h::css("#browseTypeList .menu-item.active .item-content{color: var(--menu-selected-color); font-weight: 700;}");
 h::css("#browseTypeList .menu-item.active .item-content:hover{color: #fff;}");
 
+$this->loadModel('programplan')->applyGanttEffortLang();
+if(!empty($plans) && !empty($plans['data'])) $this->programplan->formatEffortFields($plans['data']);
+
 $ganttLang = new stdclass();
 $ganttLang->exporting           = $lang->programplan->exporting;
 $ganttLang->exportFail          = $lang->programplan->exportFail;

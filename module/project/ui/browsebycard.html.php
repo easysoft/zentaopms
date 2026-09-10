@@ -169,13 +169,13 @@ if(!empty($projectStats))
                                 span
                                 (
                                     setClass('statistics-title'),
-                                    $lang->project->leftHours
+                                    helper::isEffortDay() ? $lang->project->surplus . $lang->project->manDay : $lang->project->leftHours
                                 ),
                                 span
                                 (
                                     setClass('totalLeft'),
-                                    set::title(empty($project->left) ? '— ' : $project->left . 'h'),
-                                    empty($project->left) ? '— ' : $project->left . 'h'
+                                    set::title(empty((float)$project->left) ? '— ' : $project->left),
+                                    empty((float)$project->left) ? '— ' : $project->left
                                 )
                             )
                         )
