@@ -3190,6 +3190,10 @@ class execution extends control
                 if(isset($executionStats[$execution->parent])) $execution->name = $executionStats[$execution->parent]->name . '/' . $execution->name;
                 if($this->app->tab == 'project' and ($project->model == 'agileplus' or $project->model == 'waterfallplus')) $execution->method = zget($executionLang->typeList, $execution->type);
 
+                $execution->estimate = helper::formatEffort((float)zget($execution, 'estimate', 0));
+                $execution->consumed = helper::formatEffort((float)zget($execution, 'consumed', 0));
+                $execution->left     = helper::formatEffort((float)zget($execution, 'left', 0));
+
                 $rows[] = $execution;
 
                 if(empty($execution->tasks)) continue;
@@ -3206,10 +3210,13 @@ class execution extends control
 
                     $task->type          = $this->lang->task->common;
                     $task->status        = zget($this->lang->task->statusList, $task->status);
+                    $task->progress      = (($task->consumed + $task->left) == 0 ? 0 : round($task->consumed / ($task->consumed + $task->left), 4) * 100) . '%';
+                    $task->estimate      = helper::formatEffort((float)$task->estimate);
+                    $task->consumed      = helper::formatEffort((float)$task->consumed);
+                    $task->left          = helper::formatEffort((float)$task->left);
                     $task->totalEstimate = $task->estimate;
                     $task->totalConsumed = $task->consumed;
                     $task->totalLeft     = $task->left;
-                    $task->progress      = (($task->consumed + $task->left) == 0 ? 0 : round($task->consumed / ($task->consumed + $task->left), 4) * 100) . '%';
                     $task->begin         = !helper::isZeroDate($task->estStarted) ? $task->estStarted : '';
                     $task->end           = !helper::isZeroDate($task->deadline) ? $task->deadline : '';
                     $task->realBegan     = !helper::isZeroDate($task->realStarted) ? $task->realStarted : '';

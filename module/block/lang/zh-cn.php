@@ -719,6 +719,7 @@ $lang->block->teamachievement->accrued          = '累计';
 $lang->block->estimate = new stdclass();
 $lang->block->estimate->costs    = '人工';
 $lang->block->estimate->workhour = '工时';
+$lang->block->estimate->workday  = '人天';
 $lang->block->estimate->people   = '人';
 $lang->block->estimate->expect   = '预计';
 $lang->block->estimate->consumed = '已消耗';

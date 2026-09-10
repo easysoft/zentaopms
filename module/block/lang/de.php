@@ -719,6 +719,7 @@ $lang->block->teamachievement->accrued          = 'Accrued';
 $lang->block->estimate = new stdclass();
 $lang->block->estimate->costs    = 'Costs';
 $lang->block->estimate->workhour = 'Workhour';
+$lang->block->estimate->workday  = 'Man-day';
 $lang->block->estimate->people   = 'People';
 $lang->block->estimate->expect   = 'Expect';
 $lang->block->estimate->consumed = 'Consumed';
