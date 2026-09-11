@@ -1184,6 +1184,7 @@ class task extends control
     public function report(int $executionID, string $browseType = 'all', string $chartType = 'default')
     {
         $this->loadModel('report');
+        $this->taskZen->applyEffortDayReportLang();
         $this->view->charts = array();
         $this->execution->setMenu($executionID);
 

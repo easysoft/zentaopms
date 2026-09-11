@@ -43,6 +43,7 @@ if(!isInModal())
 
 $config->execution->importBug->dtable->fieldList['assignedTo']['controlItems'] = $users;
 unset($config->execution->importBug->dtable->fieldList['taskPri']['controlItems'][0]);
+$config->execution->importBug->dtable->fieldList['estimate']['title'] = helper::isEffortDay() ? $lang->execution->estimateDays : $lang->execution->estimateHours;
 
 formBase
 (
