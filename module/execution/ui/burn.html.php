@@ -10,8 +10,12 @@ declare(strict_types=1);
  */
 namespace zin;
 
+$hourPoint = $this->config->custom->hourPoint;
+$storyUnit = zget($this->lang->custom->conceptOptions->hourPoint, $hourPoint, $this->lang->hourCommon);
+
 jsVar('workHour', $lang->execution->workHour);
-jsVar('storyPoint', $lang->execution->storyPoint);
+jsVar('storyUnit', $storyUnit);
+jsVar('hourUnit', $config->hourUnit);
 jsVar('burnBy', $burnBy);
 jsVar('+type', str_replace(',', '%2C', $type));
 jsVar('executionID', $executionID);
@@ -156,7 +160,7 @@ panel
             array
             (
                 'type'     => 'value',
-                'name'     => $burnBy == 'storyPoint' ?  "({$lang->execution->storyPoint})" : "({$lang->execution->workHour})",
+                'name'     => $burnBy == 'storyPoint' ? "({$storyUnit})" : "({$lang->execution->workHour})",
                 'axisLine' => array('show' => true)
             )
         ),

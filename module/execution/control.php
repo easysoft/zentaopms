@@ -831,6 +831,7 @@ class execution extends control
      */
     public function burn(int $executionID = 0, string $type = 'noweekend', string $interval = '', string $burnBy = 'left')
     {
+        $this->loadModel('custom');
         $execution   = $this->commonAction($executionID);
         $executionID = $execution->id;
 
