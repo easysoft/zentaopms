@@ -183,6 +183,13 @@ class formBase extends wg
                 if(!isset($autoSaveConfig['module'])) $autoSaveConfig['module'] = $app->rawModule;
                 if(!isset($autoSaveConfig['method'])) $autoSaveConfig['method'] = $app->rawMethod;
 
+                if(!isset($autoSaveConfig['objectID']) && in_array($app->rawMethod, array('edit', 'change')))
+                {
+                    $params   = $app->getParams();
+                    $objectID = reset($params);
+                    if(!empty($objectID)) $autoSaveConfig['objectID'] = $objectID;
+                }
+
                 $props = array_merge($props, zui::create('zentaoAjaxForm', array('autoSave' => $autoSaveConfig)));
             }
         }
