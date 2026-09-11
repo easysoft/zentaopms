@@ -124,9 +124,23 @@ class userModel extends model
     {
         if(empty($user->password1))
         {
+            unset($user->passwordPlain);
             if(!$canNoPassword) dao::$errors['password1'][] = sprintf($this->lang->error->notempty, $this->lang->user->password);
             return !dao::isError();
         }
+
+        /* 服务端根据明文重新计算密码强度与长度，避免信任客户端提交的 passwordStrength/passwordLength 字段。*/
+        /* Recompute the password strength and length on the server, never trust the client submitted fields. */
+        $passwordPlain = isset($user->passwordPlain) ? trim((string)$user->passwordPlain) : '';
+        if($passwordPlain === '' && isset($this->post->passwordPlain)) $passwordPlain = trim((string)$this->post->passwordPlain);
+        if($passwordPlain === '')
+        {
+            dao::$errors['password1'][] = $this->lang->user->error->password;
+            return !dao::isError();
+        }
+        $user->passwordLength   = strlen($passwordPlain);
+        $user->passwordStrength = $this->computePasswordStrength($passwordPlain);
+        unset($user->passwordPlain);
 
         /* 检查密码强度是否符合安全设置。*/
         /* Check if the password strength meets the security settings. */
@@ -504,7 +518,7 @@ class userModel extends model
             $requiredFields = trim(str_replace(array(',dept,', ',commiter,'), '', ',' . $requiredFields . ','), ',');
         }
 
-        $this->dao->insert(TABLE_USER)->data($user, 'new,newCompany,password1,password2,group,verifyPassword,passwordLength,passwordStrength')
+        $this->dao->insert(TABLE_USER)->data($user, 'new,newCompany,password1,password2,group,verifyPassword,passwordLength,passwordStrength,passwordPlain')
             ->batchCheck($requiredFields, 'notempty')
             ->checkIF($user->account, 'account', 'unique')
             ->checkIF($user->account, 'account', 'account')
@@ -668,7 +682,7 @@ class userModel extends model
         /* Remove unavailable contact fields from available fields. */
         $requiredFields = implode(',', array_diff($requiredFields, $unAvailableContactFields));
 
-        $this->dao->update(TABLE_USER)->data($user, 'new,newCompany,password1,password2,group,verifyPassword,passwordLength,passwordStrength')
+        $this->dao->update(TABLE_USER)->data($user, 'new,newCompany,password1,password2,group,verifyPassword,passwordLength,passwordStrength,passwordPlain')
             ->batchCheck($requiredFields, 'notempty')
             ->checkIF($user->account, 'account', 'unique', "id != '$user->id'")
             ->checkIF($user->account, 'account', 'account')

@@ -73,6 +73,7 @@ $config->project->search['fields']['parent']         = $lang->project->parent;
 $config->project->search['fields']['status']         = $lang->project->status;
 $config->project->search['fields']['desc']           = $lang->project->desc;
 $config->project->search['fields']['PM']             = $lang->project->PM;
+$config->project->search['fields']['teamCount']      = $lang->project->teamCount;
 $config->project->search['fields']['openedDate']     = $lang->project->openedDate;
 $config->project->search['fields']['begin']          = $lang->project->begin;
 $config->project->search['fields']['end']            = $lang->project->end;
@@ -92,6 +93,7 @@ $config->project->search['params']['parent']         = array('operator' => '='  
 $config->project->search['params']['status']         = array('operator' => '='      , 'control' => 'select', 'values' => $lang->project->statusList);
 $config->project->search['params']['desc']           = array('operator' => 'include', 'control' => 'input' , 'values' => '');
 $config->project->search['params']['PM']             = array('operator' => '='      , 'control' => 'select', 'values' => 'users');
+$config->project->search['params']['teamCount']      = array('operator' => '='      , 'control' => 'input' , 'values' => '');
 $config->project->search['params']['openedDate']     = array('operator' => '='      , 'control' => 'date',  'values' => '');
 $config->project->search['params']['begin']          = array('operator' => '='      , 'control' => 'date',  'values' => '');
 $config->project->search['params']['end']            = array('operator' => '='      , 'control' => 'date',  'values' => '');
@@ -149,8 +151,8 @@ $config->project->projectPriv['execution']   = array('start', 'edit', 'close', '
 $config->project->projectPriv['report']      = array('projectSummary');
 $config->project->projectPriv['build']       = array();
 if($config->edition != 'max') $config->project->projectPriv['stakeholder'] = array('browse', 'create', 'batchCreate', 'edit', 'delete', 'view', 'communicate', 'expect', 'expectation', 'deleteExpect', 'createExpect', 'editExpect', 'viewExpect', 'userIssue');
-unset($config->project->includedPriv['projectstory']);
-unset($config->project->includedPriv['build']);
+unset($config->project->projectPriv['projectstory']);
+unset($config->project->projectPriv['build']);
 
 $config->project->noProductPriv['productplan'] = array('linkStory', 'unlinkStory', 'batchUnlinkStory', 'linkBug', 'unlinkBug', 'batchUnlinkBug', 'batchEdit', 'start', 'finish', 'close', 'activate', 'batchChangeStatus', 'delete');
 $config->project->noProductPriv['projectplan'] = array('browse', 'create', 'edit', 'view');

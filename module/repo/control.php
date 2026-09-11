@@ -1270,7 +1270,7 @@ class repo extends control
 
         $suffix   = '';
         if(isset($pathInfo["extension"])) $suffix = strtolower($pathInfo["extension"]);
-        if(!$suffix or (!array_key_exists($suffix, $this->config->program->suffix) and strpos($this->config->repo->images, "|$suffix|") === false)) $suffix = $this->repoZen->isBinary($content, $suffix) ? 'binary' : 'c';
+        if(!$suffix or (!array_key_exists($suffix, $this->config->repo->program->suffix) and strpos($this->config->repo->images, "|$suffix|") === false)) $suffix = $this->repoZen->isBinary($content, $suffix) ? 'binary' : 'c';
 
         if(strpos($this->config->repo->images, "|$suffix|") !== false)
         {
@@ -3089,5 +3089,24 @@ class repo extends control
         }
 
         $this->send(array('result' => 'success', 'data' => $items));
+    }
+
+    /**
+     * 获取代码库diff信息。
+     * Ajax get repo diffs.
+     *
+     * @param  int    $repoID
+     * @param  string $fromRevision
+     * @param  string $toRevision
+     * @access public
+     * @return void
+     */
+    public function ajaxGetDiffs(int $repoID, string $fromRevision, string $toRevision)
+    {
+        if(empty($fromRevision) || empty($toRevision)) return '';
+
+        $fromRevision = helper::safe64Decode($fromRevision);
+        $toRevision   = helper::safe64Decode($toRevision);
+        echo $this->loadModel('gitfox')->apiGetRepoDiffs($repoID, $fromRevision, $toRevision);
     }
 }

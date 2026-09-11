@@ -966,10 +966,21 @@ class executionZen extends execution
         if($project) $type = zget($this->config->execution->modelList, $project->model, 'sprint');
 
         $fields = $this->config->execution->form->create;
-        foreach(explode(',', trim($this->config->execution->create->requiredFields, ',')) as $field) $fields[$field]['required'] = true;
+        $requiredFields = explode(',', trim($this->config->execution->create->requiredFields, ','));
+        foreach($requiredFields as $field)
+        {
+            /* Products and plans are validated below with their actual control names so ZIN can show inline errors. */
+            if(in_array($field, array('products', 'plans'))) continue;
+            $fields[$field]['required'] = true;
+        }
         if(!isset($_POST['code'])) $fields['code']['required'] = false;
         if(!isset($_POST['percent'])) $fields['percent']['required'] = false;
-        $this->config->execution->create->requiredFields = implode(',', array_keys(array_filter(array_map(function($config){return $config['required'] == true;}, $fields))));
+        $requiredFieldNames = array_keys(array_filter(array_map(function($config){return $config['required'] == true;}, $fields)));
+        foreach(array('products', 'plans') as $field)
+        {
+            if(in_array($field, $requiredFields) && !in_array($field, $requiredFieldNames)) $requiredFieldNames[] = $field;
+        }
+        $this->config->execution->create->requiredFields = implode(',', $requiredFieldNames);
 
         $this->correctErrorLang();
         $execution = form::data($fields)
@@ -2092,18 +2103,22 @@ class executionZen extends execution
                 $executionProductList = $this->loadModel('product')->getProducts($executionID);
                 $multiBranchProduct   = false;
                 array_map(function($executionProduct) use(&$multiBranchProduct){if($executionProduct->type != 'normal') $multiBranchProduct = true;}, $executionProductList);
-
-                $storyType = '';
-                $project   = $this->loadModel('project')->fetchByID($projectID);
-                if($project)
+                $execution = $this->execution->fetchByID($executionID);
+                $storyType = $execution->type == 'stage' ? '' : $this->lang->SRCommon;
+                if($execution->type == 'stage')
                 {
-                    $this->loadModel('story');
-                    foreach(explode(',', $project->storyType) as $type) $storyType .= $this->lang->story->typeList[$type] . ', ';
+                    $project = $this->loadModel('project')->fetchByID($projectID);
+                    if($project)
+                    {
+                        $this->app->loadLang('story');
+                        foreach(explode(',', $project->storyType) as $type) $storyType .= $this->lang->story->typeList[$type] . ', ';
+                    }
+                    if(empty($storyType)) $storyType = $this->lang->story->common;
                 }
-                if(empty($storyType)) $storyType = $this->lang->story->common;
-                if($execution->type == 'sprint') $storyType = $this->lang->SRCommon;
-                $importPlanStoryTips = sprintf($multiBranchProduct ? $this->lang->execution->importBranchPlanStory : $this->lang->execution->importPlanStory, trim($storyType, ', '), $execution->type == 'sprint' ? $this->lang->SRCommon : $this->lang->common->story);
-                if($execution->type == 'stage') $importPlanStoryTips = str_replace($this->lang->executionCommon, $this->lang->execution->stage, $importPlanStoryTips);
+
+                $importPlanStoryTips = sprintf($multiBranchProduct ? $this->lang->execution->importBranchPlanStory : $this->lang->execution->importPlanStory, trim($storyType, ', '), $execution->type == 'stage' ? $this->lang->common->story : $this->lang->SRCommon);
+                if($execution->type == 'stage')  $importPlanStoryTips = str_replace($this->lang->executionCommon, $this->lang->execution->stage, $importPlanStoryTips);
+                if($execution->type == 'kanban') $importPlanStoryTips = str_replace($this->lang->executionCommon, $this->lang->execution->kanban, $importPlanStoryTips);
                 $confirmURL = inlink('create', "projectID=$projectID&executionID=$executionID&copyExecutionID=&planID=$planID&confirm=yes");
                 $cancelURL  = inlink('create', "projectID=$projectID&executionID=$executionID");
                 return $this->send(array('result' => 'success', 'open' => array('confirm' => $importPlanStoryTips, 'url' => $confirmURL, 'canceled' => $cancelURL)));
@@ -2151,17 +2166,21 @@ class executionZen extends execution
                 }
             }
 
-            $storyType = '';
-            $project   = $this->loadModel('project')->fetchByID($projectID);
-            if($project)
-            {
-                $this->loadModel('story');
-                foreach(explode(',', $project->storyType) as $type) $storyType .= $this->lang->story->typeList[$type] . ', ';
-            }
-            if(empty($storyType)) $storyType = $this->lang->story->common;
             $execution = $this->execution->fetchByID($executionID);
-            if($execution->type == 'sprint') $storyType = $this->lang->SRCommon;
-            $linkPlanMsg = sprintf($multiBranchProduct ? $this->lang->execution->importBranchEditPlanStory : $this->lang->execution->importEditPlanStory, trim($storyType, ', '), $execution->type == 'sprint' ? $this->lang->SRCommon : $this->lang->common->story);
+            $storyType = $execution->type == 'stage' ? '' : $this->lang->SRCommon;
+            if($execution->type == 'stage')
+            {
+                $project = $this->loadModel('project')->fetchByID($projectID);
+                if($project)
+                {
+                    $this->app->loadLang('story');
+                    foreach(explode(',', $project->storyType) as $type) $storyType .= $this->lang->story->typeList[$type] . ', ';
+                }
+                if(empty($storyType)) $storyType = $this->lang->story->common;
+            }
+            $linkPlanMsg = sprintf($multiBranchProduct ? $this->lang->execution->importBranchEditPlanStory : $this->lang->execution->importEditPlanStory, trim($storyType, ', '), $execution->type == 'stage' ? $this->lang->common->story : $this->lang->SRCommon);
+            if($execution->type == 'stage')  $linkPlanMsg = str_replace($this->lang->executionCommon, $this->lang->execution->stage, $linkPlanMsg);
+            if($execution->type == 'kanban') $linkPlanMsg = str_replace($this->lang->executionCommon, $this->lang->execution->kanban, $linkPlanMsg);
             $confirmURL  = inlink('edit', "executionID=$executionID&action=edit&extra=&newPlans=$newPlans&confirm=yes");
             $cancelURL   = inlink('view', "executionID=$executionID");
             return $this->send(array('result' => 'success', 'load' => array('confirm' => $linkPlanMsg, 'confirmed' => $confirmURL, 'canceled' => $cancelURL)));
