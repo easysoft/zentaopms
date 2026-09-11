@@ -73,6 +73,7 @@ modal
     set::id('convertRelations'),
     set::title($lang->custom->convertRelationTitle),
     set::size('sm'),
+    set::closeBtn(false),
     form
     (
         set::actions(false),
