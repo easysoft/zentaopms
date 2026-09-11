@@ -151,11 +151,11 @@ class formBase extends wg
         }
         if($target === 'ajax')
         {
-            $ajaxOptions = $this->prop('ajax') ?: array();
-
-            if($ajaxOptions) $props = array_merge($props, zui::create('ajaxForm', $ajaxOptions));
-
+            $ajaxOptions    = $this->prop('ajax') ?: array();
             $autoSaveConfig = $this->getAutoSaveConfig();
+
+            if($ajaxOptions || $autoSaveConfig === null) $props = array_merge($props, zui::create('ajaxForm', $ajaxOptions));
+
             if($autoSaveConfig !== null)
             {
                 global $app;
