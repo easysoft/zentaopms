@@ -280,14 +280,14 @@ class transferZen extends transfer
             {
                 $html .= '<tr>';
                 $html .= '<td class="c-team">' . html::select("team[$row][]", $members, $account, "class='form-control chosen'") . '</td>';
-                $html .= '<td class="c-estimate-1">' . html::input("estimate[$row][]", $estimate, "class='form-control' autocomplete='off'")  . '</td>';
+                $html .= '<td class="c-estimate-1"><div class="input-group">' . html::input("estimate[$row][]", helper::formatEffort((float)$estimate, 'short', true), "class='form-control' autocomplete='off'") . '<span class="input-group-addon">' . helper::getEffortUnit() . '</span></div></td>';
                 $html .= '</tr>';
             }
             $html .= "</table>";
         }
         else
         {
-            $html .= html::input("estimate[$row]", !empty($object->estimate) ? $object->estimate : '', "class='form-control'");
+            $html .= '<div class="input-group">' . html::input("estimate[$row]", !empty($object->estimate) ? helper::formatEffort((float)$object->estimate, 'short', true) : '', "class='form-control'") . '<span class="input-group-addon">' . helper::getEffortUnit() . '</span></div>';
         }
         $html .= '</td>';
         return $html;
