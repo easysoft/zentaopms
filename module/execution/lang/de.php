@@ -62,6 +62,7 @@ $lang->execution->days                = 'Manntage';
 $lang->execution->day                 = 'Tag';
 $lang->execution->workHour            = 'Stunden';
 $lang->execution->workHourUnit        = 'H';
+$lang->execution->workDay             = 'PT';
 $lang->execution->totalHours          = 'Arbeitsstunden';
 $lang->execution->totalDays           = 'Arbeitstage';
 $lang->execution->status              = 'Status';
@@ -122,6 +123,7 @@ $lang->execution->member              = 'Member';
 $lang->execution->watermark           = 'Exported by ZenTao';
 $lang->execution->burnXUnit           = '(Date)';
 $lang->execution->burnYUnit           = '(Hours)';
+$lang->execution->burnYUnitDays       = '(PD)';
 $lang->execution->count               = '(Count)';
 $lang->execution->waitTasks           = 'Waiting Tasks';
 $lang->execution->viewByUser          = 'By User';
@@ -231,6 +233,10 @@ $lang->execution->burnByList['left']       = 'View by remaining hours';
 $lang->execution->burnByList['estimate']   = "View by plan hours";
 $lang->execution->burnByList['storyPoint'] = 'View by story scale';
 
+$lang->execution->burnByListDays['left']       = 'View by remaining days';
+$lang->execution->burnByListDays['estimate']   = 'View by plan days';
+$lang->execution->burnByListDays['storyPoint'] = 'View by story scale';
+
 /* Method list. */
 $lang->execution->index                     = "Home";
 $lang->execution->task                      = 'Aufgaben';
@@ -247,6 +253,7 @@ $lang->execution->burn                      = 'Burndown';
 $lang->execution->computeBurn               = 'Aktualisieren';
 $lang->execution->computeCFD                = 'Compute Cumulative Flow diagrams';
 $lang->execution->fixFirst                  = 'Bearbeite Mannstunden des ersten Tags';
+$lang->execution->fixFirstDays              = 'Bearbeite den Aufwand des ersten Tags';
 $lang->execution->team                      = 'Teammitglieder';
 $lang->execution->doc                       = 'Dok';
 $lang->execution->doclib                    = 'Dok Bibliothek';
@@ -437,6 +444,7 @@ $lang->execution->withdelay                    = 'Include Delay Date';
 $lang->execution->unitTemplate                 = ' (Unit：%s)';
 $lang->execution->interval                     = 'Intervale ';
 $lang->execution->fixFirstWithLeft             = 'Modify the left';
+$lang->execution->fixFirstWithLeftDays         = 'Modify the remaining days';
 $lang->execution->unfinishedExecution          = "This {$lang->executionCommon} has ";
 $lang->execution->unfinishedTask               = "[%s] unfinished tasks. ";
 $lang->execution->unresolvedBug                = "[%s] unresolved bugs. ";
@@ -489,8 +497,9 @@ $lang->execution->charts->cfd->errorDateRange = 'The Cumulative Flow Diagram（C
 $lang->execution->charts->cfd->dateRangeTip   = 'CFD only shows the data within 3 months';
 
 $lang->execution->placeholder = new stdclass();
-$lang->execution->placeholder->code      = 'Abkurzung des Projektnamens';
-$lang->execution->placeholder->totalLeft = 'Schätzungen zu Beginn des Projekts.';
+$lang->execution->placeholder->code          = 'Abkurzung des Projektnamens';
+$lang->execution->placeholder->totalLeft     = 'Schätzungen zu Beginn des Projekts.';
+$lang->execution->placeholder->totalLeftDays = 'Personentage zu Beginn des Projekts.';
 
 $lang->execution->selectGroup = new stdclass();
 $lang->execution->selectGroup->done = '(Erledigt)';
