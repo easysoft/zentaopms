@@ -3820,6 +3820,7 @@ class kanbanModel extends model
             ->where('deleted')->eq(0)
             ->andWhere('space')->in($spaceIdList)
             ->beginIF($kanbanIdList)->andWhere('id')->in($kanbanIdList)->fi()
+            ->orderBy('id_desc')
             ->fetchGroup('space', 'id');
 
         $kanbanIDList = array();
