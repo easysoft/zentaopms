@@ -492,7 +492,7 @@ row
                                     div
                                     (
                                         setClass('w-1/3'),
-                                        span(setClass('text-gray'), $lang->execution->leftHours),
+                                        span(setClass('text-gray'), helper::isEffortDay() ? $lang->execution->leftDays : $lang->execution->leftHours),
                                         span(setClass('ml-2'), helper::formatEffort((float)$project->left))
                                     ),
                                     div
@@ -504,8 +504,8 @@ row
                                     div
                                     (
                                         setClass('w-1/3 mt-4'),
-                                        span(setClass('text-gray'), $lang->execution->totalHours),
-                                        span(setClass('ml-2'), helper::formatHours($project->left) . 'h')
+                                        span(setClass('text-gray'), helper::isEffortDay() ? $lang->execution->totalDays : $lang->execution->totalHours),
+                                        span(setClass('ml-2'), helper::formatEffort((float)$workhour->totalHours))
                                     ),
                                     div
                                     (

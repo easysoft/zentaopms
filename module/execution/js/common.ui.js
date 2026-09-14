@@ -197,7 +197,7 @@ window.formatEffort = function(hours, style)
     if(unit === 'day' && dayHours > 0) value = hours / dayHours;
 
     const text     = String(parseFloat(value.toFixed(2)));
-    const unitText = style === 'long' ? effortUnitLong : effortUnitShort;
+    const unitText = style === 'long' ? (typeof effortUnitLong !== 'undefined' ? effortUnitLong : '') : (typeof effortUnitShort !== 'undefined' ? effortUnitShort : 'h');
     return text + unitText;
 };
 
