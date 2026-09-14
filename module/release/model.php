@@ -197,10 +197,11 @@ class releaseModel extends model
      * @param  string   $orderBy
      * @param  string   $releaseQuery
      * @param  object   $pager
+     * @param  array    $excludeIdList 需要过滤掉的发布ID列表。Release id list to be excluded.
      * @access public
      * @return object[]
      */
-    public function getList(int $productID, string|int $branch = 'all', string $type = 'all', string $orderBy = 't1.date_desc', string $releaseQuery = '', ?object $pager = null): array
+    public function getList(int $productID, string|int $branch = 'all', string $type = 'all', string $orderBy = 't1.date_desc', string $releaseQuery = '', ?object $pager = null, array $excludeIdList = array()): array
     {
         if(common::isTutorialMode()) return $this->loadModel('tutorial')->getReleases();
 
@@ -213,6 +214,7 @@ class releaseModel extends model
             ->beginIF($type == 'review')->andWhere("FIND_IN_SET('{$this->app->user->account}', t1.reviewers)")->fi()
             ->beginIF($type == 'bysearch')->andWhere($releaseQuery)->fi()
             ->beginIF($type == 'reviewedby')->andWhere("FIND_IN_SET('{$this->app->user->account}', t1.`reviewedBy`)")->fi()
+            ->beginIF($excludeIdList)->andWhere('t1.id')->notin($excludeIdList)->fi()
             ->orderBy($orderBy)
             ->page($pager)
             ->fetchAll('id', false);
@@ -291,10 +293,11 @@ class releaseModel extends model
      * @param  int    $queryID
      * @param  string $orderBy
      * @param  object $pager
+     * @param  array  $excludeIdList 需要过滤掉的发布ID列表。Release id list to be excluded.
      * @access public
      * @return array
      */
-    public function getReleasesBySearch(int $productID, int $queryID, string $orderBy = 't1.date_desc', ?object $pager = null): array
+    public function getReleasesBySearch(int $productID, int $queryID, string $orderBy = 't1.date_desc', ?object $pager = null, array $excludeIdList = array()): array
     {
         /* If there are saved query conditions, reset the session. */
         $queryVar = $this->app->rawModule == 'kanban' ? 'kanbanReleaseQuery' : 'releaseQuery';
@@ -317,7 +320,7 @@ class releaseModel extends model
         if(strpos($releaseQuery, $allBranch) !== false) $releaseQuery = str_replace($allBranch, '1', $releaseQuery);
         $releaseQuery = preg_replace('/`(\w+)`/', 't1.`$1`', $releaseQuery);
 
-        return $this->getList($productID, 'all', 'bysearch', $orderBy, $releaseQuery, $pager);
+        return $this->getList($productID, 'all', 'bysearch', $orderBy, $releaseQuery, $pager, $excludeIdList);
     }
 
     /**
