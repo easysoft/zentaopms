@@ -1092,10 +1092,13 @@ class kanban extends control
             $this->loadModel('search')->setSearchParams($this->config->productplan->search);
         }
 
+        /* 过滤掉看板中已经导入的计划，避免重复导入。Filter out the plans that have been imported into the kanban to avoid importing the same plan repeatedly. */
+        $importedPlanIdList = $this->kanban->getImportedObjectIdList($kanbanID, 'productplan');
+
         $this->view->products          = $productPairs;
         $this->view->selectedProductID = $selectedProductID;
         $this->view->lanePairs         = $this->kanban->getLanePairsByGroup($groupID);
-        $this->view->plans2Imported    = $this->productplan->getList($selectedProductID, '0', $browseType, $pager, 'begin_desc', 'skipparent|noproduct', $queryID);
+        $this->view->plans2Imported    = $this->productplan->getList($selectedProductID, '0', $browseType, $pager, 'begin_desc', 'skipparent|noproduct', $queryID, $importedPlanIdList);
         $this->view->pager             = $pager;
         $this->view->kanbanID          = $kanbanID;
         $this->view->regionID          = $regionID;
@@ -1156,10 +1159,13 @@ class kanban extends control
         $actionURL = $this->createLink('kanban', 'importRelease', "kanbanID=$kanbanID&regionID=$regionID&groupID=$groupID&columnID=$columnID&selectedProductID=$selectedProductID&browseType=bySearch&param=myQueryID&recTotal=$recTotal&recPerPage=$recPerPage&pageID=$pageID");
         $this->kanban->buildImportReleaseSearchForm($queryID, $actionURL, $product, $browseType);
 
+        /* 过滤掉看板中已经导入的发布，避免重复导入。Filter out the releases that have been imported into the kanban to avoid importing the same release repeatedly. */
+        $importedReleaseIdList = $this->kanban->getImportedObjectIdList($kanbanID, 'release');
+
         $this->view->products          = $productPairs;
         $this->view->selectedProductID = $selectedProductID;
         $this->view->lanePairs         = $this->kanban->getLanePairsByGroup($groupID);
-        $this->view->releases2Imported = $browseType == 'bysearch' ? $this->release->getReleasesBySearch($selectedProductID, $queryID, 't1.date_desc', $pager) : $this->release->getList($selectedProductID, 'all', $browseType, 't1.date_desc', '', $pager);
+        $this->view->releases2Imported = $browseType == 'bysearch' ? $this->release->getReleasesBySearch($selectedProductID, $queryID, 't1.date_desc', $pager, $importedReleaseIdList) : $this->release->getList($selectedProductID, 'all', $browseType, 't1.date_desc', '', $pager, $importedReleaseIdList);
         $this->view->pager             = $pager;
         $this->view->kanbanID          = $kanbanID;
         $this->view->regionID          = $regionID;
@@ -1218,9 +1224,12 @@ class kanban extends control
         $actionURL = $this->createLink('kanban', 'importBuild', "kanbanID=$kanbanID&regionID=$regionID&groupID=$groupID&columnID=$columnID&selectedProjectID=$selectedProjectID&browseType=bySearch&param=myQueryID&recTotal=$recTotal&recPerPage=$recPerPage&pageID=$pageID");
         $this->kanban->buildImportBuildSearchForm($queryID, $actionURL, $selectedProjectID, $browseType);
 
+        /* 过滤掉看板中已经导入的版本，避免重复导入。Filter out the builds that have been imported into the kanban to avoid importing the same build repeatedly. */
+        $importedBuildIdList = $this->kanban->getImportedObjectIdList($kanbanID, 'build');
+
         $this->view->projects          = $projects;
         $this->view->selectedProjectID = $selectedProjectID;
-        $this->view->builds2Imported   = $browseType == 'bysearch' ? $this->build->getProjectBuildsBySearch($selectedProjectID, $queryID, 't1.date_desc,t1.id_desc', $pager) : $this->build->getProjectBuilds($selectedProjectID, $browseType, '', 't1.date_desc,t1.id_desc', $pager);
+        $this->view->builds2Imported   = $browseType == 'bysearch' ? $this->build->getProjectBuildsBySearch($selectedProjectID, $queryID, 't1.date_desc,t1.id_desc', $pager, $importedBuildIdList) : $this->build->getProjectBuilds($selectedProjectID, $browseType, '', 't1.date_desc,t1.id_desc', $pager, $importedBuildIdList);
         $this->view->lanePairs         = $this->kanban->getLanePairsByGroup($groupID);
         $this->view->users             = $this->loadModel('user')->getPairs('noletter|nodeleted');
         $this->view->pager             = $pager;
@@ -1283,10 +1292,13 @@ class kanban extends control
         unset($this->config->execution->all->search['params']['project']);
         $this->loadModel('search')->setSearchParams($this->config->execution->all->search);
 
+        /* 过滤掉看板中已经导入的执行，避免重复导入。Filter out the executions that have been imported into the kanban to avoid importing the same execution repeatedly. */
+        $importedExecutionIdList = $this->kanban->getImportedObjectIdList($kanbanID, 'execution');
+
         $this->view->projects            = array($this->lang->kanban->allProjects) + $this->loadModel('project')->getPairsByProgram(0, 'all', false, '', '', '', 'multiple');
         $this->view->selectedProjectID   = $selectedProjectID;
         $this->view->lanePairs           = $this->kanban->getLanePairsByGroup($groupID);
-        $this->view->executions2Imported = $this->loadModel('execution')->getStatData($selectedProjectID, $browseType, 0, 0, false, $browseType == 'bysearch' ? $queryID : 'hasParentName', 'id_asc', $pager);
+        $this->view->executions2Imported = $this->loadModel('execution')->getStatData($selectedProjectID, $browseType, 0, 0, false, $browseType == 'bysearch' ? $queryID : 'hasParentName', 'id_asc', $pager, $importedExecutionIdList);
         $this->view->users               = $this->loadModel('user')->getPairs('noletter|nodeleted');
         $this->view->pager               = $pager;
         $this->view->kanbanID            = $kanbanID;
@@ -1726,10 +1738,13 @@ class kanban extends control
         $actionURL = $this->createLink('kanban', 'importTicket', "kanbanID=$kanbanID&regionID=$regionID&groupID=$groupID&columnID=$columnID&selectedProductID=$selectedProductID&browseType=bySearch&param=myQueryID&recTotal=$recTotal&recPerPage=$recPerPage&pageID=$pageID");
         $this->ticket->buildSearchForm($queryID, $actionURL, $productID);
 
+        /* 过滤掉看板中已经导入的工单，避免重复导入。Filter out the tickets that have been imported into the kanban to avoid importing the same ticket repeatedly. */
+        $importedTicketIdList = $this->kanban->getImportedObjectIdList($kanbanID, 'ticket');
+
         $this->view->products          = array('all' => $this->lang->kanban->allProducts) + $this->loadModel('feedback')->getGrantProducts();
         $this->view->selectedProductID = $selectedProductID;
         $this->view->lanePairs         = $this->kanban->getLanePairsByGroup($groupID);
-        $this->view->tickets2Imported  = $browseType == 'bysearch' ? $this->ticket->getBySearch($queryID, 'id_desc', $pager, $productID, 'noclosed|nodone') : $this->ticket->getTicketByProduct($productID, 'noclosed|nodone', 'id_desc', $pager);
+        $this->view->tickets2Imported  = $browseType == 'bysearch' ? $this->ticket->getBySearch($queryID, 'id_desc', $pager, $productID, 'noclosed|nodone', $importedTicketIdList) : $this->ticket->getTicketByProduct($productID, 'noclosed|nodone', 'id_desc', $pager, $importedTicketIdList);
         $this->view->users             = $this->loadModel('user')->getPairs('noletter');
         $this->view->pager             = $pager;
         $this->view->kanbanID          = $kanbanID;

@@ -1491,14 +1491,15 @@ class executionModel extends model
      * @param  string|int  $param      skipParent|hasParentName
      * @param  string      $orderBy
      * @param  object|null $pager
+     * @param  array       $excludeIdList 需要过滤掉的执行ID列表。Execution id list to be excluded.
      * @access public
      * @return array
      */
-    public function getStatData(int $projectID = 0, string $browseType = 'undone', int $productID = 0, int $branch = 0, bool $withTasks = false, string|int $param = '', string $orderBy = 'id_asc', ?object $pager = null): array
+    public function getStatData(int $projectID = 0, string $browseType = 'undone', int $productID = 0, int $branch = 0, bool $withTasks = false, string|int $param = '', string $orderBy = 'id_asc', ?object $pager = null, array $excludeIdList = array()): array
     {
         if(commonModel::isTutorialMode()) return $this->loadModel('tutorial')->getExecutionStats($browseType);
 
-        $executions = $this->fetchExecutionList($projectID, $browseType, $productID, (int) $param, $orderBy, $pager);
+        $executions = $this->fetchExecutionList($projectID, $browseType, $productID, (int) $param, $orderBy, $pager, $excludeIdList);
         $executions = $this->batchProcessExecution($executions, $projectID, $productID, $withTasks, $param);
 
         return array_values($executions);
@@ -1592,10 +1593,11 @@ class executionModel extends model
      * @param  string      $orderBy
      * @param  int         $param
      * @param  object|null $pager
+     * @param  array       $excludeIdList 需要过滤掉的执行ID列表。Execution id list to be excluded.
      * @access public
      * @return array
      */
-    public function fetchExecutionList(int $projectID = 0, string $browseType = 'undone', int $productID = 0, int $param = 0, string $orderBy = 'id_asc', ?object $pager = null): array
+    public function fetchExecutionList(int $projectID = 0, string $browseType = 'undone', int $productID = 0, int $param = 0, string $orderBy = 'id_asc', ?object $pager = null, array $excludeIdList = array()): array
     {
         if(strpos($orderBy, 'nameCol') !== false) $orderBy = str_replace('nameCol', 'name', $orderBy);
         /* Construct the query SQL at search executions. */
@@ -1624,6 +1626,7 @@ class executionModel extends model
             ->beginIF($browseType == 'reviewedby')
             ->andWhere("FIND_IN_SET('{$this->app->user->account}', t1.`reviewedBy`)")
             ->fi()
+            ->beginIF($excludeIdList)->andWhere('t1.id')->notin($excludeIdList)->fi()
             ->orderBy($orderBy)
             ->page($pager, 't1.id')
             ->fetchAll('id', false);

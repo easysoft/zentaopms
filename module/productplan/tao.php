@@ -21,10 +21,11 @@ class productplanTao extends productplanModel
      * @param  string    $param
      * @param  string    $orderBy
      * @param  object    $pager
+     * @param  array     $excludeIdList 需要过滤掉的产品计划ID列表。Product plan id list to be excluded.
      * @access protected
      * @return array
      */
-    protected function getPlanList(array $productIdList, string $branch = '', string $browseType = '', string $param = '', string $orderBy = '', ?object $pager = null): array
+    protected function getPlanList(array $productIdList, string $branch = '', string $browseType = '', string $param = '', string $orderBy = '', ?object $pager = null, array $excludeIdList = array()): array
     {
         return $this->dao->select('*')->from(TABLE_PRODUCTPLAN)
             ->where('deleted')->eq(0)
@@ -34,6 +35,7 @@ class productplanTao extends productplanModel
             ->beginIF($browseType == 'undone')->andWhere('status')->in('wait,doing')->fi()
             ->beginIF($browseType == 'bysearch')->andWhere($this->session->productplanQuery)->fi()
             ->beginIF(strpos($param, 'skipparent') !== false)->andWhere('parent')->ne(-1)->fi()
+            ->beginIF($excludeIdList)->andWhere('id')->notin($excludeIdList)->fi()
             ->orderBy($orderBy)
             ->page($pager)
             ->fetchAll('id', false);
