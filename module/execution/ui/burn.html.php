@@ -12,10 +12,21 @@ namespace zin;
 
 $hourPoint = $this->config->custom->hourPoint;
 $storyUnit = zget($this->lang->custom->conceptOptions->hourPoint, $hourPoint, $this->lang->hourCommon);
+$isDay     = helper::isEffortDay();
+if($isDay)
+{
+    $lang->execution->fixFirst                = $lang->execution->fixFirstDays;
+    $lang->execution->burnYUnit               = $lang->execution->burnYUnitDays;
+    $lang->execution->burnByList['left']      = $lang->execution->burnByListDays['left'];
+    $lang->execution->burnByList['estimate']  = $lang->execution->burnByListDays['estimate'];
+}
 
-jsVar('workHour', $lang->execution->workHour);
+$effortYUnit = $isDay ? $lang->execution->workDay : $lang->execution->workHour;
+$effortShort = $isDay ? helper::getEffortUnit('short') : $config->hourUnit;
+
+jsVar('workHour', $effortYUnit);
 jsVar('storyUnit', $storyUnit);
-jsVar('hourUnit', $config->hourUnit);
+jsVar('hourUnit', $effortShort);
 jsVar('burnBy', $burnBy);
 jsVar('+type', str_replace(',', '%2C', $type));
 jsVar('executionID', $executionID);
@@ -160,7 +171,7 @@ panel
             array
             (
                 'type'     => 'value',
-                'name'     => $burnBy == 'storyPoint' ? "({$storyUnit})" : "({$lang->execution->workHour})",
+                'name'     => $burnBy == 'storyPoint' ? "({$storyUnit})" : "({$effortYUnit})",
                 'axisLine' => array('show' => true)
             )
         ),

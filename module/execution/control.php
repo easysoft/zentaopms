@@ -850,7 +850,7 @@ class execution extends control
 
         $executionEnd = strpos($type, 'withdelay') !== false ? $execution->end : '';
         $burnBy       = $this->cookie->burnBy ? $this->cookie->burnBy : $burnBy;
-        $chartData    = $this->execution->buildBurnData($executionID, $dateList, $burnBy, $executionEnd);
+        $chartData    = $this->execution->formatBurnChartData($this->execution->buildBurnData($executionID, $dateList, $burnBy, $executionEnd), $burnBy);
 
         $allDateList = date::getDateList($execution->begin, $endDate, 'Y-m-d', $type, $this->config->execution->weekend);
         $dayList     = array_fill(1, (int)floor(count($allDateList) / $this->config->execution->maxBurnDay) + 5, '');
@@ -2188,7 +2188,7 @@ class execution extends control
 
             $this->view->hasBurn     = $this->post->content == 'all';
             $this->view->datas       = $dataList;
-            $this->view->chartData   = $this->post->content == 'all' ? $this->execution->buildBurnData($executionID, $dateList) : array();
+            $this->view->chartData   = $this->post->content == 'all' ? $this->execution->formatBurnChartData($this->execution->buildBurnData($executionID, $dateList)) : array();
             $this->view->storySpecs  = $storySpecs;
             $this->view->realnames   = $this->loadModel('user')->getRealNameAndEmails($users);
             $this->view->executionID = $executionID;
@@ -3518,7 +3518,7 @@ class execution extends control
         list($dateList, $interval) = $this->execution->getDateList($execution->begin, $endDate, $type, 0, 'Y-m-d', $execution->end);
 
         $executionEnd = strpos($type, 'withdelay') !== false ? $execution->end : '';
-        $this->view->chartData = $this->execution->buildBurnData($executionID, $dateList, 'left', $executionEnd);
+        $this->view->chartData = $this->execution->formatBurnChartData($this->execution->buildBurnData($executionID, $dateList, 'left', $executionEnd));
         $this->view->execution = $execution;
 
         $this->display();
