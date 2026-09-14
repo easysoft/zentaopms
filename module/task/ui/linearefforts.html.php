@@ -28,8 +28,8 @@ $myEfforts   = array();
 $myLastOrder = 0;
 foreach($efforts as $key => $effort)
 {
-    $effort->consumed = helper::formatEffort((float)$effort->consumed);
-    $effort->left     = helper::formatEffort((float)$effort->left);
+    $effort->consumed = helper::formatEffortSplit((float)$effort->consumed);
+    $effort->left     = helper::formatEffortSplit((float)$effort->left);
 
     $prevEffort = $key > 0 ? $efforts[$key - 1] : null;
     $order      = (!$prevEffort or $prevEffort->order == $effort->order) ? $index : ++$index;
