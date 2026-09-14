@@ -4776,7 +4776,7 @@ class executionModel extends model
             if(empty($chartData[$key]) || !is_array($chartData[$key])) continue;
             foreach($chartData[$key] as $index => $value)
             {
-                if(!empty($value) || !is_numeric($value)) continue;
+                if(empty($value) || !is_numeric($value)) continue;
                 $chartData[$key][$index] = (float)helper::formatHours((float)$value / $workhours);
             }
         }
