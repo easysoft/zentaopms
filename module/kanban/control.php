@@ -1738,10 +1738,13 @@ class kanban extends control
         $actionURL = $this->createLink('kanban', 'importTicket', "kanbanID=$kanbanID&regionID=$regionID&groupID=$groupID&columnID=$columnID&selectedProductID=$selectedProductID&browseType=bySearch&param=myQueryID&recTotal=$recTotal&recPerPage=$recPerPage&pageID=$pageID");
         $this->ticket->buildSearchForm($queryID, $actionURL, $productID);
 
+        /* 过滤掉看板中已经导入的工单，避免重复导入。Filter out the tickets that have been imported into the kanban to avoid importing the same ticket repeatedly. */
+        $importedTicketIdList = $this->kanban->getImportedObjectIdList($kanbanID, 'ticket');
+
         $this->view->products          = array('all' => $this->lang->kanban->allProducts) + $this->loadModel('feedback')->getGrantProducts();
         $this->view->selectedProductID = $selectedProductID;
         $this->view->lanePairs         = $this->kanban->getLanePairsByGroup($groupID);
-        $this->view->tickets2Imported  = $browseType == 'bysearch' ? $this->ticket->getBySearch($queryID, 'id_desc', $pager, $productID, 'noclosed|nodone') : $this->ticket->getTicketByProduct($productID, 'noclosed|nodone', 'id_desc', $pager);
+        $this->view->tickets2Imported  = $browseType == 'bysearch' ? $this->ticket->getBySearch($queryID, 'id_desc', $pager, $productID, 'noclosed|nodone', $importedTicketIdList) : $this->ticket->getTicketByProduct($productID, 'noclosed|nodone', 'id_desc', $pager, $importedTicketIdList);
         $this->view->users             = $this->loadModel('user')->getPairs('noletter');
         $this->view->pager             = $pager;
         $this->view->kanbanID          = $kanbanID;
