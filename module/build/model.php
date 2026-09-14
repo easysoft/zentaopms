@@ -71,10 +71,11 @@ class buildModel extends model
      * @param  string $param
      * @param  string $orderBy
      * @param  object $pager
+     * @param  array  $excludeIdList 需要过滤掉的版本ID列表。Build id list to be excluded.
      * @access public
      * @return array
      */
-    public function getProjectBuilds(int $projectID = 0, string $type = 'all', string $param = '', string $orderBy = 't1.date_desc,t1.id_desc', ?object $pager = null): array
+    public function getProjectBuilds(int $projectID = 0, string $type = 'all', string $param = '', string $orderBy = 't1.date_desc,t1.id_desc', ?object $pager = null, array $excludeIdList = array()): array
     {
         $shadows = $this->dao->select('shadow')->from(TABLE_RELEASE)->where("FIND_IN_SET({$projectID}, project)")->fetchPairs('shadow', 'shadow');
         $builds  = $this->dao->select('t1.*, t2.name as productName')
@@ -88,6 +89,7 @@ class buildModel extends model
             ->beginIF($type == 'bysearch')->andWhere($param)->fi()
             ->beginIF($type == 'review')->andWhere("FIND_IN_SET('{$this->app->user->account}', t1.reviewers)")->fi()
             ->beginIF($type == 'reviewedby')->andWhere("FIND_IN_SET('{$this->app->user->account}', t1.`reviewedBy`)")->fi()
+            ->beginIF($excludeIdList)->andWhere('t1.id')->notin($excludeIdList)->fi()
             ->orderBy($orderBy)
             ->page($pager)
             ->fetchAll('id');
@@ -127,10 +129,11 @@ class buildModel extends model
      * @param  int    $queryID
      * @param  string $orderBy
      * @param  object $pager
+     * @param  array  $excludeIdList 需要过滤掉的版本ID列表。Build id list to be excluded.
      * @access public
      * @return array
      */
-    public function getProjectBuildsBySearch(int $projectID, int $queryID, string $orderBy = 't1.date_desc,t1.id_desc', ?object $pager = null): array
+    public function getProjectBuildsBySearch(int $projectID, int $queryID, string $orderBy = 't1.date_desc,t1.id_desc', ?object $pager = null, array $excludeIdList = array()): array
     {
         /* If there are saved query conditions, reset the session. */
         $queryVar = $this->app->rawModule == 'kanban' ? 'kanbanBuildQuery' : 'projectBuildQuery';
@@ -158,7 +161,7 @@ class buildModel extends model
             }
         }
 
-        return $this->getProjectBuilds($projectID, 'bysearch', (string)$buildQuery, $orderBy, $pager);
+        return $this->getProjectBuilds($projectID, 'bysearch', (string)$buildQuery, $orderBy, $pager, $excludeIdList);
     }
 
     /**

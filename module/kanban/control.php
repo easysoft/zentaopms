@@ -1224,9 +1224,12 @@ class kanban extends control
         $actionURL = $this->createLink('kanban', 'importBuild', "kanbanID=$kanbanID&regionID=$regionID&groupID=$groupID&columnID=$columnID&selectedProjectID=$selectedProjectID&browseType=bySearch&param=myQueryID&recTotal=$recTotal&recPerPage=$recPerPage&pageID=$pageID");
         $this->kanban->buildImportBuildSearchForm($queryID, $actionURL, $selectedProjectID, $browseType);
 
+        /* 过滤掉看板中已经导入的版本，避免重复导入。Filter out the builds that have been imported into the kanban to avoid importing the same build repeatedly. */
+        $importedBuildIdList = $this->kanban->getImportedObjectIdList($kanbanID, 'build');
+
         $this->view->projects          = $projects;
         $this->view->selectedProjectID = $selectedProjectID;
-        $this->view->builds2Imported   = $browseType == 'bysearch' ? $this->build->getProjectBuildsBySearch($selectedProjectID, $queryID, 't1.date_desc,t1.id_desc', $pager) : $this->build->getProjectBuilds($selectedProjectID, $browseType, '', 't1.date_desc,t1.id_desc', $pager);
+        $this->view->builds2Imported   = $browseType == 'bysearch' ? $this->build->getProjectBuildsBySearch($selectedProjectID, $queryID, 't1.date_desc,t1.id_desc', $pager, $importedBuildIdList) : $this->build->getProjectBuilds($selectedProjectID, $browseType, '', 't1.date_desc,t1.id_desc', $pager, $importedBuildIdList);
         $this->view->lanePairs         = $this->kanban->getLanePairsByGroup($groupID);
         $this->view->users             = $this->loadModel('user')->getPairs('noletter|nodeleted');
         $this->view->pager             = $pager;
