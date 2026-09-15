@@ -929,6 +929,7 @@ class customModel extends model
      */
     public function convertWorkestimationEffort(string $fromUnit, string $toUnit): bool
     {
+        if($fromUnit === $toUnit) return true;
         if(!in_array($fromUnit, array('hour', 'day'), true) || !in_array($toUnit, array('hour', 'day'), true)) return true;
 
         $defaultWorkhours = !empty($this->config->execution->defaultWorkhours) ? (float)$this->config->execution->defaultWorkhours : 8.0;
