@@ -23,7 +23,7 @@ formPanel
     set::actions(array('submit')),
     on::change('#originalPassword,#password1,#password2', 'changePassword'),
     on::click('button[type=submit]', 'clickSubmit'),
-    h::import($config->webRoot . 'js/md5.js', 'js'),
+    h::import($app->getWebRoot() . 'js/md5.js', 'js'),
     formGroup
     (
         setStyle(array('align-items' => 'center')),

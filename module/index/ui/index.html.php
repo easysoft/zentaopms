@@ -3,8 +3,8 @@ namespace zin;
 
 $this->app->loadConfig('message');
 h::css("
-#versionTitle {background-image: url('{$config->webRoot}theme/default/images/main/version-upgrade.svg');}
-.icon-version {width: 20px; height: 24px; margin: -4px 3px 0px 0px; background-image: url('{$config->webRoot}theme/default/images/main/version-new.svg');}
+#versionTitle {background-image: url('" . $app->getWebRoot() . "theme/default/images/main/version-upgrade.svg');}
+.icon-version {width: 20px; height: 24px; margin: -4px 3px 0px 0px; background-image: url('" . $app->getWebRoot() . "theme/default/images/main/version-new.svg');}
 .icon-version:before {content:'';}
 ");
 
