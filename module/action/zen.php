@@ -73,31 +73,32 @@ class actionZen extends action
         $this->session->set('componentLibList',   $uri, 'assetlib');
     }
 
+    #region
+    # 【新增方法 · 待实现】把 action::trash() 中「取数 + 赋值视图」的逻辑平移到本方法，系统回收站行为不变，
+    # 新增 $actor 参数用于个人回收站「只展示当前人员删除的内容」。
+    #
+    # 1. $action = $this->loadModel('action');（跨模块调用时不要依赖 $this->action 属性）
+    # 2. $this->session->set('objectName', zget($this->lang->action->objectTypes, $browseType, ''), 'admin');
+    # 3. $action->buildTrashSearchForm($queryID, $actionURL);
+    # 4. $sort = common::appendOrder($orderBy);
+    #    $trashes = $byQuery ? $action->getTrashesBySearch($browseType, $type, $queryID, $sort, $pager, $actor)
+    #                        : $action->getTrashes($browseType, $type, $sort, $pager, $actor);
+    # 5. $objectTypeList = array_keys($action->getTrashObjectTypes($type, $actor));  // featureBar 只列本人有数据的类型
+    # 6. $preferredType = $this->getTrashesHeaderNavigation($objectTypeList);       // 同时写入 view->moreType / view->preferredTypeConfig
+    # 7. 项目/产品/执行名称（保持原实现的分支与赋值方式不变）：
+    #    - $browseType == 'execution'：$this->view->projectList = $projectList = $this->loadModel('project')->getByIdList(array_column($trashes, 'project'), 'all');
+    #    - $browseType in (story,requirement)：$this->view->productList = $this->loadModel('story')->getByList($storyIdList, 'all');
+    #    - $browseType in (task,all)：$this->view->executionList = $executionList = $this->loadModel('execution')->getByIdList($executionIdList, 'all');
+    # 8. foreach($trashes as $trash) $this->processTrash($trash, $projectList, $productList, $executionList);
+    # 9. 视图变量（两个页面完全一致）：
+    #    title = $this->lang->action->trash（「回收站」，个人回收站也保持一致）
+    #    trashes / type / currentObjectType = $browseType / orderBy / pager
+    #    users = $this->loadModel('user')->getPairs('noletter') / preferredType / byQuery / queryID
+    #endregion
     /**
-     * 构建回收站页面的数据（系统回收站与个人回收站共用）。
+     * 构建回收站页面的数据。
      * Build the data of the trash page.
      *
-     * 【新增方法 · 待实现】把 action::trash() 中「取数 + 赋值视图」的逻辑平移到本方法，系统回收站行为不变，
-     * 新增 $actor 参数用于个人回收站「只展示当前人员删除的内容」。
-     *
-     * 详细设计（步骤与现有 action::trash() 完全一致，仅 4、5、6 步增加 actor）：
-     * 1. $action = $this->loadModel('action');（跨模块调用时不要依赖 $this->action 属性）
-     * 2. $this->session->set('objectName', zget($this->lang->action->objectTypes, $browseType, ''), 'admin');
-     * 3. $action->buildTrashSearchForm($queryID, $actionURL);
-     * 4. $sort = common::appendOrder($orderBy);
-     *    $trashes = $byQuery ? $action->getTrashesBySearch($browseType, $type, $queryID, $sort, $pager, $actor)
-     *                        : $action->getTrashes($browseType, $type, $sort, $pager, $actor);
-     * 5. $objectTypeList = array_keys($action->getTrashObjectTypes($type, $actor));  // featureBar 只列本人有数据的类型
-     * 6. $preferredType = $this->getTrashesHeaderNavigation($objectTypeList);       // 同时写入 view->moreType / view->preferredTypeConfig
-     * 7. 项目/产品/执行名称（保持原实现的分支与赋值方式不变）：
-     *    - $browseType == 'execution'：$this->view->projectList = $projectList = $this->loadModel('project')->getByIdList(array_column($trashes, 'project'), 'all');
-     *    - $browseType in (story,requirement)：$this->view->productList = $this->loadModel('story')->getByList($storyIdList, 'all');
-     *    - $browseType in (task,all)：$this->view->executionList = $executionList = $this->loadModel('execution')->getByIdList($executionIdList, 'all');
-     * 8. foreach($trashes as $trash) $this->processTrash($trash, $projectList, $productList, $executionList);
-     * 9. 视图变量（两个页面完全一致）：
-     *    title = $this->lang->action->trash（「回收站」，个人回收站也保持一致）
-     *    trashes / type / currentObjectType = $browseType / orderBy / pager
-     *    users = $this->loadModel('user')->getPairs('noletter') / preferredType / byQuery / queryID
      *
      * @param  string $browseType
      * @param  string $type all|hidden
@@ -112,7 +113,6 @@ class actionZen extends action
      */
     public function buildTrashData(string $browseType, string $type, bool $byQuery, int $queryID, string $orderBy, object $pager, string $actionURL, string $actor = ''): void
     {
-        /* TODO 待实现：见方法上方详细设计。 */
     }
 
     /*
