@@ -18,7 +18,7 @@
       <?php echo $lang->zahost->automation->framework;?>
     </h3>
     <p><?php echo $lang->zahost->automation->frameworkSpec;?></p>
-    <p><img src="<?php echo $config->webRoot . 'theme/default/images/main/automation.png';?>" referrerpolicy="no-referrer"></p>
+    <p><img src="<?php echo $app->getWebRoot() . 'theme/default/images/main/automation.png';?>" referrerpolicy="no-referrer"></p>
 
     <h4>
       <?php echo $lang->zahost->automation->feature1;?>
@@ -79,7 +79,7 @@
     </p>
     <div class='qr-code'>
       <div class='qr-code-img'>
-        <img src='<?php echo $config->webRoot . 'theme/default/images/main/qrcode.png';?>' />
+        <img src='<?php echo $app->getWebRoot() . 'theme/default/images/main/qrcode.png';?>' />
       </div>
       <div class='qr-code-details'>
         <div style='font-size: 16px; font-weight: bold;'><?php echo $lang->zahost->automation->groupTitle;?></div>

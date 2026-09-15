@@ -27,7 +27,7 @@ $getGuideTabs = function(string $blockNavCode): array
     foreach($lang->block->guideTabs as $tab => $tabName)
     {
         if(strpos($tab, 'download') !== false && (!isset($config->xxserver->installed) || !$config->xuanxuan->turnon)) continue;
-        if($tab == 'downloadMoblie' && common::checkNotCN()) continue;
+        if($tab == 'downloadMobile' && common::checkNotCN()) continue;
         if(($tab == 'preference' || $tab == 'systemMode') && $config->vision == 'lite') continue;
         if($tab == 'systemMode' && !common::hasPriv('custom', 'mode')) continue;
         if($tab == 'preference' && !common::hasPriv('my', 'preference')) continue;

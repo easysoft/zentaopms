@@ -286,13 +286,10 @@ class installZen extends install
             return $this->send(array('result' => 'fail', 'callback' => "zui.Modal.alert({icon: 'icon-exclamation-sign', size: '600', iconClass: 'text-4xl text-warning', message: {html:'" . str_replace("'", '"', $missingPrivs) . "'}})"));
         }
 
-        /* Get database version. */
-        $version = $this->install->getDatabaseVersion();
-
         /* If database no exits, try create it. */
         if(!$this->install->dbh->dbExists())
         {
-            if(!$this->install->dbh->createDB($version))
+            if(!$this->install->dbh->createDB())
             {
                 /* 如果创建数据库失败的话，则提示错误信息。 */
                 $return->result = 'fail';

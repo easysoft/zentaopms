@@ -88,14 +88,15 @@ class fixer extends baseFixer
             $moduleName = $app->getModuleName();
             $methodName = $app->getMethodName();
 
-            $flow = $app->control->loadModel('workflow')->getByModule($moduleName);
+            $flow = $app->loadTarget('workflow')->getByModule($moduleName);
             if(!$flow) return parent::get($fields);
 
-            $action = $app->control->loadModel('workflowaction')->getByModuleAndAction($flow->module, $methodName);
+            $actionModel = $app->loadTarget('workflowaction');
+            $action      = $actionModel->getByModuleAndAction($flow->module, $methodName);
             if(!$action || $action->extensionType != 'extend') return parent::get($fields);
 
-            $fieldList = $app->control->workflowaction->getPageFields($flow->module, $action->action);
-            $layouts   = $app->control->loadModel('workflowlayout')->getFields($moduleName, $methodName);
+            $fieldList = $actionModel->getPageFields($flow->module, $action->action);
+            $layouts   = $app->loadTarget('workflowlayout')->getFields($moduleName, $methodName);
             if($layouts)
             {
                 foreach($fieldList as $key => $field)

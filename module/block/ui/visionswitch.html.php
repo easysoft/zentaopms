@@ -17,14 +17,14 @@ namespace zin;
  */
 function printVisionSwitch()
 {
-    global $lang, $config;
+    global $app, $lang, $config;
 
     $cells = array();
     foreach($lang->block->visions as $vision)
     {
-        $image = $config->webRoot . "theme/default/images/guide/vision_{$vision->key}.png";
-        if(!common::checkNotCN() and $vision->key == 'rnd') $image = $config->webRoot . "theme/default/images/guide/vision_{$vision->key}_cn.png";
-        if(common::checkNotCN() and $vision->key == 'rnd')  $image = $config->webRoot . "theme/default/images/guide/vision_{$vision->key}_en.png";
+        $image = $app->getWebRoot() . "theme/default/images/guide/vision_{$vision->key}.png";
+        if(!common::checkNotCN() and $vision->key == 'rnd') $image = $app->getWebRoot() . "theme/default/images/guide/vision_{$vision->key}_cn.png";
+        if(common::checkNotCN() and $vision->key == 'rnd')  $image = $app->getWebRoot() . "theme/default/images/guide/vision_{$vision->key}_en.png";
         $cells[] = cell
         (
             set('width', '50%'),
