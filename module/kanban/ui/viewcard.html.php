@@ -108,7 +108,7 @@ detailBody
 $isInModal = isAjaxRequest('modal');
 $btnClass  = 'absolute inverse rounded-full w-12 h-12 center bg-opacity-40 backdrop-blur ring-0 pointer-events-auto';
 $btnStyle  = array('top' => '50%', 'margin-top' => '-24px');
-$loadAttrs = $isInModal ? array(setData('load', 'modal')) : array();
+$loadAttrs = $isInModal ? array(setData('load', 'modal'), 'data-target' => '.modal.show:not(.modal-hide)') : array();
 
 $preAndNextBtns = array();
 if(!empty($preAndNext->pre))
