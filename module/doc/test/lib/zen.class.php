@@ -1013,4 +1013,24 @@ class docZenTest extends baseTest
             'cookieParam' => $expectedCookie->param,
         );
     }
+
+    /**
+     * Test formatTaskListEffort method.
+     *
+     * @param  array  $tasks
+     * @param  string $effortUnit
+     * @access public
+     * @return array
+     */
+    public function formatTaskListEffortTest(array $tasks, string $effortUnit = 'hour'): array
+    {
+        global $config;
+        if(!isset($config->execution)) $config->execution = new stdClass();
+        $config->execution->effortUnit        = $effortUnit;
+        $config->execution->defaultWorkhours = !empty($config->execution->defaultWorkhours) ? $config->execution->defaultWorkhours : 8;
+
+        $this->invokeArgs('formatTaskListEffort', [$tasks]);
+        if(dao::isError()) return dao::getError();
+        return $tasks;
+    }
 }

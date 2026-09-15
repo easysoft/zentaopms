@@ -62,6 +62,7 @@ $lang->execution->days                = '可用工作日';
 $lang->execution->day                 = '天';
 $lang->execution->workHour            = '小时';
 $lang->execution->workHourUnit        = 'h';
+$lang->execution->workDay             = '人天';
 $lang->execution->totalHours          = '可用工时';
 $lang->execution->totalDays           = '可用工日';
 $lang->execution->status              = $lang->executionCommon . '状态';
@@ -122,6 +123,7 @@ $lang->execution->member              = '成员';
 $lang->execution->watermark           = '由禅道导出';
 $lang->execution->burnXUnit           = '(日期)';
 $lang->execution->burnYUnit           = '(小时)';
+$lang->execution->burnYUnitDays       = '(人天)';
 $lang->execution->count               = '(数量)';
 $lang->execution->waitTasks           = '待处理';
 $lang->execution->viewByUser          = '按用户查看';
@@ -231,6 +233,10 @@ $lang->execution->burnByList['left']       = '按剩余工时查看';
 $lang->execution->burnByList['estimate']   = "按计划工时查看";
 $lang->execution->burnByList['storyPoint'] = '按需求规模查看';
 
+$lang->execution->burnByListDays['left']       = '按剩余人天查看';
+$lang->execution->burnByListDays['estimate']   = '按计划人天查看';
+$lang->execution->burnByListDays['storyPoint'] = '按需求规模查看';
+
 /* 方法列表。*/
 $lang->execution->index                     = "{$lang->execution->common}主页";
 $lang->execution->task                      = '任务列表';
@@ -247,6 +253,7 @@ $lang->execution->burn                      = '燃尽图';
 $lang->execution->computeBurn               = '更新燃尽图';
 $lang->execution->computeCFD                = '更新累积流图';
 $lang->execution->fixFirst                  = '修改首天工时';
+$lang->execution->fixFirstDays              = '修改首天工作量';
 $lang->execution->team                      = '团队成员';
 $lang->execution->doc                       = '文档列表';
 $lang->execution->doclib                    = '文档库';
@@ -437,6 +444,7 @@ $lang->execution->withdelay                    = '显示延期日期';
 $lang->execution->unitTemplate                 = '（单位：%s）';
 $lang->execution->interval                     = '间隔';
 $lang->execution->fixFirstWithLeft             = '修改剩余工时';
+$lang->execution->fixFirstWithLeftDays         = '修改剩余人天';
 $lang->execution->unfinishedExecution          = "该{$lang->executionCommon}下还有";
 $lang->execution->unfinishedTask               = "[%s]个未完成的任务，";
 $lang->execution->unresolvedBug                = "[%s]个未解决的bug，";
@@ -489,8 +497,9 @@ $lang->execution->charts->cfd->errorDateRange = '累积流图只提供3个月内
 $lang->execution->charts->cfd->dateRangeTip   = '累积流图只展示3个月内的数据';
 
 $lang->execution->placeholder = new stdclass();
-$lang->execution->placeholder->code      = '团队内部的简称';
-$lang->execution->placeholder->totalLeft = "{$lang->executionCommon}开始时的总预计工时";
+$lang->execution->placeholder->code          = '团队内部的简称';
+$lang->execution->placeholder->totalLeft     = "{$lang->executionCommon}开始时的总预计工时";
+$lang->execution->placeholder->totalLeftDays = "{$lang->executionCommon}开始时的总预计人天";
 
 $lang->execution->selectGroup = new stdclass();
 $lang->execution->selectGroup->done = '(已结束)';

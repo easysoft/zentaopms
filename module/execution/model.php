@@ -4756,6 +4756,34 @@ class executionModel extends model
     }
 
     /**
+     * 人天模式下把燃尽图曲线的小时数换成天数，故事点不换。
+     * Convert burn chart hour series to man-days. Story-point series stay unchanged.
+     *
+     * @param  array  $chartData
+     * @param  string $burnBy     left|estimate|storyPoint
+     * @access public
+     * @return array
+     */
+    public function formatBurnChartData(array $chartData, string $burnBy = 'left'): array
+    {
+        if(!helper::isEffortDay() || $burnBy == 'storyPoint') return $chartData;
+
+        $workhours = !empty($this->config->execution->defaultWorkhours) ? (float)$this->config->execution->defaultWorkhours : 8.0;
+        if($workhours <= 0) return $chartData;
+
+        foreach(array('burnLine', 'baseLine', 'delayLine') as $key)
+        {
+            if(empty($chartData[$key]) || !is_array($chartData[$key])) continue;
+            foreach($chartData[$key] as $index => $value)
+            {
+                if(empty($value) || !is_numeric($value)) continue;
+                $chartData[$key][$index] = (float)helper::formatHours((float)$value / $workhours);
+            }
+        }
+        return $chartData;
+    }
+
+    /**
      * 在树状图中填充任务。
      * Fill tasks in tree.
      * @param  object $tree

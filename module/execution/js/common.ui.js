@@ -197,7 +197,7 @@ window.formatEffort = function(hours, style)
     if(unit === 'day' && dayHours > 0) value = hours / dayHours;
 
     const text     = String(parseFloat(value.toFixed(2)));
-    const unitText = style === 'long' ? effortUnitLong : effortUnitShort;
+    const unitText = style === 'long' ? (typeof effortUnitLong !== 'undefined' ? effortUnitLong : '') : (typeof effortUnitShort !== 'undefined' ? effortUnitShort : 'h');
     return text + unitText;
 };
 
@@ -211,4 +211,19 @@ window.formatEffortNumber = function(hours)
     let value      = hours;
     if(unit === 'day' && dayHours > 0) value = hours / dayHours;
     return String(parseFloat(value.toFixed(2)));
+};
+
+window.randTipInfo = function(rowDatas)
+{
+    if(!rowDatas || !rowDatas.length) return '';
+    const unitLabel = (typeof burnBy != 'undefined' && burnBy == 'storyPoint')
+        ? `${storyUnit} /${hourUnit}`
+        : `${typeof workHour != 'undefined' ? workHour : ''} /${typeof hourUnit != 'undefined' ? hourUnit : 'h'}`;
+    let tipHtml = `<p>${rowDatas[0].name} ${unitLabel}</p>`;
+    rowDatas.forEach(rowData =>
+    {
+        if(rowData.data == 'null') return;
+        tipHtml += `<div><span style="background: ${rowData.color}; height: 10px; width: 10px; display: inline-block; margin-right: 10px;"></span>${rowData.seriesName} ${rowData.data}</div>`;
+    });
+    return tipHtml;
 };

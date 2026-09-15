@@ -10,7 +10,12 @@ declare(strict_types=1);
  */
 namespace zin;
 
-jsVar('workHour', $lang->execution->workHour);
+$isDay       = helper::isEffortDay();
+$effortYUnit = $isDay ? $lang->execution->workDay : $lang->execution->workHour;
+$effortShort = $isDay ? helper::getEffortUnit('short') : $config->hourUnit;
+jsVar('workHour', $effortYUnit);
+jsVar('hourUnit', $effortShort);
+jsVar('burnBy', 'left');
 div
 (
     setClass('pl-4 pr-2 py-3'),
@@ -50,7 +55,7 @@ div
             array
             (
                 'type'     => 'value',
-                'name'     => "({$lang->execution->workHour})",
+                'name'     => "({$effortYUnit})",
                 'axisLine' => array('show' => true)
             )
         ),

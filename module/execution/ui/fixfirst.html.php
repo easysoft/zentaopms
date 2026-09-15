@@ -9,11 +9,16 @@ declare(strict_types=1);
  * @link        https://www.zentao.net
  */
 namespace zin;
+
+$isDay         = helper::isEffortDay();
+$estimateHours = !empty($firstBurn->estimate) ? $firstBurn->estimate : (!empty($firstBurn->left) ? $firstBurn->left : 0);
+$placeholder   = $isDay ? $lang->execution->placeholder->totalLeftDays : $lang->execution->placeholder->totalLeft;
+
 to::header(
     span
     (
         set::className('text-md font-bold'),
-        $lang->execution->fixFirst
+        $isDay ? $lang->execution->fixFirstDays : $lang->execution->fixFirst
     ),
     span
     (
@@ -22,7 +27,7 @@ to::header(
         span
         (
             setClass('label secondary-pale rounded-full'),
-            $execution->totalEstimate . $lang->execution->workHour
+            helper::formatEffort((float)$execution->totalEstimate)
         )
     )
 );
@@ -33,24 +38,21 @@ formPanel
     formGroup
     (
         set::label($execution->begin),
-        set::placeholder($lang->execution->placeholder->totalLeft),
+        set::placeholder($placeholder),
         inputGroup
         (
-            input
+            effortInput
             (
                 set::name('estimate'),
-                set::type('number'),
-                set::step('0.01'),
-                set::min('0.01'),
-                set::value(!empty($firstBurn->estimate) ? $firstBurn->estimate : (!empty($firstBurn->left) ? $firstBurn->left : '')),
-                set::placeholder($lang->execution->placeholder->totalLeft)
+                set::value((float)$estimateHours),
+                set::placeholder($placeholder)
             ),
             checkbox
             (
                 set::name('withLeft'),
                 set::value(1),
                 set::checked(true),
-                set::text($lang->execution->fixFirstWithLeft),
+                set::text($isDay ? $lang->execution->fixFirstWithLeftDays : $lang->execution->fixFirstWithLeft),
                 set::rootClass('ml-4 w-1/3 items-center')
             )
         )

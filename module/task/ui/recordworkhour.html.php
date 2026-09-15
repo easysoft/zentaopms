@@ -64,8 +64,8 @@ if($efforts)
         $effortRows = '';
         foreach($efforts as $effort)
         {
-            $effort->consumed = helper::formatEffort((float)$effort->consumed);
-            $effort->left     = helper::formatEffort((float)$effort->left);
+            $effort->consumed = helper::formatEffortSplit((float)$effort->consumed);
+            $effort->left     = helper::formatEffortSplit((float)$effort->left);
 
             $canOperateEffort = $this->task->canOperateEffort($task, $effort);
             $operateTips      = $canOperateEffort ? '' : $lang->task->effortOperateTips;
