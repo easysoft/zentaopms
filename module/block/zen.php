@@ -2247,12 +2247,16 @@ class blockZen extends block
                 if($limitCount > 0) $objects = array_slice($objects, 0, $limitCount);
             }
 
-            if($objectType == 'story')
+            if($objectType == 'story' || $objectType == 'requirement')
             {
                 foreach($objects as $key => $story)
                 {
-                    $story->isShadowProduct = isset($shadowProducts[$story->product]) ? 1 : 0;
-                    $story->storyType       = $story->type;
+                    if($objectType == 'story')
+                    {
+                        $story->isShadowProduct = isset($shadowProducts[$story->product]) ? 1 : 0;
+                        $story->storyType       = $story->type;
+                    }
+                    $story->estimate = helper::formatHours((float)$story->estimate) . $this->config->hourUnit;
                 }
             }
 
