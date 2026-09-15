@@ -724,7 +724,6 @@ $lang->block->estimate->people   = 'People';
 $lang->block->estimate->expect   = 'Expect';
 $lang->block->estimate->consumed = 'Consumed';
 $lang->block->estimate->surplus  = 'Surplus';
-$lang->block->estimate->hour     = 'H';
 
 $lang->block->moduleList['product']         = $lang->productCommon;
 $lang->block->moduleList['project']         = $lang->projectCommon;
