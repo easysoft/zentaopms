@@ -97,6 +97,7 @@ $lang->my->menu->contribute = array('link' => "$lang->contribute|my|contribute|m
 $lang->my->menu->dynamic    = array('link' => "$lang->dynamic|my|dynamic|");
 $lang->my->menu->score      = array('link' => "{$lang->score->shortCommon}|my|score|", 'subModule' => 'score');
 $lang->my->menu->contacts   = array('link' => "{$lang->contact->common}|my|managecontacts|");
+$lang->my->menu->trash      = array('link' => "{$lang->action->trash}|my|trash|");
 $lang->my->menu->ssh        = array('link' => "{$lang->ssh->common}|my|ssh|");
 
 /* My menu order. */
@@ -110,6 +111,7 @@ $lang->my->menuOrder[35] = 'contribute';
 $lang->my->menuOrder[40] = 'dynamic';
 $lang->my->menuOrder[45] = 'score';
 $lang->my->menuOrder[50] = 'contacts';
+$lang->my->menuOrder[52] = 'trash';
 $lang->my->menuOrder[55] = 'ssh';
 
 if(!$config->systemScore) unset($lang->my->menu->score, $lang->my->menuOrder[45]);
