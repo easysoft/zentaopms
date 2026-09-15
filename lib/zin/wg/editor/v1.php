@@ -83,14 +83,19 @@ class editor extends wg
             setClass('absolute right-0'),
             btn
             (
-                icon('save'),
+                isInModal() ? icon('save') : $lang->user->saveTemplate,
                 setClass('ghost border-l border-r border-light'),
                 on::click("window.showSaveModal('$editor', '$type')"),
                 set::hint($lang->user->saveTemplate)
             ),
             dropdown
             (
-                btn(icon('list'), set::hint($lang->user->applyTemplate), setClass('ghost')),
+                btn
+                (
+                    isInModal() ? icon('list') : $lang->user->applyTemplate,
+                    set::hint($lang->user->applyTemplate),
+                    setClass('ghost')
+                ),
                 set::items(array('url' => createLink('user', 'ajaxGetTemplates', "editor=$editor&type=$type")))
             )
         );
