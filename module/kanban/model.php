@@ -3954,6 +3954,65 @@ class kanbanModel extends model
     }
 
     /**
+     * 获取同一单元格内卡片的上一张和下一张。
+     * Get previous and next card in the same cell.
+     *
+     * @param  int    $cardID
+     * @access public
+     * @return object
+     */
+    public function getCardPreAndNext(int $cardID): object
+    {
+        $preAndNext       = new stdClass();
+        $preAndNext->pre  = false;
+        $preAndNext->next = false;
+
+        /* 只查询判断所需的字段，避免读取卡片描述与附件。Only fetch the fields needed for the check. */
+        $card = $this->dao->select('id,kanban,fromID')->from(TABLE_KANBANCARD)->where('id')->eq($cardID)->fetch();
+        if(!$card || $card->fromID != 0) return $preAndNext;    /* 导入卡片不参与切换。Imported cards are not supported. */
+
+        /* 卡片顺序保存在单元格的 cards 字段中，格式为 ,1,2,3,。Card order is stored in the cards field of the cell. */
+        $cell = $this->getCellByCard($cardID, (int)$card->kanban);
+        if(empty($cell)) return $preAndNext;
+
+        /* 只保留同一单元格内的通用看板卡片，顺序即列内从上到下的显示顺序。Keep native cards only, the order is the display order in the cell. */
+        $cardIdList = array_filter(explode(',', $cell->cards));
+        $validCards = $this->dao->select('id,name')->from(TABLE_KANBANCARD)
+            ->where('id')->in($cardIdList)
+            ->andWhere('deleted')->eq(0)
+            ->andWhere('archived')->eq(0)
+            ->andWhere('fromID')->eq(0)
+            ->fetchPairs('id', 'name');
+
+        /* 按显示顺序遍历一次，同时取出目标卡片前后的第一张可切换卡片。Walk the card order once to get the switchable cards around the target. */
+        $preID    = false;
+        $isTarget = false;
+        foreach($cardIdList as $id)
+        {
+            /* 导入卡片、已删除卡片和已归档卡片不可切换，目标卡片自身也不例外。Imported, deleted and archived cards are not switchable, the target itself included. */
+            if(!isset($validCards[$id])) continue;
+
+            if($id == $cardID)
+            {
+                if($preID !== false) $preAndNext->pre = (object)array('id' => (int)$preID, 'name' => $validCards[$preID]);
+                $isTarget = true;
+                continue;
+            }
+
+            /* 目标卡片之后的第一张可切换卡片即为下一张。The first switchable card after the target is the next one. */
+            if($isTarget)
+            {
+                $preAndNext->next = (object)array('id' => (int)$id, 'name' => $validCards[$id]);
+                break;
+            }
+
+            $preID = $id;
+        }
+
+        return $preAndNext;
+    }
+
+    /**
      * 获取某个对象的看板卡片。
      * Get cards by object id.
      *

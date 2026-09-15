@@ -936,6 +936,7 @@ class kanban extends control
         $this->view->space       = $space;
         $this->view->kanban      = $kanban;
         $this->view->usersAvatar = $this->user->getAvatarPairs();
+        $this->view->preAndNext  = $this->kanban->getCardPreAndNext($cardID);
 
         $this->display();
     }
