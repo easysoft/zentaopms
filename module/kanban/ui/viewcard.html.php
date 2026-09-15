@@ -104,4 +104,45 @@ detailBody
     )
 );
 
+/* 在当前单元格内切换上一张或下一张卡片。Switch to the previous or next card in the same cell. */
+$isInModal = isAjaxRequest('modal');
+$btnClass  = 'absolute inverse rounded-full w-12 h-12 center bg-opacity-40 backdrop-blur ring-0 pointer-events-auto';
+$btnStyle  = array('top' => '50%', 'margin-top' => '-24px');
+$loadAttrs = $isInModal ? array(setData('load', 'modal')) : array();
+
+$preAndNextBtns = array();
+if(!empty($preAndNext->pre))
+{
+    $preAndNextBtns[] = btn
+    (
+        setClass("detail-prev-btn left-2 $btnClass"),
+        setStyle($btnStyle),
+        set::icon('angle-left icon-2x text-canvas'),
+        set::hint("#{$preAndNext->pre->id} {$preAndNext->pre->name}"),
+        set::url(createLink('kanban', 'viewCard', "cardID={$preAndNext->pre->id}")),
+        $loadAttrs
+    );
+}
+
+if(!empty($preAndNext->next))
+{
+    $preAndNextBtns[] = btn
+    (
+        setClass("detail-next-btn right-2 $btnClass"),
+        setStyle($btnStyle),
+        set::icon('angle-right icon-2x text-canvas'),
+        set::hint("#{$preAndNext->next->id} {$preAndNext->next->name}"),
+        set::url(createLink('kanban', 'viewCard', "cardID={$preAndNext->next->id}")),
+        $loadAttrs
+    );
+}
+
+if($preAndNextBtns)
+{
+    div
+    (
+        setClass('detail-prev-next absolute top-0 left-0 bottom-0 right-0 z-10 pointer-events-none'),
+        $preAndNextBtns
+    );
+}
 render();

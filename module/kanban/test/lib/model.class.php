@@ -2918,4 +2918,20 @@ class kanbanModelTest extends baseTest
 
         return $result;
     }
+
+    /**
+     * Test getCardPreAndNext method.
+     *
+     * @param  int $cardID
+     * @access public
+     * @return array
+     */
+    public function getCardPreAndNextTest($cardID)
+    {
+        $result = $this->invokeArgs('getCardPreAndNext', [$cardID]);
+
+        if(dao::isError()) return dao::getError();
+
+        return array('pre' => !empty($result->pre) ? $result->pre->id : 0, 'next' => !empty($result->next) ? $result->next->id : 0);
+    }
 }
