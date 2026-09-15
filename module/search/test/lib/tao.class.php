@@ -662,12 +662,18 @@ class searchTaoTest extends baseTest
      * 测试设置搜索条件。
      * Set where test.
      *
+     * @param  string $field
+     * @param  string $operator
+     * @param  string $value
+     * @param  string $andOr
+     * @param  string $control
+     * @param  array  $params
      * @access public
      * @return string
      */
-    public function setWhereTest(string $field, string $operator, string $value, string $andOr, string $control = ''): string
+    public function setWhereTest(string $field, string $operator, string $value, string $andOr, string $control = '', array $params = array()): string
     {
         $where = '';
-        return $this->instance->setWhere($where, $field, $operator, $value, $andOr, $control);
+        return $this->instance->setWhere($where, $field, $operator, $value, $andOr, $control, $params);
     }
 }
