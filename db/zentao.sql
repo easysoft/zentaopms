@@ -1718,6 +1718,14 @@ CREATE UNIQUE INDEX `relation` ON `zt_relation`(`product`,`relation`,`AType`,`BT
 CREATE INDEX `AID` ON `zt_relation` (`AType`, `AID`);
 CREATE INDEX `BID` ON `zt_relation` (`BType`, `BID`);
 
+-- DROP TABLE IF EXISTS `zt_relationexternaldata`;
+CREATE TABLE IF NOT EXISTS `zt_relationexternaldata` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT,
+  `name` varchar(255) NOT NULL DEFAULT '',
+  `content` text DEFAULT NULL COMMENT '外部系统数据内容',
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB;
+
 -- DROP TABLE IF EXISTS `zt_release`;
 CREATE TABLE IF NOT EXISTS `zt_release` (
   `id` int unsigned NOT NULL AUTO_INCREMENT,
