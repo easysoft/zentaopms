@@ -591,6 +591,20 @@ class bugZenTest extends baseTest
     }
 
     /**
+     * Test getDefaultAssignedTo method.
+     *
+     * @param  object $bug
+     * @access public
+     * @return string|false
+     */
+    public function getDefaultAssignedToTest(object $bug)
+    {
+        $result = $this->invokeArgs('getDefaultAssignedTo', [$bug]);
+        if(dao::isError()) return false;
+        return $result;
+    }
+
+    /**
      * Test getExecutionsForCreate method.
      *
      * @param  object $bug
