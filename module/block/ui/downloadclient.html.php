@@ -17,7 +17,7 @@ namespace zin;
  */
 function printDownloadClient()
 {
-    global $lang, $config;
+    global $app, $lang, $config;
 
     $downloads = array();
     foreach($lang->block->zentaoclient->edition as $edition => $editionName)

@@ -17,7 +17,7 @@ namespace zin;
  */
 function printDownloadMobile()
 {
-    global $lang, $config;
+    global $app, $lang, $config;
 
     return div
     (

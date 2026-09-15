@@ -17,7 +17,7 @@ namespace zin;
  */
 function printVisionSwitch()
 {
-    global $lang, $config;
+    global $app, $lang, $config;
 
     $cells = array();
     foreach($lang->block->visions as $vision)
