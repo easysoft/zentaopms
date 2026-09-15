@@ -114,7 +114,7 @@ if($model == 'waterfall' || $model == 'waterfallplus')
 
 $fields->field('desc')
     ->width('full')
-    ->control('editor');
+    ->control(array('control' => 'editor', 'templateType' => 'project'));
 
 $budgetFuture   = data('project.budget') !== null && !(float)data('project.budget');
 $budgetItemList = array();
