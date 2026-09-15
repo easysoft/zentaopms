@@ -52,6 +52,17 @@ class action extends control
      */
     public function trash(string $browseType = 'all', string $type = 'all', bool $byQuery = false, int $queryID = 0, string $orderBy = 'date_desc', int $recTotal = 0, int $recPerPage = 20, int $pageID = 1)
     {
+        /* TODO【个人回收站】待重构：把方法内「取数 + 赋值视图」的逻辑平移到 actionZen::buildTrashData()，
+         * 本方法只保留参数与渲染，行为保持不变（系统回收站不受影响），个人回收站 my::trash 复用同一方法。
+         * 伪代码（重构后本方法整体为）：
+         *   $this->actionZen->saveUrlIntoSession();
+         *   $actionURL = $this->createLink('action', 'trash', "browseType=$browseType&type=$type&byQuery=true&queryID=myQueryID");
+         *   $this->app->loadClass('pager', true);
+         *   $pager = pager::init($recTotal, $recPerPage, $pageID);
+         *   $this->actionZen->buildTrashData($browseType, $type, $byQuery, $queryID, $orderBy, $pager, $actionURL);  // 不传 actor，展示全部
+         *   $this->display();
+         */
+
         /* Url存入session。 */
         /* Save url into session. */
         $this->actionZen->saveUrlIntoSession();
