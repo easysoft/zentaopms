@@ -174,7 +174,7 @@ formPanel
     (
         set::label($lang->release->desc),
         set::name('desc'),
-        set::control('editor'),
+        set::control(array('control' => 'editor', 'templateType' => 'release')),
         set::rows('10')
     ),
     formGroup
