@@ -117,7 +117,7 @@ $(function()
       <ul class="nav nav-stacked nav-secondary scrollbar-hover guide-nav" id='<?php echo $blockNavId;?>'>
         <?php foreach($lang->block->guideTabs as $tab => $tabName):?>
         <?php if(strpos($tab, 'download') !== false and (!isset($config->xxserver->installed) or !$config->xuanxuan->turnon)) continue;?>
-        <?php if($tab == 'downloadMoblie' and common::checkNotCN()) continue;?>
+        <?php if($tab == 'downloadMobile' and common::checkNotCN()) continue;?>
         <?php if(($tab == 'preference' or $tab == 'systemMode') and $this->config->vision == 'lite') continue;?>
         <?php if($tab == 'systemMode' and !common::hasPriv('custom', 'mode')) continue;?>
         <?php if($tab == 'preference' and !common::hasPriv('my', 'preference')) continue;?>
@@ -167,7 +167,7 @@ $(function()
           </div>
         </div>
       </div>
-      <div class="tab-pane fade" id='<?php echo "tab3{$blockNavId}ContentdownloadMoblie";?>'>
+      <div class="tab-pane fade" id='<?php echo "tab3{$blockNavId}ContentdownloadMobile";?>'>
         <div class='table-row app-qrcode'>
           <div class="col-4">
             <div class='col'><h4><?php echo $lang->block->zentaoapp->common;?></h4></div>
