@@ -666,8 +666,7 @@ class router extends baseRouter
             return true;
         }
 
-
-        $controlFile = $this->getModulePath() . 'control.php';
+        $controlFile = $this->getModulePath('', $module) . 'control.php';
         if(!file_exists($controlFile)) return false;
 
         /* 手写控制类可能继承flow控制类，先确保flow类已加载，再导入手写控制文件判断方法是否存在。 */
