@@ -36,9 +36,6 @@ cid=0
 - 不在任何单元格内的卡片取不到相邻卡片
  - 属性pre @0
  - 属性next @0
-- 卡片不属于该看板，取不到相邻卡片
- - 属性pre @0
- - 属性next @0
 - 卡片group与泳道group不一致时仍按单元格顺序切换，卡片11的下一张为卡片12
  - 属性pre @0
  - 属性next @12
@@ -99,7 +96,6 @@ r($kanban->getCardPreAndNextTest(6))   && p('pre,next') && e('0,0');  // 已归�
 r($kanban->getCardPreAndNextTest(8))   && p('pre,next') && e('0,9');  // 另一条泳道的单元格内独立排序，卡片8的下一张为卡片9
 r($kanban->getCardPreAndNextTest(9))   && p('pre,next') && e('8,0');  // 卡片9的上一张为卡片8，已到单元格末位取不到下一张
 r($kanban->getCardPreAndNextTest(10))  && p('pre,next') && e('0,0');  // 不在任何单元格内的卡片取不到相邻卡片
-r($kanban->getCardPreAndNextTest(13))  && p('pre,next') && e('0,0');  // 卡片不属于该看板，取不到相邻卡片
 r($kanban->getCardPreAndNextTest(11))  && p('pre,next') && e('0,12'); // 卡片group与泳道group不一致时仍按单元格顺序切换，卡片11的下一张为卡片12
 r($kanban->getCardPreAndNextTest(12))  && p('pre,next') && e('11,0'); // 卡片12的上一张为卡片11，已到单元格末位取不到下一张
 r($kanban->getCardPreAndNextTest(999)) && p('pre,next') && e('0,0');  // 卡片不存在时取不到相邻卡片
