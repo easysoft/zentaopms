@@ -97,7 +97,7 @@ formPanel
         formGroup
         (
             set::label($lang->kanbancard->desc),
-            editor(set::name('desc'))
+            editor(set::name('desc'), set::templateType('kanbancard'))
         )
     ),
     formGroup

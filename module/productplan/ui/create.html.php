@@ -140,7 +140,7 @@ formPanel
     (
         set::label($lang->productplan->desc),
         set::name('desc'),
-        set::control('editor'),
+        set::control(array('control' => 'editor', 'templateType' => 'productplan')),
         set::rows(10)
     ),
     formHidden('product', $product->id)
