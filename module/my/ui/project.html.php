@@ -68,6 +68,7 @@ foreach($projects as $project)
     $project->end      = $project->end == LONG_TIME ? $lang->project->longTime : $project->end;
     $project->estimate = helper::formatEffort((float)$project->estimate);
     $project->consume  = helper::formatEffort((float)$project->consumed);
+    $project->left     = helper::formatEffort((float)$project->left);
 }
 
 $projects = array_values($projects);

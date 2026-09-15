@@ -2558,7 +2558,7 @@ class execution extends control
                 $modules[$story->module] = $productName . zget($storyModule, $story->module, '');
             }
 
-            $story->estimate = $story->estimate . $this->config->hourUnit;
+            $story->estimate = helper::formatHours((float)$story->estimate) . $this->config->hourUnit;
         }
 
         $gradeGroup = array();

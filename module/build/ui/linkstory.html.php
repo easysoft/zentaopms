@@ -23,7 +23,7 @@ $cols['assignedTo']['type']    = 'user';
 foreach($allStories as $story)
 {
     $story->objectID = $this->app->tab == 'execution' ? $build->execution : $build->project;
-    $story->estimate = $story->estimate . $config->hourUnit;
+    $story->estimate = helper::formatHours((float)$story->estimate) . $config->hourUnit;
 }
 
 jsVar('childrenAB', $lang->story->childrenAB);
