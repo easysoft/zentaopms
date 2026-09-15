@@ -147,7 +147,7 @@ window.setStatistics = function(element, checkedIdList)
     const rate = rateCount ? Math.round(checkedCase / rateCount * 10000) / 100 + '' + '%' : 0 + '%';
     return {
         html: checkedSummary.replace('%total%', checkedTotal)
-            .replace('%estimate%', checkedEstimate)
+            .replace('%estimate%', String(parseFloat(checkedEstimate.toFixed(2))))
             .replace('%rate%', rate)
     };
 }

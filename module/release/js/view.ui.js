@@ -76,7 +76,7 @@ window.setStoryStatistics = function(element, checkedIDList, pageSummary)
     let rate = '0%';
     if(rateCount) rate = Math.round(checkedCase / rateCount * 100) + '%';
 
-    return {html: checkedSummary.replace('%total%', checkedTotal).replace('%estimate%', checkedEstimate.toFixed(1)).replace('%rate%', rate)};
+    return {html: checkedSummary.replace('%total%', checkedTotal).replace('%estimate%', String(parseFloat(checkedEstimate.toFixed(2)))).replace('%rate%', rate)};
 }
 
 /**
