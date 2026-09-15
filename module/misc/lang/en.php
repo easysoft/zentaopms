@@ -51,7 +51,7 @@ $lang->misc->zentao->service['idc']         = 'ZenTao Cloud';
 $lang->misc->zentao->service['custom']      = 'Custom Development';
 
 global $app, $config;
-$webRoot = (is_object($app) && method_exists($app, 'getWebRoot')) ? $app->getWebRoot() : $config->webRoot;
+$webRoot = (isset($app) && method_exists($app, 'getWebRoot')) ? $app->getWebRoot() : $config->webRoot;
 
 $lang->misc->zentao->others['chanzhi']  = "<img src='{$webRoot}theme/default/images/main/chanzhi.ico' /> Zsite";
 $lang->misc->zentao->others['zdoo']     = "<img src='{$webRoot}theme/default/images/main/zdoo.ico' /> ZDOO";

@@ -51,7 +51,7 @@ $lang->misc->zentao->service['idc']         = '禅道在线托管';
 $lang->misc->zentao->service['custom']      = '禅道定制开发';
 
 global $app, $config;
-$webRoot = (is_object($app) && method_exists($app, 'getWebRoot')) ? $app->getWebRoot() : $config->webRoot;
+$webRoot = (isset($app) && method_exists($app, 'getWebRoot')) ? $app->getWebRoot() : $config->webRoot;
 
 $lang->misc->zentao->others['chanzhi']  = "<img src='{$webRoot}theme/default/images/main/chanzhi.ico' /> 蝉知门户";
 $lang->misc->zentao->others['zdoo']     = "<img src='{$webRoot}theme/default/images/main/zdoo.ico' /> ZDOO协同";
