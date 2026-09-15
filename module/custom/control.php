@@ -375,6 +375,7 @@ class custom extends control
             {
                 $this->setting->setItem('system.custom.scaleFactor', $scaleFactor);
                 if(!$this->custom->convertStoryEstimate((float)$scaleFactor)) return $this->sendError(dao::getError());
+                if(!$this->custom->convertWorkestimationScale((float)$scaleFactor)) return $this->sendError(dao::getError());
             }
 
             return $this->sendSuccess(array('load' => true));
@@ -583,7 +584,16 @@ class custom extends control
             if($type == 'hours' && ($data['defaultWorkhours'] < 0 || $data['defaultWorkhours'] > 24)) $this->sendError($this->lang->custom->hoursError);
             if($type == 'hours' && !empty($data['effortUnit']) && !in_array($data['effortUnit'], array('hour', 'day'), true)) $data['effortUnit'] = 'hour';
 
+            $this->app->loadConfig('execution');
+            $oldEffortUnit = zget($this->config->execution, 'effortUnit', 'hour');
+
             $this->loadModel('setting')->setItems('system.execution', $data);
+
+            if($type == 'hours' && isset($data['effortUnit']) && $data['effortUnit'] != $oldEffortUnit)
+            {
+                if(!$this->custom->convertWorkestimationEffort($oldEffortUnit, $data['effortUnit'])) return $this->sendError(dao::getError());
+            }
+
             return $this->sendSuccess(array('load' => inLink('hours', "type={$type}")));
         }
 
