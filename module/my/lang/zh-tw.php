@@ -25,6 +25,7 @@ $lang->my->team            = '團隊';
 $lang->my->editProfile     = '修改檔案';
 $lang->my->changePassword  = '修改密碼';
 $lang->my->preference      = '個性化設置';
+$lang->my->trashAction     = '個人回收站';
 $lang->my->unbind          = '解除ZDOO綁定';
 $lang->my->manageContacts  = '維護聯繫人';
 $lang->my->createContacts  = '創建聯繫人';
