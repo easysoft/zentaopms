@@ -121,7 +121,7 @@ class relatedObjectList extends relatedList
 
         $browseType = $this->prop('browseType', data('browseType'));
 
-        global $config, $app;
+        global $config, $app, $lang;
         $data = array();
         if($browseType == 'byRelation')
         {
@@ -160,6 +160,7 @@ class relatedObjectList extends relatedList
 
                 $relatedObjectTypePairs = $config->custom->relateObjectList;
                 if(helper::hasFeature('devops')) $relatedObjectTypePairs['commit'] = $config->custom->relateObjectList['repocommit'];
+                if($relatedObjectType == 'external') $relatedObjectTypePairs['external'] = $lang->custom->externalData;
                 if(!isset($relatedObjectTypePairs[$relatedObjectType])) $relatedObjectTypePairs[$relatedObjectType] = $app->loadLang($relatedObjectType)->$relatedObjectType->common;
                 $data[$relatedObjectType] = array
                 (
