@@ -74,7 +74,7 @@ class actionZen extends action
     }
 
     #region
-    # 【新增方法 · 待实现】把 action::trash() 中「取数 + 赋值视图」的逻辑平移到本方法，系统回收站行为不变，
+    # 把 action::trash() 中「取数 + 赋值视图」的逻辑平移到本方法，系统回收站行为不变，
     # 新增 $actor 参数用于个人回收站「只展示当前人员删除的内容」。
     #
     # 1. $action = $this->loadModel('action');（跨模块调用时不要依赖 $this->action 属性）
@@ -86,19 +86,12 @@ class actionZen extends action
     # 5. $objectTypeList = array_keys($action->getTrashObjectTypes($type, $actor));  // featureBar 只列本人有数据的类型
     # 6. $preferredType = $this->getTrashesHeaderNavigation($objectTypeList);       // 同时写入 view->moreType / view->preferredTypeConfig
     # 7. 项目/产品/执行名称（保持原实现的分支与赋值方式不变）：
-    #    - $browseType == 'execution'：$this->view->projectList = $projectList = $this->loadModel('project')->getByIdList(array_column($trashes, 'project'), 'all');
-    #    - $browseType in (story,requirement)：$this->view->productList = $this->loadModel('story')->getByList($storyIdList, 'all');
-    #    - $browseType in (task,all)：$this->view->executionList = $executionList = $this->loadModel('execution')->getByIdList($executionIdList, 'all');
     # 8. foreach($trashes as $trash) $this->processTrash($trash, $projectList, $productList, $executionList);
     # 9. 视图变量（两个页面完全一致）：
-    #    title = $this->lang->action->trash（「回收站」，个人回收站也保持一致）
-    #    trashes / type / currentObjectType = $browseType / orderBy / pager
-    #    users = $this->loadModel('user')->getPairs('noletter') / preferredType / byQuery / queryID
     #endregion
     /**
      * 构建回收站页面的数据。
      * Build the data of the trash page.
-     *
      *
      * @param  string $browseType
      * @param  string $type all|hidden
@@ -106,13 +99,81 @@ class actionZen extends action
      * @param  int    $queryID
      * @param  string $orderBy
      * @param  object $pager
-     * @param  string $actionURL 搜索表单提交地址（系统回收站为 action|trash，个人回收站为 my|trash）
+     * @param  string $actionURL
      * @param  string $actor 为空时展示全部（系统回收站）；传入账号时只展示该账号删除的记录（个人回收站）
      * @access public
      * @return void
      */
-    public function buildTrashData(string $browseType, string $type, bool $byQuery, int $queryID, string $orderBy, object $pager, string $actionURL, string $actor = ''): void
+    public function buildTrashData(string $browseType, string $type, bool $byQuery, int $queryID, string $orderBy, ?object $pager = null, string $actionURL = '', string $actor = ''): void
     {
+        $action = $this->loadModel('action');
+
+        /* 保存用于替换搜索语言项的对象名称。 */
+        /* Save the object name used to replace the search language item. */
+        $this->session->set('objectName', zget($this->lang->action->objectTypes, $browseType, ''), 'admin');
+
+        /* 生成表单搜索数据。 */
+        /* Build the search form. */
+        $action->buildTrashSearchForm($queryID, $actionURL);
+
+        /* 生成排序规则。 */
+        /* Generate the sort rules.  */
+        $sort = common::appendOrder($orderBy);
+
+        $trashes = $byQuery ? $action->getTrashesBySearch($browseType, $type, $queryID, $sort, $pager, $actor) : $action->getTrashes($browseType, $type, $sort, $pager, $actor);
+
+        $objectTypeList = array_keys($action->getTrashObjectTypes($type, $actor));
+
+        /* 获取头部模块标题导航。 */
+        /* Build the header navigation title. */
+        $preferredType = $this->getTrashesHeaderNavigation($objectTypeList);
+
+        /* 初始化项目、产品、执行列表。 */
+        /* Initialize the project, product, execution list. */
+        $projectList   = array();
+        $productList   = array();
+        $executionList = array();
+
+        /* 获取执行所属的项目名称。 */
+        /* Get the projects name of executions. */
+        if($browseType == 'execution') $this->view->projectList = $projectList = $this->loadModel('project')->getByIdList(array_column($trashes, 'project'), 'all');
+
+        /* 获取用户故事所属的产品名称。 */
+        /* Get the products name of story. */
+        if(in_array($browseType, array('story', 'requirement')))
+        {
+            $storyIdList = array();
+            foreach($trashes as $trash) $storyIdList[] = $trash->objectID;
+            $this->view->productList = $this->loadModel('story')->getByList($storyIdList, 'all');
+        }
+
+        /* 获取任务的执行名称。 */
+        /* Get the executions name of task. */
+        $executionIdList = array();
+        if($browseType == 'task' || $browseType == 'all')
+        {
+            foreach($trashes as $trash)
+            {
+                if($trash->objectType != 'task' || isset($executionIdList[$trash->execution])) continue;
+                $executionIdList[$trash->execution] = $trash->execution;
+            }
+        }
+        if($browseType == 'task' || $browseType == 'all') $this->view->executionList = $executionList = $this->loadModel('execution')->getByIdList($executionIdList, 'all');
+
+        /* 补充操作记录的信息。 */
+        /* Supplement the information recorded by the operation. */
+        foreach($trashes as $trash) $this->processTrash($trash, $projectList, $productList, $executionList);
+
+        $this->view->title             = $this->lang->action->trash;
+        $this->view->trashes           = $trashes;
+        $this->view->type              = $type;
+        $this->view->currentObjectType = $browseType;
+        $this->view->orderBy           = $orderBy;
+        $this->view->pager             = $pager;
+        $this->view->users             = $this->loadModel('user')->getPairs('noletter');
+        $this->view->preferredType     = $preferredType;
+        $this->view->byQuery           = $byQuery;
+        $this->view->queryID           = $queryID;
     }
 
     /*
@@ -228,28 +289,25 @@ class actionZen extends action
      * Check if the action record exists.
      *
      * @param  int    $actionID
+     * @param  string $operate
      * @access public
      * @return array|object
      */
-    public function checkActionExist(int $actionID): array|object
+    public function checkActionExist(int $actionID, string $operate = ''): array|object
     {
         if($actionID <= 0) return ['result' => 'fail', 'message' => $this->lang->notFound];
 
         $action = $this->action->getById($actionID);
         if(!$action) return ['result' => 'fail', 'message' => $this->lang->notFound];
 
-        /* TODO【个人回收站】待实现：并发/异步操作提示（系统回收站与个人回收站两个列表同时操作时，后操作者给出提示）。
-         * 设计：方法签名增加 $operate 参数：checkActionExist(int $actionID, string $operate = '')
-         *       $operate 取值：'undelete'（还原）、'hide'（隐藏），不传时保持现有行为（仅判断记录是否存在）。
-         * 伪代码（插在 return $action 之前）：
-         *   if($operate && $action->action == 'deleted')
-         *   {
-         *       if($action->extra == actionModel::BE_UNDELETED) return array('result' => 'fail', 'message' => $this->lang->action->beUndeleted);   // 当前内容已经还原
-         *       if($operate == 'hide' && $action->extra == actionModel::BE_HIDDEN) return array('result' => 'fail', 'message' => $this->lang->action->beHidden); // 当前内容已经隐藏
-         *   }
-         * 说明：
-         * - extra 常量：actionModel::BE_UNDELETED(0) 已还原、CAN_UNDELETED(1) 可还原、BE_HIDDEN(2) 已隐藏。
-         */
+        /* 系统回收站与个人回收站两个列表可能同时操作，检查记录的最新状态，给后操作者提示。 */
+        /* The system trash and the personal trash may be operated at the same time, so check the latest state of the record and give a prompt to the later operator. */
+        if($operate && $action->action == 'deleted')
+        {
+            if($action->extra == actionModel::BE_UNDELETED) return array('result' => 'fail', 'message' => $this->lang->action->beUndeleted);
+            if($operate == 'hide' && $action->extra == actionModel::BE_HIDDEN) return array('result' => 'fail', 'message' => $this->lang->action->beHidden);
+        }
+
         return $action;
     }
 
