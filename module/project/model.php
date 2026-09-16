@@ -194,6 +194,18 @@ class projectModel extends model
         global $config;
         $action = strtolower($action);
 
+        /* TODO [项目关闭后禁止修改]
+         * 后台「自定义 -> 项目 -> 关闭设置」选为「禁止修改」后（$config->CRProject 为空），
+         * 已关闭项目（$project->status == 'closed'）的编辑按钮不可用：
+         *   1. 项目列表（列表视图/卡片视图）、项目集下的项目列表：按钮置灰（disabled）；
+         *   2. 项目详情页底部操作栏：按钮直接隐藏（buildOperateMenu() 会丢弃不可点击的操作）；
+         *   3. 项目激活后 status 变为 doing，按钮自动恢复可点击。
+         *
+         * 判定统一复用 commonModel::canModify('project', $project)，不要在这里重复拼 status/CRProject 条件，
+         * 以保证与批量编辑过滤（zen::filterUnmodifiableProjects()）的规则完全一致。
+         *
+         * if($action == 'edit' && !commonModel::canModify('project', $project)) return false;
+         */
         if($action == 'publishtemplate')   return $project->status == 'wait' || $project->status == 'closed';
         if($action == 'disabletemplate')   return $project->status == 'doing';
         if($action == 'deletedeliverable') return !$project->review && empty($project->systemList) && $project->status == 'draft';
