@@ -45,6 +45,8 @@ $lang->action->comment     = '備註';
 
 $lang->action->undeleteAction = '還原數據';
 $lang->action->hideOneAction  = '隱藏數據';
+$lang->action->beUndeleted    = '當前內容已經還原';
+$lang->action->beHidden       = '當前內容已經隱藏';
 
 $lang->action->refusecase  = 'Before restoring the use case, please restore the scene to which the use case belongs';
 $lang->action->refusescene = ' Before restoring the use case, please restore the parent scene of this scene ';

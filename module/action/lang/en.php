@@ -52,6 +52,8 @@ $lang->action->noLimit       = 'Unlimited';
 $lang->action->trashAction    = 'Trash List';
 $lang->action->undeleteAction = 'Restore Data';
 $lang->action->hideOneAction  = 'Hide Data';
+$lang->action->beUndeleted    = 'The content has been restored';
+$lang->action->beHidden       = 'The content has been hidden';
 
 $lang->action->refusecase   = 'Please restore the parent scenario before restoring this test case.';
 $lang->action->refusescene  = 'Please restore the parent scenario before restoring this scenario.';

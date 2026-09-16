@@ -52,6 +52,8 @@ $lang->action->noLimit       = '不限制';
 $lang->action->trashAction    = '回收站列表';
 $lang->action->undeleteAction = '还原数据';
 $lang->action->hideOneAction  = '隐藏数据';
+$lang->action->beUndeleted    = '当前内容已经还原';
+$lang->action->beHidden       = '当前内容已经隐藏';
 
 $lang->action->refusecase   = '还原用例之前，请先还原该用例所属场景';
 $lang->action->refusescene  = '还原场景之前，请先还原该场景的父场景';

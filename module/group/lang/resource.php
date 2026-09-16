@@ -101,6 +101,7 @@ $lang->resource->my->deleteContacts  = 'deleteContacts';
 $lang->resource->my->score           = 'score';
 $lang->resource->my->team            = 'team';
 $lang->resource->my->execution       = 'execution';
+$lang->resource->my->trash           = 'trashAction';
 
 $lang->my->methodOrder[1]  = 'index';
 $lang->my->methodOrder[5]  = 'todo';
@@ -119,6 +120,7 @@ $lang->my->methodOrder[75] = 'team';
 $lang->my->methodOrder[80] = 'execution';
 $lang->my->methodOrder[85] = 'doc';
 $lang->my->methodOrder[90] = 'audit';
+$lang->my->methodOrder[95] = 'trash';
 
 /* Todo. */
 $lang->resource->todo = new stdclass();

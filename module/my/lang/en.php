@@ -28,6 +28,7 @@ $lang->my->team            = 'Team';
 $lang->my->editProfile     = 'Edit Profile';
 $lang->my->changePassword  = 'Change Oassword';
 $lang->my->preference      = 'Preference';
+$lang->my->trashAction     = 'Personal Trash';
 $lang->my->unbind          = 'Unbind ZDOO';
 $lang->my->manageContacts  = 'Manage Contacts';
 $lang->my->createContacts  = 'Create Contact';

@@ -452,18 +452,12 @@ class actionModel extends model
      * @param  string $type      all|hidden
      * @param  string $orderBy
      * @param  object $pager
+     * @param  string $actor 为空时查询全部（系统回收站）；传入账号时只查询该账号删除的记录（个人回收站）
      * @access public
      * @return array
      */
-    public function getTrashes(string $objectType, string $type, string $orderBy, ?object $pager = null): array
+    public function getTrashes(string $objectType, string $type, string $orderBy, ?object $pager = null, string $actor = ''): array
     {
-        /* TODO【个人回收站】待实现：增加 $actor 参数，只展示指定人员删除的内容（为空时保持系统回收站行为）。
-         * 签名：public function getTrashes(string $objectType, string $type, string $orderBy, ?object $pager = null, string $actor = ''): array
-         * 伪代码（插在 ->andWhere('extra')->eq($extra) 之后）：
-         *   ->beginIF($actor)->andWhere('actor')->eq($actor)->fi()   // zt_action.actor 即删除人
-         * 说明：$actor 为空时 beginIF 不生效，系统回收站（action|trash）行为完全不变。
-         */
-
         $noMultipleExecutions = $this->dao->select('id')->from(TABLE_EXECUTION)->where('multiple')->eq('0')->andWhere('type')->in('sprint,kanban')->fetchPairs();
 
         $extra   = $type == 'hidden' ? self::BE_HIDDEN : self::CAN_UNDELETED;
@@ -478,6 +472,7 @@ class actionModel extends model
             ->fi()
             ->andWhere('objectType')->notIn($this->config->action->hiddenTrashObjects)
             ->andWhere('extra')->eq($extra)
+            ->beginIF($actor)->andWhere('actor')->eq($actor)->fi()
             ->andWhere('vision')->eq($this->config->vision)
             ->orderBy($orderBy)
             ->page($pager)
@@ -564,18 +559,12 @@ class actionModel extends model
      * @param  string|int $queryID
      * @param  string     $orderBy
      * @param  object     $pager
+     * @param  string     $actor 为空时查询全部（系统回收站）；传入账号时只查询该账号删除的记录（个人回收站）
      * @access public
      * @return array
      */
-    public function getTrashesBySearch(string $objectType, string $type, string|int $queryID, string $orderBy, ?object $pager = null): array
+    public function getTrashesBySearch(string $objectType, string $type, string|int $queryID, string $orderBy, ?object $pager = null, string $actor = ''): array
     {
-        /* TODO【个人回收站】待实现：增加 $actor 参数，保证搜索场景同样只展示本人删除的内容。
-         * 签名：public function getTrashesBySearch(string $objectType, string $type, string|int $queryID, string $orderBy, ?object $pager = null, string $actor = ''): array
-         * 伪代码（插在 ->andWhere('t1.extra')->eq($extra) 之后）：
-         *   ->beginIF($actor)->andWhere('t1.`actor`')->eq($actor)->fi()
-         * 说明：搜索条件与 actor 条件是 AND 关系，无法通过保存的查询条件绕过本人过滤。
-         */
-
         if($objectType == 'all') return array();
         if($queryID && $queryID != 'myQueryID')
         {
@@ -608,6 +597,7 @@ class actionModel extends model
             ->where('t1.action')->eq('deleted')
             ->andWhere($trashQuery)
             ->andWhere('t1.extra')->eq($extra)
+            ->beginIF($actor)->andWhere('t1.`actor`')->eq($actor)->fi()
             ->andWhere('t1.vision')->eq($this->config->vision)
             ->andWhere('objectType')->notIn($this->config->action->hiddenTrashObjects)
             ->beginIF($objectType != 'all')->andWhere('t1.`objectType`')->eq($objectType)->fi()
@@ -623,22 +613,18 @@ class actionModel extends model
      * Get object type list of trashes.
      *
      * @param  string $type
+     * @param  string $actor 为空时查询全部（系统回收站）；传入账号时只查询该账号删除的记录（个人回收站）
      * @access public
      * @return array
      */
-    public function getTrashObjectTypes(string $type): array
+    public function getTrashObjectTypes(string $type, string $actor = ''): array
     {
-        /* TODO【个人回收站】待实现：增加 $actor 参数，featureBar 只列出本人有删除数据的对象类型。
-         * 签名：public function getTrashObjectTypes(string $type, string $actor = ''): array
-         * 伪代码（插在 ->andWhere('extra')->eq($extra) 之后）：
-         *   ->beginIF($actor)->andWhere('actor')->eq($actor)->fi()
-         */
-
         $extra                = $type == 'hidden' ? self::BE_HIDDEN : self::CAN_UNDELETED;
         $noMultipleExecutions = $this->dao->select('id')->from(TABLE_EXECUTION)->where('multiple')->eq('0')->andWhere('type')->in('sprint,kanban')->fetchPairs();
         return $this->dao->select('`objectType`')->from(TABLE_ACTION)
             ->where('action')->eq('deleted')
             ->andWhere('extra')->eq($extra)
+            ->beginIF($actor)->andWhere('actor')->eq($actor)->fi()
             ->andWhere('objectType', true)->ne('execution')
             ->orWhere('(`objectType`')->eq('execution')->andWhere('objectID')->notIn($noMultipleExecutions)
             ->markRight(2)

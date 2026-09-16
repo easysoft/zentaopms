@@ -52,91 +52,23 @@ class action extends control
      */
     public function trash(string $browseType = 'all', string $type = 'all', bool $byQuery = false, int $queryID = 0, string $orderBy = 'date_desc', int $recTotal = 0, int $recPerPage = 20, int $pageID = 1)
     {
-        /* TODO【个人回收站】待重构：把方法内「取数 + 赋值视图」的逻辑平移到 actionZen::buildTrashData()，
-         * 本方法只保留参数与渲染，行为保持不变（系统回收站不受影响），个人回收站 my::trash 复用同一方法。
-         * 伪代码（重构后本方法整体为）：
-         *   $this->actionZen->saveUrlIntoSession();
-         *   $actionURL = $this->createLink('action', 'trash', "browseType=$browseType&type=$type&byQuery=true&queryID=myQueryID");
-         *   $this->app->loadClass('pager', true);
-         *   $pager = pager::init($recTotal, $recPerPage, $pageID);
-         *   $this->actionZen->buildTrashData($browseType, $type, $byQuery, $queryID, $orderBy, $pager, $actionURL);  // 不传 actor，展示全部
-         *   $this->display();
-         */
-
         /* Url存入session。 */
         /* Save url into session. */
         $this->actionZen->saveUrlIntoSession();
 
-        /* 保存用于替换搜索语言项的对象名称。 */
-        /* Save the object name used to replace the search language item. */
-        $this->session->set('objectName', zget($this->lang->action->objectTypes, $browseType, ''), 'admin');
-
         /* 生成表单搜索数据。 */
         /* Build the search form. */
         $actionURL = $this->createLink('action', 'trash', "browseType=$browseType&type=$type&byQuery=true&queryID=myQueryID");
-        $this->action->buildTrashSearchForm($queryID, $actionURL);
 
         /* 分页初始化。 */
         /* Load paper. */
         $this->app->loadClass('pager', true);
         $pager = pager::init($recTotal, $recPerPage, $pageID);
 
-        /* 生成排序规则。 */
-        /* Generate the sort rules.  */
-        $sort           = common::appendOrder($orderBy);
-        $trashes        = $byQuery ? $this->action->getTrashesBySearch($browseType, $type, $queryID, $sort, $pager) : $this->action->getTrashes($browseType, $type, $sort, $pager);
-        $objectTypeList = array_keys($this->action->getTrashObjectTypes($type));
+        /* 构建回收站页面的数据。 */
+        /* Build the data of the trash page. */
+        $this->actionZen->buildTrashData($browseType, $type, $byQuery, $queryID, $orderBy, $pager, $actionURL);
 
-        /* 获取头部模块标题导航。 */
-        /* Build the header navigation title. */
-        $preferredType = $this->actionZen->getTrashesHeaderNavigation($objectTypeList);
-
-        /* 初始化项目、产品、执行列表。 */
-        /* Initialize the project, product, execution list. */
-        $projectList   = array();
-        $productList   = array();
-        $executionList = array();
-
-        /* 获取执行所属的项目名称。 */
-        /* Get the projects name of executions. */
-        if($browseType == 'execution') $this->view->projectList = $projectList = $this->loadModel('project')->getByIdList(array_column($trashes, 'project'), 'all');
-
-        /* 获取用户故事所属的产品名称。 */
-        /* Get the products name of story. */
-        if(in_array($browseType, array('story', 'requirement')))
-        {
-            $storyIdList = array();
-            foreach($trashes as $trash) $storyIdList[] = $trash->objectID;
-            $this->view->productList = $this->loadModel('story')->getByList($storyIdList, 'all');
-        }
-
-        /* 获取任务的执行名称。 */
-        /* Get the executions name of task. */
-        $executionIdList = array();
-        if($browseType == 'task' || $browseType == 'all')
-        {
-            foreach($trashes as $trash)
-            {
-                if($trash->objectType != 'task' || isset($executionIdList[$trash->execution])) continue;
-                $executionIdList[$trash->execution] = $trash->execution;
-            }
-        }
-        if($browseType == 'task' || $browseType == 'all') $this->view->executionList = $executionList = $this->loadModel('execution')->getByIdList($executionIdList, 'all');
-
-        /* 补充操作记录的信息。 */
-        /* Supplement the information recorded by the operation. */
-        foreach($trashes as $trash) $this->actionZen->processTrash($trash, $projectList, $productList, $executionList);
-
-        $this->view->title             = $this->lang->action->trash;
-        $this->view->trashes           = $trashes;
-        $this->view->type              = $type;
-        $this->view->currentObjectType = $browseType;
-        $this->view->orderBy           = $orderBy;
-        $this->view->pager             = $pager;
-        $this->view->users             = $this->loadModel('user')->getPairs('noletter');
-        $this->view->preferredType     = $preferredType;
-        $this->view->byQuery           = $byQuery;
-        $this->view->queryID           = $queryID;
         $this->display();
     }
 
@@ -152,7 +84,7 @@ class action extends control
      */
     public function undelete(int $actionID, string $browseType = 'all', string $confirmChange = 'no')
     {
-        $result = $this->actionZen->checkActionExist($actionID);
+        $result = $this->actionZen->checkActionExist($actionID, 'undelete');
         if(is_array($result) && $result['result'] == 'fail') return $this->send($result);
 
         $oldAction = $result;
@@ -263,7 +195,8 @@ class action extends control
         $sameTypeObjects = $this->action->getTrashes($oldAction->objectType, $extra, 'id_desc', null);
         $browseType      = ($sameTypeObjects && $browseType != 'all') ? $oldAction->objectType : 'all';
 
-        return $this->send(array('result' => 'success', 'load' => $this->createLink('action', 'trash', "browseType=$browseType&type=$extra")));
+        $moduleName = $this->app->tab == 'my' ? 'my' : 'action';
+        return $this->send(array('result' => 'success', 'load' => $this->createLink($moduleName, 'trash', "browseType=$browseType&type=$extra")));
     }
 
     /**
@@ -277,7 +210,7 @@ class action extends control
      */
     public function hideOne(int $actionID, string $browseType = 'all')
     {
-        $result = $this->actionZen->checkActionExist($actionID);
+        $result = $this->actionZen->checkActionExist($actionID, 'hide');
         if(is_array($result) && isset($result['result']) && $result['result'] == 'fail') return $this->send($result);
 
         $this->action->hideOne($actionID);
@@ -286,7 +219,8 @@ class action extends control
         $sameTypeObjects = $this->action->getTrashes($oldAction->objectType, 'all', 'id_desc', null);
         $browseType      = ($sameTypeObjects && $browseType != 'all') ? $oldAction->objectType : 'all';
 
-        return $this->send(array('result' => 'success', 'load' => $this->createLink('action', 'trash', "browseType={$browseType}")));
+        $moduleName = $this->app->tab == 'my' ? 'my' : 'action';
+        return $this->send(array('result' => 'success', 'load' => $this->createLink($moduleName, 'trash', "browseType={$browseType}")));
     }
 
     /**
