@@ -75,6 +75,7 @@ $lang->my->menu->index    = array('link' => "$lang->dashboard|my|index");
 $lang->my->menu->calendar = array('link' => "$lang->calendar|my|calendar|", 'subModule' => 'todo', 'alias' => 'todo');
 $lang->my->menu->task     = array('link' => "{$lang->task->common}|my|contribute|mode=task&browseType=assignedTo", 'subModule' => 'task');
 $lang->my->menu->contacts = array('link' => "{$lang->contact->common}|my|managecontacts|");
+$lang->my->menu->trash    = array('link' => "{$lang->action->trash}|my|trash|");
 
 if($config->edition != 'open') $lang->my->menu->effort = array('link' => '日志|effort|calendar|', 'exclude' => 'my-todo');
 
@@ -85,6 +86,7 @@ $lang->my->menuOrder[10] = 'calendar';
 if($config->edition != 'open') $lang->my->menuOrder[11] = 'effort';
 $lang->my->menuOrder[20] = 'task';
 $lang->my->menuOrder[25] = 'contacts';
+$lang->my->menuOrder[27] = 'trash';
 
 $lang->my->dividerMenu = ',calendar,';
 
