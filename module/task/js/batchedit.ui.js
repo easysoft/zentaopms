@@ -72,7 +72,7 @@ window.renderRowData = function($row, index, row)
 
     if(typeof setEffortInputValue === 'function')
     {
-        ['estimate', 'consumed', 'left'].forEach(function(field)
+        ['estimate', 'left'].forEach(function(field)
         {
             const $input = $row.find('[data-name="' + field + '"] input.effort-input-value');
             if($input.length) setEffortInputValue($input, row[field]);
@@ -82,10 +82,8 @@ window.renderRowData = function($row, index, row)
     if(teams[row.id] != undefined || row.isParent > 0)
     {
         $row.find('.form-batch-input[data-name="estimate"]').attr('disabled', 'disabled');
-        $row.find('.form-batch-input[data-name="consumed"]').attr('disabled', 'disabled');
         $row.find('.form-batch-input[data-name="left"]').attr('disabled', 'disabled');
         $row.find('[data-name="estimate"] .effort-input-days, [data-name="estimate"] .effort-input-hours').attr('disabled', 'disabled');
-        $row.find('[data-name="consumed"] .effort-input-days, [data-name="consumed"] .effort-input-hours').attr('disabled', 'disabled');
         $row.find('[data-name="left"] .effort-input-days, [data-name="left"] .effort-input-hours').attr('disabled', 'disabled');
     }
 

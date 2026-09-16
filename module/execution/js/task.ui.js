@@ -32,6 +32,36 @@ $(document).off('click','.batch-btn').on('click', '.batch-btn', function()
 });
 
 /**
+ * 批量记工时。
+ * Batch record workhour in a modal.
+ *
+ * @param  object event
+ * @access public
+ * @return void
+ */
+$(document).off('click', '.batchRecordHourBtn').on('click', '.batchRecordHourBtn', function(event)
+{
+    event.preventDefault();
+
+    const dtable      = zui.DTable.query($('#tasks'));
+    const checkedList = dtable.$.getChecks();
+    if(!checkedList.length) return;
+
+    const postData = new FormData();
+    checkedList.forEach((id) => postData.append('taskIdList[]', id));
+
+    zui.Modal.open({
+        type: 'ajax',
+        size: 'lg',
+        request: {
+            url: $(this).data('url'),
+            method: 'post',
+            data: postData
+        }
+    });
+});
+
+/**
  * 计算表格任务信息的统计。
  * Set task summary for table footer.
  *

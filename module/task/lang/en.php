@@ -27,7 +27,6 @@ $lang->task->view                = "Task Details";
 $lang->task->logEfforts          = "Log Effort";
 $lang->task->record              = "Effort";
 $lang->task->recordedBy          = "Logged by";
-$lang->task->teamConsumed        = "Team Effort";
 $lang->task->start               = "Start";
 $lang->task->startAction         = "Start Task";
 $lang->task->restart             = "Continue";
@@ -79,6 +78,7 @@ $lang->task->syncStory           = 'Sync to task';
 $lang->task->addSibling          = 'Add Sibling';
 $lang->task->addSub              = 'Add Subtasks';
 $lang->task->otherExecution      = 'Cross Execution';
+$lang->task->batchRecordWorkhour = 'Batch Log Effort';
 
 $lang->task->common            = 'Task';
 $lang->task->plural            = 'Tasks';
@@ -199,7 +199,6 @@ $lang->task->order             = 'Sort';
 
 /* Fields of zt_taskestimate. */
 $lang->task->task    = 'Task';
-$lang->task->account = 'Account';
 $lang->task->work    = 'Work';
 
 $lang->task->recordWorkhourAction = 'Log Effort';
@@ -293,6 +292,7 @@ $lang->task->confirmChangeExecution    = "Changing {Slang->executionCommon} will
 $lang->task->confirmFinish             = 'The Hours Left are 0. Do you want to change the task status to Done?';
 $lang->task->confirmTeamFinish         = '"Left Hour" is 0. Do you want to change the team member status to "Finished"?';
 $lang->task->confirmRecord             = 'The Hours Left are 0. The task will be marked as Done. Are you sure you want to continue?';
+$lang->task->batchRecordWorkhourTip    = 'Parent tasks and multi-user tasks not assigned to you cannot log effort. They have been filtered out.';
 $lang->task->confirmTransfer           = 'The Hours Left are 0. The current member has completed the task, and it will be assigned to: <strong>%s</strong>.';
 $lang->task->noticeTaskStart           = 'Total Cost and Hours Left cannot both be 0.';
 $lang->task->noticeLinkStory           = "No {$lang->SRCommon} available to link. Create one for this %s.";
@@ -450,9 +450,6 @@ $lang->task->report->tasksPerClosedReason->graph->xAxisName = 'Closure Reason';
 
 $lang->task->report->finishedTasksPerDay->type             = 'bar';
 $lang->task->report->finishedTasksPerDay->graph->xAxisName = 'Date';
-
-$lang->taskestimate = new stdclass();
-$lang->taskestimate->consumed = 'Estimated';
 
 $lang->task->overEsStartDate = 'Exceeds the palnned start date for %s. Please update the %s palnned start date first.';
 $lang->task->overEsEndDate   = 'Exceeds the palnned end date for %s. Please update the %s palnned end date first.';

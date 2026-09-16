@@ -56,7 +56,7 @@ formBatchPanel
     on::change('[data-name="estStarted"], [data-name="deadline"]', 'checkBatchEstStartedAndDeadline'),
     on::change('[data-name="module"]', 'setStories'),
     on::change('input[name^=story]', 'setStoryRelated'),
-    on::change('[data-name="estimate"],[data-name="consumed"]', 'computeForParent'),
+    on::change('[data-name="estimate"]', 'computeForParent'),
     on::click('[data-name=story] [data-type=ditto]', 'setStoryRelated'),
     set::formID('taskBatchEditForm' . $executionID),
     formBatchItem
@@ -158,13 +158,6 @@ formBatchPanel
     (
         set::name('estimate'),
         set::label($lang->task->estimateAB),
-        set::width('140px'),
-        set::control('effortInput')
-    ),
-    formBatchItem
-    (
-        set::name('consumed'),
-        set::label($lang->task->consumedThisTime),
         set::width('140px'),
         set::control('effortInput')
     ),

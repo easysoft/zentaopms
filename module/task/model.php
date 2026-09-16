@@ -3109,6 +3109,47 @@ class taskModel extends model
     }
 
     /**
+     * 批量记录任务的工时。
+     * Batch record workhour of tasks.
+     *
+     * @param  array       $workhourList
+     * @access public
+     * @return array|false
+     */
+    public function batchRecordWorkhour(array $workhourList): array|false
+    {
+        $tasks     = $this->getByIdList(array_keys($workhourList));
+        $taskTeams = $this->getTeamMembersByIdList(array_keys($workhourList));
+
+        /* 检查所有任务的工时数据，避免部分任务记录成功、部分任务记录失败。*/
+        $today = helper::today();
+        foreach($workhourList as $taskID => $workhour)
+        {
+            $task = zget($tasks, $taskID);
+            if(empty($task)) continue;
+
+            $task->team = zget($taskTeams, $taskID, array());
+            $workhour->date = $today;
+
+            $this->checkWorkhour($task, array($taskID => $workhour));
+        }
+
+        if(dao::isError()) return false;
+
+        $allChanges = array();
+        foreach($workhourList as $taskID => $workhour)
+        {
+            if(empty(zget($tasks, $taskID))) continue;
+
+            $changes = $this->recordWorkhour((int)$taskID, array($taskID => $workhour));
+            if(dao::isError()) return false;
+            if(!empty($changes)) $allChanges[$taskID] = $changes;
+        }
+
+        return $allChanges;
+    }
+
+    /**
      * 检查录入日志的字段必填性及日志记录人要在多人任务的团队中。
      * Check that the required fields of the effort must be filled in and the effort recorder must be in the multi-task team.
      *
