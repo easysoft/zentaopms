@@ -5,3 +5,5 @@ CREATE TABLE IF NOT EXISTS `zt_relationexternaldata` (
   `content` text DEFAULT NULL COMMENT '外部系统数据内容',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
+
+ALTER TABLE `zt_reviewissue` DROP COLUMN `opinionDate`;

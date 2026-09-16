@@ -14188,7 +14188,6 @@ CREATE TABLE IF NOT EXISTS `zt_reviewissue` (
   `listID` int unsigned NOT NULL DEFAULT 0,
   `title` varchar(255) NOT NULL DEFAULT '',
   `opinion` mediumtext NULL,
-  `opinionDate` DATE NULL,
   `status` char(30) NOT NULL DEFAULT '',
   `resolution` varchar(30) NOT NULL DEFAULT '',
   `resolutionBy` varchar(30) NOT NULL DEFAULT '',
