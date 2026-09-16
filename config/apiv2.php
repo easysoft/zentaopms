@@ -145,6 +145,10 @@ $routes['/projects/testtask']           = array('response' => 'tasks(array)|test
 $routes['/projects/testreport']         = array('response' => 'reports(array)|testreports,pager');
 $routes['/projects/team']               = array('response' => 'teamMembers(array)|members');
 $routes['/projects/:projectID/members'] = array('get' => array('redirect' => '/projects/team?projectID=:projectID'), 'put' => array('redirect' => '/projects/manageMembers?projectID=:projectID'));
+
+$routes['/projects/deliverable']        = array('response' => 'deliverables(array),pager');
+$routes['/projects/viewDeliverable']    = array('response' => 'deliverable,review,actions(array),doc,relatedObjects(array)');
+
 $routes['/projects/:projectID']         = array('response' => 'project');
 $routes['/projects/:projectID/close']   = array('post' => array('response' => '*'));
 $routes['/projects/:projectID/tasks']   = array('post' => array('redirect' => '/task/create?executionID=0', 'data' => 'project=:projectID'));
@@ -200,6 +204,17 @@ $routes['/projects/:projectID/issues']     = array('redirect' => '/issues?object
 $routes['/executions/:executionID/issues'] = array('redirect' => '/issues?objectID=:executionID&from=execution', 'search' => array('enabled' => true));
 $routes['/issues/:issueID']                = array('response' => 'issue,actions(array)');
 
+$routes['/projects/:projectID/baselines'] = array('redirect' => '/cm/browse?projectID=:projectID', 'response' => 'baselines(array),pager');
+$routes['/baselines/:baselineID']         = array('redirect' => '/cm/view?baselineID=:baselineID', 'response' => 'baseline,actions(array),deliverables(array)');
+
+$routes['/projects/:projectID/deliverables'] = array('redirect' => '/projects/deliverable?projectID=:projectID', 'response' => 'deliverables(array),pager');
+$routes['/deliverables/:deliverableID']      = array('redirect' => '/projects/viewDeliverable?deliverableID=:deliverableID', 'response' => 'deliverable,review,actions(array),doc,relatedObjects(array)');
+
+$routes['/projects/:projectID/changes'] = array('redirect' => '/projectchanges/browse?projectID=:projectID', 'response' => 'projectchanges(array),pager');
+$routes['/changes/:changeID']           = array('redirect' => '/projectchanges/view?projectchangeID=:changeID', 'response' => 'projectchange,actions(array),deliverables(array)');
+
+$routes['/projects/:projectID/processes'] = array('redirect' => '/pssp/browse?projectID=:projectID', 'response' => 'processList(array)');
+
 $routes['/weeklies']           = array('post' => array('response' => '*'));
 $routes['/weeklies/:reportID'] = array('put' => array('response' => '*'));
 
@@ -214,9 +229,11 @@ $routes['/executions/:executionID/meetings'] = array('redirect' => '/meetings?ob
 $routes['/meetings/:meetingID']              = array('get' => array('response' => 'meeting,actions(array)'), 'put' => array('response' => '*'), 'delete' => array('response' => '*'));
 $routes['/meetings/:meetingID/minutes']      = array('put' => array('method' => 'minutes', 'response' => '*'));
 
-$routes['/opportunities']                         = array('response' => 'opportunities(array),pager', 'search' => array('enabled' => true));
-$routes['/projects/:projectID/opportunities']     = array('redirect' => '/opportunities?projectID=:projectID', 'search' => array('enabled' => true));
-$routes['/executions/:executionID/opportunities'] = array('redirect' => '/opportunities?executionID=:executionID&from=execution', 'search' => array('enabled' => true));
+$routes['/opportunities']                         = array('get' => array('response' => 'opportunities(array),pager', 'search' => array('enabled' => true)), 'post' => array('response' => '*'));
+$routes['/opportunities/batch']                   = array('post' => array('redirect' => '/opportunities/batchCreate', 'response' => '*'));
+$routes['/opportunities/batchCreate']             = array('post' => array('response' => '*'));
+$routes['/projects/:projectID/opportunities']     = array('redirect' => '/opportunities?projectID=:projectID', 'response' => 'opportunities(array),pager', 'search' => array('enabled' => true));
+$routes['/executions/:executionID/opportunities'] = array('redirect' => '/opportunities?executionID=:executionID&from=execution', 'response' => 'opportunities(array),pager', 'search' => array('enabled' => true));
 $routes['/opportunities/:opportunityID']          = array('response' => 'opportunity,actions(array)');
 
 $routes['/auditplans']                          = array('response' => 'auditplans(array),pager', 'search' => array('enabled' => true));
