@@ -266,7 +266,7 @@ class zaiTransport
                 $fields[$name] = $value;
                 continue;
             }
-            if(is_string($value) && is_file($value))
+            if(is_string($value) && self::isUploadFile($value))
             {
                 $fields[$name] = new CURLFile($value);
                 continue;
@@ -292,6 +292,24 @@ class zaiTransport
             $fields[$name] = (string)$value;
         }
         return $fields;
+    }
+
+    /**
+     * 判断字符串是否应作为上传文件处理：只接受绝对路径。
+     * 相对路径（如上传接口的 path 参数）不会因为当前工作目录下恰好存在同名文件而被误判成文件。
+     * Check whether a string should be sent as an upload file. Only absolute paths are accepted, so a
+     * plain form field such as the upload path parameter is never mistaken for a file when the working
+     * directory happens to contain a file with the same relative path.
+     *
+     * @param  string $path 字段值。Field value.
+     * @access public
+     * @return bool
+     */
+    public static function isUploadFile(string $path): bool
+    {
+        if($path === '' || !is_file($path)) return false;
+
+        return str_starts_with($path, '/') || preg_match('#^[A-Za-z]:[\\\\/]#', $path) === 1 || str_starts_with($path, '\\\\');
     }
 
     /**
