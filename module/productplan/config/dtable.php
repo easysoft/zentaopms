@@ -68,7 +68,7 @@ $config->productplan->dtable->fieldList['bugs']['group']    = 'g5';
 $config->productplan->dtable->fieldList['bugs']['show']     = true;
 
 $config->productplan->dtable->fieldList['hour']['name']     = 'hour';
-$config->productplan->dtable->fieldList['hour']['title']    = $lang->productplan->hour;
+$config->productplan->dtable->fieldList['hour']['title']    = $lang->productplan->workhour;
 $config->productplan->dtable->fieldList['hour']['type']     = 'text';
 $config->productplan->dtable->fieldList['hour']['sortType'] = false;
 $config->productplan->dtable->fieldList['hour']['align']    = 'right';

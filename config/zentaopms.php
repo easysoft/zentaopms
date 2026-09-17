@@ -139,12 +139,12 @@ $config->storyCommonList['fr']['epic']        = 'Epic';
 $config->storyCommonList['fr']['requirement'] = 'Requirement';
 $config->storyCommonList['fr']['story']       = 'Story';
 
-$config->hourPointCommonList['zh-cn'][0] = '工时';
+$config->hourPointCommonList['zh-cn'][0] = '小时';
 $config->hourPointCommonList['zh-cn'][1] = '故事点';
 $config->hourPointCommonList['zh-cn'][2] = '功能点';
 $config->hourPointCommonList['zh-cn'][3] = '人天';
 
-$config->hourPointCommonList['zh-tw'][0] = '工时';
+$config->hourPointCommonList['zh-tw'][0] = '小时';
 $config->hourPointCommonList['zh-tw'][1] = '故事点';
 $config->hourPointCommonList['zh-tw'][2] = '功能点';
 $config->hourPointCommonList['zh-tw'][3] = '人天';

@@ -22,6 +22,8 @@ $cols['title']['link']         = $this->createLink('story', 'view', "storyID={id
 $cols['title']['nestedToggle'] = false;
 $cols['title']['data-size']    = 'lg';
 
+foreach($allStories as $story) $story->estimate = helper::formatHours((float)$story->estimate) . $config->hourUnit;
+
 foreach($cols as $colKey => $colConfig) $cols[$colKey]['sort'] = true;
 
 searchForm

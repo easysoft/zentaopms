@@ -134,6 +134,8 @@ if(!$canBeChanged)
 }
 
 $stories = initTableData($stories, $config->build->story->dtable->fieldList, $this->build);
+foreach($stories as $story) $story->estimate = helper::formatHours((float)$story->estimate) . $config->hourUnit;
+
 
 $bugCols          = $this->loadModel('datatable')->getSetting('build', 'bug');
 $generatedBugCols = $this->loadModel('datatable')->getSetting('build', 'generatedBug');
