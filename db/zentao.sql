@@ -13154,6 +13154,9 @@ CREATE TABLE IF NOT EXISTS `zt_workflow` (
   `editedBy` varchar(30) NOT NULL DEFAULT '',
   `editedDate` datetime DEFAULT NULL,
   `vision` varchar(10) NOT NULL DEFAULT 'rnd',
+  `aiSession` varchar(64) NOT NULL DEFAULT '' COMMENT 'AI 会话ID',
+  `aiSpecHash` text DEFAULT NULL COMMENT 'AI 规范文件的版本与文件哈希',
+  `aiModel` varchar(64) NOT NULL DEFAULT '' COMMENT 'AI 会话使用的模型',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
 CREATE UNIQUE INDEX `unique` ON `zt_workflow`(`group`,`app`,`module`,`vision`);
