@@ -16,6 +16,9 @@ if(!empty($frozenStages))
     pageJS("zui.Modal.alert({message: '{$frozenTip}', icon: 'icon-exclamation-sign', iconClass: 'warning-pale rounded-full icon-2x'});\n");
 }
 
+/* 部分勾选的执行关闭后禁止修改、被过滤掉时，打开批量编辑页先给出提示。 */
+if(!empty($filteredTip)) pageJS("zui.Modal.alert({message: '{$filteredTip}', icon: 'icon-exclamation-sign', iconClass: 'warning-pale rounded-full icon-2x'});\n");
+
 $setCode    = (isset($config->setCode) and $config->setCode == 1);
 $showMethod = $app->tab == 'project' && isset($project) && ($project->model == 'agileplus' || $project->model == 'waterfallplus');
 
@@ -82,7 +85,7 @@ $items[] = array
     'defaultDitto' => 'off',
     'items'        => $pmUsers,
     'hidden'       => strpos("{$showFields}", 'PM') === false,
-    'width'        => '112px'
+    'width'        => '180px'
 );
 $items[] = array
 (

@@ -77,23 +77,18 @@ class programplanZen extends programplan
         $plans        = form::batchData($fields)->get();
         $orders       = $this->programplan->computeOrders(array(), $plans);
 
-        /* TODO [R3 服务端兜底：关闭后禁止修改的执行，保留库中原值]
-         * 设置阶段页面把已关闭执行的相关控件置灰后，这些控件不会进入 POST，
-         * form::batchData() 会用字段默认值（如 name 默认空串）回填，直接保存会清空已关闭阶段的名称、日期等数据；
-         * 同时这里也起到「防手改 POST 绕过」的作用。
-         *
-         * $readonlyFields = array('name', 'attribute', 'PM', 'acl', 'begin', 'end', 'realBegan', 'realEnd', 'milestone');
-         * foreach($plans as $plan)
-         * {
-         *     if(empty($plan->id) || empty($oldPlans[$plan->id])) continue;
-         *     if(common::canModify('execution', $oldPlans[$plan->id])) continue;
-         *
-         *     foreach($readonlyFields as $field) $plan->$field = $oldPlans[$plan->id]->$field;
-         * }
-         *
-         * 说明：$oldPlans = $this->loadModel('programplan')->getStage($projectID) 已在方法开头取好，按 id 索引，可直接复用；
-         *       回填字段与 create.ui.js 中置灰的字段一一对应，需求清单之外的 percent/code/desc/enabled 等字段不在本次范围。
-         */
+        /* 关闭后禁止修改的执行，用库中原值覆盖提交值，防止手改 POST 绕过。 */
+        foreach($plans as $plan)
+        {
+            if(empty($plan->id) || empty($oldPlans[$plan->id])) continue;
+            if(common::canModify('execution', $oldPlans[$plan->id])) continue;
+
+            foreach(explode(',', $this->config->programplan->readonlyFields) as $field)
+            {
+                if(isset($plan->$field)) $plan->$field = $oldPlans[$plan->id]->$field;
+            }
+        }
+
         $group        = 0;
         $levelGroup   = array();
         $prevLevel    = 0;

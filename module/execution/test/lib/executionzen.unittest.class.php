@@ -2439,4 +2439,21 @@ class executionZenTest
 
         return '';
     }
+
+    /**
+     * 过滤关闭后禁止修改的执行。
+     *
+     * @param  array $executions
+     * @access public
+     * @return array
+     */
+    public function filterUnmodifiableExecutionsTest(array $executions = array()): array
+    {
+        $method = $this->executionZenTest->getMethod('filterUnmodifiableExecutions');
+        $method->setAccessible(true);
+
+        $result = $method->invokeArgs($this->executionZenTest->newInstance(), [$executions]);
+        if(dao::isError()) return dao::getError();
+        return $result;
+    }
 }
