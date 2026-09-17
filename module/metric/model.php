@@ -1796,8 +1796,7 @@ class metricModel extends model
         if(empty($metrics)) return $metrics;
         if(!helper::isEffortDay()) return $metrics;
 
-        $metrics = is_array($metrics) ? $metrics : array($metrics);
-        foreach($metrics as $metric)
+        foreach(is_array($metrics) ? $metrics : array($metrics) as $metric)
         {
             if(!is_object($metric)) continue;
             $this->processEffortUnitText($metric);
