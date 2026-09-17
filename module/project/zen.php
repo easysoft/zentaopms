@@ -1258,6 +1258,48 @@ class projectZen extends project
         }
     }
 
+    #region
+    # 一、说明
+    #     项目列表批量编辑（project/batchEdit）在「打开批量编辑表单前」和「提交保存前」都需要把
+    #     「关闭后禁止修改」的项目剔除，并给出被剔除的项目 id 列表，用于提示文案。
+    #
+    # 二、判定规则
+    #     逐个调用 commonModel::canModify('project', $project)：
+    #         status == 'closed' 且 empty($config->CRProject) 时返回 false。
+    #     R1 的编辑按钮禁用复用同一判定，保证「按钮不可点」与「批量编辑被过滤」永远一致。
+    #
+    # 三、入参
+    #     $projects  array  项目对象数组，两种调用场景的键不同，方法内不使用数组键、统一取 $project->id：
+    #         1. batchEdit 打开表单：dao(...)->fetchAll('id', false)，键为项目 id；
+    #         2. batchEdit 保存时：form::batchData(...)->get()，键为表单行号 0..n。
+    #
+    # 四、出参
+    #     array($projects, $filteredIDList)
+    #         $projects       过滤后剩余的（可编辑）项目，键保持原样；
+    #         $filteredIDList 被过滤的项目 id 列表，整型、升序，由调用方拼成 '#123，#456' 形式。
+    #
+    # 五、调用方与配套改动
+    #     1. module/project/control.php::batchEdit() 打开表单分支：
+    #          list($projects, $filteredIDList) = $this->projectZen->filterUnmodifiableProjects($projects);
+    #          $filteredTip = empty($filteredIDList) ? '' : sprintf($this->lang->project->batchEditFiltered, implode($this->lang->comma, array_map(fn(int $projectID) => '#' . $projectID, $filteredIDList)));
+    #          $projects 为空 -> send(array('result' => 'fail', 'load' => array('alert' => $filteredTip, 'locate' => $locateLink)));
+    #          否则 $this->view->filteredTip = $filteredTip;
+    #     2. module/project/control.php::batchEdit() 保存分支：保存前再过滤一次，防止竞态绕过。
+    #     3. module/project/ui/batchedit.html.php：$filteredTip 非空时用 pageJS 弹 zui.Modal.alert 提示。
+    #     4. 语言项：$lang->project->batchEditFiltered = '“%s”项目关闭后禁止修改，已被过滤。';
+    #endregion
+    /**
+     * 过滤掉关闭后禁止修改的项目。
+     * Filter out the projects which can not be modified because they are closed and changes on closed projects are forbidden.
+     *
+     * @param  array     $projects
+     * @access protected
+     * @return array
+     */
+    protected function filterUnmodifiableProjects(array $projects): array
+    {
+    }
+
     /**
      * 提取关联用户故事无法移除的项目产品
      * Extract related stories cannot be removed product.
