@@ -121,6 +121,7 @@ $config->upgrade->execFlow['22_2']        = array('functions' => 'importBuildinW
 $config->upgrade->execFlow['22_3']        = array('functions' => 'migrateDevOpsData');
 $config->upgrade->execFlow['22_4']        = array('functions' => 'dropCompanyField');
 $config->upgrade->execFlow['22_5']        = array('functions' => 'processPIRiskData,repo-backfillGitFoxWebhookSecret');
+$config->upgrade->execFlow['22_7']        = array('functions' => 'importBuildinWorkflow', 'params' => array('importBuildinWorkflow' => array('all', 'projectchange', 'projectchange-accept')));
 
 if(!empty($config->isINT))
 {
