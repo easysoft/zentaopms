@@ -711,6 +711,7 @@ CREATE TABLE IF NOT EXISTS `zt_cron` (
   `buildin` tinyint unsigned NOT NULL DEFAULT 0,
   `status` varchar(20) NOT NULL DEFAULT '',
   `lastTime` datetime DEFAULT NULL,
+  `timeout` smallint unsigned NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
 CREATE INDEX `lastTime` ON `zt_cron`(`lastTime`);
@@ -1690,13 +1691,16 @@ CREATE TABLE IF NOT EXISTS `zt_queue` (
   `type` varchar(255) NOT NULL DEFAULT '',
   `command` text DEFAULT NULL,
   `status` varchar(10) NOT NULL DEFAULT 'wait',
+  `pending` tinyint unsigned NULL DEFAULT NULL,
   `execId` int unsigned NOT NULL DEFAULT 0,
   `createdDate` datetime DEFAULT NULL,
+  `startedDate` datetime DEFAULT NULL,
   `deleted` tinyint unsigned NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
 CREATE INDEX `status_createdDate` ON `zt_queue`(`status`, `createdDate`);
 CREATE INDEX `cron_createdDate` ON `zt_queue`(`cron`, `createdDate`);
+CREATE UNIQUE INDEX `uk_cron_pending` ON `zt_queue`(`cron`, `pending`);
 
 -- DROP TABLE IF EXISTS `zt_relation`;
 CREATE TABLE IF NOT EXISTS `zt_relation` (
@@ -1760,6 +1764,55 @@ CREATE TABLE IF NOT EXISTS `zt_releaserelated` (
 CREATE INDEX `objectID` ON `zt_releaserelated` (`objectID`);
 CREATE INDEX `objectType` ON `zt_releaserelated` (`objectType`);
 CREATE UNIQUE INDEX `unique` ON `zt_releaserelated` (`release`, `objectID`, `objectType`);
+
+-- DROP TABLE IF EXISTS `zt_rule`;
+CREATE TABLE IF NOT EXISTS `zt_rule` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT,
+  `name` varchar(255) NOT NULL DEFAULT '' COMMENT '规则名称',
+  `scene` varchar(30) NOT NULL DEFAULT 'automation' COMMENT '场景',
+  `type` varchar(30) NOT NULL DEFAULT 'global' COMMENT '类型',
+  `workflowGroup` varchar(255) DEFAULT NULL COMMENT '工作流组',
+  `objectType` varchar(30) NOT NULL DEFAULT '' COMMENT '对象类型',
+  `action` varchar(30) NOT NULL DEFAULT '' COMMENT '动作',
+  `alertLevel` varchar(10) NOT NULL DEFAULT 'notice' COMMENT '预警级别',
+  `triggerKind` varchar(30) NOT NULL DEFAULT 'object' COMMENT '触发类型',
+  `nodes` mediumtext DEFAULT NULL COMMENT '节点',
+  `version` mediumint unsigned NOT NULL DEFAULT 0 COMMENT '版本',
+  `runAs` varchar(30) NOT NULL DEFAULT '' COMMENT '规则执行人',
+  `method` varchar(30) NOT NULL DEFAULT 'sync' COMMENT '执行方法',
+  `status` char(30) NOT NULL DEFAULT 'disable' COMMENT '状态',
+  `notifyUsers` text NULL COMMENT '通知用户',
+  `notifyMethod` varchar(30) NULL COMMENT '通知方式',
+  `createdBy` varchar(30) DEFAULT NULL COMMENT '创建人',
+  `createdDate` date DEFAULT NULL COMMENT '创建时间',
+  `lastEditedBy` varchar(30) DEFAULT NULL COMMENT '最后编辑人',
+  `lastEditedDate` date DEFAULT NULL COMMENT '最后编辑时间',
+  `lastRunTime` datetime DEFAULT NULL COMMENT '最后运行时间',
+  `lastRunResult` varchar(30) NOT NULL DEFAULT '' COMMENT '最后运行结果',
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE INDEX `idx_rule_scene_status` ON `zt_rule` (`scene`, `status`);
+CREATE INDEX `idx_rule_object_action` ON `zt_rule` (`objectType`, `action`);
+
+-- DROP TABLE IF EXISTS `zt_rulequeue`;
+CREATE TABLE IF NOT EXISTS `zt_rulequeue` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT,
+  `rule` int unsigned NOT NULL DEFAULT 0 COMMENT '规则',
+  `ruleVersion` mediumint unsigned NOT NULL DEFAULT 0 COMMENT '规则版本',
+  `fromObject` mediumtext DEFAULT NULL COMMENT '触发对象',
+  `actions` longtext DEFAULT NULL COMMENT '执行动作',
+  `status` char(30) NOT NULL DEFAULT 'wait' COMMENT '执行状态',
+  `runAs` varchar(30) NOT NULL DEFAULT '' COMMENT '运行方式',
+  `log` text DEFAULT NULL COMMENT '日志',
+  `triggeredBy` varchar(30) DEFAULT NULL COMMENT '触发执行人',
+  `triggeredDate` datetime DEFAULT NULL COMMENT '触发时间',
+  `executedTime` datetime DEFAULT NULL COMMENT '执行时间',
+  `startedAt` datetime DEFAULT NULL COMMENT '开始时间',
+  `finishedAt` datetime DEFAULT NULL COMMENT '完成时间',
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE INDEX `idx_rulequeue_status` ON `zt_rulequeue` (`status`);
+CREATE INDEX `idx_rulequeue_rule` ON `zt_rulequeue` (`rule`);
 
 -- DROP TABLE IF EXISTS `zt_score`;
 CREATE TABLE IF NOT EXISTS `zt_score` (
@@ -2472,27 +2525,27 @@ CREATE TABLE IF NOT EXISTS `zt_webhook` (
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
 
-REPLACE INTO `zt_cron` (`m`, `h`, `dom`, `mon`, `dow`, `command`, `remark`, `type`, `buildin`, `status`, `lastTime`) VALUES
-('*',   '*',  '*', '*', '*', '',                                                         '监控定时任务',       'zentao', 1, 'normal', NULL),
-('0',   '*',  '*', '*', '*', 'moduleName=metric&methodName=updateDashboardMetricLib',    '计算仪表盘数据',      'zentao', 1, 'normal', NULL),
-('*/1', '*',  '*', '*', '*', 'moduleName=mail&methodName=asyncSend',                     '异步发信',           'zentao', 1, 'normal', NULL),
-('*/1', '*',  '*', '*', '*', 'moduleName=webhook&methodName=asyncSend',                  '异步发送Webhook',    'zentao', 1, 'normal', NULL),
-('*/5', '*',  '*', '*', '*', 'moduleName=admin&methodName=deleteLog',                    '删除过期日志',        'zentao', 1, 'normal', NULL),
-('*/5', '*',  '*', '*', '*', 'moduleName=errorlog&methodName=deleteLog',                 '删除过期错误日志',    'zentao', 1, 'normal', NULL),
-('*/5', '*',  '*', '*', '*', 'moduleName=program&methodName=refreshStats',               '刷新项目集统计数据',  'zentao', 1, 'normal', NULL),
-('*/5', '*',  '*', '*', '*', 'moduleName=product&methodName=refreshStats',               '刷新产品统计数据',    'zentao', 1, 'normal', NULL),
-('0',   '0',  '*', '*', '*', 'moduleName=weekly&methodName=createCycleReport',           '定时生成报告',        'zentao', 1, 'normal', NULL),
-('30',  '0',  '*', '*', '*', 'moduleName=backup&methodName=backup',                      '备份数据和附件',      'zentao', 1, 'normal', NULL),
-('0',   '1',  '*', '*', '*', 'moduleName=todo&methodName=createCycle',                   '生成周期性待办',      'zentao', 1, 'normal', NULL),
-('30',  '1',  '*', '*', '*', 'moduleName=metric&methodName=updateMetricLib',             '计算度量数据',        'zentao', 1, 'normal', NULL),
-('30',  '7',  '*', '*', '*', 'moduleName=effort&methodName=remindNotRecord',             '提醒录入日志',        'zentao', 1, 'stop',   NULL),
-('0',   '8',  '*', '*', '*', 'moduleName=report&methodName=remind',                      '每日任务提醒',        'zentao', 1, 'normal', NULL),
-('30',  '23', '*', '*', '*', 'moduleName=execution&methodName=computeTaskEffort',        '计算任务剩余工时',     'zentao', 1, 'normal', NULL),
-('40',  '23', '*', '*', '*', 'moduleName=execution&methodName=computeburn',              '更新燃尽图',          'zentao', 1, 'normal', NULL),
-('50',  '23', '*', '*', '*', 'moduleName=execution&methodName=computecfd',               '更新累积流图',         'zentao', 1, 'normal', NULL),
-('2',   '2',  '*', '*', '*', 'moduleName=auditplan&methodName=ajaxCreateCycleAuditplan', '生成周期性活动检查',   'zentao', 1, 'normal', NULL),
-('*/5', '*',  '*', '*', '*', 'moduleName=zai&methodName=syncVectorization',              '自动同步向量化数据',   'zentao', 1, 'normal', NULL),
-('*/5', '*',  '*', '*', '*', 'moduleName=ai&methodName=runTimerAgents',                  '执行定时智能体',       'zentao', 1, 'normal', NULL);
+REPLACE INTO `zt_cron` (`m`, `h`, `dom`, `mon`, `dow`, `command`, `remark`, `type`, `buildin`, `status`, `lastTime`, `timeout`) VALUES
+('*',   '*',  '*', '*', '*', '',                                                         '监控定时任务',       'zentao', 1, 'normal', NULL, 300),
+('0',   '*',  '*', '*', '*', 'moduleName=metric&methodName=updateDashboardMetricLib',    '计算仪表盘数据',     'zentao', 1, 'normal', NULL, 3600),
+('*/1', '*',  '*', '*', '*', 'moduleName=mail&methodName=asyncSend',                     '异步发信',           'zentao', 1, 'normal', NULL, 300),
+('*/1', '*',  '*', '*', '*', 'moduleName=webhook&methodName=asyncSend',                  '异步发送Webhook',    'zentao', 1, 'normal', NULL, 300),
+('*/5', '*',  '*', '*', '*', 'moduleName=admin&methodName=deleteLog',                    '删除过期日志',       'zentao', 1, 'normal', NULL, 300),
+('*/5', '*',  '*', '*', '*', 'moduleName=errorlog&methodName=deleteLog',                 '删除过期错误日志',   'zentao', 1, 'normal', NULL, 300),
+('*/5', '*',  '*', '*', '*', 'moduleName=program&methodName=refreshStats',               '刷新项目集统计数据', 'zentao', 1, 'normal', NULL, 300),
+('*/5', '*',  '*', '*', '*', 'moduleName=product&methodName=refreshStats',               '刷新产品统计数据',   'zentao', 1, 'normal', NULL, 300),
+('0',   '0',  '*', '*', '*', 'moduleName=weekly&methodName=createCycleReport',           '定时生成报告',       'zentao', 1, 'normal', NULL, 300),
+('30',  '0',  '*', '*', '*', 'moduleName=backup&methodName=backup',                      '备份数据和附件',     'zentao', 1, 'normal', NULL, 3600),
+('0',   '1',  '*', '*', '*', 'moduleName=todo&methodName=createCycle',                   '生成周期性待办',     'zentao', 1, 'normal', NULL, 300),
+('30',  '1',  '*', '*', '*', 'moduleName=metric&methodName=updateMetricLib',             '计算度量数据',       'zentao', 1, 'normal', NULL, 7200),
+('30',  '7',  '*', '*', '*', 'moduleName=effort&methodName=remindNotRecord',             '提醒录入日志',       'zentao', 1, 'stop',   NULL, 300),
+('0',   '8',  '*', '*', '*', 'moduleName=report&methodName=remind',                      '每日任务提醒',       'zentao', 1, 'normal', NULL, 300),
+('30',  '23', '*', '*', '*', 'moduleName=execution&methodName=computeTaskEffort',        '计算任务剩余工时',   'zentao', 1, 'normal', NULL, 300),
+('40',  '23', '*', '*', '*', 'moduleName=execution&methodName=computeburn',              '更新燃尽图',         'zentao', 1, 'normal', NULL, 300),
+('50',  '23', '*', '*', '*', 'moduleName=execution&methodName=computecfd',               '更新累积流图',       'zentao', 1, 'normal', NULL, 300),
+('2',   '2',  '*', '*', '*', 'moduleName=auditplan&methodName=ajaxCreateCycleAuditplan', '生成周期性活动检查', 'zentao', 1, 'normal', NULL, 300),
+('*/5', '*',  '*', '*', '*', 'moduleName=zai&methodName=syncVectorization',              '自动同步向量化数据', 'zentao', 1, 'normal', NULL, 300),
+('*/5', '*',  '*', '*', '*', 'moduleName=ai&methodName=runTimerAgents',                  '执行定时智能体',     'zentao', 1, 'normal', NULL, 300);
 
 REPLACE INTO `zt_group` (`vision`, `name`, `role`, `desc`) VALUES
 ('rnd',  'ADMIN',          'admin',          'for administrator'),

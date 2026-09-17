@@ -1342,7 +1342,7 @@ class storyZen extends story
             ->setIF(!isset($_POST['spec']), 'spec', $oldStory->spec)
             ->setIF(!isset($_POST['verify']), 'verify', $oldStory->verify)
             ->setIF(!isset($_POST['estimate']), 'estimate', $oldStory->estimate)
-            ->setIF(!empty($_POST['reviewer']), 'prevReviewers', implode(',', array_filter($_POST['reviewer'])))
+            ->setIF((!empty($_POST['reviewer']) && is_array($_POST['reviewer'])), 'prevReviewers', implode(',', array_filter(zget($_POST, 'reviewer', array()))))
             ->get();
 
         if($this->post->linkStories)      $storyData->linkStories      = implode(',', array_unique($this->post->linkStories));
@@ -1372,6 +1372,7 @@ class storyZen extends story
         if(isset($_POST['reviewer'])) $_POST['reviewer'] = array_filter($_POST['reviewer']);
         if(!$this->post->needNotReview and empty($_POST['reviewer'])) dao::$errors['reviewer'] = $this->lang->story->errorEmptyReviewedBy;
         if(dao::isError()) return false;
+        if(isset($_POST['status']) && $_POST['status'] == 'active') $_POST['reviewer'] = []; // 如果需求是激活的，则清空评审人
 
         $now    = helper::now();
         $fields = $this->config->story->form->change;
