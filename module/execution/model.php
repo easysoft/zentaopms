@@ -4067,6 +4067,20 @@ class executionModel extends model
     public static function isClickable(object $execution, string $action): bool
     {
         if(!empty($execution->frozen) && in_array($action, array('edit', 'createChildStage', 'delete', 'putoff'))) return false;
+
+        /* TODO [执行关闭后禁止修改]
+         * 后台「自定义 -> 执行 -> 关闭设置」选为「禁止修改」后（$config->CRExecution 为空），
+         * 已关闭执行（$execution->status == 'closed'）的编辑按钮不可用：
+         *   1. 执行列表（execution/all）、项目下的执行列表（project/execution）：按钮置灰（disabled）；
+         *   2. 执行详情页底部操作栏：按钮直接隐藏（buildOperateMenu() 会丢弃不可点击的操作）；
+         *   3. 执行激活后 status 不再是 closed，按钮自动恢复可点击。
+         *
+         * 判定统一复用 commonModel::canModify('execution', $execution)，不要在这里重复拼 status/CRExecution 条件，
+         * 以保证与批量编辑过滤（zen::filterUnmodifiableExecutions()）的规则完全一致。
+         * 注意：canModify() 在「CRExecution=0 且所属项目已关闭（CRProject=0）」时同样返回 false，与后台关闭设置的说明一致。
+         *
+         * if($action == 'edit' && !commonModel::canModify('execution', $execution)) return false;
+         */
         if($action == 'createChildStage') return commonModel::hasPriv('programplan', 'create') && $execution->type == 'stage';
         if($action == 'createTask')  return commonModel::hasPriv('task', 'create') && commonModel::hasPriv('execution', 'create') && empty($execution->isParent);
         if($action == 'edit') return isset($execution->projectModel) && in_array($execution->projectModel, array('waterfall', 'waterfallplus', 'ipd')) ? commonModel::hasPriv('programplan', 'edit') : commonModel::hasPriv('execution', 'edit');

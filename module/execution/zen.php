@@ -2321,4 +2321,48 @@ class executionZen extends execution
 
         return inlink('create', "projectID=$projectID&executionID=$executionID");
     }
+
+    #region
+    # 一、说明
+    #     执行列表批量编辑（execution/batchEdit）在「打开批量编辑表单前」和「提交保存前」都需要把
+    #     「关闭后禁止修改」的执行剔除，并给出被剔除的执行 id 列表，用于提示文案。
+    #
+    # 二、判定规则
+    #     逐个调用 commonModel::canModify('execution', $execution)：
+    #         CRExecution 为空（禁止修改）且（执行 status == 'closed'，或所属项目 status == 'closed'）时返回 false。
+    #     R1 的编辑按钮禁用复用同一判定，保证「按钮不可点」与「批量编辑被过滤」永远一致。
+    #
+    # 三、入参
+    #     $executions  array  执行对象数组，两种调用场景的键不同，方法内不使用数组键、统一取 $execution->id：
+    #         1. batchEdit 打开表单：dao(...)->fetchAll('id', false)，键为执行 id，对象含 status/project；
+    #         2. batchEdit 保存时：fixer::input('post')->get()，对象只有表单字段、没有 status/project。
+    #
+    # 四、出参
+    #     array($executions, $filteredIDList)
+    #         $executions     过滤后剩余的（可编辑）执行，键保持原样；
+    #         $filteredIDList 被过滤的执行 id 列表，整型、升序，由调用方拼成 '#123，#456' 形式。
+    #
+    # 五、调用方与配套改动
+    #     1. module/execution/control.php::batchEdit() 打开表单分支（紧邻既有的「冻结阶段」过滤）：
+    #          list($executions, $filteredIDList) = $this->executionZen->filterUnmodifiableExecutions($executions);
+    #          $filteredStages = empty($filteredIDList) ? '' : '#' . implode($this->lang->comma . '#', $filteredIDList);
+    #          $executions 为空 -> send(array('result' => 'fail', 'load' => array('alert' => sprintf($this->lang->execution->batchEditFiltered, $filteredStages), 'load' => true)));
+    #          否则 $this->view->filteredStages = $filteredStages;
+    #     2. module/execution/control.php::batchEdit() 保存分支：按 $postData->id 回查完整执行行后过滤，
+    #          防「打开批量编辑页后，管理员把关闭设置改成禁止修改」的竞态，并剔除对应的数组下标。
+    #     3. module/execution/ui/batchedit.html.php：$filteredStages 非空时用 pageJS 弹 zui.Modal.alert 提示。
+    #     4. 语言项：$lang->execution->batchEditFiltered = '“%s”执行关闭后禁止修改，已被过滤。';
+    #        另需 $lang->execution->error->readonly = '执行关闭后禁止修改，请先激活执行。';（设置阶段页面置灰项提示语用）
+    #endregion
+    /**
+     * 过滤掉关闭后禁止修改的执行。
+     * Filter out the executions which can not be modified because they are closed and changes on closed executions are forbidden.
+     *
+     * @param  array     $executions
+     * @access protected
+     * @return array
+     */
+    protected function filterUnmodifiableExecutions(array $executions): array
+    {
+    }
 }

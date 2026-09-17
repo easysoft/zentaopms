@@ -1387,6 +1387,30 @@ class execution extends control
         if($this->post->name)
         {
             $postData   = fixer::input('post')->get();
+
+            /* TODO [R2 服务端加固：批量保存兜底]
+             * 表单只渲染可编辑执行，正常提交不含被过滤的执行；这里再过滤一次，
+             * 防止「打开批量编辑页后，管理员把关闭设置改成禁止修改」的竞态。
+             * 注意：POST 数据没有 status/project 字段，必须按 id 回查库中完整执行行，不能直接丢给 canModify()。
+             *
+             * $rows = $this->dao->select('*')->from(TABLE_EXECUTION)->where('id')->in($postData->id)->fetchAll('id');
+             * list($rows, $filteredIDList) = $this->executionZen->filterUnmodifiableExecutions($rows);
+             * if(empty($rows) && !empty($filteredIDList))
+             * {
+             *     $filteredStages = '#' . implode($this->lang->comma . '#', $filteredIDList);
+             *     return $this->send(array('result' => 'fail', 'message' => sprintf($this->lang->execution->batchEditFiltered, $filteredStages)));
+             * }
+             *
+             * // 从各数组字段中剔除不可修改执行对应的下标，再交给 batchUpdate()。
+             * foreach($postData as $field => $values)
+             * {
+             *     if(!is_array($values)) continue;
+             *     foreach($postData->id as $index => $executionID)
+             *     {
+             *         if(in_array((int)$executionID, $filteredIDList, true)) unset($postData->$field[$index]);
+             *     }
+             * }
+             */
             $allChanges = $this->execution->batchUpdate($postData);
             if(dao::isError()) return $this->send(array('result' => 'fail', 'message' => dao::getError()));
 
@@ -1443,6 +1467,16 @@ class execution extends control
         }
         if(empty($executions) && !empty($frozenStages)) return $this->send(array('result' => 'fail', 'load' => array('alert' => sprintf($this->lang->execution->frozenTip, $frozenStages), 'load' => true)));
 
+        /* TODO [R2 批量编辑过滤：关闭后禁止修改的执行不参与批量编辑]
+         * 与上面的「冻结阶段」处理保持一致：判定统一走 commonModel::canModify('execution', $execution)。
+         *
+         * list($executions, $filteredIDList) = $this->executionZen->filterUnmodifiableExecutions($executions);
+         * $filteredStages = empty($filteredIDList) ? '' : '#' . implode($this->lang->comma . '#', $filteredIDList);
+         *
+         * // 全部被过滤：弹提示后不进入批量编辑页。
+         * if(empty($executions) && $filteredStages) return $this->send(array('result' => 'fail', 'load' => array('alert' => sprintf($this->lang->execution->batchEditFiltered, $filteredStages), 'load' => true)));
+         */
+
         list($pmUsers, $poUsers, $qdUsers, $rdUsers) = $this->executionZen->setUserMoreLink($executions);
 
         /* Set custom fields. */
@@ -1474,6 +1508,10 @@ class execution extends control
         $this->view->from         = $this->app->tab;
         $this->view->parents      = $this->execution->getByIdList($parentIdList);
         $this->view->frozenStages = $frozenStages;
+
+        /* TODO [R2] 部分被过滤的执行：把 id 串传给页面，由视图弹出提示（与 frozenStages 的处理方式一致）。
+         * $this->view->filteredStages = $filteredStages;
+         */
         $this->view->hasStage     = $hasStage;
         $this->display();
     }
