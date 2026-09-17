@@ -605,7 +605,7 @@ class kanbanTao extends kanbanModel
             $item['module']     = $card->module;
 
             $dbPrivs = array();
-            $actions = array('edit', 'restart', 'pause', 'recordworkhour', 'activate', 'delete', 'cancel', 'assignto');
+            $actions = array('edit', 'start', 'restart', 'pause', 'finish', 'recordworkhour', 'activate', 'delete', 'cancel', 'assignto');
             foreach($actions as $action)
             {
                 $dbPrivs[$action] = common::hasDBPriv($card, 'task', $action);
