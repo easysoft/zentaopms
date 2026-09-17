@@ -1266,7 +1266,7 @@ class projectZen extends project
     # 二、判定规则
     #     逐个调用 commonModel::canModify('project', $project)：
     #         status == 'closed' 且 empty($config->CRProject) 时返回 false。
-    #     R1 的编辑按钮禁用复用同一判定，保证「按钮不可点」与「批量编辑被过滤」永远一致。
+    #     编辑按钮禁用复用同一判定，保证「按钮不可点」与「批量编辑被过滤」永远一致。
     #
     # 三、入参
     #     $projects  array  项目对象数组，两种调用场景的键不同，方法内不使用数组键、统一取 $project->id：
@@ -1277,16 +1277,6 @@ class projectZen extends project
     #     array($projects, $filteredIDList)
     #         $projects       过滤后剩余的（可编辑）项目，键保持原样；
     #         $filteredIDList 被过滤的项目 id 列表，整型、升序，由调用方拼成 '#123，#456' 形式。
-    #
-    # 五、调用方与配套改动
-    #     1. module/project/control.php::batchEdit() 打开表单分支：
-    #          list($projects, $filteredIDList) = $this->projectZen->filterUnmodifiableProjects($projects);
-    #          $filteredTip = empty($filteredIDList) ? '' : sprintf($this->lang->project->batchEditFiltered, implode($this->lang->comma, array_map(fn(int $projectID) => '#' . $projectID, $filteredIDList)));
-    #          $projects 为空 -> send(array('result' => 'fail', 'load' => array('alert' => $filteredTip, 'locate' => $locateLink)));
-    #          否则 $this->view->filteredTip = $filteredTip;
-    #     2. module/project/control.php::batchEdit() 保存分支：保存前再过滤一次，防止竞态绕过。
-    #     3. module/project/ui/batchedit.html.php：$filteredTip 非空时用 pageJS 弹 zui.Modal.alert 提示。
-    #     4. 语言项：$lang->project->batchEditFiltered = '“%s”项目关闭后禁止修改，已被过滤。';
     #endregion
     /**
      * 过滤掉关闭后禁止修改的项目。
@@ -1298,6 +1288,32 @@ class projectZen extends project
      */
     protected function filterUnmodifiableProjects(array $projects): array
     {
+        /* 批量编辑表单数据中没有 status 字段，按 id 批量补齐项目状态，避免读取未定义属性。 */
+        $noStatusIdList = array();
+        foreach($projects as $project)
+        {
+            if(!empty($project->id) && !isset($project->status)) $noStatusIdList[] = (int)$project->id;
+        }
+
+        $statusList = array();
+        if(!empty($noStatusIdList)) $statusList = $this->dao->select('id,status')->from(TABLE_PROJECT)->where('id')->in($noStatusIdList)->fetchPairs('id', 'status');
+
+        $filteredIdList = array();
+        foreach($projects as $key => $project)
+        {
+            $projectID = zget($project, 'id', 0);
+            if(empty($projectID)) continue;
+
+            if(!isset($project->status) && isset($statusList[$projectID])) $project->status = $statusList[$projectID];
+            if(!isset($project->status)) continue;
+            if(commonModel::canModify('project', $project)) continue;
+
+            $filteredIdList[] = $projectID;
+            unset($projects[$key]);
+        }
+        sort($filteredIdList);
+
+        return array($projects, $filteredIdList);
     }
 
     /**
