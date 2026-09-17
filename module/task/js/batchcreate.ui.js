@@ -270,6 +270,8 @@ window.handleClickBatchFormAction = function(action, $row, rowIndex)
 
 window.handleRenderRow = function($row, index)
 {
+    window._taskBatchForm = this;
+
     if(!this.nestedLevelMap) this.nestedLevelMap = {};
 
     /* 上一行： */
@@ -359,6 +361,31 @@ window.handleRenderRow = function($row, index)
         $row.find('td[data-name=estStarted]').find('[id^=estStarted]').on('inited', function(e, info) { info[0].render({disabled: disabledStarted}); })
         $row.find('td[data-name=deadline]').find('[id^=deadline]').on('inited', function(e, info) { info[0].render({disabled: disabledDeadline}); })
     }
+};
+
+/**
+ * 自动缓存恢复后重建任务层级
+ * @param formData - 缓存的表单数据
+ */
+window.afterFormRestore = function(formData)
+{
+    const batchForm = window._taskBatchForm;
+    if(!batchForm || !Array.isArray(formData)) return;
+
+    if(!batchForm.nestedLevelMap) batchForm.nestedLevelMap = {};
+
+    const rows = batchForm.$element.find('.form-batch-table tbody tr');
+    rows.each(function()
+    {
+        const row   = $(this);
+        const level = parseInt(row.find('input[data-name="level"]').val(), 10);
+        if(!isNaN(level)) batchForm.nestedLevelMap[row.attr('data-gid')] = level;
+    });
+
+    rows.each(function(index)
+    {
+        window.handleRenderRow.call(batchForm, $(this), index);
+    });
 };
 
 $(function()
