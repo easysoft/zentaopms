@@ -1,3 +1,33 @@
+/**
+ * 按请求地址缓存并去重批量表单联动请求
+ * @param url - 请求地址
+ * @param render - 渲染回调
+ * @param useGet - 是否使用 $.get 获取文本响应
+ */
+window.loadCachedRequest = function(url, render, useGet)
+{
+    if(!window._batchRequestCache) window._batchRequestCache = new Map();
+
+    const entry = window._batchRequestCache.get(url);
+    if(entry !== undefined)
+    {
+        if(entry.data !== undefined) render(entry.data);
+        else entry.pending.push(render);
+        return;
+    }
+
+    const newEntry = {url: url, data: undefined, pending: [render]};
+    window._batchRequestCache.set(url, newEntry);
+    const xhr = (useGet ? $.get : $.getJSON)(url, function(data)
+    {
+        newEntry.data = data;
+        const callbacks = newEntry.pending;
+        newEntry.pending = [];
+        for(let i = 0; i < callbacks.length; i++) callbacks[i](data);
+    });
+    xhr.fail(function() { window._batchRequestCache.delete(url); });
+};
+
 window.clickSubmit = function(e)
 {
     const status = $(e.submitter).data('status');
@@ -160,7 +190,7 @@ function renderSourceNote($sourceNote, source, sourceNote)
     {
         const sourceNoteID = `sourceNote_${index}`;
         $sourceNote.html(`<div class='form-group-wrapper picker-box' id=${sourceNoteID}></div>`);
-        $.getJSON($.createLink('story', 'ajaxGetSourceNote'), function(sourceNoteItems)
+        loadCachedRequest($.createLink('story', 'ajaxGetSourceNote'), function(sourceNoteItems)
         {
             $sourceNotePicker = new zui.Picker(`#${sourceNoteID}`, {items: sourceNoteItems, name: sourceName, defaultValue: sourceNote});
         });

@@ -1,3 +1,33 @@
+/**
+ * 按请求地址缓存并去重批量表单联动请求
+ * @param url - 请求地址
+ * @param render - 渲染回调
+ * @param useGet - 是否使用 $.get 获取文本响应
+ */
+window.loadCachedRequest = function(url, render, useGet)
+{
+    if(!window._batchRequestCache) window._batchRequestCache = new Map();
+
+    const entry = window._batchRequestCache.get(url);
+    if(entry !== undefined)
+    {
+        if(entry.data !== undefined) render(entry.data);
+        else entry.pending.push(render);
+        return;
+    }
+
+    const newEntry = {url: url, data: undefined, pending: [render]};
+    window._batchRequestCache.set(url, newEntry);
+    const xhr = (useGet ? $.get : $.getJSON)(url, function(data)
+    {
+        newEntry.data = data;
+        const callbacks = newEntry.pending;
+        newEntry.pending = [];
+        for(let i = 0; i < callbacks.length; i++) callbacks[i](data);
+    });
+    xhr.fail(function() { window._batchRequestCache.delete(url); });
+};
+
 $(function()
 {
     $('#subNavbar a[data-toggle=dropdown]').parent().addClass('dropdown dropdown-hover');
@@ -632,8 +662,8 @@ function setBranchRelated(event)
     const branchID    = $target.val();
     const productID   = $('[name= "product"]').val();
     const moduleID    = $currentRow.find('.form-batch-input[data-name="module"]').val() || '0';
-    const moduleLink  = $.createLink('tree', 'ajaxGetModules', 'productID=' + productID + '&viewType=bug&branch=' + branchID + '&num=0&currentModuleID=' + moduleID);
-    $.getJSON(moduleLink, function(data)
+    const moduleLink  = $.createLink('tree', 'ajaxGetModules', `productID=${productID}&viewType=bug&branch=${branchID}&num=0&currentModuleID=${moduleID}`);
+    loadCachedRequest(moduleLink, function(data)
     {
         if(!data || !data.modules) return;
 
@@ -650,8 +680,8 @@ function setBranchRelated(event)
         }
     });
 
-    var projectLink = $.createLink('product', 'ajaxGetProjectsByBranch', 'productID=' + productID + '&branch=' + branchID);
-    $.getJSON(projectLink, function(projects)
+    const projectLink = $.createLink('product', 'ajaxGetProjectsByBranch', `productID=${productID}&branch=${branchID}`);
+    loadCachedRequest(projectLink, function(projects)
     {
         if(!projects) return;
 
@@ -669,8 +699,8 @@ function setBranchRelated(event)
     });
 
     const currentProjectID = $currentRow.find('.form-batch-input[data-name="project"]').val() || '0';
-    var   executionLink    = $.createLink('product', 'ajaxGetExecutions', 'productID=' + productID + '&projectID=' + currentProjectID + '&branch=' + branchID + '&pageType=batch');
-    $.getJSON(executionLink, function(executions)
+    const executionLink    = $.createLink('product', 'ajaxGetExecutions', `productID=${productID}&projectID=${currentProjectID}&branch=${branchID}&pageType=batch`);
+    loadCachedRequest(executionLink, function(executions)
     {
         if(!executions) return;
 

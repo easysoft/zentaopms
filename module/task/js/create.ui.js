@@ -22,6 +22,15 @@ window.afterFormRestore = function(formData)
         if(formGrid) formGrid.enableAutoLoad();
     }, 2000);
 
+    /* 恢复任务名称颜色 */
+    const color       = formData && formData.color ? formData.color : '';
+    const colorPicker = $('[name=color]').closest('[z-use]').zui();
+    if(colorPicker && colorPicker.$)
+    {
+        colorPicker.$.setValue(color);
+    }
+    $('[name=name]').css('color', color);
+
     if(!formData || formData.multiple !== 'on') return;
 
     toggleTeam();

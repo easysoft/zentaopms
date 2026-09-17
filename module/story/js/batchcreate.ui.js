@@ -1,35 +1,33 @@
 window.setModuleAndPlanByBranch = function(e)
 {
-    const $branch  = $(e.target);
-    const branchID = $branch.val();
-    let $row       = $branch.closest('tr');
+    const branchInput = $(e.target);
+    const branchID    = branchInput.val();
+    const row         = branchInput.closest('tr');
 
-    var moduleLink = $.createLink('tree', 'ajaxGetOptionMenu', 'productID=' + productID + '&viewtype=story&branch=' + branchID + '&rootModuleID=0&returnType=html&fieldID=&extra=nodeleted');
-
-    const $modulePicker = $row.find('[name^=module]').zui('picker');
-    const moduleID      = $row.find('[name^=module]').val();
-    $.getJSON(moduleLink, function(data)
+    const moduleLink   = $.createLink('tree', 'ajaxGetOptionMenu', `productID=${productID}&viewtype=story&branch=${branchID}&rootModuleID=0&returnType=html&fieldID=&extra=nodeleted`);
+    const modulePicker = row.find('[name^=module]').zui('picker');
+    const moduleID     = row.find('[name^=module]').val();
+    loadCachedRequest(moduleLink, function(data)
     {
-        $modulePicker.render({items: data.items})
-        $modulePicker.$.setValue(moduleID);
+        modulePicker.render({items: data.items});
+        modulePicker.$.setValue(moduleID);
     });
 
-    let planLink = $.createLink('product', 'ajaxGetPlans', 'productID=' + productID + '&branch=' + branchID + '&params=unexpired,noclosed&skipParent=true');
-
-    const $planPicker = $rows.find('[name^=plan]').zui('picker');
-    const planID      = $rows.find('[name^=plan]').val();
-    $.getJSON(planLink, function(data)
+    const planLink   = $.createLink('product', 'ajaxGetPlans', `productID=${productID}&branch=${branchID}&params=unexpired,noclosed&skipParent=true`);
+    const planPicker = row.find('[name^=plan]').zui('picker');
+    const planID     = row.find('[name^=plan]').val();
+    loadCachedRequest(planLink, function(data)
     {
-        $planPicker.render({items: data})
-        $planPicker.$.setValue(planID);
+        planPicker.render({items: data});
+        planPicker.$.setValue(planID);
     });
 }
 
 window.setGrade = function(e)
 {
     const parent = e.target.value;
-    const link   = $.createLink('story', 'ajaxGetGrade', 'parent=' + parent + '&type=' + storyType);
-    $.get(link, function(data)
+    const link   = $.createLink('story', 'ajaxGetGrade', `parent=${parent}&type=${storyType}`);
+    loadCachedRequest(link, function(data)
     {
         data = JSON.parse(data);
         const currentIndex = $(e.target).closest('tr').attr('data-index');
@@ -40,7 +38,7 @@ window.setGrade = function(e)
             $grade.render({items: data.items});
             $grade.$.setValue(data.default);
         })
-    })
+    }, true)
 }
 
 window.switchType = function(e)
@@ -55,8 +53,8 @@ window.changeRegion = function(e)
 {
     const $region  = $(e.target);
     const regionID = $region.val();
-    const laneLink = $.createLink('kanban', 'ajaxGetLanes', 'regionID=' + regionID + '&type=story&field=lane');
-    $.getJSON(laneLink, function(data)
+    const laneLink = $.createLink('kanban', 'ajaxGetLanes', `regionID=${regionID}&type=story&field=lane`);
+    loadCachedRequest(laneLink, function(data)
     {
         const laneID = data.items.length > 0 ? data.items[0].value : '';
         $region.closest('tr').find('[name^=lane]').zui('picker').render({items: data.items});

@@ -175,6 +175,7 @@ detailBody
     set::formID("taskEditForm{$task->id}"),
     set::ajax(array('beforeSubmit' => jsRaw('clickSubmit'))),
     set::autoSave(array('extraFields' => array('team', 'teamEstimate', 'teamConsumed', 'teamLeft', 'teamSource'))),
+    set(array('data-no-batch' => 'true')),
     sectionList
     (
         section

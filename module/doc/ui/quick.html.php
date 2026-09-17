@@ -42,6 +42,7 @@ docApp
     set::spaceType('quick'),
     set::homeName(false),
     set::mode($docID ? 'view' : 'list'),
+    set::autoSaveEnabled(true),
     set::privs($privs),
     set::userMap($users),
     set::spaceIcon(''),
