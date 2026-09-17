@@ -1,38 +1,56 @@
-/**
- * Get select of stories.
- *
- * @access public
- * @return void
- */
+/** 设置模块对应的需求列表 */
 function setStories(event)
 {
-    const $module      = $(event.target);
-    const $currentRow  = $module.closest('tr');
-    const moduleID     = $module.val();
-    const getStoryLink = $.createLink('task', 'ajaxGetStories', 'executionID=' + executionID + '&moduleID=' + moduleID + '&zeroTaskStory=' + $('#zeroTaskStory').hasClass('checked'));
+    const moduleInput   = $(event.target);
+    const currentRow    = moduleInput.closest('tr');
+    const moduleID      = moduleInput.val();
+    const zeroTaskStory = $('#zeroTaskStory').hasClass('checked');
 
-    let $row = $currentRow;
-    if($row.length == 0) return;
+    if(currentRow.length == 0) return;
 
     const renderStories = function(stories)
     {
-        const $storyPicker = $row.find('[name^=story]').zui('picker');
-        const storyID      = $row.find('[name^=story]').val();
+        const storyPicker = currentRow.find('[name^=story]').zui('picker');
+        const storyID     = currentRow.find('[name^=story]').val();
 
-        $storyPicker.render({items: stories});
-        $storyPicker.$.setValue(storyID);
+        storyPicker.render({items: stories});
+        storyPicker.$.setValue(storyID);
     };
 
-    if(!window._taskStoryLinkCache) window._taskStoryLinkCache = new Map();
-    if(window._taskStoryLinkCache.has(moduleID))
-    {
-        window._taskStoryLinkCache.get(moduleID).done(renderStories);
-    }
-    else
-    {
-        window._taskStoryLinkCache.set(moduleID, $.getJSON(getStoryLink, renderStories));
-    }
+    loadCreateStories(moduleID, zeroTaskStory, renderStories);
 }
+
+/**
+ * 加载模块对应的需求列表
+ * @param moduleID - 模块 ID
+ * @param zeroTaskStory - 是否过滤已有任务的需求
+ * @param renderStories - 渲染回调
+ */
+window.loadCreateStories = function(moduleID, zeroTaskStory, renderStories)
+{
+    if(!window._taskStoryLinkCache) window._taskStoryLinkCache = new Map();
+
+    const cacheKey = `${moduleID}|${zeroTaskStory}`;
+    const entry    = window._taskStoryLinkCache.get(cacheKey);
+    if(entry !== undefined)
+    {
+        if(entry.data !== undefined) renderStories(entry.data);
+        else entry.pending.push(renderStories);
+        return;
+    }
+
+    const link     = $.createLink('task', 'ajaxGetStories', `executionID=${executionID}&moduleID=${moduleID}&zeroTaskStory=${zeroTaskStory}`);
+    const newEntry = {url: link, data: undefined, pending: [renderStories]};
+    window._taskStoryLinkCache.set(cacheKey, newEntry);
+    const xhr = $.getJSON(link, function(stories)
+    {
+        newEntry.data = stories;
+        const callbacks = newEntry.pending;
+        newEntry.pending = [];
+        for(let i = 0; i < callbacks.length; i++) callbacks[i](stories);
+    });
+    xhr.fail(function() { window._taskStoryLinkCache.delete(cacheKey); });
+};
 
 /**
  * Toggle zero task story.
@@ -51,7 +69,7 @@ function toggleZeroTaskStory()
         const moduleID     = $(this).closest('tr').find('input[name^=module]').val();
         const getStoryLink = $.createLink('task', 'ajaxGetStories', 'executionID=' + executionID + '&moduleID=' + moduleID + '&zeroTaskStory=' + zeroTask);
         const $storyTd     = $(this);
-        $.getJSON(getStoryLink, function(stories)
+        loadCachedRequest(getStoryLink, function(stories)
         {
             const $storyPicker = $storyTd.find('[name^=story]').zui('picker');
             $storyPicker.render({items: stories});
@@ -60,61 +78,66 @@ function toggleZeroTaskStory()
     });
 }
 
-/**
- * Set preview.
- *
- * @access public
- * @return void
- */
+/** 设置需求关联的模块与预览信息 */
 function setStoryRelated(event)
 {
-    let $story      = $(event.target).closest('td').find('input[name^=story]');
-    let $currentRow = $(event.target).closest('tr');
-    let storyID     = $story.val();
-    let link        = $.createLink('story', 'ajaxGetInfo', 'storyID=' + storyID + '&pageType=batch');
+    const storyInput = $(event.target).closest('td').find('input[name^=story]');
+    const currentRow = $(event.target).closest('tr');
+    const storyID    = storyInput.val();
 
-    let $storyEstimate = $currentRow.find('.form-batch-input[data-name="storyEstimate"]');
-    let $storyPri      = $currentRow.find('.form-batch-input[data-name="storyPri"]');
-    let $storyDesc     = $currentRow.find('.form-batch-input[data-name="storyDesc"]');
-    let $module        = $currentRow.find('input[name^="module"]');
-    let $preview       = $currentRow.find('.form-batch-input[data-name="preview"] + button');
+    const storyEstimate = currentRow.find('.form-batch-input[data-name="storyEstimate"]');
+    const storyPri      = currentRow.find('.form-batch-input[data-name="storyPri"]');
+    const storyDesc     = currentRow.find('.form-batch-input[data-name="storyDesc"]');
+    const moduleInput   = currentRow.find('input[name^="module"]');
+    const previewBtn    = currentRow.find('.form-batch-input[data-name="preview"] + button');
 
-    if(storyID > 0)
+    if(!(storyID > 0))
     {
-        const renderInfo = function(data)
-        {
-            const storyInfo = data['storyInfo'];
+        storyEstimate.val('');
+        storyPri.val(3);
+        storyDesc.val('');
 
-            $module.zui('picker').$.setValue(parseInt(storyInfo.moduleID), true);
-            $storyEstimate.val(storyInfo.estimate);
-            $storyPri.val(storyInfo.pri);
-            $storyDesc.val(storyInfo.spec);
-
-            $preview.removeClass('disabled');
-            $preview.css('pointer-events', 'auto');
-            $preview.attr('data-url', $.createLink('story', 'view', "storyID=" + storyID));
-        };
-
-        if(!window._taskStoryInfoCache) window._taskStoryInfoCache = new Map();
-        if(window._taskStoryInfoCache.has(storyID))
-        {
-            window._taskStoryInfoCache.get(storyID).done(renderInfo);
-        }
-        else
-        {
-            window._taskStoryInfoCache.set(storyID, $.getJSON(link, renderInfo));
-        }
+        previewBtn.addClass('disabled');
+        previewBtn.css('pointer-events', 'none');
+        previewBtn.attr('data-url', '#');
+        return;
     }
-    else
+
+    const renderInfo = function(data)
     {
-        $storyEstimate.val('');
-        $storyPri.val(3);
-        $storyDesc.val('');
+        const storyInfo = data['storyInfo'];
 
-        $preview.addClass('disabled');
-        $preview.css('pointer-events', 'none');
-        $preview.attr('data-url', '#');
+        moduleInput.zui('picker').$.setValue(parseInt(storyInfo.moduleID), true);
+        storyEstimate.val(storyInfo.estimate);
+        storyPri.val(storyInfo.pri);
+        storyDesc.val(storyInfo.spec);
+
+        previewBtn.removeClass('disabled');
+        previewBtn.css('pointer-events', 'auto');
+        previewBtn.attr('data-url', $.createLink('story', 'view', `storyID=${storyID}`));
+    };
+
+    if(!window._taskStoryInfoCache) window._taskStoryInfoCache = new Map();
+
+    const entry = window._taskStoryInfoCache.get(storyID);
+    if(entry !== undefined)
+    {
+        if(entry.data !== undefined) renderInfo(entry.data);
+        else entry.pending.push(renderInfo);
+        return;
     }
+
+    const link     = $.createLink('story', 'ajaxGetInfo', `storyID=${storyID}&pageType=batch`);
+    const newEntry = {url: link, data: undefined, pending: [renderInfo]};
+    window._taskStoryInfoCache.set(storyID, newEntry);
+    const xhr = $.getJSON(link, function(data)
+    {
+        newEntry.data = data;
+        const callbacks = newEntry.pending;
+        newEntry.pending = [];
+        for(let i = 0; i < callbacks.length; i++) callbacks[i](data);
+    });
+    xhr.fail(function() { window._taskStoryInfoCache.delete(storyID); });
 }
 
 /**
@@ -157,7 +180,7 @@ function loadLanes(event)
     while($row.length)
     {
         const $lanePicker = $row.find('[name^=lane]').zui('picker');
-        $.getJSON(laneLink, function(lanes)
+        loadCachedRequest(laneLink, function(lanes)
         {
             $lanePicker.render({items: lanes})
             $lanePicker.$.setValue(lanes[0].value);

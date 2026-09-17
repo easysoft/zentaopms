@@ -334,18 +334,25 @@ window.loadBatchEditStories = function(executionID, moduleID, renderStories)
     if(!window._taskStoryLinkCache) window._taskStoryLinkCache = new Map();
 
     const cacheKey = `${executionID}|${moduleID}`;
-    if(window._taskStoryLinkCache.has(cacheKey))
+    const entry    = window._taskStoryLinkCache.get(cacheKey);
+    if(entry !== undefined)
     {
-        renderStories(window._taskStoryLinkCache.get(cacheKey).data);
+        if(entry.data !== undefined) renderStories(entry.data);
+        else entry.pending.push(renderStories);
         return;
     }
 
-    const link = $.createLink('task', 'ajaxGetStories', `executionID=${executionID}&moduleID=${moduleID}`);
-    $.getJSON(link, function(stories)
+    const link     = $.createLink('task', 'ajaxGetStories', `executionID=${executionID}&moduleID=${moduleID}`);
+    const newEntry = {url: link, data: undefined, pending: [renderStories]};
+    window._taskStoryLinkCache.set(cacheKey, newEntry);
+    const xhr = $.getJSON(link, function(stories)
     {
-        window._taskStoryLinkCache.set(cacheKey, {url: link, data: stories});
-        renderStories(stories);
+        newEntry.data = stories;
+        const callbacks = newEntry.pending;
+        newEntry.pending = [];
+        for(let i = 0; i < callbacks.length; i++) callbacks[i](stories);
     });
+    xhr.fail(function() { window._taskStoryLinkCache.delete(cacheKey); });
 };
 
 /** 设置需求关联的模块 */
@@ -376,18 +383,26 @@ function setStoryRelated(event)
     };
 
     if(!window._taskStoryInfoCache) window._taskStoryInfoCache = new Map();
-    if(window._taskStoryInfoCache.has(storyID))
+
+    const entry = window._taskStoryInfoCache.get(storyID);
+    if(entry !== undefined)
     {
-        renderInfo(window._taskStoryInfoCache.get(storyID).data);
+        if(entry.data !== undefined) renderInfo(entry.data);
+        else entry.pending.push(renderInfo);
         return;
     }
 
-    const link = $.createLink('story', 'ajaxGetInfo', `storyID=${storyID}&pageType=batch`);
-    $.getJSON(link, function(data)
+    const link     = $.createLink('story', 'ajaxGetInfo', `storyID=${storyID}&pageType=batch`);
+    const newEntry = {url: link, data: undefined, pending: [renderInfo]};
+    window._taskStoryInfoCache.set(storyID, newEntry);
+    const xhr = $.getJSON(link, function(data)
     {
-        window._taskStoryInfoCache.set(storyID, {url: link, data: data});
-        renderInfo(data);
+        newEntry.data = data;
+        const callbacks = newEntry.pending;
+        newEntry.pending = [];
+        for(let i = 0; i < callbacks.length; i++) callbacks[i](data);
     });
+    xhr.fail(function() { window._taskStoryInfoCache.delete(storyID); });
 }
 
 window.computeForParent = function(e)
