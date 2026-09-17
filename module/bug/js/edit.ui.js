@@ -40,3 +40,32 @@ function linkBug()
 
     openUrl(link, {load: 'modal', size: 'lg'});
 }
+
+/**
+ * 自动保存恢复后加载全部构建并回填影响版本
+ * @param formData - 缓存的表单数据
+ */
+window.afterFormRestore = function(formData)
+{
+    const productID   = $('[name="product"]').val();
+    const openedBuild = formData && formData['openedBuild[]'] ? formData['openedBuild[]'] : '';
+
+    loadProductBuilds(productID, 'all', 'openedBuild');
+
+    const applyValue = function()
+    {
+        const picker = $('[name^="openedBuild"]').zui('picker');
+        if(!picker || !picker.$) return;
+
+        const items  = picker.$.props.items || [];
+        const values = Array.isArray(openedBuild) ? openedBuild : [openedBuild];
+        const ready  = values.every(function(value)
+        {
+            return value === '' || items.some(function(item){return String(item.value) === String(value);});
+        });
+        if(!ready) return setTimeout(applyValue, 100);
+
+        picker.$.setValue(openedBuild);
+    };
+    setTimeout(applyValue, 100);
+};
