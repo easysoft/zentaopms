@@ -493,10 +493,9 @@ class project extends control
 
         if($_POST)
         {
-            /* TODO 详情页在「关闭后禁止修改」时直接隐藏编辑按钮，为避免手改 URL 绕过，提交时再做一次校验。
-             *
-             * if(!commonModel::canModify('project', $project)) return $this->send(array('result' => 'fail', 'message' => $this->lang->project->error->readonly));
-             */
+            /* 关闭后禁止修改时，详情页会隐藏编辑按钮，这里再校验一次，避免手改 URL 绕过。 */
+            if(!empty($project) && !common::canModify('project', $project)) return $this->send(array('result' => 'fail', 'message' => $this->lang->project->error->readonly));
+
             if($this->post->longTime) $this->config->project->form->edit['end']['skipRequired'] = true;
             if($this->post->delta == '999') $this->config->project->form->edit['end']['skipRequired'] = true;
 
@@ -549,17 +548,14 @@ class project extends control
         {
             $projects = form::batchData($this->config->project->form->batchedit)->get();
 
-            /* TODO
-             * 表单只渲染可编辑项目，正常提交不含被过滤的项目；这里再过滤一次，
-             * 防止「打开批量编辑页后，管理员把关闭设置改成禁止修改」的竞态。
-             *
-             * list($projects, $filteredIDList) = $this->projectZen->filterUnmodifiableProjects($projects);
-             * if(empty($projects))
-             * {
-             *     $filteredTip = sprintf($this->lang->project->batchEditFiltered, implode($this->lang->comma, array_map(fn(int $projectID) => '#' . $projectID, $filteredIDList)));
-             *     return $this->send(array('result' => 'fail', 'message' => $filteredTip));
-             * }
-             */
+            /* 表单只渲染可编辑项目，这里再过滤一次，防止「打开批量编辑页后，管理员把关闭设置改成禁止修改」的竞态。 */
+            list($projects, $filteredIDList) = $this->projectZen->filterUnmodifiableProjects($projects);
+            if(empty($projects) && !empty($filteredIDList))
+            {
+                $filteredTip = sprintf($this->lang->project->batchEditFiltered, '#' . implode($this->lang->comma . '#', $filteredIDList));
+                return $this->send(array('result' => 'fail', 'message' => $filteredTip));
+            }
+
             $allChanges = $this->project->batchUpdate($projects);
             if(dao::isError()) return $this->send(array('result' => 'fail', 'message' => dao::getError()));
 
@@ -587,15 +583,16 @@ class project extends control
         $projectIdList = $this->post->projectIdList;
         $projects      = $this->dao->select('*')->from(TABLE_PROJECT)->where('id')->in($projectIdList)->fetchAll('id', false);
 
-        /* TODO 判定统一走 commonModel::canModify('project', $project)，与编辑按钮的禁用规则一致。
-         *
-         * list($projects, $filteredIDList) = $this->projectZen->filterUnmodifiableProjects($projects);
-         * $filteredTip = empty($filteredIDList) ? '' : sprintf($this->lang->project->batchEditFiltered, implode($this->lang->comma, array_map(fn(int $projectID) => '#' . $projectID, $filteredIDList)));
-         *
-         * $locateLink = !empty($this->session->projectList) ? $this->session->projectList : $this->createLink('project', 'browse');
-         * if(empty($projects)) return $this->send(array('result' => 'fail', 'load' => array('alert' => $filteredTip, 'locate' => $locateLink)));  // 全部被过滤：弹提示后回到项目列表，不打开批量编辑页
-         * if($filteredTip) $this->view->filteredTip = $filteredTip;                                                                             // 部分被过滤：照常打开批量编辑页，由页面弹出提示
-         */
+        /* 关闭后禁止修改的项目不参与批量编辑，判定与编辑按钮的禁用规则保持一致。 */
+        list($projects, $filteredIDList) = $this->projectZen->filterUnmodifiableProjects($projects);
+        $filteredTip = empty($filteredIDList) ? '' : sprintf($this->lang->project->batchEditFiltered, '#' . implode($this->lang->comma . '#', $filteredIDList));
+
+        /* 全部被过滤：弹提示后回到项目列表，不打开批量编辑页。 */
+        $locateLink = !empty($this->session->projectList) ? $this->session->projectList : $this->createLink('project', 'browse');
+        if(empty($projects) && $filteredTip) return $this->send(array('result' => 'fail', 'load' => array('alert' => $filteredTip, 'locate' => $locateLink)));
+
+        /* 部分被过滤：照常打开批量编辑页，由页面弹出提示。 */
+        if($filteredTip) $this->view->filteredTip = $filteredTip;
 
         /* Get program list. */
         $programs           = $this->loadModel('program')->getParentPairs('', '');

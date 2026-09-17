@@ -30,6 +30,9 @@ cid=17861
 - 检查已关闭项目的关闭按钮 @0
 - 检查已关闭项目的暂停按钮 @0
 - 检查已关闭项目的激活按钮 @1
+- 检查禁止修改时已关闭项目的编辑按钮 @0
+- 检查禁止修改时进行中项目的编辑按钮 @1
+- 检查允许修改时已关闭项目的编辑按钮 @1
 
 */
 
@@ -61,3 +64,12 @@ r($projectModel->isClickable($closedProject, $status[1]))   && p() && e('0'); //
 r($projectModel->isClickable($closedProject, $status[2]))   && p() && e('0'); // 检查已关闭项目的关闭按钮
 r($projectModel->isClickable($closedProject, $status[3]))   && p() && e('0'); // 检查已关闭项目的暂停按钮
 r($projectModel->isClickable($closedProject, $status[4]))   && p() && e('1'); // 检查已关闭项目的激活按钮
+
+global $config;
+
+$config->CRProject = 0;
+r($projectModel->isClickable($closedProject, 'edit'))   && p() && e('0'); // 检查禁止修改时已关闭项目的编辑按钮
+r($projectModel->isClickable($doingProject,  'edit'))   && p() && e('1'); // 检查禁止修改时进行中项目的编辑按钮
+
+$config->CRProject = 1;
+r($projectModel->isClickable($closedProject, 'edit'))   && p() && e('1'); // 检查允许修改时已关闭项目的编辑按钮
