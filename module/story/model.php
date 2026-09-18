@@ -1036,6 +1036,9 @@ class storyModel extends model
         if(isset($story->closedReason) and $story->closedReason == 'done') $this->loadModel('score')->create('story', 'close');
         if(!empty($oldStory->twins)) $this->syncTwins($oldStory->id, $oldStory->twins, $changes, 'Edited');
 
+        /* 重复目标或关闭原因变更时同步「重复」关联对象。*/
+        $duplicateID = isset($story->closedReason) && $story->closedReason == 'duplicate' ? (int)zget($story, 'duplicateStory', 0) : 0;
+        if($duplicateID || $oldStory->closedReason == 'duplicate') $this->loadModel('custom')->syncDuplicateRelation($oldStory->type, $storyID, $duplicateID);
         return !empty($actionID) ? $actionID : false;
     }
 
@@ -1292,6 +1295,10 @@ class storyModel extends model
                 $feedbacks[$oldStory->feedback] = $oldStory->feedback;
                 $this->loadModel('feedback')->updateStatus('story', $oldStory->feedback, $story->status, $oldStory->status, $storyID);
             }
+
+            /* 重复目标或关闭原因变更时同步「重复」关联对象。*/
+            $duplicateID = isset($story->closedReason) && $story->closedReason == 'duplicate' ? (int)zget($story, 'duplicateStory', 0) : 0;
+            if($duplicateID || $oldStory->closedReason == 'duplicate') $this->loadModel('custom')->syncDuplicateRelation($oldStory->type, $storyID, $duplicateID);
         }
 
         $this->loadModel('score')->create('ajax', 'batchEdit');
@@ -1360,6 +1367,8 @@ class storyModel extends model
 
         if(!empty($oldStory->twins)) $this->syncTwins($oldStory->id, $oldStory->twins, $changes, 'Reviewed');
 
+        /* 驳回为重复时建立「重复」关联对象。*/
+        if(isset($story->closedReason) && $story->closedReason == 'duplicate') $this->loadModel('custom')->syncDuplicateRelation($oldStory->type, $storyID, (int)zget($story, 'duplicateStory', 0));
         return true;
     }
 
@@ -1706,6 +1715,9 @@ class storyModel extends model
             if(!dao::isError()) $this->loadModel('action')->create('story', $storyID, 'relieved');
         }
         if(!empty($oldStory->twins) and empty($postData->closeSync)) $this->syncTwins($storyID, $oldStory->twins, $changes, 'Closed');
+
+        /* 关闭原因是重复时建立「重复」关联对象。*/
+        if(!empty($story->closedReason) && $story->closedReason == 'duplicate') $this->loadModel('custom')->syncDuplicateRelation($oldStory->type, $storyID, (int)zget($story, 'duplicateStory', 0));
         return $changes;
     }
 
@@ -1765,6 +1777,9 @@ class storyModel extends model
             }
 
             $this->loadModel('score')->create('story', 'close', $storyID);
+
+            /* 关闭原因是重复时建立「重复」关联对象。*/
+            if(!empty($story->closedReason) && $story->closedReason == 'duplicate') $this->loadModel('custom')->syncDuplicateRelation($oldStory->type, $storyID, (int)zget($story, 'duplicateStory', 0));
         }
         return true;
     }
@@ -2375,6 +2390,9 @@ class storyModel extends model
 
         if(!empty($oldStory->twins)) $this->syncTwins($storyID, $oldStory->twins, $changes, 'Activated');
         if($this->config->edition != 'open' && $oldStory->feedback) $this->loadModel('feedback')->updateStatus('story', $oldStory->feedback, $story->status, $oldStory->status, $storyID);
+
+        /* 激活后不再是重复，清掉自动建立的「重复」关联对象。*/
+        if($oldStory->closedReason == 'duplicate') $this->loadModel('custom')->syncDuplicateRelation($oldStory->type, $storyID, 0);
 
         if($this->config->edition == 'ipd' and $oldStory->demand)
         {
