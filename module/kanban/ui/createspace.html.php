@@ -14,6 +14,7 @@ modalHeader(set::title($lang->kanban->createSpace), set::titleClass('text-lg fon
 unset($this->lang->kanban->featureBar['space']['involved']);
 formPanel
 (
+    setStyle(array('--form-horz-label-width' => common::checkNotCN() ? '150px' : '100px')),
     on::change('[name="type"]', 'changeSpaceType'),
     formRow
     (
@@ -80,6 +81,27 @@ formPanel
         (
             set::label($lang->whitelist),
             whitelist(set::items($users))
+        )
+    ),
+    formRow
+    (
+        formGroup
+        (
+            set::label($lang->kanbanspace->showClosed),
+            radioList
+            (
+                set::name('showClosed'),
+                set::items($lang->kanbanspace->showClosedList),
+                set::inline(true),
+                set::value(1)
+            ),
+            btn
+            (
+                set::icon('help'),
+                toggle::tooltip(array('placement' => 'right', 'title' => $lang->kanbanspace->showClosedTip, 'type' => 'white', 'class-name' => 'text-gray border border-light')),
+                set::square(true),
+                setClass('ghost h-6 mt-1 ml-0.5 tooltip-btn')
+            )
         )
     )
 );
