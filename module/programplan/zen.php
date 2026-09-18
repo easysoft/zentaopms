@@ -79,6 +79,8 @@ class programplanZen extends programplan
         $group        = 0;
         $levelGroup   = array();
         $prevLevel    = 0;
+
+        ksort($plans);
         foreach($plans as $rowID => $plan)
         {
             if(empty($parentID) and empty($oldPlans)) $plan->id = '';
@@ -88,7 +90,20 @@ class programplanZen extends programplan
             $plan->hasProduct = $project->hasProduct;
             $plan->parent     = $parentID ? $parentID : $projectID;
             $plan->isTpl      = $project->isTpl;
-            if($plan->id && isset($oldPlans[$plan->id])) $plan->parent = $oldPlans[$plan->id]->parent;
+            if($plan->id && isset($oldPlans[$plan->id]))
+            {
+                $oldPlan      = $oldPlans[$plan->id];
+                $plan->parent = $oldPlan->parent;
+
+                /* 关闭后禁止修改的执行，用库中原值覆盖提交值，防止手改 POST 绕过。 */
+                if(!common::canModify('execution', $oldPlan))
+                {
+                    foreach(explode(',', $this->config->programplan->readonlyFields) as $field)
+                    {
+                        if(isset($plan->$field) && isset($oldPlan->$field)) $plan->$field = $oldPlan->$field;
+                    }
+                }
+            }
             if($plan->type != 'stage' || empty($plan->percent)) $plan->percent = 0; // 非阶段类型，工作量占比为0
 
             if(empty($plan->days)) $plan->days = helper::diffDate($plan->end, $plan->begin) + 1;

@@ -546,19 +546,19 @@ class executionModel extends model
      * 批量编辑执行。
      * Batch update executions.
      *
-     * @param  object $postData
+     * @param  array  $data
      * @access public
      * @return array|false
      */
-    public function batchUpdate(object $postData): array|false
+    public function batchUpdate(array $data): array|false
     {
         $this->loadModel('user');
         $this->loadModel('project');
         $this->app->loadLang('programplan');
 
         $allChanges    = array();
-        $oldExecutions = $this->getByIdList($postData->id);
-        $executions    = $this->buildBatchUpdateExecutions($postData, $oldExecutions);
+        $oldExecutions = $this->getByIdList(array_keys($data));
+        $executions    = $this->buildBatchUpdateExecutions($data, $oldExecutions);
         if(dao::isError()) return false;
 
         /* Update burn before close execution. */
@@ -615,7 +615,7 @@ class executionModel extends model
             {
                 $execution->parent = $execution->project;
                 $execution->path   = ",{$execution->project},{$executionID},";
-                $this->changeProject((int)$execution->project, $oldExecution->project, $executionID, isset($postData->syncStories[$executionID]) ? $postData->syncStories[$executionID] : 'no');
+                $this->changeProject((int)$execution->project, $oldExecution->project, $executionID, isset($data[$executionID]->syncStories) ? $data[$executionID]->syncStories : 'no');
             }
 
             if(!empty($execution->attribute) && $oldExecution->attribute != $execution->attribute && $execution->attribute != 'mix')
@@ -4067,6 +4067,10 @@ class executionModel extends model
     public static function isClickable(object $execution, string $action): bool
     {
         if(!empty($execution->frozen) && in_array($action, array('edit', 'createChildStage', 'delete', 'putoff'))) return false;
+
+        /* 执行关闭后禁止修改时，编辑按钮不可用：执行列表/项目执行列表置灰，详情页隐藏。 */
+        if($action == 'edit' && !commonModel::canModify('execution', $execution)) return false;
+
         if($action == 'createChildStage') return commonModel::hasPriv('programplan', 'create') && $execution->type == 'stage';
         if($action == 'createTask')  return commonModel::hasPriv('task', 'create') && commonModel::hasPriv('execution', 'create') && empty($execution->isParent);
         if($action == 'edit') return isset($execution->projectModel) && in_array($execution->projectModel, array('waterfall', 'waterfallplus', 'ipd')) ? commonModel::hasPriv('programplan', 'edit') : commonModel::hasPriv('execution', 'edit');
