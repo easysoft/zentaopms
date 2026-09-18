@@ -2391,6 +2391,9 @@ class storyModel extends model
         if(!empty($oldStory->twins)) $this->syncTwins($storyID, $oldStory->twins, $changes, 'Activated');
         if($this->config->edition != 'open' && $oldStory->feedback) $this->loadModel('feedback')->updateStatus('story', $oldStory->feedback, $story->status, $oldStory->status, $storyID);
 
+        /* 激活后不再是重复，清掉自动建立的「重复」关联对象。*/
+        if($oldStory->closedReason == 'duplicate') $this->loadModel('custom')->syncDuplicateRelation($oldStory->type, $storyID, 0);
+
         if($this->config->edition == 'ipd' and $oldStory->demand)
         {
             $this->loadModel('demand')->changeDemandStatus($oldStory->demand, '0', true);
