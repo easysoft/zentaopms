@@ -156,8 +156,8 @@ window.handleRenderRow = function($row, index, data)
         $row.find('[data-name="milestone"]').find('input').prop('disabled', true);
         $row.find('[data-name="attribute"],[data-name="PM"],[data-name="acl"]').find('.picker-box').on('inited', function(e, info){ info[0].render({disabled: true}); });
 
-        const $dates = $row.find('[data-name="begin"],[data-name="end"],[data-name="realBegan"],[data-name="realEnd"]');
-        $dates.find('input').prop('disabled', true);
+        const $dates = $row.find('[data-name="begin"],[data-name="endBox"],[data-name="realBegan"],[data-name="realEnd"]');
+        $dates.on('inited', function(e, info){info[0].render($.extend({}, info[0].options, {disabled: true})); }); // 组件初始化完成时置灰。
         $dates.find('.btn-calendar').addClass('disabled');
     }
 
