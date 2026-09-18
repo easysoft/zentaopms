@@ -396,7 +396,7 @@ class bugModel extends model
         if(dao::isError()) return false;
 
         /* 解决方案或重复对象变更时同步「重复」关联对象。*/
-        $duplicateID = !empty($bug->resolution) && $bug->resolution == 'duplicate' ? (int)$bug->duplicateBug : 0;
+        $duplicateID = !empty($bug->resolution) && $bug->resolution == 'duplicate' ? (int)zget($bug, 'duplicateBug', 0) : 0;
         if($duplicateID || $oldBug->resolution == 'duplicate') $this->loadModel('custom')->syncDuplicateRelation('bug', (int)$bug->id, $duplicateID);
 
         return $changes;
@@ -543,7 +543,7 @@ class bugModel extends model
         if($this->config->edition != 'open' && $oldBug->feedback) $this->loadModel('feedback')->updateStatus('bug', $oldBug->feedback, $bug->status, $oldBug->status, $oldBug->id);
 
         /* 解决方案为重复时建立「重复」关联对象。*/
-        if($bug->resolution == 'duplicate') $this->loadModel('custom')->syncDuplicateRelation('bug', (int)$bug->id, (int)$bug->duplicateBug);
+        if(!empty($bug->resolution) && $bug->resolution == 'duplicate') $this->loadModel('custom')->syncDuplicateRelation('bug', (int)$bug->id, (int)zget($bug, 'duplicateBug', 0));
 
         return !dao::isError();
     }
