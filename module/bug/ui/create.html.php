@@ -44,5 +44,6 @@ formGridPanel
     on::change('[name=allBuilds]', 'toggleAllBuilds'),
     set::title($lang->bug->create),
     set::fields($fields),
+    set::autoSave($copyBugID ? array('objectID' => $copyBugID) : null),
     set::loadUrl($loadUrl)
 );
