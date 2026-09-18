@@ -239,6 +239,7 @@ $lang->group->package->accessible            = '可访问人员';
 $lang->group->package->whitelist             = '维护白名单';
 $lang->group->package->stakeholder           = '维护干系人';
 $lang->group->package->my                    = '浏览地盘';
+$lang->group->package->myTrash               = '个人回收站';
 $lang->group->package->browseProduct         = '浏览产品';
 $lang->group->package->manageProductLine     = '创建维护产品线';
 $lang->group->package->createProduct         = '创建维护产品';
