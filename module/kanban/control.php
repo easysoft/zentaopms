@@ -1093,8 +1093,8 @@ class kanban extends control
             $this->loadModel('search')->setSearchParams($this->config->productplan->search);
         }
 
-        /* 过滤掉看板中已经导入的计划，避免重复导入。Filter out the plans that have been imported into the kanban to avoid importing the same plan repeatedly. */
-        $importedPlanIdList = $this->kanban->getImportedObjectIdList($kanbanID, 'productplan');
+        /* 过滤掉当前区域和泳道分组中已经导入的计划，避免重复导入。Filter out the plans that have been imported into the current region and lane group to avoid importing the same plan repeatedly. */
+        $importedPlanIdList = $this->kanban->getImportedObjectIdList($kanbanID, 'productplan', $regionID, $groupID);
 
         $this->view->products          = $productPairs;
         $this->view->selectedProductID = $selectedProductID;
@@ -1160,8 +1160,8 @@ class kanban extends control
         $actionURL = $this->createLink('kanban', 'importRelease', "kanbanID=$kanbanID&regionID=$regionID&groupID=$groupID&columnID=$columnID&selectedProductID=$selectedProductID&browseType=bySearch&param=myQueryID&recTotal=$recTotal&recPerPage=$recPerPage&pageID=$pageID");
         $this->kanban->buildImportReleaseSearchForm($queryID, $actionURL, $product, $browseType);
 
-        /* 过滤掉看板中已经导入的发布，避免重复导入。Filter out the releases that have been imported into the kanban to avoid importing the same release repeatedly. */
-        $importedReleaseIdList = $this->kanban->getImportedObjectIdList($kanbanID, 'release');
+        /* 过滤掉当前区域和泳道分组中已经导入的发布，避免重复导入。Filter out the releases that have been imported into the current region and lane group to avoid importing the same release repeatedly. */
+        $importedReleaseIdList = $this->kanban->getImportedObjectIdList($kanbanID, 'release', $regionID, $groupID);
 
         $this->view->products          = $productPairs;
         $this->view->selectedProductID = $selectedProductID;
@@ -1225,8 +1225,8 @@ class kanban extends control
         $actionURL = $this->createLink('kanban', 'importBuild', "kanbanID=$kanbanID&regionID=$regionID&groupID=$groupID&columnID=$columnID&selectedProjectID=$selectedProjectID&browseType=bySearch&param=myQueryID&recTotal=$recTotal&recPerPage=$recPerPage&pageID=$pageID");
         $this->kanban->buildImportBuildSearchForm($queryID, $actionURL, $selectedProjectID, $browseType);
 
-        /* 过滤掉看板中已经导入的版本，避免重复导入。Filter out the builds that have been imported into the kanban to avoid importing the same build repeatedly. */
-        $importedBuildIdList = $this->kanban->getImportedObjectIdList($kanbanID, 'build');
+        /* 过滤掉当前区域和泳道分组中已经导入的版本，避免重复导入。Filter out the builds that have been imported into the current region and lane group to avoid importing the same build repeatedly. */
+        $importedBuildIdList = $this->kanban->getImportedObjectIdList($kanbanID, 'build', $regionID, $groupID);
 
         $this->view->projects          = $projects;
         $this->view->selectedProjectID = $selectedProjectID;
@@ -1293,8 +1293,8 @@ class kanban extends control
         unset($this->config->execution->all->search['params']['project']);
         $this->loadModel('search')->setSearchParams($this->config->execution->all->search);
 
-        /* 过滤掉看板中已经导入的执行，避免重复导入。Filter out the executions that have been imported into the kanban to avoid importing the same execution repeatedly. */
-        $importedExecutionIdList = $this->kanban->getImportedObjectIdList($kanbanID, 'execution');
+        /* 过滤掉当前区域和泳道分组中已经导入的执行，避免重复导入。Filter out the executions that have been imported into the current region and lane group to avoid importing the same execution repeatedly. */
+        $importedExecutionIdList = $this->kanban->getImportedObjectIdList($kanbanID, 'execution', $regionID, $groupID);
 
         $this->view->projects            = array($this->lang->kanban->allProjects) + $this->loadModel('project')->getPairsByProgram(0, 'all', false, '', '', '', 'multiple');
         $this->view->selectedProjectID   = $selectedProjectID;
@@ -1353,7 +1353,7 @@ class kanban extends control
 
         /* Reuse the workbench task list query and search. */
         if($browseType != 'bysearch') $this->session->set('workTaskQuery', ' 1 = 1');
-        $importedTaskIdList = $this->kanban->getImportedObjectIdList($kanbanID, 'task');
+        $importedTaskIdList = $this->kanban->getImportedObjectIdList($kanbanID, 'task', $regionID, $groupID);
         $tasks2Imported     = $this->kanban->getTasks2Imported($selectedExecutionID, $queryID, 'id_desc', $pager, $importedTaskIdList);
 
         /* Build the search form. */
@@ -1432,7 +1432,7 @@ class kanban extends control
         }
 
         if($browseType != 'bysearch') $this->session->set($queryName, ' 1 = 1');
-        $importedStoryIdList = $this->kanban->getImportedObjectIdList($kanbanID, 'story');
+        $importedStoryIdList = $this->kanban->getImportedObjectIdList($kanbanID, 'story', $regionID, $groupID);
         $stories2Imported    = $this->kanban->getStories2Imported($storyType, $queryID, 'id_desc', $pager, $importedStoryIdList);
 
         /* Build the search form. */
@@ -1510,7 +1510,7 @@ class kanban extends control
 
         /* Reuse the workbench bug list query and search. */
         if($browseType != 'bysearch') $this->session->set('workBugQuery', ' 1 = 1');
-        $importedBugIdList = $this->kanban->getImportedObjectIdList($kanbanID, 'bug');
+        $importedBugIdList = $this->kanban->getImportedObjectIdList($kanbanID, 'bug', $regionID, $groupID);
         $bugs2Imported     = $this->kanban->getBugs2Imported($queryID, 'id_desc', $pager, $importedBugIdList);
 
         /* Build the search form. */
@@ -1573,7 +1573,7 @@ class kanban extends control
 
         /* Reuse the program list query and search. */
         if($browseType != 'bysearch') $this->session->set('programQuery', ' 1 = 1');
-        $importedProgramIdList = $this->kanban->getImportedObjectIdList($kanbanID, 'program');
+        $importedProgramIdList = $this->kanban->getImportedObjectIdList($kanbanID, 'program', $regionID, $groupID);
         $programs2Imported     = $this->loadModel('program')->getListBySearch('id_desc', $queryID, false, $pager, $importedProgramIdList);
 
         /* Build the search form. */
@@ -1637,7 +1637,7 @@ class kanban extends control
 
         /* Reuse the project list query and search. */
         if($browseType != 'bysearch') $this->session->set('projectQuery', ' 1 = 1');
-        $importedProjectIdList = $this->kanban->getImportedObjectIdList($kanbanID, 'project');
+        $importedProjectIdList = $this->kanban->getImportedObjectIdList($kanbanID, 'project', $regionID, $groupID);
         $projects2Imported     = $this->loadModel('program')->getProjectStats(0, $browseType, $queryID, 'id_desc', '', false, $pager, $importedProjectIdList);
 
         /* Prepare project list data, same as the project list page. */
@@ -1739,8 +1739,8 @@ class kanban extends control
         $actionURL = $this->createLink('kanban', 'importTicket', "kanbanID=$kanbanID&regionID=$regionID&groupID=$groupID&columnID=$columnID&selectedProductID=$selectedProductID&browseType=bySearch&param=myQueryID&recTotal=$recTotal&recPerPage=$recPerPage&pageID=$pageID");
         $this->ticket->buildSearchForm($queryID, $actionURL, $productID);
 
-        /* 过滤掉看板中已经导入的工单，避免重复导入。Filter out the tickets that have been imported into the kanban to avoid importing the same ticket repeatedly. */
-        $importedTicketIdList = $this->kanban->getImportedObjectIdList($kanbanID, 'ticket');
+        /* 过滤掉当前区域和泳道分组中已经导入的工单，避免重复导入。Filter out the tickets that have been imported into the current region and lane group to avoid importing the same ticket repeatedly. */
+        $importedTicketIdList = $this->kanban->getImportedObjectIdList($kanbanID, 'ticket', $regionID, $groupID);
 
         $this->view->products          = array('all' => $this->lang->kanban->allProducts) + $this->loadModel('feedback')->getGrantProducts();
         $this->view->selectedProductID = $selectedProductID;
