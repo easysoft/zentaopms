@@ -76,9 +76,9 @@ class userTao extends userModel
     {
         if(!$projectIdList) return array();
 
-        return $this->dao->select('t1.id, count(t3.id) as count, SUM(IFNULL(t3.estimate, 0)) AS estimate')->from(TABLE_PROJECT)->alias('t1')
+        return $this->dao->select('t1.id, count(t3.id) as count, SUM(CASE WHEN t3.`isParent` = 1 THEN 0 ELSE IFNULL(t3.estimate, 0) END) AS estimate')->from(TABLE_PROJECT)->alias('t1')
             ->leftJoin(TABLE_PROJECTSTORY)->alias('t2')->on('t1.id = t2.project')
-            ->leftJoin(TABLE_STORY)->alias('t3')->on('t2.story = t3.id')
+            ->leftJoin(TABLE_STORY)->alias('t3')->on('t2.story = t3.id AND t3.deleted = 0')
             ->where('t1.deleted')->eq('0')
             ->andWhere('t1.vision')->eq($this->config->vision)
             ->andWhere('t1.id')->in($projectIdList)

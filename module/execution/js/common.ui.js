@@ -216,8 +216,9 @@ window.formatEffortNumber = function(hours)
 window.randTipInfo = function(rowDatas)
 {
     if(!rowDatas || !rowDatas.length) return '';
+    const storyUnitShortText = typeof storyUnitShort != 'undefined' ? storyUnitShort : hourUnit;
     const unitLabel = (typeof burnBy != 'undefined' && burnBy == 'storyPoint')
-        ? `${storyUnit} /${hourUnit}`
+        ? `${storyUnit} /${storyUnitShortText}`
         : `${typeof workHour != 'undefined' ? workHour : ''} /${typeof hourUnit != 'undefined' ? hourUnit : 'h'}`;
     let tipHtml = `<p>${rowDatas[0].name} ${unitLabel}</p>`;
     rowDatas.forEach(rowData =>
