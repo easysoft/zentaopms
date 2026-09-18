@@ -73,7 +73,8 @@ class relatedObjectList extends relatedList
 
         if(hasPriv('custom', 'removeObjects'))
         {
-            $disabled        = $relationType == 'default' ? 'disabled' : '';
+            /* 系统根据关闭原因自动建立的重复关联（relation = repetition && system = 1）与内置关系一样不能解除。*/
+            $disabled        = ($relationType == 'default' || !empty($relatedObjectInfo['system'])) ? 'disabled' : '';
             $removeObjectUrl = createLink('custom', 'removeObjects', "objectID=$objectID&objectType=$objectType&relationName=$relationName&relatedObjectID=$relatedObjectID&relatedObjectType=$relatedObjectType");
 
             $btn = array

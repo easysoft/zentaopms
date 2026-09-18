@@ -1711,6 +1711,7 @@ CREATE TABLE IF NOT EXISTS `zt_relation` (
   `BType` varchar(30) NOT NULL DEFAULT '',
   `BID` int unsigned NOT NULL DEFAULT 0,
   `BVersion` smallint unsigned NOT NULL DEFAULT 1,
+  `system` tinyint unsigned DEFAULT NULL COMMENT '是否为系统自动创建的重复关联关系',
   `extra` varchar(30) NOT NULL DEFAULT '',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
