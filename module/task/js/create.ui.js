@@ -48,6 +48,7 @@ window.afterFormRestore = function(formData)
 
     restoreAfterLinkage(formData);
     restoreTypeLinkage(formData);
+    restoreTestStoryLinkage(formData);
 
     if(!formData || formData.multiple !== 'on') return;
 
@@ -142,6 +143,104 @@ function restoreTypeLinkage(formData)
 
     const picker = $('#form-task-create [name^=assignedTo]').zui('picker');
     if(picker) picker.$.setValue(assignedTo);
+}
+
+/**
+ * 恢复「任务类型=测试」时的选择研发需求联动与内嵌批量表单
+ * @param formData - 缓存的表单数据
+ */
+function restoreTestStoryLinkage(formData)
+{
+    const type = formData && formData.type ? formData.type : '';
+    if(type != 'test') return;
+
+    typeChange();
+
+    if(!formData.selectTestStory || formData.selectTestStory != 'on') return;
+
+    const selectTestStory = $('#form-task-create [name=selectTestStory]');
+    selectTestStory.prop('checked', true);
+    toggleSelectTestStory();
+
+    restoreTestStoryRows(formData);
+}
+
+/**
+ * 恢复内嵌批量表单中的测试任务行数据
+ * @param formData - 缓存的表单数据
+ */
+function restoreTestStoryRows(formData)
+{
+    const fieldNames = ['testStory', 'testPri', 'testEstStarted', 'testDeadline', 'testAssignedTo', 'testEstimate'];
+    const rowData    = {};
+
+    for(const key in formData)
+    {
+        const match = key.match(/^(\w+)\[(\d+)\]$/);
+        if(!match || fieldNames.indexOf(match[1]) < 0) continue;
+
+        const index = parseInt(match[2], 10);
+        if(!rowData[index]) rowData[index] = {};
+        rowData[index][match[1]] = formData[key];
+    }
+
+    const rows = [];
+    for(const index in rowData)
+    {
+        rows[index - 1] = rowData[index];
+    }
+    if(rows.length == 0) return;
+
+    window.waitDom('#testStoryBox .form-batch-table .pick', function()
+    {
+        const batchElement = document.querySelector('#testStoryBox .form-batch');
+        const formHelper   = window.zui ? window.zui.zentaoFormHelper : null;
+        if(!batchElement || !formHelper) return;
+
+        formHelper(batchElement).fillBatchFormData(rows);
+        clearEmptyTestStoryFields(rows);
+    });
+}
+
+/**
+ * 清空内嵌测试任务行中缓存为空的字段
+ * @param rows - 测试任务行数据
+ */
+function clearEmptyTestStoryFields(rows)
+{
+    rows.forEach(function(row, rowIndex)
+    {
+        if(!row) return;
+
+        const index = rowIndex + 1;
+        if(!row.testStory) clearTestStoryField('testStory', index, 'picker');
+        if(!row.testPri) clearTestStoryField('testPri', index, 'priPicker');
+        if(!row.testEstStarted) clearTestStoryField('testEstStarted', index, 'datePicker');
+        if(!row.testDeadline) clearTestStoryField('testDeadline', index, 'datePicker');
+        if(!row.testAssignedTo) clearTestStoryField('testAssignedTo', index, 'picker');
+        if(!row.testEstimate) clearTestStoryField('testEstimate', index, 'input');
+    });
+}
+
+/**
+ * 清空内嵌测试任务行中指定的字段
+ * @param name - 字段名
+ * @param index - 行号
+ * @param control - 控件类型
+ */
+function clearTestStoryField(name, index, control)
+{
+    const field = document.querySelector(`#testStoryBox [name="${name}[${index}]"]`);
+    if(!field) return;
+
+    if(control == 'input')
+    {
+        $(field).val('');
+        return;
+    }
+
+    const picker = $(field).zui(control);
+    if(picker) picker.$.setValue('');
 }
 
 /**
