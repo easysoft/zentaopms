@@ -63,7 +63,7 @@ $fields->field('budgetUnit')->control('hidden')->value($currency);
 
 $fields->field('desc')
     ->width('full')
-    ->control(array('control' => 'editor', 'templateType' => 'program'));
+    ->control('editor');
 
 $fields->field('acl')
     ->width('full')

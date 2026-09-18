@@ -1291,15 +1291,19 @@ class kanbanModel extends model
      *
      * @param  int    $kanbanID
      * @param  string $fromType
+     * @param  int    $regionID
+     * @param  int    $groupID
      * @access public
      * @return array
      */
-    public function getImportedObjectIdList(int $kanbanID, string $fromType): array
+    public function getImportedObjectIdList(int $kanbanID, string $fromType, int $regionID = 0, int $groupID = 0): array
     {
         return $this->dao->select('fromID')->from(TABLE_KANBANCARD)
             ->where('kanban')->eq($kanbanID)
             ->andWhere('fromType')->eq($fromType)
             ->andWhere('deleted')->eq(0)
+            ->beginIF($regionID)->andWhere('region')->eq($regionID)->fi()
+            ->beginIF($groupID)->andWhere('`group`')->eq($groupID)->fi()
             ->fetchPairs('fromID', 'fromID');
     }
 

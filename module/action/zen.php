@@ -408,7 +408,7 @@ class actionZen extends action
 
         if(!empty($deletedParents))
         {
-            foreach($deletedParents as $deletedParent) $deletedTitle .= "'{$deletedParent->name}',";
+            foreach($deletedParents as $deletedParent) $deletedTitle .= "『{$deletedParent->name}』,";
 
             /* 如果父阶段的状态已经被改变，子阶段的的状态也要改变。 */
             /* If parent stage's attribute has changed, sub-stage's attribute need change. */
