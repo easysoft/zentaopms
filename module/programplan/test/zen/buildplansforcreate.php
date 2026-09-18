@@ -127,7 +127,11 @@ $tester->dao->insert(TABLE_PROJECT)->data(array(
 $_POST = array(
     'id'      => array(2),
     'level'   => array(0),
-    'percent' => array('0')
+    'percent' => array('0'),
+    'name'    => array('现阶段名'),
+    'begin'   => array('2024-07-01'),
+    'end'     => array('2024-08-01'),
+    'realEnd' => array('2024-08-01')
 );
 $instance = $zen->newInstance();
 $result = $func->invokeArgs($instance, [1, 0]);
