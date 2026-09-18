@@ -47,6 +47,7 @@ window.afterFormRestore = function(formData)
     $('[name=name]').css('color', color);
 
     restoreAfterLinkage(formData);
+    restoreTypeLinkage(formData);
 
     if(!formData || formData.multiple !== 'on') return;
 
@@ -123,6 +124,24 @@ function restoreAfterLinkage(formData)
     if(!afterInput.length) return;
 
     afterInput.prop('checked', true);
+}
+
+/**
+ * 恢复任务类型与指派给的联动
+ * @param formData - 缓存的表单数据
+ */
+function restoreTypeLinkage(formData)
+{
+    const type = formData && formData.type ? formData.type : '';
+    if(type != 'affair') return;
+
+    typeChange();
+
+    const assignedTo = formData && formData['assignedTo[]'] ? formData['assignedTo[]'] : '';
+    if(!assignedTo) return;
+
+    const picker = $('#form-task-create [name^=assignedTo]').zui('picker');
+    if(picker) picker.$.setValue(assignedTo);
 }
 
 /**
