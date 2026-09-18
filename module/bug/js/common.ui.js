@@ -759,18 +759,18 @@ function setBranchRelated(event)
 function loadBuildActions()
 {
     if(methodName == 'edit') return;
-    $('#createRelease, #createBuild').hide();
+    $('#createRelease, #createBuild').addClass('hidden');
     let itemCount = $('[name^=openedBuild]').zui('picker').options.items.length;
     if(itemCount <= 1)
     {
         let html = '';
-        if($('#execution').length == 0 || $('[name="execution"]').val() == 0)
+        if($('[name="execution"]').length == 0 || $('[name="execution"]').val() == 0)
         {
-            $('#createRelease').show();
+            $('#createRelease').removeClass('hidden');
         }
         else
         {
-            $('#createBuild').show();
+            $('#createBuild').removeClass('hidden');
         }
     }
 }

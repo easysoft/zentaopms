@@ -15,8 +15,21 @@ window.afterFormRestore = function(formData)
         if(formGrid) formGrid.enableAutoLoad();
     }, 2000);
 
+    window.restoreExecutionLinkage(formData);
     window.restoreOpenedBuildLinkage(formData);
     window.restoreAllUsersLinkage(formData);
+};
+
+/**
+ * 恢复所属执行下拉的选项文本
+ * @param formData - 缓存的表单数据
+ */
+window.restoreExecutionLinkage = function(formData)
+{
+    if(!formData || !formData.execution) return;
+
+    const productID = $('[name="product"]').val();
+    loadExecutions(productID);
 };
 
 /**
