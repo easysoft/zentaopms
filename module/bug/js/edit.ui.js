@@ -68,4 +68,22 @@ window.afterFormRestore = function(formData)
         picker.$.setValue(openedBuild);
     };
     setTimeout(applyValue, 100);
+
+    window.restoreAssignedToLinkage(formData);
+};
+
+/**
+ * 恢复指派给并加载全部用户
+ * @param formData - 缓存的表单数据
+ */
+window.restoreAssignedToLinkage = function(formData)
+{
+    const assignedTo = formData && formData.assignedTo ? formData.assignedTo : '';
+    if(!assignedTo) return;
+
+    loadAllUsers(null, function()
+    {
+        const picker = $('[name^="assignedTo"]').zui('picker');
+        if(picker) picker.$.setValue(assignedTo);
+    });
 };
