@@ -8,7 +8,19 @@ window.beforeFormRestore = function()
 {
     const formGrid = $('.form-grid').zui('FormGrid');
     if(formGrid) formGrid.disableAutoLoad();
+
+    const form = document.getElementById('form-task-create');
+    if(form) form.addEventListener('change', blockFormChange, true);
 };
+
+/**
+ * 表单缓存恢复期间拦截变更事件
+ * @param event - 变更事件
+ */
+function blockFormChange(event)
+{
+    event.stopPropagation();
+}
 
 /**
  * 自动保存恢复表单数据后，检查多人任务 UI 状态。
@@ -20,6 +32,9 @@ window.afterFormRestore = function(formData)
     {
         const formGrid = $('.form-grid').zui('FormGrid');
         if(formGrid) formGrid.enableAutoLoad();
+
+        const form = document.getElementById('form-task-create');
+        if(form) form.removeEventListener('change', blockFormChange, true);
     }, 2000);
 
     /* 恢复任务名称颜色 */
@@ -30,6 +45,8 @@ window.afterFormRestore = function(formData)
         colorPicker.$.setValue(color);
     }
     $('[name=name]').css('color', color);
+
+    restoreAfterLinkage(formData);
 
     if(!formData || formData.multiple !== 'on') return;
 
@@ -90,6 +107,23 @@ window.afterFormRestore = function(formData)
     $('div.assignedToList').html(tags);
     $('[data-name=estimate] input').val(totalEstimate);
 };
+
+/**
+ * 恢复「添加之后」的缓存选项
+ * @param formData - 缓存的表单数据
+ */
+function restoreAfterLinkage(formData)
+{
+    setAfter();
+
+    const after = formData && formData.after ? formData.after : '';
+    if(!after) return;
+
+    const afterInput = $(`input[name=after][value="${after}"]`);
+    if(!afterInput.length) return;
+
+    afterInput.prop('checked', true);
+}
 
 /**
  * 根据多人任务是否勾选展示团队。
