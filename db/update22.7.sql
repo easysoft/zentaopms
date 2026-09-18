@@ -8,6 +8,7 @@ CREATE TABLE IF NOT EXISTS `zt_relationexternaldata` (
 
 ALTER TABLE `zt_reviewissue` DROP COLUMN `opinionDate`;
 
+ALTER TABLE zt_projectchange ADD COLUMN `tasks` text DEFAULT NULL COMMENT '关联验收任务' AFTER `deliverableVersion`;
 UPDATE zt_workflowgroup SET `disabledFeatures` = CONCAT(`disabledFeatures`, ',needChange,needConfirm,') WHERE CONCAT(',', `disabledFeatures`, ',') LIKE '%,change,%' AND `projectModel` = 'ipd';
 
 REPLACE INTO `zt_lang` (`lang`, `module`, `section`, `key`, `value`, `system`, `vision`) VALUES
