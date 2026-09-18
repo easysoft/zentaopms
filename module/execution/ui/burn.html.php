@@ -10,9 +10,9 @@ declare(strict_types=1);
  */
 namespace zin;
 
-$hourPoint = $this->config->custom->hourPoint;
-$storyUnit = zget($this->lang->custom->conceptOptions->hourPoint, $hourPoint, $this->lang->hourCommon);
-$isDay     = helper::isEffortDay();
+$storyUnit      = $this->lang->hourCommon;
+$storyUnitShort = $config->hourUnit;
+$isDay          = helper::isEffortDay();
 if($isDay)
 {
     $lang->execution->fixFirst                = $lang->execution->fixFirstDays;
@@ -26,6 +26,7 @@ $effortShort = $isDay ? helper::getEffortUnit('short') : $config->hourUnit;
 
 jsVar('workHour', $effortYUnit);
 jsVar('storyUnit', $storyUnit);
+jsVar('storyUnitShort', $storyUnitShort);
 jsVar('hourUnit', $effortShort);
 jsVar('burnBy', $burnBy);
 jsVar('+type', str_replace(',', '%2C', $type));
