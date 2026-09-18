@@ -48,6 +48,53 @@ zaiFakeTransport::$responder = function(): array {
 $empty = zaiTestClient()->models->list();
 zaiTest::assertSame(array(), $empty['models'] ?? null, '空数组包装为空 models');
 
+/* 裸数组 → 包装为 agents（真实服务：GET /v8/agents 返回裸数组） */
+zaiFakeTransport::reset();
+zaiFakeTransport::$responder = function(): array {
+    return array('status' => 200, 'headers' => array('content-type' => 'application/json'), 'body' => '[{"id":"agent-1","name":"应用生成助手","status":"active"}]');
+};
+$agents = zaiTestClient()->agents->list();
+zaiTest::assertSame('agent-1', $agents['agents'][0]['id'] ?? null, '裸数组响应被包装为 agents 字段');
+
+/* 裸对象 → 包装为 agent（真实服务：POST /v8/agents 返回裸对象） */
+zaiFakeTransport::reset();
+zaiFakeTransport::$responder = function(): array {
+    return array('status' => 200, 'headers' => array('content-type' => 'application/json'), 'body' => '{"id":"agent-2","name":"应用生成助手","status":"active"}');
+};
+$createdAgent = zaiTestClient()->agents->create(array('name' => '应用生成助手'));
+zaiTest::assertSame('agent-2', $createdAgent['agent']['id'] ?? null, '裸对象响应被包装为 agent 字段');
+
+/* 裸对象 → 包装为 session（真实服务：POST /v8/agents/{id}/sessions 返回裸对象） */
+zaiFakeTransport::reset();
+zaiFakeTransport::$responder = function(): array {
+    return array('status' => 200, 'headers' => array('content-type' => 'application/json'), 'body' => '{"id":"session-1","agent_id":"agent-2","status":"active"}');
+};
+$createdSession = zaiTestClient()->sessions->create('agent-2', array('category' => 'chat'));
+zaiTest::assertSame('session-1', $createdSession['session']['id'] ?? null, '裸对象响应被包装为 session 字段');
+
+/* 规范结构原样返回（会话列表与单条会话） */
+zaiFakeTransport::reset();
+zaiFakeTransport::$responder = function(): array {
+    return array('status' => 200, 'headers' => array('content-type' => 'application/json'), 'body' => '{"sessions":[{"id":"session-1"}],"page":1,"page_size":100,"total":1,"has_more":false}');
+};
+$sessionList = zaiTestClient()->sessions->list(array('agent_id' => 'agent-2'));
+zaiTest::assertSame(1, count($sessionList['sessions'] ?? array()), '会话列表规范结构原样返回');
+
+zaiFakeTransport::reset();
+zaiFakeTransport::$responder = function(): array {
+    return array('status' => 200, 'headers' => array('content-type' => 'application/json'), 'body' => '{"session":{"id":"session-1","status":"active"}}');
+};
+$session = zaiTestClient()->sessions->get('session-1');
+zaiTest::assertSame('session-1', $session['session']['id'] ?? null, '单条会话规范结构原样返回');
+
+/* 规范声明为裸对象的接口不被包装（GET /agents/{id}/workspaces/{id}） */
+zaiFakeTransport::reset();
+zaiFakeTransport::$responder = function(): array {
+    return array('status' => 200, 'headers' => array('content-type' => 'application/json'), 'body' => '{"id":"workspace-1","status":"active"}');
+};
+$workspace = zaiTestClient()->workspaces->get('agent-2', 'workspace-1');
+zaiTest::assertSame('workspace-1', $workspace['id'] ?? null, '规范声明为裸对象的接口不被包装');
+
 /* all 参数：字符串原样透传 */
 foreach(array('true', '1') as $flag)
 {

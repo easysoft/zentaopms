@@ -63,7 +63,7 @@ foreach(zaiResources::MAP as $resource => $methods)
             }
         }
 
-        if($meta['kind'] === 'json' && !$meta['body']) zaiTest::assertSame(true, $result['ok'] ?? null, "{$label} 返回解析后的数组");
+        if($meta['kind'] === 'json' && !$meta['body']) zaiTest::assertTrue(is_array($result) && !empty($result), "{$label} 返回解析后的数组");
         $checked++;
     }
 }

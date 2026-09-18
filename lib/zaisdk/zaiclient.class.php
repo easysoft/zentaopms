@@ -12,14 +12,41 @@ class zaiClient
     /**
      * 响应归一化表：把服务端可能返回的多种形状统一为规范声明的字段。
      *
-     * 背景：`zai-openapi.json` 声明 `GET /v8/models` 的响应为 {models: [...]}，真实服务返回裸数组 `[...]`。
+     * 背景：`zai-openapi.json` 声明 `GET /v8/models` 的响应为 {models: [...]}，真实服务返回裸数组 `[...]`，
+     * `GET /v8/agents`、`POST /v8/agents`、`POST /v8/agents/{id}/sessions` 等接口同样会返回裸数组或裸对象。
      * 参考实现（f.sh.oop.cc/zai-sdk，与 zaisdk 同源的 TypeScript 前端 SDK）也遇到同一问题，其处理方式是
      * 「将数组和 {models} 两种服务端响应统一为 {models}」；本 SDK 采用同样的归一化方式。
+     *
+     * 表内容来自 `misc/zai/openapi.json` 中 200 响应为 {字段: 对象|数组} 的接口；新增接口时同步补充。
+     * 归一化只在响应缺少该字段时补一层，服务端已返回规范结构时原样返回。
      *
      * @var array<string, string>
      */
     private const RESPONSE_NORMALIZE = array(
-        'GET /models' => 'models',
+        'GET /agents'                                                              => 'agents',
+        'POST /agents'                                                             => 'agent',
+        'GET /agents/{agent_id}'                                                   => 'agent',
+        'PUT /agents/{agent_id}'                                                   => 'agent',
+        'GET /agents/{agent_id}/workspaces'                                        => 'workspaces',
+        'GET /agents/{agent_id}/sessions'                                          => 'sessions',
+        'POST /agents/{agent_id}/sessions'                                         => 'session',
+        'GET /agents/{agent_id}/skills'                                            => 'skills',
+        'POST /agents/{agent_id}/skills'                                           => 'skill',
+        'PATCH /agents/{agent_id}/skills/{skill_id}'                               => 'skill',
+        'GET /agents/{agent_id}/workspaces/{workspace_id}/repos'                   => 'repositories',
+        'POST /agents/{agent_id}/workspaces/{workspace_id}/repos'                  => 'repository',
+        'PATCH /agents/{agent_id}/workspaces/{workspace_id}/repos/{repository_id}' => 'repository',
+        'GET /agents/{agent_id}/workspaces/{workspace_id}/repos/{repository_id}'   => 'repository',
+        'GET /sessions'                                                            => 'sessions',
+        'GET /sessions/{session_id}'                                               => 'session',
+        'GET /sessions/{session_id}/messages'                                      => 'messages',
+        'GET /sessions/{session_id}/files'                                         => 'root',
+        'GET /messages/{message_id}'                                               => 'message',
+        'GET /models'                                                              => 'models',
+        'POST /skills'                                                             => 'skill',
+        'PATCH /skills/{skill_id}'                                                 => 'skill',
+        'DELETE /skills/{skill_id}'                                                => 'skill',
+        'POST /skills/{skill_id}/undelete'                                         => 'skill',
     );
 
     /** @var zaiAgentsResource */
@@ -350,11 +377,11 @@ class zaiClient
 
         if(!is_array($data)) return array('data' => $data);
 
-        /* 归一化：服务端返回裸数组时补成规范声明的对象字段（与参考实现的处理方式一致）。 */
-        $normalizeKey = $method . ' ' . $path;
-        if(isset(self::RESPONSE_NORMALIZE[$normalizeKey]) && $this->isListArray($data))
+        /* 归一化：服务端返回裸数组或裸对象时补成规范声明的对象字段（与参考实现的处理方式一致）。 */
+        $normalizeKey = self::RESPONSE_NORMALIZE[$method . ' ' . $path] ?? '';
+        if($normalizeKey !== '' && !array_key_exists($normalizeKey, $data))
         {
-            $data = array(self::RESPONSE_NORMALIZE[$normalizeKey] => $data);
+            $data = array($normalizeKey => $data);
         }
         return $data;
     }
@@ -403,19 +430,6 @@ class zaiClient
             throw new zaiClientError(zaiClientError::INVALID_INPUT, 'all 只接受字符串 "true" 或 "1"（收到 "' . $flag . '"）');
         }
         throw new zaiClientError(zaiClientError::INVALID_INPUT, 'all 只接受字符串 "true" 或 "1"');
-    }
-
-    /**
-     * 判断是否为顺序数组（list），等价于 PHP 8.1 的 array_is_list。
-     *
-     * @param  array $data
-     * @access private
-     * @return bool
-     */
-    private function isListArray(array $data): bool
-    {
-        if($data === array()) return true;
-        return array_keys($data) === range(0, count($data) - 1);
     }
 
     /**
