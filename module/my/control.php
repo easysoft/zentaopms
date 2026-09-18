@@ -1860,6 +1860,35 @@ class my extends control
     }
 
     /**
+     * 恢复一个回收站对象。
+     * Undelete an object.
+     *
+     * @param  int    $actionID
+     * @param  string $browseType
+     * @param  string $confirmChange
+     * @access public
+     * @return void
+     */
+    public function undelete(int $actionID, string $browseType = 'all', string $confirmChange = 'no')
+    {
+        return $this->fetch('action', 'undelete', array('actionID' => $actionID, 'browseType' => $browseType, 'confirmChange' => $confirmChange));
+    }
+
+    /**
+     * 隐藏一个已经被删除的对象。
+     * Hide an deleted object.
+     *
+     * @param  int    $actionID
+     * @param  string $browseType
+     * @access public
+     * @return void
+     */
+    public function hideOne(int $actionID, string $browseType = 'all')
+    {
+        return $this->fetch('action', 'hideOne', array('actionID' => $actionID, 'browseType' => $browseType));
+    }
+
+    /**
      * 查看ssh密钥列表
      * Get ssh list.
      *
