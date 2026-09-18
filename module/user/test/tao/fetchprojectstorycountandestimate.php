@@ -1,9 +1,28 @@
 #!/usr/bin/env php
 <?php
+
 /**
+
 title=测试 userTao->fetchProjectStoryCountAndEstimate();
+timeout=0
 cid=19671
-pid=1
+
+- 传入空数组，返回空数组。 @0
+- 研发综合界面下有 3 个项目。 @3
+- 项目 1 的需求数为 5。属性count @5
+- 项目 1 的需求规模总和为 15。属性estimate @15.00
+- 项目 2 的需求数为 5。属性count @5
+- 项目 2 的需求规模总和为 31。属性estimate @31.00
+- 项目 5 关联的 5 条需求均为父需求，需求数仍计入。属性count @5
+- 项目 5 的需求规模不计入父需求，为 0。属性estimate @0.00
+- 运营管理界面下有 3 个项目。 @3
+- 项目 3 的需求数为 5。属性count @5
+- 项目 3 的需求规模总和为 20。属性estimate @20.00
+- 项目 4 的需求数为 5。属性count @5
+- 项目 4 的需求规模总和为 27。属性estimate @27.00
+- 项目 6 的 5 条需求中有 2 条已删除，需求数为 3。属性count @3
+- 项目 6 的需求规模不计入已删除需求，为 6。属性estimate @6.00
+
 */
 include dirname(__FILE__, 5) . '/test/lib/init.php';
 include dirname(__FILE__, 2) . '/lib/tao.class.php';
