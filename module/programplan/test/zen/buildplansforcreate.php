@@ -12,6 +12,9 @@ cid=17789
 - 执行属性begin[0] @0
 - 执行属性name[0] @包含子阶段，阶段名称不能为空。
 - 执行属性percent @相同父阶段的子阶段工作量占比之和不超过100%
+- 执行 @0
+- 执行属性name[0] @原阶段名
+- 执行属性realEnd[0] @2024-06-25
 
 */
 
@@ -92,3 +95,46 @@ $_POST = array(
 $instance = $zen->newInstance();
 $result = $func->invokeArgs($instance, [1, 0]);
 r(dao::getError()) && p('percent') && e('相同父阶段的子阶段工作量占比之和不超过100%');
+
+dao::$errors = array();
+unset($_POST);
+
+// 测试步骤6：已关闭执行的名称、实际完成等控件被置灰不提交时，保存需保留库中原值
+$config->CRExecution = 0;
+$tester->dao->insert(TABLE_PROJECT)->data(array(
+    'id'        => 2,
+    'name'      => '原阶段名',
+    'type'      => 'stage',
+    'project'   => 1,
+    'parent'    => 1,
+    'status'    => 'closed',
+    'begin'     => '2024-01-01',
+    'end'       => '2024-06-30',
+    'realBegan' => '2024-01-05',
+    'realEnd'   => '2024-06-25',
+    'attribute' => 'mix',
+    'acl'       => 'open',
+    'milestone' => 0,
+    'grade'     => 1,
+    'order'     => 1,
+    'model'     => 'waterfall',
+    'multiple'  => 1,
+    'deleted'   => '0',
+    'enabled'   => 'on',
+    'isTpl'     => '0',
+))->exec();
+
+$_POST = array(
+    'id'      => array(2),
+    'level'   => array(0),
+    'percent' => array('0'),
+    'name'    => array('现阶段名'),
+    'begin'   => array('2024-07-01'),
+    'end'     => array('2024-08-01'),
+    'realEnd' => array('2024-08-01')
+);
+$instance = $zen->newInstance();
+$result = $func->invokeArgs($instance, [1, 0]);
+r(dao::getError())     && p('')  && e('0');
+r($result[0]->name)    && p()    && e('原阶段名');
+r($result[0]->realEnd) && p()    && e('2024-06-25');

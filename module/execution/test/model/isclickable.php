@@ -34,6 +34,9 @@ cid=16351
 - closed状态执行putoff按钮检查 @检查不通过
 - closed状态执行activate按钮检查 @检查通过
 - closed状态执行delete按钮检查 @检查通过
+- 禁止修改时closed状态执行edit按钮检查 @检查不通过
+- 禁止修改时doing状态执行edit按钮检查 @检查通过
+- 允许修改时closed状态执行edit按钮检查 @检查通过
 
 */
 
@@ -74,3 +77,13 @@ r($execution->isClickableTest($closedExecution,    $actionList[2])) && p() && e(
 r($execution->isClickableTest($closedExecution,    $actionList[3])) && p() && e('检查不通过'); // closed状态执行putoff按钮检查
 r($execution->isClickableTest($closedExecution,    $actionList[4])) && p() && e('检查通过');   // closed状态执行activate按钮检查
 r($execution->isClickableTest($closedExecution,    $actionList[5])) && p() && e('检查通过');   // closed状态执行delete按钮检查
+
+/* 关闭设置为「禁止修改」时，已关闭执行的编辑按钮不可用；激活后（状态不再为closed）恢复可用。 */
+global $config;
+
+$config->CRExecution = 0;
+r($execution->isClickableTest($closedExecution, 'edit')) && p() && e('检查不通过'); // 禁止修改时closed状态执行edit按钮检查
+r($execution->isClickableTest($doingExecution,  'edit')) && p() && e('检查通过');   // 禁止修改时doing状态执行edit按钮检查
+
+$config->CRExecution = 1;
+r($execution->isClickableTest($closedExecution, 'edit')) && p() && e('检查通过');   // 允许修改时closed状态执行edit按钮检查

@@ -43,41 +43,48 @@ for($i = 1; $i <= 3; $i++) {
     $oldExecutions[$i] = $execution;
 }
 
+/* 批量编辑表单数据：按执行 id 索引的行数据。 */
+$copyData = function($data)
+{
+    $newData = array();
+    foreach($data as $executionID => $row) $newData[$executionID] = clone $row;
+    return $newData;
+};
+
 // 1. 正常的批量更新数据
-$validPostData = new stdClass();
-$validPostData->id = array(1 => 1, 2 => 2, 3 => 3);
-$validPostData->name = array(1 => '更新的执行1', 2 => '更新的执行2', 3 => '更新的执行3');
-$validPostData->code = array(1 => 'updated_exec1', 2 => 'updated_exec2', 3 => 'updated_exec3');
-$validPostData->begin = array(1 => '2023-02-01', 2 => '2023-03-01', 3 => '2023-04-01');
-$validPostData->end = array(1 => '2023-02-28', 2 => '2023-03-31', 3 => '2023-04-30');
-$validPostData->days = array(1 => '20', 2 => '25', 3 => '22');
+$validData = array(
+    1 => (object)array('id' => 1, 'name' => '更新的执行1', 'code' => 'updated_exec1', 'begin' => '2023-02-01', 'end' => '2023-02-28', 'days' => '20'),
+    2 => (object)array('id' => 2, 'name' => '更新的执行2', 'code' => 'updated_exec2', 'begin' => '2023-03-01', 'end' => '2023-03-31', 'days' => '25'),
+    3 => (object)array('id' => 3, 'name' => '更新的执行3', 'code' => 'updated_exec3', 'begin' => '2023-04-01', 'end' => '2023-04-30', 'days' => '22')
+);
 
 // 2. 名称重复的数据 (在同一parent下名称重复)
-$duplicateNameData = clone $validPostData;
-$duplicateNameData->name = array(1 => '执行1', 2 => '执行1', 3 => '执行3');
+$duplicateNameData = $copyData($validData);
+$duplicateNameData[1]->name = '执行1';
+$duplicateNameData[2]->name = '执行1';
 
 // 3. 代码为空的数据
-$emptyCodeData = clone $validPostData;
-$emptyCodeData->code = array(1 => '', 2 => 'exec2', 3 => 'exec3');
+$emptyCodeData = $copyData($validData);
+$emptyCodeData[1]->code = '';
 
 // 4. 时间范围错误的数据
-$invalidDateData = clone $validPostData;
-$invalidDateData->begin = array(1 => '2023-03-01', 2 => '2023-03-01', 3 => '2023-04-01');
-$invalidDateData->end = array(1 => '2023-02-01', 2 => '2023-03-31', 3 => '2023-04-30');
+$invalidDateData = $copyData($validData);
+$invalidDateData[1]->begin = '2023-03-01';
+$invalidDateData[1]->end   = '2023-02-01';
 
 // 5. 工作日超出范围的数据
-$excessDaysData = clone $validPostData;
-$excessDaysData->days = array(1 => '50', 2 => '25', 3 => '22');
+$excessDaysData = $copyData($validData);
+$excessDaysData[1]->days = '50';
 
 // 6. 开始时间为空的数据
-$emptyBeginData = clone $validPostData;
-$emptyBeginData->begin = array(1 => '', 2 => '2023-03-01', 3 => '2023-04-01');
+$emptyBeginData = $copyData($validData);
+$emptyBeginData[1]->begin = '';
 
 // 7. 结束时间为空的数据
-$emptyEndData = clone $validPostData;
-$emptyEndData->end = array(1 => '', 2 => '2023-03-31', 3 => '2023-04-30');
+$emptyEndData = $copyData($validData);
+$emptyEndData[1]->end = '';
 
-r($executionTest->buildBatchUpdateExecutionsTest($validPostData, $oldExecutions)) && p('1:name') && e('更新的执行1');
+r($executionTest->buildBatchUpdateExecutionsTest($validData, $oldExecutions)) && p('1:name') && e('更新的执行1');
 r($executionTest->buildBatchUpdateExecutionsTest($duplicateNameData, $oldExecutions)) && p('name[2]') && e('阶段名称不能相同！');
 r($executionTest->buildBatchUpdateExecutionsTest($emptyCodeData, $oldExecutions)) && p('code[1]') && e('『执行代号』不能为空。');
 r($executionTest->buildBatchUpdateExecutionsTest($invalidDateData, $oldExecutions)) && p('end[1]') && e('『2023-02-01』应当不小于计划开始时间『2023-03-01』。');
