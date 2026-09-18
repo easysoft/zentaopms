@@ -386,6 +386,18 @@ window.afterFormRestore = function(formData)
     {
         window.handleRenderRow.call(batchForm, $(this), index);
     });
+
+    rows.each(function()
+    {
+        const row       = $(this);
+        const level     = +row.attr('data-level') || 0;
+        const nextRow   = row.next('tr');
+        const nextLevel = nextRow.length ? +nextRow.attr('data-level') || 0 : -1;
+        const isParent  = nextLevel > level;
+
+        row.find('input[data-name="estimate"]').prop('readonly', isParent);
+        row.find('input[data-name="isParent"]').val(isParent ? '1' : '0');
+    });
 };
 
 $(function()

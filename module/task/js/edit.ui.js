@@ -501,8 +501,8 @@ function checkEstStartedAndDeadline(event)
 }
 
 /**
- * 自动保存恢复后刷新指派给 picker 并同步成员工时合计
- * @param formData - 主缓存字段值
+ * 自动保存恢复后，重新应用页面表单联动
+ * @param formData - 缓存的表单数据
  */
 window.afterFormRestore = function(formData)
 {
@@ -514,6 +514,8 @@ window.afterFormRestore = function(formData)
         const picker = $('#assignedTo').zui('picker');
         if(picker) picker.$.setValue(assignedTo);
     }
+
+    restoreStoriesLinkage(formData);
 
     const mode = formData.mode;
     if(!mode) return;
@@ -534,4 +536,26 @@ window.afterFormRestore = function(formData)
     if(totalEstimate > 0 && !$('[name=estimate]').val())  $('[name=estimate]').val(totalEstimate);
     if(totalConsumed > 0 && $('#consumedSpan').length)    $('#consumedSpan').html(totalConsumed);
     if(totalLeft > 0 && !$('[name=left]').val())          $('[name=left]').val(totalLeft);
+}
+
+/**
+ * 自动保存恢复后，重载相关研发需求并回填
+ * @param formData - 缓存的表单数据
+ */
+function restoreStoriesLinkage(formData)
+{
+    const story = formData && formData.story ? formData.story : '';
+    if(!story) return;
+
+    const executionID = formData.execution ? formData.execution : $('[name=execution]').val();
+    const moduleID    = formData.module ? formData.module : $('[name=module]').val();
+    const link        = $.createLink('story', 'ajaxGetExecutionStories', `executionID=${executionID}&productID=0&branch=all&moduleID=${moduleID}&storyID=${story}&pageType=&type=full&status=active`);
+    $.getJSON(link, function(storyItems)
+    {
+        const picker = $('[name=story]').zui('picker');
+        if(!picker) return;
+
+        picker.render({items: storyItems});
+        picker.$.setValue(story);
+    });
 }

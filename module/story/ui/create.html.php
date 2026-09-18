@@ -115,6 +115,7 @@ formGridPanel
     set::fields($createFields),
     set::pinnedItems($pinnedItems),
     set::data($story),
+    set::autoSave($copyStoryID ? array('objectID' => $copyStoryID) : null),
     on::click('#loadProductPlans', "loadProductPlans('{$productID}')"),
     on::change('[name=parent]', 'loadGrade'),
     on::change('[name=source]', "toggleFeedback(e.target)"),

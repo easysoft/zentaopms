@@ -363,7 +363,7 @@ function loadAssignedToByExecution(executionID)
     });
 }
 
-function loadAssignedToByModule(moduleID, productID)
+function loadAssignedToByModule(moduleID, productID, callback)
 {
     if(typeof(productID) == 'undefined') productID = $('[name="product"]').val();
     if(typeof(moduleID) == 'undefined')  moduleID  = $('[name="module"]').val();
@@ -390,6 +390,7 @@ function loadAssignedToByModule(moduleID, productID)
             $assignedToPicker.render({items: Array.from(assignedToItems)});
         }
         if(!bug.assignedTo) $assignedToPicker.$.setValue(account);
+        if(callback) callback();
     });
 }
 
@@ -637,7 +638,7 @@ function loadAllBuilds(event)
     loadProductBuilds(productID, 'all', buildBox);
 }
 
-function loadAllUsers(event)
+function loadAllUsers(event, callback)
 {
     const isClosedBug = bug.status == 'closed';
     const params      = isClosedBug ? 'params=devfirst' : 'params=devfirst,noclosed';
@@ -650,7 +651,11 @@ function loadAllUsers(event)
         {
             const moduleID  = $('[name="module"]').val();
             const productID = $('[name="product"]').val();
-            loadAssignedToByModule(moduleID, productID);
+            loadAssignedToByModule(moduleID, productID, callback);
+        }
+        else if(callback)
+        {
+            callback();
         }
     });
 }
@@ -754,18 +759,18 @@ function setBranchRelated(event)
 function loadBuildActions()
 {
     if(methodName == 'edit') return;
-    $('#createRelease, #createBuild').hide();
+    $('#createRelease, #createBuild').addClass('hidden');
     let itemCount = $('[name^=openedBuild]').zui('picker').options.items.length;
     if(itemCount <= 1)
     {
         let html = '';
-        if($('#execution').length == 0 || $('[name="execution"]').val() == 0)
+        if($('[name="execution"]').length == 0 || $('[name="execution"]').val() == 0)
         {
-            $('#createRelease').show();
+            $('#createRelease').removeClass('hidden');
         }
         else
         {
-            $('#createBuild').show();
+            $('#createBuild').removeClass('hidden');
         }
     }
 }

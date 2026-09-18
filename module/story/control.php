@@ -127,6 +127,7 @@ class story extends control
         $this->view->type        = $storyType;
         $this->view->story       = $initStory;
         $this->view->storyFiles  = $this->loadModel('file')->getByObject('story', $storyID);
+        $this->view->copyStoryID = $copyStoryID;
         $this->view->forceReview = $this->story->checkForceReview($storyType);
 
         $extras = str_replace(array(',', ' ', '*'), array('&', '', '-'), $extra);

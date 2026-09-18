@@ -63,7 +63,23 @@ formGridPanel
     set::title($lang->task->create),
     set::fields($fields),
     set::loadUrl($loadUrl),
-    set::autoSave(['extraFields' => ['team', 'teamEstimate']]),
+    set::autoSave
+    (
+        array
+        (
+            'extraFields' => array
+            (
+                'team',
+                'teamEstimate',
+                'testStory',
+                'testPri',
+                'testEstStarted',
+                'testDeadline',
+                'testAssignedTo',
+                'testEstimate'
+            )
+        )
+    ),
     on::change('[name=module]', 'loadExecutionStories'),
     on::change('[name=story]', 'setStoryRelated'),
     on::change('[name=type]', 'typeChange'),
