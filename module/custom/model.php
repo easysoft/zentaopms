@@ -1377,7 +1377,7 @@ class customModel extends model
      */
     public function syncDuplicateRelation(string $objectType, int $objectID, int $duplicateID = 0): void
     {
-        $relationID = '3';    /* zt_lang 中 module=custom、section=relationList、key=3 的关系为「重复」。*/
+        $relationID = '3';    /* 表zt_lang 中 module=custom、section=relationList、key=3的关系为重复 。*/
 
         /* 清掉重复目标已变更的自动关联。用户手动建立的关联不由系统维护，要保留。*/
         $this->dao->delete()->from(TABLE_RELATION)
@@ -1390,7 +1390,7 @@ class customModel extends model
 
         if(empty($duplicateID)) return;
 
-        /* 唯一索引 (product,relation,AType,BType,AID,BID) 保证同一方向最多一条记录，所以用 replace 一并完成「建立关联」和「把用户手动建立的关联改为系统自动建立」。*/
+        /* 建立重复关系。如果手动创建过，又关闭时自动创建了，这时重复为系统自动创建，不可移除。*/
         $relation = new stdClass();
         $relation->product  = 0;
         $relation->AType    = $objectType;
