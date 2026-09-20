@@ -115,26 +115,26 @@ window.changeMode = function()
     {
         if(mode != 'multi')
         {
-            $('#assignedTo').picker({disabled: true});
+            $('[name=assignedTo]').picker({disabled: true});
         }
         else
         {
-            $('#assignedTo').picker({disabled: false});
+            $('[name=assignedTo]').picker({disabled: false});
         }
 
         $('.team-group').removeClass('hidden');
-        $('#estimate').attr('readonly', 'readonly');
-        $('#left').attr('readonly', 'readonly');
+        $('[name=estimate]').attr('readonly', 'readonly');
+        $('[name=left]').attr('readonly', 'readonly');
         $('[name=parent]').zui('picker').$.setValue('');
         $('[name=parent]').zui('picker').render({disabled: true});
     }
     else
     {
         $('[name=parent]').zui('picker').render({disabled: false});
-        $('#assignedTo').picker({disabled: false});
+        $('[name=assignedTo]').picker({disabled: false});
         $('.team-group').addClass('hidden');
-        $('#estimate').removeAttr('readonly');
-        $('#left').removeAttr('readonly');
+        $('[name=estimate]').removeAttr('readonly');
+        $('[name=left]').removeAttr('readonly');
     }
 }
 
@@ -209,9 +209,9 @@ window.saveTeam = function()
         }
     }
 
-    $('#estimate').val(totalEstimate);
+    $('[name=estimate]').val(totalEstimate);
     $('#consumedSpan').html(totalConsumed);
-    $('#left').val(totalLeft);
+    $('[name=left]').val(totalLeft);
     updateAssignedTo();
 
     zui.Modal.hide();
@@ -255,17 +255,17 @@ function updateAssignedTo()
     /* 串行多人任务取第一个人作为指派人. */
     if(mode == 'linear' && $('#teamTable tr.member-doing').length == 0 && $('#teamTable tr.member-wait').length >= 1) assignedTo = $('#teamTable tr.member-wait').first().find('[name^=team]').first().val();
 
-    let $assignedToPicker = $('#assignedTo').zui('picker');
+    let $assignedToPicker = $('[name=assignedTo]').zui('picker');
     $assignedToPicker.render({items: users});
     $assignedToPicker.$.setValue(assignedTo);
 
     if(mode == 'multi' && isTeamMember)
     {
-        $('#assignedTo').picker({disabled: false});
+        $('[name=assignedTo]').picker({disabled: false});
     }
     else
     {
-        $('#assignedTo').picker({disabled: true});
+        $('[name=assignedTo]').picker({disabled: true});
     }
 }
 
@@ -511,7 +511,7 @@ window.afterFormRestore = function(formData)
     const assignedTo = formData.assignedTo;
     if(assignedTo)
     {
-        const picker = $('#assignedTo').zui('picker');
+        const picker = $('[name=assignedTo]').zui('picker');
         if(picker) picker.$.setValue(assignedTo);
     }
 
