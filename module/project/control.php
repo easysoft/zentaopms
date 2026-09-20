@@ -456,6 +456,8 @@ class project extends control
                 $this->session->set('projectPlanList', $session, 'project');
 
                 $from = $copyProjectID && in_array(zget($output, 'copyType', ''), array('all', 'previous')) ? 'projectCopy' : 'projectCreate';
+                if($from == 'projectCopy') $this->session->set('copyProjectContext', json_encode(array('copyProjectID' => $copyProjectID, 'copyType' => zget($output, 'copyType', ''), 'copyFrom' => zget($output, 'copyFrom', ''))), 'project');
+
                 return $this->send(array('result' => 'success', 'message' => $this->lang->saveSuccess, 'load' => $this->createLink('programplan', 'create', "projectID=$projectID&productID=0&planID=0&executionType=stage&from=$from", '', false, $projectID), 'changes' => $objectChanges));
             }
 

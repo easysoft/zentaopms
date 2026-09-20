@@ -195,7 +195,19 @@ class programplan extends control
                 if($plan->path == $programPlan->path || strpos($plan->path, $programPlan->path) !== 0) unset($plans[$planID]);
             }
         }
-        $plans = $this->programplanZen->sortPlans($plans);
+        $plans     = $this->programplanZen->sortPlans($plans);
+        $copyPlans = false;
+        if($from == 'projectCopy' && empty($plans) && !empty($this->session->copyProjectContext))
+        {
+            $copyProjectContext = json_decode((string)$this->session->copyProjectContext);
+            $copyProjectID      = !empty($copyProjectContext->copyProjectID) ? (int)$copyProjectContext->copyProjectID : 0;
+            if($copyProjectID)
+            {
+                $plans     = $this->programplan->getStage($copyProjectID, $this->productID, 'all', 'grade_asc,order_asc');
+                $plans     = $this->programplanZen->sortPlans($plans);
+                $copyPlans = true;
+            }
+        }
 
         /* Set programplan typeList. */
         if($executionType != 'stage') unset($this->lang->execution->typeList[''], $this->lang->execution->typeList['stage']);
@@ -226,6 +238,7 @@ class programplan extends control
         $viewData->plans         = $plans;
         $viewData->syncData      = $syncData;
         $viewData->from          = $from;
+        $viewData->copyPlans     = $copyPlans;
 
         $this->programplanZen->buildCreateView($viewData);
         $this->display();

@@ -231,7 +231,7 @@ $fnGenerateDefaultData = function() use ($config, $plans, $planID, $stages, $exe
         $item               = new stdClass();
         $item->disabled     = $plan->type != 'stage';
         $item->enabled      = $plan->enabled;
-        $item->id           = $plan->id;
+        $item->id           = isset($plan->id) ? $plan->id : 0;
         $item->type         = $plan->type;
         $item->name         = $plan->name;
         $item->code         = $plan->code;
@@ -250,7 +250,7 @@ $fnGenerateDefaultData = function() use ($config, $plans, $planID, $stages, $exe
         $item->order        = $plan->order;
         $item->parallel     = $plan->parallel;
         $item->point        = implode(',', $points);
-        $plan->stageID      = $plan->id;
+        $plan->stageID      = isset($plan->stageID) ? $plan->stageID : (isset($plan->id) ? $plan->id : 0);
         $plan->disabled     = !isset($plan->setMilestone);
         $plan->setMilestone = isset($plan->setMilestone) ? $plan->setMilestone : false;
         $plan->point        = implode(',', $points);

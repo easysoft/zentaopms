@@ -175,6 +175,7 @@ class programplanZen extends programplan
         list($visibleFields, $requiredFields, $customFields, $showFields, $defaultFields) = $this->computeFieldsCreateView($viewData);
 
         $stages = empty($viewData->planID) ? $this->loadModel('stage')->getStages('order_asc', 0, $viewData->project->workflowGroup) : array();
+        if(!empty($viewData->copyPlans)) $viewData->plans = $this->prepareCopyPlansForCreate($viewData->plans);
 
         if($viewData->project->model == 'ipd')
         {
@@ -207,6 +208,38 @@ class programplanZen extends programplan
         $this->view->defaultFields      = $defaultFields;
         $this->view->colspan            = count($visibleFields) + 3;
         $this->view->enableOptionalAttr = empty($viewData->programPlan) || (!empty($viewData->programPlan) && $viewData->programPlan->attribute == 'mix');
+    }
+
+    /**
+     * 准备复制阶段作为新建行展示。
+     * Prepare copied stages as new rows for create view.
+     *
+     * @param  array    $plans
+     * @access public
+     * @return array
+     */
+    public function prepareCopyPlansForCreate(array $plans): array
+    {
+        $copyPlans = array();
+        foreach($plans as $plan)
+        {
+            $copyPlan = clone $plan;
+
+            if(isset($copyPlan->id)) $copyPlan->copyStageID = $copyPlan->id;
+            if(!isset($copyPlan->stageID)) $copyPlan->stageID = isset($copyPlan->id) ? $copyPlan->id : 0;
+            if(!isset($copyPlan->enabled) || $copyPlan->enabled == '') $copyPlan->enabled = 'on';
+            if(!isset($copyPlan->acl)     || $copyPlan->acl == '')     $copyPlan->acl     = 'open';
+
+            $copyPlan->status       = 'wait';
+            $copyPlan->setMilestone = false;
+
+            unset($copyPlan->id);
+            unset($copyPlan->hasDeliverable);
+
+            $copyPlans[] = $copyPlan;
+        }
+
+        return $copyPlans;
     }
 
     /**
