@@ -132,6 +132,7 @@ $lang->kanban->accessDenied        = "You have no permission to access to this K
 $lang->kanban->confirmDeleteSpace  = 'Are you sure you want to delete the Space?';
 $lang->kanban->confirmDeleteKanban = 'Are you sure you want to delete the Kanban?';
 $lang->kanban->cardCountTip        = 'Please enter the number of cards.';
+$lang->kanban->limitWIPTip         = 'No Limit: a warning appears when the card count exceeds the set value. Limit: new cards cannot be dragged in when the card count exceeds the set value.';
 
 $lang->kanban->selectedKanban    = 'Please select Kanban';
 $lang->kanban->selectedProduct   = "Please select {$lang->productCommon}";
@@ -202,6 +203,7 @@ $lang->kanban->WIPStatus          = 'WIP Status';
 $lang->kanban->WIPStage           = 'WIP Phase';
 $lang->kanban->WIPType            = 'WIP Type';
 $lang->kanban->WIPCount           = 'WIP Counts';
+$lang->kanban->limitWIPCount      = 'Limit WIP Count';
 $lang->kanban->noLimit            = 'No Limit ∞';
 $lang->kanban->setLane            = 'Lane Settings';
 $lang->kanban->editLaneName       = 'Edit Lane Name';
@@ -262,6 +264,9 @@ $lang->kanban->importObjectList['cards']      = 'Cards from other Kanban';
 
 $lang->kanban->showWIPList[1] = 'Show';
 $lang->kanban->showWIPList[0] = 'Hide';
+
+$lang->kanban->limitWIPList[0] = 'No Limit';
+$lang->kanban->limitWIPList[1] = 'Limit';
 
 $lang->kanban->defaultColumn = array();
 $lang->kanban->defaultColumn['wait']   = 'Waiting';

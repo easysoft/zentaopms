@@ -132,6 +132,7 @@ $lang->kanban->accessDenied        = '您无权访问该看板';
 $lang->kanban->confirmDeleteSpace  = '您确认要删除该空间吗？';
 $lang->kanban->confirmDeleteKanban = '您确认要删除该看板吗？';
 $lang->kanban->cardCountTip        = '请输入卡片数量';
+$lang->kanban->limitWIPTip         = '不限制：卡片数量超出设定值时，有警告。限制：卡片数量超出设定值时，禁止拖入新卡片。';
 
 $lang->kanban->selectedKanban    = '请选择看板';
 $lang->kanban->selectedProduct   = "请选择{$lang->productCommon}";
@@ -202,6 +203,7 @@ $lang->kanban->WIPStatus          = '在制品状态';
 $lang->kanban->WIPStage           = '在制品阶段';
 $lang->kanban->WIPType            = '在制品类型';
 $lang->kanban->WIPCount           = '在制品数量';
+$lang->kanban->limitWIPCount      = '限制在制品数量';
 $lang->kanban->noLimit            = '不限制∞';
 $lang->kanban->setLane            = '泳道设置';
 $lang->kanban->editLaneName       = '修改泳道名';
@@ -262,6 +264,9 @@ $lang->kanban->importObjectList['cards']      = '其他看板卡片';
 
 $lang->kanban->showWIPList[1] = '显示';
 $lang->kanban->showWIPList[0] = '不显示';
+
+$lang->kanban->limitWIPList[0] = '不限制';
+$lang->kanban->limitWIPList[1] = '限制';
 
 $lang->kanban->defaultColumn = array();
 $lang->kanban->defaultColumn['wait']   = '未开始';
