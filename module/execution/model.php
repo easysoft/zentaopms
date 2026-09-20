@@ -5125,13 +5125,16 @@ class executionModel extends model
             {
                 $canModify = common::canModify('execution', $execution);
                 $isStage   = in_array($execution->projectModel, array('waterfall', 'waterfallplus', 'ipd'));
+                /* 执行关闭后禁止修改时，编辑、添加任务、细分子阶段按钮置灰显示，鼠标悬浮提示不可修改的原因。 */
+                $readonlyActions = array('edit', 'createTask', 'createChildStage');
                 foreach($this->config->project->execution->dtable->actionsRule[$execution->projectModel] as $actionKey)
                 {
                     $action  = array();
                     $actions = explode('|', $actionKey);
                     foreach($actions as $actionName)
                     {
-                        if(!$canModify && !in_array($actionName, array('edit', 'delete', 'activate'))) continue;
+                        $isReadonlyAction = !$canModify && in_array($actionName, $readonlyActions);
+                        if(!$canModify && !$isReadonlyAction && !in_array($actionName, array('delete', 'activate'))) continue;
                         if($actionName == 'createChildStage' && !$canCreateChildStage) continue;
                         if($actionName == 'createTask' && !$canCreateTask)  continue;
                         if($actionName == 'edit' && $isStage && !$canEditStage) continue;
@@ -5139,11 +5142,13 @@ class executionModel extends model
                         if(!in_array($actionName, array('createTask', 'createChildStage', 'edit')) && !commonModel::hasPriv('execution', $actionName)) continue;
 
                         $action = array('name' => $actionName, 'disabled' => $this->isClickable($execution, $actionName) ? false : true);
+                        if($isReadonlyAction) $action['disabled'] = true;
 
                         if($actionName == 'createChildStage' && $action['disabled'] && $execution->type != 'stage') $action['hint'] = $this->lang->programplan->error->notStage;
                         if(!$action['disabled']) break;
                         if($actionName == 'close' && $execution->status != 'closed') break;
                         if(!empty($execution->frozen) && in_array($actionName, array('edit', 'createChildStage', 'delete', 'putoff'))) $action['hint'] = sprintf($this->lang->execution->stageFrozenTip, $this->lang->execution->$actionName);
+                        if($isReadonlyAction) $action['hint'] = $this->lang->execution->errorReadonly;
                     }
 
                     if(!empty($action))
