@@ -179,7 +179,7 @@ class programplan extends control
                 }
             }
 
-            if($from == 'projectCreate') $locate = $this->createLink('project', 'create', "model=&programID=0&copyProjectID=0&extra=showTips=1,project=$projectID");
+            if(in_array($from, array('projectCreate', 'projectCopy'))) $locate = $this->createLink('project', 'create', "model=&programID=0&copyProjectID=0&extra=showTips=1,project=$projectID");
             $this->send(array('result' => 'success', 'message' => $this->lang->saveSuccess, 'load' => $locate));
         }
 
@@ -200,8 +200,21 @@ class programplan extends control
         /* Set programplan typeList. */
         if($executionType != 'stage') unset($this->lang->execution->typeList[''], $this->lang->execution->typeList['stage']);
 
-        /* Unset percent for create IPD project.*/
-        if($project->model == 'ipd') $this->config->programplan->list->customCreateFields = str_replace(',percent', '', $this->config->programplan->list->customCreateFields);
+        /* Unset percent for create IPD project or copy project. */
+        if($project->model == 'ipd' || $from == 'projectCopy')
+        {
+            $fields = explode(',', $this->config->programplan->list->customCreateFields);
+            $fields = array_diff($fields, array('percent'));
+            $this->config->programplan->list->customCreateFields = implode(',', $fields);
+
+            $customKey = 'create' . ucfirst($project->model) . 'Fields';
+            if(isset($this->config->programplan->custom->$customKey))
+            {
+                $fields = explode(',', $this->config->programplan->custom->$customKey);
+                $fields = array_diff($fields, array('percent'));
+                $this->config->programplan->custom->$customKey = implode(',', $fields);
+            }
+        }
 
         $viewData = new stdclass();
         $viewData->productID     = $productID;
@@ -212,6 +225,7 @@ class programplan extends control
         $viewData->project       = $project;
         $viewData->plans         = $plans;
         $viewData->syncData      = $syncData;
+        $viewData->from          = $from;
 
         $this->programplanZen->buildCreateView($viewData);
         $this->display();

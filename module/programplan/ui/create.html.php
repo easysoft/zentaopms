@@ -15,6 +15,7 @@ namespace zin;
 $fields         = $this->config->programplan->form->create;
 $reviewedPoints = isset($reviewedPoints) ? $reviewedPoints : array();
 $canParallel    = isset($canParallel)    ? $canParallel    : false;
+$from           = isset($from)           ? $from           : '';
 $customKey      = 'createFields';
 $section        = 'custom';
 unset($fields['level']);
@@ -40,7 +41,7 @@ else
 }
 
 /* Generate product list dropdown menu while stage by product. */
-$fnGenerateStageByProductList = function() use ($productID, $productList, $project, $planID, $syncData)
+$fnGenerateStageByProductList = function() use ($productID, $productList, $project, $planID, $syncData, $from)
 {
     if(empty($productList) || $project->stageBy != 'product') return null;
 
@@ -49,7 +50,7 @@ $fnGenerateStageByProductList = function() use ($productID, $productList, $proje
     $items = array();
     foreach($productList as $key => $product)
     {
-        $items[] = array('text' => $product, 'active' => $productID == $key, 'url' => createLink('programplan', 'create', "projectID=$project->id&productID=$key&planID=$planID&executionType=stage&from=&syncData={$syncData}"));
+        $items[] = array('text' => $product, 'active' => $productID == $key, 'url' => createLink('programplan', 'create', "projectID=$project->id&productID=$key&planID=$planID&executionType=stage&from=$from&syncData={$syncData}"));
     }
 
     return dropdown($defaultName, span(setClass('caret')), set::items($items));
