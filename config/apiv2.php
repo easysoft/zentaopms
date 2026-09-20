@@ -213,7 +213,14 @@ $routes['/deliverables/:deliverableID']      = array('redirect' => '/projects/vi
 $routes['/projects/:projectID/changes'] = array('redirect' => '/projectchanges/browse?projectID=:projectID', 'response' => 'projectchanges(array),pager');
 $routes['/changes/:changeID']           = array('redirect' => '/projectchanges/view?projectchangeID=:changeID', 'response' => 'projectchange,actions(array),deliverables(array)');
 
-$routes['/projects/:projectID/processes'] = array('redirect' => '/pssp/browse?projectID=:projectID', 'response' => 'processList(array)');
+$routes['/projects/:projectID/processes'] = array(
+    'get'  => array('redirect' => '/pssp/browse?projectID=:projectID', 'response' => 'processList(array)'),
+    'post' => array('redirect' => '/pssp/update?projectID=:projectID', 'response' => '*')
+);
+$routes['/executions/:executionID/processes'] = array(
+    'get'  => array('redirect' => '/pssp/browse?projectID=:executionID', 'response' => 'processList(array)'),
+    'post' => array('redirect' => '/pssp/update?projectID=:executionID', 'response' => '*')
+);
 
 $routes['/weeklies']           = array('post' => array('response' => '*'));
 $routes['/weeklies/:reportID'] = array('put' => array('response' => '*'));
@@ -281,7 +288,10 @@ $routes['/systems']                     = array('response' => 'appList(array)|sy
 $routes['/products/:productID/systems'] = array('redirect' => '/systems?productID=:productID');
 $routes['/systems/:systemID']           = array('response' => 'system,actions(array)');
 
-$routes['/custom/relations/:objectType/:objectID/:relatedObjectType']                  = array('post' => array('redirect' => '/custom/relateObject?objectID=:objectID&objectType=:objectType&relatedObjectType=:relatedObjectType', 'response' => '*'));
+$routes['/custom/relations/:objectType/:objectID']                                                   = array('get' => array('redirect' => '/custom/showRelationGraph?objectID=:objectID&objectType=:objectType', 'response' => 'relations,graphData,usersAvatar,objectID,objectType'));
+$routes['/custom/relations/:objectType/:objectID/candidates/:relatedObjectType']                     = array('get' => array('redirect' => '/custom/relateObject?objectID=:objectID&objectType=:objectType&relatedObjectType=:relatedObjectType', 'response' => 'objects(array),cols,relationPairs,objectTypes,canSearch,users,objectID,objectType,relatedObjectType,browseType,orderBy,pager'));
+$routes['/custom/relations/:objectType/:objectID/:relatedObjectType']                                = array('post' => array('redirect' => '/custom/relateObject?objectID=:objectID&objectType=:objectType&relatedObjectType=:relatedObjectType', 'response' => '*'));
+$routes['/custom/relations/:objectType/:objectID/:relatedObjectType/:relatedObjectID/:relationName'] = array('delete' => array('redirect' => '/custom/removeObjects?objectID=:objectID&objectType=:objectType&relationName=:relationName&relatedObjectID=:relatedObjectID&relatedObjectType=:relatedObjectType', 'response' => '*'));
 
 $routes['/todos/my']      = array('redirect' => '/my/todo', 'response' => 'todos(array),pager');
 $routes['/todos/:todoID'] = array('response' => 'todo');
