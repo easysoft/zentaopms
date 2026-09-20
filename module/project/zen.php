@@ -1484,14 +1484,10 @@ class projectZen extends project
      */
     protected function processProjectListData(array $projectList): array
     {
-        $userList = $this->dao->select('id,account,realname,avatar')->from(TABLE_USER)->fetchAll('account');
-
         $storyGroup     = $this->loadModel('story')->fetchStoriesByProjectIdList(array_keys($projectList));
         $executionGroup = $this->loadModel('execution')->fetchExecutionsByProjectIdList(array_keys($projectList));
         foreach($projectList as $project)
         {
-            $project = $this->project->formatDataForList($project, $userList);
-
             $projectStories = zget($storyGroup, $project->id, array());
             $project->storyCount  = count($projectStories);
             $project->storyPoints = 0;
@@ -1505,13 +1501,10 @@ class projectZen extends project
             $executions = zget($executionGroup, $project->id, array());
             $project->executionCount = count($executions);
 
-            $project->from    = 'project';
-            $project->actions = $this->project->buildActionList($project);
-
+            $project->from     = 'project';
             $project->estimate = helper::formatHours($project->estimate);
-            $project->consume  = helper::formatHours($project->consume);
+            $project->consumed = helper::formatHours($project->consumed);
             $project->left     = helper::formatHours($project->left);
-
         }
 
         /* 交付物提交进度。 */

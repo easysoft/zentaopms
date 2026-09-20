@@ -83,7 +83,7 @@ class editor extends wg
             setClass('absolute right-0'),
             btn
             (
-                isInModal() ? icon('save') : $lang->user->saveTemplate,
+                $lang->user->saveTemplate,
                 setClass('ghost border-l border-r border-light'),
                 on::click("window.showSaveModal('$editor', '$type')"),
                 set::hint($lang->user->saveTemplate)
@@ -92,7 +92,7 @@ class editor extends wg
             (
                 btn
                 (
-                    isInModal() ? icon('list') : $lang->user->applyTemplate,
+                    $lang->user->applyTemplate,
                     set::hint($lang->user->applyTemplate),
                     setClass('ghost')
                 ),

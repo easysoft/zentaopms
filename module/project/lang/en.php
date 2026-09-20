@@ -287,6 +287,7 @@ $lang->project->checkedSummary         = "%total% {$lang->projectCommon} selecte
 $lang->project->checkedAllSummary      = "%total% {$lang->projectCommon} selected: %wait% Waiting,  %doing% Doing, %suspended% On Hold, %closed% Closed.";
 $lang->project->selectProductTip       = "If no {$lang->productCommon} is selected, the system will automatically create a {$lang->productCommon} with the same name as the {$lang->projectCommon}.";
 $lang->project->batchEditFiltered      = '“%s” can not be modified because the project is closed, and has been filtered out.';
+$lang->project->closedTip              = 'The project is closed and cannot be modified.';
 
 $lang->project->error = new stdclass();
 $lang->project->error->existProductName = "{$lang->productCommon} name already exists.";

@@ -287,6 +287,7 @@ $lang->project->checkedSummary         = "选中 %total% 个{$lang->projectCommo
 $lang->project->checkedAllSummary      = "选中 %total% 个{$lang->projectCommon}，未开始 %wait%，进行中 %doing%，已挂起 %suspended%，已关闭 %closed% 。";
 $lang->project->selectProductTip       = "未选择{$lang->productCommon}时，系统会自动创建和{$lang->projectCommon}同名{$lang->productCommon}。";
 $lang->project->batchEditFiltered      = '“%s”项目关闭后禁止修改，已被过滤。';
+$lang->project->closedTip              = '项目关闭后禁止修改';
 
 $lang->project->error = new stdclass();
 $lang->project->error->existProductName = "{$lang->productCommon}名称已存在。";

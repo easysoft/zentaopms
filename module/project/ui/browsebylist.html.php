@@ -51,9 +51,11 @@ foreach($settings as $key => $value)
     if($value['name'] == 'status' && strpos(',all,bysearch,undone,', ",$browseType,") === false)      unset($settings[$key]);
     if(commonModel::isTutorialMode() && in_array($value['name'], array('PM', 'budget', 'teamCount'))) unset($settings[$key]);
 }
+
 $tableData = initTableData($projectStats, $settings, $this->project);
-$tableData = array_map(function($item)
+$tableData = array_map(function($item) use($PMList)
 {
+    $item = $this->project->formatDataForList($item, $PMList);
     if(!$item->workflowGroup) $item->workflowGroup = '';
     return $item;
 }, $tableData);

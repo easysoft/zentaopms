@@ -129,7 +129,10 @@ class programTao extends programModel
         {
             foreach($normalActions as $item)
             {
-                if(!$this->project->isClickable($program, $item->name)) $item->disabled = true;
+                if($this->project->isClickable($program, $item->name)) continue;
+
+                $item->disabled = true;
+                if($item->name == 'edit' && $program->status == 'closed') $item->hint = $this->lang->project->closedTip;
             }
         }
 
