@@ -89,7 +89,7 @@ function setStoryRelated(event)
     const storyPri      = currentRow.find('.form-batch-input[data-name="storyPri"]');
     const storyDesc     = currentRow.find('.form-batch-input[data-name="storyDesc"]');
     const moduleInput   = currentRow.find('input[name^="module"]');
-    const previewBtn    = currentRow.find('.form-batch-input[data-name="preview"] + button');
+    const previewBtn    = currentRow.find('td[data-name="preview"] button');
 
     if(!(storyID > 0))
     {
@@ -98,6 +98,7 @@ function setStoryRelated(event)
         storyDesc.val('');
 
         previewBtn.addClass('disabled');
+        previewBtn.prop('disabled', true);
         previewBtn.css('pointer-events', 'none');
         previewBtn.attr('data-url', '#');
         return;
@@ -113,6 +114,7 @@ function setStoryRelated(event)
         storyDesc.val(storyInfo.spec);
 
         previewBtn.removeClass('disabled');
+        previewBtn.prop('disabled', false);
         previewBtn.css('pointer-events', 'auto');
         previewBtn.attr('data-url', $.createLink('story', 'view', `storyID=${storyID}`));
     };
