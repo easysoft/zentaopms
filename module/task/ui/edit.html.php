@@ -100,8 +100,6 @@ detailForm
     set::objectID($task->id),
     set::fields($fields),
     set::ajax(array('beforeSubmit' => jsRaw('clickSubmit'))),
-    set::autoSave(array('extraFields' => array('team', 'teamEstimate', 'teamConsumed', 'teamLeft', 'teamSource'))),
-    set(array('data-no-batch' => 'true')),
     to::suffix
     (
         aiAgentEntry
@@ -124,7 +122,6 @@ detailForm
                     set::tagName('div'),
                     setID('teamTable'),
                     set::mode('add'),
-                    set::autoSave(false),
                     !empty($task->team) ? set::data(array_values($task->team)) : null,
                     set::sortable(true),
                     set::size('sm'),
