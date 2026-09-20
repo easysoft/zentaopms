@@ -50,7 +50,7 @@ foreach($programs as $program)
         $showCheckbox = true;
         foreach($projectOptions as $field => $options)
         {
-            if(isset($program->$field)) $program->$field = zget($options, $program->$field);
+            if($field != 'status' && isset($program->$field)) $program->$field = zget($options, $program->$field);
         }
     }
 

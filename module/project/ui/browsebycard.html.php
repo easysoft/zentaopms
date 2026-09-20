@@ -67,7 +67,7 @@ if(!empty($projectStats))
             {
                 unset($actionItem['url']);
                 $actionItem['disabled'] = true;
-
+                if($action == 'edit' && $project->status == 'closed') $actionItem['hint'] = $lang->project->closedTip;
             }
 
             $actionItems[] = $actionItem;

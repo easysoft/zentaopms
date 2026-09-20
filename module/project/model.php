@@ -2875,6 +2875,14 @@ class projectModel extends model
             $project->PMUserID = zget($user, 'id', 0);
         }
 
+        if(!empty($project->actions))
+        {
+            foreach($project->actions as $key => $action)
+            {
+                if(is_array($action) && $action['name'] == 'edit' && !empty($action['disabled']) && $project->status == 'closed') $project->actions[$key]['hint'] = $this->lang->project->closedTip;
+            }
+        }
+
         return $project;
     }
 

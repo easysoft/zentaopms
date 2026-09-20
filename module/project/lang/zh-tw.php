@@ -180,6 +180,7 @@ $lang->project->existProductName       = '產品名稱已存在。';
 $lang->project->changeProgram          = '%s > 修改項目集';
 $lang->project->changeProgramTip       = '修改項目集後，該項目關聯產品的項目集也會被修改，請確認是否修改。';
 $lang->project->linkedProjectsTip      = '關聯的項目如下';
+$lang->project->closedTip              = '項目關閉後禁止修改';
 $lang->project->multiLinkedProductsTip = '該項目關聯的如下產品還關聯了其他項目，請取消關聯後再操作';
 $lang->project->linkStoryByPlanTips    = "此操作會將所選計划下面的{$lang->SRCommon}全部關聯到此項目中";
 $lang->project->createExecution        = "該項目下沒有{$lang->executionCommon}，請先創建{$lang->executionCommon}";
