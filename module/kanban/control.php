@@ -1038,6 +1038,7 @@ class kanban extends control
      * @param  int    $regionID
      * @param  int    $groupID
      * @param  int    $columnID
+     * @param  int    $laneID
      * @param  int    $selectedProductID
      * @param  string $browseType
      * @param  int    $param
@@ -1047,7 +1048,7 @@ class kanban extends control
      * @access public
      * @return void
      */
-    public function importPlan(int $kanbanID = 0, int $regionID = 0, int $groupID = 0, int $columnID = 0, int $selectedProductID = 0, string $browseType = 'all', int $param = 0, int $recTotal = 0, int $recPerPage = 20, int $pageID = 1)
+    public function importPlan(int $kanbanID = 0, int $regionID = 0, int $groupID = 0, int $columnID = 0, int $laneID = 0, int $selectedProductID = 0, string $browseType = 'all', int $param = 0, int $recTotal = 0, int $recPerPage = 20, int $pageID = 1)
     {
         if($_POST)
         {
@@ -1078,8 +1079,11 @@ class kanban extends control
         $selectedProductID = empty($selectedProductID) ? key($productPairs) : $selectedProductID;
         $product           = $selectedProductID ? $this->loadModel('product')->fetchByID($selectedProductID) : null;
 
+        $lanePairs = $this->kanban->getLanePairsByGroup($groupID);
+        if(empty($laneID) || !isset($lanePairs[$laneID])) $laneID = (int)key($lanePairs);
+
         /* Build the search form. 复用计划列表的搜索配置。*/
-        $actionURL = $this->createLink('kanban', 'importPlan', "kanbanID=$kanbanID&regionID=$regionID&groupID=$groupID&columnID=$columnID&selectedProductID=$selectedProductID&browseType=bySearch&param=myQueryID&recTotal=$recTotal&recPerPage=$recPerPage&pageID=$pageID");
+        $actionURL = $this->createLink('kanban', 'importPlan', "kanbanID=$kanbanID&regionID=$regionID&groupID=$groupID&columnID=$columnID&laneID=$laneID&selectedProductID=$selectedProductID&browseType=bySearch&param=myQueryID&recTotal=$recTotal&recPerPage=$recPerPage&pageID=$pageID");
         if(!empty($product))
         {
             $this->productplan->buildSearchForm($queryID, $actionURL, $product);
@@ -1093,12 +1097,13 @@ class kanban extends control
             $this->loadModel('search')->setSearchParams($this->config->productplan->search);
         }
 
-        /* 过滤掉当前区域和泳道分组中已经导入的计划，避免重复导入。Filter out the plans that have been imported into the current region and lane group to avoid importing the same plan repeatedly. */
-        $importedPlanIdList = $this->kanban->getImportedObjectIdList($kanbanID, 'productplan', $regionID, $groupID);
+        /* 过滤掉当前泳道中已经导入的计划，避免重复导入。Filter out the plans that have been imported into the current lane to avoid importing the same plan repeatedly. */
+        $importedPlanIdList = $this->kanban->getImportedObjectIdList($kanbanID, 'productplan', $regionID, $groupID, $laneID);
 
         $this->view->products          = $productPairs;
         $this->view->selectedProductID = $selectedProductID;
-        $this->view->lanePairs         = $this->kanban->getLanePairsByGroup($groupID);
+        $this->view->lanePairs         = $lanePairs;
+        $this->view->laneID            = $laneID;
         $this->view->plans2Imported    = $this->productplan->getList($selectedProductID, '0', $browseType, $pager, 'begin_desc', 'skipparent|noproduct', $queryID, $importedPlanIdList);
         $this->view->pager             = $pager;
         $this->view->kanbanID          = $kanbanID;
@@ -1117,6 +1122,7 @@ class kanban extends control
      * @param  int    $regionID
      * @param  int    $groupID
      * @param  int    $columnID
+     * @param  int    $laneID
      * @param  int    $selectedProductID
      * @param  string $browseType
      * @param  int    $param
@@ -1126,7 +1132,7 @@ class kanban extends control
      * @access public
      * @return void
      */
-    public function importRelease(int $kanbanID = 0, int $regionID = 0, int $groupID = 0, int $columnID = 0, int $selectedProductID = 0, string $browseType = 'all', int $param = 0, int $recTotal = 0, int $recPerPage = 20, int $pageID = 1)
+    public function importRelease(int $kanbanID = 0, int $regionID = 0, int $groupID = 0, int $columnID = 0, int $laneID = 0, int $selectedProductID = 0, string $browseType = 'all', int $param = 0, int $recTotal = 0, int $recPerPage = 20, int $pageID = 1)
     {
         if($_POST)
         {
@@ -1156,16 +1162,20 @@ class kanban extends control
         $selectedProductID = empty($selectedProductID) ? key($productPairs) : $selectedProductID;
         $product           = $selectedProductID ? $this->loadModel('product')->fetchByID($selectedProductID) : null;
 
+        $lanePairs = $this->kanban->getLanePairsByGroup($groupID);
+        if(empty($laneID) || !isset($lanePairs[$laneID])) $laneID = (int)key($lanePairs);
+
         /* 构建搜索表单，复用发布列表的搜索配置。Build the search form, reusing the search config of the release list. */
-        $actionURL = $this->createLink('kanban', 'importRelease', "kanbanID=$kanbanID&regionID=$regionID&groupID=$groupID&columnID=$columnID&selectedProductID=$selectedProductID&browseType=bySearch&param=myQueryID&recTotal=$recTotal&recPerPage=$recPerPage&pageID=$pageID");
+        $actionURL = $this->createLink('kanban', 'importRelease', "kanbanID=$kanbanID&regionID=$regionID&groupID=$groupID&columnID=$columnID&laneID=$laneID&selectedProductID=$selectedProductID&browseType=bySearch&param=myQueryID&recTotal=$recTotal&recPerPage=$recPerPage&pageID=$pageID");
         $this->kanban->buildImportReleaseSearchForm($queryID, $actionURL, $product, $browseType);
 
-        /* 过滤掉当前区域和泳道分组中已经导入的发布，避免重复导入。Filter out the releases that have been imported into the current region and lane group to avoid importing the same release repeatedly. */
-        $importedReleaseIdList = $this->kanban->getImportedObjectIdList($kanbanID, 'release', $regionID, $groupID);
+        /* 过滤掉当前泳道中已经导入的发布，避免重复导入。Filter out the releases that have been imported into the current lane to avoid importing the same release repeatedly. */
+        $importedReleaseIdList = $this->kanban->getImportedObjectIdList($kanbanID, 'release', $regionID, $groupID, $laneID);
 
         $this->view->products          = $productPairs;
         $this->view->selectedProductID = $selectedProductID;
-        $this->view->lanePairs         = $this->kanban->getLanePairsByGroup($groupID);
+        $this->view->lanePairs         = $lanePairs;
+        $this->view->laneID            = $laneID;
         $this->view->releases2Imported = $browseType == 'bysearch' ? $this->release->getReleasesBySearch($selectedProductID, $queryID, 't1.date_desc', $pager, $importedReleaseIdList) : $this->release->getList($selectedProductID, 'all', $browseType, 't1.date_desc', '', $pager, $importedReleaseIdList);
         $this->view->pager             = $pager;
         $this->view->kanbanID          = $kanbanID;
@@ -1185,6 +1195,7 @@ class kanban extends control
      * @param  int    $regionID
      * @param  int    $groupID
      * @param  int    $columnID
+     * @param  int    $laneID
      * @param  int    $selectedProjectID
      * @param  string $browseType
      * @param  int    $param
@@ -1194,7 +1205,7 @@ class kanban extends control
      * @access public
      * @return void
      */
-    public function importBuild(int $kanbanID = 0, int $regionID = 0, int $groupID = 0, int $columnID = 0, int $selectedProjectID = 0, string $browseType = 'all', int $param = 0, int $recTotal = 0, int $recPerPage = 20, int $pageID = 1)
+    public function importBuild(int $kanbanID = 0, int $regionID = 0, int $groupID = 0, int $columnID = 0, int $laneID = 0, int $selectedProjectID = 0, string $browseType = 'all', int $param = 0, int $recTotal = 0, int $recPerPage = 20, int $pageID = 1)
     {
         if($_POST)
         {
@@ -1221,17 +1232,21 @@ class kanban extends control
         $projects  = array($this->lang->kanban->allProjects);
         $projects += $this->loadModel('project')->getPairsByProgram(0, 'all', false, 'order_asc', 'kanban');
 
+        $lanePairs = $this->kanban->getLanePairsByGroup($groupID);
+        if(empty($laneID) || !isset($lanePairs[$laneID])) $laneID = (int)key($lanePairs);
+
         /* 构建搜索表单，复用构建列表的搜索配置。Build the search form, reusing the search config of the build list. */
-        $actionURL = $this->createLink('kanban', 'importBuild', "kanbanID=$kanbanID&regionID=$regionID&groupID=$groupID&columnID=$columnID&selectedProjectID=$selectedProjectID&browseType=bySearch&param=myQueryID&recTotal=$recTotal&recPerPage=$recPerPage&pageID=$pageID");
+        $actionURL = $this->createLink('kanban', 'importBuild', "kanbanID=$kanbanID&regionID=$regionID&groupID=$groupID&columnID=$columnID&laneID=$laneID&selectedProjectID=$selectedProjectID&browseType=bySearch&param=myQueryID&recTotal=$recTotal&recPerPage=$recPerPage&pageID=$pageID");
         $this->kanban->buildImportBuildSearchForm($queryID, $actionURL, $selectedProjectID, $browseType);
 
-        /* 过滤掉当前区域和泳道分组中已经导入的版本，避免重复导入。Filter out the builds that have been imported into the current region and lane group to avoid importing the same build repeatedly. */
-        $importedBuildIdList = $this->kanban->getImportedObjectIdList($kanbanID, 'build', $regionID, $groupID);
+        /* 过滤掉当前泳道中已经导入的版本，避免重复导入。Filter out the builds that have been imported into the current lane to avoid importing the same build repeatedly. */
+        $importedBuildIdList = $this->kanban->getImportedObjectIdList($kanbanID, 'build', $regionID, $groupID, $laneID);
 
         $this->view->projects          = $projects;
         $this->view->selectedProjectID = $selectedProjectID;
         $this->view->builds2Imported   = $browseType == 'bysearch' ? $this->build->getProjectBuildsBySearch($selectedProjectID, $queryID, 't1.date_desc,t1.id_desc', $pager, $importedBuildIdList) : $this->build->getProjectBuilds($selectedProjectID, $browseType, '', 't1.date_desc,t1.id_desc', $pager, $importedBuildIdList);
-        $this->view->lanePairs         = $this->kanban->getLanePairsByGroup($groupID);
+        $this->view->lanePairs         = $lanePairs;
+        $this->view->laneID            = $laneID;
         $this->view->users             = $this->loadModel('user')->getPairs('noletter|nodeleted');
         $this->view->pager             = $pager;
         $this->view->kanbanID          = $kanbanID;
@@ -1251,6 +1266,7 @@ class kanban extends control
      * @param  int    $regionID
      * @param  int    $groupID
      * @param  int    $columnID
+     * @param  int    $laneID
      * @param  int    $selectedProjectID
      * @param  string $browseType
      * @param  int    $param
@@ -1260,7 +1276,7 @@ class kanban extends control
      * @access public
      * @return void
      */
-    public function importExecution(int $kanbanID = 0, int $regionID = 0, int $groupID = 0, int $columnID = 0, int $selectedProjectID = 0, string $browseType = 'undone', int $param = 0, int $recTotal = 0, int $recPerPage = 20, int $pageID = 1)
+    public function importExecution(int $kanbanID = 0, int $regionID = 0, int $groupID = 0, int $columnID = 0, int $laneID = 0, int $selectedProjectID = 0, string $browseType = 'undone', int $param = 0, int $recTotal = 0, int $recPerPage = 20, int $pageID = 1)
     {
         if($_POST)
         {
@@ -1285,20 +1301,24 @@ class kanban extends control
 
         $this->loadModel('execution');
 
+        $lanePairs = $this->kanban->getLanePairsByGroup($groupID);
+        if(empty($laneID) || !isset($lanePairs[$laneID])) $laneID = (int)key($lanePairs);
+
         /* 复用执行列表的查询条件与搜索，去掉所属项目检索项。Reuse the execution list query and search, remove the project search item. */
-        $actionURL = $this->createLink('kanban', 'importExecution', "kanbanID=$kanbanID&regionID=$regionID&groupID=$groupID&columnID=$columnID&selectedProjectID=$selectedProjectID&browseType=bySearch&param=myQueryID&recTotal=$recTotal&recPerPage=$recPerPage&pageID=$pageID");
+        $actionURL = $this->createLink('kanban', 'importExecution', "kanbanID=$kanbanID&regionID=$regionID&groupID=$groupID&columnID=$columnID&laneID=$laneID&selectedProjectID=$selectedProjectID&browseType=bySearch&param=myQueryID&recTotal=$recTotal&recPerPage=$recPerPage&pageID=$pageID");
         $this->config->execution->all->search['actionURL'] = $actionURL;
         $this->config->execution->all->search['queryID']   = $queryID;
         unset($this->config->execution->all->search['fields']['project']);
         unset($this->config->execution->all->search['params']['project']);
         $this->loadModel('search')->setSearchParams($this->config->execution->all->search);
 
-        /* 过滤掉当前区域和泳道分组中已经导入的执行，避免重复导入。Filter out the executions that have been imported into the current region and lane group to avoid importing the same execution repeatedly. */
-        $importedExecutionIdList = $this->kanban->getImportedObjectIdList($kanbanID, 'execution', $regionID, $groupID);
+        /* 过滤掉当前泳道中已经导入的执行，避免重复导入。Filter out the executions that have been imported into the current lane to avoid importing the same execution repeatedly. */
+        $importedExecutionIdList = $this->kanban->getImportedObjectIdList($kanbanID, 'execution', $regionID, $groupID, $laneID);
 
         $this->view->projects            = array($this->lang->kanban->allProjects) + $this->loadModel('project')->getPairsByProgram(0, 'all', false, '', '', '', 'multiple');
         $this->view->selectedProjectID   = $selectedProjectID;
-        $this->view->lanePairs           = $this->kanban->getLanePairsByGroup($groupID);
+        $this->view->lanePairs           = $lanePairs;
+        $this->view->laneID              = $laneID;
         $this->view->executions2Imported = $this->loadModel('execution')->getStatData($selectedProjectID, $browseType, 0, 0, false, $browseType == 'bysearch' ? $queryID : 'hasParentName', 'id_asc', $pager, $importedExecutionIdList);
         $this->view->users               = $this->loadModel('user')->getPairs('noletter|nodeleted');
         $this->view->pager               = $pager;
@@ -1318,6 +1338,7 @@ class kanban extends control
      * @param  int    $regionID
      * @param  int    $groupID
      * @param  int    $columnID
+     * @param  int    $laneID
      * @param  int    $selectedExecutionID
      * @param  string $browseType
      * @param  int    $param
@@ -1327,7 +1348,7 @@ class kanban extends control
      * @access public
      * @return void
      */
-    public function importTask(int $kanbanID = 0, int $regionID = 0, int $groupID = 0, int $columnID = 0, int $selectedExecutionID = 0, string $browseType = 'all', int $param = 0, int $recTotal = 0, int $recPerPage = 20, int $pageID = 1)
+    public function importTask(int $kanbanID = 0, int $regionID = 0, int $groupID = 0, int $columnID = 0, int $laneID = 0, int $selectedExecutionID = 0, string $browseType = 'all', int $param = 0, int $recTotal = 0, int $recPerPage = 20, int $pageID = 1)
     {
         if($_POST)
         {
@@ -1351,17 +1372,21 @@ class kanban extends control
         $browseType = strtolower($browseType);
         $queryID    = ($browseType == 'bysearch') ? $param : 0;
 
+        $lanePairs = $this->kanban->getLanePairsByGroup($groupID);
+        if(empty($laneID) || !isset($lanePairs[$laneID])) $laneID = (int)key($lanePairs);
+
         /* Reuse the workbench task list query and search. */
         if($browseType != 'bysearch') $this->session->set('workTaskQuery', ' 1 = 1');
-        $importedTaskIdList = $this->kanban->getImportedObjectIdList($kanbanID, 'task', $regionID, $groupID);
+        $importedTaskIdList = $this->kanban->getImportedObjectIdList($kanbanID, 'task', $regionID, $groupID, $laneID);
         $tasks2Imported     = $this->kanban->getTasks2Imported($selectedExecutionID, $queryID, 'id_desc', $pager, $importedTaskIdList);
 
         /* Build the search form. */
-        $actionURL = $this->createLink('kanban', 'importTask', "kanbanID=$kanbanID&regionID=$regionID&groupID=$groupID&columnID=$columnID&selectedExecutionID=$selectedExecutionID&browseType=bySearch&param=myQueryID&recTotal=$recTotal&recPerPage=$recPerPage&pageID=$pageID");
+        $actionURL = $this->createLink('kanban', 'importTask', "kanbanID=$kanbanID&regionID=$regionID&groupID=$groupID&columnID=$columnID&laneID=$laneID&selectedExecutionID=$selectedExecutionID&browseType=bySearch&param=myQueryID&recTotal=$recTotal&recPerPage=$recPerPage&pageID=$pageID");
         $this->my->buildTaskSearchForm($queryID, $actionURL, 'workTask');
         $this->kanbanZen->buildExecutionItems();
 
-        $this->view->lanePairs           = $this->kanban->getLanePairsByGroup($groupID);
+        $this->view->lanePairs           = $lanePairs;
+        $this->view->laneID              = $laneID;
         $this->view->tasks2Imported      = $tasks2Imported;
         $this->view->selectedExecutionID = $selectedExecutionID;
         $this->view->users               = $this->loadModel('user')->getPairs('noletter|nodeleted');
@@ -1384,6 +1409,7 @@ class kanban extends control
      * @param  int    $regionID
      * @param  int    $groupID
      * @param  int    $columnID
+     * @param  int    $laneID
      * @param  string $storyType
      * @param  string $browseType
      * @param  int    $param
@@ -1393,7 +1419,7 @@ class kanban extends control
      * @access public
      * @return void
      */
-    public function importStory(int $kanbanID = 0, int $regionID = 0, int $groupID = 0, int $columnID = 0, string $storyType = 'story', string $browseType = 'all', int $param = 0, int $recTotal = 0, int $recPerPage = 20, int $pageID = 1)
+    public function importStory(int $kanbanID = 0, int $regionID = 0, int $groupID = 0, int $columnID = 0, int $laneID = 0, string $storyType = 'story', string $browseType = 'all', int $param = 0, int $recTotal = 0, int $recPerPage = 20, int $pageID = 1)
     {
         if($_POST)
         {
@@ -1417,6 +1443,9 @@ class kanban extends control
         $browseType = strtolower($browseType);
         $queryID    = ($browseType == 'bysearch') ? $param : 0;
 
+        $lanePairs = $this->kanban->getLanePairsByGroup($groupID);
+        if(empty($laneID) || !isset($lanePairs[$laneID])) $laneID = (int)key($lanePairs);
+
         /* Reuse the workbench list query and search of the selected story type. */
         $searchModule = 'workStory';
         $queryName    = 'workStoryQuery';
@@ -1432,11 +1461,11 @@ class kanban extends control
         }
 
         if($browseType != 'bysearch') $this->session->set($queryName, ' 1 = 1');
-        $importedStoryIdList = $this->kanban->getImportedObjectIdList($kanbanID, 'story', $regionID, $groupID);
+        $importedStoryIdList = $this->kanban->getImportedObjectIdList($kanbanID, 'story', $regionID, $groupID, $laneID);
         $stories2Imported    = $this->kanban->getStories2Imported($storyType, $queryID, 'id_desc', $pager, $importedStoryIdList);
 
         /* Build the search form. */
-        $actionURL = $this->createLink('kanban', 'importStory', "kanbanID=$kanbanID&regionID=$regionID&groupID=$groupID&columnID=$columnID&storyType=$storyType&browseType=bySearch&param=myQueryID&recTotal=$recTotal&recPerPage=$recPerPage&pageID=$pageID");
+        $actionURL = $this->createLink('kanban', 'importStory', "kanbanID=$kanbanID&regionID=$regionID&groupID=$groupID&columnID=$columnID&laneID=$laneID&storyType=$storyType&browseType=bySearch&param=myQueryID&recTotal=$recTotal&recPerPage=$recPerPage&pageID=$pageID");
 
         $rawMethod = $this->app->rawMethod;
         $this->app->rawMethod = 'work';
@@ -1451,7 +1480,8 @@ class kanban extends control
             if(isset($this->lang->story->typeList[$type])) $storyTypeList[$type] = $this->lang->story->typeList[$type];
         }
 
-        $this->view->lanePairs        = $this->kanban->getLanePairsByGroup($groupID);
+        $this->view->lanePairs        = $lanePairs;
+        $this->view->laneID           = $laneID;
         $this->view->stories2Imported = $stories2Imported;
         $this->view->searchModule     = $searchModule;
         $this->view->storyType        = $storyType;
@@ -1476,6 +1506,7 @@ class kanban extends control
      * @param  int    $regionID
      * @param  int    $groupID
      * @param  int    $columnID
+     * @param  int    $laneID
      * @param  string $browseType
      * @param  int    $param
      * @param  int    $recTotal
@@ -1484,7 +1515,7 @@ class kanban extends control
      * @access public
      * @return void
      */
-    public function importBug(int $kanbanID = 0, int $regionID = 0, int $groupID = 0, int $columnID = 0, string $browseType = 'all', int $param = 0, int $recTotal = 0, int $recPerPage = 20, int $pageID = 1)
+    public function importBug(int $kanbanID = 0, int $regionID = 0, int $groupID = 0, int $columnID = 0, int $laneID = 0, string $browseType = 'all', int $param = 0, int $recTotal = 0, int $recPerPage = 20, int $pageID = 1)
     {
         if($_POST)
         {
@@ -1508,19 +1539,23 @@ class kanban extends control
         $browseType = strtolower($browseType);
         $queryID    = ($browseType == 'bysearch') ? $param : 0;
 
+        $lanePairs = $this->kanban->getLanePairsByGroup($groupID);
+        if(empty($laneID) || !isset($lanePairs[$laneID])) $laneID = (int)key($lanePairs);
+
         /* Reuse the workbench bug list query and search. */
         if($browseType != 'bysearch') $this->session->set('workBugQuery', ' 1 = 1');
-        $importedBugIdList = $this->kanban->getImportedObjectIdList($kanbanID, 'bug', $regionID, $groupID);
+        $importedBugIdList = $this->kanban->getImportedObjectIdList($kanbanID, 'bug', $regionID, $groupID, $laneID);
         $bugs2Imported     = $this->kanban->getBugs2Imported($queryID, 'id_desc', $pager, $importedBugIdList);
 
         /* Build the search form. */
-        $actionURL = $this->createLink('kanban', 'importBug', "kanbanID=$kanbanID&regionID=$regionID&groupID=$groupID&columnID=$columnID&browseType=bySearch&param=myQueryID&recTotal=$recTotal&recPerPage=$recPerPage&pageID=$pageID");
+        $actionURL = $this->createLink('kanban', 'importBug', "kanbanID=$kanbanID&regionID=$regionID&groupID=$groupID&columnID=$columnID&laneID=$laneID&browseType=bySearch&param=myQueryID&recTotal=$recTotal&recPerPage=$recPerPage&pageID=$pageID");
         $rawMethod = $this->app->rawMethod;
         $this->app->rawMethod = 'work';
         $this->my->buildBugSearchForm($queryID, $actionURL);
         $this->app->rawMethod = $rawMethod;
 
-        $this->view->lanePairs     = $this->kanban->getLanePairsByGroup($groupID);
+        $this->view->lanePairs     = $lanePairs;
+        $this->view->laneID        = $laneID;
         $this->view->bugs2Imported = $bugs2Imported;
         $this->view->users         = $this->loadModel('user')->getPairs('noletter|nodeleted');
         $this->view->pager         = $pager;
@@ -1542,6 +1577,7 @@ class kanban extends control
      * @param  int    $regionID
      * @param  int    $groupID
      * @param  int    $columnID
+     * @param  int    $laneID
      * @param  string $browseType
      * @param  int    $param
      * @param  int    $recTotal
@@ -1550,7 +1586,7 @@ class kanban extends control
      * @access public
      * @return void
      */
-    public function importProgram(int $kanbanID = 0, int $regionID = 0, int $groupID = 0, int $columnID = 0, string $browseType = 'all', int $param = 0, int $recTotal = 0, int $recPerPage = 20, int $pageID = 1)
+    public function importProgram(int $kanbanID = 0, int $regionID = 0, int $groupID = 0, int $columnID = 0, int $laneID = 0, string $browseType = 'all', int $param = 0, int $recTotal = 0, int $recPerPage = 20, int $pageID = 1)
     {
         if($_POST)
         {
@@ -1571,18 +1607,22 @@ class kanban extends control
         $browseType = strtolower($browseType);
         $queryID    = ($browseType == 'bysearch') ? $param : 0;
 
+        $lanePairs = $this->kanban->getLanePairsByGroup($groupID);
+        if(empty($laneID) || !isset($lanePairs[$laneID])) $laneID = (int)key($lanePairs);
+
         /* Reuse the program list query and search. */
         if($browseType != 'bysearch') $this->session->set('programQuery', ' 1 = 1');
-        $importedProgramIdList = $this->kanban->getImportedObjectIdList($kanbanID, 'program', $regionID, $groupID);
+        $importedProgramIdList = $this->kanban->getImportedObjectIdList($kanbanID, 'program', $regionID, $groupID, $laneID);
         $programs2Imported     = $this->loadModel('program')->getListBySearch('id_desc', $queryID, false, $pager, $importedProgramIdList);
 
         /* Build the search form. */
-        $actionURL = $this->createLink('kanban', 'importProgram', "kanbanID=$kanbanID&regionID=$regionID&groupID=$groupID&columnID=$columnID&browseType=bySearch&param=myQueryID&recTotal=$recTotal&recPerPage=$recPerPage&pageID=$pageID");
+        $actionURL = $this->createLink('kanban', 'importProgram', "kanbanID=$kanbanID&regionID=$regionID&groupID=$groupID&columnID=$columnID&laneID=$laneID&browseType=bySearch&param=myQueryID&recTotal=$recTotal&recPerPage=$recPerPage&pageID=$pageID");
         $this->config->program->search['actionURL'] = $actionURL;
         $this->config->program->search['queryID']   = $queryID;
         $this->loadModel('search')->setSearchParams($this->config->program->search);
 
-        $this->view->lanePairs         = $this->kanban->getLanePairsByGroup($groupID);
+        $this->view->lanePairs         = $lanePairs;
+        $this->view->laneID            = $laneID;
         $this->view->programs2Imported = $programs2Imported;
         $this->view->users             = $this->loadModel('user')->getPairs('noletter|nodeleted');
         $this->view->pager             = $pager;
@@ -1604,6 +1644,7 @@ class kanban extends control
      * @param  int    $regionID
      * @param  int    $groupID
      * @param  int    $columnID
+     * @param  int    $laneID
      * @param  string $browseType
      * @param  int    $param
      * @param  int    $recTotal
@@ -1612,7 +1653,7 @@ class kanban extends control
      * @access public
      * @return void
      */
-    public function importProject(int $kanbanID = 0, int $regionID = 0, int $groupID = 0, int $columnID = 0, string $browseType = 'all', int $param = 0, int $recTotal = 0, int $recPerPage = 20, int $pageID = 1)
+    public function importProject(int $kanbanID = 0, int $regionID = 0, int $groupID = 0, int $columnID = 0, int $laneID = 0, string $browseType = 'all', int $param = 0, int $recTotal = 0, int $recPerPage = 20, int $pageID = 1)
     {
         if($_POST)
         {
@@ -1635,9 +1676,12 @@ class kanban extends control
         $browseType = strtolower($browseType);
         $queryID    = ($browseType == 'bysearch') ? $param : 0;
 
+        $lanePairs = $this->kanban->getLanePairsByGroup($groupID);
+        if(empty($laneID) || !isset($lanePairs[$laneID])) $laneID = (int)key($lanePairs);
+
         /* Reuse the project list query and search. */
         if($browseType != 'bysearch') $this->session->set('projectQuery', ' 1 = 1');
-        $importedProjectIdList = $this->kanban->getImportedObjectIdList($kanbanID, 'project', $regionID, $groupID);
+        $importedProjectIdList = $this->kanban->getImportedObjectIdList($kanbanID, 'project', $regionID, $groupID, $laneID);
         $projects2Imported     = $this->loadModel('program')->getProjectStats(0, $browseType, $queryID, 'id_desc', '', false, $pager, $importedProjectIdList);
 
         /* Prepare project list data, same as the project list page. */
@@ -1665,10 +1709,11 @@ class kanban extends control
         }
 
         /* Build the search form. */
-        $actionURL = $this->createLink('kanban', 'importProject', "kanbanID=$kanbanID&regionID=$regionID&groupID=$groupID&columnID=$columnID&browseType=bySearch&param=myQueryID&recTotal=$recTotal&recPerPage=$recPerPage&pageID=$pageID");
+        $actionURL = $this->createLink('kanban', 'importProject', "kanbanID=$kanbanID&regionID=$regionID&groupID=$groupID&columnID=$columnID&laneID=$laneID&browseType=bySearch&param=myQueryID&recTotal=$recTotal&recPerPage=$recPerPage&pageID=$pageID");
         $this->loadModel('project')->buildSearchForm($queryID, $actionURL);
 
-        $this->view->lanePairs         = $this->kanban->getLanePairsByGroup($groupID);
+        $this->view->lanePairs         = $lanePairs;
+        $this->view->laneID            = $laneID;
         $this->view->projects2Imported = $projects2Imported;
         $this->view->users             = $this->loadModel('user')->getPairs('noletter|nodeleted');
         $this->view->pager             = $pager;
@@ -1690,6 +1735,7 @@ class kanban extends control
      * @param  int    $regionID
      * @param  int    $groupID
      * @param  int    $columnID
+     * @param  int    $laneID
      * @param  int    $selectedProductID
      * @param  string $browseType
      * @param  int    $param
@@ -1699,7 +1745,7 @@ class kanban extends control
      * @access public
      * @return void
      */
-    public function importTicket(int $kanbanID = 0, int $regionID = 0, int $groupID = 0, int $columnID = 0, int $selectedProductID = 0, string $browseType = 'all', int $param = 0, int $recTotal = 0, int $recPerPage = 20, int $pageID = 1)
+    public function importTicket(int $kanbanID = 0, int $regionID = 0, int $groupID = 0, int $columnID = 0, int $laneID = 0, int $selectedProductID = 0, string $browseType = 'all', int $param = 0, int $recTotal = 0, int $recPerPage = 20, int $pageID = 1)
     {
         if($_POST)
         {
@@ -1735,16 +1781,20 @@ class kanban extends control
         unset($this->config->ticket->search['fields']['product']);
         unset($this->config->ticket->search['params']['product']);
 
+        $lanePairs = $this->kanban->getLanePairsByGroup($groupID);
+        if(empty($laneID) || !isset($lanePairs[$laneID])) $laneID = (int)key($lanePairs);
+
         /* 构建工单搜索表单，复用反馈下工单列表的搜索配置。Build the search form, reusing the search config of the ticket list. */
-        $actionURL = $this->createLink('kanban', 'importTicket', "kanbanID=$kanbanID&regionID=$regionID&groupID=$groupID&columnID=$columnID&selectedProductID=$selectedProductID&browseType=bySearch&param=myQueryID&recTotal=$recTotal&recPerPage=$recPerPage&pageID=$pageID");
+        $actionURL = $this->createLink('kanban', 'importTicket', "kanbanID=$kanbanID&regionID=$regionID&groupID=$groupID&columnID=$columnID&laneID=$laneID&selectedProductID=$selectedProductID&browseType=bySearch&param=myQueryID&recTotal=$recTotal&recPerPage=$recPerPage&pageID=$pageID");
         $this->ticket->buildSearchForm($queryID, $actionURL, $productID);
 
-        /* 过滤掉当前区域和泳道分组中已经导入的工单，避免重复导入。Filter out the tickets that have been imported into the current region and lane group to avoid importing the same ticket repeatedly. */
-        $importedTicketIdList = $this->kanban->getImportedObjectIdList($kanbanID, 'ticket', $regionID, $groupID);
+        /* 过滤掉当前泳道中已经导入的工单，避免重复导入。Filter out the tickets that have been imported into the current lane to avoid importing the same ticket repeatedly. */
+        $importedTicketIdList = $this->kanban->getImportedObjectIdList($kanbanID, 'ticket', $regionID, $groupID, $laneID);
 
         $this->view->products          = array('all' => $this->lang->kanban->allProducts) + $this->loadModel('feedback')->getGrantProducts();
         $this->view->selectedProductID = $selectedProductID;
-        $this->view->lanePairs         = $this->kanban->getLanePairsByGroup($groupID);
+        $this->view->lanePairs         = $lanePairs;
+        $this->view->laneID            = $laneID;
         $this->view->tickets2Imported  = $browseType == 'bysearch' ? $this->ticket->getBySearch($queryID, 'id_desc', $pager, $productID, 'noclosed|nodone', $importedTicketIdList) : $this->ticket->getTicketByProduct($productID, 'noclosed|nodone', 'id_desc', $pager, $importedTicketIdList);
         $this->view->users             = $this->loadModel('user')->getPairs('noletter');
         $this->view->pager             = $pager;
