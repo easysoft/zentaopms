@@ -228,7 +228,7 @@ class programplanZen extends programplan
         {
             $copyPlan = clone $plan;
 
-            if(isset($copyPlan->id)) $copyPlan->copyStageID = $copyPlan->id;
+            $copyPlan->sourceID = isset($copyPlan->id) ? (int)$copyPlan->id : 0;
             if(!isset($copyPlan->stageID)) $copyPlan->stageID = isset($copyPlan->id) ? $copyPlan->id : 0;
             if(!isset($copyPlan->enabled) || $copyPlan->enabled == '') $copyPlan->enabled = 'on';
             if(!isset($copyPlan->acl)     || $copyPlan->acl == '')     $copyPlan->acl     = 'open';
