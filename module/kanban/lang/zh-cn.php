@@ -222,6 +222,7 @@ $lang->kanban->more               = '更多';
 $lang->kanban->moreAction         = '更多操作';
 $lang->kanban->noGroup            = '无';
 $lang->kanban->limitExceeded      = '超出在制品限制';
+$lang->kanban->limitExceededTip   = '该列的在制品已超出上限，最多%s个';
 $lang->kanban->fullScreen         = '全屏';
 $lang->kanban->my                 = '我的看板';
 $lang->kanban->other              = '其他';

@@ -222,6 +222,7 @@ $lang->kanban->more               = 'More';
 $lang->kanban->moreAction         = 'More Action';
 $lang->kanban->noGroup            = 'None';
 $lang->kanban->limitExceeded      = 'Limit Exceeded';
+$lang->kanban->limitExceededTip   = 'The WIP in this column exceeds the limit, max %s.';
 $lang->kanban->fullScreen         = 'Full Screen';
 $lang->kanban->my                 = 'My';
 $lang->kanban->other              = 'Other';
