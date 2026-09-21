@@ -13,6 +13,7 @@ jsVar('kanbanID', $kanbanID);
 jsVar('regionID', $regionID);
 jsVar('groupID',  $groupID);
 jsVar('columnID', $columnID);
+jsVar('laneID',   $laneID);
 jsVar('methodName', $this->app->rawMethod);
 
 foreach($releases2Imported as $release)
@@ -38,7 +39,7 @@ featureBar
         span(setClass('input-group-addon'), $lang->kanban->selectedProduct),
         picker(set::name('product'), set::items($products), set::value($selectedProductID), set::style(array('width' => '200px')), set('data-on', 'change'), set('data-call', 'changeProduct'), set::required(true)),
         span(setClass('input-group-addon'), $lang->kanban->selectedLane),
-        picker(set::name('lane'), set::items($lanePairs), set::style(array('width' => '200px')), set::required(true))
+        picker(set::name('lane'), set::items($lanePairs), set::value($laneID), set::style(array('width' => '200px')), set('data-on', 'change'), set('data-call', 'changeLane'), set::required(true))
     )
 );
 

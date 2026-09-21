@@ -16,7 +16,15 @@ $(document).off('click', '.batch-btn').on('click', '.batch-btn', function()
 window.changeStoryType = function()
 {
     const storyType = $('[name=storyType]').val();
-    const url = $.createLink('kanban', methodName, `kanbanID=${kanbanID}&regionID=${regionID}&groupID=${groupID}&columnID=${columnID}&storyType=${storyType}`);
+    const url = $.createLink('kanban', methodName, `kanbanID=${kanbanID}&regionID=${regionID}&groupID=${groupID}&columnID=${columnID}&laneID=${$('[name=lane]').val()}&storyType=${storyType}`);
+    loadModal(url);
+}
+
+window.changeLane = function()
+{
+    const laneID    = $('[name=lane]').val();
+    const storyType = $('[name=storyType]').val();
+    const url = $.createLink('kanban', methodName, `kanbanID=${kanbanID}&regionID=${regionID}&groupID=${groupID}&columnID=${columnID}&laneID=${laneID}&storyType=${storyType}`);
     loadModal(url);
 }
 

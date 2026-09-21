@@ -13,6 +13,7 @@ jsVar('kanbanID', $kanbanID);
 jsVar('regionID', $regionID);
 jsVar('groupID',  $groupID);
 jsVar('columnID', $columnID);
+jsVar('laneID',   $laneID);
 jsVar('methodName', $this->app->rawMethod);
 
 $app->loadLang('story');
@@ -35,7 +36,7 @@ featureBar
             set::required(false)
         ),
         span(set::className('input-group-addon'), $lang->kanban->selectedLane),
-        picker(set::name('lane'), set::items($lanePairs), set::value(key($lanePairs)), set::style(array('width' => '200px')), set::required(true))
+        picker(set::name('lane'), set::items($lanePairs), set::value($laneID), set::style(array('width' => '200px')), set('data-on', 'change'), set('data-call', 'changeLane'), set::required(true))
     )
 );
 
@@ -99,7 +100,7 @@ div
             set::userMap($users),
             set::cols(array_values($cols)),
             set::data($stories),
-            set::footToolbar(array('items' => array(array('text' => $lang->kanban->importAB, 'btnType' => 'primary', 'className' => 'size-sm batch-btn', 'data-url' => inlink('importStory', "kanbanID=$kanbanID&regionID=$regionID&groupID=$groupID&columnID=$columnID&storyType=$storyType"))))),
+            set::footToolbar(array('items' => array(array('text' => $lang->kanban->importAB, 'btnType' => 'primary', 'className' => 'size-sm batch-btn', 'data-url' => inlink('importStory', "kanbanID=$kanbanID&regionID=$regionID&groupID=$groupID&columnID=$columnID&laneID=$laneID&storyType=$storyType"))))),
             set::footPager(usePager())
         )
     )

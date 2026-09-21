@@ -16,7 +16,15 @@ $(document).off('click', '.batch-btn').on('click', '.batch-btn', function()
 window.changeExecution = function()
 {
     const executionID = $('[name=execution]').val();
-    const url = $.createLink('kanban', methodName, `kanbanID=${kanbanID}&regionID=${regionID}&groupID=${groupID}&columnID=${columnID}&selectedExecutionID=${executionID}`);
+    const url = $.createLink('kanban', methodName, `kanbanID=${kanbanID}&regionID=${regionID}&groupID=${groupID}&columnID=${columnID}&laneID=${$('[name=lane]').val()}&selectedExecutionID=${executionID}`);
+    loadModal(url);
+}
+
+window.changeLane = function()
+{
+    const laneID      = $('[name=lane]').val();
+    const executionID = $('[name=execution]').val();
+    const url = $.createLink('kanban', methodName, `kanbanID=${kanbanID}&regionID=${regionID}&groupID=${groupID}&columnID=${columnID}&laneID=${laneID}&selectedExecutionID=${executionID}`);
     loadModal(url);
 }
 

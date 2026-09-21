@@ -1302,17 +1302,29 @@ class kanbanModel extends model
      * @param  string $fromType
      * @param  int    $regionID
      * @param  int    $groupID
+     * @param  int    $laneID
      * @access public
      * @return array
      */
-    public function getImportedObjectIdList(int $kanbanID, string $fromType, int $regionID = 0, int $groupID = 0): array
+    public function getImportedObjectIdList(int $kanbanID, string $fromType, int $regionID = 0, int $groupID = 0, int $laneID = 0): array
     {
+        /* 指定泳道时，只过滤该泳道中已经导入的对象，同一个对象仍可导入到其他泳道。When the lane is specified, only filter the objects imported in the lane, so that the same object can still be imported into other lanes. */
+        $cardIdList = array();
+        if($laneID)
+        {
+            $cellList = $this->dao->select('cards')->from(TABLE_KANBANCELL)->where('kanban')->eq($kanbanID)->andWhere('lane')->eq($laneID)->fetchAll();
+
+            foreach($cellList as $cell) $cardIdList = array_merge($cardIdList, explode(',', (string)$cell->cards));
+            $cardIdList = array_filter($cardIdList);
+        }
+
         return $this->dao->select('fromID')->from(TABLE_KANBANCARD)
             ->where('kanban')->eq($kanbanID)
             ->andWhere('fromType')->eq($fromType)
             ->andWhere('deleted')->eq(0)
             ->beginIF($regionID)->andWhere('region')->eq($regionID)->fi()
             ->beginIF($groupID)->andWhere('`group`')->eq($groupID)->fi()
+            ->beginIF(!empty($cardIdList))->andWhere('id')->in($cardIdList)->fi()
             ->fetchPairs('fromID', 'fromID');
     }
 
