@@ -9,8 +9,8 @@ cid=0
 - 目标列没有任何卡片时允许添加卡片 @1
 - 卡片数未达到上限时允许添加卡片 @1
 - 卡片数刚好达到上限时允许添加卡片 @1
-- 卡片数超过上限时返回错误提示 @该列在制品已达上限 3 个，不能再放入卡片，请先移出部分卡片，或调整在制品限制后再试。
-- 一次添加多张卡片超过上限时返回错误提示 @该列在制品上限为 3 个，本次创建后将超出上限，最多还可以放入 2 个卡片，请减少 1 个后再保存。
+- 卡片数超过上限时返回错误提示 @该列在制品上限为 3 个，最多还可以放入 0 个卡片。
+- 一次添加多张卡片超过上限时返回错误提示 @该列在制品上限为 3 个，最多还可以放入 2 个卡片。
 - 不限制在制品数量的列允许添加卡片 @1
 - 已删除的看板列不做在制品数量校验 @1
 - 不存在的看板列不做在制品数量校验 @1
@@ -84,16 +84,16 @@ su('admin');
 $kanban = new kanbanModelTest();
 
 // 5. 强制要求：必须包含至少5个测试步骤
-r($kanban->checkWIPLimitTest(1, 7, 1))  && p()    && e(1);                                                                                             // 目标列没有任何卡片时允许添加卡片
-r($kanban->checkWIPLimitTest(1, 1, 1))  && p()    && e(1);                                                                                             // 卡片数未达到上限时允许添加卡片
-r($kanban->checkWIPLimitTest(1, 2, 1))  && p()    && e(1);                                                                                             // 卡片数刚好达到上限时允许添加卡片
-r($kanban->checkWIPLimitTest(1, 3, 1))  && p('0') && e('该列在制品已达上限 3 个，不能再放入卡片，请先移出部分卡片，或调整在制品限制后再试。');         // 卡片数超过上限时返回错误提示
-r($kanban->checkWIPLimitTest(1, 4, 3))  && p('0') && e('该列在制品上限为 3 个，本次创建后将超出上限，最多还可以放入 2 个卡片，请减少 1 个后再保存。'); // 一次添加多张卡片超过上限时返回错误提示
-r($kanban->checkWIPLimitTest(1, 5, 1))  && p()    && e(1);                                                                                             // 不限制在制品数量的列允许添加卡片
-r($kanban->checkWIPLimitTest(1, 6, 1))  && p()    && e(1);                                                                                             // 已删除的看板列不做在制品数量校验
-r($kanban->checkWIPLimitTest(1, 99, 1)) && p()    && e(1);                                                                                             // 不存在的看板列不做在制品数量校验
-r($kanban->checkWIPLimitTest(2, 3, 5))  && p()    && e(1);                                                                                             // 未开启在制品数量限制的看板不做校验
-r($kanban->checkWIPLimitTest(1, 3, 0))  && p()    && e(1);                                                                                             // 添加数量为0时不做校验
-r($kanban->checkWIPLimitTest(1, 8, 1))  && p()    && e(1);                                                                                             // 已归档的卡片不计入在制品数量
-r($kanban->checkWIPLimitTest(1, 9, 1))  && p()    && e(1);                                                                                             // 已删除的卡片不计入在制品数量
-r($kanban->checkWIPLimitTest(1, 10, 1)) && p()    && e(1);                                                                                             // 单元格中不存在的卡片不计入在制品数量
+r($kanban->checkWIPLimitTest(1, 7, 1))  && p()    && e(1);                                                  // 目标列没有任何卡片时允许添加卡片
+r($kanban->checkWIPLimitTest(1, 1, 1))  && p()    && e(1);                                                  // 卡片数未达到上限时允许添加卡片
+r($kanban->checkWIPLimitTest(1, 2, 1))  && p()    && e(1);                                                  // 卡片数刚好达到上限时允许添加卡片
+r($kanban->checkWIPLimitTest(1, 3, 1))  && p('0') && e('该列在制品上限为 3 个，最多还可以放入 0 个卡片。'); // 卡片数超过上限时返回错误提示
+r($kanban->checkWIPLimitTest(1, 4, 3))  && p('0') && e('该列在制品上限为 3 个，最多还可以放入 2 个卡片。'); // 一次添加多张卡片超过上限时返回错误提示
+r($kanban->checkWIPLimitTest(1, 5, 1))  && p()    && e(1);                                                  // 不限制在制品数量的列允许添加卡片
+r($kanban->checkWIPLimitTest(1, 6, 1))  && p()    && e(1);                                                  // 已删除的看板列不做在制品数量校验
+r($kanban->checkWIPLimitTest(1, 99, 1)) && p()    && e(1);                                                  // 不存在的看板列不做在制品数量校验
+r($kanban->checkWIPLimitTest(2, 3, 5))  && p()    && e(1);                                                  // 未开启在制品数量限制的看板不做校验
+r($kanban->checkWIPLimitTest(1, 3, 0))  && p()    && e(1);                                                  // 添加数量为0时不做校验
+r($kanban->checkWIPLimitTest(1, 8, 1))  && p()    && e(1);                                                  // 已归档的卡片不计入在制品数量
+r($kanban->checkWIPLimitTest(1, 9, 1))  && p()    && e(1);                                                  // 已删除的卡片不计入在制品数量
+r($kanban->checkWIPLimitTest(1, 10, 1)) && p()    && e(1);                                                  // 单元格中不存在的卡片不计入在制品数量
