@@ -175,6 +175,7 @@ class programplanZen extends programplan
         list($visibleFields, $requiredFields, $customFields, $showFields, $defaultFields) = $this->computeFieldsCreateView($viewData);
 
         $stages = empty($viewData->planID) ? $this->loadModel('stage')->getStages('order_asc', 0, $viewData->project->workflowGroup) : array();
+        if(!empty($viewData->copyPlans)) $viewData->plans = $this->prepareCopyPlansForCreate($viewData->plans, (int)zget($viewData, 'copyDateOffset', 0));
 
         if($viewData->project->model == 'ipd')
         {
@@ -194,9 +195,12 @@ class programplanZen extends programplan
         $this->view->programPlan        = $viewData->programPlan;
         $this->view->plans              = $viewData->plans;
         $this->view->planID             = $viewData->planID;
+        $this->view->from               = zget($viewData, 'from', '');
         $this->view->syncData           = $viewData->syncData;
         $this->view->type               = 'lists';
         $this->view->executionType      = $viewData->executionType;
+        $this->view->copyProjectID      = zget($viewData, 'copyProjectID', 0);
+        $this->view->copyFrom           = zget($viewData, 'copyFrom', '');
         $this->view->PMUsers            = $this->loadModel('user')->getPairs('noclosed|nodeleted|pmfirst',  $viewData->project->PM);
         $this->view->custom             = $viewData->executionType == 'stage' ? 'custom' : 'customAgilePlus';
         $this->view->customFields       = $customFields;
@@ -206,6 +210,83 @@ class programplanZen extends programplan
         $this->view->defaultFields      = $defaultFields;
         $this->view->colspan            = count($visibleFields) + 3;
         $this->view->enableOptionalAttr = empty($viewData->programPlan) || (!empty($viewData->programPlan) && $viewData->programPlan->attribute == 'mix');
+    }
+
+    /**
+     * 准备复制阶段作为新建行展示。
+     * Prepare copied stages as new rows for create view.
+     *
+     * @param  array    $plans
+     * @param  int      $dateOffset
+     * @access public
+     * @return array
+     */
+    public function prepareCopyPlansForCreate(array $plans, int $dateOffset = 0): array
+    {
+        $copyPlans = array();
+        foreach($plans as $plan)
+        {
+            $copyPlan = clone $plan;
+
+            $copyPlan->sourceID = isset($copyPlan->id) ? (int)$copyPlan->id : 0;
+            if(!isset($copyPlan->stageID)) $copyPlan->stageID = isset($copyPlan->id) ? $copyPlan->id : 0;
+            if(!isset($copyPlan->enabled) || $copyPlan->enabled == '') $copyPlan->enabled = 'on';
+            if(!isset($copyPlan->acl)     || $copyPlan->acl == '')     $copyPlan->acl     = 'open';
+
+            $copyPlan->status       = 'wait';
+            $copyPlan->setMilestone = false;
+            foreach(array('begin', 'end') as $field)
+            {
+                if(empty($copyPlan->{$field}) || helper::isZeroDate($copyPlan->{$field})) continue;
+                $copyPlan->{$field} = $this->shiftCopyDate($copyPlan->{$field}, $dateOffset);
+            }
+            if($dateOffset && !empty($copyPlan->schedule))
+            {
+                $schedule = json_decode((string)$copyPlan->schedule, true);
+                if(is_array($schedule))
+                {
+                    foreach(array('begin', 'end') as $field)
+                    {
+                        if(empty($schedule[$field]) || helper::isZeroDate($schedule[$field])) continue;
+                        $schedule[$field] = $this->shiftCopyDate($schedule[$field], $dateOffset);
+                    }
+
+                    if(!empty($schedule['calendar']) && is_array($schedule['calendar']))
+                    {
+                        $calendar = array();
+                        foreach($schedule['calendar'] as $date => $value)
+                        {
+                            $newDate = $this->shiftCopyDate($date, $dateOffset);
+                            $calendar[$newDate] = $this->shiftCopyDate($value, $dateOffset);
+                        }
+                        $schedule['calendar'] = $calendar;
+                        $copyPlan->days       = count($calendar);
+                    }
+                    $copyPlan->schedule = json_encode($schedule);
+                }
+            }
+
+            unset($copyPlan->id);
+            unset($copyPlan->hasDeliverable);
+
+            $copyPlans[] = $copyPlan;
+        }
+
+        return $copyPlans;
+    }
+
+    /**
+     * Shift copied date by offset days.
+     *
+     * @param  mixed  $date
+     * @param  int    $dateOffset
+     * @access protected
+     * @return string
+     */
+    protected function shiftCopyDate($date, int $dateOffset): string
+    {
+        $time = strtotime((string)$date);
+        return $time === false ? (string)$date : date('Y-m-d', $time + $dateOffset * 24 * 3600);
     }
 
     /**

@@ -454,7 +454,16 @@ class project extends control
                 $session   = $this->createLink('programplan', 'browse', "projectID=$projectID&productID=$productID&type=lists", '', false, $projectID);
                 if(in_array($this->config->edition, array('max', 'ipd'))) $session = $this->createLink('project', 'execution', "browseType=undone&projectID=$projectID", '', false);
                 $this->session->set('projectPlanList', $session, 'project');
-                return $this->send(array('result' => 'success', 'message' => $this->lang->saveSuccess, 'load' => $this->createLink('programplan', 'create', "projectID=$projectID&productID=0&planID=0&executionType=stage&from=projectCreate", '', false, $projectID), 'changes' => $objectChanges));
+
+                $from = $copyProjectID && in_array(zget($output, 'copyType', ''), array('all', 'previous')) ? 'projectCopy' : 'projectCreate';
+                $programplanParams = "projectID=$projectID&productID=0&planID=0&executionType=stage&from=$from&syncData=0";
+                if($from == 'projectCopy')
+                {
+                    $copyFrom = zget($output, 'copyFrom', '');
+                    $programplanParams .= "&copyProjectID=$copyProjectID&copyFrom=$copyFrom";
+                }
+
+                return $this->send(array('result' => 'success', 'message' => $this->lang->saveSuccess, 'load' => $this->createLink('programplan', 'create', $programplanParams, '', false, $projectID), 'changes' => $objectChanges));
             }
 
             return $this->send(array('result' => 'success', 'message' => $this->lang->saveSuccess, 'load' => inlink('create', "model=$model&programID=$programID&copyProjectID=$projectID&extra=showTips=1,project=$projectID"), 'changes' => $objectChanges));
