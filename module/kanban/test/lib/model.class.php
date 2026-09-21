@@ -1639,12 +1639,13 @@ class kanbanModelTest extends baseTest
      * @param  string $fromType
      * @param  int    $regionID
      * @param  int    $groupID
+     * @param  int    $laneID
      * @access public
      * @return array
      */
-    public function getImportedObjectIDListTest($kanbanID, $fromType, $regionID = 0, $groupID = 0)
+    public function getImportedObjectIDListTest($kanbanID, $fromType, $regionID = 0, $groupID = 0, $laneID = 0)
     {
-        $idList = $this->invokeArgs('getImportedObjectIDList', [$kanbanID, $fromType, $regionID, $groupID]);
+        $idList = $this->invokeArgs('getImportedObjectIDList', [$kanbanID, $fromType, $regionID, $groupID, $laneID]);
         return implode(',', $idList);
     }
 
