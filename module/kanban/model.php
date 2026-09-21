@@ -3443,6 +3443,13 @@ class kanbanModel extends model
             }
         }
 
+        if($WIP->limit != -1)
+        {
+            $region    = $this->getRegionByID($oldColumn->region);
+            $cardCount = $this->getColumnCardCount($region->kanban, $columnID);
+            if($cardCount > $WIP->limit) dao::$errors['limit'] = sprintf($this->lang->kanban->error->limitLtCardCount, $cardCount, $cardCount, $cardCount - $WIP->limit);
+        }
+
         if(dao::isError()) return false;
 
         $this->dao->update(TABLE_KANBANCOLUMN)->data($WIP, 'noLimit')

@@ -240,7 +240,7 @@ $lang->kanban->error->importObjNotEmpty    = '请至少选择一个导入对象'
 $lang->kanban->error->childLimitEmpty      = '请先设置子列的在制品数量后再操作';
 $lang->kanban->error->ajustCreateCardCount = '该列在制品上限为 %s 个，最多还可以放入 %s 个卡片。';
 $lang->kanban->error->ajustImportCardCount = '该列在制品上限为 %s 个，最多还可以导入 %s 个卡片。';
-$lang->kanban->error->exceedCardLimit      = '该列在制品已达上限 %s 个，不能再放入卡片，请先移出部分卡片，或调整在制品限制后再试。';
+$lang->kanban->error->limitLtCardCount     = '该列已有 %s 个在制品，在制品数量不能小于 %s。';
 
 $lang->kanban->orderList['id_asc']          = '需求ID正序';
 $lang->kanban->orderList['id_desc']         = '需求ID倒序';
