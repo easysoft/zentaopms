@@ -234,7 +234,7 @@ window.handleRenderRow = function($row, index, data)
 
     if(project.model == 'ipd')
     {
-        if(planID == 0 && level == 0)
+        if(planID == 0 && level == 0 && !copyProjectID)
         {
             $row.find('[data-name="ACTIONS"]').find('[data-type="sort"]').addClass('disabled').attr('title', sortableTip);
             $row.find('[data-name="ACTIONS"]').find('[data-type="addSibling"]').prop('disabled', true).attr('title', addSiblingTip);

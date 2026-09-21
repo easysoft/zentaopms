@@ -155,6 +155,17 @@ class programplan extends control
     {
         $this->loadModel('review');
         $this->productID = $this->commonAction($projectID, $productID);
+        $copyProjectID   = $from == 'projectCopy' ? $copyProjectID : 0;
+        $copyFrom        = $from == 'projectCopy' ? $copyFrom : '';
+        $copyProject     = null;
+        if($from == 'projectCopy' && $copyProjectID)
+        {
+            $copyProject        = $this->project->getById($copyProjectID);
+            $accessibleProjects = $this->project->getPairsByProgram();
+            if(empty($copyProject) || (empty($copyProject->isTpl) && !isset($accessibleProjects[$copyProjectID]))) $copyProjectID = 0;
+            if($copyFrom == '' && !empty($copyProject->isTpl)) $copyFrom = 'template';
+        }
+
         if($_POST)
         {
             $plans = $this->programplanZen->buildPlansForCreate($projectID, $planID);
@@ -164,6 +175,22 @@ class programplan extends control
             $stageMap = array();
             $this->programplan->create($plans, $projectID, $this->productID, $planID, $syncData, $stageMap);
             if(dao::isError()) return $this->send(array('result' => 'fail', 'message' => dao::getError()));
+
+            if($from == 'projectCopy' && $copyProjectID && !empty($stageMap))
+            {
+                $projectModel = $this->loadModel('project');
+                if(method_exists($projectModel, 'copyProjectTasksByStageMap'))
+                {
+                    $taskMap = $projectModel->copyProjectTasksByStageMap($copyProjectID, $projectID, $stageMap, $copyFrom);
+                    if(dao::isError()) return $this->send(array('result' => 'fail', 'message' => dao::getError()));
+
+                    if(method_exists($projectModel, 'copyProjectStageDataByStageMap'))
+                    {
+                        $projectModel->copyProjectStageDataByStageMap($copyProjectID, $projectID, $stageMap, $taskMap);
+                        if(dao::isError()) return $this->send(array('result' => 'fail', 'message' => dao::getError()));
+                    }
+                }
+            }
 
             $locate = $this->session->projectPlanList ? $this->session->projectPlanList : $this->createLink('project', 'execution', "status=all&projectID={$projectID}&orderBy=order_asc&productID={$productID}");
             if(in_array($this->config->edition, array('max', 'ipd')))
@@ -202,16 +229,6 @@ class programplan extends control
         $plans          = $this->programplanZen->sortPlans($plans);
         $copyPlans      = false;
         $copyDateOffset = 0;
-        $copyProjectID  = $from == 'projectCopy' ? $copyProjectID : 0;
-        $copyFrom       = $from == 'projectCopy' ? $copyFrom : '';
-        $copyProject    = null;
-        if($from == 'projectCopy' && $copyProjectID)
-        {
-            $copyProject        = $this->project->getById($copyProjectID);
-            $accessibleProjects = $this->project->getPairsByProgram();
-            if(empty($copyProject) || (empty($copyProject->isTpl) && !isset($accessibleProjects[$copyProjectID]))) $copyProjectID = 0;
-            if($copyFrom == '' && !empty($copyProject->isTpl)) $copyFrom = 'template';
-        }
 
         if($from == 'projectCopy' && empty($plans) && $copyProjectID)
         {
