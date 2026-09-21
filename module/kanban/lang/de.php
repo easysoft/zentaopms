@@ -233,11 +233,14 @@ $lang->kanban->cancelCopy         = 'Cancel Copying';
 $lang->kanban->copyContent        = 'Copy Content';
 
 $lang->kanban->error = new stdclass();
-$lang->kanban->error->mustBeInt         = 'The WIPs must be positive integer.';
-$lang->kanban->error->parentLimitNote   = 'The WIPs in the parent column cannot be < the sum of the WIPs in the child column.';
-$lang->kanban->error->childLimitNote    = 'The sum of products in the child column cannot be > the number of products in the parent column.';
-$lang->kanban->error->importObjNotEmpty = 'Please select at least one import object.';
-$lang->kanban->error->childLimitEmpty   = 'Please set the WIP quantity of the sub column before operation.';
+$lang->kanban->error->mustBeInt            = 'The WIPs must be positive integer.';
+$lang->kanban->error->parentLimitNote      = 'The WIPs in the parent column cannot be < the sum of the WIPs in the child column.';
+$lang->kanban->error->childLimitNote       = 'The sum of products in the child column cannot be > the number of products in the parent column.';
+$lang->kanban->error->importObjNotEmpty    = 'Please select at least one import object.';
+$lang->kanban->error->childLimitEmpty      = 'Please set the WIP quantity of the sub column before operation.';
+$lang->kanban->error->ajustCreateCardCount = 'The WIP limit for this column is %s. Creating this card will exceed the limit. You can add at most %s more card(s). Please reduce by %s before saving.';
+$lang->kanban->error->ajustImportCardCount = 'The WIP limit for this column is %s. This import will exceed the limit. You can add at most %s more card(s). Please reduce by %s before importing.';
+$lang->kanban->error->exceedCardLimit      = 'This column has reached its WIP limit of %s. No more cards can be added. Please remove some cards or adjust the WIP limit and try again.';
 
 $lang->kanban->orderList['id_asc']          = 'Story ID Ascending';
 $lang->kanban->orderList['id_desc']         = 'Story ID Descending';

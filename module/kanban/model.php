@@ -552,6 +552,9 @@ class kanbanModel extends model
 
         if(!$importIDList || !$targetLaneID) return false;
 
+        /* 校验目标列的在制品数量限制。 */
+        if(!$this->checkWIPLimit($kanbanID, $columnID, count($importIDList), 'import')) return false;
+
         $updateData = new stdclass();
         $updateData->kanban = $kanbanID;
         $updateData->region = $regionID;
@@ -602,6 +605,9 @@ class kanbanModel extends model
         if($objectType == 'story') $listKey = 'stories';
         $objectIDList = $this->post->{$listKey};
         $targetLaneID = $this->post->targetLane;
+
+        /* 校验目标列的在制品数量限制。 */
+        if(!$this->checkWIPLimit($kanbanID, $columnID, count((array)$objectIDList), 'import')) return false;
 
         $objectCards = array();
         $now         = helper::now();
@@ -660,6 +666,9 @@ class kanbanModel extends model
                 return false;
             }
         }
+
+        /* 校验目标列的在制品数量限制。 */
+        if(!$this->checkWIPLimit($kanbanID, $columnID, count($cards), 'create')) return false;
 
         foreach($cards as $card)
         {
@@ -3480,6 +3489,57 @@ class kanbanModel extends model
         }
 
         return $columns;
+    }
+
+    /**
+     * 校验看板列的在制品数量是否超出限制。
+     * Check whether the WIP count of the kanban column exceeds the limit.
+     *
+     * @param  int    $kanbanID
+     * @param  int    $columnID
+     * @param  int    $addCount
+     * @param  string $from
+     * @access public
+     * @return bool
+     */
+    public function checkWIPLimit(int $kanbanID, int $columnID, int $addCount = 1, string $from = 'create'): bool
+    {
+        if($addCount <= 0) return true;
+
+        /* 未开启在制品数量限制时，不做限制。 */
+        $kanban = $this->getByID($kanbanID);
+        if(empty($kanban) || $kanban->limitWIP != '1') return true;
+
+        $column = $this->dao->select('id,`limit`')->from(TABLE_KANBANCOLUMN)
+            ->where('id')->eq($columnID)
+            ->andWhere('deleted')->eq(0)
+            ->fetch();
+
+        if(empty($column) || $column->limit == -1) return true;
+
+        /* 查询该列所有泳道上的卡片数量。 */
+        $cells = $this->dao->select('cards')->from(TABLE_KANBANCELL)
+            ->where('kanban')->eq($kanbanID)
+            ->andWhere('`column`')->eq($columnID)
+            ->andWhere('type')->eq('common')
+            ->fetchAll();
+
+        $cardCount = 0;
+        foreach($cells as $cell) $cardCount += count(array_filter(array_unique(explode(',', (string)$cell->cards))));
+
+        if($cardCount + $addCount <= $column->limit) return true;
+        if($cardCount == $column->limit)
+        {
+            dao::$errors[] = sprintf($this->lang->kanban->error->exceedCardLimit, $column->limit);
+            return false;
+        }
+
+        $remainCount = $column->limit - $cardCount;
+        $reduceCount = $addCount - $remainCount;
+        $errorVar    = $from == 'create' ? 'ajustCreateCardCount' : 'ajustImportCardCount';
+        dao::$errors[] = sprintf($this->lang->kanban->error->{$errorVar}, $column->limit, $remainCount, $reduceCount);
+
+        return false;
     }
 
     /**
