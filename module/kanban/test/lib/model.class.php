@@ -2979,4 +2979,21 @@ class kanbanModelTest extends baseTest
 
         return $result;
     }
+
+    /**
+     * Test get the card count of the kanban column.
+     *
+     * @param  int $kanbanID
+     * @param  int $columnID
+     * @access public
+     * @return mixed
+     */
+    public function getColumnCardCountTest($kanbanID, $columnID)
+    {
+        $result = $this->invokeArgs('getColumnCardCount', [$kanbanID, $columnID]);
+
+        if(dao::isError()) return dao::getError();
+
+        return $result;
+    }
 }

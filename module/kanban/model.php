@@ -3504,6 +3504,37 @@ class kanbanModel extends model
     }
 
     /**
+     * 获取看板列所有泳道上的卡片数量，已删除和已归档的卡片不计入。
+     * Get the card count of the kanban column on all lanes, excluding the deleted and archived cards.
+     *
+     * @param  int    $kanbanID
+     * @param  int    $columnID
+     * @access public
+     * @return int
+     */
+    public function getColumnCardCount(int $kanbanID, int $columnID): int
+    {
+        /* 获取该列所有泳道上的单元格中的卡片 ID。 */
+        $cells = $this->dao->select('cards')->from(TABLE_KANBANCELL)
+            ->where('kanban')->eq($kanbanID)
+            ->andWhere('`column`')->eq($columnID)
+            ->andWhere('type')->eq('common')
+            ->fetchAll();
+
+        $cardIDList = array();
+        foreach($cells as $cell) $cardIDList = array_merge($cardIDList, explode(',', (string)$cell->cards));
+        $cardIDList = array_unique(array_filter($cardIDList));
+        if(empty($cardIDList)) return 0;
+
+        return (int)$this->dao->select('id')->from(TABLE_KANBANCARD)
+            ->where('id')->in($cardIDList)
+            ->andWhere('kanban')->eq($kanbanID)
+            ->andWhere('deleted')->eq('0')
+            ->andWhere('archived')->eq('0')
+            ->count();
+    }
+
+    /**
      * 校验看板列的在制品数量是否超出限制。
      * Check whether the WIP count of the kanban column exceeds the limit.
      *
@@ -3529,15 +3560,8 @@ class kanbanModel extends model
 
         if(empty($column) || $column->limit == -1) return true;
 
-        /* 查询该列所有泳道上的卡片数量。 */
-        $cells = $this->dao->select('cards')->from(TABLE_KANBANCELL)
-            ->where('kanban')->eq($kanbanID)
-            ->andWhere('`column`')->eq($columnID)
-            ->andWhere('type')->eq('common')
-            ->fetchAll();
-
-        $cardCount = 0;
-        foreach($cells as $cell) $cardCount += count(array_filter(array_unique(explode(',', (string)$cell->cards))));
+        /* 查询该列所有泳道上的卡片数量，已删除和已归档的卡片不计入。 */
+        $cardCount = $this->getColumnCardCount($kanbanID, $columnID);
 
         if($cardCount + $addCount <= $column->limit) return true;
         if($cardCount == $column->limit)
