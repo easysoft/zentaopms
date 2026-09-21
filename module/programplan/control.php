@@ -181,8 +181,14 @@ class programplan extends control
                 $projectModel = $this->loadModel('project');
                 if(method_exists($projectModel, 'copyProjectTasksByStageMap'))
                 {
-                    $projectModel->copyProjectTasksByStageMap($copyProjectID, $projectID, $stageMap, $copyFrom);
+                    $taskMap = $projectModel->copyProjectTasksByStageMap($copyProjectID, $projectID, $stageMap, $copyFrom);
                     if(dao::isError()) return $this->send(array('result' => 'fail', 'message' => dao::getError()));
+
+                    if(method_exists($projectModel, 'copyProjectStageDataByStageMap'))
+                    {
+                        $projectModel->copyProjectStageDataByStageMap($copyProjectID, $projectID, $stageMap, $taskMap);
+                        if(dao::isError()) return $this->send(array('result' => 'fail', 'message' => dao::getError()));
+                    }
                 }
             }
 
