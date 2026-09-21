@@ -603,7 +603,7 @@ class kanbanModel extends model
     {
         $listKey = "{$objectType}s";
         if($objectType == 'story') $listKey = 'stories';
-        $objectIDList = $this->post->{$listKey};
+        $objectIDList = $this->post->{$listKey} ? $this->post->{$listKey} : array();
         $targetLaneID = $this->post->targetLane;
 
         /* 校验目标列的在制品数量限制。 */
@@ -698,16 +698,16 @@ class kanbanModel extends model
      * 获取看板数据。
      * Get kanban by id.
      *
-     * @param  int    $kanbanID
+     * @param  int        $kanbanID
      * @access public
-     * @return object
+     * @return object|bool
      */
-    public function getByID(int $kanbanID): object
+    public function getByID(int $kanbanID): object|bool
     {
         $kanban = $this->dao->findByID($kanbanID)->from(TABLE_KANBAN)->fetch();
-        $kanban = $this->loadModel('file')->replaceImgURL($kanban, 'desc');
+        if(!$kanban) return $kanban;
 
-        return $kanban;
+        return $this->loadModel('file')->replaceImgURL($kanban, 'desc');
     }
 
     /**
