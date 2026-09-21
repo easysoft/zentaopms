@@ -160,7 +160,9 @@ class programplan extends control
             $plans = $this->programplanZen->buildPlansForCreate($projectID, $planID);
             if(dao::isError()) return $this->send(array('result' => 'fail', 'message' => dao::getError()));
 
-            $this->programplan->create($plans, $projectID, $this->productID, $planID, $syncData);
+            /* Keep the source stage mapping for copying related data later in this request. */
+            $stageMap = array();
+            $this->programplan->create($plans, $projectID, $this->productID, $planID, $syncData, $stageMap);
             if(dao::isError()) return $this->send(array('result' => 'fail', 'message' => dao::getError()));
 
             $locate = $this->session->projectPlanList ? $this->session->projectPlanList : $this->createLink('project', 'execution', "status=all&projectID={$projectID}&orderBy=order_asc&productID={$productID}");
