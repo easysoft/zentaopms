@@ -133,6 +133,7 @@ $lang->kanban->confirmDeleteSpace  = '您确认要删除该空间吗？';
 $lang->kanban->confirmDeleteKanban = '您确认要删除该看板吗？';
 $lang->kanban->cardCountTip        = '请输入卡片数量';
 $lang->kanban->limitWIPTip         = '不限制：卡片数量超出设定值时，有警告。限制：卡片数量超出设定值时，禁止拖入新卡片。';
+$lang->kanban->limitWIPCountTip    = '可以设置当前列最多可拖入的卡片数量，超出限制后会提醒';
 
 $lang->kanban->selectedKanban    = '请选择看板';
 $lang->kanban->selectedProduct   = "请选择{$lang->productCommon}";

@@ -133,6 +133,7 @@ $lang->kanban->confirmDeleteSpace  = 'Do you want to delete this Space?';
 $lang->kanban->confirmDeleteKanban = 'Do you want to delete this Kanban?';
 $lang->kanban->cardCountTip        = 'Please enter the number of cards';
 $lang->kanban->limitWIPTip         = 'No Limit : un avertissement apparaît lorsque le nombre de cartes dépasse la valeur définie. Limit : le glisser-déposer de nouvelles cartes est interdit lorsque le nombre de cartes dépasse la valeur définie.';
+$lang->kanban->limitWIPCountTip    = 'Set a maximum number of cards that can be dragged into the current column, with an alert when exceeded.';
 
 $lang->kanban->selectedKanban    = 'Please select Kanban';
 $lang->kanban->selectedProduct   = "Please select {$lang->productCommon}";
