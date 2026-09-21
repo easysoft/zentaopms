@@ -456,9 +456,14 @@ class project extends control
                 $this->session->set('projectPlanList', $session, 'project');
 
                 $from = $copyProjectID && in_array(zget($output, 'copyType', ''), array('all', 'previous')) ? 'projectCopy' : 'projectCreate';
-                if($from == 'projectCopy') $this->session->set('copyProjectContext', json_encode(array('copyProjectID' => $copyProjectID, 'copyType' => zget($output, 'copyType', ''), 'copyFrom' => zget($output, 'copyFrom', ''))), 'project');
+                $programplanParams = "projectID=$projectID&productID=0&planID=0&executionType=stage&from=$from&syncData=0";
+                if($from == 'projectCopy')
+                {
+                    $copyFrom = zget($output, 'copyFrom', '');
+                    $programplanParams .= "&copyProjectID=$copyProjectID&copyFrom=$copyFrom";
+                }
 
-                return $this->send(array('result' => 'success', 'message' => $this->lang->saveSuccess, 'load' => $this->createLink('programplan', 'create', "projectID=$projectID&productID=0&planID=0&executionType=stage&from=$from", '', false, $projectID), 'changes' => $objectChanges));
+                return $this->send(array('result' => 'success', 'message' => $this->lang->saveSuccess, 'load' => $this->createLink('programplan', 'create', $programplanParams, '', false, $projectID), 'changes' => $objectChanges));
             }
 
             return $this->send(array('result' => 'success', 'message' => $this->lang->saveSuccess, 'load' => inlink('create', "model=$model&programID=$programID&copyProjectID=$projectID&extra=showTips=1,project=$projectID"), 'changes' => $objectChanges));

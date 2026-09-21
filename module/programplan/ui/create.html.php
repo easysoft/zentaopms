@@ -16,6 +16,8 @@ $fields         = $this->config->programplan->form->create;
 $reviewedPoints = isset($reviewedPoints) ? $reviewedPoints : array();
 $canParallel    = isset($canParallel)    ? $canParallel    : false;
 $from           = isset($from)           ? $from           : '';
+$copyProjectID  = isset($copyProjectID)  ? (int)$copyProjectID : 0;
+$copyFrom       = isset($copyFrom)       ? $copyFrom       : '';
 $customKey      = 'createFields';
 $section        = 'custom';
 unset($fields['level']);
@@ -41,16 +43,17 @@ else
 }
 
 /* Generate product list dropdown menu while stage by product. */
-$fnGenerateStageByProductList = function() use ($productID, $productList, $project, $planID, $syncData, $from)
+$fnGenerateStageByProductList = function() use ($productID, $productList, $project, $planID, $syncData, $from, $copyProjectID, $copyFrom)
 {
     if(empty($productList) || $project->stageBy != 'product') return null;
 
     $defaultName = $productID != 0 ? zget($productList,$productID) : current($productList);
+    $copyParams  = $from == 'projectCopy' && $copyProjectID ? "&copyProjectID=$copyProjectID&copyFrom=$copyFrom" : '';
 
     $items = array();
     foreach($productList as $key => $product)
     {
-        $items[] = array('text' => $product, 'active' => $productID == $key, 'url' => createLink('programplan', 'create', "projectID=$project->id&productID=$key&planID=$planID&executionType=stage&from=$from&syncData={$syncData}"));
+        $items[] = array('text' => $product, 'active' => $productID == $key, 'url' => createLink('programplan', 'create', "projectID=$project->id&productID=$key&planID=$planID&executionType=stage&from=$from&syncData={$syncData}{$copyParams}"));
     }
 
     return dropdown($defaultName, span(setClass('caret')), set::items($items));

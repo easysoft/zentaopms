@@ -146,10 +146,12 @@ class programplan extends control
      * @param  string $executionType
      * @param  string $from
      * @param  int    $syncData
+     * @param  int    $copyProjectID
+     * @param  string $copyFrom
      * @access public
      * @return void
      */
-    public function create(int $projectID = 0, int $productID = 0, int $planID = 0, string $executionType = 'stage', string $from = '', int $syncData = 0)
+    public function create(int $projectID = 0, int $productID = 0, int $planID = 0, string $executionType = 'stage', string $from = '', int $syncData = 0, int $copyProjectID = 0, string $copyFrom = '')
     {
         $this->loadModel('review');
         $this->productID = $this->commonAction($projectID, $productID);
@@ -195,17 +197,38 @@ class programplan extends control
                 if($plan->path == $programPlan->path || strpos($plan->path, $programPlan->path) !== 0) unset($plans[$planID]);
             }
         }
-        $plans     = $this->programplanZen->sortPlans($plans);
-        $copyPlans = false;
-        if($from == 'projectCopy' && empty($plans) && !empty($this->session->copyProjectContext))
+        $plans          = $this->programplanZen->sortPlans($plans);
+        $copyPlans      = false;
+        $copyDateOffset = 0;
+        $copyProjectID  = $from == 'projectCopy' ? $copyProjectID : 0;
+        $copyFrom       = $from == 'projectCopy' ? $copyFrom : '';
+        $copyProject    = null;
+        if($from == 'projectCopy' && $copyProjectID)
         {
-            $copyProjectContext = json_decode((string)$this->session->copyProjectContext);
-            $copyProjectID      = !empty($copyProjectContext->copyProjectID) ? (int)$copyProjectContext->copyProjectID : 0;
-            if($copyProjectID)
+            $copyProject        = $this->project->getById($copyProjectID);
+            $accessibleProjects = $this->project->getPairsByProgram();
+            if(empty($copyProject) || (empty($copyProject->isTpl) && !isset($accessibleProjects[$copyProjectID]))) $copyProjectID = 0;
+            if($copyFrom == '' && !empty($copyProject->isTpl)) $copyFrom = 'template';
+        }
+
+        if($from == 'projectCopy' && empty($plans) && $copyProjectID)
+        {
+            /* Template stages have isTpl=1, so the copy source query needs to include them. */
+            $plans     = $this->programplan->getStage($copyProjectID, $this->productID, 'all', 'grade_asc,order_asc', true);
+            $plans     = $this->programplanZen->sortPlans($plans);
+            $copyPlans = true;
+
+            if($copyProject)
             {
-                $plans     = $this->programplan->getStage($copyProjectID, $this->productID, 'all', 'grade_asc,order_asc');
-                $plans     = $this->programplanZen->sortPlans($plans);
-                $copyPlans = true;
+                $copyBaseDate = (!empty($copyProject) && ($copyFrom == 'template' || !empty($copyProject->isTpl))) ? $copyProject->begin : '';
+                if(!empty($copyBaseDate) && helper::isZeroDate($copyBaseDate)) $copyBaseDate = '';
+                foreach($plans as $plan)
+                {
+                    if($copyBaseDate || empty($plan->begin) || helper::isZeroDate($plan->begin)) continue;
+                    $copyBaseDate = $plan->begin;
+                }
+                if(empty($copyBaseDate) && !empty($copyProject->begin) && !helper::isZeroDate($copyProject->begin)) $copyBaseDate = $copyProject->begin;
+                if(!empty($project->begin) && !empty($copyBaseDate)) $copyDateOffset = helper::diffDate($project->begin, $copyBaseDate);
             }
         }
 
@@ -239,6 +262,9 @@ class programplan extends control
         $viewData->syncData      = $syncData;
         $viewData->from          = $from;
         $viewData->copyPlans     = $copyPlans;
+        $viewData->copyProjectID  = $copyProjectID;
+        $viewData->copyFrom       = $copyFrom;
+        $viewData->copyDateOffset = $copyDateOffset;
 
         $this->programplanZen->buildCreateView($viewData);
         $this->display();

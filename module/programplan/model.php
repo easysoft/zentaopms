@@ -36,14 +36,15 @@ class programplanModel extends model
      * @param  int    $productID
      * @param  string $browseType all|parent
      * @param  string $orderBy
+     * @param  bool   $skipTplFilter
      * @access public
      * @return array
      */
-    public function getStage(int $executionID = 0, int $productID = 0, string $browseType = 'all', string $orderBy = 'id_asc'): array
+    public function getStage(int $executionID = 0, int $productID = 0, string $browseType = 'all', string $orderBy = 'id_asc', bool $skipTplFilter = false): array
     {
         if(common::isTutorialMode()) return $this->loadModel('tutorial')->getExecutionStats();
 
-        $plans = $this->programplanTao->getStageList($executionID, $productID, $browseType, $orderBy);
+        $plans = $this->programplanTao->getStageList($executionID, $productID, $browseType, $orderBy, $skipTplFilter);
         return $this->processPlans($plans);
     }
 

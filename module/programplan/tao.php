@@ -18,10 +18,11 @@ class programplanTao extends programplanModel
      * @param  int       $productID
      * @param  string    $browseType
      * @param  string    $orderBy
+     * @param  bool      $skipTplFilter
      * @access protected
      * @return array
      */
-    protected function getStageList(int $executionID, int $productID, string $browseType, string $orderBy = 'id_asc'): array
+    protected function getStageList(int $executionID, int $productID, string $browseType, string $orderBy = 'id_asc', bool $skipTplFilter = false): array
     {
         if(empty($executionID)) return array();
         $projectModel = $this->dao->select('model')->from(TABLE_PROJECT)->where('id')->eq($executionID)->fetch('model');
@@ -44,6 +45,7 @@ class programplanTao extends programplanModel
             ->fi()
             ->markRight(1)
             ->orderBy($orderBy)
+            ->filterTpl($skipTplFilter ? 'skip' : 'always')
             ->fetchAll('id', false);
 
         if($projectModel == 'ipd')
