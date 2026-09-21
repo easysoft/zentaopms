@@ -3564,11 +3564,6 @@ class kanbanModel extends model
         $cardCount = $this->getColumnCardCount($kanbanID, $columnID);
 
         if($cardCount + $addCount <= $column->limit) return true;
-        if($cardCount == $column->limit)
-        {
-            dao::$errors[] = sprintf($this->lang->kanban->error->exceedCardLimit, $column->limit);
-            return false;
-        }
 
         $remainCount = $column->limit - $cardCount;
         $errorVar    = $from == 'create' ? 'ajustCreateCardCount' : 'ajustImportCardCount';
