@@ -1126,6 +1126,7 @@ CREATE TABLE IF NOT EXISTS `zt_kanban` (
   `order` int unsigned NOT NULL DEFAULT 0,
   `displayCards` smallint unsigned NOT NULL DEFAULT 0,
   `showWIP` tinyint unsigned NOT NULL DEFAULT 1,
+  `limitWIP` tinyint unsigned NOT NULL DEFAULT 0 COMMENT '是否限制在制品数量',
   `fluidBoard` tinyint unsigned NOT NULL DEFAULT 0,
   `colWidth` smallint unsigned NOT NULL DEFAULT 264,
   `minColWidth` smallint unsigned NOT NULL DEFAULT 200,

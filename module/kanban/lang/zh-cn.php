@@ -132,6 +132,8 @@ $lang->kanban->accessDenied        = '您无权访问该看板';
 $lang->kanban->confirmDeleteSpace  = '您确认要删除该空间吗？';
 $lang->kanban->confirmDeleteKanban = '您确认要删除该看板吗？';
 $lang->kanban->cardCountTip        = '请输入卡片数量';
+$lang->kanban->limitWIPTip         = '不限制：卡片数量超出设定值时，有警告。限制：卡片数量超出设定值时，禁止拖入新卡片。';
+$lang->kanban->limitWIPCountTip    = '可以设置当前列最多可拖入的卡片数量，超出限制后会提醒';
 
 $lang->kanban->selectedKanban    = '请选择看板';
 $lang->kanban->selectedProduct   = "请选择{$lang->productCommon}";
@@ -202,6 +204,7 @@ $lang->kanban->WIPStatus          = '在制品状态';
 $lang->kanban->WIPStage           = '在制品阶段';
 $lang->kanban->WIPType            = '在制品类型';
 $lang->kanban->WIPCount           = '在制品数量';
+$lang->kanban->limitWIPCount      = '限制在制品数量';
 $lang->kanban->noLimit            = '不限制∞';
 $lang->kanban->setLane            = '泳道设置';
 $lang->kanban->editLaneName       = '修改泳道名';
@@ -219,6 +222,7 @@ $lang->kanban->more               = '更多';
 $lang->kanban->moreAction         = '更多操作';
 $lang->kanban->noGroup            = '无';
 $lang->kanban->limitExceeded      = '超出在制品限制';
+$lang->kanban->limitExceededTip   = '该列的在制品已超出上限，最多%s个';
 $lang->kanban->fullScreen         = '全屏';
 $lang->kanban->my                 = '我的看板';
 $lang->kanban->other              = '其他';
@@ -229,11 +233,14 @@ $lang->kanban->cancelCopy         = '取消复制';
 $lang->kanban->copyContent        = '复制内容';
 
 $lang->kanban->error = new stdclass();
-$lang->kanban->error->mustBeInt         = '在制品数量必须是正整数。';
-$lang->kanban->error->parentLimitNote   = '父列的在制品数量不能小于子列在制品数量之和';
-$lang->kanban->error->childLimitNote    = '子列在制品数量之和不能大于父列的在制品数量';
-$lang->kanban->error->importObjNotEmpty = '请至少选择一个导入对象';
-$lang->kanban->error->childLimitEmpty   = '请先设置子列的在制品数量后再操作';
+$lang->kanban->error->mustBeInt            = '在制品数量必须是正整数。';
+$lang->kanban->error->parentLimitNote      = '父列的在制品数量不能小于子列在制品数量之和';
+$lang->kanban->error->childLimitNote       = '子列在制品数量之和不能大于父列的在制品数量';
+$lang->kanban->error->importObjNotEmpty    = '请至少选择一个导入对象';
+$lang->kanban->error->childLimitEmpty      = '请先设置子列的在制品数量后再操作';
+$lang->kanban->error->ajustCreateCardCount = '该列在制品上限为 %s 个，最多还可以放入 %s 个卡片。';
+$lang->kanban->error->ajustImportCardCount = '该列在制品上限为 %s 个，最多还可以导入 %s 个卡片。';
+$lang->kanban->error->exceedCardLimit      = '该列在制品已达上限 %s 个，不能再放入卡片，请先移出部分卡片，或调整在制品限制后再试。';
 
 $lang->kanban->orderList['id_asc']          = '需求ID正序';
 $lang->kanban->orderList['id_desc']         = '需求ID倒序';
@@ -262,6 +269,9 @@ $lang->kanban->importObjectList['cards']      = '其他看板卡片';
 
 $lang->kanban->showWIPList[1] = '显示';
 $lang->kanban->showWIPList[0] = '不显示';
+
+$lang->kanban->limitWIPList[0] = '不限制';
+$lang->kanban->limitWIPList[1] = '限制';
 
 $lang->kanban->defaultColumn = array();
 $lang->kanban->defaultColumn['wait']   = '未开始';

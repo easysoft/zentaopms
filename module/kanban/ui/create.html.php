@@ -65,6 +65,22 @@ formPanel
     ),
     formRow
     (
+        setID('limitWIPCountBox'),
+        formGroup
+        (
+            set::label($lang->kanban->limitWIPCount),
+            radioList
+            (
+                set::name('limitWIP'),
+                set::items($lang->kanban->limitWIPList),
+                set::inline(true),
+                set::value(isset($copyKanban->limitWIP) ? $copyKanban->limitWIP : 0)
+            ),
+            icon('help', setClass('px-1 py-2 text-gray'), setData('title', $lang->kanban->limitWIPTip), setData('toggle', 'tooltip'), setData('placement', 'right'), setData('type', 'white'))
+        )
+    ),
+    formRow
+    (
         setID('spaceBox'),
         formGroup
         (

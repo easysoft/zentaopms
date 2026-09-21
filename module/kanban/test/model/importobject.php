@@ -13,7 +13,7 @@ cid=16948
 - 执行kanban模块的importObjectTest方法，参数是4, 4, 4, 13, 'build', $param4 属性cards @,11,12,13,
 - 执行kanban模块的importObjectTest方法，参数是5, 5, 5, 17, 'task', $emptyParam 属性cards @,,
 - 执行kanban模块的importObjectTest方法，参数是1, 1, 1, 1, 'task', $param6 属性cards @,14,2,3,4,
-- 执行kanban模块的importObjectTest方法，参数是2, 2, 2, 5, 'story', $param7 属性cards @,15,16,17,18,19,20,21,22,5,6,7,
+- 执行kanban模块的importObjectTest方法，参数是2, 2, 2, 5, 'story', $param7 属性cards @,,5,6,7,
 
 */
 
@@ -78,4 +78,4 @@ r($kanban->importObjectTest(1, 1, 1, 1, 'task', $param6)) && p('cards', '|') && 
 // 测试用例7：大量对象导入测试（边界测试）
 $manyObjects = array('101', '102', '103', '104', '105', '106', '107', '108');
 $param7 = array('storys' => $manyObjects, 'targetLane' => '2');
-r($kanban->importObjectTest(2, 2, 2, 5, 'story', $param7)) && p('cards', '|') && e(',15,16,17,18,19,20,21,22,5,6,7,');
+r($kanban->importObjectTest(2, 2, 2, 5, 'story', $param7)) && p('cards', '|') && e(',,5,6,7,');

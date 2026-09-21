@@ -32,27 +32,34 @@ formPanel
             input(set::name('WIPStage'), set::value(zget($lang->story->stageList, $stage, '')), set::disabled(true))
         )
     ) : null,
-    formRow
+    formGroup
     (
-        formGroup
+        set::label($lang->kanban->WIPCount),
+        inputGroup
         (
-            set::label($lang->kanban->WIPCount),
-            inputGroup
+            input(set::name('limit'), set::type('number'), set::min(1), set::disabled($column->limit == -1), set::value($column->limit != -1 ? $column->limit : '')),
+            span
             (
-                input(set::name('limit'), set::type('number'), set::min(1), set::disabled($column->limit == -1), set::value($column->limit != -1 ? $column->limit : '')),
-                span
+                set('class', 'input-group-addon'),
+                checkList
                 (
-                    set('class', 'input-group-addon'),
-                    checkList
-                    (
-                        set::name('noLimit'),
-                        set::items(array('-1' => $this->lang->kanban->noLimit)),
-                        set::value($column->limit == '-1' ? '-1' : '0')
-                    )
+                    set::name('noLimit'),
+                    set::items(array('-1' => $this->lang->kanban->noLimit)),
+                    set::value($column->limit == '-1' ? '-1' : '0')
                 )
             )
         )
-    )
+    ),
+    $from == 'kanban' ? formGroup
+    (
+        set::label(''),
+        span
+        (
+            setClass('row'),
+            icon('info text-warning mr-1 mt-0.5'),
+            span(html($lang->kanban->limitWIPCountTip))
+        )
+    ) : null
 );
 
 render();
