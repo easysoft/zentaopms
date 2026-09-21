@@ -18,3 +18,10 @@ window.onSearchBugs = function(result)
     loadComponent('#table-kanban-importbug', {url: result.load, component: 'dtable', partial: true});
     return false;
 };
+
+window.changeLane = function()
+{
+    const laneID = $('[name=lane]').val();
+    const url    = $.createLink('kanban', methodName, `kanbanID=${kanbanID}&regionID=${regionID}&groupID=${groupID}&columnID=${columnID}&laneID=${laneID}`);
+    loadModal(url);
+}
