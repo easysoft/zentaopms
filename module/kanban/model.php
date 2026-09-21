@@ -3571,9 +3571,8 @@ class kanbanModel extends model
         }
 
         $remainCount = $column->limit - $cardCount;
-        $reduceCount = $addCount - $remainCount;
         $errorVar    = $from == 'create' ? 'ajustCreateCardCount' : 'ajustImportCardCount';
-        dao::$errors[] = sprintf($this->lang->kanban->error->{$errorVar}, $column->limit, $remainCount, $reduceCount);
+        dao::$errors[] = sprintf($this->lang->kanban->error->{$errorVar}, $column->limit, $remainCount);
 
         return false;
     }
