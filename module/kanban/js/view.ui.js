@@ -48,6 +48,17 @@ window.getLaneActions = function(lane)
     }];
 }
 
+/*
+ * 判断看板列的在制品数量是否已达上限。
+ * Check whether the WIP count of the kanban column has reached the limit.
+ */
+window.isWIPLimitReached = function(col)
+{
+    if(kanban.limitWIP != '1' || col.limit == -1) return false;
+
+    return parseInt(col.cards || 0) >= parseInt(col.limit);
+}
+
 window.getCol = function(col)
 {
     /* 计算WIP。*/
@@ -75,14 +86,21 @@ window.getColActions = function(col)
     let actionList = [];
 
     /* 父列不需要创建卡片相关的操作按钮。 */
-    if(col.parent != '-1') actionList.push(
-        {
-            type: 'dropdown',
-            icon: 'expand-alt text-primary',
-            caret: false,
-            items: buildColCardActions(col),
-        }
-    );
+    if(col.parent != '-1')
+    {
+        /* 在制品数量已达上限的列不允许再添加卡片。 */
+        const limitReached = isWIPLimitReached(col);
+        actionList.push(
+            {
+                type: 'dropdown',
+                icon: 'expand-alt text-primary',
+                caret: false,
+                items: buildColCardActions(col),
+                disabled: limitReached,
+                hint: limitReached ? kanbanLang.limitExceededTip.replace('%s', col.limit) : ''
+            }
+        );
+    }
 
     actionList.push(
         {
@@ -714,6 +732,14 @@ window.onDrop = function(changes, dropInfo)
     }
     else
     {
+        /* 在制品数量已达上限的看板列不允许拖入卡片。 */
+        const toCol = this.getCol(toColID);
+        if(toCol && isWIPLimitReached(toCol))
+        {
+            zui.Messager.show({type: 'danger', message: kanbanLang.limitExceededTip.replace('%s', toCol.limit), timeout: 1000});
+            return false;
+        }
+
         url = $.createLink('kanban', 'moveCard', `cardID=${item.id}&fromColID=${item.column}&toColID=${toColID}&fromLaneID=${item.lane}&toLaneID=${toLaneID}&kanbanID=${kanbanID}`);
     }
     $.ajaxSubmit({url});

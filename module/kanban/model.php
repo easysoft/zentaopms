@@ -3434,6 +3434,55 @@ class kanbanModel extends model
     }
 
     /**
+     * 获取泳道可选的看板列，过滤掉在制品数量已达上限的列。
+     * Get the available columns of the lane, excluding the ones of which the WIP count has reached the limit.
+     *
+     * @param  object $lane
+     * @param  int    $cardID
+     * @access public
+     * @return array
+     */
+    public function getLaneColumns(object $lane, int $cardID = 0): array
+    {
+        $columns = $this->dao->select('id,name,`limit`')->from(TABLE_KANBANCOLUMN)
+            ->where('deleted')->eq(0)
+            ->andWhere('`group`')->eq($lane->group)
+            ->andWhere('parent')->ne('-1')
+            ->orderBy('id_asc')
+            ->fetchAll('id');
+
+        $region = $this->getRegionByID((int)$lane->region);
+        $kanban = empty($region) ? null : $this->getByID((int)$region->kanban);
+
+        /* 查询泳道各列上的卡片数量。 */
+        $cells = $this->dao->select('`column`,cards')->from(TABLE_KANBANCELL)
+            ->where('kanban')->eq($kanban->id)
+            ->andWhere('lane')->eq($lane->id)
+            ->andWhere('type')->eq('common')
+            ->fetchAll();
+
+        $cardCounts = array();
+        foreach($cells as $cell)
+        {
+            /* 过滤掉当前卡片所在的列。*/
+            if(strpos((string)",{$cell->cards},", ",{$cardID},") !== false) unset($columns[$cell->column]);
+            $cardCounts[$cell->column] = count(array_filter(array_unique(explode(',', (string)$cell->cards))));
+        }
+
+        /* 未开启在制品数量限制时，所有列均可选。 */
+        if(empty($kanban) || $kanban->limitWIP == '0') return $columns;
+
+        /* 过滤掉在制品数量已达上限的列。 */
+        foreach($columns as $columnID => $column)
+        {
+            if($column->limit == -1) continue;
+            if(zget($cardCounts, $columnID, 0) >= $column->limit) unset($columns[$columnID]);
+        }
+
+        return $columns;
+    }
+
+    /**
      * 设置看板列。
      * Set lane info.
      *

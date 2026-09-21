@@ -1001,7 +1001,7 @@ class kanban extends control
         if($_POST)
         {
             $importedIDList = $this->kanban->importCard($kanbanID, $regionID, $groupID, $columnID);
-            if(dao::isError()) return $this->send(array('result' => 'fail', 'message' => dao::getError()));
+            if(dao::isError()) return $this->send(array('result' => 'fail', 'message' => dao::getError(true)));
 
             foreach($importedIDList as $cardID)
             {
@@ -1052,7 +1052,7 @@ class kanban extends control
         if($_POST)
         {
             $importedIDList = $this->kanban->importObject($kanbanID, $regionID, $groupID, $columnID, 'productplan');
-            if(dao::isError()) return $this->send(array('result' => 'fail', 'message' => dao::getError()));
+            if(dao::isError()) return $this->send(array('result' => 'fail', 'message' => dao::getError(true)));
 
             foreach($importedIDList as $cardID => $planID)
             {
@@ -1131,7 +1131,7 @@ class kanban extends control
         if($_POST)
         {
             $importedIDList = $this->kanban->importObject($kanbanID, $regionID, $groupID, $columnID, 'release');
-            if(dao::isError()) return $this->send(array('result' => 'fail', 'message' => dao::getError()));
+            if(dao::isError()) return $this->send(array('result' => 'fail', 'message' => dao::getError(true)));
 
             foreach($importedIDList as $cardID => $releaseID)
             {
@@ -1199,7 +1199,7 @@ class kanban extends control
         if($_POST)
         {
             $importedIDList = $this->kanban->importObject($kanbanID, $regionID, $groupID, $columnID, 'build');
-            if(dao::isError()) return $this->send(array('result' => 'fail', 'message' => dao::getError()));
+            if(dao::isError()) return $this->send(array('result' => 'fail', 'message' => dao::getError(true)));
 
             foreach($importedIDList as $cardID => $buildID)
             {
@@ -1265,7 +1265,7 @@ class kanban extends control
         if($_POST)
         {
             $importedIDList = $this->kanban->importObject($kanbanID, $regionID, $groupID, $columnID, 'execution');
-            if(dao::isError()) return $this->send(array('result' => 'fail', 'message' => dao::getError()));
+            if(dao::isError()) return $this->send(array('result' => 'fail', 'message' => dao::getError(true)));
 
             foreach($importedIDList as $cardID => $executionID)
             {
@@ -1332,7 +1332,7 @@ class kanban extends control
         if($_POST)
         {
             $importedIDList = $this->kanban->importObject($kanbanID, $regionID, $groupID, $columnID, 'task');
-            if(dao::isError()) return $this->send(array('result' => 'fail', 'message' => dao::getError()));
+            if(dao::isError()) return $this->send(array('result' => 'fail', 'message' => dao::getError(true)));
 
             $this->loadModel('action');
             foreach($importedIDList as $cardID => $taskID) $this->action->create('kanbancard', $cardID, 'importedTask', '', $taskID);
@@ -1398,7 +1398,7 @@ class kanban extends control
         if($_POST)
         {
             $importedIDList = $this->kanban->importObject($kanbanID, $regionID, $groupID, $columnID, 'story');
-            if(dao::isError()) return $this->send(array('result' => 'fail', 'message' => dao::getError()));
+            if(dao::isError()) return $this->send(array('result' => 'fail', 'message' => dao::getError(true)));
 
             $this->loadModel('action');
             foreach($importedIDList as $cardID => $storyID) $this->action->create('kanbancard', $cardID, 'importedStory', '', $storyID);
@@ -1489,7 +1489,7 @@ class kanban extends control
         if($_POST)
         {
             $importedIDList = $this->kanban->importObject($kanbanID, $regionID, $groupID, $columnID, 'bug');
-            if(dao::isError()) return $this->send(array('result' => 'fail', 'message' => dao::getError()));
+            if(dao::isError()) return $this->send(array('result' => 'fail', 'message' => dao::getError(true)));
 
             $this->loadModel('action');
             foreach($importedIDList as $cardID => $bugID) $this->action->create('kanbancard', $cardID, 'importedBug', '', $bugID);
@@ -1555,7 +1555,7 @@ class kanban extends control
         if($_POST)
         {
             $importedIdList = $this->kanban->importObject($kanbanID, $regionID, $groupID, $columnID, 'program');
-            if(dao::isError()) return $this->send(array('result' => 'fail', 'message' => dao::getError()));
+            if(dao::isError()) return $this->send(array('result' => 'fail', 'message' => dao::getError(true)));
 
             $this->loadModel('action');
             foreach($importedIdList as $cardID => $programID) $this->action->create('kanbancard', $cardID, 'importedProgram', '', $programID);
@@ -1617,7 +1617,7 @@ class kanban extends control
         if($_POST)
         {
             $importedIdList = $this->kanban->importObject($kanbanID, $regionID, $groupID, $columnID, 'project');
-            if(dao::isError()) return $this->send(array('result' => 'fail', 'message' => dao::getError()));
+            if(dao::isError()) return $this->send(array('result' => 'fail', 'message' => dao::getError(true)));
 
             $this->loadModel('action');
             foreach($importedIdList as $cardID => $projectID) $this->action->create('kanbancard', $cardID, 'importedProject', '', $projectID);
@@ -1704,7 +1704,7 @@ class kanban extends control
         if($_POST)
         {
             $importedIDList = $this->kanban->importObject($kanbanID, $regionID, $groupID, $columnID, 'ticket');
-            if(dao::isError()) return $this->send(array('result' => 'fail', 'message' => dao::getError()));
+            if(dao::isError()) return $this->send(array('result' => 'fail', 'message' => dao::getError(true)));
 
             foreach($importedIDList as $cardID => $ticketID)
             {
@@ -2181,21 +2181,17 @@ class kanban extends control
      * Ajax get columns by lane id.
      *
      * @param  int    $laneID
+     * @param  int    $cardID
      * @access public
      * @return string
      */
-    public function ajaxGetColumns(int $laneID)
+    public function ajaxGetColumns(int $laneID, int $cardID = 0)
     {
         $lane    = $this->kanban->getLaneByID($laneID);
-        $columns = $this->dao->select('id,name')->from(TABLE_KANBANCOLUMN)
-              ->where('deleted')->eq(0)
-              ->andWhere('`group`')->eq($lane->group)
-              ->andWhere('parent')->ne('-1')
-              ->orderBy('id_asc')
-              ->fetchPairs();
+        $columns = $this->kanban->getLaneColumns($lane, $cardID);
 
         $columnList = array();
-        foreach($columns as $columnID => $columnName) $columnList[] = array('value' => $columnID, 'text' => $columnName);
+        foreach($columns as $columnID => $column) $columnList[] = array('value' => $columnID, 'text' => $column->name);
 
         return print(json_encode($columnList));
     }

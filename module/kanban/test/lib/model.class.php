@@ -2936,4 +2936,46 @@ class kanbanModelTest extends baseTest
 
         return array('pre' => !empty($result->pre) ? $result->pre->id : 0, 'next' => !empty($result->next) ? $result->next->id : 0);
     }
+
+    /**
+     * Test get the available columns of the lane.
+     *
+     * @param  int $laneID
+     * @param  int $regionID
+     * @param  int $groupID
+     * @param  int $cardID
+     * @access public
+     * @return array
+     */
+    public function getLaneColumnsTest($laneID, $regionID, $groupID, $cardID = 0)
+    {
+        $lane = new stdclass();
+        $lane->id     = $laneID;
+        $lane->region = $regionID;
+        $lane->group  = $groupID;
+
+        $result = $this->invokeArgs('getLaneColumns', [$lane, $cardID]);
+
+        if(dao::isError()) return dao::getError();
+
+        return $result;
+    }
+
+    /**
+     * Test check the WIP limit of the kanban column.
+     *
+     * @param  int $kanbanID
+     * @param  int $columnID
+     * @param  int $addCount
+     * @access public
+     * @return mixed
+     */
+    public function checkWIPLimitTest($kanbanID, $columnID, $addCount = 1)
+    {
+        $result = $this->invokeArgs('checkWIPLimit', [$kanbanID, $columnID, $addCount]);
+
+        if(dao::isError()) return dao::getError();
+
+        return $result;
+    }
 }
