@@ -1903,7 +1903,7 @@ class kanban extends control
     public function restoreCard(int $cardID)
     {
         $this->kanban->restoreCard($cardID);
-        if(dao::isError()) return $this->send(array('result' => 'fail', 'message' => dao::getError()));
+        if(dao::isError()) return $this->send(array('result' => 'fail', 'message' => dao::getError(true)));
 
         return $this->send(array('result' => 'success', 'load' => true, 'closeModal' => true));
     }

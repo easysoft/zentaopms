@@ -241,6 +241,7 @@ $lang->kanban->error->childLimitEmpty      = 'Please set the WIP quantity of the
 $lang->kanban->error->ajustCreateCardCount = 'The WIP limit for this column is %s. You can add at most %s more card(s).';
 $lang->kanban->error->ajustImportCardCount = 'The WIP limit for this column is %s. You can import at most %s more card(s).';
 $lang->kanban->error->limitLtCardCount     = 'This column already has %s WIP. The WIP count cannot be less than %s.';
+$lang->kanban->error->limitRestoreCard     = 'This column has reached its WIP limit of %s. Please remove some cards or adjust the WIP limit and try again.';
 
 $lang->kanban->orderList['id_asc']          = 'Story ID Ascending';
 $lang->kanban->orderList['id_desc']         = 'Story ID Descending';

@@ -3869,6 +3869,41 @@ class kanbanModel extends model
     }
 
     /**
+     * 校验看板卡片是否可以还原。
+     * Check whether the kanban card can be restored.
+     *
+     * @param  int    $cardID
+     * @access public
+     * @return bool
+     */
+    public function checkRestoreCard(int $cardID): bool
+    {
+        $card = $this->getCardByID($cardID);
+        if(empty($card)) return true;
+
+        /* 卡片所在列的在制品已达上限时，不允许还原。 */
+        $kanban = $this->getByID((int)$card->kanban);
+        if(!empty($kanban) && $kanban->limitWIP == '1')
+        {
+            $cell = $this->getCellByCard($cardID, (int)$card->kanban);
+            if(empty($cell)) return true;
+
+            $column = $this->getColumnByID((int)$cell->column);
+            if(!empty($column) && $column->limit != -1)
+            {
+                $cardCount = $this->getColumnCardCount($kanban->id, $column->id);
+                if($cardCount >= $column->limit)
+                {
+                    dao::$errors[] = sprintf($this->lang->kanban->error->limitRestoreCard, $column->limit);
+                    return false;
+                }
+            }
+        }
+
+        return true;
+    }
+
+    /**
      * 还原看板卡片。
      * Restore a card.
      *
@@ -3879,6 +3914,8 @@ class kanbanModel extends model
     public function restoreCard(int $cardID): bool
     {
         $oldCard = $this->getCardByID($cardID);
+        if(empty($oldCard)) return false;
+        if(!$this->checkRestoreCard($cardID)) return false;
 
         $this->dao->update(TABLE_KANBANCARD)
             ->set('archived')->eq(0)
