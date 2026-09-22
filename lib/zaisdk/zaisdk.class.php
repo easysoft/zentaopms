@@ -11,6 +11,7 @@ declare(strict_types=1);
  * @package zaisdk
  */
 require_once __DIR__ . '/zaiclienterror.class.php';
+require_once __DIR__ . '/zailogger.class.php';
 require_once __DIR__ . '/zaitransport.class.php';
 require_once __DIR__ . '/zaitokenprovider.class.php';
 require_once __DIR__ . '/zairesource.class.php';

@@ -86,7 +86,8 @@ class zaiClient
     /**
      * 构造函数。
      *
-     * @param  array $config baseUrl / tokenProvider / headers / timeout / admin / transport / handler
+     * @param  array $config baseUrl / tokenProvider / headers / timeout / admin / transport / handler /
+     *                       logger / logFile / logBodyLimit / logContext
      * @access public
      */
     public function __construct(array $config)
@@ -99,6 +100,15 @@ class zaiClient
             throw new zaiClientError(zaiClientError::INVALID_INPUT, 'tokenProvider 必须是 zaiTokenProvider 实例');
         }
 
+        /* 请求日志：可以直接注入 zaiLogger，也可以给一个日志文件路径（便于禅道侧按开关构造）。 */
+        /* Request log: inject a zaiLogger, or just pass a log file path (the ZenTao side builds it from a switch). */
+        $logger = $config['logger'] ?? null;
+        if(!$logger instanceof zaiLogger && !empty($config['logFile']))
+        {
+            $logger = new zaiLogger((string)$config['logFile'], (int)($config['logBodyLimit'] ?? zaiLogger::DEFAULT_BODY_LIMIT), (string)($config['logContext'] ?? ''));
+        }
+        if(!$logger instanceof zaiLogger) $logger = null;
+
         $this->baseUrl     = $baseUrl;
         $this->tokenProvider = $config['tokenProvider'];
         $this->headers     = (array)($config['headers'] ?? array());
@@ -106,7 +116,8 @@ class zaiClient
         $this->admin       = !empty($config['admin']);
         $this->transport   = isset($config['transport']) && $config['transport'] instanceof zaiTransport
             ? $config['transport']
-            : new zaiTransport($config['handler'] ?? null, $this->timeout);
+            : new zaiTransport($config['handler'] ?? null, $this->timeout, $logger);
+        if($logger !== null) $this->transport->setLogger($logger);
 
         $this->agents      = new zaiAgentsResource($this);
         $this->executor    = new zaiExecutorResource($this);
@@ -151,6 +162,17 @@ class zaiClient
     public function getTransport(): zaiTransport
     {
         return $this->transport;
+    }
+
+    /**
+     * 取请求日志记录器。
+     *
+     * @access public
+     * @return zaiLogger|null
+     */
+    public function getLogger(): ?zaiLogger
+    {
+        return $this->transport->getLogger();
     }
 
     /**

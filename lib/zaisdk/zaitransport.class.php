@@ -20,18 +20,45 @@ class zaiTransport
     private int $timeout = 30;
     /** @var int SSE 解析缓冲上限（字节） */
     private int $bufferLimit = 1048576;
+    /** @var zaiLogger|null 请求日志记录器，为空时不记录 */
+    private ?zaiLogger $logger = null;
 
     /**
      * 构造函数。
      *
      * @param  callable|null $handler 自定义传输实现
      * @param  int           $timeout 默认超时（秒）
+     * @param  zaiLogger|null $logger 请求日志记录器
      * @access public
      */
-    public function __construct(?callable $handler = null, int $timeout = 30)
+    public function __construct(?callable $handler = null, int $timeout = 30, ?zaiLogger $logger = null)
     {
         $this->handler = $handler;
         $this->timeout = $timeout > 0 ? $timeout : 30;
+        $this->logger  = $logger;
+    }
+
+    /**
+     * 设置请求日志记录器。
+     *
+     * @param  zaiLogger|null $logger
+     * @access public
+     * @return void
+     */
+    public function setLogger(?zaiLogger $logger): void
+    {
+        $this->logger = $logger;
+    }
+
+    /**
+     * 取请求日志记录器。
+     *
+     * @access public
+     * @return zaiLogger|null
+     */
+    public function getLogger(): ?zaiLogger
+    {
+        return $this->logger;
     }
 
     /**
@@ -68,6 +95,34 @@ class zaiTransport
      */
     public function request(string $method, string $url, array $request): array
     {
+        if($this->logger === null) return $this->sendRequest($method, $url, $request);
+
+        $started = microtime(true);
+        try
+        {
+            $response = $this->sendRequest($method, $url, $request);
+        }
+        catch(Throwable $error)
+        {
+            $this->logger->log($method, $url, $request, null, $this->errorMessage($error), microtime(true) - $started);
+            throw $error;
+        }
+
+        $this->logger->log($method, $url, $request, $response, '', microtime(true) - $started);
+        return $response;
+    }
+
+    /**
+     * 发起一次普通请求（不含日志）。
+     *
+     * @param  string $method
+     * @param  string $url
+     * @param  array  $request
+     * @access private
+     * @return array
+     */
+    private function sendRequest(string $method, string $url, array $request): array
+    {
         $this->assertActive($request);
         if($this->handler !== null) return $this->invokeHandler($method, $url, $request);
 
@@ -100,6 +155,48 @@ class zaiTransport
      * @return Generator<string>
      */
     public function stream(string $method, string $url, array $request): Generator
+    {
+        if($this->logger === null)
+        {
+            yield from $this->sendStream($method, $url, $request);
+            return;
+        }
+
+        $started = microtime(true);
+        $buffer  = '';
+        $logged  = false;
+        try
+        {
+            foreach($this->sendStream($method, $url, $request) as $chunk)
+            {
+                $buffer .= (string)$chunk;
+                yield $chunk;
+            }
+        }
+        catch(Throwable $error)
+        {
+            $logged = true;
+            $this->logger->log($method, $url, $request, array('body' => $buffer), $this->errorMessage($error), microtime(true) - $started);
+            throw $error;
+        }
+        finally
+        {
+            /* 调用方在 [DONE] 处停下来时生成器会被销毁，这里同样要落日志。 */
+            /* The consumer may stop at [DONE] and destroy the generator, log it here as well. */
+            if(!$logged) $this->logger->log($method, $url, $request, array('body' => $buffer), '', microtime(true) - $started);
+        }
+    }
+
+    /**
+     * 发起一次 SSE 流式请求（不含日志），逐段产出原始数据。
+     *
+     * @param  string $method
+     * @param  string $url
+     * @param  array  $request
+     * @access private
+     * @return Generator<string>
+     */
+    private function sendStream(string $method, string $url, array $request): Generator
     {
         $this->assertActive($request);
         if($this->handler !== null)
@@ -361,6 +458,29 @@ class zaiTransport
         {
             throw new zaiClientError(zaiClientError::ABORTED, '请求已被取消');
         }
+    }
+
+    /**
+     * 异常 → 日志里的错误信息：带上错误码与响应体，便于对着日志定位原因。
+     *
+     * @param  Throwable $error
+     * @access private
+     * @return string
+     */
+    private function errorMessage(Throwable $error): string
+    {
+        $message = $error->getMessage();
+        if($error instanceof zaiClientError)
+        {
+            $message = $error->getErrorCode() . ': ' . $message;
+            if(!empty($error->body)) $message .= ' | ' . $error->body;
+        }
+        else
+        {
+            $message = get_class($error) . ': ' . $message;
+        }
+
+        return $message;
     }
 
     /**
