@@ -1903,7 +1903,7 @@ class kanban extends control
     public function restoreCard(int $cardID)
     {
         $this->kanban->restoreCard($cardID);
-        if(dao::isError()) return $this->send(array('result' => 'fail', 'message' => dao::getError()));
+        if(dao::isError()) return $this->send(array('result' => 'fail', 'message' => dao::getError(true)));
 
         return $this->send(array('result' => 'success', 'load' => true, 'closeModal' => true));
     }
@@ -1921,6 +1921,9 @@ class kanban extends control
         $card = $this->kanban->getCardByID($cardID);
         if($card->fromType == '') $this->kanban->delete(TABLE_KANBANCARD, $cardID);
         if($card->fromType != '') $this->dao->delete()->from(TABLE_KANBANCARD)->where('id')->eq($cardID)->exec();
+
+        /* 卡片删除后，需要同步从看板格子中移除，避免格子中残留不存在的卡片 ID。 */
+        if(!dao::isError()) $this->kanban->removeKanbanCell('common', $cardID, array($cardID => $card->kanban));
 
         return $this->send(array('result' => 'success', 'message' => $this->lang->saveSuccess, 'closeModal' => true, 'load' => true, 'callback' => array('name' => 'updateKanbanRegion', 'params' => array('region' . $card->region, array('items' => array(array('key' => 'group' . $card->group, 'data' => array('items' => array(array('id' => $cardID, 'name' => $cardID, 'deleted' => true))))))))));
     }

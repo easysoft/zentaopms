@@ -2963,6 +2963,22 @@ class kanbanModelTest extends baseTest
     }
 
     /**
+     * Test check whether the kanban card can be restored.
+     *
+     * @param  int $cardID
+     * @access public
+     * @return mixed
+     */
+    public function checkRestoreCardTest($cardID)
+    {
+        $result = $this->invokeArgs('checkRestoreCard', [$cardID]);
+
+        if(dao::isError()) return dao::getError();
+
+        return $result;
+    }
+
+    /**
      * Test check the WIP limit of the kanban column.
      *
      * @param  int $kanbanID

@@ -3483,18 +3483,30 @@ class kanbanModel extends model
         $kanban = empty($region) ? null : $this->getByID((int)$region->kanban);
 
         /* 查询泳道各列上的卡片数量。 */
-        $cells = $this->dao->select('`column`,cards')->from(TABLE_KANBANCELL)
+        $columnGroup = $this->dao->select('id,`column`,cards')->from(TABLE_KANBANCELL)
             ->where('kanban')->eq($kanban->id)
             ->andWhere('lane')->eq($lane->id)
+            ->andWhere('column')->in(array_keys($columns))
             ->andWhere('type')->eq('common')
-            ->fetchAll();
+            ->fetchGroup('column', 'id');
 
-        $cardCounts = array();
-        foreach($cells as $cell)
+        foreach($columnGroup as $columnID => $cells)
         {
-            /* 过滤掉当前卡片所在的列。*/
-            if(strpos((string)",{$cell->cards},", ",{$cardID},") !== false) unset($columns[$cell->column]);
-            $cardCounts[$cell->column] = count(array_filter(array_unique(explode(',', (string)$cell->cards))));
+            $cardIdList = '';
+            foreach($cells as $cell) $cardIdList = $cardIdList . ',' . trim($cell->cards, ',');
+
+            $cards = $this->dao->select('id')->from(TABLE_KANBANCARD)
+                ->where('id')->in($cardIdList)
+                ->andWhere('deleted')->eq('0')
+                ->andWhere('archived')->eq('0')
+                ->fetchPairs('id');
+
+            if(isset($cards[$cardID]))
+            {
+                unset($columns[$columnID]);
+                continue;
+            }
+            $cardCounts[$columnID] = count($cards);
         }
 
         /* 未开启在制品数量限制时，所有列均可选。 */
@@ -3869,6 +3881,41 @@ class kanbanModel extends model
     }
 
     /**
+     * 校验看板卡片是否可以还原。
+     * Check whether the kanban card can be restored.
+     *
+     * @param  int    $cardID
+     * @access public
+     * @return bool
+     */
+    public function checkRestoreCard(int $cardID): bool
+    {
+        $card = $this->getCardByID($cardID);
+        if(empty($card)) return true;
+
+        /* 卡片所在列的在制品已达上限时，不允许还原。 */
+        $kanban = $this->getByID((int)$card->kanban);
+        if(!empty($kanban) && $kanban->limitWIP == '1')
+        {
+            $cell = $this->getCellByCard($cardID, (int)$card->kanban);
+            if(empty($cell)) return true;
+
+            $column = $this->getColumnByID((int)$cell->column);
+            if(!empty($column) && $column->limit != -1)
+            {
+                $cardCount = $this->getColumnCardCount($kanban->id, $column->id);
+                if($cardCount >= $column->limit)
+                {
+                    dao::$errors[] = sprintf($this->lang->kanban->error->limitRestoreCard, $column->limit);
+                    return false;
+                }
+            }
+        }
+
+        return true;
+    }
+
+    /**
      * 还原看板卡片。
      * Restore a card.
      *
@@ -3879,6 +3926,8 @@ class kanbanModel extends model
     public function restoreCard(int $cardID): bool
     {
         $oldCard = $this->getCardByID($cardID);
+        if(empty($oldCard)) return false;
+        if(!$this->checkRestoreCard($cardID)) return false;
 
         $this->dao->update(TABLE_KANBANCARD)
             ->set('archived')->eq(0)
