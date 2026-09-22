@@ -741,9 +741,12 @@ window.onDrop = function(changes, dropInfo)
     const toColID  = dropInfo['drop']['col']
     const toLaneID = dropInfo['drop']['lane']
 
+    /* 卡片仍在同一列内移动时，该列的在制品数量不变，无需校核在制品数量。 */
+    const sameCol = item.col == toColID;
+
     let url     = '';
     let options = {};
-    if(item.col == toColID && item.lane == toLaneID)
+    if(sameCol && item.lane == toLaneID)
     {
         let sortList = '';
         for(let i = 0; i < dropInfo['data']['list'].length; i++) sortList += dropInfo['data']['list'][i] + ',';
@@ -751,22 +754,25 @@ window.onDrop = function(changes, dropInfo)
     }
     else
     {
-        /* 在制品数量已达上限的看板列不允许拖入卡片。 */
-        const toCol = this.getCol(toColID);
-        if(toCol && isWIPLimitReached(toCol))
+        if(!sameCol)
         {
-            zui.Messager.show({type: 'danger', message: kanbanLang.limitExceededTip.replace('%s', toCol.limit), timeout: 1000});
-            return false;
+            /* 在制品数量已达上限的看板列不允许拖入卡片。 */
+            const toCol = this.getCol(toColID);
+            if(toCol && isWIPLimitReached(toCol))
+            {
+                zui.Messager.show({type: 'danger', message: kanbanLang.limitExceededTip.replace('%s', toCol.limit), timeout: 1000});
+                return false;
+            }
+
+            /* 先在前端记录本次移动造成的卡片数量变化，服务端返回前按最新数量校验后续拖动，避免拖动太快时卡片放超在制品数量。 */
+            changePendingCardMoves(toColID, item.column, 1);
+
+            /* 无论成功失败，请求结束后看板数据都会重新加载，届时去掉本次记录的数量变化。 */
+            const clearPendingMoves = () => changePendingCardMoves(toColID, item.column, -1);
+            options = {onSuccess: clearPendingMoves, onFail: clearPendingMoves};
         }
 
-        /* 先在前端记录本次移动造成的卡片数量变化，服务端返回前按最新数量校验后续拖动，避免拖动太快时卡片放超在制品数量。 */
-        changePendingCardMoves(toColID, item.column, 1);
-
-        /* 无论成功失败，请求结束后看板数据都会重新加载，届时去掉本次记录的数量变化。 */
-        const clearPendingMoves = () => changePendingCardMoves(toColID, item.column, -1);
-
-        url     = $.createLink('kanban', 'moveCard', `cardID=${item.id}&fromColID=${item.column}&toColID=${toColID}&fromLaneID=${item.lane}&toLaneID=${toLaneID}&kanbanID=${kanbanID}`);
-        options = {onSuccess: clearPendingMoves, onFail: clearPendingMoves};
+        url = $.createLink('kanban', 'moveCard', `cardID=${item.id}&fromColID=${item.column}&toColID=${toColID}&fromLaneID=${item.lane}&toLaneID=${toLaneID}&kanbanID=${kanbanID}`);
     }
 
     $.ajaxSubmit(Object.assign({url}, options));
