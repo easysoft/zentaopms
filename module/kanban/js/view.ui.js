@@ -48,6 +48,20 @@ window.getLaneActions = function(lane)
     }];
 }
 
+/* 已拖拽但服务端尚未处理完成的卡片移动数量，按看板列 ID 记录。 */
+window.pendingCardMoves = {};
+
+/*
+ * 记录移动卡片造成的看板列卡片数量变化。
+ * Record the card count change of the kanban columns caused by moving a card.
+ */
+window.changePendingCardMoves = function(toColID, fromColID, change)
+{
+    window.pendingCardMoves[toColID] = (window.pendingCardMoves[toColID] || 0) + change;
+
+    if(fromColID && fromColID != toColID) window.pendingCardMoves[fromColID] = (window.pendingCardMoves[fromColID] || 0) - change;
+}
+
 /*
  * 判断看板列的在制品数量是否已达上限。
  * Check whether the WIP count of the kanban column has reached the limit.
@@ -56,7 +70,10 @@ window.isWIPLimitReached = function(col)
 {
     if(kanban.limitWIP != '1' || col.limit == -1) return false;
 
-    return parseInt(col.cards || 0) >= parseInt(col.limit);
+    /* 已拖入但服务端尚未处理完成的卡片也要计入，避免拖动太快时读到旧的数量。 */
+    const cards = parseInt(col.cards || 0) + (window.pendingCardMoves[col.id] || 0);
+
+    return cards >= parseInt(col.limit);
 }
 
 window.getCol = function(col)
@@ -724,6 +741,8 @@ window.onDrop = function(changes, dropInfo)
     const toColID  = dropInfo['drop']['col']
     const toLaneID = dropInfo['drop']['lane']
 
+    let url     = '';
+    let options = {};
     if(item.col == toColID && item.lane == toLaneID)
     {
         let sortList = '';
@@ -740,9 +759,17 @@ window.onDrop = function(changes, dropInfo)
             return false;
         }
 
-        url = $.createLink('kanban', 'moveCard', `cardID=${item.id}&fromColID=${item.column}&toColID=${toColID}&fromLaneID=${item.lane}&toLaneID=${toLaneID}&kanbanID=${kanbanID}`);
+        /* 先在前端记录本次移动造成的卡片数量变化，服务端返回前按最新数量校验后续拖动，避免拖动太快时卡片放超在制品数量。 */
+        changePendingCardMoves(toColID, item.column, 1);
+
+        /* 无论成功失败，请求结束后看板数据都会重新加载，届时去掉本次记录的数量变化。 */
+        const clearPendingMoves = () => changePendingCardMoves(toColID, item.column, -1);
+
+        url     = $.createLink('kanban', 'moveCard', `cardID=${item.id}&fromColID=${item.column}&toColID=${toColID}&fromLaneID=${item.lane}&toLaneID=${toLaneID}&kanbanID=${kanbanID}`);
+        options = {onSuccess: clearPendingMoves, onFail: clearPendingMoves};
     }
-    $.ajaxSubmit({url});
+
+    $.ajaxSubmit(Object.assign({url}, options));
 }
 
 window.clickRegionMenu = function(event)

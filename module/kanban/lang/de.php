@@ -240,7 +240,7 @@ $lang->kanban->error->importObjNotEmpty    = 'Please select at least one import 
 $lang->kanban->error->childLimitEmpty      = 'Please set the WIP quantity of the sub column before operation.';
 $lang->kanban->error->ajustCreateCardCount = 'The WIP limit for this column is %s. You can add at most %s more card(s).';
 $lang->kanban->error->ajustImportCardCount = 'The WIP limit for this column is %s. You can import at most %s more card(s).';
-$lang->kanban->error->exceedCardLimit      = 'This column has reached its WIP limit of %s. No more cards can be added. Please remove some cards or adjust the WIP limit and try again.';
+$lang->kanban->error->limitLtCardCount     = 'This column already has %s WIP. The WIP count cannot be less than %s.';
 
 $lang->kanban->orderList['id_asc']          = 'Story ID Ascending';
 $lang->kanban->orderList['id_desc']         = 'Story ID Descending';
