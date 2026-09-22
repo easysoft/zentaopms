@@ -3485,7 +3485,6 @@ class kanbanModel extends model
         /* 查询泳道各列上的卡片数量。 */
         $columnGroup = $this->dao->select('id,`column`,cards')->from(TABLE_KANBANCELL)
             ->where('kanban')->eq($kanban->id)
-            ->andWhere('lane')->eq($lane->id)
             ->andWhere('column')->in(array_keys($columns))
             ->andWhere('type')->eq('common')
             ->fetchGroup('column', 'id');
