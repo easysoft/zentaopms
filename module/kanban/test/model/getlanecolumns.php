@@ -7,11 +7,11 @@ title=测试 kanbanModel::getLaneColumns();
 timeout=0
 cid=0
 
-- 开启在制品数量限制时过滤掉卡片数已达上限的看板列 @1,2,3,7
-- 返回的看板列中包含不限量的列和子列 @待处理,开发中,测试中,开发子列
-- 卡片在当前列时该列不可选 @2,3,7
-- 卡片在子列时该子列不可选 @1,2,3,7
-- 卡片不在泳道内的任何单元格中时不过滤任何列 @1,2,3,7
+- 开启在制品数量限制时过滤掉卡片数已达上限的看板列 @1,2,3,4,7
+- 返回的看板列中包含不限量的列和子列 @待处理,开发中,测试中,已发布,开发子列
+- 卡片在当前列时该列不可选 @1,2,3,4,7
+- 卡片在子列时该子列不可选 @1,2,3,4,7
+- 卡片不在泳道内的任何单元格中时不过滤任何列 @1,2,3,4,7
 - 未开启在制品数量限制时返回分组下的全部列 @9,10,11
 - 未开启在制品数量限制时仅过滤卡片所在的列 @9,10,11
 - 泳道分组下没有看板列时返回空 @0
@@ -65,11 +65,11 @@ su('admin');
 $kanban = new kanbanModelTest();
 
 // 5. 强制要求：必须包含至少5个测试步骤
-r(implode(',', array_keys($kanban->getLaneColumnsTest(10, 1, 1, 0))))           && p() && e('1,2,3,7');                       // 开启在制品数量限制时过滤掉卡片数已达上限的看板列
-r(implode(',', array_column($kanban->getLaneColumnsTest(10, 1, 1, 0), 'name'))) && p() && e('待处理,开发中,测试中,开发子列'); // 返回的看板列中包含不限量的列和子列
-r(implode(',', array_keys($kanban->getLaneColumnsTest(10, 1, 1, 101))))         && p() && e('2,3,7');                         // 卡片在当前列时该列不可选
-r(implode(',', array_keys($kanban->getLaneColumnsTest(10, 1, 1, 701))))         && p() && e('1,2,3,7');                       // 卡片在子列时该子列不可选
-r(implode(',', array_keys($kanban->getLaneColumnsTest(10, 1, 1, 999))))         && p() && e('1,2,3,7');                       // 卡片不在泳道内的任何单元格中时不过滤任何列
-r(implode(',', array_keys($kanban->getLaneColumnsTest(20, 2, 3, 0))))           && p() && e('9,10,11');                       // 未开启在制品数量限制时返回分组下的全部列
-r(implode(',', array_keys($kanban->getLaneColumnsTest(20, 2, 3, 910))))         && p() && e('9,10,11');                       // 未开启在制品数量限制时仅过滤卡片所在的列
-r(count($kanban->getLaneColumnsTest(30, 1, 5, 0)))                              && p() && e('0');                             // 泳道分组下没有看板列时返回空
+r(implode(',', array_keys($kanban->getLaneColumnsTest(10, 1, 1, 0))))           && p() && e('1,2,3,4,7');                            // 开启在制品数量限制时过滤掉卡片数已达上限的看板列
+r(implode(',', array_column($kanban->getLaneColumnsTest(10, 1, 1, 0), 'name'))) && p() && e('待处理,开发中,测试中,已发布,开发子列'); // 返回的看板列中包含不限量的列和子列
+r(implode(',', array_keys($kanban->getLaneColumnsTest(10, 1, 1, 101))))         && p() && e('1,2,3,4,7');                            // 卡片在当前列时该列不可选
+r(implode(',', array_keys($kanban->getLaneColumnsTest(10, 1, 1, 701))))         && p() && e('1,2,3,4,7');                            // 卡片在子列时该子列不可选
+r(implode(',', array_keys($kanban->getLaneColumnsTest(10, 1, 1, 999))))         && p() && e('1,2,3,4,7');                            // 卡片不在泳道内的任何单元格中时不过滤任何列
+r(implode(',', array_keys($kanban->getLaneColumnsTest(20, 2, 3, 0))))           && p() && e('9,10,11');                              // 未开启在制品数量限制时返回分组下的全部列
+r(implode(',', array_keys($kanban->getLaneColumnsTest(20, 2, 3, 910))))         && p() && e('9,10,11');                              // 未开启在制品数量限制时仅过滤卡片所在的列
+r(count($kanban->getLaneColumnsTest(30, 1, 5, 0)))                              && p() && e('0');                                    // 泳道分组下没有看板列时返回空
