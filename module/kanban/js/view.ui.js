@@ -88,6 +88,7 @@ window.getCol = function(col)
 
     let wip = `(${cards} / ${limit})`;
 
+    if(kanban.limitWIP == '1' && cards == col.limit) col.subtitleClass += ' text-danger';
     if(col.limit != -1 && cards > col.limit)
     {
         col.subtitleClass += ' text-danger';
