@@ -68,7 +68,7 @@ window.changePendingCardMoves = function(toColID, fromColID, change)
  */
 window.isWIPLimitReached = function(col)
 {
-    if(kanban.limitWIP != '1' || col.limit == -1) return false;
+    if(col.limitWIP != '1' || col.limit == -1) return false;
 
     /* 已拖入但服务端尚未处理完成的卡片也要计入，避免拖动太快时读到旧的数量。 */
     const cards = parseInt(col.cards || 0) + (window.pendingCardMoves[col.id] || 0);
@@ -79,7 +79,7 @@ window.isWIPLimitReached = function(col)
 window.getCol = function(col)
 {
     /* 计算WIP。*/
-    if(kanban.showWIP != '1') return false;
+    if(col.showWIP != '1') return col;
 
     const limit = col.limit == -1 ? "<i class='icon icon-md icon-infinite'></i>" : col.limit;
     const cards = col.cards;
@@ -88,6 +88,7 @@ window.getCol = function(col)
 
     let wip = `(${cards} / ${limit})`;
 
+    if(col.limitWIP == '1' && cards == col.limit) col.subtitleClass += ' text-danger';
     if(col.limit != -1 && cards > col.limit)
     {
         col.subtitleClass += ' text-danger';

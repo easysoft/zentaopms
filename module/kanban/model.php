@@ -3485,7 +3485,6 @@ class kanbanModel extends model
         /* 查询泳道各列上的卡片数量。 */
         $columnGroup = $this->dao->select('id,`column`,cards')->from(TABLE_KANBANCELL)
             ->where('kanban')->eq($kanban->id)
-            ->andWhere('lane')->eq($lane->id)
             ->andWhere('column')->in(array_keys($columns))
             ->andWhere('type')->eq('common')
             ->fetchGroup('column', 'id');
@@ -3659,7 +3658,7 @@ class kanbanModel extends model
 
         if(common::hasPriv('kanban', 'setting'))
         {
-            $actions .= html::a(helper::createLink('kanban', 'setting', "kanbanID=$kanban->id", '', true), '<i class="icon icon-cog-outline"></i> ' . $this->lang->kanban->setting, '', "class='toolbar-item ghost btn btn-default' data-toggle='modal'");
+            $actions .= html::a(helper::createLink('kanban', 'setting', "kanbanID=$kanban->id"), '<i class="icon icon-cog-outline"></i> ' . $this->lang->kanban->setting, '', "class='toolbar-item ghost btn btn-default' data-toggle='modal'");
         }
 
         return $actions;
