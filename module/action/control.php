@@ -188,6 +188,10 @@ class action extends control
                 if(!empty($parentType)) $this->dao->update(TABLE_MODULE)->set('deleted')->eq('0')->where('id')->eq($parentType)->exec();
             }
         }
+        elseif($oldAction->objectType == 'kanbancard')
+        {
+            if(!$this->loadModel('kanban')->checkRestoreCard($oldAction->objectID)) return $this->send(array('result' => 'fail', 'message' => dao::getError(true)));
+        }
 
         $result = $this->action->undelete($actionID);
         if(true !== $result) return $this->send(array('result' => 'fail', 'load' => array('confirm' => $result)));
