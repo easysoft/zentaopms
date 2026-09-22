@@ -3483,18 +3483,30 @@ class kanbanModel extends model
         $kanban = empty($region) ? null : $this->getByID((int)$region->kanban);
 
         /* 查询泳道各列上的卡片数量。 */
-        $cells = $this->dao->select('`column`,cards')->from(TABLE_KANBANCELL)
+        $columnGroup = $this->dao->select('id,`column`,cards')->from(TABLE_KANBANCELL)
             ->where('kanban')->eq($kanban->id)
             ->andWhere('lane')->eq($lane->id)
+            ->andWhere('column')->in(array_keys($columns))
             ->andWhere('type')->eq('common')
-            ->fetchAll();
+            ->fetchGroup('column', 'id');
 
-        $cardCounts = array();
-        foreach($cells as $cell)
+        foreach($columnGroup as $columnID => $cells)
         {
-            /* 过滤掉当前卡片所在的列。*/
-            if(strpos((string)",{$cell->cards},", ",{$cardID},") !== false) unset($columns[$cell->column]);
-            $cardCounts[$cell->column] = count(array_filter(array_unique(explode(',', (string)$cell->cards))));
+            $cardIdList = '';
+            foreach($cells as $cell) $cardIdList = $cardIdList . ',' . trim($cell->cards, ',');
+
+            $cards = $this->dao->select('id')->from(TABLE_KANBANCARD)
+                ->where('id')->in($cardIdList)
+                ->andWhere('deleted')->eq('0')
+                ->andWhere('archived')->eq('0')
+                ->fetchPairs('id');
+
+            if(isset($cards[$cardID]))
+            {
+                unset($columns[$columnID]);
+                continue;
+            }
+            $cardCounts[$columnID] = count($cards);
         }
 
         /* 未开启在制品数量限制时，所有列均可选。 */
