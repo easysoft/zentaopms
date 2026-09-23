@@ -1316,6 +1316,7 @@ class kanbanModel extends model
 
             foreach($cellList as $cell) $cardIdList = array_merge($cardIdList, explode(',', (string)$cell->cards));
             $cardIdList = array_filter($cardIdList);
+            if(empty($cardIdList)) return array();
         }
 
         return $this->dao->select('fromID')->from(TABLE_KANBANCARD)
