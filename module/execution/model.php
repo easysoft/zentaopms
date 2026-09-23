@@ -5134,7 +5134,7 @@ class executionModel extends model
                     foreach($actions as $actionName)
                     {
                         $isReadonlyAction = !$canModify && in_array($actionName, $readonlyActions);
-                        if(!$canModify && !$isReadonlyAction && !in_array($actionName, array('delete', 'activate'))) continue;
+                        if(!$canModify && !$isReadonlyAction && !in_array($actionName, array('delete', 'activate', 'gantt'))) continue;
                         if($actionName == 'createChildStage' && !$canCreateChildStage) continue;
                         if($actionName == 'createTask' && !$canCreateTask)  continue;
                         if($actionName == 'edit' && $isStage && !$canEditStage) continue;
