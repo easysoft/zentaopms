@@ -41,7 +41,13 @@ formPanel
                 set::inline(true),
                 set::value($kanban->limitWIP)
             ),
-            icon('help', setClass('px-1 py-2 text-gray'), setData('title', $lang->kanban->limitWIPTip), setData('toggle', 'tooltip'), setData('placement', 'right'), setData('type', 'white'))
+            btn
+            (
+                set::icon('help'),
+                toggle::tooltip(array('placement' => 'right', 'title' => $lang->kanban->limitWIPTip, 'type' => 'white', 'class-name' => 'text-gray border border-light')),
+                set::square(true),
+                setClass('ghost text-gray h-6 py-3.5 ml-0.5 tooltip-btn')
+            )
         )
     ),
     formRow
