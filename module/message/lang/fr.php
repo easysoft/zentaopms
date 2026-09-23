@@ -62,7 +62,9 @@ $lang->message->noticeText->aitaskfinished = 'Your AI task 《{objectTitle}》ha
 $lang->message->noticeText->aitaskfailed   = 'Your AI task 《{objectTitle}》has failed.';
 $lang->message->noticeText->minuted        = '{actor} recorded the meeting minutes titled 《{objectTitle}》.';
 $lang->message->noticeText->generic        = '{actor} {action}{objectType}《{objectTitle}》。';
-$lang->message->noticeText->moved          = '{actor} has moved kanban card《{objectTitle}》， from {fromColTitle} to {toColTitle}.';
+$lang->message->noticeText->moved          = '{actor} has moved kanban card《{objectTitle}》, ';
+$lang->message->noticeText->skipColSuffix  = 'from {fromColTitle} to {toColTitle}.';
+$lang->message->noticeText->skipLaneSuffix = "from {fromLaneTitle} lane's {fromColTitle} to {toLaneTitle} lane's {toColTitle}.";
 $lang->message->noticeText->ccSuffix       = "You have been CC'd.";
 
 $lang->message->noticeText->extend['submitreview']['cc']     = '{actor} has submitted a review for {objectType}《{objectTitle}》, and you have been CCed.';
@@ -112,11 +114,6 @@ $lang->message->reviewResultList['pass']    = 'Pass';
 $lang->message->reviewResultList['reject']  = 'Reject';
 $lang->message->reviewResultList['revert']  = 'Revert';
 $lang->message->reviewResultList['clarify'] = 'Clarify';
-
-$lang->message->storyReviewResultList['pass']    = 'Pass';
-$lang->message->storyReviewResultList['revert']  = 'Revoke';
-$lang->message->storyReviewResultList['clarify'] = 'To Be Clarified';
-$lang->message->storyReviewResultList['reject']  = 'Reject';
 
 $lang->message->reviewCommentTemplate = 'Approval comment: %s.';
 
