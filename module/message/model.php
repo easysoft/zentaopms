@@ -407,17 +407,14 @@ class messageModel extends model
             $noticeText = str_replace(array('{reviewResult}', '{reviewComment}', '{submitter}'), array($reviewResult, $reviewComment, $submitter), $noticeText);
         }
 
-        if(in_array($objectType, array('kanban', 'kanbancard')) && $actionType == 'moved')
+        if(in_array($objectType, array('kanban', 'kanbancard')) && $actionType == 'moved' && strpos((string)$action->extra, '|') !== false)
         {
-            if(strpos((string)$action->extra, '|') !== false)
-            {
-                $columns      = explode('|', $action->extra);
-                $fromColID    = $columns[0];
-                $toColID      = $columns[1];
-                $fromColTitle = $this->dao->select('name')->from(TABLE_KANBANCOLUMN)->where('id')->eq($fromColID)->fetch('name');
-                $toColTitle   = $this->dao->select('name')->from(TABLE_KANBANCOLUMN)->where('id')->eq($toColID)->fetch('name');
-                $noticeText   = str_replace(array('{fromColTitle}', '{toColTitle}'), array($fromColTitle, $toColTitle), $noticeText);
-            }
+            $columns      = explode('|', $action->extra);
+            $fromColID    = $columns[0];
+            $toColID      = $columns[1];
+            $fromColTitle = $this->dao->select('name')->from(TABLE_KANBANCOLUMN)->where('id')->eq($fromColID)->fetch('name');
+            $toColTitle   = $this->dao->select('name')->from(TABLE_KANBANCOLUMN)->where('id')->eq($toColID)->fetch('name');
+            $noticeText   = str_replace(array('{fromColTitle}', '{toColTitle}'), array($fromColTitle, $toColTitle), $noticeText);
         }
 
         return $noticeText;
@@ -451,7 +448,8 @@ class messageModel extends model
         if(empty($toList) and $objectType == 'demandpool') $toList = trim($object->owner, ',') . ',' . trim($object->reviewer, ',');
         if(empty($toList) && in_array($objectType, array('release', 'doc', 'execution', 'build')))
         {
-            list($toList, $ccList) = $this->loadModel($objectType)->getToAndCcList($object);
+            $toAndCcList = $this->loadModel($objectType)->getToAndCcList($object);
+            if(!empty($toAndCcList)) list($toList, $ccList) = $toAndCcList;
             $toList = $toList . ',' . $ccList;
         }
         if($objectType == 'case') $objectType = 'testcase';

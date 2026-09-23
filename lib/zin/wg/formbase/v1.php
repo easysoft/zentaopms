@@ -23,6 +23,7 @@ class formBase extends wg
         'method?: "get"|"post"="post"', // 表单提交方式。
         'url?: string',                 // 表单提交地址。
         'enctype?: string',             // 表单提交类型。
+        'linkages?: array',             // 表单联动设置。
         'actions?: array',              // 表单操作按钮，如果不指定则使用默认行为的 “保存” 和 “返回” 按钮。
         'actionsClass?: string',        // 表单操作按钮栏类名。
         'target?: string="ajax"',       // 表单提交目标，如果是 `'ajax'` 提交则为 ajax，在禅道中除非特殊目的，都使用 ajax 进行提交。
@@ -31,8 +32,7 @@ class formBase extends wg
         'back?: string="APP"',          // 表单返回行为。
         'backUrl?: string',             // 表单返回链接。
         'morph?: bool|"preserve"',      // 是否禁用表单平滑更新，或者使用特殊值“preserve”在平滑更新时忽略。
-        'ajax?:array',                  // Ajax 表单选项。
-        'autoSave?: bool|array'         // 是否启用表单自动保存。
+        'ajax?:array'                   // Ajax 表单选项。
     );
 
     protected static array $defineBlocks = array(
@@ -45,39 +45,6 @@ class formBase extends wg
 
         $actions = isAjaxRequest('modal') ? array('submit') : array('submit', 'cancel');
         $this->setDefaultProps(array('actions' => $actions));
-    }
-
-    /**
-     * 判断当前页面是否命中集中配置。
-     * Determine whether the current page hits the centralized config.
-     *
-     * @access protected
-     * @return bool
-     */
-    protected function isFormAutoSaveEnabled(): bool
-    {
-        global $app;
-        $configPages = isset($app->config->formAutoSave->pages) ? $app->config->formAutoSave->pages : array();
-        if(!is_array($configPages)) return false;
-        if(!isset($configPages[$app->rawModule]) || !is_array($configPages[$app->rawModule])) return false;
-
-        return in_array($app->rawMethod, $configPages[$app->rawModule], true);
-    }
-
-    /**
-     * 解析 autoSave 配置。
-     * Resolve the autoSave config.
-     *
-     * @access protected
-     * @return array|null
-     */
-    protected function getAutoSaveConfig(): ?array
-    {
-        $autoSave = $this->prop('autoSave');
-        if($autoSave === null) return $this->isFormAutoSaveEnabled() ? array('enabled' => true) : null;
-        if($autoSave === false) return null;
-
-        return is_array($autoSave) ? $autoSave : array('enabled' => true);
     }
 
     protected function buildActions(): node|array|null
@@ -151,66 +118,25 @@ class formBase extends wg
         }
         if($target === 'ajax')
         {
-            $ajaxOptions    = $this->prop('ajax') ?: array();
-            $autoSaveConfig = $this->getAutoSaveConfig();
-
-            if($ajaxOptions || $autoSaveConfig === null) $props = array_merge($props, zui::create('ajaxForm', $ajaxOptions));
-
-            if($autoSaveConfig !== null)
+            $ajaxOptions = $this->prop('ajax') ?? [];
+            $linkages = $this->prop('linkages') ?? [];
+            if(!empty($linkages))
             {
-                global $app;
-                $tips = !empty($autoSaveConfig['i18n']['tips']) ? $autoSaveConfig['i18n']['tips'] : $app->lang->formAutoSave->tips ?? '';
-                $autoSaveConfig['i18n'] = array(
-                    'indicatorText'  => $app->lang->formAutoSave->indicatorText,
-                    'restoreContent' => $app->lang->formAutoSave->restoreContent,
-                    'restore'        => $app->lang->formAutoSave->restore,
-                    'ignore'         => $app->lang->formAutoSave->ignore,
-                    'expiredContent' => $app->lang->formAutoSave->expiredContent,
-                    'lastSavedHint'  => $app->lang->formAutoSave->lastSavedHint,
-                    'tips'           => $tips,
-                );
-
-                if($this instanceof formBatch) $autoSaveConfig['batch'] = true;
-
-                if(!isset($autoSaveConfig['formId']))
-                {
-                    global $app;
-                    $formId = $this->prop('id');
-                    if(empty($formId) || $formId === '$GID') $formId = "form-{$app->rawModule}-{$app->rawMethod}";
-                    $autoSaveConfig['formId'] = $formId;
-                }
-
-                if(!isset($autoSaveConfig['module'])) $autoSaveConfig['module'] = $app->rawModule;
-                if(!isset($autoSaveConfig['method'])) $autoSaveConfig['method'] = $app->rawMethod;
-
-                if(!isset($autoSaveConfig['objectID']) && in_array($app->rawMethod, array('edit', 'change')))
-                {
-                    $params   = $app->getParams();
-                    $objectID = reset($params);
-                    if(!empty($objectID)) $autoSaveConfig['objectID'] = $objectID;
-                }
-
-                $props = array_merge($props, zui::create('zentaoAjaxForm', array('autoSave' => $autoSaveConfig)));
+                $ajaxOptions['linkages'] = $linkages;
             }
+            $props = array_merge($props, zui::create('ajaxForm', $ajaxOptions));
         }
         return $props;
     }
 
     protected function build()
     {
-        $tagName  = $this->prop('tagName');
-        $children = $this->children();
-        $autoSaveConfig = $this->getAutoSaveConfig();
-        if($autoSaveConfig !== null)
-        {
-            $id = $this->prop('id');
-            $children[] = h::js("\$('#{$id}').zuiInit({update: true});");
-        }
+        $tagName = $this->prop('tagName');
         return h::$tagName
         (
             $this->buildProps(),
             set($this->getRestProps()),
-            $children
+            $this->children()
         );
     }
 }
