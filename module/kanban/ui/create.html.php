@@ -59,7 +59,8 @@ formPanel
                 set::name('showWIP'),
                 set::items($lang->kanban->showWIPList),
                 set::inline(true),
-                set::value(isset($copyKanban->showWIP) ? $copyKanban->showWIP : 1)
+                set::value(isset($copyKanban->showWIP) ? $copyKanban->showWIP : 1),
+                on::change('toggleLimitWIPBox')
             )
         )
     ),

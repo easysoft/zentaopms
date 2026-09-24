@@ -38,3 +38,9 @@ window.waitDom('input[name=fluidBoard]', function()
 {
     handleKanbanWidthAttr();
 });
+
+window.toggleLimitWIPBox = function(e)
+{
+    let isLimitWIP = $(e.target).val() == '1';
+    $('#limitWIPCountBox').toggleClass('hidden', !isLimitWIP);
+}

@@ -213,6 +213,7 @@ class kanban extends control
         {
             $kanban = form::data($this->config->kanban->form->create)
                 ->setDefault('createdBy', $this->app->user->account)
+                ->setIF(!$this->post->showWIP, 'limitWIP', 0)
                 ->get();
             $kanbanID = $this->kanban->create($kanban);
 
@@ -273,7 +274,9 @@ class kanban extends control
     {
         if(!empty($_POST))
         {
-            $kanban = form::data($this->config->kanban->form->setting)->get();
+            $kanban = form::data($this->config->kanban->form->setting)
+                ->setIF(!$this->post->showWIP, 'limitWIP', 0)
+                ->get();
             $this->kanban->setting($kanbanID, $kanban);
 
             if(dao::isError()) return $this->send(array('result' => 'fail', 'message' => dao::getError()));
