@@ -25,12 +25,15 @@ formPanel
                 set::name('showWIP'),
                 set::items($lang->kanban->showWIPList),
                 set::inline(true),
-                set::value($kanban->showWIP)
+                set::value($kanban->showWIP),
+                on::change('toggleLimitWIPBox')
             )
         )
     ),
     formRow
     (
+        setID('limitWIPCountBox'),
+        !$kanban->showWIP ? set::className('hidden') : null,
         formGroup
         (
             set::label($lang->kanban->limitWIPCount),
