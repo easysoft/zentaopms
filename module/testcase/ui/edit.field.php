@@ -64,6 +64,18 @@ $buildProduct = function()
     );
 };
 
+$buildLib = function()
+{
+    return picker
+    (
+        setID('lib'),
+        set::name('lib'),
+        set::required(true),
+        set::items(data('libraries')),
+        set::value(data('case.lib'))
+    );
+};
+
 $buildModule = function() use ($createModuleLink)
 {
     return modulePicker
@@ -241,10 +253,8 @@ $fields->field('lib')
     ->position('basic')
     ->group($lang->testcase->legendBasicInfo)
     ->hidden(!data('isLibCase'))
-    ->control('picker')
-    ->required(true)
-    ->items(data('libraries'))
-    ->value(data('case.lib'));
+    ->control($buildLib)
+    ->required(true);
 
 $fields->field('product')
     ->position('basic')
