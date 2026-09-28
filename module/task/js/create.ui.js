@@ -19,6 +19,7 @@ window.beforeFormRestore = function()
  */
 function blockFormChange(event)
 {
+    if(event.isTrusted) return;
     event.stopPropagation();
 }
 
