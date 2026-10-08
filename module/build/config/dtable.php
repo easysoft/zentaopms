@@ -14,32 +14,35 @@ $config->build->dtable->fieldList['name']['name']     = 'name';
 $config->build->dtable->fieldList['name']['link']     = array('module' => 'build', 'method' => 'view', 'params' => 'buildID={id}');
 $config->build->dtable->fieldList['name']['type']     = 'title';
 $config->build->dtable->fieldList['name']['width']    = '300';
-$config->build->dtable->fieldList['name']['sortType'] = false;
+$config->build->dtable->fieldList['name']['sortType'] = true;
 $config->build->dtable->fieldList['name']['show']     = 1;
 
-$config->build->dtable->fieldList['productName']['title'] = $lang->build->product;
-$config->build->dtable->fieldList['productName']['name']  = 'productName';
-$config->build->dtable->fieldList['productName']['type']  = 'desc';
-$config->build->dtable->fieldList['productName']['group'] = 1;
-$config->build->dtable->fieldList['productName']['show']  = 1;
+$config->build->dtable->fieldList['productName']['title']    = $lang->build->product;
+$config->build->dtable->fieldList['productName']['name']     = 'productName';
+$config->build->dtable->fieldList['productName']['type']     = 'desc';
+$config->build->dtable->fieldList['productName']['sortType'] = true;
+$config->build->dtable->fieldList['productName']['group']    = 1;
+$config->build->dtable->fieldList['productName']['show']     = 1;
 
-$config->build->dtable->fieldList['system']['title'] = $lang->build->system;
-$config->build->dtable->fieldList['system']['name']  = 'system';
-$config->build->dtable->fieldList['system']['type']  = 'desc';
-$config->build->dtable->fieldList['system']['group'] = 1;
-$config->build->dtable->fieldList['system']['show']  = 1;
+$config->build->dtable->fieldList['system']['title']    = $lang->build->system;
+$config->build->dtable->fieldList['system']['name']     = 'system';
+$config->build->dtable->fieldList['system']['type']     = 'desc';
+$config->build->dtable->fieldList['system']['sortType'] = true;
+$config->build->dtable->fieldList['system']['group']    = 1;
+$config->build->dtable->fieldList['system']['show']     = 1;
 
 $config->build->dtable->fieldList['branch']['title'] = $lang->build->branch;
 $config->build->dtable->fieldList['branch']['name']  = 'branchName';
 $config->build->dtable->fieldList['branch']['type']  = 'desc';
 $config->build->dtable->fieldList['branch']['group'] = 1;
-$config->build->dtable->fieldList['branch']['show'] = 1;
+$config->build->dtable->fieldList['branch']['show']  = 1;
 
-$config->build->dtable->fieldList['executionName']['title'] = $lang->build->execution;
-$config->build->dtable->fieldList['executionName']['name']  = 'executionName';
-$config->build->dtable->fieldList['executionName']['type']  = 'desc';
-$config->build->dtable->fieldList['executionName']['group'] = 1;
-$config->build->dtable->fieldList['executionName']['show']  = 1;
+$config->build->dtable->fieldList['executionName']['title']    = $lang->build->execution;
+$config->build->dtable->fieldList['executionName']['name']     = 'executionName';
+$config->build->dtable->fieldList['executionName']['type']     = 'desc';
+$config->build->dtable->fieldList['executionName']['sortType'] = true;
+$config->build->dtable->fieldList['executionName']['group']    = 1;
+$config->build->dtable->fieldList['executionName']['show']     = 1;
 
 $config->build->dtable->fieldList['path']['title'] = $lang->build->url;
 $config->build->dtable->fieldList['path']['name']  = 'path';
@@ -49,7 +52,7 @@ $config->build->dtable->fieldList['path']['show']  = 1;
 $config->build->dtable->fieldList['builder']['title']    = $lang->build->builder;
 $config->build->dtable->fieldList['builder']['name']     = 'builder';
 $config->build->dtable->fieldList['builder']['type']     = 'user';
-$config->build->dtable->fieldList['builder']['sortType'] = false;
+$config->build->dtable->fieldList['builder']['sortType'] = true;
 $config->build->dtable->fieldList['builder']['show']     = 1;
 
 $config->build->dtable->fieldList['date']['title']    = $lang->build->date;
