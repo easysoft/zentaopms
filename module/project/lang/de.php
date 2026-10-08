@@ -382,7 +382,7 @@ $lang->project->featureBar['build']['all'] = 'Build List';
 $lang->project->featureBar['group']['all'] = 'All Groups';
 
 $lang->project->aclList['open']    = "Open (accessible with {$lang->projectCommon} view permissions)";
-$lang->project->aclList['private'] = "Private (For the {$lang->projectCommon} leader, team members and stakeholders only)";
+$lang->project->aclList['private'] = "Private (For the {$lang->projectCommon} leader, team members, whitelist users and stakeholders only)";
 
 $lang->project->taskDateLimitList['limit'] = "Limit the task date (the task start and end date must be within the parent task's date range)";
 $lang->project->taskDateLimitList['auto']  = "Auto extend the parent task date (the parent task will be automatically extended according to the task start and end date)";
@@ -398,14 +398,14 @@ $lang->project->shortAclList['private'] = 'Private';
 $lang->project->shortAclList['program'] = 'Open within the program';
 
 $lang->project->subAclList['open']    = "Open (accessible with {$lang->projectCommon} view permissions)";
-$lang->project->subAclList['private'] = "Private (Only the {$lang->projectCommon} leader, team members and stakeholders can access)";
+$lang->project->subAclList['private'] = "Private (Only the {$lang->projectCommon} leader, team members, whitelist users and stakeholders can access)";
 $lang->project->subAclList['program'] = "Open in the program (all upper-level program team leaders and stakeholders, the {$lang->projectCommon} leader, team members and stakeholders can access)";
 
 $lang->project->kanbanAclList['open']    = "Open (accessible with {$lang->projectCommon} view permissions)";
-$lang->project->kanbanAclList['private'] = "Private (For the {$lang->projectCommon} leader, team members only)";
+$lang->project->kanbanAclList['private'] = "Private (For the {$lang->projectCommon} leader, team members and whitelist users only)";
 
 $lang->project->kanbanSubAclList['open']    = "Open (accessible with {$lang->projectCommon} view permissions)";
-$lang->project->kanbanSubAclList['private'] = "Private (Only the {$lang->projectCommon} leader, team members can access)";
+$lang->project->kanbanSubAclList['private'] = "Private (Only the {$lang->projectCommon} leader, team members and whitelist users can access)";
 $lang->project->kanbanSubAclList['program'] = "Open in the program (all upper-level program team leaders and stakeholders, the {$lang->projectCommon} leader, team members can access)";
 
 if($config->systemMode == 'light')
