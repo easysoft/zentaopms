@@ -126,6 +126,8 @@ class form extends fixer
         $moduleName = $moduleName ? $moduleName : $app->rawModule;
         $methodName = $methodName ? $methodName : $app->rawMethod;
 
+        if($moduleName == 'projectstory') $moduleName = 'story';
+
         /* 项目发布和项目版本用自己的工作流。 */
         if($moduleName == 'projectrelease') $moduleName = 'release';
         if($moduleName == 'projectbuild')   $moduleName = 'build';
@@ -215,10 +217,19 @@ class form extends fixer
         {
             foreach($fieldList as $key => $field)
             {
-                if($field->buildin || !$field->show || !isset($layouts[$field->field])) continue;
+                if(!$field->show || !isset($layouts[$field->field])) continue;
+                if(in_array($field->field, zget($config->workflow->layoutFields, $flow->module, array()))) continue;
                 if($field->control == 'file') continue;
 
                 $required = !$field->readonly && $notEmptyRule && strpos(",$field->rules,", ",{$notEmptyRule->id},") !== false;
+
+                /* 页面原有的内置字段已经在表单配置里，不用重复追加；页面原本没有的内置字段需要按工作流配置追加，否则提交的数据会被丢弃。*/
+                if($field->buildin && isset($configObject[$field->field]))
+                {
+                    $configObject[$field->field]['required'] = $required;
+                    continue;
+                }
+
                 if($field->control == 'multi-select' || $field->control == 'checkbox')
                 {
                     $configObject[$field->field] = array('required' => $required, 'type' => 'array', 'default' => array(''), 'filter' => 'join', 'label' => $field->name);

@@ -2733,3 +2733,12 @@ $config->delete['22_6'][] = 'extension/ipd/flow/view/report.html.php';
 $config->delete['22_6'][] = 'extension/ipd/flow/view/samebatch.html.php';
 $config->delete['22_6'][] = 'extension/ipd/flow/view/showimport.html.php';
 $config->delete['22_6'][] = 'extension/ipd/flow/view/view.html.php';
+
+$config->delete['22_6'][] = 'extension/biz/bug/ext/model/class/excel.class.php';
+$config->delete['22_6'][] = 'extension/max/bug/ext/model/class/excel.class.php';
+$config->delete['22_6'][] = 'extension/ipd/bug/ext/model/class/excel.class.php';
+$config->delete['22_6'][] = 'extension/biz/bug/ext/model/excel.php';
+$config->delete['22_6'][] = 'extension/max/bug/ext/model/excel.php';
+$config->delete['22_6'][] = 'extension/ipd/bug/ext/model/excel.php';
+$config->delete['22_7'][] = 'extension/max/bug/ext/ui/create.max.html.hook.php';
+$config->delete['22_7'][] = 'extension/ipd/bug/ext/ui/create.max.html.hook.php';

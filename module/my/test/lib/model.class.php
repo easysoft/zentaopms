@@ -729,6 +729,21 @@ class myModelTest extends baseTest
     }
 
     /**
+     * Test getReviewActionGroup method.
+     *
+     * @param  array $objectTypeList
+     * @access public
+     * @return array
+     */
+    public function getReviewActionGroupTest(array $objectTypeList): array
+    {
+        $result = $this->invokeArgs('getReviewActionGroup', array($objectTypeList));
+        if(dao::isError()) return dao::getError();
+
+        return $result;
+    }
+
+    /**
      * Test getProductRelatedAssignedByMe method.
      *
      * @param  array  $objectIdList
@@ -1368,6 +1383,20 @@ class myModelTest extends baseTest
             if($e instanceof EndResponseException) return 0;
             return 'error:' . get_class($e);
         }
+    }
+
+    /**
+     * Test get audit object opened by method.
+     *
+     * @param  object $object
+     * @access public
+     * @return string
+     */
+    public function getAuditObjectOpenedByTest(object $object): string
+    {
+        $result = $this->invokeArgs('getAuditObjectOpenedBy', array($object));
+        if(dao::isError()) return json_encode(dao::getError());
+        return (string)$result;
     }
 
 }
