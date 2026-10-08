@@ -76,15 +76,8 @@ class buildModel extends model
      */
     public function getProjectBuilds(int $projectID = 0, string $type = 'all', string $param = '', string $orderBy = 't1.date_desc,t1.id_desc', ?object $pager = null): array
     {
-        $orderBy = implode(',', array_map(function($field)
-        {
-            if(strpos($field, 't1.') === 0) return $field;
-            if(strpos($field, 'productName') === 0) return str_replace('productName', 't1.product', $field);
-            if(strpos($field, 'executionName') === 0) return str_replace('executionName', 't1.execution', $field);
-            return "t1.{$field}";
-        }, explode(',', $orderBy)));
-
         $shadows = $this->dao->select('shadow')->from(TABLE_RELEASE)->where("FIND_IN_SET({$projectID}, project)")->fetchPairs('shadow', 'shadow');
+        $orderBy = $this->buildTao->processOrderBy($orderBy);
         $builds  = $this->dao->select('t1.*, t2.name AS `productName`')->from(TABLE_BUILD)->alias('t1')
             ->leftJoin(TABLE_PRODUCT)->alias('t2')->on('t1.product = t2.id')
             ->where('t1.deleted')->eq(0)
@@ -182,13 +175,7 @@ class buildModel extends model
     {
         if(common::isTutorialMode()) return $this->loadModel('tutorial')->getBuilds();
 
-        $orderBy = implode(',', array_map(function($field)
-        {
-            if(strpos($field, 't1.') === 0) return $field;
-            if(strpos($field, 'productName') === 0) return str_replace('productName', 't1.product', $field);
-            if(strpos($field, 'executionName') === 0) return str_replace('executionName', 't1.execution', $field);
-            return "t1.{$field}";
-        }, explode(',', $orderBy)));
+        $orderBy = $this->buildTao->processOrderBy($orderBy);
         return $this->dao->select('t1.*, t2.name as `executionName`, t3.name as `productName`')->from(TABLE_BUILD)->alias('t1')
             ->leftJoin(TABLE_EXECUTION)->alias('t2')->on('t1.execution = t2.id')
             ->leftJoin(TABLE_PRODUCT)->alias('t3')->on('t1.product = t3.id')

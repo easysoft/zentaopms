@@ -12,6 +12,26 @@ declare(strict_types=1);
 class buildTao extends buildModel
 {
     /**
+     * 处理版本列表的排序字段，把界面字段映射为表字段。
+     * Process the order by fields of build list, map them to the table fields.
+     *
+     * @param  string    $orderBy
+     * @access protected
+     * @return string
+     */
+    protected function processOrderBy(string $orderBy): string
+    {
+        $orderBy = explode(',', $orderBy);
+        return implode(',', array_map(function($field)
+        {
+            if(strpos($field, 't1.') === 0) return $field;
+            if(strpos($field, 'productName') === 0)   return str_replace('productName', 't1.product', $field);
+            if(strpos($field, 'executionName') === 0) return str_replace('executionName', 't1.execution', $field);
+            return "t1.{$field}";
+        }, $orderBy));
+    }
+
+    /**
      * 根据条件获取版本列表信息。
      * Get build list inormation by condition.
      *
