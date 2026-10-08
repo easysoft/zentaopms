@@ -217,7 +217,7 @@ $lang->execution->statusList['suspended'] = 'Suspendu';
 $lang->execution->statusList['closed']    = 'Fermé';
 
 $lang->execution->aclList['open']    = "Inherited {$lang->projectCommon} ACL (for who can access the current {$lang->projectCommon})";
-$lang->execution->aclList['private'] = "Private (for team members and {$lang->projectCommon} stakeholders)";
+$lang->execution->aclList['private'] = "Private (for team members, {$lang->projectCommon} leaders, whitelist users and stakeholders)";
 
 $lang->execution->kanbanAclList['open']    = "Inherited {$lang->projectCommon}";
 $lang->execution->kanbanAclList['private'] = 'Private';
