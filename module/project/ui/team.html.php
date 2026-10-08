@@ -54,6 +54,8 @@ dtable
 (
     set::cols($config->project->dtable->team->fieldList),
     set::data($teamMembers),
+    set::orderBy($orderBy),
+    set::sortLink(createLink('project', 'team', "projectID={$projectID}&orderBy={name}_{sortType}")),
     set::onRenderCell(jsRaw('window.renderCell')),
     set::checkInfo(jsRaw('function(){return window.setStatistics.call(this);}')),
     set::checkable($canBatchUnlink),

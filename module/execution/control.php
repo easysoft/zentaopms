@@ -74,17 +74,18 @@ class execution extends control
      *
      * @param  int          $executionID
      * @param  string       $extra
+     * @param  string       $teamOrderBy
      * @access public
      * @return object|false
      */
-    public function commonAction(int $executionID = 0, string $extra = ''): object|false
+    public function commonAction(int $executionID = 0, string $extra = '', string $teamOrderBy = ''): object|false
     {
         /* Get executions and products info. */
         $executionID     = $this->execution->checkAccess($executionID, $this->executions);
         $execution       = $this->execution->getById($executionID);
         $products        = $this->loadModel('product')->getProducts($executionID);
         $childExecutions = $this->execution->getChildExecutions($executionID);
-        $teamMembers     = $this->execution->getTeamMembers($executionID);
+        $teamMembers     = $this->execution->getTeamMembers($executionID, $teamOrderBy);
         $actions         = $this->loadModel('action')->getList($this->objectType, $executionID);
         $project         = $this->loadModel('project')->fetchByID($execution->project);
 
@@ -1015,12 +1016,13 @@ class execution extends control
      * Browse team of a execution.
      *
      * @param  int    $executionID
+     * @param  string $orderBy
      * @access public
      * @return void
      */
-    public function team(int $executionID = 0)
+    public function team(int $executionID = 0, string $orderBy = '')
     {
-        $execution   = $this->commonAction($executionID);
+        $execution   = $this->commonAction($executionID, '', $orderBy);
         $deptID      = $this->app->user->admin ? 0 : $this->app->user->dept;
         $teamMembers = array();
         foreach($this->view->teamMembers as $member)
@@ -1037,7 +1039,8 @@ class execution extends control
         $this->view->title        = $execution->name . $this->lang->hyphen . $this->lang->execution->team;
         $this->view->deptUsers    = $this->loadModel('dept')->getDeptUserPairs($deptID, 'id');
         $this->view->canBeChanged = common::canModify('execution', $execution); // Determines whether an object is editable.
-        $this->view->recTotal     = count($this->view->teamMembers);
+        $this->view->orderBy      = $orderBy;
+        $this->view->recTotal     = count($teamMembers);
         $this->view->teamMembers  = $teamMembers;
 
         $this->display();

@@ -3324,19 +3324,22 @@ class executionModel extends model
      * Get team members.
      *
      * @param  int    $executionID
+     * @param  string $orderBy
      * @access public
      * @return array
      */
-    public function getTeamMembers(int $executionID): array
+    public function getTeamMembers(int $executionID, string $orderBy = ''): array
     {
         if(commonModel::isTutorialMode()) return $this->loadModel('tutorial')->getTeamMembers();
 
+        $orderBy = $this->executionTao->processTeamOrderBy($orderBy);
         return $this->dao->select("t1.*, t1.hours * t1.days AS `totalHours`, t2.id as `userID`, if(t2.deleted='0', t2.realname, t1.account) as realname")->from(TABLE_TEAM)->alias('t1')
             ->leftJoin(TABLE_USER)->alias('t2')->on('t1.account = t2.account')
             ->where('t1.root')->eq((int)$executionID)
             ->andWhere('t1.type')->eq('execution')
             ->andWhere('t2.deleted')->eq('0')
             ->beginIF($this->config->vision)->andWhere("CONCAT(',', t2.visions, ',')")->like("%,{$this->config->vision},%")->fi()
+            ->beginIF($orderBy)->orderBy($orderBy)->fi()
             ->fetchAll('account');
     }
 
