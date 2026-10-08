@@ -282,12 +282,16 @@ class taskZen extends task
         $manageLinkList['project']   = common::hasPriv('project', 'manageMembers') ? $this->createLink('project', 'manageMembers', "projectID={projectID}") : '';
         $manageLinkList['execution'] = common::hasPriv('execution', 'manageMembers') ? $this->createLink('execution', 'manageMembers', "executionID={executionID}") : '';
 
+        $users = $mailtoUsers = $this->loadModel('user')->getPairs('nodeleted');
+        unset($mailtoUsers['closed']);
+
         /* Assign. */
         $this->view->executionID        = $executionID;
         $this->view->tasks              = $tasks;
         $this->view->teams              = $this->task->getTeamMembersByIdList($this->post->taskIdList);
         $this->view->executionTeams     = $executionTeams;
-        $this->view->users              = $this->loadModel('user')->getPairs('nodeleted');
+        $this->view->users              = $users;
+        $this->view->mailtoUsers        = $mailtoUsers;
         $this->view->moduleGroup        = $moduleGroup;
         $this->view->childTasks         = $childTasks;
         $this->view->nonStoryChildTasks = $nonStoryChildTasks;
