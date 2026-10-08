@@ -67,8 +67,15 @@ class model extends baseModel
 
         if(!isset($config->biDB)) return;
 
-        $driver = $config->db->driver;
-        $biDAO = new $driver();
+        /* DAO 类名可能与驱动名不同，例如 postgres 对应 pgsql 类。 */
+        /* The dao class name may differ from the driver name, e.g. postgres uses the pgsql class. */
+        $daoClass = $this->app->getDaoClassName();
+        if(!class_exists($daoClass))
+        {
+            $classFile = $this->app->coreLibRoot . 'dao' . DS . $daoClass . '.class.php';
+            include_once($classFile);
+        }
+        $biDAO = new $daoClass();
 
         $biDAO->slaveDBH = $this->app->connectByPDO($config->biDB, 'BI');
 
@@ -449,11 +456,21 @@ class model extends baseModel
         if($this->post->uid) $this->file->updateObjectID($this->post->uid, $objectID, $moduleName);
         $uiID   = $this->loadModel('workflowlayout')->getUIByDataID($moduleName, $methodName, $objectID);
         $fields = $this->workflowaction->getPageFields($moduleName, $action->action, '', null, $uiID, $action->group);
-        foreach($fields as $field)
+
+        if(!empty($_POST))
         {
-            if($field->control == 'file' && $field->show && !$field->readonly)
+            $oldObject = new stdclass();
+            $oldObject->id = $objectID;
+
+            $newObject = new stdclass();
+            $newObject->deleteFiles = $_POST['deleteFiles'] ?? array();
+            $newObject->renameFiles = $_POST['renameFiles'] ?? array();
+            foreach($fields as $field)
             {
-                $this->file->saveUpload($moduleName, $objectID, $field->field, $field->field, $field->field);
+                if($field->control == 'file' && $field->show && !$field->readonly)
+                {
+                    $this->file->processFileDiffsForObject($moduleName, $oldObject, $newObject, $field->field, $field->field, $field->field);
+                }
             }
         }
 

@@ -6,7 +6,6 @@ $config->openModules[] = 'upgrade';
 
 /* 未登录用户可以访问的方法。The methods that can be accessed by the unlogged users. */
 $config->openMethods   = [];
-$config->openMethods[] = 'action.ajaxgetlist';
 $config->openMethods[] = 'admin.getcaptcha';
 $config->openMethods[] = 'admin.planmodal';
 $config->openMethods[] = 'admin.register';
@@ -324,6 +323,7 @@ $config->ajaxDependencies['doc.ajaxgetexecution']                             = 
 $config->ajaxDependencies['doc.ajaxgetmodules']                               = ['doc.create', 'doc.uploaddocs', 'doc.setdocbasic', 'doc.edit'];
 $config->ajaxDependencies['doc.ajaxquick']                                    = 'doc.quick';
 $config->ajaxDependencies['doc.ajaxgetscopetypes']                            = ['doc.movetemplate', 'doc.setdocbasic'];
+$config->ajaxDependencies['doc.ajaxversionrelations']                         = 'doc.view';
 $config->ajaxDependencies['doc.ajaxgetwhitelist']                             = ['api.createlib', 'api.editlib', 'doc.editspace', 'doc.createbasicinfo', 'doc.editlib'];
 $config->ajaxDependencies['doc.ajaxjudgecanbedeleted']                        = 'doc.managescope';
 $config->ajaxDependencies['epic.ajaxgetuserstories']                          = ['todo.create', 'todo.edit', 'todo.batchcreate'];
@@ -520,6 +520,7 @@ $config->ajaxDependencies['task.ajaxgetstories']                              = 
 $config->ajaxDependencies['task.ajaxgettaskeststartedanddeadline']            = ['task.create', 'task.edit'];
 $config->ajaxDependencies['task.ajaxgetteststories']                          = 'task.create';
 $config->ajaxDependencies['task.ajaxgetusertasks']                            = ['todo.create', 'todo.edit', 'todo.batchcreate'];
+$config->ajaxDependencies['task.ajaxgetdeliverablebytasktype']                = 'task.edit';
 $config->ajaxDependencies['testcase.ajaxgetcanimportmoduleitems']             = 'testcase.importfromlib';
 $config->ajaxDependencies['testcase.ajaxgetoptionmenu']                       = ['testcase.createscene', 'testcase.create', 'testcase.edit', 'testcase.editscene'];
 $config->ajaxDependencies['testcase.ajaxgetproductscenes']                    = 'testcase.showimport';

@@ -2734,13 +2734,11 @@ $config->delete['22_6'][] = 'extension/ipd/flow/view/samebatch.html.php';
 $config->delete['22_6'][] = 'extension/ipd/flow/view/showimport.html.php';
 $config->delete['22_6'][] = 'extension/ipd/flow/view/view.html.php';
 
-/* 用 AI 创建工作流的向导改为三步弹窗，旧的单页向导文件删除。The create-with-AI wizard becomes a three step modal, the single page wizard files are removed. */
-$config->delete['22_6'][] = 'extension/biz/workflow/ui/createbyai.html.php';
-$config->delete['22_6'][] = 'extension/biz/workflow/js/createbyai.ui.js';
-$config->delete['22_6'][] = 'extension/biz/workflow/css/createbyai.ui.css';
-$config->delete['22_6'][] = 'extension/max/workflow/ui/createbyai.html.php';
-$config->delete['22_6'][] = 'extension/max/workflow/js/createbyai.ui.js';
-$config->delete['22_6'][] = 'extension/max/workflow/css/createbyai.ui.css';
-$config->delete['22_6'][] = 'extension/ipd/workflow/ui/createbyai.html.php';
-$config->delete['22_6'][] = 'extension/ipd/workflow/js/createbyai.ui.js';
-$config->delete['22_6'][] = 'extension/ipd/workflow/css/createbyai.ui.css';
+$config->delete['22_6'][] = 'extension/biz/bug/ext/model/class/excel.class.php';
+$config->delete['22_6'][] = 'extension/max/bug/ext/model/class/excel.class.php';
+$config->delete['22_6'][] = 'extension/ipd/bug/ext/model/class/excel.class.php';
+$config->delete['22_6'][] = 'extension/biz/bug/ext/model/excel.php';
+$config->delete['22_6'][] = 'extension/max/bug/ext/model/excel.php';
+$config->delete['22_6'][] = 'extension/ipd/bug/ext/model/excel.php';
+$config->delete['22_7'][] = 'extension/max/bug/ext/ui/create.max.html.hook.php';
+$config->delete['22_7'][] = 'extension/ipd/bug/ext/ui/create.max.html.hook.php';
