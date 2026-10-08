@@ -106,7 +106,7 @@ $config->story->form->batchEdit['pri']          = array('type' => 'string', 'wid
 $config->story->form->batchEdit['assignedTo']   = array('type' => 'string', 'width' => '136px', 'control' => 'picker', 'required' => false, 'default' => '', 'options' => 'users');
 $config->story->form->batchEdit['source']       = array('type' => 'string', 'width' => '160px', 'control' => 'picker', 'required' => false, 'default' => '', 'options' => array_filter($lang->story->sourceList));
 $config->story->form->batchEdit['sourceNote']   = array('type' => 'string', 'width' => '200px', 'control' => 'text',   'required' => false, 'default' => '', 'filter'  => 'trim');
-$config->story->form->batchEdit['status']       = array('type' => 'string', 'width' => '80px',  'control' => 'static', 'required' => false, 'default' => '',  'options' => array_filter($lang->story->statusList));
+$config->story->form->batchEdit['status']       = array('type' => 'string', 'width' => '120px', 'control' => 'picker', 'required' => false, 'default' => '', 'options' => array_filter($lang->story->statusList));
 $config->story->form->batchEdit['stage']        = array('type' => 'string', 'width' => '165px', 'control' => 'picker', 'required' => false, 'default' => 0,  'options' => array_filter($lang->story->stageList));
 $config->story->form->batchEdit['closedBy']     = array('type' => 'string', 'width' => '136px', 'control' => 'picker', 'required' => false, 'default' => '', 'options' => 'users');
 $config->story->form->batchEdit['closedReason'] = array('type' => 'string', 'width' => '200px', 'control' => 'picker', 'required' => false, 'default' => '', 'options' => array_filter($lang->story->reasonList));
@@ -178,7 +178,7 @@ $config->story->form->submitReview['status']       = array('type' => 'string',  
 
 $config->story->form->batchSubmitReview = array();
 $config->story->form->batchSubmitReview['id']       = array('type' => 'int',    'required' => true,  'default' => '', 'base' => true);
-$config->story->form->batchSubmitReview['reviewer'] = array('type' => 'array',  'required' => false, 'default' => '', 'filter' => 'join');
+$config->story->form->batchSubmitReview['reviewer'] = array('type' => 'array',  'required' => false, 'default' => array());
 $config->story->form->batchSubmitReview['status']   = array('type' => 'string', 'required' => false, 'default' => 'active');
 
 $config->story->form->batchToTask['module']     = array('type' => 'int',    'required' => false, 'default' => 0);

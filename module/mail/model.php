@@ -485,7 +485,7 @@ class mailModel extends model
     public function getQueue(string $status = 'all', string $orderBy = 'id_desc', ?object $pager = null, bool $mergeByUser = true): array
     {
         $mails = $this->dao->select('*')->from(TABLE_NOTIFY)
-            ->where('objectType')->eq('mail')
+            ->where('`objectType`')->eq('mail')
             ->beginIF(!empty($status) && $status != 'all')->andWhere('status')->eq($status)->fi()
             ->orderBy($orderBy)
             ->page($pager)
@@ -591,10 +591,12 @@ class mailModel extends model
         $action     = $this->mailTao->getActionForMail($actionID);
         $objectType = $action->objectType;
         $object     = $this->mailTao->getObjectForMail($objectType, $objectID);
-        $title      = $object ? $this->mailTao->getObjectTitle($object, $objectType) : '';
-        $subject    = $object ? $this->getSubject($objectType, $object, $title, $action->action) : '';
-        $domain     = zget($this->config->mail, 'domain', common::getSysURL());
-        $domain     = rtrim($domain, '/');
+        if(empty($object)) return;
+
+        $title   = $this->mailTao->getObjectTitle($object, $objectType);
+        $subject = $this->getSubject($objectType, $object, $title, $action->action);
+        $domain  = zget($this->config->mail, 'domain', common::getSysURL());
+        $domain  = rtrim($domain, '/');
 
         if(empty($title)) $action->appendLink = '';
         if($title and $action->appendLink) $action->appendLink = html::a($domain . helper::createLink($action->objectType, 'view', "id={$action->appendLink}"), "#{$action->appendLink} {$title}");
@@ -606,6 +608,7 @@ class mailModel extends model
         list($toList, $ccList) = $addressees;
 
         if($objectType == 'review') $this->app->loadLang('baseline');
+        if($objectType == 'case' && $action->action == 'assigned') $toList = $action->extra;
 
         $users       = $this->loadModel('user')->getPairs('noletter|noclosed|noempty');
         $subject     = $this->loadModel('message')->buildNoticeTextByAccount('', $object, $action->action, $action->id, $objectType, $subject, 'other', $users, true);

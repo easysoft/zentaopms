@@ -1125,7 +1125,7 @@
      * @param {string}   [selector]
      * @returns {void}
      */
-    function loadPage(options, selector)
+    async function loadPage(options, selector)
     {
         if(typeof options === 'string') options = {url: options};
         options = options || {};
@@ -1146,7 +1146,7 @@
 
         if(window.beforePageLoad)
         {
-            const result = window.beforePageLoad(options);
+            const result = await window.beforePageLoad(options);
             if(result === false) return;
             if(result) $.extend(options, result);
         }
@@ -2106,6 +2106,14 @@
             if(state && state.url) openPage(state.url);
         });
     }
+
+    /* Register view command to open object view page. */
+    zui.registerGlobalCommand('view', (context, params) =>
+    {
+        const viewObject = window.top.handleGlobalSearch;
+        if(!viewObject || !Array.isArray(params) || params.length < 2) return;
+        return viewObject(params[0], String(params[1]));
+    });
 
     $(() =>
     {
