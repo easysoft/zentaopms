@@ -104,9 +104,11 @@ $routes['/projects/:projectID/stories']     = array(
     'get' => array('redirect' => '/projectstories/story?projectID=:projectID', 'response' => 'stories(array),pager', 'search' => array('enabled' => true, 'searchModule' => 'projectstory', 'querySessionKey' => 'projectstory')),
     'post' => array('redirect' => '/story/create?productID=0&branch=0&objectID=:projectID', 'data' => 'project=:projectID')
 );
-$routes['/executions/:executionID/stories'] = array('redirect' => '/executions/story?executionID=:executionID', 'search' => array('enabled' => true, 'searchModule' => 'executionStory', 'querySessionKey' => 'executionStory'));
-$routes['/stories/:storyID']                = array('response' => 'story,actions(array)');
-$routes['/storygrades']                     = array('redirect' => '/story/ajaxGetGradeList', 'response' => 'grades(array)');
+$routes['/projects/:projectID/stories/link']     = array('post' => array('redirect' => '/execution/linkStory?objectID=:projectID', 'rawModule' => 'projectstory', 'response' => '*'));
+$routes['/executions/:executionID/stories']      = array('redirect' => '/executions/story?executionID=:executionID', 'search' => array('enabled' => true, 'searchModule' => 'executionStory', 'querySessionKey' => 'executionStory'));
+$routes['/executions/:executionID/stories/link'] = array('post' => array('redirect' => '/execution/linkStory?objectID=:executionID', 'rawModule' => 'execution', 'response' => '*'));
+$routes['/stories/:storyID']                     = array('response' => 'story,actions(array)');
+$routes['/storygrades']                          = array('redirect' => '/story/ajaxGetGradeList', 'response' => 'grades(array)');
 
 $routes['/products/:productID/epics']     = array('redirect' => '/products/browse?productID=:productID&storyType=epic', 'response' => 'stories(array)|epics,pager', 'search' => array('enabled' => true));
 $routes['/epics/:storyID'] = array(
@@ -454,6 +456,32 @@ $routes['/testcase/modules/:moduleID'] = array(
 $routes['/:type/modules/:moduleID'] = array(
     'put'    => array('redirect' => '/tree/edit?moduleID=:moduleID&type=:type', 'data' => 'moduleID=:moduleID&type=:type'),
     'delete' => array('redirect' => '/tree/delete?moduleID=:moduleID')
+);
+
+/* AI 知识库接口，由商业扩展提供业务实现。AI knowledge APIs provided by the business extension. */
+$knowledgeRoutes = array(
+    '/ai/knowledgelibs'                  => '/ai/ajaxGetKnowledgeLibList',
+    '/ai/knowledgelibs/:libID/knowledges'  => '/ai/ajaxGetKnowledgeItemList',
+    '/ai/knowledges/search'              => '/ai/ajaxSearchKnowledgesByKeyword',
+    '/ai/knowledges/embeddingssearch'    => '/ai/ajaxSearchKnowledgeChunks',
+    '/ai/knowledges/:knowledgeID'        => '/ai/ajaxGetKnowledgeItem'
+);
+foreach($knowledgeRoutes as $knowledgePath => $knowledgeRedirect)
+{
+    /* Dispatch unsupported methods to the same entry, where they return 405. */
+    $routes[$knowledgePath] = array_fill_keys(array('get', 'post', 'put', 'delete', 'patch', 'head'), array('redirect' => $knowledgeRedirect));
+}
+unset($knowledgeRoutes, $knowledgePath, $knowledgeRedirect);
+
+/* 数据库结构接口，供 AI 渐进式获取表结构。Database schema APIs for AI. */
+$routes['/db/tables'] = array(
+    'get' => array('redirect' => '/dev/dbTables', 'response' => '*')
+);
+$routes['/db/tables/:tableName'] = array(
+    'get' => array('redirect' => '/dev/dbTable?tableName=:tableName', 'response' => '*')
+);
+$routes['/db/query'] = array(
+    'post' => array('redirect' => '/dev/dbQuery', 'response' => '*')
 );
 
 /* 加载扩展模块的路由配置。Load the route configuration of the extension module. */
