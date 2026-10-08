@@ -2054,7 +2054,6 @@ class projectModel extends model
      * 批量移除项目成员。
      * Batch unlink members.
      *
-     *
      * @param  int    $projectID
      * @param  array  $accounts
      * @param  bool   $removeExecution
