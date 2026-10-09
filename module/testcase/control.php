@@ -431,16 +431,18 @@ class testcase extends control
      * @param  string $branch
      * @param  int    $moduleID
      * @param  int    $storyID
+     * @param  string $from
+     * @param  int    $param
      * @access public
      * @return void
      */
-    public function batchCreate(int $productID, string $branch = '', int $moduleID = 0, int $storyID = 0)
+    public function batchCreate(int $productID, string $branch = '', int $moduleID = 0, int $storyID = 0, string $from = '', int $param = 0)
     {
         $this->testcaseZen->checkProducts(); // 如果不存在产品，则跳转到产品创建页面。
 
         if(!empty($_POST))
         {
-            $testcases = $this->testcaseZen->buildCasesForBathcCreate($productID);
+            $testcases = $this->testcaseZen->buildCasesForBatchCreate($productID, $from, $param);
             $testcases = $this->testcaseZen->checkTestcasesForBatchCreate($testcases, $productID);
             if(dao::isError()) return $this->send(array('result' => 'fail', 'message' => dao::getError()));
 
@@ -468,7 +470,7 @@ class testcase extends control
 
         /* 指派产品、分支、需求、自定义字段等变量. */
         /* Assign the variables about product, branches, story and custom fields. */
-        $this->testcaseZen->assignForBatchCreate($productID, $branch, $moduleID, $storyID);
+        $this->testcaseZen->assignForBatchCreate($productID, $branch, $moduleID, $storyID, $from, $param);
 
         /* 展示变量. */
         /* Show the variables. */
