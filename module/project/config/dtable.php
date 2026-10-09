@@ -455,6 +455,14 @@ $config->projectGroup->dtable->fieldList['actions']['list']['delete']['hint'] = 
 $config->projectGroup->dtable->fieldList['actions']['list']['delete']['url']  = 'javascript:confirmDelete("{id}", "{name}")';
 
 $app->loadLang('execution');
+$config->project->dtable->team->fieldList['userID']['title']    = $lang->idAB;
+$config->project->dtable->team->fieldList['userID']['name']     = 'userID';
+$config->project->dtable->team->fieldList['userID']['type']     = 'checkID';
+$config->project->dtable->team->fieldList['userID']['sortType'] = true;
+$config->project->dtable->team->fieldList['userID']['checkbox'] = true;
+$config->project->dtable->team->fieldList['userID']['group']    = 1;
+$config->project->dtable->team->fieldList['userID']['required'] = true;
+
 $config->project->dtable->team->fieldList['account']['title']    = $lang->team->realname;
 $config->project->dtable->team->fieldList['account']['align']    = 'left';
 $config->project->dtable->team->fieldList['account']['name']     = 'realname';

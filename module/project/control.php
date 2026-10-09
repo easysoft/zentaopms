@@ -1277,6 +1277,14 @@ class project extends control
      */
     public function batchUnlinkMember(int $projectID)
     {
+        $accountList = $this->post->accountList;
+        if(!empty($accountList)) $this->project->batchUnlinkMembers($projectID, $accountList);
+
+        if(dao::isError()) return $this->sendError(dao::getError());
+
+        $this->loadModel('execution')->getLimitedExecution();
+
+        return $this->send(array('result' => 'success', 'message' => $this->lang->saveSuccess, 'load' => $this->createLink($this->config->vision == 'or' ? 'marketresearch' : 'project', 'team', "projectID={$projectID}")));
     }
 
     /**

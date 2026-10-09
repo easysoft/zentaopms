@@ -64,6 +64,7 @@ $lang->project->selectProgram       = 'Program filtering';
 $lang->project->teamMember          = 'Team Member';
 $lang->project->unlinkMember        = 'Remove Member';
 $lang->project->unlinkMemberAction  = 'Remove Team Member';
+$lang->project->batchUnlinkMember   = 'Batch Remove Team Members';
 $lang->project->copyTeamTitle       = "Select a {$lang->projectCommon} team to copy";
 $lang->project->daysGreaterProject  = "Days cannot be greater than days of {$lang->projectCommon}『%s』";
 $lang->project->errorHours          = 'Hours/Day cannot be greater than『24』';
@@ -488,10 +489,11 @@ $lang->project->endLessThanChild        = "The finish date of the {$lang->projec
 $lang->project->beginLessEqualExecution = "The start date of {$lang->projectCommon} should be ≤ the minimum start date of the execution: %s.";
 $lang->project->endGreatEqualExecution  = "The finish date of the {$lang->projectCommon} should be ≥ the maximum finish date of the execution: %s.";
 
-$lang->project->childLongTime        = "There are long-term {$lang->projectCommon}s in the child {$lang->projectCommon}, and the parent {$lang->projectCommon} should also be a long-term {$lang->projectCommon}.";
-$lang->project->confirmUnlinkMember  = "Do you want to remove this user from {$lang->projectCommon}?";
-$lang->project->stageByTips          = "Created by {$lang->projectCommon} as a single set of stages, and the stage is associated with all {$lang->productCommon}s; created by {$lang->productCommon} as multiple sets of stages, each set of stages is associated with a {$lang->productCommon}";
-$lang->project->confirmCloseProject  = "There are unclosed {$lang->executionCommon}s under this {$lang->projectCommon}: %s, are you sure you want to close the {$lang->projectCommon}?";
+$lang->project->childLongTime            = "There are long-term {$lang->projectCommon}s in the child {$lang->projectCommon}, and the parent {$lang->projectCommon} should also be a long-term {$lang->projectCommon}.";
+$lang->project->confirmUnlinkMember      = "Do you want to remove this user from {$lang->projectCommon}?";
+$lang->project->stageByTips              = "Created by {$lang->projectCommon} as a single set of stages, and the stage is associated with all {$lang->productCommon}s; created by {$lang->productCommon} as multiple sets of stages, each set of stages is associated with a {$lang->productCommon}";
+$lang->project->confirmCloseProject      = "There are unclosed {$lang->executionCommon}s under this {$lang->projectCommon}: %s, are you sure you want to close the {$lang->projectCommon}?";
+$lang->project->confirmBatchUnlinkMember = "Do you want to remove %s from this {$lang->projectCommon}?";
 
 $lang->project->action = new stdclass();
 $lang->project->action->managed = '$date, managed by <strong>$actor</strong>. $extra' . "\n";
