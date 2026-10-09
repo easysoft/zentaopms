@@ -3324,19 +3324,22 @@ class executionModel extends model
      * Get team members.
      *
      * @param  int    $executionID
+     * @param  string $orderBy
      * @access public
      * @return array
      */
-    public function getTeamMembers(int $executionID): array
+    public function getTeamMembers(int $executionID, string $orderBy = ''): array
     {
         if(commonModel::isTutorialMode()) return $this->loadModel('tutorial')->getTeamMembers();
 
+        $orderBy = $this->executionTao->processTeamOrderBy($orderBy);
         return $this->dao->select("t1.*, t1.hours * t1.days AS `totalHours`, t2.id as `userID`, if(t2.deleted='0', t2.realname, t1.account) as realname")->from(TABLE_TEAM)->alias('t1')
             ->leftJoin(TABLE_USER)->alias('t2')->on('t1.account = t2.account')
             ->where('t1.root')->eq((int)$executionID)
             ->andWhere('t1.type')->eq('execution')
             ->andWhere('t2.deleted')->eq('0')
             ->beginIF($this->config->vision)->andWhere("CONCAT(',', t2.visions, ',')")->like("%,{$this->config->vision},%")->fi()
+            ->beginIF($orderBy)->orderBy($orderBy)->fi()
             ->fetchAll('account');
     }
 
@@ -3563,6 +3566,45 @@ class executionModel extends model
 
         $linkedProducts = $this->loadModel('product')->getProductPairsByProject($execution->id);
         if(!empty($linkedProducts)) $this->user->updateUserView(array_keys($linkedProducts), 'product', array($account));
+    }
+
+    #region
+    #
+    # 设计说明：
+    #   目标：为执行团队成员列表提供批量移除能力，逐个复用单行移除逻辑，遇错即返回 false。
+    #   参照：projectModel::batchUnlinkMembers（项目模块已上线的同类实现）。
+    #
+    # 输入：$executionID(int) 执行 ID；$accounts(array) 待移除账号集合（允许含空值）。
+    #
+    # 处理流程（伪代码）：
+    #   foreach($accounts as $account)
+    #   {
+    #       if(empty($account)) continue;                         // 跳过空账号
+    #       $this->unlinkMember($executionID, (string)$account);  // 复用单行移除：删 zt_team 记录、刷新用户视图
+    #       if(dao::isError()) return false;                      // 遇错即返回 false
+    #   }
+    #   return !dao::isError();
+    #
+    # 边界：
+    #   - 空数组 / 全部为空账号：不删除任何记录，返回 true。
+    #   - 非成员账号：删除 0 行且不报错。
+    #   - dao 出错：返回 false。
+    #
+    # 历史记录：本方法不写历史，维护团队成员历史由 control::batchUnlinkMember 统一记录
+    #          （与单行 execution::unlinkMember 的现有做法保持一致）。
+    #region
+    /**
+     * 批量移除执行团队成员。
+     * Batch unlink execution team members.
+     *
+     *
+     * @param  int    $executionID
+     * @param  array  $accounts
+     * @access public
+     * @return bool
+     */
+    public function batchUnlinkMembers(int $executionID, array $accounts): bool
+    {
     }
 
     /**

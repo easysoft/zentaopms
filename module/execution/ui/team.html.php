@@ -39,6 +39,8 @@ dtable
 (
     set::cols($config->execution->team->dtable->fieldList),
     set::data($teamMembers),
+    set::orderBy($orderBy),
+    set::sortLink(createLink('execution', 'team', "executionID={$execution->id}&orderBy={name}_{sortType}")),
     set::onRenderCell(jsRaw('window.renderCell')),
     set::footer(jsRaw('function(){return window.setTeamStatistics.call(this);}'))
 );

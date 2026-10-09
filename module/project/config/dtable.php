@@ -468,32 +468,32 @@ $config->project->dtable->team->fieldList['account']['align']    = 'left';
 $config->project->dtable->team->fieldList['account']['name']     = 'realname';
 $config->project->dtable->team->fieldList['account']['type']     = 'user';
 $config->project->dtable->team->fieldList['account']['link']     = array('module' => 'user', 'method' => 'view', 'params' => 'userID={userID}');
-$config->project->dtable->team->fieldList['account']['sortType'] = false;
+$config->project->dtable->team->fieldList['account']['sortType'] = true;
 
 $config->project->dtable->team->fieldList['role']['title']    = $lang->team->role;
 $config->project->dtable->team->fieldList['role']['type']     = 'user';
-$config->project->dtable->team->fieldList['role']['sortType'] = false;
+$config->project->dtable->team->fieldList['role']['sortType'] = true;
 
 $config->project->dtable->team->fieldList['join']['title']    = $lang->team->join;
 $config->project->dtable->team->fieldList['join']['type']     = 'date';
-$config->project->dtable->team->fieldList['join']['sortType'] = false;
+$config->project->dtable->team->fieldList['join']['sortType'] = true;
 
 $config->project->dtable->team->fieldList['days']['title']    = $lang->team->days;
 $config->project->dtable->team->fieldList['days']['type']     = 'number';
-$config->project->dtable->team->fieldList['days']['sortType'] = false;
+$config->project->dtable->team->fieldList['days']['sortType'] = true;
 
 $config->project->dtable->team->fieldList['hours']['title']    = $lang->team->hours;
 $config->project->dtable->team->fieldList['hours']['type']     = 'number';
-$config->project->dtable->team->fieldList['hours']['sortType'] = false;
+$config->project->dtable->team->fieldList['hours']['sortType'] = true;
 
 $config->project->dtable->team->fieldList['total']['title']    = $lang->team->totalHours;
 $config->project->dtable->team->fieldList['total']['type']     = 'number';
-$config->project->dtable->team->fieldList['total']['sortType'] = false;
+$config->project->dtable->team->fieldList['total']['sortType'] = true;
 
 $config->project->dtable->team->fieldList['limited']['title']    = $lang->team->limited;
 $config->project->dtable->team->fieldList['limited']['type']     = 'user';
 $config->project->dtable->team->fieldList['limited']['map']      = $lang->team->limitedList;
-$config->project->dtable->team->fieldList['limited']['sortType'] = false;
+$config->project->dtable->team->fieldList['limited']['sortType'] = true;
 
 $config->project->dtable->team->fieldList['actions']['type']       = 'actions';
 $config->project->dtable->team->fieldList['actions']['title']      = $lang->actions;

@@ -74,17 +74,18 @@ class execution extends control
      *
      * @param  int          $executionID
      * @param  string       $extra
+     * @param  string       $teamOrderBy
      * @access public
      * @return object|false
      */
-    public function commonAction(int $executionID = 0, string $extra = ''): object|false
+    public function commonAction(int $executionID = 0, string $extra = '', string $teamOrderBy = ''): object|false
     {
         /* Get executions and products info. */
         $executionID     = $this->execution->checkAccess($executionID, $this->executions);
         $execution       = $this->execution->getById($executionID);
         $products        = $this->loadModel('product')->getProducts($executionID);
         $childExecutions = $this->execution->getChildExecutions($executionID);
-        $teamMembers     = $this->execution->getTeamMembers($executionID);
+        $teamMembers     = $this->execution->getTeamMembers($executionID, $teamOrderBy);
         $actions         = $this->loadModel('action')->getList($this->objectType, $executionID);
         $project         = $this->loadModel('project')->fetchByID($execution->project);
 
@@ -1015,12 +1016,13 @@ class execution extends control
      * Browse team of a execution.
      *
      * @param  int    $executionID
+     * @param  string $orderBy
      * @access public
      * @return void
      */
-    public function team(int $executionID = 0)
+    public function team(int $executionID = 0, string $orderBy = '')
     {
-        $execution   = $this->commonAction($executionID);
+        $execution   = $this->commonAction($executionID, '', $orderBy);
         $deptID      = $this->app->user->admin ? 0 : $this->app->user->dept;
         $teamMembers = array();
         foreach($this->view->teamMembers as $member)
@@ -1037,7 +1039,8 @@ class execution extends control
         $this->view->title        = $execution->name . $this->lang->hyphen . $this->lang->execution->team;
         $this->view->deptUsers    = $this->loadModel('dept')->getDeptUserPairs($deptID, 'id');
         $this->view->canBeChanged = common::canModify('execution', $execution); // Determines whether an object is editable.
-        $this->view->recTotal     = count($this->view->teamMembers);
+        $this->view->orderBy      = $orderBy;
+        $this->view->recTotal     = count($teamMembers);
         $this->view->teamMembers  = $teamMembers;
 
         $this->display();
@@ -2442,6 +2445,47 @@ class execution extends control
         $actionID = $this->loadModel('action')->create('execution', $executionID, 'managedTeam');
         $this->action->logHistory($actionID, $changes);
         return $this->sendSuccess(array('message' => '', 'load' => helper::createLink('execution', 'team', "executionID={$executionID}")));
+    }
+
+    #region
+    #
+    # 入参：POST accountList[]（勾选成员的账号数组）
+    # 权限：execution:batchUnlinkMember（见 module/group/lang/resource.php）
+    # 参照：project::batchUnlinkMember（项目模块同类实现）。
+    #
+    # 处理流程（伪代码）：
+    #   $accountList = $this->post->accountList;
+    #   if(!empty($accountList))
+    #   {
+    #       $this->execution->batchUnlinkMembers($executionID, $accountList);
+    #       if(dao::isError()) return $this->sendError(dao::getError());
+    #
+    #       // 记录维护团队成员历史：一次批量一条 managedTeam + removeDiff(全部被移除人)。
+    #       // （若需与 project 的 batchUnlinkMembers 完全对齐，可改为循环内逐人 create + logHistory。）
+    #       $users     = $this->loadModel('user')->getPairs('noletter');
+    #       $realnames = array();
+    #       foreach($accountList as $account) $realnames[] = zget($users, $account);
+    #       $actionID  = $this->loadModel('action')->create('execution', $executionID, 'managedTeam');
+    #       $this->action->logHistory($actionID, array(array('field' => 'removeDiff', 'old' => '', 'new' => '', 'diff' => implode(',', $realnames))));
+    #   }
+    #
+    #   $this->execution->getLimitedExecution();
+    #   return $this->sendSuccess(array('message' => $this->lang->saveSuccess, 'load' => helper::createLink('execution', 'team', "executionID={$executionID}")));
+    #
+    # 边界：$accountList 为空 -> 不删除、不写历史、直接返回成功。
+    # 前端：成功后通过返回的 load 链接刷新团队列表，并弹出成功提示。
+    #region
+    /**
+     * 批量移除执行团队成员。
+     * Batch unlink execution team members.
+     *
+     *
+     * @param  int    $executionID
+     * @access public
+     * @return void
+     */
+    public function batchUnlinkMember(int $executionID)
+    {
     }
 
     /**

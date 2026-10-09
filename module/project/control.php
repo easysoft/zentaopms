@@ -1213,10 +1213,11 @@ class project extends control
      * Browse team of a project.
      *
      * @param  int    $projectID
+     * @param  string $orderBy
      * @access public
      * @return void
      */
-    public function team(int $projectID = 0)
+    public function team(int $projectID = 0, string $orderBy = '')
     {
         $this->app->loadLang('execution');
         $this->project->setMenu($projectID);
@@ -1226,7 +1227,8 @@ class project extends control
 
         $this->view->title        = $project->name . $this->lang->hyphen . $this->lang->project->team;
         $this->view->projectID    = $projectID;
-        $this->view->teamMembers  = $this->project->getTeamMembers($projectID);
+        $this->view->orderBy      = $orderBy;
+        $this->view->teamMembers  = $this->project->getTeamMembers($projectID, $orderBy);
         $this->view->deptUsers    = $this->loadModel('dept')->getDeptUserPairs($deptID, 'id');
         $this->view->canBeChanged = common::canModify('project', $project);
         $this->view->recTotal     = count($this->view->teamMembers);
