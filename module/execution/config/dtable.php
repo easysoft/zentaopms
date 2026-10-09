@@ -154,7 +154,7 @@ $config->execution->team->dtable->fieldList['userID']['name']     = 'userID';
 $config->execution->team->dtable->fieldList['userID']['type']     = 'checkID';
 $config->execution->team->dtable->fieldList['userID']['checkbox'] = true;
 $config->execution->team->dtable->fieldList['userID']['required'] = true;
-$config->execution->team->dtable->fieldList['userID']['sortType'] = false;
+$config->execution->team->dtable->fieldList['userID']['sortType'] = true;
 
 $config->execution->team->dtable->fieldList['account']['title']    = $lang->team->realname;
 $config->execution->team->dtable->fieldList['account']['align']    = 'left';
