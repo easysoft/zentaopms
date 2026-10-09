@@ -26,8 +26,8 @@ class executionTao extends executionModel
         $orders = explode(',', $orderBy);
         return implode(',', array_map(function($order)
         {
-            if(strpos($order, 'realname') === 0) return $order;
-            if(strpos($order, 'total') === 0)    return str_replace('total', 'totalHours', $order);
+            if(strpos($order, 'realname') === 0 || strpos($order, 'userID') === 0) return $order;
+            if(strpos($order, 'total') === 0) return str_replace('total', 'totalHours', $order);
             return "t1.{$order}";
 
         }, $orders));

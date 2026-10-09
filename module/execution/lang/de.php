@@ -284,6 +284,7 @@ $lang->execution->batchChangeStatus         = "Batch Change Status";
 $lang->execution->manageMembers             = 'Teams verwalten';
 $lang->execution->manageTeamMember          = 'Members';
 $lang->execution->unlinkMember              = 'Mitgliefer entfernen';
+$lang->execution->batchUnlinkMember         = 'Mitglieder entfernen (Stapel)';
 $lang->execution->unlinkStory               = 'Story entfernen';
 $lang->execution->unlinkStoryAB             = 'Unlink';
 $lang->execution->batchUnlinkStory          = 'Mehere Storys entfernen';
@@ -398,6 +399,7 @@ $lang->execution->copyTeamTitle        = "Choose a {$lang->project->common} or {
 /* Interactive prompts. */
 $lang->execution->confirmDelete                = "Möchten Sie {$lang->executionCommon}[%s] löschen?";
 $lang->execution->confirmUnlinkMember          = "Möchten Sie den Benutzer vom {$lang->executionCommon} entfernen?";
+$lang->execution->confirmBatchUnlinkMember     = "Möchten Sie %s vom {$lang->executionCommon} entfernen?";
 $lang->execution->confirmUnlinkStory           = "After Story is removed, cased linked to Story will be reomoved and tasks linked to Story will be cancelled. Do you want to continue?";
 $lang->execution->confirmBatchUnlinkStory      = "After Story is removed, cased linked to Story will be reomoved and tasks linked to Story will be cancelled.";
 $lang->execution->confirmSync                  = "After modifying the {$lang->projectCommon}, in order to maintain the consistency of data, the data of {$lang->productCommon}s, {$lang->SRCommon}s, teams and whitelist associated with the implementation will be synchronized to the new {$lang->projectCommon}. Please know.";

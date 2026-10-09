@@ -1280,13 +1280,26 @@ class project extends control
     public function batchUnlinkMember(int $projectID)
     {
         $accountList = $this->post->accountList;
-        if(!empty($accountList)) $this->project->batchUnlinkMembers($projectID, $accountList);
+        if(!empty($accountList))
+        {
+            $this->project->batchUnlinkMembers($projectID, $accountList);
+
+            $users = $this->loadModel('user')->getPairs('noletter');
+            foreach($accountList as $account) $realnames[] = zget($users, $account);
+        }
 
         if(dao::isError()) return $this->sendError(dao::getError());
 
         $this->loadModel('execution')->getLimitedExecution();
 
-        return $this->send(array('result' => 'success', 'message' => $this->lang->saveSuccess, 'load' => $this->createLink($this->config->vision == 'or' ? 'marketresearch' : 'project', 'team', "projectID={$projectID}")));
+        /* 记录维护团队成员历史。 */
+        if(!empty($realnames))
+        {
+            $actionID = $this->loadModel('action')->create('project', $projectID, 'managedTeam');
+            $this->action->logHistory($actionID, array(array('field' => 'removeDiff', 'old' => '', 'new' => '', 'diff' => implode(',', $realnames))));
+        }
+
+        return $this->send(array('result' => 'success', 'message' => $this->lang->saveSuccess, 'load' => true));
     }
 
     /**

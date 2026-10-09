@@ -1233,9 +1233,10 @@ $config->group->package->executionTeam = new stdclass();
 $config->group->package->executionTeam->order  = 5;
 $config->group->package->executionTeam->subset = 'executionsettings';
 $config->group->package->executionTeam->privs  = array();
-$config->group->package->executionTeam->privs['execution-team']          = array('edition' => 'open,biz,max,ipd', 'vision' => 'rnd,lite', 'order' => 0, 'depend' => array(), 'recommend' => array('execution-manageMembers', 'execution-unlinkMember'));
-$config->group->package->executionTeam->privs['execution-manageMembers'] = array('edition' => 'open,biz,max,ipd', 'vision' => 'rnd,lite', 'order' => 1, 'depend' => array('execution-team'), 'recommend' => array('execution-unlinkMember'));
-$config->group->package->executionTeam->privs['execution-unlinkMember']  = array('edition' => 'open,biz,max,ipd', 'vision' => 'rnd,lite', 'order' => 2, 'depend' => array('execution-team'), 'recommend' => array('execution-manageMembers'));
+$config->group->package->executionTeam->privs['execution-team']              = array('edition' => 'open,biz,max,ipd', 'vision' => 'rnd,lite', 'order' => 0, 'depend' => array(), 'recommend' => array('execution-manageMembers', 'execution-unlinkMember', 'execution-batchUnlinkMember'));
+$config->group->package->executionTeam->privs['execution-manageMembers']     = array('edition' => 'open,biz,max,ipd', 'vision' => 'rnd,lite', 'order' => 1, 'depend' => array('execution-team'), 'recommend' => array('execution-unlinkMember', 'execution-batchUnlinkMember'));
+$config->group->package->executionTeam->privs['execution-unlinkMember']      = array('edition' => 'open,biz,max,ipd', 'vision' => 'rnd,lite', 'order' => 2, 'depend' => array('execution-team'), 'recommend' => array('execution-manageMembers'));
+$config->group->package->executionTeam->privs['execution-batchUnlinkMember'] = array('edition' => 'open,biz,max,ipd', 'vision' => 'rnd,lite', 'order' => 2, 'depend' => array('execution-team'), 'recommend' => array('execution-manageMembers'));
 
 $config->group->package->kanban = new stdclass();
 $config->group->package->kanban->order  = 5;

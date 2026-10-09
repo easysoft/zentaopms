@@ -2034,11 +2034,11 @@ class projectModel extends model
 
     #region
     #
-    # 1. 职责：批量移除项目团队成员，并保证每位成员各写一条维护历史。
-    # 2. 处理流程
-    #      循环复用单行移除逻辑
+    # 1. 职责：批量移除项目团队成员。
+    # 2. 处理流程: 参考单行移除逻辑，实现批量移除成员。并更新移除成员项目访问权限。
+    #    基本逻辑：1. 在zt_team表中删除传入项目团队成员(accounts为用户名数组)。 2. 更新移除成员项目访问权限。
     # 3. 参数：$accounts 账号集合；（不联动移除执行成员，与单行移除默认一致）。
-    # 4. 边界：空账号跳过；遇错即返回 false（与单行移除等既有批量动作一致）；
+    #
     #region
     /**
      * 批量移除项目成员。
@@ -2051,13 +2051,14 @@ class projectModel extends model
      */
     public function batchUnlinkMembers(int $projectID, array $accounts): bool
     {
-        foreach($accounts as $account)
-        {
-            if(empty($account)) continue;
+        if(empty($accounts)) return true;
 
-            $this->unlinkMember($projectID, (string)$account);
-            if(dao::isError()) return false;
-        }
+        $this->dao->delete()->from(TABLE_TEAM)->where('root')->eq($projectID)->andWhere('type')->eq('project')->andWhere('account')->in($accounts)->exec();
+
+        $this->loadModel('user')->updateUserView(array($projectID), 'project', $accounts);
+
+        $linkedProducts = $this->loadModel('product')->getProductPairsByProject($projectID);
+        if(!empty($linkedProducts)) $this->user->updateUserView(array_keys($linkedProducts), 'product', $accounts);
 
         return !dao::isError();
     }
