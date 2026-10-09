@@ -30,8 +30,14 @@ featureBar
 );
 
 /* zin: Define the toolbar on main menu. */
-$canCreateTestcase = hasPriv('testcase', 'create') && common::canModify('execution', $execution);
-if($canCreateTestcase) $createItem = array('icon' => 'plus', 'class' => 'primary', 'text' => $lang->testcase->create, 'url' => $this->createLink('testcase', 'create', "productID={$productID}&branch=0&moduleID=0&from=execution&param={$execution->id}"), 'data-app' => 'execution', 'id' => 'createTestCaseBtn');
+$canCreateTestcase      = hasPriv('testcase', 'create') && common::canModify('execution', $execution);
+$canBatchCreateTestcase = hasPriv('testcase', 'batchCreate') && common::canModify('execution', $execution) && !empty($productID);
+
+$createItems = array();
+if($canCreateTestcase) $createItems[] = array('text' => $lang->testcase->create, 'url' => createLink('testcase', 'create', "productID={$productID}&branch={$branchID}&moduleID={$moduleID}&from=execution&param={$execution->id}"), 'data-app' => 'execution', 'id' => 'createTestCaseBtn');
+if($canBatchCreateTestcase) $createItems[] = array('text' => $lang->testcase->batchCreate, 'url' => createLink('testcase', 'batchCreate', "productID={$productID}&branch={$branchID}&moduleID={$moduleID}&storyID=0&from=execution&param={$execution->id}"), 'data-app' => 'execution');
+$currentCreateItem = current($createItems);
+
 $viewItems = array(array('text' => $lang->testcase->listView, 'url' => createLink('execution', 'testcase', "executionID={$executionID}&productID={$productID}&branchID={$branchID}"), 'active' => true));
 if(hasPriv('testcase', 'groupcase'))
 {
@@ -50,7 +56,23 @@ toolbar
         set::items($viewItems),
         set::placement('bottom-end')
     ) : null,
-    !empty($createItem) ? item(set($createItem)) : null
+    !empty($createItems) ? btngroup
+    (
+        btn
+        (
+            setClass('btn primary'),
+            set::icon('plus'),
+            set::url($currentCreateItem['url']),
+            set(array('data-app' => 'execution', 'class' => 'createBtn')),
+            $currentCreateItem['text']
+        ),
+        count($createItems) > 1 ?  dropdown
+        (
+            btn(setClass('btn primary dropdown-toggle'), setStyle(array('padding' => '6px', 'border-radius' => '0 2px 2px 0'))),
+            set::items($createItems),
+            set::placement('bottom-end')
+        ) : null
+    ) : null
 );
 
 /* zin: Define the sidebar in main content. */

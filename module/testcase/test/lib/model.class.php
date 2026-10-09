@@ -3565,13 +3565,13 @@ class testcaseModelTest extends baseTest
     }
 
     /**
-     * Test buildCasesForBathcCreate method.
+     * Test buildCasesForBatchCreate method.
      *
      * @param  int $productID
      * @access public
      * @return mixed
      */
-    public function buildCasesForBathcCreateTest(int $productID = 1)
+    public function buildCasesForBatchCreateTest(int $productID = 1)
     {
         global $tester;
 
@@ -3590,10 +3590,10 @@ class testcaseModelTest extends baseTest
             $testcases[] = $testcase;
         }
 
-        // 模拟调用zen层的buildCasesForBathcCreate方法
-        if(method_exists($this->objectTao, 'buildCasesForBathcCreate'))
+        // 模拟调用zen层的buildCasesForBatchCreate方法
+        if(method_exists($this->objectTao, 'buildCasesForBatchCreate'))
         {
-            $result = $this->objectTao->buildCasesForBathcCreate($productID);
+            $result = $this->objectTao->buildCasesForBatchCreate($productID);
         }
         else
         {
