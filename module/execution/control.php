@@ -741,7 +741,7 @@ class execution extends control
         $this->loadModel('build');
         if($browseType == 'bysearch')
         {
-            $builds = $this->loadModel('build')->getExecutionBuildsBySearch($executionID, (int)$param, $pager);
+            $builds = $this->loadModel('build')->getExecutionBuildsBySearch($executionID, (int)$param, $orderBy, $pager);
         }
         else
         {
