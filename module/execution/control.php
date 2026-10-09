@@ -2447,6 +2447,47 @@ class execution extends control
         return $this->sendSuccess(array('message' => '', 'load' => helper::createLink('execution', 'team', "executionID={$executionID}")));
     }
 
+    #region
+    #
+    # 入参：POST accountList[]（勾选成员的账号数组）
+    # 权限：execution:batchUnlinkMember（见 module/group/lang/resource.php）
+    # 参照：project::batchUnlinkMember（项目模块同类实现）。
+    #
+    # 处理流程（伪代码）：
+    #   $accountList = $this->post->accountList;
+    #   if(!empty($accountList))
+    #   {
+    #       $this->execution->batchUnlinkMembers($executionID, $accountList);
+    #       if(dao::isError()) return $this->sendError(dao::getError());
+    #
+    #       // 记录维护团队成员历史：一次批量一条 managedTeam + removeDiff(全部被移除人)。
+    #       // （若需与 project 的 batchUnlinkMembers 完全对齐，可改为循环内逐人 create + logHistory。）
+    #       $users     = $this->loadModel('user')->getPairs('noletter');
+    #       $realnames = array();
+    #       foreach($accountList as $account) $realnames[] = zget($users, $account);
+    #       $actionID  = $this->loadModel('action')->create('execution', $executionID, 'managedTeam');
+    #       $this->action->logHistory($actionID, array(array('field' => 'removeDiff', 'old' => '', 'new' => '', 'diff' => implode(',', $realnames))));
+    #   }
+    #
+    #   $this->execution->getLimitedExecution();
+    #   return $this->sendSuccess(array('message' => $this->lang->saveSuccess, 'load' => helper::createLink('execution', 'team', "executionID={$executionID}")));
+    #
+    # 边界：$accountList 为空 -> 不删除、不写历史、直接返回成功。
+    # 前端：成功后通过返回的 load 链接刷新团队列表，并弹出成功提示。
+    #region
+    /**
+     * 批量移除执行团队成员。
+     * Batch unlink execution team members.
+     *
+     *
+     * @param  int    $executionID
+     * @access public
+     * @return void
+     */
+    public function batchUnlinkMember(int $executionID)
+    {
+    }
+
     /**
      * 在迭代中关联需求。
      * Link stories in the execution.
