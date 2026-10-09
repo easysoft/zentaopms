@@ -4,7 +4,7 @@ declare(strict_types=1);
  * The zaiLogger class file of ZenTaoPMS.
  *
  * ZAI 请求日志：把每次 ZAI 请求与响应追加写入一个日志文件，便于排查与 ZAI 交互时的问题。
- * 参考 KodeFlex 原版 AiClient 的 log 功能，在其基础上补了几点：
+ * 记录内容上的约定：
  *
  *   - 一条请求一段：请求行（时间 / 方法 / 地址 / 状态码 / 耗时 / 调用入口）+ 请求头 + 请求体 + 响应体 + 错误；
  *   - 请求头里的凭据（Authorization / Cookie / X-Api-Key 等）只保留前缀，其余用 * 掩码；
