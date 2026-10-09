@@ -2032,6 +2032,36 @@ class projectModel extends model
         return !dao::isError();
     }
 
+    #region
+    #
+    # 1. 职责：批量移除项目团队成员，并保证每位成员各写一条维护历史。
+    # 2. 处理流程
+    #      循环复用单行移除逻辑
+    # 3. 参数：$accounts 账号集合；（不联动移除执行成员，与单行移除默认一致）。
+    # 4. 边界：空账号跳过；遇错即返回 false（与单行移除等既有批量动作一致）；
+    #region
+    /**
+     * 批量移除项目成员。
+     * Batch unlink members.
+     *
+     * @param  int    $projectID
+     * @param  array  $accounts
+     * @access public
+     * @return bool
+     */
+    public function batchUnlinkMembers(int $projectID, array $accounts): bool
+    {
+        foreach($accounts as $account)
+        {
+            if(empty($account)) continue;
+
+            $this->unlinkMember($projectID, (string)$account);
+            if(dao::isError()) return false;
+        }
+
+        return !dao::isError();
+    }
+
     /**
      * 维护项目团队成员。
      * Manage team members.

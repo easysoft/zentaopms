@@ -187,6 +187,7 @@ $lang->resource->project->export            = 'export';
 $lang->resource->project->updateOrder       = 'updateOrder';
 $lang->resource->project->team              = 'teamAction';
 $lang->resource->project->unlinkMember      = 'unlinkMemberAction';
+$lang->resource->project->batchUnlinkMember = 'batchUnlinkMember';
 $lang->resource->project->programTitle      = 'moduleOpenAction';
 
 $lang->project->methodOrder[0]   = 'index';
@@ -225,6 +226,7 @@ $lang->project->methodOrder[160] = 'export';
 $lang->project->methodOrder[165] = 'updateOrder';
 $lang->project->methodOrder[170] = 'team';
 $lang->project->methodOrder[175] = 'unlinkMember';
+$lang->project->methodOrder[180] = 'batchUnlinkMember';
 
 $lang->resource->projectbuild = new stdclass();
 $lang->resource->projectbuild->browse           = 'browse';

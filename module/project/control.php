@@ -1259,6 +1259,34 @@ class project extends control
         return $this->send(array('result' => 'success', 'load' => $this->createLink($this->config->vision == 'or' ? 'marketresearch' : 'project', 'team', "projectID={$projectID}")));
     }
 
+    #region
+    #
+    # 1. 输入：路由参数 $projectID(int)；POST accountList[] —— 勾选成员的账号
+    # 2. 处理流程
+    #        将要移除的成员传入projectModel::batchUnlinkMembers方法，以便进行批量移除。
+    #        刷新受限执行
+    #        返回
+    #region
+    /**
+     * 批量移除项目成员。
+     * Batch unlink members.
+     *
+     * @param  int    $projectID
+     * @access public
+     * @return void
+     */
+    public function batchUnlinkMember(int $projectID)
+    {
+        $accountList = $this->post->accountList;
+        if(!empty($accountList)) $this->project->batchUnlinkMembers($projectID, $accountList);
+
+        if(dao::isError()) return $this->sendError(dao::getError());
+
+        $this->loadModel('execution')->getLimitedExecution();
+
+        return $this->send(array('result' => 'success', 'message' => $this->lang->saveSuccess, 'load' => $this->createLink($this->config->vision == 'or' ? 'marketresearch' : 'project', 'team', "projectID={$projectID}")));
+    }
+
     /**
      * Manage project members.
      *
