@@ -3571,32 +3571,19 @@ class executionModel extends model
     #region
     #
     # 设计说明：
-    #   目标：为执行团队成员列表提供批量移除能力，逐个复用单行移除逻辑，遇错即返回 false。
-    #   参照：projectModel::batchUnlinkMembers（项目模块已上线的同类实现）。
+    #   目标：为执行团队成员列表提供批量移除能力，遇错即返回 false。
     #
     # 输入：$executionID(int) 执行 ID；$accounts(array) 待移除账号集合（允许含空值）。
     #
-    # 处理流程（伪代码）：
-    #   foreach($accounts as $account)
-    #   {
-    #       if(empty($account)) continue;                         // 跳过空账号
-    #       $this->unlinkMember($executionID, (string)$account);  // 复用单行移除：删 zt_team 记录、刷新用户视图
-    #       if(dao::isError()) return false;                      // 遇错即返回 false
-    #   }
-    #   return !dao::isError();
+    # 处理流程：参考 unlinkMember，批量移除执行团队成员，并更新移除的成员的执行权限。
+    #    基本逻辑：1. 在zt_team表中删除传入项目团队成员(accounts为用户名数组)。 2. 更新移除成员项目访问权限。
     #
-    # 边界：
-    #   - 空数组 / 全部为空账号：不删除任何记录，返回 true。
-    #   - 非成员账号：删除 0 行且不报错。
+    # 返回：
     #   - dao 出错：返回 false。
-    #
-    # 历史记录：本方法不写历史，维护团队成员历史由 control::batchUnlinkMember 统一记录
-    #          （与单行 execution::unlinkMember 的现有做法保持一致）。
     #region
     /**
      * 批量移除执行团队成员。
      * Batch unlink execution team members.
-     *
      *
      * @param  int    $executionID
      * @param  array  $accounts
@@ -3605,6 +3592,20 @@ class executionModel extends model
      */
     public function batchUnlinkMembers(int $executionID, array $accounts): bool
     {
+        if(empty($accounts)) return true;
+
+        /* Batch remove the user from the execution team members. */
+        $execution = $this->getByID($executionID);
+        $type   = strpos(',stage,sprint,kanban,', ",$execution->type,") !== false ? 'execution' : $execution->type;
+        $this->dao->delete()->from(TABLE_TEAM)->where('root')->eq($executionID)->andWhere('type')->eq($type)->andWhere('account')->in($accounts)->exec();
+
+        /* Update the user's execution permission. */
+        $this->updateUserView($executionID, 'sprint', $accounts);
+
+        $linkedProducts = $this->loadModel('product')->getProductPairsByProject($execution->id);
+        if(!empty($linkedProducts)) $this->loadModel('user')->updateUserView(array_keys($linkedProducts), 'product', $accounts);
+
+        return !dao::isError();
     }
 
     /**

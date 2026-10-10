@@ -1796,6 +1796,22 @@ class executionModelTest extends baseTest
     }
 
     /**
+     * Test batch unlink members.
+     *
+     * @param  int    $executionID
+     * @param  array  $accounts
+     * @access public
+     * @return array|bool
+     */
+    public function batchUnlinkMembersTest(int $executionID, array $accounts): array|bool
+    {
+        $result = $this->instance->batchUnlinkMembers($executionID, $accounts);
+        if(dao::isError()) return dao::getError();
+
+        return $result;
+    }
+
+    /**
      * function computeBurn test by execution
      *
      * @param  string $count

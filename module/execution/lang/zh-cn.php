@@ -284,6 +284,7 @@ $lang->execution->batchChangeStatus         = "批量修改状态";
 $lang->execution->manageMembers             = '团队管理';
 $lang->execution->manageTeamMember          = '维护团队成员';
 $lang->execution->unlinkMember              = '移除成员';
+$lang->execution->batchUnlinkMember         = '批量移除团队成员';
 $lang->execution->unlinkStory               = "移除{$lang->SRCommon}";
 $lang->execution->unlinkStoryAB             = "移除{$lang->SRCommon}";
 $lang->execution->batchUnlinkStory          = "批量移除{$lang->SRCommon}";
@@ -398,6 +399,7 @@ $lang->execution->copyTeamTitle        = "选择一个{$lang->project->common}�
 /* 交互提示。*/
 $lang->execution->confirmDelete                = "您确定删除{$lang->executionCommon}[%s]吗？";
 $lang->execution->confirmUnlinkMember          = "您确定从该{$lang->executionCommon}中移除该用户吗？";
+$lang->execution->confirmBatchUnlinkMember     = "您确定从该{$lang->executionCommon}中移除 %s 吗？";
 $lang->execution->confirmUnlinkStory           = "移除该需求后，该需求关联的用例将被移除，该需求关联的任务将被取消，请确认。";
 $lang->execution->confirmBatchUnlinkStory      = "移除需求后，需求关联的用例将被移除，需求关联的任务将被取消。";
 $lang->execution->confirmSync                  = "修改所属{$lang->projectCommon}后,为了保持数据的一致性，该执行所关联的{$lang->productCommon}、{$lang->SRCommon}、团队和白名单数据将会同步到新的{$lang->projectCommon}中，请知悉。";
