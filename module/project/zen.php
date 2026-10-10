@@ -362,6 +362,15 @@ class projectZen extends project
         $this->view->groups              = $this->loadModel('group')->getPairs();
         $this->view->filterPlans         = true;
 
+        /*
+         * TODO【复制团队下拉-创建页数据源】
+         * 设计：把「可复制团队的项目列表」传给视图，供 create.field.php 的 teams 字段使用。
+         *   $this->view->teams = $this->project->getProjectsForCopyTeam($programID);
+         * 说明：
+         *   - $programID 为当前表单选中的所属项目集（0 = 未选择，返回全部有权限项目）；
+         *   - 列表按项目 ID 倒序、已做权限过滤，见 projectModel::getProjectsForCopyTeam()；
+         *   - 切换项目集时由 create.html.php 的 autoLoad('parent', '...,teams') 触发表单重载刷新。
+         */
         if(!isset($this->view->linkedProducts)) $this->view->linkedProducts = $linkedProducts;
         if(!isset($this->view->linkedBranches)) $this->view->linkedBranches = $linkedBranches;
     }
@@ -495,6 +504,15 @@ class projectZen extends project
         $this->view->model                = $project->model;
         $this->view->disableModel         = $this->project->checkCanChangeModel($projectID, $project->model) ? false : true;
         $this->view->teamMembers          = $this->user->getTeamMemberPairs($projectID, 'project');
+
+        /*
+         * TODO【复制团队下拉-编辑页数据源】
+         * 设计：编辑无迭代项目时，复制团队下拉需按当前项目所属项目集过滤，并排除项目自身。
+         *   $this->view->teams = $this->project->getProjectsForCopyTeam((int)$project->parent, $projectID);
+         * 说明：
+         *   - $this->view->teamMembers 已在此方法上方提供，edit.field.php 用 array_keys() 作为 teamMembers 的 value 回显；
+         *   - $this->view->users 已在上方提供，作为 teamMembers 多选的候选项。
+         */
         $this->view->from                 = $from;
         $this->view->programID            = $programID;
         $this->view->disableParent        = $disableParent;
