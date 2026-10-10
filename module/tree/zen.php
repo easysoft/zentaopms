@@ -173,7 +173,7 @@ class treeZen extends tree
             if(strpos($viewType, 'datasource') !== false)
             {
                 $datasourceID = $params[1];
-                $datasource   = $this->loadModel('workflowdatasource', 'flow')->getByID($datasourceID);
+                $datasource   = $this->loadModel('workflowdatasource')->getByID($datasourceID);
                 if($datasource)
                 {
                     $this->lang->tree->$manageChild = $datasource->name;
