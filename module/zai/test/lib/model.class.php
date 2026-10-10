@@ -8,9 +8,9 @@ class zaiModelTest extends baseTest
     protected $moduleName = 'zai';
     protected $className  = 'model';
 
-    public function getSettingTest($includeAdmin = false): ?object
+    public function getSettingTest($includeToken = false): ?object
     {
-        $result = $this->instance->getSetting($includeAdmin);
+        $result = $this->instance->getSetting($includeToken);
         return $result;
     }
 
@@ -19,12 +19,13 @@ class zaiModelTest extends baseTest
      *
      * @param  object|null $zaiConfig
      * @param  bool $admin
+     * @param  bool $signing
      * @access public
      * @return array
      */
-    public function getTokenTest($zaiConfig = null, $admin = false)
+    public function getTokenTest($zaiConfig = null, $admin = false, $signing = false)
     {
-        $result = $this->instance->getToken($zaiConfig, $admin);
+        $result = $this->instance->getToken($zaiConfig, $admin, $signing);
         if(dao::isError()) return dao::getError();
 
         return $result;
@@ -518,12 +519,14 @@ class zaiModelTest extends baseTest
      * @param  array|null $params
      * @param  array|null $postData
      * @param  bool $admin
+     * @param  string|null $basePath
+     * @param  object|null $setting
      * @access public
      * @return array
      */
-    public function callAPITest($path, $method = 'POST', $params = null, $postData = null, $admin = false)
+    public function callAPITest($path, $method = 'POST', $params = null, $postData = null, $admin = false, $basePath = null, $setting = null)
     {
-        $result = $this->instance->callAPI($path, $method, $params, $postData, $admin);
+        $result = $this->instance->callAPI($path, $method, $params, $postData, $admin, $basePath, $setting);
         if(dao::isError()) return dao::getError();
 
         return $result;
@@ -536,12 +539,14 @@ class zaiModelTest extends baseTest
      * @param  string $method
      * @param  array|null $params
      * @param  array|null $postData
+     * @param  string|null $basePath
+     * @param  object|null $setting
      * @access public
      * @return array
      */
-    public function callAdminAPITest($path, $method = 'POST', $params = null, $postData = null)
+    public function callAdminAPITest($path, $method = 'POST', $params = null, $postData = null, $basePath = null, $setting = null)
     {
-        $result = $this->instance->callAdminAPI($path, $method, $params, $postData);
+        $result = $this->instance->callAdminAPI($path, $method, $params, $postData, $basePath, $setting);
         if(dao::isError()) return dao::getError();
 
         return $result;
