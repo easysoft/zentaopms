@@ -1476,28 +1476,15 @@ class projectModel extends model
         $projectID  = (int)$oldProject->id;
         $oldMembers = $this->loadModel('user')->getTeamMemberPairs($projectID, 'project');
 
-        /*
-         * TODO【无迭代项目团队成员-编辑保存】
-         * 现状：$newMembers 为空时会回退成旧成员，导致「编辑页清空团队成员」失效；
-         *       且只有 kanban 老模型会删除被移除的成员，无迭代项目只增不删。
-         * 设计：
-         *   1. 区分「未提交 teamMembers」（其它入口，沿用旧成员）与「提交了空数组」（用户清空）。
-         *      $hasPostMembers = array_key_exists('teamMembers', $_POST);
-         *      if(!$hasPostMembers && empty($newMembers)) $newMembers = array_keys($oldMembers);
-         *   2. 删除条件从 `$oldProject->model == 'kanban'` 扩展为
-         *      `$oldProject->model == 'kanban' || empty($oldProject->multiple)`，
-         *      即无迭代项目也要按提交结果删除成员（deleteMembers 内部已保留 openedBy）。
-         *   3. 后续 addProjectMembers 逻辑保持不变（补 PM、写 role/days/hours）。
-         * 影响：仅作用于「只增不删」的历史行为，多迭代项目不受影响。
-         */
-        if(empty($newMembers)) $newMembers = array_keys($oldMembers);
+        /* 未提交 teamMembers 的入口（API、批处理等）沿用旧成员；无迭代项目编辑页会带 syncTeamMembers 标记，此时按提交结果处理。 */
+        $hasPostMembers = !empty($_POST['teamMembers']) || !empty($_POST['syncTeamMembers']);
+        if(empty($newMembers) && !$hasPostMembers) $newMembers = array_keys($oldMembers);
         array_push($newMembers, $project->PM);
         $newMembers = array_unique($newMembers);
         $roles      = $this->loadModel('user')->getUserRoles(array_values($newMembers));
 
-        /* Delete members while old model is kanban. */
-        /* TODO【无迭代项目团队成员-编辑保存】：条件改为 `$oldProject->model == 'kanban' || empty($oldProject->multiple)`。 */
-        if($oldProject->model == 'kanban')
+        /* 看板项目与无迭代项目按提交结果删除成员（deleteMembers 内部保留 openedBy）。 */
+        if($oldProject->model == 'kanban' || empty($oldProject->multiple))
         {
             $deleteMembers = array_diff(array_keys($oldMembers), array_values($newMembers));
             $this->projectTao->deleteMembers($projectID, $oldProject->openedBy, $deleteMembers);
@@ -2407,41 +2394,6 @@ class projectModel extends model
             ->fetchPairs('account', 'realname');
 
         return $members;
-    }
-
-    #region
-    #
-    # 【复制团队下拉-项目数据源】按下列规则实现，暂时返回空数组占位。
-    #
-    # 详细设计：
-    # 1. 数据规则（需求 1.2 / 2.2）：
-    #     - 选择了所属项目集（$programID > 0）：显示同项目集下有权限访问的项目，按项目 ID 倒序。
-    #     - 未选择所属项目集（$programID === 0）：显示有权限访问的项目，按项目 ID 倒序。
-    # 2. 复用已有能力，无需自己写 SQL：
-    #      $projects = $this->getPairsByProgram($programID, 'all', false, 'id_desc');
-    #    getPairsByProgram 内部已完成：
-    #      - type='project' AND deleted=0 AND vision=当前视角；
-    #      - $programID > 0 时按 `path LIKE %,programID,%` 过滤同项目集；
-    #      - 非管理员时按 `id IN $this->app->user->view->projects` 做权限过滤；
-    #      - orderBy('id_desc') 满足「按项目 ID 倒序」。
-    # 3. 编辑场景排除自身：
-    #      if($excludeProjectID) unset($projects[$excludeProjectID]);
-    # 4. 返回 account/id => name 的一维数组，供 zin picker 的 items 直接使用。
-    # 5. 调用方：
-    #      - projectZen::buildCreateForm()：getProjectsForCopyTeam($programID)
-    #      - projectZen::buildEditForm()：getProjectsForCopyTeam((int)$project->parent, $projectID)
-    #region
-    /**
-     * 获取可用于「复制团队」的项目列表。
-     * Get projects that can be used to copy team.
-     *
-     * @param  int    $programID        当前表单选择的所属项目集，0 表示未选择项目集
-     * @param  int    $excludeProjectID 编辑场景排除当前项目自身，创建场景传 0
-     * @access public
-     * @return array
-     */
-    public function getProjectsForCopyTeam(int $programID = 0, int $excludeProjectID = 0): array
-    {
     }
 
     /**

@@ -61,3 +61,21 @@ window.toggleStoryType = function(e)
         $('input[value=requirement]').prop('checked', true);
     }
 }
+
+/**
+ * 根据「启用迭代」复选框显示/隐藏团队成员设置区。只有在不启用迭代时，才显示团队名称、复制团队、团队成员。
+ * Show/Hide team members settings area based on whether to enable iteration.
+ *
+ * @access public
+ * @return void
+ */
+window.toggleProjectTeam = function()
+{
+    const $multiple  = $('input[type=checkbox][name=multiple]');
+    const noMultiple = $multiple.length ? !$multiple.prop('checked') : false;
+    const copyTeam   = $('#copyTeam').prop('checked');
+
+    $('[data-name=team]').toggleClass('hidden', !noMultiple);
+    $('[name^=teamMembers]').closest('.form-group').toggleClass('hidden', !noMultiple);
+    $('[data-name=teams]').toggleClass('hidden', !(noMultiple && copyTeam));
+}
