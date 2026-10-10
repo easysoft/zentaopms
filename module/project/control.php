@@ -617,6 +617,7 @@ class project extends control
             if(helper::isApiRequest()) return $this->send(array('status' => 'fail', 'code' => 404, 'message' => '404 Not found'));
             return $this->send(array('result' => 'success', 'load' => array('alert' => $this->lang->notFound, 'locate' => $this->createLink('project', 'browse'))));
         }
+        $project->desc = $this->loadModel('file')->setImgSize($project->desc); // 项目描述中的图片支持预览功能。
 
         $projectBranches     = $this->project->getBranchesByProject($projectID);
         $linkedProductIdList = empty($projectBranches) ? '' : array_keys($projectBranches);
