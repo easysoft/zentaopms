@@ -9,26 +9,16 @@ window.startTestConnection = async () =>
         const host       = formHelper.getFieldVal('host');
         const port       = formHelper.getFieldVal('port');
         const appID      = formHelper.getFieldVal('appID');
-        const appToken   = formHelper.getFieldVal('token');
-        const adminToken = formHelper.getFieldVal('adminToken');
+        const apiKey     = formHelper.getFieldVal('apiKey');
         const userID     = config.account;
         const storeConf  = {
             baseUrl: host ? ([window.location.protocol, '//', host].join('') + (port ? `:${port}` : '')) : '',
             appID: appID,
             userID: userID,
-            token: appToken ? (() => {
+            adminToken: apiKey ? (() => {
                 const expiredTime = (Math.floor(Date.now() / 1000) + 1000);
                 return {
-                    hash: md5(appToken + appID + userID + expiredTime),
-                    userID,
-                    appID,
-                    expiredTime,
-                };
-            }) : '',
-            adminToken: adminToken ? (() => {
-                const expiredTime = (Math.floor(Date.now() / 1000) + 1000);
-                return {
-                    hash: md5(adminToken + appID + userID + expiredTime),
+                    hash: md5(apiKey + appID + userID + expiredTime),
                     userID,
                     appID,
                     expiredTime,

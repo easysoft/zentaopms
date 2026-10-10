@@ -5,6 +5,7 @@ $lang->zai->host       = 'Host';
 $lang->zai->port       = 'Port';
 $lang->zai->token      = 'App Secret';
 $lang->zai->adminToken = 'Admin Secret';
+$lang->zai->apiKey     = 'API Key';
 $lang->zai->addSetting = 'Add ZAI Setting';
 
 $lang->zai->testConnection           = 'Test Connection';
@@ -32,6 +33,7 @@ $lang->zai->vectorized                = 'Data Vectorization';
 $lang->zai->vectorizedIntro           = 'Data vectorization will convert data generated in the Zentao system into vectors for reference in AI conversations, allowing AI to answer questions more accurately.';
 $lang->zai->vectorizedUnavailableHint = 'Please configure ZAI application first and ensure ZAI service is available.';
 $lang->zai->callZaiAPIFailed          = 'Failed to call ZAI API (%s): %s';
+
 
 $lang->zai->vectorizedStatus = 'Status';
 $lang->zai->syncProgress     = 'Sync Progress';
