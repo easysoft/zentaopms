@@ -3316,6 +3316,21 @@ class executionModelTest extends baseTest
     }
 
     /**
+     * Test buildExecutionAction method.
+     *
+     * @param  object $execution
+     * @param  string $actionKey
+     * @param  array  $flowActionConditions
+     * @param  bool   $canModify
+     * @access public
+     * @return array
+     */
+    public function buildExecutionActionTest(object $execution, string $actionKey, array $flowActionConditions = array(), bool $canModify = false): array
+    {
+        return $this->instance->buildExecutionAction($execution, $actionKey, $flowActionConditions, $canModify);
+    }
+
+    /**
      * Test appendTasks method.
      *
      * @access public

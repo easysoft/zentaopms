@@ -235,6 +235,15 @@ $config->execution->actionList['putoff']['url']         = helper::createLink('ex
 $config->execution->actionList['putoff']['data-toggle'] = 'modal';
 $config->execution->actionList['putoff']['data-size']   = 'lg';
 
+$config->execution->actionList['team']['icon'] = 'team';
+$config->execution->actionList['team']['text'] = $lang->team->common;
+$config->execution->actionList['team']['hint'] = $lang->team->common;
+$config->execution->actionList['team']['url']  = helper::createLink('execution', 'team', "executionID={rawID}");
+
+$config->execution->actionList['more']['type']  = 'dropdown';
+$config->execution->actionList['more']['caret'] = true;
+$config->execution->actionList['more']['hint']  = $lang->more;
+
 $config->execution->actions = new stdclass();
 $config->execution->actions->view = array();
 $config->execution->actions->view['mainActions']   = array('putoff', 'start', 'activate', 'suspend', 'close');
