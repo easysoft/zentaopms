@@ -1025,7 +1025,7 @@ $(() =>
             codingAgent: zaiConfig.codingAgent || (async () => {
                 if(zaiConfig.codingAgent) return zaiConfig.codingAgent;
 
-                const result = await zui.fetchData($.createLink('zai', 'ajaxGetUserAgent', 'type=executor'));
+                const result = await zui.fetchData($.createLink('zai', 'ajaxGetUserAgent', 'type=runner'));
                 return result.data;
             }),
         }));

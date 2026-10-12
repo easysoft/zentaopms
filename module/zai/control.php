@@ -217,13 +217,13 @@ class zai extends control
      * Ajax: 获取当前用户的ZAI agent。
      * Ajax: Get ZAI agent of current user.
      *
-     * @param string $type 'custom' | 'executor'
+     * @param string $type 'custom' | 'runner'
      * @access public
      * @return void
      */
     public function ajaxGetUserAgent(string $type = '')
     {
-        if(!in_array($type, array('custom', 'executor'))) $type = '';
+        if(!in_array($type, array('custom', 'runner'))) $type = '';
 
         $userAgent = $this->zai->getUserAgent($type);
         if(!$userAgent) $userAgent = $this->zai->createUserAgent($this->app->user->account, $type);
