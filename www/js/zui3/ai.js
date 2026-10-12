@@ -1048,7 +1048,7 @@ $(() =>
             },
             tabs: [
                 {tabKey: 'RECENTS', title: zaiLang.recentChats, chatTypes: ['chat']},
-                {tabKey: 'CODING', title: zaiLang.coding, icon: 'code-block', alive: true},
+                {tabKey: 'CODING', title: zaiLang.coding, icon: 'code-block', alive: true, when: (store) => store.codingAgentID},
                 !window.enableAITeammate ? undefined : {tabKey: 'TASKS', title: zaiLang.aiTeammateTasks, chatsFetcher: (store) => store.getTasks(), onCreate: false, searchBox: {placeholder: zaiLang.searchTasks}},
             ].filter(Boolean),
         });
