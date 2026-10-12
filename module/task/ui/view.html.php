@@ -115,12 +115,13 @@ if(!$task->fromBug && $task->story)
 {
     $disabledConirmStoryChange = false;
     $hintConirmStoryChange     = '';
-    if(empty($task->team) && !empty($task->assignedTo) && $task->assignedTo != $this->app->user->account)
+    if($task->mode != 'multi' && !empty($task->assignedTo) && $task->assignedTo != $this->app->user->account)
     {
         $disabledConirmStoryChange = true;
         $hintConirmStoryChange     = $lang->task->disabledHint->assignedConfirmStoryChange;
     }
-    elseif(!empty($task->team))
+
+    if($task->mode == 'multi' && !empty($task->team))
     {
         $taskMembers               = !empty($task->team) ? array_column($task->team, 'account') : array();
         $disabledConirmStoryChange = !in_array($this->app->user->account, $taskMembers);

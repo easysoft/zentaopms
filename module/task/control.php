@@ -1473,23 +1473,26 @@ class task extends control
 
         if($skipTask == 'no')
         {
-            $needConfirmTasks = $this->task->getNeedConfirmList($taskIdList);
-            $taskList         = $this->task->getByIdList(array_keys($needConfirmTasks));
-            $skipTasks        = '';
+            $taskList  = $this->task->getNeedConfirmList($taskIdList);
+            $skipTasks = '';
 
             /* 判断当前用户是否有权限确认需求变更。*/
             foreach($taskList as $taskID => $task)
             {
-                if(empty($task->team) && !empty($task->assignedTo) && $task->assignedTo != $this->app->user->account)
+                if($task->mode != 'multi' && !empty($task->assignedTo) && $task->assignedTo != $this->app->user->account)
                 {
                     $skipTasks .= "#{$taskID}、";
                     unset($taskList[$taskID]);
                 }
 
-                if(!empty($task->team) && !in_array($this->app->user->account, array_column($task->team, 'account')))
+                if($task->mode == 'multi' && !empty($task->team))
                 {
-                    $skipTasks .= "#{$taskID}、";
-                    unset($taskList[$taskID]);
+                    $taskMembers = !empty($task->team) ? array_column($task->team, 'account') : array();
+                    if(!in_array($this->app->user->account, $taskMembers))
+                    {
+                        $skipTasks .= "#{$taskID}、";
+                        unset($taskList[$taskID]);
+                    }
                 }
             }
 

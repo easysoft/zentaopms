@@ -4050,9 +4050,9 @@ class taskModel extends model
     public function processConfirmStoryChange(object $task): object
     {
         if(empty($task->actions[0]['name']) || $task->actions[0]['name'] != 'confirmStoryChange') return $task;
-        if(empty($task->team) && (empty($task->assignedTo) || $task->assignedTo == $this->app->user->account)) return $task;
+        if($task->mode != 'multi' && (empty($task->assignedTo) || $task->assignedTo == $this->app->user->account)) return $task;
 
-        if(!empty($task->team))
+        if($task->mode == 'multi' && !empty($task->team))
         {
             $taskMembers = !empty($task->team) ? array_column($task->team, 'account') : array();
             $disabled    = !in_array($this->app->user->account, $taskMembers);
