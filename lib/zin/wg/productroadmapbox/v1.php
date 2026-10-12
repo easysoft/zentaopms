@@ -90,6 +90,7 @@ class productRoadmapBox extends wg
                                 set::value($productID),
                                 set::items($products),
                                 set::last($productID),
+                                set::shareSelections(true),
                                 $hasBranch ? set::lastBranch($branches ? 0 : implode(',', $branches)) : null,
                             ),
                             input
