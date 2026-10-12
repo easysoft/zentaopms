@@ -3507,7 +3507,9 @@ class executionModel extends model
         {
             if(isset($oldJoin[$member->account])) continue;
 
-            $accountList[]   = $member->account;
+            $oldJoin[$member->account] = $member->join;
+            $accountList[]             = $member->account;
+
             $member->root = $projectID;
             $member->type = $projectType;
             $this->dao->insert(TABLE_TEAM)->data($member)->exec();

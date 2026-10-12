@@ -198,6 +198,25 @@ class project extends control
     }
 
     /**
+     * 获取可复制团队的项目列表。
+     * Ajax: get projects that can be used to copy team.
+     *
+     * @param  int    $programID
+     * @param  int    $excludeProjectID
+     * @access public
+     * @return void
+     */
+    public function ajaxGetCopyTeams(int $programID = 0, int $excludeProjectID = 0)
+    {
+        $teams = $this->project->getPairsByProgram($programID, 'all', false, 'id_desc');
+        unset($teams[$excludeProjectID]);
+
+        $items = array();
+        foreach($teams as $id => $name) $items[] = array('text' => $name, 'value' => $id);
+        echo json_encode($items);
+    }
+
+    /**
      * 选中项目或项目集时，获取项目表单数据：创建或编辑。
      * Ajax: Get selected object's form information: create or edit.
      *
@@ -434,24 +453,16 @@ class project extends control
             $projectID = $this->project->create($project, $postData);
             if(dao::isError()) return $this->send(array('result' => 'fail', 'message' => dao::getError()));
 
-            /*
-             * TODO【无迭代项目团队成员-创建保存】
-             * 现状：仅 kanban 模型会把 $_POST['teamMembers'] 写入项目团队，且不区分是否启用迭代。
-             * 设计（伪代码）：
-             *   if(empty($project->multiple))                       // 不启用迭代（含 scrum/kanban）
-             *   {
-             *       $this->project->addTeamMembers($projectID, $project, (array)$this->post->teamMembers); // 复用已有方法：补 PM/openedBy、写 role/days/hours
-             *       $this->loadModel('execution')->syncNoMultipleSprint($projectID);                       // 影子迭代团队与项目团队保持一致
-             *   }
-             *   elseif($project->model == 'kanban')                 // 保持现有行为
-             *   {
-             *       $this->project->addTeamMembers($projectID, $project, (array)$this->post->teamMembers);
-             *   }
-             * 备注：
-             *   - team 名称字段由 config/form.php 的 create['team'] 直接落库，无需在此处理。
-             *   - 团队成员从 $_POST 读取（不要写进 form 配置，避免 doCreate 插入不存在的列）。
-             */
-            if($project->model == 'kanban') $this->project->addTeamMembers($projectID, $project, (array)$this->post->teamMembers);
+            /* 不启用迭代的项目：保存团队成员，并同步影子迭代团队；看板项目保持原有行为。 */
+            if(empty($project->multiple))
+            {
+                $this->project->addTeamMembers($projectID, $project, (array)$this->post->teamMembers);
+                $this->loadModel('execution')->syncNoMultipleSprint($projectID);
+            }
+            elseif($project->model == 'kanban')
+            {
+                $this->project->addTeamMembers($projectID, $project, (array)$this->post->teamMembers);
+            }
             $actionID = $this->loadModel('action')->create('project', $projectID, 'opened');
 
             $project->id = $projectID;
@@ -519,14 +530,6 @@ class project extends control
             $newProject      = $this->projectZen->prepareProject($postData, $project->hasProduct);
             if(dao::isError()) return $this->send(array('result' => 'fail', 'message' => dao::getError()));
 
-            /*
-             * TODO【无迭代项目团队成员-编辑保存】
-             * 说明：编辑保存无需在本方法新增分支，团队变更走 model 内部链路即可：
-             *   1. edit.field.php 提交 teamMembers[]，本处 form::data() 后 $_POST['teamMembers'] 即为最新成员；
-             *   2. projectModel::update() 已调用 updateTeamMembers(...zget($_POST,'teamMembers',array()))；
-             *   3. projectModel::update() 已对空 multiple 项目调用 execution->syncNoMultipleSprint()。
-             * 需配合修改：projectModel::updateTeamMembers()（见该方法内 TODO），使其对无迭代项目也做「删除 + 清空生效」。
-             */
             $changes = $this->project->update($newProject, $project, $postProductData);
             if(dao::isError()) return $this->send(array('result' => 'fail', 'message' => dao::getError()));
 

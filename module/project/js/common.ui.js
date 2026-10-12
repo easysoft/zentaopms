@@ -357,3 +357,23 @@ window.confirmDeleteExecution = function(executionID, confirmDeleteTip)
         if(res) $.ajaxSubmit({url: $.createLink('execution', 'delete', 'executionID=' + executionID + '&comfirm=yes')});
     });
 }
+
+window.toggleCopyTeam = function(e)
+{
+    const $multiple  = $('input[type=checkbox][name=multiple]');
+    const noMultiple = $multiple.length ? !$multiple.prop('checked') : false;
+    const checked    = $(e.target).prop('checked');
+
+    $('[data-name=teams]').toggleClass('hidden', !(noMultiple && checked));
+}
+
+window.loadProjectTeamMembers = function()
+{
+    const projectID = $('[name=teams]').val();
+    if(!projectID || !$('[name^=teamMembers]').length) return;
+
+    $.getJSON($.createLink('execution', 'ajaxGetTeamMembers', 'objectID=' + projectID), function(accounts)
+    {
+        $('[name^=teamMembers]').zui('picker').$.setValue(accounts);
+    });
+}

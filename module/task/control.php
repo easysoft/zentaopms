@@ -1425,10 +1425,12 @@ class task extends control
     public function ajaxGetTaskEstStartedAndDeadline(int $taskID)
     {
         $task = $this->task->fetchById($taskID);
+        $estStarted               = !empty($task) && !helper::isZeroDate($task->estStarted) ? $task->estStarted : '';
+        $deadline                 = !empty($task) && !helper::isZeroDate($task->deadline)   ? $task->deadline   : '';
         $overParentEstStartedLang = !empty($task) ? sprintf($this->lang->task->overParentEsStarted, $task->estStarted) : '';
-        $overParentDeadlineLang   = !empty($task) ? sprintf($this->lang->task->overParentDeadline, $task->deadline) : '';
+        $overParentDeadlineLang   = !empty($task) ? sprintf($this->lang->task->overParentDeadline, $task->deadline)    : '';
 
-        return print(json_encode(array('estStarted' => $task->estStarted, 'deadline' => $task->deadline, 'overParentEstStartedLang' => $overParentEstStartedLang, 'overParentDeadlineLang' => $overParentDeadlineLang)));
+        return print(json_encode(array('estStarted' => $estStarted, 'deadline' => $deadline, 'overParentEstStartedLang' => $overParentEstStartedLang, 'overParentDeadlineLang' => $overParentDeadlineLang)));
     }
 
     /**
