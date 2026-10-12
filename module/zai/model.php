@@ -292,7 +292,7 @@ class zaiModel extends model
         if(!$isHttps) $isHttps = !empty($_SERVER['HTTP_X_FORWARDED_PROTO']) && $_SERVER['HTTP_X_FORWARDED_PROTO'] === 'https';
         if(!$isHttps) $isHttps = !empty($_SERVER['SERVER_PORT']) && $_SERVER['SERVER_PORT'] == 443;
 
-        if(is_null($basePath)) $basePath = empty($setting->apiKey) ? '/v1/zai' : '/v8';
+        if(is_null($basePath)) $basePath = empty($setting->apiKey) ? '/v8' : '/v1/zai';
 
         $protocol = $isHttps ? 'https://' : 'http://';
         $host     = $setting->host;
