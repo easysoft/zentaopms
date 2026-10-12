@@ -14,9 +14,10 @@ namespace zin;
 class iconPicker extends wg
 {
     protected static array $defineProps = array(
-        'name?: string="icon"',     // 控件名称。
-        'value?: string="flow"',    // 控件默认值。
-        'items?: array'             // 图标列表项。
+        'name?: string="icon"',               // 控件名称。
+        'value?: string="flow"',              // 控件默认值。
+        'items?: array',                      // 图标列表项。
+        'menuWidth?: string|number="w-64"'    // 图标菜单宽度，可以是类名（如 `w-96`），也可以是长度值（如 `400`、`400px`、`24rem`）。
     );
 
     public static function getPageJS(): ?string
@@ -43,8 +44,19 @@ class iconPicker extends wg
 
     protected function build()
     {
-        $name = $this->prop('name');
-        $icon = $this->prop('value');
+        $name      = $this->prop('name');
+        $icon      = $this->prop('value');
+        $menuWidth = $this->prop('menuWidth');
+
+        $menuStyle = null;
+        if(is_numeric($menuWidth))
+        {
+            $menuStyle = array('width' => "{$menuWidth}px");
+        }
+        elseif(is_string($menuWidth) && preg_match('/^\d+(\.\d+)?[a-z%]{1,4}$/i', $menuWidth))
+        {
+            $menuStyle = array('width' => $menuWidth);
+        }
 
         return div
         (
@@ -63,7 +75,8 @@ class iconPicker extends wg
             ),
             div
             (
-                setClass('dropdown-menu menu w-64'),
+                setClass('dropdown-menu menu', $menuStyle ? null : $menuWidth),
+                $menuStyle ? setStyle($menuStyle) : null,
                 $this->buildIcons()
             ),
             formHidden($name, $icon, setID('icon'))
