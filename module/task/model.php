@@ -4005,7 +4005,7 @@ class taskModel extends model
     {
         if(empty($taskIdList)) return array();
 
-        $tasks = $this->dao->select('t1.id, t1.assignedTo, t1.mode, t1.status, t1.`storyVersion`, t2.status AS storyStatus, t2.version AS latestStoryVersion')
+        $tasks = $this->dao->select('t1.id, t1.`assignedTo`, t1.mode, t1.status, t1.`storyVersion`, t2.status AS `storyStatus`, t2.version AS `latestStoryVersion`')
             ->from(TABLE_TASK)->alias('t1')
             ->leftJoin(TABLE_STORY)->alias('t2')->on('t1.story = t2.id')
             ->where('t1.deleted')->eq(0)
