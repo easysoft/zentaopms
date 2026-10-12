@@ -1595,35 +1595,20 @@ class kanban extends control
      */
     public function ajaxMoveCard(int $cardID = 0, int $fromColID = 0, int $toColID = 0, int $fromLaneID = 0, int $toLaneID = 0, int $executionID = 0, string $browseType = 'all', string $groupBy = '', int $regionID = 0, string $orderBy = '')
     {
-        $fromCell = $this->dao->select('id, cards, lane')->from(TABLE_KANBANCELL)
-            ->where('kanban')->eq($executionID)
-            ->andWhere('`column`')->eq($fromColID)
-            ->beginIF(!$groupBy or $groupBy == 'default')->andWhere('lane')->eq($fromLaneID)->fi()
-            ->beginIF($groupBy and $groupBy != 'default')
-            ->andWhere('type')->eq($browseType)
-            ->andWhere('cards')->like("%,$cardID,%")
-            ->fi()
-            ->fetch();
-
-        if($groupBy and $groupBy != 'default') $fromLaneID = $toLaneID = $fromCell->lane;
-
-        $toCell = $this->dao->select('id, cards')->from(TABLE_KANBANCELL)
-            ->where('kanban')->eq($executionID)
-            ->andWhere('lane')->eq($toLaneID)
-            ->andWhere('`column`')->eq($toColID)
-            ->fetch();
-
-        $fromCards = str_replace(",$cardID,", ',', $fromCell->cards);
-        $fromCards = $fromCards == ',' ? '' : $fromCards;
-        $toCards   = ',' . implode(',', array_unique(array_filter(explode(',', !empty($toCell->cards) ? $toCell->cards : '')))) . ",$cardID,";
-
-        $this->kanban->updateExecutionCell($executionID, $fromColID, $fromLaneID, $fromCards);
-        $this->kanban->updateExecutionCell($executionID, $toColID, $toLaneID, $toCards);
-
         $toColumn = $this->kanban->getColumnByID($toColID);
-        if($toColumn->laneType == 'story' and in_array($toColumn->type, array('tested', 'verified', 'released', 'closed')))
+        /* 如果将需求卡片移动到已验证、验证失败列，可以弹窗填入备注。 */
+        if($toColumn->laneType == 'story' && in_array($toColumn->type, array('verified', 'rejected')) && empty($_POST))
         {
-            $data = new stdclass();
+            $this->view->story = $this->loadModel('story')->fetchByID($cardID);
+            return $this->display('story', 'verify');
+        }
+
+        $this->kanban->moveExecutionCard($executionID, $cardID, $fromColID, $toColID, $fromLaneID, $toLaneID, $browseType, $groupBy);
+
+        if($toColumn->laneType == 'story' and in_array($toColumn->type, array('tested', 'verified', 'rejected', 'released', 'closed')))
+        {
+            $oldStory    = $this->loadModel('story')->fetchByID($cardID);
+            $data        = new stdclass();
             $data->stage = $toColumn->type;
             if($toColumn->type == 'released')
             {
@@ -1632,6 +1617,14 @@ class kanban extends control
             }
             $this->dao->update(TABLE_STORY)->data($data)->where('id')->eq($cardID)->exec();
             $this->dao->update(TABLE_STORYSTAGE)->set('stage')->eq($toColumn->type)->where('story')->eq($cardID)->exec();
+
+            if(isset($_POST['comment']))
+            {
+                $actionID = $this->loadModel('action')->create('story', $cardID, 'Edited', $this->post->comment);
+                $changes  = common::createChanges($oldStory, $data);
+                if($changes) $this->action->logHistory($actionID, $changes);
+                return $this->send(array('result' => 'success', 'message' => $this->lang->saveSuccess, 'callback' => "refreshKanban()", 'closeModal' => true));
+            }
         }
 
         $taskSearchValue = $this->session->taskSearchValue ? $this->session->taskSearchValue : '';
