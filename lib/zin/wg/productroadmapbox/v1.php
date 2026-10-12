@@ -48,7 +48,7 @@ class productRoadmapBox extends wg
     protected function initProductsBox(): array
     {
         global $lang;
-        list($preProducts, $products, $branchGroups, $roadmapPlanGroups, $storyGrades) = $this->prop(array('preProducts', 'products', 'branchGroups', 'roadmapPlanGroups', 'storyGrades'));
+        list($preProducts, $products, $branchGroups, $roadmapPlanGroups, $storyGrades, $users) = $this->prop(array('preProducts', 'products', 'branchGroups', 'roadmapPlanGroups', 'storyGrades', 'users'));
 
         $productsBox = array();
         foreach(array_values($preProducts) as $index => $productID)
@@ -145,6 +145,17 @@ class productRoadmapBox extends wg
                                 set::items($roadmapPlanItems)
                             )
                         )
+                    )
+                ),
+                formGroup
+                (
+                    set::className('assignedTo'),
+                    set::width('1/5'),
+                    set::label($lang->demand->assignTo),
+                    picker
+                    (
+                        set::name("assignedTo[$index]"),
+                        set::items($users)
                     )
                 ),
                 count($products) ? formGroup
