@@ -5194,9 +5194,6 @@ class executionModel extends model
             }
         }
 
-        $canCreateChildStage = commonModel::hasPriv('programplan', 'create');
-        $canCreateTask       = commonModel::hasPriv('task', 'create');
-        $canEditStage        = commonModel::hasPriv('programplan', 'edit');
         foreach($executionList as $execution)
         {
             $execution->rawID       = $execution->id;
@@ -5213,32 +5210,23 @@ class executionModel extends model
             if(isset($this->config->project->execution->dtable->actionsRule[$execution->projectModel]))
             {
                 $canModify = common::canModify('execution', $execution);
-                $isStage   = in_array($execution->projectModel, array('waterfall', 'waterfallplus', 'ipd'));
                 foreach($this->config->project->execution->dtable->actionsRule[$execution->projectModel] as $actionKey)
                 {
-                    $action  = array();
-                    $actions = explode('|', $actionKey);
-                    foreach($actions as $actionName)
+                    /* 数组形式代表下拉菜单分组。 */
+                    if(is_array($actionKey))
                     {
-                        if(!$canModify && !in_array($actionName, array('edit', 'delete', 'activate'))) continue;
-                        if($actionName == 'createChildStage' && !$canCreateChildStage) continue;
-                        if($actionName == 'createTask' && !$canCreateTask)  continue;
-                        if($actionName == 'edit' && $isStage && !$canEditStage) continue;
-                        if($actionName == 'edit' && !$isStage && !commonModel::hasPriv('execution', 'edit')) continue;
-                        if(!in_array($actionName, array('createTask', 'createChildStage', 'edit')) && !commonModel::hasPriv('execution', $actionName)) continue;
-
-                        $action = array('name' => $actionName, 'disabled' => $this->isClickable($execution, $actionName) ? false : true);
-
-                        if($actionName == 'createChildStage' && $action['disabled'] && $execution->type != 'stage') $action['hint'] = $this->lang->programplan->error->notStage;
-                        if(!$action['disabled']) break;
-                        if($actionName == 'close' && $execution->status != 'closed') break;
-                        if(!empty($execution->frozen) && in_array($actionName, array('edit', 'createChildStage', 'delete', 'putoff'))) $action['hint'] = sprintf($this->lang->execution->stageFrozenTip, $this->lang->execution->$actionName);
+                        $group = array('name' => 'more', 'items' => array());
+                        foreach($actionKey as $subKey)
+                        {
+                            $item = $this->buildExecutionAction($execution, $subKey, $flowActionConditions, $canModify);
+                            if(!empty($item)) $group['items'][] = $item;
+                        }
+                        if(!empty($group['items'])) $execution->actions[] = $group;
                     }
-
-                    if(!empty($action))
+                    else
                     {
-                        if(!empty($flowActionConditions[$execution->workflowGroup][$action['name']]) && !$action['disabled']) $action['disabled'] = !$this->flow->checkConditions($flowActionConditions[$execution->workflowGroup][$action['name']], $execution);
-                        $execution->actions[] = $action;
+                        $action = $this->buildExecutionAction($execution, $actionKey, $flowActionConditions, $canModify);
+                        if(!empty($action)) $execution->actions[] = $action;
                     }
                 }
             }
@@ -5262,6 +5250,50 @@ class executionModel extends model
 
         if(in_array($this->config->edition, array('max', 'ipd'))) $rows = $this->loadModel('project')->countDeliverable($rows, 'execution');
         return $rows;
+    }
+
+    /**
+     * 构造执行列表中的单个操作按钮数据。
+     * Build a single action data for the execution list.
+     *
+     * @param  object $execution
+     * @param  string $actionKey
+     * @param  array  $flowActionConditions
+     * @param  bool   $canModify
+     * @access public
+     * @return array
+     */
+    public function buildExecutionAction(object $execution, string $actionKey, array $flowActionConditions, bool $canModify = false): array
+    {
+        $isStage = in_array($execution->projectModel, array('waterfall', 'waterfallplus', 'ipd'));
+
+        static $canCreateChildStage, $canCreateTask, $canEditStage, $canEditExecution;
+        if($canCreateChildStage === null) $canCreateChildStage = commonModel::hasPriv('programplan', 'create');
+        if($canCreateTask === null)       $canCreateTask       = commonModel::hasPriv('task', 'create');
+        if($canEditStage === null)        $canEditStage        = commonModel::hasPriv('programplan', 'edit');
+        if($canEditExecution === null)    $canEditExecution    = commonModel::hasPriv('execution', 'edit');
+
+        $action = array();
+        foreach(explode('|', $actionKey) as $actionName)
+        {
+            if(!$canModify && !in_array($actionName, array('edit', 'delete', 'activate', 'gantt'))) continue;
+            if($actionName == 'createChildStage' && !$canCreateChildStage) continue;
+            if($actionName == 'createTask' && !$canCreateTask)  continue;
+            if($actionName == 'edit' && $isStage && !$canEditStage) continue;
+            if($actionName == 'edit' && !$isStage && !$canEditExecution) continue;
+            if(!in_array($actionName, array('createTask', 'createChildStage', 'edit')) && !commonModel::hasPriv('execution', $actionName)) continue;
+
+            $action = array('name' => $actionName, 'disabled' => $this->isClickable($execution, $actionName) ? false : true);
+
+            if($actionName == 'createChildStage' && $action['disabled'] && $execution->type != 'stage') $action['hint'] = $this->lang->programplan->error->notStage;
+            if(!$action['disabled']) break;
+            if($actionName == 'close' && $execution->status != 'closed') break;
+            if(!empty($execution->frozen) && in_array($actionName, array('edit', 'createChildStage', 'delete', 'putoff'))) $action['hint'] = sprintf($this->lang->execution->stageFrozenTip, $this->lang->execution->$actionName);
+        }
+
+        if(empty($action)) return $action;
+        if(!empty($flowActionConditions[$execution->workflowGroup][$action['name']]) && !$action['disabled']) $action['disabled'] = !$this->flow->checkConditions($flowActionConditions[$execution->workflowGroup][$action['name']], $execution);
+        return $action;
     }
 
     /**
