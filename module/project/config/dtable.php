@@ -374,11 +374,11 @@ $config->project->execution->dtable->fieldList['actions']['actionsMap']['confirm
 $config->project->execution->dtable->fieldList['actions']['actionsMap']['confirmStoryChange']['url']      = helper::createLink('task', 'confirmStoryChange', 'taskID={rawID}');
 $config->project->execution->dtable->fieldList['actions']['actionsMap']['confirmStoryChange']['data-app'] = $app->tab;
 
-$config->project->execution->dtable->actionsRule['scrum']         = array('start', 'createTask', 'edit', 'close|activate', 'delete');
-$config->project->execution->dtable->actionsRule['kanban']        = array('start', 'createTask', 'edit', 'close|activate', 'delete');
-$config->project->execution->dtable->actionsRule['agileplus']     = array('start', 'createTask', 'edit', 'close|activate', 'delete');
-$config->project->execution->dtable->actionsRule['waterfall']     = array('start', 'createTask', 'createChildStage', 'edit', 'close|activate', 'delete');
-$config->project->execution->dtable->actionsRule['waterfallplus'] = array('start', 'createTask', 'createChildStage', 'edit', 'close|activate', 'delete');
+$config->project->execution->dtable->actionsRule['scrum']         = array('start', 'createTask', 'edit', 'team', array('suspend', 'putoff', 'close|activate', 'delete'));
+$config->project->execution->dtable->actionsRule['kanban']        = array('start', 'createTask', 'edit', 'team', array('suspend', 'putoff', 'close|activate', 'delete'));
+$config->project->execution->dtable->actionsRule['agileplus']     = array('start', 'createTask', 'edit', 'team', array('suspend', 'putoff', 'close|activate', 'delete'));
+$config->project->execution->dtable->actionsRule['waterfall']     = array('start', 'createTask', 'edit', 'createChildStage', array('team', 'suspend', 'putoff', 'close|activate', 'delete'));
+$config->project->execution->dtable->actionsRule['waterfallplus'] = array('start', 'createTask', 'edit', 'createChildStage', array('team', 'suspend', 'putoff', 'close|activate', 'delete'));
 $config->project->execution->dtable->actionsRule['task']          = array('startTask', 'finishTask', 'closeTask', 'recordWorkhour', 'editTask', 'batchCreate');
 
 $app->loadLang('group');
