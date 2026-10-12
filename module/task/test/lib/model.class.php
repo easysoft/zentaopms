@@ -2344,6 +2344,21 @@ class taskModelTest extends baseTest
     }
 
     /**
+     * 批量获取需要确认需求变更的任务。
+     * Batch get the tasks that need to confirm the story change.
+     *
+     * @param  array  $taskIdList
+     * @access public
+     * @return array
+     */
+    public function getNeedConfirmListTest(array $taskIdList = array()): array
+    {
+        $result = $this->invokeArgs('getNeedConfirmList', [$taskIdList]);
+        if(dao::isError()) return dao::getError();
+        return $result;
+    }
+
+    /**
      * 计算任务延期。
      * Compute task delay.
      *
