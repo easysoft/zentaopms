@@ -3994,6 +3994,52 @@ class taskModel extends model
     }
 
     /**
+     * 批量获取需要确认需求变更的任务，已删除和不需要确认需求变更的任务会被过滤掉。
+     * Batch get the tasks that need to confirm the story change, the deleted tasks and the tasks that do not need to be confirmed are filtered out.
+     *
+     * @param  array  $taskIdList
+     * @access public
+     * @return array
+     */
+    public function getNeedConfirmList(array $taskIdList): array
+    {
+        if(empty($taskIdList)) return array();
+
+        $tasks = $this->dao->select('t1.id, t1.assignedTo, t1.mode, t1.status, t1.`storyVersion`, t2.status AS storyStatus, t2.version AS latestStoryVersion')
+            ->from(TABLE_TASK)->alias('t1')
+            ->leftJoin(TABLE_STORY)->alias('t2')->on('t1.story = t2.id')
+            ->where('t1.deleted')->eq(0)
+            ->andWhere('t1.id')->in($taskIdList)
+            ->andWhere('t1.vision')->eq($this->config->vision)
+            ->fetchAll('id', false);
+        if(empty($tasks)) return array();
+
+        /* Get the team members and the story version of the current user in the team tasks. */
+        $teamIdList        = array_keys(array_filter($tasks, function($task){return !empty($task->mode);}));
+        $teamGroups        = $teamIdList ? $this->dao->select('id,task,account,status')->from(TABLE_TASKTEAM)->where('task')->in($teamIdList)->fetchGroup('task', 'id') : array();
+        $storyVersionPairs = $teamIdList ? $this->getTeamStoryVersion($teamIdList) : array();
+
+        $needConfirmList = array();
+        foreach($taskIdList as $taskID)
+        {
+            if(empty($tasks[$taskID])) continue;
+            $task = $tasks[$taskID];
+
+            $task->team = empty($task->mode) ? false : zget($teamGroups, $taskID, array());
+            if(!empty($task->team)) $task->storyVersion = zget($storyVersionPairs, $taskID, $task->storyVersion);
+
+            /* Story changed or not. */
+            $task->needConfirm = false;
+            if(!empty($task->storyStatus) && $task->storyStatus == 'active' && !in_array($task->status, array('cancel', 'closed')) && $task->latestStoryVersion > $task->storyVersion) $task->needConfirm = true;
+            if(!$task->needConfirm) continue;
+
+            $needConfirmList[$taskID] = $task;
+        }
+
+        return $needConfirmList;
+    }
+
+    /**
      * 处理需求确认变更按钮。
      * Process confirm story change button.
      *

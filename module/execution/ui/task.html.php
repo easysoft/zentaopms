@@ -251,25 +251,24 @@ if(!$isFromDoc && !$isFromAI)
     );
 }
 
-$firstTask            = reset($tasks);
-$canBatchEdit         = common::hasPriv('task', 'batchEdit', !empty($firstTask) ? $firstTask : null);
-$canBatchClose        = common::hasPriv('task', 'batchClose', !empty($firstTask) ? $firstTask : null) && strtolower($browseType) != 'closed';
-$canBatchCancel       = common::hasPriv('task', 'batchCancel', !empty($firstTask) ? $firstTask : null) && strtolower($browseType) != 'cancel';
-$canBatchAssignTo     = common::hasPriv('task', 'batchAssignTo', !empty($firstTask) ? $firstTask : null);
-$canBatchChangeModule = common::hasPriv('task', 'batchChangeModule', !empty($firstTask) ? $firstTask : null);
-$canBatchAction       = in_array(true, array($canBatchEdit, $canBatchClose, $canBatchCancel, $canBatchChangeModule, $canBatchAssignTo));
+$firstTask                  = reset($tasks);
+$canBatchEdit               = common::hasPriv('task', 'batchEdit', !empty($firstTask) ? $firstTask : null);
+$canBatchClose              = common::hasPriv('task', 'batchClose', !empty($firstTask) ? $firstTask : null) && strtolower($browseType) != 'closed';
+$canBatchCancel             = common::hasPriv('task', 'batchCancel', !empty($firstTask) ? $firstTask : null) && strtolower($browseType) != 'cancel';
+$canBatchConfirmStoryChange = common::hasPriv('task', 'batchConfirmStoryChange', !empty($firstTask) ? $firstTask : null);
+$canBatchAssignTo           = common::hasPriv('task', 'batchAssignTo', !empty($firstTask) ? $firstTask : null);
+$canBatchChangeModule       = common::hasPriv('task', 'batchChangeModule', !empty($firstTask) ? $firstTask : null);
+$canBatchAction             = in_array(true, array($canBatchEdit, $canBatchClose, $canBatchCancel, $canBatchChangeModule, $canBatchAssignTo));
 
 $footToolbar = array();
 if($canBatchAction)
 {
-    if($canBatchClose || $canBatchCancel)
+    if($canBatchClose || $canBatchCancel || $canBatchConfirmStoryChange)
     {
         $batchCancelClass = $config->edition == 'open' ? 'ajax-btn' : 'ajax-cancel-btn';
-        $batchItems = array
-        (
-            array('text' => $lang->close,        'innerClass' => 'batch-btn ajax-btn not-open-url', 'disabled' => !$canBatchClose, 'data-url' => createLink('task', 'batchClose')),
-            array('text' => $lang->task->cancel, 'innerClass' => "batch-btn $batchCancelClass not-open-url", 'disabled' => !$canBatchCancel, 'data-url' => createLink('task', 'batchCancel'))
-        );
+        if($canBatchConfirmStoryChange) $batchItems[] = array('text' => $lang->task->confirmStoryChangeAB, 'innerClass' => 'batch-btn ajax-btn not-open-url', 'data-url' => createLink('task', 'batchConfirmStoryChange'));
+        if($canBatchClose) $batchItems[] = array('text' => $lang->close, 'innerClass' => 'batch-btn ajax-btn not-open-url', 'data-url' => createLink('task', 'batchClose'));
+        if($canBatchCancel) $batchItems[] = array('text' => $lang->task->cancel, 'innerClass' => "batch-btn $batchCancelClass not-open-url", 'data-url' => createLink('task', 'batchCancel'));
     }
 
     if($canBatchChangeModule)
