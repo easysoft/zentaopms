@@ -475,7 +475,9 @@ class taskModel extends model
         if(!empty($oldTask->mode) && empty($task->mode)) $this->dao->delete()->from(TABLE_TASKTEAM)->where('task')->eq($task->id)->exec();
 
         if(!empty($task->story) && $this->post->syncChildren) $this->syncStoryToChildren($task);
-        if(!empty($task->mode) && $task->story != $oldTask->story && $task->storyVersion > $oldTask->storyVersion) $this->dao->update(TABLE_TASKTEAM)->set('`storyVersion`')->eq($task->storyVersion)->where('task')->eq($task->id)->exec();
+
+        /* The story version of the team is out of date when the story is changed, reset it with the version of the new story. */
+        if(!empty($task->mode) && $task->story != $oldTask->story && !empty($task->storyVersion)) $this->dao->update(TABLE_TASKTEAM)->set('`storyVersion`')->eq($task->storyVersion)->where('task')->eq($task->id)->exec();
     }
 
     /**
@@ -2693,13 +2695,15 @@ class taskModel extends model
         {
             /* Set member information. */
             $member = new stdclass();
-            $member->task     = $task->id;
-            $member->order    = $order;
-            $member->account  = $account;
-            $member->estimate = isset($teamData->teamEstimate) ? (float)zget($teamData->teamEstimate, $index, 0.00) : 0.00;
-            $member->consumed = isset($teamData->teamConsumed) ? (float)zget($teamData->teamConsumed, $index, 0.00) : 0.00;
-            $member->left     = isset($teamData->teamLeft) ? (float)zget($teamData->teamLeft, $index, 0.00) : 0.00;
-            $member->status   = isset($oldTeamData[$account]->status) ? $oldTeamData[$account]->status : 'wait';
+            $member->task         = $task->id;
+            $member->order        = $order;
+            $member->account      = $account;
+            $member->estimate     = isset($teamData->teamEstimate) ? (float)zget($teamData->teamEstimate, $index, 0.00) : 0.00;
+            $member->consumed     = isset($teamData->teamConsumed) ? (float)zget($teamData->teamConsumed, $index, 0.00) : 0.00;
+            $member->left         = isset($teamData->teamLeft) ? (float)zget($teamData->teamLeft, $index, 0.00) : 0.00;
+            $member->status       = isset($oldTeamData[$account]->status) ? $oldTeamData[$account]->status : 'wait';
+            $member->storyVersion = isset($oldTeamData[$account]->storyVersion) ? (int)$oldTeamData[$account]->storyVersion : 1;
+
             if($task->status == 'wait' && $member->estimate > 0 && $member->left == 0) $member->left = $member->estimate;
             if($task->status == 'done') $member->left = 0;
             if($member->status == 'done' && !empty($member->left)) $member->status = 'doing';
