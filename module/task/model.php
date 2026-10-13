@@ -3973,7 +3973,7 @@ class taskModel extends model
         if($task->storyVersion == $task->latestStoryVersion) return true;
 
         $this->dao->update(TABLE_TASK)->set('`storyVersion`')->eq($task->latestStoryVersion)->where('id')->eq($taskID)->exec();
-        $this->dao->update(TABLE_TASKTEAM)->set('`storyVersion`')->eq($task->latestStoryVersion)->where('task')->eq($taskID)->andWhere('account')->eq($this->app->user->account)->exec();
+        $this->dao->update(TABLE_TASKTEAM)->set('`storyVersion`')->eq($task->latestStoryVersion)->where('task')->eq($taskID)->beginIF($task->mode == 'multi')->andWhere('account')->eq($this->app->user->account)->fi()->exec();
         if(dao::isError()) return false;
 
         $this->loadModel('action')->create('task', $taskID, 'confirmed', '', $task->latestStoryVersion);
