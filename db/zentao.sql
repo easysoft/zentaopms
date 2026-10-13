@@ -250,6 +250,10 @@ CREATE TABLE IF NOT EXISTS `zt_approvalnode` (
   `forwardBy` varchar(30) NOT NULL DEFAULT '',
   `reviewedBy` varchar(30) NOT NULL DEFAULT '',
   `reviewedDate` datetime DEFAULT NULL,
+  `timeoutReject` tinyint unsigned NOT NULL DEFAULT 0 COMMENT '是否开启超时自动拒绝',
+  `timeout` int unsigned NOT NULL DEFAULT 24 COMMENT '超时时间',
+  `timeoutUnit` varchar(10) NOT NULL DEFAULT 'hour' COMMENT '超时单位',
+  `startedDate` datetime NULL COMMENT '进入节点时间',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
 CREATE INDEX `idx_reviewed_date` ON `zt_approvalnode`(`reviewedDate`);
@@ -2550,7 +2554,8 @@ REPLACE INTO `zt_cron` (`m`, `h`, `dom`, `mon`, `dow`, `command`, `remark`, `typ
 ('2',   '2',  '*', '*', '*', 'moduleName=auditplan&methodName=ajaxCreateCycleAuditplan', '生成周期性活动检查', 'zentao', 1, 'normal', NULL, 300),
 ('*/5', '*',  '*', '*', '*', 'moduleName=zai&methodName=syncVectorization',              '自动同步向量化数据', 'zentao', 1, 'normal', NULL, 300),
 ('*/5', '*',  '*', '*', '*', 'moduleName=ai&methodName=runTimerAgents',                  '执行定时智能体',     'zentao', 1, 'normal', NULL, 300),
-('*/1', '*',  '*', '*', '*', 'moduleName=aitask&methodName=exec',                        '执行数字人任务',     'zentao', 1, 'normal', NULL, 300);
+('*/1', '*',  '*', '*', '*', 'moduleName=aitask&methodName=exec',                        '执行数字人任务',     'zentao', 1, 'normal', NULL, 300),
+('0',   '*',  '*', '*', '*', 'moduleName=approval&methodName=checkTimeout',              '审批超时自动拒绝',   'zentao', 1, 'normal', NULL, 300);
 
 REPLACE INTO `zt_group` (`vision`, `name`, `role`, `desc`) VALUES
 ('rnd',  'ADMIN',          'admin',          'for administrator'),
