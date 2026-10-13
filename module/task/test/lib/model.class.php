@@ -1944,6 +1944,27 @@ class taskModelTest extends baseTest
     }
 
     /**
+     * 追加团队数据。
+     * Append team data with the team source.
+     *
+     * @param  int    $taskID
+     * @param  array  $teamSource
+     * @param  array  $team
+     * @access public
+     * @return array
+     */
+    public function appendTeamDataTest(int $taskID, array $teamSource, array $team): array
+    {
+        $teamData = new stdclass();
+        $teamData->teamSource = $teamSource;
+        $teamData->team       = $team;
+
+        $this->invokeArgs('appendTeamData', [$taskID, $teamData]);
+        if(dao::isError()) return dao::getError();
+        return $teamData->team;
+    }
+
+    /**
      * 测试根据父任务状态更新父任务信息。
      * Test update parent by status and child.
      *
