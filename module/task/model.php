@@ -2628,6 +2628,9 @@ class taskModel extends model
      */
     public function manageTaskTeam(string $mode, object $task, object $teamData): array|false
     {
+        /* 已完成成员的选择框被禁用后不会随表单提交，先补全团队数据。*/
+        $this->appendTeamData($task->id, $teamData);
+
         /* Get old team member, and delete old task team. */
         $oldTeamData = $this->dao->select('*')->from(TABLE_TASKTEAM)->where('task')->eq($task->id)->fetchAll('account', false);
         $oldTeams    = array_values($oldTeamData);
@@ -3309,6 +3312,7 @@ class taskModel extends model
         }
 
         /* Compute hours and manage team for multi-task. */
+        if($teamData) $this->appendTeamData($taskID, $teamData);
         if($teamData && !empty($teamData->team) && count(array_filter($teamData->team)) > 1)
         {
             $teams = $this->manageTaskTeam($task->mode, $task, $teamData);
@@ -4311,5 +4315,35 @@ class taskModel extends model
             }
         }
         return true;
+    }
+
+    /**
+     * 追加团队数据。
+     * Append team data with the team source.
+     *
+     * 已完成成员的人员选择框被禁用后不会随表单提交，这里根据 teamSource 补回原有成员，保证按调整后的顺序保存团队成员。
+     *
+     * @param  int    $taskID
+     * @param  object $teamData
+     * @access public
+     * @return void
+     */
+    public function appendTeamData(int $taskID, object $teamData): void
+    {
+        if(empty($teamData->teamSource)) return;
+
+        $oldMembers = $this->dao->select('account')->from(TABLE_TASKTEAM)->where('task')->eq($taskID)->fetchPairs('account');
+        $teamList   = isset($teamData->team) ? $teamData->team : array();
+        $team       = array();
+        foreach($teamData->teamSource as $index => $source)
+        {
+            if(array_key_exists($index, $teamList))                   $team[$index] = $teamList[$index];
+            elseif(!empty($source) && in_array($source, $oldMembers)) $team[$index] = $source;
+        }
+        foreach($teamList as $index => $account)
+        {
+            if(!array_key_exists($index, $team)) $team[$index] = $account;
+        }
+        $teamData->team = $team;
     }
 }
