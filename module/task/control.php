@@ -333,6 +333,8 @@ class task extends control
             return $this->send($response);
         }
 
+        if(!empty($task->rawStatus)) $task->status = $task->rawStatus;
+
         $this->view->task  = $task;
         $this->view->title = $this->view->execution->name . $this->lang->hyphen . $this->lang->task->assign;
         $this->taskZen->buildUsersAndMembersToForm($executionID, $taskID);

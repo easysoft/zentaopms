@@ -15,7 +15,7 @@ namespace zin;
 $fields = useFields('task.assignTo');
 
 /* zin: Define the form in main content */
-if(!empty($task->members) && strpos('wait,doing,pause', $task->rawStatus) !== false && (!isset($task->members[$app->user->account]) || ($task->mode == 'linear' && !$canAssignLinearTask)))
+if(!empty($task->members) && strpos('wait,doing,pause', $task->status) !== false && (!isset($task->members[$app->user->account]) || ($task->mode == 'linear' && !$canAssignLinearTask)))
 {
     $notice = '';
     if($task->mode == 'linear')
