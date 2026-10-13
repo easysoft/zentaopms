@@ -570,6 +570,11 @@ class taskModel extends model
             $this->loadModel('message')->sendMentionNotice('task', 'assign', $actionID, $oldTask);
         }
 
+        if($oldTask->mode == 'linear' && !empty($oldTask->team))
+        {
+            $this->dao->update(TABLE_TASKTEAM)->set('`status`')->eq('doing')->set('`left`')->eq($task->left)->where('task')->eq($task->id)->andWhere('account')->eq($task->assignedTo)->exec();
+        }
+
         return $changes;
     }
 
@@ -1411,7 +1416,7 @@ class taskModel extends model
      *
      * @param  string|array $members
      * @param  object       $task
-     * @param  string       $type    current|next
+     * @param  string       $type    current|next|prev
      * @access public
      * @return string
      */
@@ -1425,11 +1430,17 @@ class taskModel extends model
         if(is_object($members[0])) $members = array_column($members, 'account');
 
         /* Get the member of the first unfinished task. */
-        $teamHours = array_values($task->team);
+        $teamHours   = array_values($task->team);
+        $prevAccount = '';
         foreach($members as $i => $account)
         {
-            if(isset($teamHours[$i]) && $teamHours[$i]->status == 'done') continue;
+            if(isset($teamHours[$i]) && $teamHours[$i]->status == 'done')
+            {
+                $prevAccount = $account;
+                continue;
+            }
             if($type == 'current') return $account;
+            if($type == 'prev') return $prevAccount;
             break;
         }
 
@@ -2559,7 +2570,6 @@ class taskModel extends model
             $myself = new self();
             if($task->mode == 'linear')
             {
-                if($action == 'assignto' && !in_array($task->status, array('done', 'cancel', 'closed'))) return false;
                 if($action == 'start' && in_array($task->status, array('wait', 'doing')))
                 {
                     if($task->assignedTo != $app->user->account) return false;

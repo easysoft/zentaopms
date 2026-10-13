@@ -406,19 +406,36 @@ class taskZen extends task
         $members      = $this->loadModel('user')->getTeamMemberPairs($objectID, $memberType, 'nodeleted', $task->assignedTo);
 
         /* Compute next assignedTo. */
+        $canAssignLinearTask = false;
         if(!empty($task->team))
         {
             if(in_array($task->status, $this->config->task->unfinishedStatus)) $task->nextUser = $this->task->getAssignedTo4Multi($task->team, $task, 'next');
             $members = $this->task->getMemberPairs($task);
+
+            if($task->mode == 'linear')
+            {
+                $currentTeam = $this->task->getTeamByAccount($task->team, $this->app->user->account);
+                if(!empty($currentTeam) && in_array($currentTeam->status, $this->config->task->unfinishedStatus))
+                {
+                    $task->prevUser = $this->task->getAssignedTo4Multi($task->team, $task, 'prev');
+                    if(!empty($task->prevUser) && isset($members[$task->prevUser]))
+                    {
+                        $canAssignLinearTask = true;
+                        $prevRealname        = zget($members, $task->prevUser);
+                        $members             = array($task->prevUser => $prevRealname);
+                    }
+                }
+            }
         }
 
         if(isset($members['closed']) || $task->status == 'closed') $members['closed'] = 'Closed';
         if($this->view->execution->multiple)  $manageLink = common::hasPriv('execution', 'manageMembers') ? $this->createLink('execution', 'manageMembers', "execution={$this->view->execution->id}") : '';
         if(!$this->view->execution->multiple) $manageLink = common::hasPriv('project', 'manageMembers') ? $this->createLink('project', 'manageMembers', "projectID={$this->view->execution->project}") : '';
 
-        $this->view->members    = $members;
-        $this->view->users      = $this->loadModel('user')->getPairs();
-        $this->view->manageLink = $manageLink;
+        $this->view->members             = $members;
+        $this->view->users               = $this->loadModel('user')->getPairs();
+        $this->view->manageLink          = $canAssignLinearTask ? '' : $manageLink;
+        $this->view->canAssignLinearTask = $canAssignLinearTask;
     }
 
     /**
