@@ -579,18 +579,17 @@ class actionTao extends actionModel
         $objectType = $params[0];
         $objectID   = (int)$params[1];
         $table      = $this->config->objectTables[$objectType];
-        $nameField  = $this->config->action->objectNameFields[$objectType];
-        $object     = $this->fetchObjectInfoByID($table, $objectID, $nameField);
-        if(empty($object) || empty($object->{$nameField})) return;
+        $object     = $this->fetchObjectInfoByID($table, $objectID, 'title');
+        if(empty($object) || empty($object->title)) return;
 
         $objectLink = '';
-        if(common::hasPriv($objectType, 'view'))
+        if(common::hasPriv($objectType, 'view') && ($objectType != 'demand' || $this->config->vision == 'or'))
         {
-            $objectLink = html::a(helper::createLink($objectType, 'view', "objectID={$objectID}"), $object->{$nameField});
+            $objectLink = html::a(helper::createLink($objectType, 'view', "objectID={$objectID}"), $object->title);
             $objectLink = "<strong>{$objectLink}</strong>";
         }
 
-        $action->extra = !empty($objectLink) ? $objectLink : $object->{$nameField};
+        $action->extra = !empty($objectLink) ? $objectLink : "<strong>{$object->title}</strong>";
     }
 
     /**
