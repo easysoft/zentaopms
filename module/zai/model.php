@@ -231,7 +231,7 @@ class zaiModel extends model
             'is_default' => false
         );
 
-        if($type !== 'executor')
+        if($type !== 'executor' && $type !== 'runner')
         {
             $skills      = $this->config->edition == 'open' ? [] : $this->loadModel('ai')->getSkills('private', 'active');
             $skillIdList = [];
