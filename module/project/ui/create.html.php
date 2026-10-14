@@ -99,6 +99,7 @@ formGridPanel
     on::change('[name=begin], [name=end]', 'computeWorkDays'),
     on::change('[name^=products]', 'toggleStageBy'),
     on::change('[name=parent], [name=budget]', 'checkBudget'),
+    on::change('[name=parent]', 'loadCopyTeams'),
     on::change('[name^=storyType]', 'toggleStoryType'),
     on::init()->do('setTimeout(() => $element.find("[name=longTime]").trigger("change"), 500)'),
     set::title($lang->project->create),
