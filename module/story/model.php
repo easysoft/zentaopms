@@ -5817,4 +5817,23 @@ class storyModel extends model
             ->andWhere('t3.id')->notNULL()
             ->fetchGroup('revision', 'id');
     }
+
+    /**
+     * 需求父需求变更时，更新子需求的父版本号。
+     * Update child story parent version when parent story changed.
+     *
+     * @param  int    $storyID
+     * @param  int    $parentID
+     * @access public
+     * @return bool
+     */
+    public function processStoryChange(int $storyID = 0, int $parentID = 0): bool
+    {
+        if(empty($storyID) || empty($parentID)) return true;
+        $parent = $this->fetchByID($parentID);
+
+        $this->dao->update(TABLE_STORY)->set('`parentVersion`')->eq($parent->version)->where('id')->eq($storyID)->exec();
+        $this->loadModel('action')->create('story', $storyID, 'confirmStoryChange', '', "{$parent->type}|{$parentID}");
+        return !dao::isError();
+    }
 }
