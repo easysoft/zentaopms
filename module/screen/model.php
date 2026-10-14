@@ -1590,8 +1590,8 @@ class screenModel extends model
             case 'option':
                 if($field)
                 {
-                    $path = $this->app->getModuleRoot() . 'dataview' . DS . 'table' . DS . "$object.php";
-                    if(is_file($path))
+                    $path = $this->bi->getTableSchemaFile((string)$object);
+                    if($path)
                     {
                         include $path;
                         $options = $schema->fields[$field]['options'];
@@ -1604,8 +1604,8 @@ class screenModel extends model
                     $useField = $field;
                     $useTable = $object;
 
-                    $path = $this->app->getModuleRoot() . 'dataview' . DS . 'table' . DS . "$object.php";
-                    if(is_file($path))
+                    $path = $this->bi->getTableSchemaFile((string)$object);
+                    if($path)
                     {
                         include $path;
                         if(isset($schema->fields[$field]['object']))
@@ -1673,6 +1673,10 @@ class screenModel extends model
      */
     public function getOptionsFromSql($sql, $keyField, $valueField)
     {
+        /* 与 biModel::getOptionsFromSql() 保持一致，执行前拒绝写文件/读文件等危险语法。*/
+        /* Keep the same protection as biModel::getOptionsFromSql(). */
+        $this->loadModel('bi')->checkExecutableSql((string)$sql);
+
         $options = array();
         $cols    = $this->dbh->query($sql)->fetchAll();
         $sample  = current($cols);

@@ -629,9 +629,14 @@ class testcase extends control
 
         if(!empty($_POST))
         {
+            /* 显式提交空步骤表示清空，$case添加一个额外标记，避免与真实步骤内容冲突。v1 由 entry 自行处理。*/
+            /* Empty steps explicitly submitted means clearing; pass a flag to the model to avoid conflicts with real step content. v1 entries handle it themselves. */
+            $clearSteps = $this->app->apiVersion != 'v1' && isset($_POST['steps']) && is_array($_POST['steps']) && !array_filter($_POST['steps'], function($step){ return trim((string)$step) !== ''; });
+
             $formData = form::data($this->config->testcase->form->edit, $caseID);
             $case     = $this->testcaseZen->prepareEditExtras($formData, $oldCase);
             if(dao::isError()) return $this->send(array('result' => 'fail', 'message' => dao::getError()));
+            if($clearSteps && is_object($case)) $case->clearSteps = true;
 
             $changes = array();
             if($comment != 'true')
@@ -748,8 +753,17 @@ class testcase extends control
         $showSuhosinInfo = common::judgeSuhosinSetting($countInputVars);
         if($showSuhosinInfo) $this->view->suhosinInfo = extension_loaded('suhosin') ? sprintf($this->lang->suhosinInfo, $countInputVars) : sprintf($this->lang->maxVarsInfo, $countInputVars);
 
-        $stories = $this->loadModel('story')->getProductStoryPairs($productID, $branch, array(), 'all', 'id_desc', 0, '', 'story', false);
-        $cases   = $this->testcaseZen->processStepsAndExpectsForBatchEdit($cases);
+        if($this->app->tab != 'qa' && $this->app->tab != 'product' && $this->app->tab != 'my')
+        {
+            $projectID = $this->app->tab == 'project' ? $this->session->project : $this->session->execution;
+            $stories   = $this->loadModel('story')->getExecutionStoryPairs($projectID, $productID, $branch === 'all' ? 0 : $branch, array(), 'full', 'unclosed', 'story', false);
+        }
+        else
+        {
+            $stories = $this->loadModel('story')->getProductStoryPairs($productID, $branch === 'all' ? 0 : $branch, array(), 'active,reviewing', 'id_desc', 50, '', 'story', false);
+        }
+
+        $cases = $this->testcaseZen->processStepsAndExpectsForBatchEdit($cases);
 
         /* 展示变量. */
         /* Show the variables. */
