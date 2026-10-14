@@ -377,3 +377,25 @@ window.loadProjectTeamMembers = function()
         $('[name^=teamMembers]').zui('picker').$.setValue(accounts);
     });
 }
+
+/**
+ * 切换所属项目集时，按新项目集刷新复制团队下拉的项目列表。
+ * Refresh the copy-team project list when the own program changed.
+ *
+ * @access public
+ * @return void
+ */
+window.loadCopyTeams = function()
+{
+    if(!$('[name=teams]').length) return;
+
+    const programID    = $('[name=parent]').val() || 0;
+    const excludeID    = window.copyTeamExcludeProjectID || 0;
+    const $teamsPicker = $('[name=teams]').zui('picker');
+
+    $.getJSON($.createLink('project', 'ajaxGetCopyTeams', 'programID=' + programID + '&excludeProjectID=' + excludeID), function(items)
+    {
+        $teamsPicker.render({items: items || {}});
+        $teamsPicker.$.setValue('');
+    });
+}

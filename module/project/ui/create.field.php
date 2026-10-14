@@ -91,7 +91,6 @@ if($showTeam)
         ->label($lang->project->copyTeam)
         ->name('teams')
         ->items(data('teams'))
-        ->set('data-placeholder', $lang->project->copyTeamTitle)
         ->hidden(true);
 
     $fields->field('teamMembers')
