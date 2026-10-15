@@ -185,7 +185,7 @@ function renderSourceNote($sourceNote, source, sourceNote)
     const sourceName = $sourceNote.find('input').attr('name');
 
     if(source === undefined) source = $row.find('[name^="source"]').val();
-    if(sourceNote === undefined) sourceNote = '';
+    if(sourceNote === undefined) sourceNote = $sourceNote.find('input').val() || '';
     if(source == 'researchreport')
     {
         const sourceNoteID = `sourceNote_${index}`;
@@ -199,5 +199,6 @@ function renderSourceNote($sourceNote, source, sourceNote)
     else
     {
         $sourceNote.html(`<input class="form-control form-batch-input" type="text" autocomplete="off" name=${sourceName} id="sourceNote" data-name="sourceNote">`);
+        $sourceNote.find('input').val(sourceNote);
     }
 }

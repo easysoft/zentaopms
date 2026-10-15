@@ -143,3 +143,43 @@ window.syncToChild = function()
         $('[name=fileList]').val('');
     }
 }
+
+/**
+ * 自动保存恢复前，禁用表单联动加载并拦截恢复期变更事件
+ */
+window.beforeFormRestore = function()
+{
+    const formGrid = $('.form-grid').zui('FormGrid');
+    if(formGrid) formGrid.disableAutoLoad();
+
+    const formEl = document.querySelector('[data-zui-zentaoajaxform]');
+    if(formEl) formEl.addEventListener('change', blockFormChange, true);
+};
+
+/**
+ * 拦截恢复过程中程序回填触发的变更事件，避免联动覆盖缓存值
+ * @param event - 变更事件
+ */
+function blockFormChange(event)
+{
+    if(event.isTrusted) return;
+    event.stopPropagation();
+}
+
+/**
+ * 自动保存恢复后，解除拦截、启用联动并按缓存回填来源备注
+ * @param formData - 缓存的表单数据
+ */
+window.afterFormRestore = function(formData)
+{
+    setTimeout(function()
+    {
+        const formGrid = $('.form-grid').zui('FormGrid');
+        if(formGrid) formGrid.enableAutoLoad();
+
+        const formEl = document.querySelector('[data-zui-zentaoajaxform]');
+        if(formEl) formEl.removeEventListener('change', blockFormChange, true);
+    }, 2000);
+
+    if(formData && formData.sourceNote !== undefined) $('[name=sourceNote]').val(formData.sourceNote);
+};
