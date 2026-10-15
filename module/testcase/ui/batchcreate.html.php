@@ -11,6 +11,7 @@ declare(strict_types=1);
 namespace zin;
 
 jsVar('productID', $productID);
+jsVar('executionID', $app->tab == 'execution' && isset($executionID) ? $executionID : 0);
 
 $visibleFields  = array();
 $requiredFields = array();
