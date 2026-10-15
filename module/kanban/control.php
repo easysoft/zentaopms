@@ -1620,9 +1620,7 @@ class kanban extends control
 
             if(isset($_POST['comment']))
             {
-                $actionID = $this->loadModel('action')->create('story', $cardID, 'Edited', $this->post->comment);
-                $changes  = common::createChanges($oldStory, $data);
-                if($changes) $this->action->logHistory($actionID, $changes);
+                $this->loadModel('action')->create('story', $cardID, 'changedstorystage', $this->post->comment, "editStory|{$cardID}|{$data->stage}");
                 return $this->send(array('result' => 'success', 'message' => $this->lang->saveSuccess, 'callback' => "refreshKanban()", 'closeModal' => true));
             }
         }
