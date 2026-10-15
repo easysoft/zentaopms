@@ -2204,6 +2204,7 @@ class productModel extends model
         /* 2. Refresh stats to db. */
         foreach($stats as $productID=> $product)
         {
+            if(empty($productID)) continue;
             $this->dao->update(TABLE_PRODUCT)->data($product)->where('id')->eq($productID)->exec();
         }
 
@@ -2320,7 +2321,7 @@ class productModel extends model
      */
     public function createSystem(int $productID, string $productName)
     {
-        if($this->config->vision != 'rnd') return;
+        if(!in_array($this->config->vision, array('rnd', 'gitfox'))) return;
 
         $hasSameName = $this->dao->select('name')->from(TABLE_SYSTEM)->where('name')->eq($productName)->fetch('name');
 
