@@ -117,7 +117,7 @@ class coderGitfoxModel extends gitfoxModel
 {
     public array $hooks = array();
     public bool $hookSuccess = true;
-    public function getServer(): object {return (object)array('url' => 'https://git.example.com', 'token' => 'fixture');}
+    public function getServer(string $account = ''): object {return (object)array('url' => 'https://git.example.com', 'token' => 'fixture');}
     public function addPushWebhook(object $repo, string $token = ''): bool|array
     {
         $this->hooks[] = clone $repo;
@@ -132,7 +132,7 @@ class coderSpaceModel extends spaceModel
     public array $visibleIDs = array();
     public string $requestedAccount = '';
     public function fetchByID(int $objectID, string $moduleName = ''): object|bool {return $this->records[$objectID] ?? false;}
-    public function getMemberList(): array {return $this->members;}
+    public function getMemberList(bool $includeRepoUsers = true): array {return $this->members;}
     public function getListByAccount(string $account, ?object $pager = null, $type = '', $queryID = 0): array|object
     {
         $this->requestedAccount = $account;

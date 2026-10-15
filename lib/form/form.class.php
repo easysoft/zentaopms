@@ -121,7 +121,7 @@ class form extends fixer
     public function appendExtendFormConfig(array $configObject, string $moduleName = '', string $methodName = '', int $objectID = 0, int $flowGroupID = 0): array
     {
         global $app, $config;
-        if($config->edition == 'open' ||  !empty($app->installing)) return $configObject;
+        if(in_array($config->edition, array('open', 'gitfox')) ||  !empty($app->installing)) return $configObject;
 
         $moduleName = $moduleName ? $moduleName : $app->rawModule;
         $methodName = $methodName ? $methodName : $app->rawMethod;
@@ -314,6 +314,7 @@ class form extends fixer
         if($app->rawModule == 'feedback'    && $app->rawMethod == 'touserstory') $module = 'requirement';
         if($app->rawModule == 'feedback'    && $app->rawMethod == 'toepic')      $module = 'epic';
 
+        if($app->rawModule == 'testtask' && strtolower($app->rawMethod) == 'runcase') $module = 'testcase';
         if($app->rawModule == 'projectrelease') $module = 'release';
 
         if($method == 'batchcreate') $method = 'create';
