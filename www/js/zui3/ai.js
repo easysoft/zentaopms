@@ -1025,7 +1025,7 @@ $(() =>
             codingAgent: zaiConfig.codingAgent || (async () => {
                 if(zaiConfig.codingAgent) return zaiConfig.codingAgent;
 
-                const result = await zui.fetchData($.createLink('zai', 'ajaxGetUserAgent', 'type=executor'));
+                const result = await zui.fetchData($.createLink('zai', 'ajaxGetUserAgent', 'type=runner'));
                 return result.data;
             }),
         }));
@@ -1046,10 +1046,11 @@ $(() =>
                 if(html.length) return {html: `<div class="row gap-3"><i class="mt-1 icon icon-exclamation text-warning"></i><div class="text-left pr-8">${html}</div></div>`};
                 return error.message;
             },
-            tabs: !window.enableAITeammate ? undefined : [
-                {key: 'RECENTS', title: zaiLang.recentChats, chatTypes: ['chat']},
-                {key: 'TASKS', title: zaiLang.aiTeammateTasks, chatsFetcher: (store) => store.getTasks(), onCreate: false, searchBox: {placeholder: zaiLang.searchTasks}},
-            ],
+            tabs: [
+                {tabKey: 'RECENTS', title: zaiLang.recentChats, chatTypes: ['chat']},
+                {tabKey: 'CODING', title: zaiLang.coding, icon: 'code-block', alive: true, when: (store) => store.codingAgentID},
+                !window.enableAITeammate ? undefined : {tabKey: 'TASKS', title: zaiLang.aiTeammateTasks, chatsFetcher: (store) => store.getTasks(), onCreate: false, searchBox: {placeholder: zaiLang.searchTasks}},
+            ].filter(Boolean),
         });
 
         $(document).on('updatepage.app openapp.apps openOldPage.apps', (e, args) =>

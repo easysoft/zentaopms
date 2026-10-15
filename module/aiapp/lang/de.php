@@ -89,6 +89,7 @@ $lang->aiapp->langData->dataListSizeInfo   = 'Insgesamt %s Einträge';
 $lang->aiapp->langData->promptTestDataIntro= 'Hier ist das Beispiel {type} von {name}:';
 $lang->aiapp->langData->searchingKLibs     = 'Suche nach Wissensdatenbanken...';
 $lang->aiapp->langData->recentChats        = 'Letzte Chats';
+$lang->aiapp->langData->coding             = 'Programmieren';
 $lang->aiapp->langData->aiTeammateTasks    = 'Digitale Mitarbeiter-Aufgaben';
 
 $lang->aiapp->langData->searchTasks         = 'Suche nach digitalen Mitarbeiter-Aufgaben';

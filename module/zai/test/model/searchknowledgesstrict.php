@@ -30,7 +30,7 @@ class strictKnowledgeSearchModel extends zaiModel
         return $this->models[$module];
     }
 
-    public function callAdminAPI($path, $method = 'POST', $params = null, $postData = null)
+    public function callAdminAPI($path, $method = 'POST', $params = null, $postData = null, $basePath = null, $setting = null)
     {
         $this->requests[] = compact('path', 'method', 'params', 'postData');
         if(!$this->responses) throw new LogicException('Unexpected upstream request.');
@@ -173,7 +173,7 @@ foreach(array('chunk', 'content') as $type)
     foreach($zai->requests as $index => $request)
     {
         $libID = $index + 1;
-        checkSearch($request['path'] === '/v8/memories/' . $zai->collections[$libID] . '/' . $endpoint, "$type chooses the correct collection and endpoint.");
+        checkSearch($request['path'] === '/memories/' . $zai->collections[$libID] . '/' . $endpoint, "$type chooses the correct collection and endpoint without a duplicate API version.");
         checkSearch($request['method'] === 'POST' && $request['params'] === null, "$type uses POST.");
         checkSearch($request['postData'] === array('query' => 'search phrase', 'limit' => 11, 'min_similarity' => 0.7, 'content_filter' => $filters[$libID]), "$type forwards query, overfetch limit, minimum similarity and type filters.");
     }

@@ -25,8 +25,9 @@ class zai extends control
             $setting->appID      = trim($_POST['appID']);
             $setting->host       = trim($_POST['host']);
             $setting->port       = trim($_POST['port']);
-            $setting->token      = trim($_POST['token']);
-            $setting->adminToken = trim($_POST['adminToken']);
+            $setting->apiKey     = trim($_POST['apiKey']);
+            $setting->token      = '';
+            $setting->adminToken = '';
 
             if(empty($setting->host)) $setting = null;
             $this->zai->setSetting($setting);
@@ -38,7 +39,7 @@ class zai extends control
         $setting = $this->zai->getSetting(true);
         if($mode == 'view')
         {
-            if(!empty($setting->token)) $setting->token = str_repeat('*', strlen($setting->token));
+            if(!empty($setting->token))      $setting->token = str_repeat('*', strlen($setting->token));
             if(!empty($setting->adminToken)) $setting->adminToken = str_repeat('*', strlen($setting->adminToken));
         }
 
@@ -52,12 +53,13 @@ class zai extends control
      * Ajax: 获取当前用户的ZAI Authorization token。
      * Ajax: Get ZAI Authorization Token of current user.
      *
+     * @param bool $signing
      * @access public
      * @return void
      */
-    public function ajaxGetToken()
+    public function ajaxGetToken($signing = true)
     {
-        return $this->send($this->zai->getToken());
+        return $this->send($this->zai->getToken(null, false, $signing));
     }
 
     /**
@@ -215,13 +217,13 @@ class zai extends control
      * Ajax: 获取当前用户的ZAI agent。
      * Ajax: Get ZAI agent of current user.
      *
-     * @param string $type 'custom' | 'executor'
+     * @param string $type 'custom' | 'runner'
      * @access public
      * @return void
      */
     public function ajaxGetUserAgent(string $type = '')
     {
-        if(!in_array($type, array('custom', 'executor'))) $type = '';
+        if(!in_array($type, array('custom', 'runner'))) $type = '';
 
         $userAgent = $this->zai->getUserAgent($type);
         if(!$userAgent) $userAgent = $this->zai->createUserAgent($this->app->user->account, $type);

@@ -89,6 +89,7 @@ $lang->aiapp->langData->dataListSizeInfo    = '共%s条数据';
 $lang->aiapp->langData->promptTestDataIntro = '下面是要进行{name}的示例{type}：';
 $lang->aiapp->langData->searchingKLibs      = '正在查找知识库...';
 $lang->aiapp->langData->recentChats         = '最近聊天';
+$lang->aiapp->langData->coding              = '编码';
 $lang->aiapp->langData->aiTeammateTasks     = '数字员工任务';
 $lang->aiapp->langData->searchTasks         = '搜索数字员工任务';
 $lang->aiapp->langData->formFillTitle       = '表单填充';
