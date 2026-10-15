@@ -1607,7 +1607,6 @@ class kanban extends control
 
         if($toColumn->laneType == 'story' and in_array($toColumn->type, array('tested', 'verified', 'rejected', 'released', 'closed')))
         {
-            $oldStory    = $this->loadModel('story')->fetchByID($cardID);
             $data        = new stdclass();
             $data->stage = $toColumn->type;
             if($toColumn->type == 'released')
