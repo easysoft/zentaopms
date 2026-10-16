@@ -148,6 +148,7 @@ class storyBasicInfo extends wg
                 ),
                 $story->parentChanged && common::hasPriv($story->parentType, 'processStoryChange') ? span
                 (
+                    setClass('whitespace-nowrap'),
                     ' (',
                     $lang->story->storyChange . ' ',
                     a
