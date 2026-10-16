@@ -412,7 +412,7 @@ class taskZen extends task
             if(in_array($task->status, $this->config->task->unfinishedStatus)) $task->nextUser = $this->task->getAssignedTo4Multi($task->team, $task, 'next');
             $members = $this->task->getMemberPairs($task);
 
-            if($task->mode == 'linear')
+            if($task->mode == 'linear' && $this->app->rawMethod == 'assignto')
             {
                 $currentTeam = $this->task->getTeamByAccount($task->team, $this->app->user->account);
                 if(!empty($currentTeam) && in_array($currentTeam->status, $this->config->task->unfinishedStatus))
