@@ -800,6 +800,9 @@ class taskZen extends task
      */
     protected function buildTaskForActivate(int $taskID): object|bool
     {
+        $taskMode = $this->task->getByID($taskID)->mode;
+        if(in_array($taskMode, array('multi', 'linear'))) $this->config->task->activate->requiredFields = str_replace(',assignedTo,', ',', ",{$this->config->task->activate->requiredFields},");
+
         $task = form::data($this->config->task->form->activate, $taskID)->add('id', $taskID)->get();
         if($task->left && $task->left < 0)
         {
@@ -952,7 +955,7 @@ class taskZen extends task
     protected function buildTaskForFinish(object $oldTask): object
     {
         $now = helper::now();
-        $task = form::data($this->config->task->form->finish, $oldTask->id)
+        $task = form::data($this->config->task->form->finish, $oldTask->id)->add('id', $oldTask->id)
             ->setIF(!$this->post->realStarted && helper::isZeroDate($oldTask->realStarted), 'realStarted', $now)
             ->setDefault('assignedTo', $oldTask->openedBy)
             ->get();
