@@ -302,7 +302,7 @@ function blockFormChange(event)
 }
 
 /**
- * 自动保存恢复后，解除拦截并启用联动加载
+ * 自动保存恢复后，启用联动加载并恢复来源联动
  * @param formData - 缓存的表单数据
  */
 window.afterFormRestore = function(formData)
@@ -315,4 +315,34 @@ window.afterFormRestore = function(formData)
         const formEl = document.querySelector('[data-zui-zentaoajaxform]');
         if(formEl) formEl.removeEventListener('change', blockFormChange, true);
     }, 2000);
+
+    window.restoreSourceLinkage(formData);
+    window.restoreGradeLinkage(formData);
+};
+
+/**
+ * 按缓存的层级刷新需求层级 Picker 显示
+ * @param formData - 缓存的表单数据
+ */
+window.restoreGradeLinkage = function(formData)
+{
+    if(!formData || formData.grade === undefined) return;
+
+    const gradePicker = $('[name=grade]').zui('picker');
+    if(!gradePicker || !gradePicker.$) return;
+
+    gradePicker.$.setValue(formData.grade);
+};
+
+/**
+ * 按缓存的来源恢复反馈者、通知邮箱的显隐
+ * @param formData - 缓存的表单数据
+ */
+window.restoreSourceLinkage = function(formData)
+{
+    if(!formData || formData.source === undefined) return;
+
+    const show = feedbackSource.includes(formData.source);
+    $('.feedbackBox').toggleClass('hidden', !show);
+    $('[data-name="feedbackBy"], [data-name="notifyEmail"]').toggleClass('hidden', !show);
 };
