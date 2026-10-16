@@ -1595,9 +1595,10 @@ class kanban extends control
      */
     public function ajaxMoveCard(int $cardID = 0, int $fromColID = 0, int $toColID = 0, int $fromLaneID = 0, int $toLaneID = 0, int $executionID = 0, string $browseType = 'all', string $groupBy = '', int $regionID = 0, string $orderBy = '')
     {
-        $toColumn = $this->kanban->getColumnByID($toColID);
+        $fromColumn = $this->kanban->getColumnByID($fromColID);
+        $toColumn   = $this->kanban->getColumnByID($toColID);
         /* 如果将需求卡片移动到已验证、验证失败列，可以弹窗填入备注。 */
-        if($toColumn->laneType == 'story' && in_array($toColumn->type, array('verified', 'rejected')) && empty($_POST))
+        if($toColumn->laneType == 'story' && $fromColumn->type == 'developed' && in_array($toColumn->type, array('verified', 'rejected')) && empty($_POST))
         {
             $this->view->story = $this->loadModel('story')->fetchByID($cardID);
             return $this->display('story', 'verify');
@@ -1617,11 +1618,9 @@ class kanban extends control
             $this->dao->update(TABLE_STORY)->data($data)->where('id')->eq($cardID)->exec();
             $this->dao->update(TABLE_STORYSTAGE)->set('stage')->eq($toColumn->type)->where('story')->eq($cardID)->exec();
 
-            if(isset($_POST['comment']))
-            {
-                $this->loadModel('action')->create('story', $cardID, 'changedstorystage', $this->post->comment, "editStory|{$cardID}|{$data->stage}");
-                return $this->send(array('result' => 'success', 'message' => $this->lang->saveSuccess, 'callback' => "refreshKanban()", 'closeModal' => true));
-            }
+            $comment = isset($_POST['comment']) ? $this->post->comment : '';
+            $this->loadModel('action')->create('story', $cardID, 'changedstorystage', $comment, "editStory|{$cardID}|{$data->stage}");
+            if(isset($_POST['comment'])) return $this->send(array('result' => 'success', 'message' => $this->lang->saveSuccess, 'callback' => "refreshKanban()", 'closeModal' => true));
         }
 
         $taskSearchValue = $this->session->taskSearchValue ? $this->session->taskSearchValue : '';
