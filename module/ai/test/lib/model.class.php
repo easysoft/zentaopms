@@ -1948,6 +1948,39 @@ class aiModelTest extends baseTest
     }
 
     /**
+     * Test getPromptObjectScope with a controlled primary object loader.
+     *
+     * @param  string      $module
+     * @param  int         $objectID
+     * @param  object      $rawObject
+     * @param  object|null $loadedObject
+     * @access public
+     * @return array
+     */
+    public function getPromptObjectScopeTest(string $module, int $objectID, object $rawObject, ?object $loadedObject = null): array
+    {
+        $model = new class($loadedObject ?? new stdclass()) extends aiModel
+        {
+            public array $objectLoads = array();
+            private object $loadedObject;
+
+            public function __construct(object $loadedObject)
+            {
+                $this->loadedObject = $loadedObject;
+            }
+
+            protected function getObjectByModuleAndSourceGroups(string $module, array $sourceGroups, int $objectId): object
+            {
+                $this->objectLoads[] = array($module, $sourceGroups, $objectId);
+                return $this->loadedObject;
+            }
+        };
+
+        $scope = $model->getPromptObjectScope($module, $objectID, $rawObject);
+        return array('scope' => $scope, 'loads' => $model->objectLoads);
+    }
+
+    /**
      * Test autoPrependNewline method.
      *
      * @param  string $text

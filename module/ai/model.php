@@ -2655,6 +2655,40 @@ class aiModel extends model
     }
 
     /**
+     * Get the direct product, project and execution scope of a prompt object.
+     *
+     * @param  string $module
+     * @param  int    $objectID
+     * @param  object $rawObject
+     * @access public
+     * @return array
+     */
+    public function getPromptObjectScope(string $module, int $objectID, object $rawObject): array
+    {
+        $sourceModule = $this->getPromptSampleModule($module);
+        $object       = $rawObject->$module ?? $rawObject->$sourceModule ?? null;
+        if($object === null)
+        {
+            /* The prompt may only include related lists in its data sources. */
+            $rawObject = $this->getObjectByModuleAndSourceGroups($module, array($sourceModule => array()), $objectID);
+            $object    = $rawObject->$module ?? $rawObject->$sourceModule ?? null;
+        }
+        if(!is_object($object)) return array();
+
+        $scope = array();
+        foreach(array('product', 'project', 'execution') as $field)
+        {
+            $value = $field == $module ? $objectID : ($object->$field ?? null);
+            if(!is_int($value) && !is_string($value)) continue;
+
+            $id = filter_var($value, FILTER_VALIDATE_INT, array('options' => array('min_range' => 1)));
+            if($id !== false) $scope[$field] = $id;
+        }
+
+        return $scope;
+    }
+
+    /**
      * Get object data by module and source groups.
      *
      * @param  string $module
