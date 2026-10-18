@@ -199,21 +199,44 @@ window.getAgentCreatingOptions = function(info, langData)
     };
 };
 
-window.executeZentaoPrompt = async function(info, testingMode)
+/** options.viewType explicitly selects coding; ordinary tool lifecycles stay in chat. */
+window.executeZentaoPrompt = async function(info, testingMode, options)
 {
     testingMode = testingMode && testingMode !== '0';
     const zaiPanel = await checkZAIPanel(true);
     if(!zaiPanel) return;
 
-    const postMessage  = {content: [{role: 'user', content: info.purpose, custom_data: {invisible: true}}]};
-    const popupOptions = {
+    options = options || {};
+    const creatingChat = getAgentCreatingOptions(info);
+    if(testingMode) delete creatingChat.agent;
+
+    /* Generated form-result tools use noTools and the ordinary chat lifecycle. */
+    const useCoding = options.viewType === 'coding' && !creatingChat.tools.length;
+    const popupOptions = useCoding ? {
+        viewType   : 'coding',
+        width      : info.content ? 800 : 600,
+        postMessage: info.purpose || '',
+        coding     : {
+            title   : creatingChat.title,
+            prompt  : creatingChat.prompt,
+            agents  : creatingChat.agent,
+            tools   : creatingChat.tools,
+            form    : creatingChat.form,
+            memories: creatingChat.memories,
+            skills  : creatingChat.skills,
+            /* Coding model IDs come from the Coding catalog, not the chat model. */
+            ...options.coding,
+        },
+        onCreateSession: options.onCreateSession,
+        onClose        : options.onClose,
+    } : {
         id         : 'zentao-prompt-popoup',
         viewType   : 'chat',
         width      : info.content ? 800 : 600,
-        postMessage,
-        creatingChat: getAgentCreatingOptions(info),
+        postMessage: {content: [{role: 'user', content: info.purpose, custom_data: {invisible: true}}]},
+        creatingChat,
+        onClose    : options.onClose,
     };
-    if(testingMode) delete popupOptions.creatingChat.agent;
     const popup = zaiPanel.openPopup(popupOptions);
     await new Promise(resolve => requestAnimationFrame(resolve));
     return popup;
@@ -571,7 +594,8 @@ window.openAITaskPopup = async function(taskID)
     zaiPanel.openPopup(popupOptions);
 };
 
-window.callZentaoAgent = async function(agentID, objectID)
+/** Pass {viewType: 'coding', coding: {workspaceID, codingAgentID, model, ...}} to opt in. */
+window.callZentaoAgent = async function(agentID, objectID, options)
 {
     const res = await $.ajax({url: $.createLink('ai', 'promptExecute', `promptId=${agentID}&objectId=${objectID}`), 'dataType': 'json'});
     if(!res) return;
@@ -583,7 +607,7 @@ window.callZentaoAgent = async function(agentID, objectID)
     }
 
     if(!res.callback) return;
-    return executeZentaoPrompt(res.callback.params[0], res.callback.params[1]);
+    return executeZentaoPrompt(res.callback.params[0], res.callback.params[1], options);
 };
 
 /* 加载数字员工列表，并注册菜单 */
