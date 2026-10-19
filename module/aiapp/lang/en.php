@@ -87,6 +87,15 @@ $lang->aiapp->langData->promptTestDataIntro= 'Here is the example {type} of {nam
 $lang->aiapp->langData->searchingKLibs     = 'Searching knowledge libraries...';
 $lang->aiapp->langData->recentChats        = 'Recent Chats';
 $lang->aiapp->langData->coding             = 'Coding';
+$lang->aiapp->langData->codingWorkspaceName        = 'ZenTao Coding · {scope}';
+$lang->aiapp->langData->codingWorkspaceProduct     = 'Product #{id}';
+$lang->aiapp->langData->codingWorkspaceProject     = 'Project #{id}';
+$lang->aiapp->langData->codingWorkspaceExecution   = 'Execution #{id}';
+$lang->aiapp->langData->codingUnavailable          = 'Coding is unavailable. Please check the ZAI service version and frontend components.';
+$lang->aiapp->langData->codingAgentUnavailable     = 'No coding agent is available. Please check the ZAI configuration.';
+$lang->aiapp->langData->codingContextChanged       = 'The coding service or user has changed. Please run the agent again.';
+$lang->aiapp->langData->codingWorkspaceUnavailable = 'The coding workspace is unavailable. Please try again or check the workspace status.';
+$lang->aiapp->langData->codingStartFailed          = 'Unable to start the coding session. Please try again later.';
 $lang->aiapp->langData->aiTeammateTasks    = 'Digital Teammate Tasks';
 
 $lang->aiapp->langData->processedDataResult = "The processed data is as follows:\n```json\n{data}\n```";

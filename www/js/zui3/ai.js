@@ -199,21 +199,144 @@ window.getAgentCreatingOptions = function(info, langData)
     };
 };
 
-window.executeZentaoPrompt = async function(info, testingMode)
+const zentaoCodingWorkspaceRequests = new WeakMap();
+
+function getZentaoCodingIdentity(store)
+{
+    const {baseUrl, appID, userID, codingAgent} = store.context;
+    return [baseUrl, appID, userID, codingAgent];
+}
+
+async function ensureZentaoCodingWorkspace(store, agentID, scope, langData, identity)
+{
+    const types = ['product', 'project', 'execution'];
+    const ids = types.map(type =>
+    {
+        const value = scope && scope[type];
+        const id = typeof value === 'number' || (typeof value === 'string' && /^\d+$/.test(value.trim())) ? Number(value) : 0;
+        return Number.isSafeInteger(id) && id > 0 ? id : 0;
+    });
+    if(!ids.some(Boolean)) return;
+    if(typeof store.ensureAgentsWorkspace !== 'function') throw new Error(langData.codingUnavailable);
+
+    let pending = zentaoCodingWorkspaceRequests.get(store);
+    if(!pending || !identity.every((value, index) => value === pending.identity[index]))
+    {
+        pending = {identity: identity, requests: new Map()};
+        zentaoCodingWorkspaceRequests.set(store, pending);
+    }
+
+    const key = JSON.stringify([agentID, ...ids]);
+    let request = pending.requests.get(key);
+    if(!request)
+    {
+        const labels = [langData.codingWorkspaceProduct, langData.codingWorkspaceProject, langData.codingWorkspaceExecution];
+        const scopeName = ids.map((id, index) => id ? zui.formatString(labels[index], {id: id}) : '').filter(Boolean).join(' / ');
+        const ensureCustomData = {zentao_product: ids[0], zentao_project: ids[1], zentao_execution: ids[2], zentao_auto_create: true};
+        request = store.ensureAgentsWorkspace({
+            name: zui.formatString(langData.codingWorkspaceName, {scope: scopeName}),
+            agentID: agentID,
+            ensureCustomData: ensureCustomData,
+        });
+        pending.requests.set(key, request);
+    }
+
+    try
+    {
+        const workspace = await request;
+        if(!workspace || !workspace.id || workspace.agent_id !== agentID || workspace.status === 'deleted') throw new Error(langData.codingWorkspaceUnavailable);
+        return workspace;
+    }
+    finally
+    {
+        if(pending.requests.get(key) === request) pending.requests.delete(key);
+    }
+}
+
+/** The agent type selects coding automatically; testing always uses ordinary chat. */
+window.executeZentaoPrompt = async function(info, testingMode, options)
 {
     testingMode = testingMode && testingMode !== '0';
     const zaiPanel = await checkZAIPanel(true);
     if(!zaiPanel) return;
 
-    const postMessage  = {content: [{role: 'user', content: info.purpose, custom_data: {invisible: true}}]};
-    const popupOptions = {
-        id         : 'zentao-prompt-popoup',
-        viewType   : 'chat',
-        width      : info.content ? 800 : 600,
-        postMessage,
-        creatingChat: getAgentCreatingOptions(info),
-    };
-    if(testingMode) delete popupOptions.creatingChat.agent;
+    options = options || {};
+    let popupOptions;
+    if(info.type === 'coding' && !testingMode)
+    {
+        const store = zaiPanel.store;
+        const langData = zaiPanel.options.langData || {};
+        const identity = getZentaoCodingIdentity(store);
+        const checkIdentity = () =>
+        {
+            const current = getZentaoCodingIdentity(store);
+            if(zui.AIPanel.shared !== zaiPanel || zaiPanel.store !== store || !identity.every((value, index) => value === current[index])) throw new Error(langData.codingContextChanged);
+        };
+        try
+        {
+            if(typeof store.createCodingDraft !== 'function' || typeof store.getInfo !== 'function') throw new Error(langData.codingUnavailable);
+            await store.getInfo();
+            checkIdentity();
+            if(store.apiVersion !== 'v1/zai') throw new Error(langData.codingUnavailable);
+
+            /* Keep runtime options separate from the server-provided business context. */
+            const coding = {};
+            ['codingAgentID', 'model', 'mode', 'planMode', 'primaryRepoKey', 'formData'].forEach(key =>
+            {
+                if(options.coding && options.coding[key] !== undefined) coding[key] = options.coding[key];
+            });
+            const agentID = coding.codingAgentID || await store.getCodingAgentID();
+            checkIdentity();
+            if(!agentID) throw new Error(langData.codingAgentUnavailable);
+
+            if(coding.mode === undefined)
+            {
+                const catalog = await store.getCodingModes(agentID);
+                checkIdentity();
+                const autoReview = catalog.modes.find(mode => mode.label === 'Auto-review');
+                if(autoReview) coding.mode = autoReview.id;
+            }
+
+            const workspace = await ensureZentaoCodingWorkspace(store, agentID, info.scope, langData, identity);
+            checkIdentity();
+            coding.codingAgentID = workspace ? workspace.agent_id : agentID;
+            if(workspace) coding.workspaceID = workspace.id;
+            coding.title  = info.name;
+            coding.prompt = [info.role, zui.formatString(langData.processDataPrefix, {data: info.dataPrompt})].filter(Boolean).join('\n\n');
+            coding.agents = ['aui', 'zentao-api', 'coder'];
+            /* getPromptFormConfig annotates fields, so give it copies of the response fields. */
+            coding.form = getPromptFormConfig(Array.isArray(info.fields) ? info.fields.map(field => ({...field})) : info.fields, info.formConfig);
+            popupOptions = {
+                viewType       : 'coding',
+                width          : info.content ? 800 : 600,
+                postMessage    : String(info.purpose || ''),
+                coding         : coding,
+                onCreateSession: options.onCreateSession,
+                onClose        : options.onClose,
+            };
+            const popup = zaiPanel.openPopup(popupOptions);
+            await new Promise(resolve => requestAnimationFrame(resolve));
+            return popup;
+        }
+        catch(error)
+        {
+            zui.Messager.fail(error && error.message ? error.message : langData.codingStartFailed);
+            return;
+        }
+    }
+    else
+    {
+        const creatingChat = getAgentCreatingOptions(info);
+        if(testingMode) delete creatingChat.agent;
+        popupOptions = {
+            id         : 'zentao-prompt-popoup',
+            viewType   : 'chat',
+            width      : info.content ? 800 : 600,
+            postMessage: {content: [{role: 'user', content: info.purpose, custom_data: {invisible: true}}]},
+            creatingChat,
+            onClose    : options.onClose,
+        };
+    }
     const popup = zaiPanel.openPopup(popupOptions);
     await new Promise(resolve => requestAnimationFrame(resolve));
     return popup;
@@ -571,7 +694,8 @@ window.openAITaskPopup = async function(taskID)
     zaiPanel.openPopup(popupOptions);
 };
 
-window.callZentaoAgent = async function(agentID, objectID)
+/** Agent type selects the view; options.coding configures runtime settings, not workspace routing. */
+window.callZentaoAgent = async function(agentID, objectID, options)
 {
     const res = await $.ajax({url: $.createLink('ai', 'promptExecute', `promptId=${agentID}&objectId=${objectID}`), 'dataType': 'json'});
     if(!res) return;
@@ -583,7 +707,7 @@ window.callZentaoAgent = async function(agentID, objectID)
     }
 
     if(!res.callback) return;
-    return executeZentaoPrompt(res.callback.params[0], res.callback.params[1]);
+    return executeZentaoPrompt(res.callback.params[0], res.callback.params[1], options);
 };
 
 /* 加载数字员工列表，并注册菜单 */

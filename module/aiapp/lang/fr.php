@@ -90,6 +90,15 @@ $lang->aiapp->langData->promptTestDataIntro= 'Voici l\'exemple {type} de {name} 
 $lang->aiapp->langData->searchingKLibs     = 'Recherche de bases de connaissances...';
 $lang->aiapp->langData->recentChats        = 'Chats récents';
 $lang->aiapp->langData->coding             = 'Codage';
+$lang->aiapp->langData->codingWorkspaceName        = 'Codage ZenTao · {scope}';
+$lang->aiapp->langData->codingWorkspaceProduct     = 'Produit #{id}';
+$lang->aiapp->langData->codingWorkspaceProject     = 'Projet #{id}';
+$lang->aiapp->langData->codingWorkspaceExecution   = 'Execution #{id}';
+$lang->aiapp->langData->codingUnavailable          = 'La fonction de codage est indisponible. Veuillez vérifier la version du service ZAI et les composants de l\'interface.';
+$lang->aiapp->langData->codingAgentUnavailable     = 'Aucun agent de codage disponible. Veuillez vérifier la configuration ZAI.';
+$lang->aiapp->langData->codingContextChanged       = 'Le service de codage ou l\'utilisateur a changé. Veuillez relancer l\'agent.';
+$lang->aiapp->langData->codingWorkspaceUnavailable = 'L\'espace de travail de codage est indisponible. Veuillez réessayer ou vérifier son état.';
+$lang->aiapp->langData->codingStartFailed          = 'Impossible de démarrer la session de codage. Veuillez réessayer plus tard.';
 $lang->aiapp->langData->aiTeammateTasks    = 'Tâches de l\'employé numérique';
 
 $lang->aiapp->langData->searchTasks         = 'Rechercher les tâches de l\'employé numérique';
