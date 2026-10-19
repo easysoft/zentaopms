@@ -58,6 +58,7 @@ if($this->config->edition == 'ipd')
 
 if(!empty($task->team))
 {
+    $teamIndex = 1;
     foreach($task->team as $member)
     {
         $member->team           = $member->account;
@@ -65,6 +66,7 @@ if(!empty($task->team))
         $member->teamEstimate   = (float)$member->estimate;
         $member->teamConsumed   = (float)$member->consumed;
         $member->teamLeft       = (float)$member->left;
+        $member->dataIndex      = $teamIndex;
         $member->memberDisabled = false;
         $member->memberStatus   = $member->status;
         if($member->memberStatus == 'done') $member->memberDisabled = true;
@@ -75,6 +77,7 @@ if(!empty($task->team))
         }
 
         $member->hourDisabled = $member->memberDisabled;
+        $teamIndex++;
     }
 }
 
@@ -99,7 +102,7 @@ detailForm
     set::objectType('task'),
     set::objectID($task->id),
     set::fields($fields),
-    set::ajax(array('beforeSubmit' => jsRaw('clickSubmit'))),
+    set::ajax(array('beforeSubmit' => jsRaw('function(e){return window.clickSubmit.call(this, e);}'))),
     set::autoSave(array('extraFields' => array('team', 'teamEstimate', 'teamConsumed', 'teamLeft', 'teamSource'))),
     set(array('data-no-batch' => 'true')),
     to::suffix
@@ -124,12 +127,13 @@ detailForm
                     set::tagName('div'),
                     setID('teamTable'),
                     set::mode('add'),
+                    set::idKey('dataIndex'),
                     set::autoSave(false),
                     !empty($task->team) ? set::data(array_values($task->team)) : null,
                     set::sortable(true),
                     set::size('sm'),
                     set::minRows(3),
-                    set::onRenderRow(jsRaw('renderRowData')),
+                    set::onRenderRow(jsRaw('function($row, index, row){return window.renderRowData.call(this, $row, index, row);}')),
                     formBatchItem
                     (
                         set::name('id'),

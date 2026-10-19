@@ -81,7 +81,14 @@ formBatchPanel
     set::items($items),
     set::data(array_values($data)),
     set::customFields(array('list' => $customFields, 'show' => explode(',', $showFields), 'key' => 'batchEditFields')),
-    set::onRenderRow(jsRaw('renderRowData'))
+    set::onRenderRow(jsRaw('renderRowData')),
+    formBatchItem
+    (
+        set::name('id'),
+        set::label($lang->idAB),
+        set::control('hidden'),
+        set::hidden(true)
+    )
 );
 
 render();

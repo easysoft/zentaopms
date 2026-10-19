@@ -167,7 +167,7 @@ function blockFormChange(event)
 }
 
 /**
- * 自动保存恢复后，解除拦截、启用联动并按缓存回填来源备注
+ * 自动保存恢复后，启用联动加载并恢复来源联动与来源备注
  * @param formData - 缓存的表单数据
  */
 window.afterFormRestore = function(formData)
@@ -181,5 +181,33 @@ window.afterFormRestore = function(formData)
         if(formEl) formEl.removeEventListener('change', blockFormChange, true);
     }, 2000);
 
+    window.restoreSourceLinkage(formData);
+    window.restoreGradeLinkage(formData);
+
     if(formData && formData.sourceNote !== undefined) $('[name=sourceNote]').val(formData.sourceNote);
+};
+
+/**
+ * 按缓存的层级刷新需求层级 Picker 显示
+ * @param formData - 缓存的表单数据
+ */
+window.restoreGradeLinkage = function(formData)
+{
+    if(!formData || formData.grade === undefined) return;
+
+    const gradePicker = $('[name=grade]').zui('picker');
+    if(!gradePicker || !gradePicker.$) return;
+
+    gradePicker.$.setValue(formData.grade);
+};
+
+/**
+ * 按缓存的来源恢复反馈者、通知邮箱的显隐
+ * @param formData - 缓存的表单数据
+ */
+window.restoreSourceLinkage = function(formData)
+{
+    if(!formData || formData.source === undefined) return;
+
+    $('.feedbackBox').toggleClass('hidden', !feedbackSource.includes(formData.source));
 };

@@ -40,25 +40,14 @@ window.restoreAllUsersLinkage = function(formData)
 {
     if(!formData || !formData.allUsers) return;
 
-    const formGrid = $('.form-grid').zui('FormGrid');
-    if(!formGrid) return;
-
-    window.loadForm({url: formGrid.options.loadUrl, target: $('[name=allUsers]'), items: 'assignedTo'});
-
     const assignedTo = formData.assignedTo ? formData.assignedTo : '';
     if(!assignedTo) return;
 
-    const applyValue = function()
+    loadAllUsers(null, function()
     {
         const picker = $('[name^="assignedTo"]').zui('picker');
-        if(!picker || !picker.$) return setTimeout(applyValue, 100);
-
-        const items = picker.$.props.items || [];
-        if(!items.some(function(item){return String(item.value) === String(assignedTo);})) return setTimeout(applyValue, 100);
-
-        picker.$.setValue(assignedTo);
-    };
-    setTimeout(applyValue, 100);
+        if(picker) picker.$.setValue(assignedTo);
+    });
 };
 
 /**
