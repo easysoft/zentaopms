@@ -64,7 +64,7 @@ class productRoadmapBox extends wg
             {
                 $type      = strpos($value, '-') !== false ? substr($value, 0, strpos($value, '-')) : 'roadmap';
                 $labelName = $type == 'roadmap' ? $lang->roadmap->common : $lang->productplan->shortCommon;
-                $roadmapPlanItems[] = array('value' => $value, 'text' => $text, 'leading' => array('html' => "<span class='label gray-pale rounded-xl clip'>{$labelName}</span> "));
+                $roadmapPlanItems[] = array('value' => $value, 'text' => $text, 'leading' => array('html' => "<span class='label gray-pale rounded-xl clip roadmap-plan-label'>{$labelName}</span> "));
             }
 
             $productsBox[] = div
