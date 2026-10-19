@@ -775,6 +775,7 @@ class ai extends control
             $response['formConfig']['submitBtnText'] = $this->lang->ai->prompts->formSubmitBtnText;
         }
 
+        $response['type']         = !empty($prompt->type) ? $prompt->type : 'normal';
         $response['objectID']     = $objectId;
         $response['objectType']   = $prompt->module;
         $response['knowledgeLib'] = $prompt->knowledgeLib;
