@@ -1892,18 +1892,20 @@ class storyTao extends storyModel
      */
     protected function getAffectedChildren(object $story, array $users): object
     {
-        $storyType = $story->type;
         foreach($story->children as $child)
         {
             $child->status   = $this->processStatus('story', $child);
             $child->openedBy = zget($users, $child->openedBy);
-            $storyType       = $child->type;
+
+            # mergePlanTitleAndChildren 把 parent 改写成了祖先数组，这里恢复为直接父 ID；父不在子需求列表内（即直接子需求）时置 0 作为顶层，供 nestedToggle 展示父子层级。
+            $child->parent = $child->originParent;
+            if(!isset($story->children[$child->parent])) $child->parent = 0;
         }
 
         if(!isset($this->config->story->affect)) $this->config->story->affect = new stdclass();
         $this->config->story->affect->children = new stdclass();
         $this->config->story->affect->children->fields[] = array('name' => 'id',       'title' => $this->lang->idAB, 'type' => 'id', 'sortType' => false);
-        $this->config->story->affect->children->fields[] = array('name' => 'title',    'title' => $this->lang->story->name, 'link' => helper::createLink($storyType, 'view', 'id={id}'), 'type' => 'title', 'sortType' => false, 'data-toggle' => 'modal', 'data-size' => 'lg');
+        $this->config->story->affect->children->fields[] = array('name' => 'title',    'title' => $this->lang->story->name, 'link' => helper::createLink('{type}', 'view', 'storyID={id}'), 'type' => 'title', 'sortType' => false, 'nestedToggle' => true, 'data-toggle' => 'modal', 'data-size' => 'lg');
         $this->config->story->affect->children->fields[] = array('name' => 'pri',      'title' => $this->lang->priAB, 'type' => 'pri', 'sortType' => false);
         $this->config->story->affect->children->fields[] = array('name' => 'status',   'title' => $this->lang->story->status, 'type' => 'status', 'sortType' => false);
         $this->config->story->affect->children->fields[] = array('name' => 'openedBy', 'title' => $this->lang->story->openedBy, 'type' => 'user', 'sortType' => false);
@@ -1928,7 +1930,7 @@ class storyTao extends storyModel
         $this->config->story->affect->twins = new stdclass();
         $this->config->story->affect->twins->fields[] = array('name' => 'id',           'title' => $this->lang->idAB);
         $this->config->story->affect->twins->fields[] = array('name' => 'branch',       'title' => $this->lang->story->branch);
-        $this->config->story->affect->twins->fields[] = array('name' => 'title',        'title' => $this->lang->story->title, 'link' => $this->config->vision != 'or' ? helper::createLink('story', 'view', 'id={id}') : '', 'data-toggle' => 'modal', 'data-size' => 'lg', 'fixed' => false, 'sortType' => false, 'flex' => false);
+        $this->config->story->affect->twins->fields[] = array('name' => 'title',        'title' => $this->lang->story->title, 'link' => $this->config->vision != 'or' ? helper::createLink('story', 'view', 'storyID={id}') : '', 'data-toggle' => 'modal', 'data-size' => 'lg', 'fixed' => false, 'sortType' => false, 'flex' => false);
         $this->config->story->affect->twins->fields[] = array('name' => 'status',       'title' => $this->lang->statusAB);
         $this->config->story->affect->twins->fields[] = array('name' => 'stage',        'title' => $this->lang->story->stageAB);
         $this->config->story->affect->twins->fields[] = array('name' => 'openedBy',     'title' => $this->lang->story->openedBy);
