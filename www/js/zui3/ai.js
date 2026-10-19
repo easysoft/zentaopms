@@ -253,6 +253,54 @@ async function ensureZentaoCodingWorkspace(store, agentID, scope, langData, iden
     }
 }
 
+/** Prepare a coding session without opening a view or creating a draft. */
+window.prepareZentaoCoding = async function(info, codingOptions = {}, panel = zui.AIPanel.shared)
+{
+    const store = panel?.store;
+    const langData = panel?.options?.langData || {};
+    if(!store || typeof store.createCodingDraft !== 'function' || typeof store.getInfo !== 'function') throw new Error(langData.codingUnavailable);
+
+    const identity = getZentaoCodingIdentity(store);
+    const checkIdentity = () =>
+    {
+        const current = getZentaoCodingIdentity(store);
+        if(zui.AIPanel.shared !== panel || panel.store !== store || !identity.every((value, index) => value === current[index])) throw new Error(langData.codingContextChanged);
+    };
+    checkIdentity();
+    await store.getInfo();
+    checkIdentity();
+    if(store.apiVersion !== 'v1/zai') throw new Error(langData.codingUnavailable);
+
+    /* Runtime options cannot override the server-provided business context. */
+    const coding = {};
+    ['codingAgentID', 'model', 'mode', 'planMode', 'primaryRepoKey', 'formData'].forEach(key =>
+    {
+        if(codingOptions && codingOptions[key] !== undefined) coding[key] = codingOptions[key];
+    });
+    const agentID = coding.codingAgentID || await store.getCodingAgentID();
+    checkIdentity();
+    if(!agentID) throw new Error(langData.codingAgentUnavailable);
+
+    if(coding.mode === undefined)
+    {
+        const catalog = await store.getCodingModes(agentID);
+        checkIdentity();
+        const autoReview = catalog.modes.find(mode => mode.label === 'Auto-review');
+        if(autoReview) coding.mode = autoReview.id;
+    }
+
+    const workspace = await ensureZentaoCodingWorkspace(store, agentID, info.scope, langData, identity);
+    checkIdentity();
+    coding.codingAgentID = workspace ? workspace.agent_id : agentID;
+    if(workspace) coding.workspaceID = workspace.id;
+    coding.title  = info.name;
+    coding.prompt = [info.role, zui.formatString(langData.processDataPrefix, {data: info.dataPrompt})].filter(Boolean).join('\n\n');
+    coding.agents = ['aui', 'zentao-api', 'coder'];
+    /* getPromptFormConfig annotates fields, so give it copies of the response fields. */
+    coding.form = getPromptFormConfig(Array.isArray(info.fields) ? info.fields.map(field => ({...field})) : info.fields, info.formConfig);
+    return {coding, store, panel, checkIdentity};
+};
+
 /** The agent type selects coding automatically; testing always uses ordinary chat. */
 window.executeZentaoPrompt = async function(info, testingMode, options)
 {
@@ -264,48 +312,10 @@ window.executeZentaoPrompt = async function(info, testingMode, options)
     let popupOptions;
     if(info.type === 'coding' && !testingMode)
     {
-        const store = zaiPanel.store;
         const langData = zaiPanel.options.langData || {};
-        const identity = getZentaoCodingIdentity(store);
-        const checkIdentity = () =>
-        {
-            const current = getZentaoCodingIdentity(store);
-            if(zui.AIPanel.shared !== zaiPanel || zaiPanel.store !== store || !identity.every((value, index) => value === current[index])) throw new Error(langData.codingContextChanged);
-        };
         try
         {
-            if(typeof store.createCodingDraft !== 'function' || typeof store.getInfo !== 'function') throw new Error(langData.codingUnavailable);
-            await store.getInfo();
-            checkIdentity();
-            if(store.apiVersion !== 'v1/zai') throw new Error(langData.codingUnavailable);
-
-            /* Keep runtime options separate from the server-provided business context. */
-            const coding = {};
-            ['codingAgentID', 'model', 'mode', 'planMode', 'primaryRepoKey', 'formData'].forEach(key =>
-            {
-                if(options.coding && options.coding[key] !== undefined) coding[key] = options.coding[key];
-            });
-            const agentID = coding.codingAgentID || await store.getCodingAgentID();
-            checkIdentity();
-            if(!agentID) throw new Error(langData.codingAgentUnavailable);
-
-            if(coding.mode === undefined)
-            {
-                const catalog = await store.getCodingModes(agentID);
-                checkIdentity();
-                const autoReview = catalog.modes.find(mode => mode.label === 'Auto-review');
-                if(autoReview) coding.mode = autoReview.id;
-            }
-
-            const workspace = await ensureZentaoCodingWorkspace(store, agentID, info.scope, langData, identity);
-            checkIdentity();
-            coding.codingAgentID = workspace ? workspace.agent_id : agentID;
-            if(workspace) coding.workspaceID = workspace.id;
-            coding.title  = info.name;
-            coding.prompt = [info.role, zui.formatString(langData.processDataPrefix, {data: info.dataPrompt})].filter(Boolean).join('\n\n');
-            coding.agents = ['aui', 'zentao-api', 'coder'];
-            /* getPromptFormConfig annotates fields, so give it copies of the response fields. */
-            coding.form = getPromptFormConfig(Array.isArray(info.fields) ? info.fields.map(field => ({...field})) : info.fields, info.formConfig);
+            const {coding} = await window.prepareZentaoCoding(info, options.coding, zaiPanel);
             popupOptions = {
                 viewType       : 'coding',
                 width          : info.content ? 800 : 600,
