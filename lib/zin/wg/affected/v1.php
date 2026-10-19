@@ -122,21 +122,6 @@ class affected extends wg
         );
     }
 
-    #region
-    #
-    # 需求池需求变更影响范围：单一「影响的需求」列表，按父子层级展示
-    # 需求池需求变更时，影响范围 = 已分发的业务需求(epic)、用户需求(requirement)、研发需求(story) 及其细分后代。
-    # affectedStories 由 demand model 的 getAffectedStories() 提供，是扁平列表，每项 parent 为直接父 ID（顶层为 0）。
-    #
-    # 设计：
-    # 1. 单个 tab（标题 $lang->demand->affectedStories，即「影响的需求」），用 to::suffix(label(count(...))) 显示数量。
-    # 2. tab 内用 dtable 列出全部受影响需求，title 列设 nestedToggle 展示父子层级（参考 story 列表）。
-    #    列：id / title(带链接 createLink('{type}','view','storyID={id}') + nestedToggle) / pri / status / openedBy。
-    # 3. 层级标签：dtable 用 set::onRenderCell(jsRaw('renderChildCell'))，由调用方（demand change）提供
-    #    renderChildCell 与 jsVar('gradeGroup', $gradeGroup)，参照 module/story/js/change.ui.js。
-    # 4. 无数据时显示 div.dtable-empty-tip + $lang->noData。
-    # 5. 返回的 formGroup 不设 set::label，标签由 checkAffection 字段提供（避免与字段标签重复）。
-
     /**
      * 渲染需求池需求变更的影响范围（单一列表 + 父子层级）。
      * Build affected stories list with parent-child hierarchy.
