@@ -321,20 +321,6 @@ window.afterFormRestore = function(formData)
 };
 
 /**
- * 按缓存的层级刷新需求层级 Picker 显示
- * @param formData - 缓存的表单数据
- */
-window.restoreGradeLinkage = function(formData)
-{
-    if(!formData || formData.grade === undefined) return;
-
-    const gradePicker = $('[name=grade]').zui('picker');
-    if(!gradePicker || !gradePicker.$) return;
-
-    gradePicker.$.setValue(formData.grade);
-};
-
-/**
  * 按缓存的来源恢复反馈者、通知邮箱的显隐
  * @param formData - 缓存的表单数据
  */
