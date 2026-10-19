@@ -202,3 +202,37 @@ function renderSourceNote($sourceNote, source, sourceNote)
         $sourceNote.find('input').val(sourceNote);
     }
 }
+
+/**
+ * 按缓存的父需求刷新需求层级 Picker 显示
+ * @param formData - 缓存的表单数据
+ */
+window.restoreGradeLinkage = function(formData)
+{
+    if(!formData) return;
+
+    if(formData.parent === '' || formData.parent === 0 || formData.parent === '0')
+    {
+        const parentPicker = $('[name=parent]').zui('picker');
+        if(parentPicker && parentPicker.$) parentPicker.$.setValue('', true);
+
+        const link = $.createLink('story', 'ajaxGetGrade', 'parent=0&type=' + storyType);
+        $.getJSON(link, function(options)
+        {
+            const gradePicker = $('[name=grade]').zui('picker');
+            if(!gradePicker || !gradePicker.$) return;
+
+            gradePicker.render({items: options.items});
+            const grade = formData.grade === undefined || formData.grade === '' ? options.default : formData.grade;
+            gradePicker.$.setValue(grade);
+        });
+        return;
+    }
+
+    if(formData.grade === undefined) return;
+
+    const gradePicker = $('[name=grade]').zui('picker');
+    if(!gradePicker || !gradePicker.$) return;
+
+    gradePicker.$.setValue(formData.grade);
+};
