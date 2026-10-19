@@ -403,14 +403,14 @@ $lang->project->shortAclList['program'] = '项目集内公开';
 
 $lang->project->subAclList['open']    = "公开 (有{$lang->projectCommon}视图权限即可访问)";
 $lang->project->subAclList['private'] = "私有 (只有{$lang->projectCommon}负责人、团队成员、白名单和干系人可访问)";
-$lang->project->subAclList['program'] = "项目集内公开（所有上级项目集负责人和干系人、{$lang->projectCommon}负责人、团队成员和干系人可访问）";
+$lang->project->subAclList['program'] = "项目集内公开（所有上级项目集负责人和干系人、{$lang->projectCommon}负责人、团队成员、白名单和干系人可访问）";
 
 $lang->project->kanbanAclList['open']    = "公开 (有{$lang->projectCommon}视图权限即可访问)";
 $lang->project->kanbanAclList['private'] = "私有 (只有{$lang->projectCommon}负责人、团队成员、白名单可访问)";
 
 $lang->project->kanbanSubAclList['open']    = "公开 (有{$lang->projectCommon}视图权限即可访问)";
 $lang->project->kanbanSubAclList['private'] = "私有 (只有{$lang->projectCommon}负责人、团队成员、白名单可访问)";
-$lang->project->kanbanSubAclList['program'] = "项目集内公开（所有上级项目集负责人和干系人、{$lang->projectCommon}负责人、团队成员可访问）";
+$lang->project->kanbanSubAclList['program'] = "项目集内公开（所有上级项目集负责人和干系人、{$lang->projectCommon}负责人、团队成员、白名单可访问）";
 
 if($config->systemMode == 'light')
 {
