@@ -336,6 +336,7 @@ window.executeZentaoPrompt = async function(info, testingMode, options)
             creatingChat,
             onClose    : options.onClose,
         };
+    }
     const popup = zaiPanel.openPopup(popupOptions);
     await new Promise(resolve => requestAnimationFrame(resolve));
     return popup;
