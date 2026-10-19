@@ -266,9 +266,10 @@ $tbody = function() use($tasks, $lang, $groupBy, $users, $groupByList, $executio
         $storyID    = $groupBy == 'story' ? (int)$groupKey : 0;
         $groupTitle = function($className) use ($storyID, $groupName)
         {
+            $icon = $className == 'summaryBtn' ? 'caret-right' : 'caret-down';
             if($storyID && common::hasPriv('story', 'view'))
             {
-                return array(a(setClass($className), set::href('###'), icon('caret-right')),
+                return array(a(setClass($className), set::href('###'), icon($icon)),
                 a(
                     setClass('group-name'),
                     set::href(createLink('story', 'view', "storyID={$storyID}")),
@@ -279,7 +280,7 @@ $tbody = function() use($tasks, $lang, $groupBy, $users, $groupByList, $executio
                 ));
             }
 
-            return a(setClass($className), set::href('###'), icon('caret-right'), span(setClass('group-name'), $groupName));
+            return a(setClass($className), set::href('###'), icon($icon), span(setClass('group-name'), $groupName));
         };
 
         $groupSum = 0;

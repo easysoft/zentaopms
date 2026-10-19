@@ -403,14 +403,14 @@ $lang->project->shortAclList['program'] = 'Public in the Program';
 
 $lang->project->subAclList['open']    = "Public (Accessible to anyone with \"{$lang->projectCommon}\" view permissions.)";
 $lang->project->subAclList['private'] = "Private (Accessible only to {$lang->projectCommon} manager, team members, whitelist users and stakeholders.)";
-$lang->project->subAclList['program'] = "Public within Program (Accessible to all upper-level program managers and stakeholders, the {$lang->projectCommon} manager, team members and stakeholders.)";
+$lang->project->subAclList['program'] = "Public within Program (Accessible to all upper-level program managers and stakeholders, the {$lang->projectCommon} manager, team members, whitelist users and stakeholders.)";
 
 $lang->project->kanbanAclList['open']    = "Public (Accessible to anyone with \"{$lang->projectCommon}\" view permissions.)";
 $lang->project->kanbanAclList['private'] = "Private (For the {$lang->projectCommon} manager, team members and whitelist users only)";
 
 $lang->project->kanbanSubAclList['open']    = "Public (Accessible to anyone with \"{$lang->projectCommon}\" view permissions.)";
 $lang->project->kanbanSubAclList['private'] = "Private (Accessible only to {$lang->projectCommon} manager, team members and whitelist users)";
-$lang->project->kanbanSubAclList['program'] = "Public within Program (Accessible to all upper-level program managers and stakeholders, the {$lang->projectCommon} manager, team members.)";
+$lang->project->kanbanSubAclList['program'] = "Public within Program (Accessible to all upper-level program managers and stakeholders, the {$lang->projectCommon} manager, team members, whitelist users.)";
 
 if($config->systemMode == 'light')
 {

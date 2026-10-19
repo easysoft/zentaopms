@@ -403,14 +403,14 @@ $lang->project->shortAclList['program'] = 'Open within the program';
 
 $lang->project->subAclList['open']    = "Open (accessible with {$lang->projectCommon} view permissions)";
 $lang->project->subAclList['private'] = "Private (Only the {$lang->projectCommon} leader, team members, whitelist users and stakeholders can access)";
-$lang->project->subAclList['program'] = "Open in the program (all upper-level program team leaders and stakeholders, the {$lang->projectCommon} leader, team members and stakeholders can access)";
+$lang->project->subAclList['program'] = "Open in the program (all upper-level program team leaders and stakeholders, the {$lang->projectCommon} leader, team members, whitelist users and stakeholders can access)";
 
 $lang->project->kanbanAclList['open']    = "Open (accessible with {$lang->projectCommon} view permissions)";
 $lang->project->kanbanAclList['private'] = "Private (For the {$lang->projectCommon} leader, team members and whitelist users only)";
 
 $lang->project->kanbanSubAclList['open']    = "Open (accessible with {$lang->projectCommon} view permissions)";
 $lang->project->kanbanSubAclList['private'] = "Private (Only the {$lang->projectCommon} leader, team members and whitelist users can access)";
-$lang->project->kanbanSubAclList['program'] = "Open in the program (all upper-level program team leaders and stakeholders, the {$lang->projectCommon} leader, team members can access)";
+$lang->project->kanbanSubAclList['program'] = "Open in the program (all upper-level program team leaders and stakeholders, the {$lang->projectCommon} leader, team members, whitelist users can access)";
 
 if($config->systemMode == 'light')
 {
