@@ -1897,8 +1897,8 @@ class storyTao extends storyModel
             $child->status   = $this->processStatus('story', $child);
             $child->openedBy = zget($users, $child->openedBy);
 
-            # mergePlanTitleAndChildren 把 parent 改写成了祖先数组，这里恢复为直接父 ID；父不在子需求列表内（即直接子需求）时置 0 作为顶层，供 nestedToggle 展示父子层级。
-            $child->parent = $child->originParent;
+            # mergePlanTitleAndChildren 会把 parent 改写成祖先数组，此时 originParent 才是直接父 ID；否则 parent 本就是直接父 ID。父不在子需求列表内（即直接子需求）时置 0 作为顶层，供 nestedToggle 展示父子层级。
+            $child->parent = $child->originParent ?? ($child->parent ?? 0);
             if(!isset($story->children[$child->parent])) $child->parent = 0;
         }
 
