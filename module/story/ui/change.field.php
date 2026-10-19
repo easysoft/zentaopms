@@ -80,4 +80,4 @@ $fields->field('comment')->label($lang->comment)->width('full')->control('editor
 
 $fields->field('files')->width('full')->control('fileSelector');
 
-$fields->field('checkAffection')->width('full')->hidden($config->vision == 'or');
+$fields->field('checkAffection')->width('full');
