@@ -228,7 +228,7 @@ $lang->product->statusList['closed'] = 'Geschlossen';
 
 global $config;
 $lang->product->aclList['open'] = "Standard (Benutzer mit Rechten für {$lang->productCommon} können zugreifen.)";
-if($config->systemMode == 'ALM' && helper::hasFeature('program'))
+if(in_array($config->systemMode, array('ALM', 'PLM')) && helper::hasFeature('program'))
 {
     $lang->product->aclList['private'] = "Private {$lang->productCommon} (Manager, whitelist users and Stakeholders of the respective program, team members and stakeholders of the associated {$lang->projectCommon} can access)";
 }
