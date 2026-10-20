@@ -76,13 +76,14 @@ window.getPromptFormConfig = function(fields, extraConfig)
     }, extraConfig);
 }
 
-window.getAgentCreatingOptions = function(info, langData)
+window.getAgentCreatingOptions = function(info, langData, viewType = 'chat')
 {
     langData = langData || zui.AIPanel.shared.options.langData || {};
 
     const isCoding     = info.targetForm === 'coding';
     const noTargetForm = !info.targetForm || info.targetForm === 'empty.empty' || isCoding;
     const toolName     = `zentao_tool_${info.promptID}`;
+    const promptToolName = viewType === 'coding' ? `zui_${toolName}` : toolName;
     const klibs        = (info.knowledgeLib ? info.knowledgeLib.split(',') : []).filter(Boolean).map(x => `zentao:${x}`);
     const formConfig   = getPromptFormConfig(info.fields, info.formConfig);
     const agentTool    = noTargetForm ? null : {
@@ -192,7 +193,7 @@ window.getAgentCreatingOptions = function(info, langData)
         model    : info.model,
         agent    : isCoding ? ['aui', 'zentao-api', 'coder'] : ['aui', 'zentao-api'],
         tools    : tools,
-        prompt   : [info.role, zui.formatString(langData.processDataPrefix, {data: info.dataPrompt}), noTargetForm ? null : zui.formatString(langData.promptExtraLimit, {toolName: toolName})].filter(Boolean).join('\n\n'),
+        prompt   : [info.role, zui.formatString(langData.processDataPrefix, {data: info.dataPrompt}), noTargetForm ? null : zui.formatString(langData.promptExtraLimit, {toolName: promptToolName})].filter(Boolean).join('\n\n'),
         form     : formConfig,
         memories : klibs.length ? [{collections: klibs}] : undefined,
         skills   : Array.isArray(info.skills) && info.skills.length ? info.skills : undefined,
@@ -293,11 +294,16 @@ window.prepareZentaoCoding = async function(info, codingOptions = {}, panel = zu
     checkIdentity();
     coding.codingAgentID = workspace ? workspace.agent_id : agentID;
     if(workspace) coding.workspaceID = workspace.id;
-    coding.title  = info.name;
-    coding.prompt = [info.role, zui.formatString(langData.processDataPrefix, {data: info.dataPrompt})].filter(Boolean).join('\n\n');
-    coding.agents = ['aui', 'zentao-api', 'coder'];
     /* getPromptFormConfig annotates fields, so give it copies of the response fields. */
-    coding.form = getPromptFormConfig(Array.isArray(info.fields) ? info.fields.map(field => ({...field})) : info.fields, info.formConfig);
+    const creating = getAgentCreatingOptions({
+        ...info,
+        fields: Array.isArray(info.fields) ? info.fields.map(field => ({...field})) : info.fields,
+    }, langData, 'coding');
+    coding.title  = creating.title;
+    coding.prompt = creating.prompt;
+    coding.tools  = creating.tools;
+    coding.form   = creating.form;
+    coding.agents = ['aui', 'zentao-api', 'coder'];
     return {coding, store, panel, checkIdentity};
 };
 
