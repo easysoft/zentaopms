@@ -29,6 +29,15 @@ cid=0
 - 空关键词在查询前拒绝 @1
 - 纯空白关键词在查询前拒绝 @1
 - 非法字符编码在查询前拒绝 @1
+- 二十个不同关键词及两百字符边界可查询 @1
+- 关键词去重后再检查数量并转发 @1
+- 四字节Unicode字符按字符数计算长度 @1
+- 超过二十个不同关键词在加载模型前拒绝 @1
+- 超过两百字符的关键词在加载模型前拒绝 @1
+- 超过两百个四字节字符的关键词拒绝 @1
+- 超过两百个ASCII字符的关键词拒绝 @1
+- 原始关键词字符串六十四KiB边界可查询 @1
+- 超过六十四KiB的原始关键词字符串拒绝 @1
 - 空知识库范围在查询前拒绝 @1
 - 非法匹配模式在查询前拒绝 @1
 - 零条数限制在查询前拒绝 @1
@@ -53,6 +62,46 @@ cid=0
 - 非列表类型集合在查询前拒绝 @1
 - 多运算符类型过滤在查询前拒绝 @1
 - 后续知识库过滤非法时不查询前面的知识库 @1
+- 一百个知识库合并查询并保留全部范围 @1
+- 超过一百个知识库在加载模型前拒绝 @1
+- 类型集合二十项边界完整转发 @1
+- 对象类型集合超过二十项拒绝 @1
+- 知识类型集合原始项数超限时拒绝 @1
+- 类型名称两百字节边界保持原值 @1
+- 超长标量类型名称拒绝 @1
+- 集合内超长类型名称拒绝 @1
+- 一百个类型组合边界可查询 @1
+- 单库笛卡尔积超过一百分组时拒绝 @1
+- 跨库累计超过一百分组时整次拒绝 @1
+- 相同组合跨知识库复用分组额度且不丢范围 @1
+- 非数组响应拒绝 @1
+- 缺失响应状态和数据拒绝 @1
+- 缺失响应状态拒绝 @1
+- 失败响应不转换为空结果且隐藏内部错误 @1
+- 失败响应即使带数据也拒绝 @1
+- 成功响应缺失数据拒绝 @1
+- 空数据字段拒绝 @1
+- 非数组数据字段拒绝 @1
+- 非列表数据字段拒绝 @1
+- 字符串知识条目返回受控异常 @1
+- 空知识条目返回受控异常 @1
+- 缺少知识编号拒绝 @1
+- 缺少知识库编号拒绝 @1
+- 缺少知识正文拒绝 @1
+- 缺少知识标题拒绝 @1
+- 缺少知识类型拒绝 @1
+- 缺少对象类型拒绝 @1
+- 知识编号必须为正整数 @1
+- 知识库编号必须为正整数 @1
+- 知识正文必须为字符串 @1
+- 知识标题必须为字符串 @1
+- 知识类型必须为字符串 @1
+- 对象类型必须为字符串 @1
+- 合法空标题正文和对象类型可返回 @1
+- 去重覆盖不能隐藏非法条目 @1
+- 总条数限制外的非法条目仍拒绝 @1
+- 后续分组失败响应不返回已有部分结果 @1
+- 后续分组非法条目不返回已有部分结果 @1
 - 后续分组无权限时保留原异常且不返回部分结果 @1
 - 后续分组不存在时保留原异常且不返回部分结果 @1
 - 后续分组调用失败时保留原异常且不返回部分结果 @1
@@ -71,14 +120,15 @@ class keywordKnowledgeAPI
 {
     public array $requests = array();
     public array $responses = array();
+    public bool $rawResponses = false;
 
-    public function searchKnowledgesByKeywordForAPI(array $params): array
+    public function searchKnowledgesByKeywordForAPI(array $params): mixed
     {
         $this->requests[] = $params;
         if(!$this->responses) throw new LogicException('Unexpected keyword search.');
         $response = array_shift($this->responses);
         if($response instanceof Throwable) throw $response;
-        return array('status' => 'success', 'data' => $response);
+        return $this->rawResponses ? $response : array('status' => 'success', 'data' => $response);
     }
 }
 
@@ -139,6 +189,40 @@ function keywordSearchItem(int $id, int $libID, string $type = 'text', string $o
     return array('id' => $id, 'libID' => $libID, 'title' => '知识标题 ' . $id, 'content' => '完整正文 ' . $id, 'contentType' => 'markdown', 'type' => $type, 'objectType' => $objectType);
 }
 
+function rejectsKeywordSearchResponse(mixed $response, bool $afterValidGroup = false): bool
+{
+    $zai = new keywordKnowledgeSearchModel();
+    $zai->ai->rawResponses = true;
+    $zai->ai->responses = $afterValidGroup
+        ? array(array('status' => 'success', 'data' => array(keywordSearchItem(9, 1))), $response)
+        : array($response);
+    $filters = $afterValidGroup ? array(1 => array(), 2 => array('attrs' => array('objectType' => 'story'))) : array(1 => array());
+    try
+    {
+        $zai->searchKnowledgesByKeyword('发布', $filters, 'any', 1);
+    }
+    catch(RuntimeException $error)
+    {
+        return $error->getMessage() === 'Knowledge search failed.' && count($zai->ai->requests) === ($afterValidGroup ? 2 : 1);
+    }
+    return false;
+}
+
+function rejectsKeywordSearchField(string $field, bool $missing = false): bool
+{
+    $values = array(null, array(), new stdClass(), true, 1.5);
+    $values = array_merge($values, in_array($field, array('id', 'libID'), true) ? array(0, -1, '1', 1.0) : array(1));
+    if($missing) $values = array(null);
+    foreach($values as $value)
+    {
+        $item = keywordSearchItem(9, 1);
+        if($missing) unset($item[$field]);
+        else $item[$field] = $value;
+        if(!rejectsKeywordSearchResponse(array('status' => 'success', 'data' => array($item)))) return false;
+    }
+    return true;
+}
+
 /* Multiple unrestricted libraries share one API call; keywords remain separate literals. */
 $zai = new keywordKnowledgeSearchModel();
 $zai->ai->responses = array(array(keywordSearchItem(8, 2), keywordSearchItem(3, 1)));
@@ -194,6 +278,31 @@ r($zai->ai->requests[0]['type'] === 'object' && $zai->ai->requests[0]['objectTyp
 r(rejectsKeywordSearch(array('', array(1 => array())))) && p() && e('1'); // 空关键词在查询前拒绝
 r(rejectsKeywordSearch(array(" \t\n\u{3000}", array(1 => array())))) && p() && e('1'); // 纯空白关键词在查询前拒绝
 r(rejectsKeywordSearch(array("\xC3\x28", array(1 => array())))) && p() && e('1'); // 非法字符编码在查询前拒绝
+
+/* Enforce the tool's keyword limits before loading any model or grouping filters. */
+$twentyKeywords = array_map(fn(int $id): string => (string)$id . str_repeat('知', 198), range(1, 20));
+$zai = new keywordKnowledgeSearchModel();
+$zai->ai->responses = array(array());
+$zai->searchKnowledgesByKeyword(implode(' ', $twentyKeywords), array(1 => array()));
+r($zai->ai->requests[0]['keywords'] === $twentyKeywords) && p() && e('1'); // 二十个不同关键词及两百字符边界可查询
+$zai = new keywordKnowledgeSearchModel();
+$zai->ai->responses = array(array());
+$zai->searchKnowledgesByKeyword(str_repeat('发布 ', 21) . '回滚', array(1 => array()));
+r($zai->ai->requests[0]['keywords'] === array('发布', '回滚')) && p() && e('1'); // 关键词去重后再检查数量并转发
+$zai = new keywordKnowledgeSearchModel();
+$zai->ai->responses = array(array());
+$zai->searchKnowledgesByKeyword(str_repeat('😀', 200), array(1 => array()));
+r($zai->ai->requests[0]['keywords'] === array(str_repeat('😀', 200))) && p() && e('1'); // 四字节Unicode字符按字符数计算长度
+r(rejectsKeywordSearch(array(implode(' ', range(1, 21)), array(1 => array())))) && p() && e('1'); // 超过二十个不同关键词在加载模型前拒绝
+r(rejectsKeywordSearch(array(str_repeat('知', 201), array(1 => array())))) && p() && e('1'); // 超过两百字符的关键词在加载模型前拒绝
+r(rejectsKeywordSearch(array(str_repeat('😀', 201), array(1 => array())))) && p() && e('1'); // 超过两百个四字节字符的关键词拒绝
+r(rejectsKeywordSearch(array(str_repeat('a', 201), array(1 => array())))) && p() && e('1'); // 超过两百个ASCII字符的关键词拒绝
+$zai = new keywordKnowledgeSearchModel();
+$zai->ai->responses = array(array());
+$zai->searchKnowledgesByKeyword(str_repeat(' ', 65535) . '0', array(1 => array()));
+r($zai->ai->requests[0]['keywords'] === array('0')) && p() && e('1'); // 原始关键词字符串六十四KiB边界可查询
+r(rejectsKeywordSearch(array(str_repeat(' ', 65536) . '0', array(1 => array())))) && p() && e('1'); // 超过六十四KiB的原始关键词字符串拒绝
+
 r(rejectsKeywordSearch(array('发布', array()))) && p() && e('1'); // 空知识库范围在查询前拒绝
 r(rejectsKeywordSearch(array('发布', array(1 => array()), 'invalid'))) && p() && e('1'); // 非法匹配模式在查询前拒绝
 r(rejectsKeywordSearch(array('发布', array(1 => array()), 'any', 0))) && p() && e('1'); // 零条数限制在查询前拒绝
@@ -218,6 +327,82 @@ r(rejectsKeywordSearch(array('发布', array(1 => array('attrs' => array('object
 r(rejectsKeywordSearch(array('发布', array(1 => array('attrs' => array('objectType' => array('$in' => array('named' => 'story')))))))) && p() && e('1'); // 非列表类型集合在查询前拒绝
 r(rejectsKeywordSearch(array('发布', array(1 => array('attrs' => array('objectType' => array('$in' => array('story'), '$ne' => 'doc'))))))) && p() && e('1'); // 多运算符类型过滤在查询前拒绝
 r(rejectsKeywordSearch(array('发布', array(1 => array(), 2 => array('attrs' => array('unknown' => 'value')))))) && p() && e('1'); // 后续知识库过滤非法时不查询前面的知识库
+
+/* Bound library lists, individual filters and cross-library groups before any API call. */
+$zai = new keywordKnowledgeSearchModel();
+$zai->ai->responses = array(array());
+$zai->searchKnowledgesByKeyword('发布', array_fill(1, 100, array()));
+r(count($zai->ai->requests) === 1 && $zai->ai->requests[0]['libIDs'] === range(1, 100)) && p() && e('1'); // 一百个知识库合并查询并保留全部范围
+r(rejectsKeywordSearch(array('发布', array_fill(1, 101, array())))) && p() && e('1'); // 超过一百个知识库在加载模型前拒绝
+$twentyTypes = array_map(fn(int $id): string => 'type-' . $id, range(1, 20));
+$zai = new keywordKnowledgeSearchModel();
+$zai->ai->responses = array_fill(0, 20, array());
+$zai->searchKnowledgesByKeyword('发布', array(1 => array('attrs' => array('objectType' => array('$in' => $twentyTypes)))));
+r(array_column($zai->ai->requests, 'objectType') === $twentyTypes) && p() && e('1'); // 类型集合二十项边界完整转发
+$oversizedValues = array(1 => array('attrs' => array('objectType' => array('$in' => array_merge($twentyTypes, array('extra'))))));
+r(rejectsKeywordSearch(array('发布', $oversizedValues))) && p() && e('1'); // 对象类型集合超过二十项拒绝
+$oversizedValues = array(1 => array('attrs' => array('knowledgeType' => array('$in' => array_fill(0, 21, 'text')))));
+r(rejectsKeywordSearch(array('发布', $oversizedValues))) && p() && e('1'); // 知识类型集合原始项数超限时拒绝
+$zai = new keywordKnowledgeSearchModel();
+$zai->ai->responses = array(array());
+$zai->searchKnowledgesByKeyword('发布', array(1 => array('attrs' => array('objectType' => str_repeat('a', 200)))));
+r($zai->ai->requests[0]['objectType'] === str_repeat('a', 200)) && p() && e('1'); // 类型名称两百字节边界保持原值
+$oversizedValue = array(1 => array('attrs' => array('objectType' => str_repeat('a', 201))));
+r(rejectsKeywordSearch(array('发布', $oversizedValue))) && p() && e('1'); // 超长标量类型名称拒绝
+$oversizedValue = array(1 => array('attrs' => array('knowledgeType' => array('$in' => array(str_repeat('a', 201))))));
+r(rejectsKeywordSearch(array('发布', $oversizedValue))) && p() && e('1'); // 集合内超长类型名称拒绝
+$tenTypes = array_slice($twentyTypes, 0, 10);
+$hundredGroups = array(1 => array('attrs' => array('knowledgeType' => array('$in' => $tenTypes), 'objectType' => array('$in' => $tenTypes))));
+$zai = new keywordKnowledgeSearchModel();
+$zai->ai->responses = array_fill(0, 100, array());
+$zai->searchKnowledgesByKeyword('发布', $hundredGroups);
+r(count($zai->ai->requests) === 100 && $zai->ai->requests[99]['type'] === 'type-10' && $zai->ai->requests[99]['objectType'] === 'type-10') && p() && e('1'); // 一百个类型组合边界可查询
+$oversizedGroups = $hundredGroups;
+$oversizedGroups[1]['attrs']['objectType']['$in'][] = 'extra';
+r(rejectsKeywordSearch(array('发布', $oversizedGroups))) && p() && e('1'); // 单库笛卡尔积超过一百分组时拒绝
+$oversizedGroups = $hundredGroups + array(2 => array('attrs' => array('objectType' => 'story')));
+r(rejectsKeywordSearch(array('发布', $oversizedGroups))) && p() && e('1'); // 跨库累计超过一百分组时整次拒绝
+$zai = new keywordKnowledgeSearchModel();
+$zai->ai->responses = array_fill(0, 100, array());
+$zai->searchKnowledgesByKeyword('发布', $hundredGroups + array(2 => $hundredGroups[1]));
+$groupLibraries = array_column($zai->ai->requests, 'libIDs');
+r(count($zai->ai->requests) === 100 && $groupLibraries === array_fill(0, 100, array(1, 2))) && p() && e('1'); // 相同组合跨知识库复用分组额度且不丢范围
+
+/* Invalid responses fail explicitly, including rows that deduplication or limits would hide. */
+r(rejectsKeywordSearchResponse(null)) && p() && e('1'); // 非数组响应拒绝
+r(rejectsKeywordSearchResponse(array())) && p() && e('1'); // 缺失响应状态和数据拒绝
+r(rejectsKeywordSearchResponse(array('data' => array()))) && p() && e('1'); // 缺失响应状态拒绝
+r(rejectsKeywordSearchResponse(array('status' => 'fail', 'message' => 'private error'))) && p() && e('1'); // 失败响应不转换为空结果且隐藏内部错误
+r(rejectsKeywordSearchResponse(array('status' => 'fail', 'data' => array(keywordSearchItem(9, 1))))) && p() && e('1'); // 失败响应即使带数据也拒绝
+r(rejectsKeywordSearchResponse(array('status' => 'success'))) && p() && e('1'); // 成功响应缺失数据拒绝
+r(rejectsKeywordSearchResponse(array('status' => 'success', 'data' => null))) && p() && e('1'); // 空数据字段拒绝
+r(rejectsKeywordSearchResponse(array('status' => 'success', 'data' => 'invalid'))) && p() && e('1'); // 非数组数据字段拒绝
+r(rejectsKeywordSearchResponse(array('status' => 'success', 'data' => array(9 => keywordSearchItem(9, 1))))) && p() && e('1'); // 非列表数据字段拒绝
+r(rejectsKeywordSearchResponse(array('status' => 'success', 'data' => array('invalid')))) && p() && e('1'); // 字符串知识条目返回受控异常
+r(rejectsKeywordSearchResponse(array('status' => 'success', 'data' => array(null)))) && p() && e('1'); // 空知识条目返回受控异常
+r(rejectsKeywordSearchField('id', true)) && p() && e('1'); // 缺少知识编号拒绝
+r(rejectsKeywordSearchField('libID', true)) && p() && e('1'); // 缺少知识库编号拒绝
+r(rejectsKeywordSearchField('content', true)) && p() && e('1'); // 缺少知识正文拒绝
+r(rejectsKeywordSearchField('title', true)) && p() && e('1'); // 缺少知识标题拒绝
+r(rejectsKeywordSearchField('type', true)) && p() && e('1'); // 缺少知识类型拒绝
+r(rejectsKeywordSearchField('objectType', true)) && p() && e('1'); // 缺少对象类型拒绝
+r(rejectsKeywordSearchField('id')) && p() && e('1'); // 知识编号必须为正整数
+r(rejectsKeywordSearchField('libID')) && p() && e('1'); // 知识库编号必须为正整数
+r(rejectsKeywordSearchField('content')) && p() && e('1'); // 知识正文必须为字符串
+r(rejectsKeywordSearchField('title')) && p() && e('1'); // 知识标题必须为字符串
+r(rejectsKeywordSearchField('type')) && p() && e('1'); // 知识类型必须为字符串
+r(rejectsKeywordSearchField('objectType')) && p() && e('1'); // 对象类型必须为字符串
+$zai = new keywordKnowledgeSearchModel();
+$emptyItem = array_replace(keywordSearchItem(9, 1), array('title' => '', 'content' => ''));
+$zai->ai->responses = array(array($emptyItem));
+$result = $zai->searchKnowledgesByKeyword('发布', array(1 => array()));
+r($result[0]['content'] === '' && $result[0]['attrs']['knowledgeTitle'] === '' && $result[0]['attrs']['objectType'] === '') && p() && e('1'); // 合法空标题正文和对象类型可返回
+$invalidDuplicate = array_replace(keywordSearchItem(9, 1), array('title' => array()));
+r(rejectsKeywordSearchResponse(array('status' => 'success', 'data' => array($invalidDuplicate, keywordSearchItem(9, 1))))) && p() && e('1'); // 去重覆盖不能隐藏非法条目
+$invalidLastItem = array_replace(keywordSearchItem(1, 1), array('title' => null));
+r(rejectsKeywordSearchResponse(array('status' => 'success', 'data' => array(keywordSearchItem(9, 1), $invalidLastItem)))) && p() && e('1'); // 总条数限制外的非法条目仍拒绝
+r(rejectsKeywordSearchResponse(array('status' => 'fail'), true)) && p() && e('1'); // 后续分组失败响应不返回已有部分结果
+r(rejectsKeywordSearchResponse(array('status' => 'success', 'data' => array($invalidDuplicate)), true)) && p() && e('1'); // 后续分组非法条目不返回已有部分结果
 
 /* Later authorization failures must reject the entire result, even after enough matches. */
 r(propagatesKeywordSearchFailure(new DomainException('denied', 403))) && p() && e('1'); // 后续分组无权限时保留原异常且不返回部分结果
