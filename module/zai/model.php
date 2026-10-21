@@ -1241,6 +1241,103 @@ class zaiModel extends model
     }
 
     /**
+     * 使用空白分隔的关键词搜索知识标题和正文，复用知识库的匹配和权限检查。
+     * Search saved knowledge titles and content through the knowledge API.
+     *
+     * @param  string $keywords
+     * @param  array  $filters   Numeric library IDs mapped to knowledgeType/objectType attribute filters.
+     * @param  string $matchMode
+     * @param  int    $limit
+     * @access public
+     * @return array
+     */
+    public function searchKnowledgesByKeyword(string $keywords, array $filters, string $matchMode = 'any', int $limit = 20): array
+    {
+        $keywords = preg_split('/\s+/u', $keywords, -1, PREG_SPLIT_NO_EMPTY);
+        if(!$keywords || !$filters || !in_array($matchMode, array('any', 'all'), true) || $limit < 1 || $limit > 100)
+        {
+            throw new DomainException('Invalid knowledge search parameters.');
+        }
+
+        /* Group equivalent type filters so each API call retains its library scope. */
+        $groups = array();
+        foreach($filters as $libID => $filter)
+        {
+            if(!is_int($libID) || $libID <= 0 || !is_array($filter) || array_diff(array_keys($filter), array('attrs')))
+            {
+                throw new DomainException('Invalid knowledge search filters.');
+            }
+            $attrs = array_key_exists('attrs', $filter) ? $filter['attrs'] : array();
+            if(!is_array($attrs) || array_diff(array_keys($attrs), array('knowledgeType', 'objectType')))
+            {
+                throw new DomainException('Invalid knowledge search filters.');
+            }
+
+            $types = array('type' => array(''), 'objectType' => array(''));
+            foreach(array('knowledgeType' => 'type', 'objectType' => 'objectType') as $field => $param)
+            {
+                if(!array_key_exists($field, $attrs)) continue;
+                $values = $attrs[$field];
+                if(is_string($values)) $values = array($values);
+                elseif(is_array($values) && array_keys($values) === array('$in') && is_array($values['$in']) && array_is_list($values['$in'])) $values = $values['$in'];
+                else throw new DomainException('Invalid knowledge search filters.');
+
+                if(!$values) throw new DomainException('Invalid knowledge search filters.');
+                foreach($values as $value)
+                {
+                    if(!is_string($value) || $value === '' || trim($value) !== $value) throw new DomainException('Invalid knowledge search filters.');
+                }
+                $types[$param] = array_values(array_unique($values));
+            }
+
+            foreach($types['type'] as $knowledgeType)
+            {
+                foreach($types['objectType'] as $objectType)
+                {
+                    $key = $knowledgeType . ':' . $objectType;
+                    if(!isset($groups[$key])) $groups[$key] = array('libIDs' => array(), 'type' => $knowledgeType, 'objectType' => $objectType);
+                    $groups[$key]['libIDs'][] = $libID;
+                }
+            }
+        }
+
+        $ai = $this->loadModel('ai');
+        if(!method_exists($ai, 'searchKnowledgesByKeywordForAPI')) throw new RuntimeException('Keyword knowledge search is unavailable.');
+
+        $items = array();
+        foreach($groups as $params)
+        {
+            $params['keywords']   = $keywords;
+            $params['matchMode']  = $matchMode;
+            $params['pageID']     = 1;
+            $params['recPerPage'] = $limit;
+            $result = $ai->searchKnowledgesByKeywordForAPI($params);
+            foreach($result['data'] as $item) $items[$item['id']] = $item;
+        }
+
+        /* Each group is ordered by ID; merge before applying the overall limit. */
+        krsort($items, SORT_NUMERIC);
+        $knowledges = array();
+        foreach(array_slice($items, 0, $limit) as $item)
+        {
+            $knowledges[] = array(
+                'key'        => 'knowledge-' . $item['id'],
+                'id'         => $item['id'],
+                'similarity' => null, // Literal matches do not have vector similarity scores.
+                'content'    => $item['content'],
+                'attrs'      => array(
+                    'knowledgeID'    => $item['id'],
+                    'knowledgeLib'   => $item['libID'],
+                    'knowledgeTitle' => $item['title'],
+                    'knowledgeType'  => $item['type'],
+                    'objectType'     => $item['objectType']
+                )
+            );
+        }
+        return $knowledges;
+    }
+
+    /**
      * 判断用户是否可以查看对象。
      * Check if user can view object.
      *
