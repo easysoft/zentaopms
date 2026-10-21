@@ -1,2 +1,28 @@
 .justify-start-important {justify-content: start !important;}
 .gap-0-important {gap: 0 !important;}
+.natural-language-editor-layout {display: grid; grid-template-columns: minmax(260px, 1fr) 20px minmax(0, 2fr); align-items: stretch; min-height: 180px; overflow-x: auto;}
+.natural-language-panel {position: relative; display: flex; align-self: stretch; width: 100%; min-width: 0; min-height: 180px;}
+.natural-language-title {position: absolute; z-index: 2; top: 1px; right: 1px; left: 1px; height: 42px; box-sizing: border-box; margin: 0; padding: 10px 11px; color: var(--color-text, inherit); font-weight: 600; line-height: 20px; background: var(--color-canvas, #fff); border-radius: 3px 3px 0 0; pointer-events: none;}
+.natural-language-input,
+.natural-language-sql-editor #querySql textarea {display: block; width: 100%; height: 100%; min-height: 180px; box-sizing: border-box; padding: 12px; resize: vertical; color: inherit; background: var(--color-canvas, #fff); border: 1px solid var(--color-border, #d8dee8); border-radius: 4px; box-shadow: none; outline: 0; transition: border-color .15s, box-shadow .15s;}
+.natural-language-panel > textarea.natural-language-input {position: static; flex: 1 1 auto; align-self: stretch; height: auto; min-height: 180px; padding-top: 44px;}
+.natural-language-input:hover,
+.natural-language-sql-editor #querySql textarea:hover {border-color: var(--color-border-strong, #aab2c0);}
+.natural-language-input:focus,
+.natural-language-sql-editor #querySql textarea:focus {border-color: var(--color-primary, #2e7fff); box-shadow: 0 0 0 2px rgba(46, 127, 255, .14);}
+.natural-language-input::placeholder {color: var(--color-text-muted, #9aa4b2);}
+.natural-language-toggle {align-self: center; justify-self: center; width: 16px; min-width: 16px; height: 30px; margin: 0; padding: 0; border: 1px solid var(--color-border, #d8dee8); border-radius: 9px; background: var(--color-canvas, #fff); z-index: 1;}
+.natural-language-query-button {width: 90px; min-width: 90px; padding-right: 4px; padding-left: 4px;}
+.natural-language-sql-editor {min-width: 0; min-height: 180px;}
+.natural-language-sql-editor #querySql {height: 100%; margin: 0;}
+.natural-language-query-root[data-mode]:not([data-mode="text"]) .natural-language-editor-layout {grid-template-columns: minmax(0, 1fr);}
+.natural-language-query-root[data-mode]:not([data-mode="text"]) .natural-language-panel,
+.natural-language-query-root[data-mode]:not([data-mode="text"]) .natural-language-toggle {display: none;}
+.is-natural-language-collapsed .natural-language-editor-layout {grid-template-columns: 0 20px minmax(0, 1fr);}
+.is-natural-language-collapsed .natural-language-panel {visibility: hidden; width: 0; min-width: 0; overflow: hidden;}
+.natural-language-toggle:focus-visible {outline: 2px solid var(--color-primary, #2e7fff); outline-offset: 2px;}
+@media (max-width: 900px)
+{
+    .natural-language-editor-layout {grid-template-columns: minmax(240px, 1fr) 20px minmax(360px, 2fr);}
+    .is-natural-language-collapsed .natural-language-editor-layout {grid-template-columns: 0 20px minmax(0, 1fr);}
+}

@@ -176,6 +176,14 @@ $lang->dataview->error->warningDesign = 'The custom table has been referenced. D
 $lang->dataview->error->warningDelete = 'The custom table has been referenced. Delete will cause the chart, pivot, and screen to fail to be displayed. Do you want to continue?';
 
 $lang->dataview->querying      = 'Querying, please wait...';
+$lang->dataview->naturalLanguage            = 'Natural language';
+$lang->dataview->naturalLanguagePlaceholder = 'Describe the data you want to query, for example: How many open bugs does each product have?';
+$lang->dataview->translateAndQuery           = 'AI-Abfrage';
+$lang->dataview->translating                = 'Translating...';
+$lang->dataview->queryingShort              = 'Querying...';
+$lang->dataview->expandNaturalLanguage      = 'Expand natural language editor';
+$lang->dataview->collapseNaturalLanguage    = 'Collapse natural language editor';
+$lang->dataview->naturalLanguageFailed      = 'SQL could not be generated. Try again later or write SQL manually.';
 $lang->dataview->queryResult   = 'Query data in row %s x %s column';
 $lang->dataview->viewResult    = '%s x %s rows of data';
 $lang->dataview->recTotalTip   = '<strong> %s </strong> items in total';

@@ -9,6 +9,9 @@ var modal;
  */
 function query(callback) {
     DataStorage.isInsert = false;
+    var $queryError = $('#queryPanel .error');
+    $queryError.addClass('hidden');
+    $queryError.find('td').empty();
     var pivot = DataStorage.pivot;
     var filters = '';
     if(pivot)
@@ -35,7 +38,7 @@ function query(callback) {
     $('#querying').removeClass('hidden');
     var sql = $('#sql').val();
     sql = latin1ToBase64(sql);
-    $.post(createLink('dataview', 'ajaxQuery'), {sql: sql, driver: DataStorage.driver, filters: filters, recPerPage: DataStorage.recPerPage, pageID: DataStorage.pageID}, function(resp)
+    return $.post(createLink('dataview', 'ajaxQuery'), {sql: sql, driver: DataStorage.driver, filters: filters, recPerPage: DataStorage.recPerPage, pageID: DataStorage.pageID}, function(resp)
     {
         resp = JSON.parse(resp);
         $('.query').removeClass('disabled');
@@ -44,8 +47,8 @@ function query(callback) {
         {
             $('#exportDataview').addClass('hidden');
             var message = resp.message;
-            $('.error').removeClass('hidden');
-            $('.error td').html(message);
+            $queryError.removeClass('hidden');
+            $queryError.find('td').html(message);
             drawTable([], []);
         }
         else
@@ -78,6 +81,10 @@ function query(callback) {
             initPager(resp);
             if(typeof callback == 'function') callback();
         }
+    }).fail(function()
+    {
+        $('.query').removeClass('disabled');
+        $('#querying').addClass('hidden');
     });
 }
 
@@ -429,11 +436,30 @@ function removeActive(obj)
     }
 }
 
+window.applyLegacyNaturalLanguageSQL = function(sql)
+{
+    DataStorage.mode = 'text';
+    DataStorage.sql  = sql;
+    $('#sql').val(sql).trigger('change');
+    if(typeof updateMode === 'function') updateMode();
+}
+
 $(document).ready(function()
 {
+    if(typeof naturalLanguageQueryConfig !== 'undefined' && naturalLanguageQueryConfig.enabled)
+    {
+        const $root = $('#queryPanel');
+        Object.keys(naturalLanguageQueryConfig).forEach(function(key)
+        {
+            const dataKey = key.replace(/[A-Z]/g, function(letter) { return '-' + letter.toLowerCase(); });
+            $root.attr('data-' + dataKey, naturalLanguageQueryConfig[key]);
+        });
+        biNaturalLanguageQuery.init($root);
+    }
+
     $('#sql').on('input', function()
     {
-        $('.error').addClass('hidden');
+        $('#queryPanel .error').addClass('hidden');
         // fieldSettings = {};
     })
 
@@ -447,6 +473,7 @@ $(document).ready(function()
     $('.query').click(function()
     {
         DataStorage.pageID = 1;
+        if($(this).hasClass('natural-language-query-button')) return biNaturalLanguageQuery.run({preventDefault: function(){}, currentTarget: this});
         query();
     });
 

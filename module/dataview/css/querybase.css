@@ -6,6 +6,31 @@
 .table-panel {overflow: auto;}
 .ellipsis-multi {overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1;}
 .query-padding {padding-left: 15px;}
+.natural-language-editor-layout {display: grid; grid-template-columns: minmax(260px, 1fr) 20px minmax(0, 2fr); align-items: stretch; min-height: 180px; overflow-x: auto;}
+.natural-language-panel {position: relative; display: flex; align-self: stretch; width: 100%; min-width: 0; min-height: 180px;}
+.natural-language-title {position: absolute; z-index: 2; top: 1px; right: 1px; left: 1px; height: 42px; box-sizing: border-box; margin: 0; padding: 10px 11px; color: #313c52; font-weight: 600; line-height: 20px; background: #fff; border-radius: 3px 3px 0 0; pointer-events: none;}
+#dataform textarea.natural-language-input,
+#dataform .natural-language-sql-editor textarea.form-control {display: block; width: 100%; height: 100%; min-height: 180px; box-sizing: border-box; padding: 12px; resize: vertical; color: inherit; background: #fff; border: 1px solid #d8dee8; border-radius: 4px; box-shadow: none; outline: 0; transition: border-color .15s, box-shadow .15s;}
+#dataform .natural-language-panel > textarea.natural-language-input {position: static; flex: 1 1 auto; align-self: stretch; height: auto; min-height: 180px; padding-top: 44px;}
+#dataform textarea.natural-language-input:hover,
+#dataform .natural-language-sql-editor textarea.form-control:hover {border-color: #aab2c0;}
+#dataform textarea.natural-language-input:focus,
+#dataform .natural-language-sql-editor textarea.form-control:focus {border-color: #2e7fff; box-shadow: 0 0 0 2px rgba(46, 127, 255, .14);}
+.natural-language-input::placeholder {color: #9aa4b2;}
+.natural-language-toggle {align-self: center; justify-self: center; width: 16px; min-width: 16px; height: 30px; margin: 0; padding: 0; border: 1px solid #d8dee8; border-radius: 9px; background: #fff; z-index: 1;}
+.natural-language-query-button {width: 90px; min-width: 90px; padding-right: 4px; padding-left: 4px;}
+.natural-language-sql-editor {min-width: 0; min-height: 180px;}
+.natural-language-query-root[data-mode]:not([data-mode="text"]) .natural-language-editor-layout {grid-template-columns: minmax(0, 1fr);}
+.natural-language-query-root[data-mode]:not([data-mode="text"]) .natural-language-panel,
+.natural-language-query-root[data-mode]:not([data-mode="text"]) .natural-language-toggle {display: none;}
+.is-natural-language-collapsed .natural-language-editor-layout {grid-template-columns: 0 20px minmax(0, 1fr);}
+.is-natural-language-collapsed .natural-language-panel {visibility: hidden; width: 0; min-width: 0; overflow: hidden;}
+.natural-language-toggle:focus {outline: 2px solid #2e7fff; outline-offset: 2px;}
+@media (max-width: 900px)
+{
+    .natural-language-editor-layout {grid-template-columns: minmax(240px, 1fr) 20px minmax(360px, 2fr);}
+    .is-natural-language-collapsed .natural-language-editor-layout {grid-template-columns: 0 20px minmax(0, 1fr);}
+}
 
 #mainContent {padding: 0px; background: none; box-shadow: none;}
 #mainContent .panel {padding: 0px 10px 10px 10px; border: 0px;}

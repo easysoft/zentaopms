@@ -5,6 +5,24 @@
 <?php js::set('recTotalTip', $lang->dataview->recTotalTip);?>
 <?php js::set('recPerPageTip', $lang->dataview->recPerPageTip);?>
 <?php $this->app->loadLang('common');?>
+<?php
+$naturalLanguageEnabled = !empty($naturalLanguageConfig['enabled']);
+$naturalLanguageMaxLength = isset($naturalLanguageConfig['maxLength']) ? (int)$naturalLanguageConfig['maxLength'] : 1000;
+if($naturalLanguageEnabled)
+{
+    $naturalLanguageConfig['queryLabel']       = $lang->dataview->query;
+    $naturalLanguageConfig['translateQueryLabel'] = $lang->dataview->translateAndQuery;
+    $naturalLanguageConfig['translatingLabel'] = $lang->dataview->translating;
+    $naturalLanguageConfig['queryingLabel']    = $lang->dataview->queryingShort;
+    $naturalLanguageConfig['failedLabel']      = $lang->dataview->naturalLanguageFailed;
+    $naturalLanguageConfig['expandLabel']      = $lang->dataview->expandNaturalLanguage;
+    $naturalLanguageConfig['collapseLabel']    = $lang->dataview->collapseNaturalLanguage;
+    js::set('naturalLanguageQueryConfig', $naturalLanguageConfig);
+}
+?>
+<?php if($naturalLanguageEnabled):?>
+<script><?php include $this->app->getModuleRoot() . 'dataview/js/naturallanguagequery.js';?></script>
+<?php endif;?>
 
 <div id='dictionary' class='dictionary panel' style="float: left; width: calc(15% - 15px); max-height: 600px; overflow:auto; margin-right: 15px">
   <ul id='dictionaryTree' class='tree' data-ride='tree'>
@@ -19,7 +37,7 @@
   </ul>
 </div>
 
-<div id='queryPanel' style="float: right; width: 85%;">
+<div id='queryPanel' class='<?php echo $naturalLanguageEnabled ? 'natural-language-query-root' : '';?>'<?php if($naturalLanguageEnabled):?> data-mode='<?php echo htmlspecialchars(isset($naturalLanguageConfig['mode']) ? $naturalLanguageConfig['mode'] : 'text', ENT_QUOTES);?>'<?php endif;?> style="float: right; width: 85%;">
   <div class='panel'>
     <div class='panel-heading'>
       <div class='btn-active-text'><span class='text ptitle'><?php echo $lang->dataview->sqlQuery;?></span></div>
@@ -29,14 +47,27 @@
         <tr>
           <th style="width: 0; padding: 0; margin: 0;"></th>
           <td>
-            <?php echo html::textarea('sql', isset($data) ? $data->sql : '', "placeholder='" . $lang->dataview->sqlPlaceholder . "' class='form-control' rows=6");?>
+            <?php if($naturalLanguageEnabled):?>
+            <div class='natural-language-editor-layout'>
+              <div class='natural-language-panel'>
+                <div class='natural-language-title'><?php echo $lang->dataview->naturalLanguage;?></div>
+                <?php echo html::textarea('naturalLanguagePrompt', '', "placeholder='" . $lang->dataview->naturalLanguagePlaceholder . "' class='natural-language-input' rows='6' maxlength='" . $naturalLanguageMaxLength . "' aria-label='" . $lang->dataview->naturalLanguage . "'");?>
+              </div>
+              <button type='button' class='btn natural-language-toggle' aria-expanded='true' aria-label='<?php echo $lang->dataview->collapseNaturalLanguage;?>' onclick='biNaturalLanguageQuery.toggle(event)'><i class='icon icon-angle-left'></i></button>
+              <div class='natural-language-sql-editor'>
+                <?php echo html::textarea('sql', isset($data) ? $data->sql : '', "placeholder='" . $lang->dataview->sqlPlaceholder . "' class='form-control' rows=6");?>
+              </div>
+            </div>
+            <?php else:?>
+              <?php echo html::textarea('sql', isset($data) ? $data->sql : '', "placeholder='" . $lang->dataview->sqlPlaceholder . "' class='form-control' rows=6");?>
+            <?php endif;?>
           </td>
         </tr>
-        <tr class="error hidden"><th></th><td></td></tr>
+        <tr class="error query-error hidden"><th></th><td class="query-error-message" role="alert" aria-live="polite"></td></tr>
         <tr>
           <td></td>
           <td>
-            <button type="button" class="btn query btn-primary"><?php echo $lang->dataview->query;?></button>
+            <button type="button" class="btn query btn-primary <?php echo $naturalLanguageEnabled ? 'natural-language-query-button' : '';?>"><?php echo $naturalLanguageEnabled ? $lang->dataview->translateAndQuery : $lang->dataview->query;?></button>
             <span id='querying' class='hidden query-padding'><?php echo $lang->dataview->querying;?></span>
           </td>
         </tr>

@@ -1,0 +1,522 @@
+(function(global, $)
+{
+    'use strict';
+
+    if(global.biNaturalLanguageQuery)
+    {
+        $(function() { global.biNaturalLanguageQuery.init(document); });
+        return;
+    }
+
+    const activeRequests = new WeakMap();
+    const generationTimeout = 60000;
+
+    function createSafeError(message)
+    {
+        const error = new Error(message);
+        error.naturalLanguageSafe = true;
+        return error;
+    }
+
+    function withTimeout(promise, timeout, message)
+    {
+        let timer = null;
+        const timeoutPromise = new Promise(function(resolve, reject)
+        {
+            timer = global.setTimeout(function() { reject(createSafeError(message)); }, timeout);
+        });
+
+        return Promise.race([Promise.resolve(promise), timeoutPromise]).finally(function()
+        {
+            if(timer !== null) global.clearTimeout(timer);
+        });
+    }
+
+    function normalizeGeneratedSQL(value)
+    {
+        if(typeof value !== 'string') throw createSafeError('The AI did not return a valid SQL statement.');
+
+        let sql = value.trim();
+        const fenced = sql.match(/^```(?:sql)?\s*([\s\S]*?)\s*```$/i);
+        if(fenced) sql = fenced[1].trim();
+        sql = sql.replace(/;\s*$/, '').trim();
+
+        if(!sql || sql.length > 20000) throw createSafeError('The generated SQL is empty or too long.');
+        if(!/^select\b/i.test(sql)) throw createSafeError('Only one read-only SELECT statement can be generated.');
+
+        return sql;
+    }
+
+    function getHostWindow()
+    {
+        try { if(global.top) return global.top; } catch(e) {}
+        return global;
+    }
+
+    function getZentaoClient(host)
+    {
+        const candidates = host ? [host.$, host.jQuery] : [];
+        for(const dollar of candidates)
+        {
+            if(dollar && dollar.zentao && typeof dollar.zentao.request === 'function') return dollar.zentao;
+        }
+        return null;
+    }
+
+    function createLocalSchemaTools(host, failedMessage)
+    {
+        const zentao = getZentaoClient(host);
+        if(!zentao) throw createSafeError(failedMessage);
+
+        const request = async function(name, params)
+        {
+            try
+            {
+                return await zentao.request(name, params || {});
+            }
+            catch(error)
+            {
+                return {status: 'failed', message: failedMessage};
+            }
+        };
+        const formatResult = function(response)
+        {
+            if(!response || response.status !== 'success') return failedMessage;
+            return JSON.stringify(response.data !== undefined ? response.data : response);
+        };
+
+        return [
+            {
+                name: 'getZentaoDatabaseTables',
+                displayName: 'Get ZenTao database tables',
+                description: 'List ZenTao database tables. Use keyword or group to narrow the result before choosing tables for a SQL query.',
+                parameters: {
+                    type: 'object',
+                    properties: {
+                        keyword: {type: 'string', description: 'Optional keyword matched against table name, title, description, or group.'},
+                        group: {type: 'string', description: 'Optional exact table group.'}
+                    },
+                    additionalProperties: false
+                },
+                fn: async function(args)
+                {
+                    args = args || {};
+                    const keyword = typeof args.keyword === 'string' ? args.keyword.trim().toLowerCase() : '';
+                    const group = typeof args.group === 'string' ? args.group.trim() : '';
+                    const response = await request('db/tables');
+                    if(response && response.status === 'success' && Array.isArray(response.data) && (keyword || group))
+                    {
+                        const tables = response.data.filter(function(table)
+                        {
+                            if(group && table.group !== group) return false;
+                            if(!keyword) return true;
+                            return ['name', 'title', 'description', 'group'].some(function(key)
+                            {
+                                return typeof table[key] === 'string' && table[key].toLowerCase().indexOf(keyword) !== -1;
+                            });
+                        });
+                        return JSON.stringify(tables);
+                    }
+                    return formatResult(response);
+                }
+            },
+            {
+                name: 'getZentaoDatabaseTable',
+                displayName: 'Get ZenTao database table metadata',
+                description: 'Get metadata or CREATE TABLE SQL for one confirmed ZenTao database table.',
+                parameters: {
+                    type: 'object',
+                    properties: {
+                        table: {type: 'string', description: 'Exact table name returned by getZentaoDatabaseTables.'},
+                        type: {type: 'string', description: 'Metadata format: meta or sql.'}
+                    },
+                    required: ['table'],
+                    additionalProperties: false
+                },
+                fn: async function(args)
+                {
+                    args = args || {};
+                    const table = typeof args.table === 'string' ? args.table.trim() : '';
+                    const type = args.type === 'sql' ? 'sql' : 'meta';
+                    if(!table) return 'Please provide one exact table name.';
+                    return formatResult(await request('db/table', {table: table, type: type}));
+                }
+            }
+        ];
+    }
+
+    async function getAIPanel(failedMessage, timeout)
+    {
+        const host = getHostWindow();
+        if(typeof host.checkZAIPanel !== 'function') throw createSafeError(failedMessage);
+
+        const waitUntil = global.zui && typeof global.zui.waitUntil === 'function'
+            ? global.zui.waitUntil.bind(global.zui)
+            : null;
+        const panelResult = waitUntil
+            ? await withTimeout(waitUntil(function() { return host.checkZAIPanel(true); }), timeout, failedMessage)
+            : await withTimeout(host.checkZAIPanel(true), timeout, failedMessage);
+        if(panelResult && panelResult.store) return panelResult;
+
+        const sharedPanel = host.zui && host.zui.AIPanel && host.zui.AIPanel.shared;
+        if(sharedPanel && sharedPanel.store) return sharedPanel;
+        throw createSafeError(failedMessage);
+    }
+
+    async function generateSQL(prompt, options)
+    {
+        options = options || {};
+        const failedMessage = options.failedMessage || 'AI service is temporarily unavailable.';
+        const timeout = Number(options.timeout) > 0 ? Number(options.timeout) : generationTimeout;
+        const deadline = Date.now() + timeout;
+        const remainingTime = function() { return Math.max(1, deadline - Date.now()); };
+        const aiPanel = await getAIPanel(failedMessage, remainingTime());
+        const store = aiPanel.store;
+        const reactions = store && store.reactions;
+        const insight = reactions && typeof reactions.getAgent === 'function' ? reactions.getAgent('zentao-insight') : null;
+        const hasInsight = insight && typeof insight.getPrompt === 'function' && typeof insight.getTools === 'function';
+        const host = getHostWindow();
+        const schemaPrompt = hasInsight
+            ? insight.getPrompt()
+            : 'You are a ZenTao BI SQL expert. Use the schema tools to confirm every table and field before generating exactly one read-only SELECT statement. Never query business data, invent identifiers, or use statements with side effects.';
+        const allowedSchemaTools = {
+            getZentaoDatabaseTables: true,
+            getZentaoDatabaseTable: true
+        };
+        const schemaTools = hasInsight
+            ? insight.getTools().filter(function(tool) { return tool && allowedSchemaTools[tool.name]; })
+            : createLocalSchemaTools(host, failedMessage);
+        if(schemaTools.length !== 2) throw createSafeError(failedMessage);
+
+        let chat = null;
+        let sqlResolved = false;
+        let resolveSQL;
+        const sqlPromise = new Promise(function(resolve) { resolveSQL = resolve; });
+        const generateSqlTool = {
+            name: 'generateSql',
+            displayName: 'Generate SQL',
+            description: 'Generate one read-only ZenTao query SQL statement based on the user requirement and confirmed table metadata.',
+            parameters: {
+                type: 'object',
+                properties: {
+                    sql: {
+                        type: 'string',
+                        description: 'One read-only SELECT statement based on confirmed table metadata. Prefer SQL aggregation and prohibit statements with side effects.'
+                    }
+                },
+                required: ['sql'],
+                additionalProperties: false
+            },
+            fn: function(args)
+            {
+                if(sqlResolved) return 'SQL has already been received.';
+                try
+                {
+                    const sql = normalizeGeneratedSQL(args && args.sql);
+                    sqlResolved = true;
+                    resolveSQL(sql);
+                    return 'SQL received.';
+                }
+                catch(error)
+                {
+                    return error && error.message ? error.message : 'Please provide one valid read-only SELECT statement.';
+                }
+            }
+        };
+
+        try
+        {
+            const tools = schemaTools.slice();
+            tools.push(generateSqlTool);
+
+            chat = await withTimeout(store.createChat({
+                type: 'temp',
+                prompt: schemaPrompt,
+                agent: ['zentao-api-readonly'],
+                tools: tools
+            }), remainingTime(), failedMessage);
+            if(!chat) throw createSafeError(failedMessage);
+
+            const message = [
+                'Please generate a ZenTao query SQL according to the following requirement:',
+                String(prompt),
+                'First use the available schema tools to confirm the relevant tables and fields.',
+                'Important: call the `generateSql` tool with exactly one read-only SELECT statement. Do not query the database or return Markdown.'
+            ].join('\n');
+            await withTimeout(Promise.all([
+                store.postMessage({content: [message], chat: chat}),
+                sqlPromise
+            ]), remainingTime(), failedMessage);
+
+            return await sqlPromise;
+        }
+        catch(error)
+        {
+            if(error && error.naturalLanguageSafe) throw error;
+            throw createSafeError(failedMessage);
+        }
+        finally
+        {
+            if(chat)
+            {
+                try
+                {
+                    Promise.resolve(store.deleteChat(chat)).catch(function()
+                    {
+                        if(global.console && typeof global.console.warn === 'function') global.console.warn('Failed to delete temporary AI chat.');
+                    });
+                }
+                catch(error)
+                {
+                    if(global.console && typeof global.console.warn === 'function') global.console.warn('Failed to delete temporary AI chat.');
+                }
+            }
+        }
+    }
+
+    function getRoot(element)
+    {
+        return $(element).closest('.natural-language-query-root');
+    }
+
+    function getStorageKey($root)
+    {
+        return ['bi-natural-language', $root.data('contextType') || 'unknown', $root.data('contextId') || 'new'].join(':');
+    }
+
+    function getPromptStorageKey($root)
+    {
+        return getStorageKey($root) + ':prompt';
+    }
+
+    function savePrompt($root, prompt)
+    {
+        try
+        {
+            if(prompt) sessionStorage.setItem(getPromptStorageKey($root), prompt);
+            else sessionStorage.removeItem(getPromptStorageKey($root));
+        }
+        catch(e) {}
+    }
+
+    function setCollapsed($root, collapsed, persist)
+    {
+        const $toggle = $root.find('.natural-language-toggle').first();
+        const $button = $root.find('.natural-language-query-button').first();
+        $root.toggleClass('is-natural-language-collapsed', collapsed);
+        $root.find('.natural-language-input').prop('tabIndex', collapsed ? -1 : 0);
+        $toggle.attr('aria-expanded', collapsed ? 'false' : 'true');
+        $toggle.attr('aria-label', collapsed ? $root.data('expandLabel') : $root.data('collapseLabel'));
+        $toggle.find('.icon').toggleClass('icon-angle-left', !collapsed).toggleClass('icon-angle-right', collapsed);
+        if(!$root.attr('data-natural-language-phase') || $root.attr('data-natural-language-phase') === 'idle')
+        {
+            $button.text(collapsed ? $root.data('queryLabel') : $root.data('translateQueryLabel'));
+        }
+
+        if(persist)
+        {
+            try { sessionStorage.setItem(getStorageKey($root), collapsed ? '1' : '0'); } catch(e) {}
+        }
+    }
+
+    function setPhase($root, phase)
+    {
+        const $button = $root.find('.natural-language-query-button').first();
+        const label = phase === 'translating'
+            ? $root.data('translatingLabel')
+            : (phase === 'querying'
+                ? $root.data('queryingLabel')
+                : ($root.hasClass('is-natural-language-collapsed') ? $root.data('queryLabel') : $root.data('translateQueryLabel')));
+
+        $root.attr('data-natural-language-phase', phase);
+        $button.prop('disabled', phase !== 'idle').toggleClass('disabled', phase !== 'idle').text(label);
+    }
+
+    function showMessage($root, message)
+    {
+        let $outlet = $root.find('.query-error').first();
+        if(!$outlet.length) $outlet = $root.find('.error').first();
+        if(!$outlet.length) return;
+
+        let $message = $outlet.find('.query-error-message').first();
+        if(!$message.length) $message = $outlet.find('.form-tip, td').last();
+        $message.text(message || '');
+        $outlet.toggleClass('hidden', !message);
+    }
+
+    function getCallback($root, key)
+    {
+        const name = $root.data(key);
+        return name && typeof global[name] === 'function' ? global[name] : null;
+    }
+
+    function init(container)
+    {
+        const $scope = container ? $(container) : $(document);
+        const initRoot = function()
+        {
+            const $root = $(this);
+            const configured = $root.attr('data-apply-callback') || $root.attr('data-query-callback');
+            if(!configured) return;
+
+            const ready = !!getCallback($root, 'applyCallback') && !!getCallback($root, 'queryCallback');
+            const wasUnavailable = $root.hasClass('is-natural-language-unavailable');
+            $root.toggleClass('is-natural-language-unavailable', !ready);
+            $root.find('.natural-language-input, .natural-language-toggle').prop('disabled', !ready);
+            if(!ready) showMessage($root, $root.data('failedLabel'));
+            else if(wasUnavailable) showMessage($root, '');
+
+            let collapsed = $root.hasClass('is-natural-language-collapsed');
+            let hasSavedState = false;
+            try
+            {
+                const saved = sessionStorage.getItem(getStorageKey($root));
+                if(saved !== null)
+                {
+                    collapsed = saved === '1';
+                    hasSavedState = true;
+                }
+            }
+            catch(e) {}
+            if(!hasSavedState && global.matchMedia && global.matchMedia('(max-width: 900px)').matches) collapsed = true;
+            const $prompt = $root.find('.natural-language-input').first();
+            try
+            {
+                const savedPrompt = sessionStorage.getItem(getPromptStorageKey($root));
+                if(savedPrompt !== null) $prompt.val(savedPrompt);
+            }
+            catch(e) {}
+            setCollapsed($root, collapsed, false);
+            setPhase($root, 'idle');
+            $root.find('.natural-language-input, [name="sql"]').off('input.naturalLanguageError').on('input.naturalLanguageError', function()
+            {
+                showMessage($root, '');
+            });
+            $prompt.off('input.naturalLanguagePrompt').on('input.naturalLanguagePrompt', function()
+            {
+                savePrompt($root, String($(this).val() || ''));
+            });
+            $root.find('[name="sql"]').off('focus.naturalLanguageCollapse').on('focus.naturalLanguageCollapse', function()
+            {
+                if(!$root.hasClass('is-natural-language-collapsed')) setCollapsed($root, true, true);
+            });
+        };
+
+        $scope.each(function()
+        {
+            if(this.classList && this.classList.contains('natural-language-query-root')) initRoot.call(this);
+        });
+        $scope.find('.natural-language-query-root').each(initRoot);
+    }
+
+    function toggle(event)
+    {
+        event.preventDefault();
+        const $root = getRoot(event.currentTarget);
+        setCollapsed($root, !$root.hasClass('is-natural-language-collapsed'), true);
+    }
+
+    function finish(element)
+    {
+        const $root = getRoot(element);
+        if($root.length) setPhase($root, 'idle');
+    }
+
+    async function run(event)
+    {
+        event.preventDefault();
+        const button = event.currentTarget;
+        const $root  = getRoot(button);
+        const applyCallback = getCallback($root, 'applyCallback');
+        const queryCallback = getCallback($root, 'queryCallback');
+
+        if(!queryCallback || !applyCallback)
+        {
+            showMessage($root, $root.data('failedLabel'));
+            setPhase($root, 'idle');
+            return;
+        }
+
+        if(($root.attr('data-mode') || 'text') !== 'text' || $root.hasClass('is-natural-language-collapsed'))
+        {
+            const activeRequest = activeRequests.get($root[0]);
+            if(activeRequest) activeRequest.cancelled = true;
+            setPhase($root, 'idle');
+            showMessage($root, '');
+            queryCallback();
+            return;
+        }
+
+        const promptValue = String($root.find('.natural-language-input').val() || '');
+        const prompt = promptValue.trim();
+        savePrompt($root, promptValue);
+
+        showMessage($root, '');
+        if(!prompt)
+        {
+            queryCallback();
+            return;
+        }
+
+        const previousRequest = activeRequests.get($root[0]);
+        if(previousRequest) previousRequest.cancelled = true;
+
+        const requestID = 'nlq-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2);
+        $root.attr('data-natural-language-request', requestID);
+        setPhase($root, 'translating');
+
+        const request = {cancelled: false};
+        activeRequests.set($root[0], request);
+
+        try
+        {
+            const sql = await generateSQL(prompt, {
+                timeout: generationTimeout,
+                failedMessage: $root.data('failedLabel')
+            });
+            if(request.cancelled) return;
+            if(!document.documentElement.contains($root[0])) return;
+            if($root.attr('data-natural-language-request') !== requestID) return;
+            if(($root.attr('data-mode') || 'text') !== 'text')
+            {
+                setPhase($root, 'idle');
+                return;
+            }
+
+            applyCallback(sql);
+
+            setPhase($root, 'querying');
+            const queryRequest = queryCallback();
+            const finishQuery = function()
+            {
+                finish(button);
+            };
+            if(queryRequest && typeof queryRequest.always === 'function') queryRequest.always(finishQuery);
+            else if(queryRequest && typeof queryRequest.then === 'function') queryRequest.then(finishQuery, finishQuery);
+            else finishQuery();
+        }
+        catch(error)
+        {
+            if(request.cancelled) return;
+            if(document.documentElement.contains($root[0]) && $root.attr('data-natural-language-request') === requestID)
+            {
+                const errorMessage = error && error.naturalLanguageSafe && error.message;
+                showMessage($root, errorMessage || $root.data('failedLabel'));
+                setPhase($root, 'idle');
+            }
+        }
+        finally
+        {
+            if(activeRequests.get($root[0]) === request) activeRequests.delete($root[0]);
+        }
+    }
+
+    global.biNaturalLanguageQuery = {
+        generateSQL: generateSQL,
+        init: init,
+        run: run,
+        toggle: toggle
+    };
+
+    $(function() { global.biNaturalLanguageQuery.init(document); });
+})(window, typeof window.jQuery === 'function' ? window.jQuery : window.$);
