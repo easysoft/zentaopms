@@ -1106,7 +1106,7 @@ class zaiModel extends model
         $postData['query']          = $query;
         $postData['limit']          = $limit;
         $postData['min_similarity'] = $minSimilarity;
-        $postData['content_filter'] = $filter;
+        $postData['content_filter'] = $filter ?: new stdClass(); // ZAI expects a JSON object, including an unrestricted filter.
 
         $result = $this->callAdminAPI('/memories/' . $collection . '/embeddings-search-contents', 'POST', null, $postData);
 
@@ -1135,7 +1135,7 @@ class zaiModel extends model
         $postData['query']          = $query;
         $postData['limit']          = $limit;
         $postData['min_similarity'] = $minSimilarity;
-        $postData['content_filter'] = $filter;
+        $postData['content_filter'] = $filter ?: new stdClass(); // ZAI expects a JSON object, including an unrestricted filter.
 
         $result = $this->callAdminAPI('/memories/' . $collection . '/embeddings-search-chunks', 'POST', null, $postData);
 

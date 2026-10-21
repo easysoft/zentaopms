@@ -140,6 +140,16 @@ foreach(array('searchKnowledges' => 'content', 'searchKnowledgeChunks' => 'chunk
     $zai->responses = array(array('result' => 'success', 'data' => array()));
     checkSearch($zai->$method('query', 'memory-one', array(), 5, 0.8, true, true) === array(), "$type empty search is valid.");
 
+    /* JSON object filters from AJAX must remain objects in the upstream request. */
+    $zai = new strictKnowledgeSearchModel();
+    $zai->responses = array(array('result' => 'success', 'data' => array()));
+    $zai->collections[49] = 'memory-forty-nine';
+    $zai->searchKnowledgesInCollections('分支创建基准与权限规范', json_decode('{"49":{}}', true), $type, 8, 0.5, true);
+    $requestJSON = json_encode($zai->requests[0]['postData'], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+    $requestBody = json_decode($requestJSON);
+    checkSearch($requestBody->content_filter instanceof stdClass && get_object_vars($requestBody->content_filter) === array(), "$type unrestricted libraries must send an empty JSON object, not an array.");
+    checkSearch($requestBody->query === '分支创建基准与权限规范' && $requestBody->limit === 18 && $requestBody->min_similarity === 0.5, "$type unrestricted searches preserve the query, overfetch limit and similarity threshold.");
+
     $zai = new strictKnowledgeSearchModel();
     $zai->responses = array(array('result' => 'success', 'data' => array($hit)));
     checkSearch($zai->$method('query', 'memory-one', array(), 5, 0.8, true, true) === array($hit), "$type successful search is unchanged.");
