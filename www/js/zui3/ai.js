@@ -84,7 +84,7 @@ window.getAgentCreatingOptions = function(info, langData, viewType = 'chat')
     const noTargetForm = !info.targetForm || info.targetForm === 'empty.empty' || isCoding;
     const toolName     = `zentao_tool_${info.promptID}`;
     const promptToolName = viewType === 'coding' ? `zui_${toolName}` : toolName;
-    const klibs        = (info.knowledgeLib ? info.knowledgeLib.split(',') : []).filter(Boolean).map(x => `zentao:${x}`);
+    const klibs        = (info.knowledgeLib ? info.knowledgeLib.split(',') : []).map(id => id.trim()).filter(Boolean);
     const formConfig   = getPromptFormConfig(info.fields, info.formConfig);
     const agentTool    = noTargetForm ? null : {
         name       : toolName,
@@ -193,9 +193,13 @@ window.getAgentCreatingOptions = function(info, langData, viewType = 'chat')
         model    : info.model,
         agent    : isCoding ? ['aui', 'zentao-api', 'coder'] : ['aui', 'zentao-api'],
         tools    : tools,
-        prompt   : [info.role, zui.formatString(langData.processDataPrefix, {data: info.dataPrompt}), noTargetForm ? null : zui.formatString(langData.promptExtraLimit, {toolName: promptToolName})].filter(Boolean).join('\n\n'),
+        prompt   : [
+            info.role,
+            zui.formatString(langData.processDataPrefix, {data: info.dataPrompt}),
+            noTargetForm ? null : zui.formatString(langData.promptExtraLimit, {toolName: promptToolName}),
+        ].filter(Boolean).join('\n\n'),
         form     : formConfig,
-        memories : klibs.length ? [{collections: klibs}] : undefined,
+        memories : klibs.length ? [{collections: klibs.map(id => `zentao:${id}`)}] : undefined,
         skills   : Array.isArray(info.skills) && info.skills.length ? info.skills : undefined,
     };
 };
@@ -261,6 +265,25 @@ window.prepareZentaoCoding = async function(info, codingOptions = {}, panel = zu
     const langData = panel?.options?.langData || {};
     if(!store || typeof store.createCodingDraft !== 'function' || typeof store.getInfo !== 'function') throw new Error(langData.codingUnavailable);
 
+    /* Collect references in ZenTao before passing generic customData to the coding UI. */
+    const creating = getAgentCreatingOptions({
+        ...info,
+        fields: Array.isArray(info.fields) ? info.fields.map(field => ({...field})) : info.fields,
+    }, langData, 'coding');
+    const memories = [...creating.memories || []];
+    const vectorProvider = store.reactions?.getContextProvider('vectorizedData');
+    if(store.globalMemory && Array.isArray(vectorProvider?.items))
+    {
+        const userPrompt = String(info.purpose || '');
+        vectorProvider.items.forEach(item =>
+        {
+            if(item.data?.memory && item.generate?.({userPrompt})) memories.push(item.data.memory);
+        });
+    }
+    const references = collectZentaoKnowledgeReferences(memories, creating.customData?.ztklibs);
+    if(references.invalid) throw new Error(langData.knowledgeReferencesInvalid);
+    const hasKnowledge = Object.keys(references.knowledgeLibs).length > 0;
+
     const identity = getZentaoCodingIdentity(store);
     const checkIdentity = () =>
     {
@@ -271,6 +294,7 @@ window.prepareZentaoCoding = async function(info, codingOptions = {}, panel = zu
     await store.getInfo();
     checkIdentity();
     if(store.apiVersion !== 'v1/zai') throw new Error(langData.codingUnavailable);
+    if(hasKnowledge && store.supportsCodingCustomData !== true) throw new Error(langData.codingKnowledgeUnavailable);
 
     /* Runtime options cannot override the server-provided business context. */
     const coding = {};
@@ -294,16 +318,17 @@ window.prepareZentaoCoding = async function(info, codingOptions = {}, panel = zu
     checkIdentity();
     coding.codingAgentID = workspace ? workspace.agent_id : agentID;
     if(workspace) coding.workspaceID = workspace.id;
-    /* getPromptFormConfig annotates fields, so give it copies of the response fields. */
-    const creating = getAgentCreatingOptions({
-        ...info,
-        fields: Array.isArray(info.fields) ? info.fields.map(field => ({...field})) : info.fields,
-    }, langData, 'coding');
     coding.title  = creating.title;
     coding.prompt = creating.prompt;
     coding.tools  = creating.tools;
     coding.form   = creating.form;
     coding.agents = ['aui', 'zentao-api', 'coder'];
+    if(hasKnowledge)
+    {
+        coding.customData = {...creating.customData, ztklibs: references.knowledgeLibs};
+        coding.agents.push('zentao-knowledge');
+        coding.prompt = [coding.prompt, getZentaoKnowledgePrompt(references.knowledgeLibs, langData, true)].filter(Boolean).join('\n\n');
+    }
     return {coding, store, panel, checkIdentity};
 };
 
@@ -782,9 +807,183 @@ function loadAndRegisterAiTeammates(lang, plugin)
     });
 }
 
+/**
+ * Keep type filters only. Legacy object keys can supply a type, but unknown
+ * restrictions must not silently become an unrestricted search.
+ */
+function normalizeZentaoKnowledgeFilter(filter = {})
+{
+    if(!filter || typeof filter !== 'object' || Array.isArray(filter)) return;
+    if(Object.keys(filter).some(key => key !== 'attrs')) return;
+    if(!Object.keys(filter).length) return {};
+    const attrs = filter.attrs;
+    if(!attrs || typeof attrs !== 'object' || Array.isArray(attrs)) return;
+    if(Object.keys(attrs).some(key => !['objectType', 'objectKey'].includes(key))) return;
+    if(!Object.keys(attrs).length) return {};
+
+    const types = [];
+    for(const key of Object.keys(attrs))
+    {
+        const value = attrs[key];
+        const values = typeof value === 'string' ? [value]
+            : value && Object.keys(value).length === 1 && Array.isArray(value.$in) ? value.$in : [];
+        if(!values.length) return;
+        for(const item of values)
+        {
+            if(typeof item !== 'string') return;
+            const match = key === 'objectKey' ? item.match(/^([a-z][a-z0-9_]*)-\d+$/i) : item.match(/^([a-z][a-z0-9_]*)$/i);
+            if(!match) return;
+            types.push(match[1]);
+        }
+    }
+    const uniqueTypes = [...new Set(types)].sort();
+    return {attrs: {objectType: uniqueTypes.length === 1 ? uniqueTypes[0] : {$in: uniqueTypes}}};
+}
+
+/** Split mixed memories without changing non-ZenTao collections or their settings. */
+function collectZentaoKnowledgeReferences(memories = [], savedFilters = {})
+{
+    const knowledgeLibs = {};
+    const otherMemories = [];
+    let invalid = !savedFilters || typeof savedFilters !== 'object' || Array.isArray(savedFilters);
+    const addFilter = (lib, filter) =>
+    {
+        lib = lib.trim();
+        const normalized = normalizeZentaoKnowledgeFilter(filter);
+        if(!/^(global|[1-9]\d*)$/.test(lib) || !normalized)
+        {
+            invalid = true;
+            return;
+        }
+        const previous = knowledgeLibs[lib];
+        if(!previous) knowledgeLibs[lib] = normalized;
+        else if(!previous.attrs || !normalized.attrs) knowledgeLibs[lib] = {};
+        else
+        {
+            const previousTypes = previous.attrs.objectType;
+            const newTypes = normalized.attrs.objectType;
+            const types = [...new Set([
+                ...(typeof previousTypes === 'string' ? [previousTypes] : previousTypes.$in),
+                ...(typeof newTypes === 'string' ? [newTypes] : newTypes.$in),
+            ])].sort();
+            knowledgeLibs[lib] = {attrs: {objectType: types.length === 1 ? types[0] : {$in: types}}};
+        }
+    };
+    if(!invalid) Object.entries(savedFilters).forEach(([lib, filter]) => addFilter(lib, filter));
+    memories.forEach(memory =>
+    {
+        const collections = typeof memory === 'string' ? [memory] : memory?.collections;
+        if(!Array.isArray(collections))
+        {
+            otherMemories.push(memory);
+            return;
+        }
+        const others = collections.filter(collection =>
+        {
+            if(typeof collection !== 'string' || !collection.startsWith('zentao:')) return true;
+            addFilter(collection.slice(7), typeof memory === 'string' ? {} : memory.content_filter);
+            return false;
+        });
+        if(others.length === collections.length) otherMemories.push(memory);
+        else if(others.length) otherMemories.push({...memory, collections: others});
+    });
+    return {knowledgeLibs, memories: otherMemories, invalid};
+}
+
+function getZentaoKnowledgePrompt(knowledgeLibs, lang, coding = false)
+{
+    return [
+        zui.formatString(lang.knowledgeLibsPrompt, {
+            knowledgeLibs: Object.keys(knowledgeLibs).join(),
+            toolName: coding ? 'zui_search_zentao_knowledges' : 'searchZentaoKnowledges',
+        }),
+        lang.knowledgeSearchStrategy,
+        Object.hasOwn(knowledgeLibs, 'global') ? lang.knowledgeSearchVectorOnly : '',
+    ].filter(Boolean).join('\n\n');
+}
+
+function getZentaoKnowledgeTools(context, lang)
+{
+    /* A coding session must never fall back to the ordinary chat in its context. */
+    const getReferences = () => collectZentaoKnowledgeReferences([], (context.sessionID || context.session ? context.session : context.chat)?.custom_data?.ztklibs);
+    const references = getReferences();
+    if(references.invalid || !Object.keys(references.knowledgeLibs).length) return [];
+    const keywordEnabled = !Object.hasOwn(references.knowledgeLibs, 'global');
+
+    return [{
+        name: 'searchZentaoKnowledges',
+        displayName: lang.searchZentaoKnowledges,
+        description: [lang.searchZentaoKnowledgesDesc, lang.knowledgeSearchStrategy, keywordEnabled ? '' : lang.knowledgeSearchVectorOnly].filter(Boolean).join('\n\n'),
+        shortcuts: false,
+        parameters: {
+            type: 'object',
+            properties: {
+                prompt: {type: 'string', minLength: 1, pattern: '\\S', description: lang.knowledgeSearchPrompt},
+                keywords: {type: 'string', minLength: 1, pattern: '\\S', description: lang.knowledgeSearchKeywords},
+                type: {type: 'string', enum: keywordEnabled ? ['chunk', 'content', 'keyword'] : ['chunk', 'content'], default: 'chunk', description: lang.knowledgeSearchType},
+                matchMode: {type: 'string', enum: ['any', 'all'], default: 'any', description: lang.knowledgeSearchMatchMode},
+                limit: {type: 'integer', minimum: 1, maximum: 100, default: 5, description: lang.knowledgeSearchLimit},
+            },
+            anyOf: [
+                {properties: {type: {enum: ['chunk', 'content']}}, required: ['prompt']},
+                ...(keywordEnabled ? [{properties: {type: {enum: ['keyword']}}, required: ['type', 'keywords']}] : []),
+            ],
+            additionalProperties: false,
+        },
+        fn: async (args = {}) =>
+        {
+            const fail = message => ({result: {status: 'error', message}, title: lang.searchZentaoKnowledges});
+            if(!args || typeof args !== 'object' || Array.isArray(args)) return fail(lang.knowledgeSearchInvalidArgs);
+            const {prompt, keywords, type = 'chunk', matchMode = 'any', limit = 5} = args;
+            const isKeyword = type === 'keyword';
+            const query = isKeyword ? keywords : prompt;
+            if(typeof query !== 'string' || !query.trim() || !['chunk', 'content', 'keyword'].includes(type) || !Number.isInteger(limit) || limit < 1 || limit > 100
+                || (isKeyword && !['any', 'all'].includes(matchMode)))
+            {
+                return fail(lang.knowledgeSearchInvalidArgs);
+            }
+            const keywordList = isKeyword ? [...new Set(query.trim().split(/\s+/u))] : [];
+            if(keywordList.length > 20 || keywordList.some(keyword => [...keyword].length > 200)) return fail(lang.knowledgeSearchInvalidArgs);
+            const current = getReferences();
+            if(current.invalid) return fail(lang.knowledgeReferencesInvalid);
+            if(!Object.keys(current.knowledgeLibs).length) return fail(lang.knowledgeSearchNoReferences);
+            if(isKeyword && Object.hasOwn(current.knowledgeLibs, 'global')) return fail(lang.knowledgeSearchVectorOnly);
+            try
+            {
+                const [response] = await $.ajaxSubmit({
+                    url: $.createLink('zai', 'ajaxSearchKnowledges', `type=${type}&limit=${limit}`),
+                    method: 'POST',
+                    data: {
+                        ...(isKeyword ? {keywords: keywordList.join(' '), matchMode} : {userPrompt: query.trim()}),
+                        filters: JSON.stringify(current.knowledgeLibs),
+                    },
+                    onMessage: () => {},
+                });
+                if(!response || response.result !== 'success' || !Array.isArray(response.data)) return fail(lang.knowledgeSearchFailed);
+                return {
+                    result: {
+                        status: response.data.length ? 'success' : 'empty',
+                        data: response.data,
+                        ...(response.data.length ? {} : {message: lang.knowledgeSearchEmpty}),
+                    },
+                    title: lang.searchZentaoKnowledges,
+                };
+            }
+            catch(error)
+            {
+                return fail(lang.knowledgeSearchFailed);
+            }
+        },
+    }];
+}
+
 function registerZentaoAIPlugin(lang)
 {
     const plugin = zui.AIPlugin.define('zentao', {name: lang.name, icon: 'zentao'});
+    plugin.defineAgent('zentao-knowledge', {
+        name: lang.searchZentaoKnowledges,
+        tools: context => getZentaoKnowledgeTools(context, lang),
+    });
     plugin.defineContextProvider(
     {
         code: 'currentPage',
@@ -847,25 +1046,6 @@ function registerZentaoAIPlugin(lang)
                 },
                 generate: ({userPrompt}) => {
                     const objectName = lang[objectType] || objectType;
-                    const matches    = [...userPrompt.matchAll(new RegExp(`@(${objectName}${objectType !== objectName ? `|${objectType}` : ''})\\s?#?(\\d+)`, 'gi'))];
-                    if(matches.length)
-                    {
-                        return matches.map(match => {
-                            const objectID = match[2];
-                            return {
-                                code:      `${objectType}-${objectID}`,
-                                recommend: true,
-                                title:     `${objectName} #${objectID}`,
-                                data: () => ({
-                                    memory:
-                                    {
-                                        collections:    ['zentao:global'],
-                                        content_filter: {attrs: {objectKey: `${objectType}-${objectID}`}},
-                                    },
-                                })
-                            };
-                        });
-                    }
                     if(new RegExp(`@(${objectName}${objectType !== objectName ? `|${objectType}` : ''})`, 'i').test(userPrompt)) return {};
                 }
             };
@@ -968,96 +1148,21 @@ function registerZentaoAIPlugin(lang)
     {
         if(info.isLocal) return;
 
-        const originMemories = info.options.memories;
-        if(!originMemories || !originMemories.length) return;
-        const knowledgeLibs = {};
-        const otherMemories = originMemories.reduce((others, memory) =>
-        {
-            const ohterCollections = [];
-            for(const collection of memory.collections)
-            {
-                if(collection.startsWith('zentao:'))
-                {
-                    const lib         = collection.substr(7);
-                    const newFilter   = $.extend(true, {}, memory.content_filter);
-                    if(!Object.keys(newFilter).length)
-                    {
-                        knowledgeLibs[lib] = {};
-                        break;;
-                    }
-
-                    const oldFilter   = knowledgeLibs[lib] ? knowledgeLibs[lib] : null;
-                    const finalFilter = $.extend(true, {}, oldFilter, newFilter);
-                    if(newFilter && newFilter.attrs && oldFilter && oldFilter.attrs)
-                    {
-                        Object.keys(oldFilter.attrs).forEach(attrName =>
-                        {
-                            const oldAttr = oldFilter.attrs[attrName];
-                            const newAttr = newFilter.attrs[attrName];
-                            if(oldAttr === undefined || newAttr === undefined) return;
-                            const finalAttr = typeof oldAttr === 'object' ? oldAttr : {$in: [oldAttr]};
-                            if(typeof newAttr === 'object') finalAttr.$in = [...finalAttr.$in, ...newAttr.$in];
-                            else finalAttr.$in = [...finalAttr.$in, newAttr];
-                            finalFilter.attrs[attrName] = finalAttr;
-                        });
-                    }
-                    knowledgeLibs[lib] = finalFilter;
-                    continue;
-                }
-                ohterCollections.push(collection);
-            }
-            if(ohterCollections.length) others.push($.extend({}, memory, {collections: ohterCollections}));
-            return others;
-        }, []);
-
+        const customData = info.options.customData || {};
+        const {knowledgeLibs, memories, invalid} = collectZentaoKnowledgeReferences(info.options.memories, customData.ztklibs);
+        /* Plugin callback errors are caught by ZUI; keep invalid references disabled. */
+        if(invalid) return {
+            memories,
+            customData: {...customData, ztklibs: null},
+            prompt: [info.options.prompt, lang.knowledgeReferencesInvalid].filter(Boolean).join('\n\n'),
+        };
         if(!Object.keys(knowledgeLibs).length) return;
 
-        return {memories: otherMemories, customData: {ztklibs: knowledgeLibs}};
-    });
-
-    plugin.defineCallback('onPostMessage', async function(info)
-    {
-        if(!info.postingMessages || !info.postingMessages.length) return;
-        if(!info.chat.custom_data || !info.chat.custom_data.ztklibs) return;
-
-        const userPrompts   = [];
-        const systemPrompts = [];
-        info.postingMessages.forEach(x =>
-        {
-            if(x.role === 'user')        userPrompts.push(x.content);
-            else if(x.role === 'system') systemPrompts.push(x.content);
-        });
-        let searchPrompt = userPrompts.filter(Boolean).join('\n').trim();
-        if(!searchPrompt.length) searchPrompt = systemPrompts.filter(Boolean).join('\n').trim();
-        if(!searchPrompt.length) return;
-
-        info.updateState(lang.searchingKLibs);
-
-        const ztklibs  = info.chat.custom_data.ztklibs;
-        const ztChunks = info.chat.$local.ztChunks || {};
-        const [response] = await $.ajaxSubmit(
-        {
-            url:  $.createLink('zai', 'ajaxSearchKnowledges'),
-            data: {userPrompt: searchPrompt, filters: JSON.stringify(ztklibs)}
-        });
-        if(response && response.result === 'success' && response.data && Array.isArray(response.data) && response.data.length)
-        {
-            const newPropms = [];
-            const newRefs   = [];
-            const refKeys   = new Set();
-            response.data.forEach(item =>
-            {
-                if(ztChunks[item.id]) return;
-                ztChunks[item.id] = 1;
-                newPropms.push(item.content);
-                if(refKeys.has(item.key)) return;
-                const itemAttrs = item.attrs || {};
-                newRefs.push({key: item.key, name: itemAttrs.objectTitle || item.knowledgeTitle, type: itemAttrs.objectType || 'knowledge', id: itemAttrs.objectID || item.knowledgeID})
-                refKeys.add(item.key);
-            });
-            info.chat.$local.ztChunks = ztChunks;
-            return {systemPrompt: newPropms.filter(Boolean).join('\n\n'), refs: newRefs};
-        }
+        return {
+            memories,
+            customData: {...customData, ztklibs: knowledgeLibs, agents: [...new Set([...customData.agents || [], 'zentao-knowledge'])]},
+            prompt: [info.options.prompt, getZentaoKnowledgePrompt(knowledgeLibs, lang)].filter(Boolean).join('\n\n'),
+        };
     });
 }
 
@@ -1156,6 +1261,9 @@ $(() =>
                 return skills;
             }
         }, zaiConfig, {
+            codingPluginAgents: [...new Set([...(zaiConfig.codingPluginAgents ?? ['zentao-coding']), 'zentao-knowledge'])],
+            codingPlugins: zaiConfig.codingPlugins === undefined || zaiConfig.codingPlugins === 'ALL' ? zaiConfig.codingPlugins
+                : [...new Set([...[zaiConfig.codingPlugins].flat(), 'zentao'])],
             chatAgent: zaiConfig.userAgent || (async () => {
                 if(zaiConfig.userAgent) return zaiConfig.userAgent;
 

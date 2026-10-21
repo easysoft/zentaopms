@@ -178,7 +178,10 @@ class zai extends control
      * Ajax: 搜索知识库。
      * Ajax: Search knowledge base.
      *
-     * @param string $type 'chunk'（块） | 'content'（内容）
+     * keyword 模式通过 POST 接收空白分隔的 keywords 和 matchMode（any|all，默认 any）。
+     * Keyword mode accepts space-separated keywords and matchMode (any|all, default any) via POST.
+     *
+     * @param string $type 'chunk'（块） | 'content'（内容） | 'keyword'（标题和正文关键词）
      * @param int    $limit
      * @access public
      * @return void
@@ -190,22 +193,44 @@ class zai extends control
             return $this->send(array('result' => 'fail', 'message' => $this->lang->zai->onlyPostRequest));
         }
 
-        $userPrompt = zget($_POST, 'userPrompt', '');
-        $filters    = json_decode(zget($_POST, 'filters', '{}'), true);
+        $userPrompt = zget($_POST, $type === 'keyword' ? 'keywords' : 'userPrompt', '');
+        $filterJSON = zget($_POST, 'filters', '{}');
+        $filters    = is_string($filterJSON) ? json_decode($filterJSON, true) : null;
+        $matchMode  = array_key_exists('matchMode', $_POST) ? $_POST['matchMode'] : 'any';
 
-        if(empty($userPrompt) || empty($filters)) return $this->send(array('result' => 'fail', 'message' => $this->lang->fail));
+        if(!is_string($userPrompt) || trim($userPrompt) === '' || !is_array($filters) || empty($filters)
+            || !in_array($type, array('chunk', 'content', 'keyword'), true) || $limit < 1 || $limit > 100
+            || ($type === 'keyword' && !in_array($matchMode, array('any', 'all'), true)))
+        {
+            return $this->send(array('result' => 'fail', 'message' => $this->lang->fail));
+        }
+        foreach($filters as $filter)
+        {
+            if(!is_array($filter)) return $this->send(array('result' => 'fail', 'message' => $this->lang->fail));
+        }
 
-        $knowledges = $this->zai->searchKnowledgesInCollections($userPrompt, $filters, $type, $limit, 0.5);
+        try
+        {
+            $knowledges = $type === 'keyword'
+                ? $this->zai->searchKnowledgesByKeyword($userPrompt, $filters, $matchMode, $limit)
+                : $this->zai->searchKnowledgesInCollections(trim($userPrompt), $filters, $type, $limit, 0.5, true);
+        }
+        catch(DomainException|RuntimeException $error)
+        {
+            return $this->send(array('result' => 'fail', 'message' => $this->lang->fail));
+        }
         $results    = [];
         foreach($knowledges as $knowledge)
         {
+            $attrs = $knowledge[$type === 'chunk' ? 'content_attrs' : 'attrs'];
+            $title = $attrs['objectTitle'] ?? $attrs['knowledgeTitle'] ?? '';
             if($type === 'chunk')
             {
-                $results[] = ['key' => $knowledge['content_key'], 'similarity' => $knowledge['similarity'], 'id' => $knowledge['chunk_id'], 'content' => $knowledge['chunk_content'], 'attrs' => $knowledge['content_attrs']];
+                $results[] = ['key' => $knowledge['content_key'], 'similarity' => $knowledge['similarity'], 'id' => $knowledge['chunk_id'], 'title' => $title, 'content' => $knowledge['chunk_content'], 'attrs' => $attrs];
             }
             else
             {
-                $results[] = ['key' => $knowledge['key'], 'similarity' => $knowledge['similarity'], 'id' => $knowledge['id'], 'content' => $knowledge['content'], 'attrs' => $knowledge['attrs']];
+                $results[] = ['key' => $knowledge['key'], 'similarity' => $knowledge['similarity'], 'id' => $knowledge['id'], 'title' => $title, 'content' => $knowledge['content'], 'attrs' => $attrs];
             }
             if(count($results) >= $limit) break;
         }
