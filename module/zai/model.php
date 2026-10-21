@@ -1253,12 +1253,21 @@ class zaiModel extends model
      */
     public function searchKnowledgesByKeyword(string $keywords, array $filters, string $matchMode = 'any', int $limit = 20): array
     {
-        $keywords = preg_split('/\s+/u', $keywords, -1, PREG_SPLIT_NO_EMPTY);
-        if(!$keywords || !$filters || !in_array($matchMode, array('any', 'all'), true) || $limit < 1 || $limit > 100)
+        /* Bound raw input before splitting; normal tool input is at most 20 * 200 Unicode characters. */
+        if(strlen($keywords) > 65536 || !$filters || count($filters) > 100 || !in_array($matchMode, array('any', 'all'), true) || $limit < 1 || $limit > 100)
         {
             throw new DomainException('Invalid knowledge search parameters.');
         }
+        $keywords = preg_split('/\s+/u', $keywords, -1, PREG_SPLIT_NO_EMPTY);
+        if(!$keywords) throw new DomainException('Invalid knowledge search parameters.');
+        $keywords = array_values(array_unique($keywords));
+        if(count($keywords) > 20) throw new DomainException('Invalid knowledge search parameters.');
+        foreach($keywords as $keyword)
+        {
+            if(preg_match_all('/./us', $keyword) > 200) throw new DomainException('Invalid knowledge search parameters.');
+        }
 
+        /* Bound each filter list to 20 values of 200 bytes, and the total to 100 distinct groups. */
         /* Group equivalent type filters so each API call retains its library scope. */
         $groups = array();
         foreach($filters as $libID => $filter)
@@ -1282,20 +1291,25 @@ class zaiModel extends model
                 elseif(is_array($values) && array_keys($values) === array('$in') && is_array($values['$in']) && array_is_list($values['$in'])) $values = $values['$in'];
                 else throw new DomainException('Invalid knowledge search filters.');
 
-                if(!$values) throw new DomainException('Invalid knowledge search filters.');
+                if(!$values || count($values) > 20) throw new DomainException('Invalid knowledge search filters.');
                 foreach($values as $value)
                 {
-                    if(!is_string($value) || $value === '' || trim($value) !== $value) throw new DomainException('Invalid knowledge search filters.');
+                    if(!is_string($value) || $value === '' || strlen($value) > 200 || trim($value) !== $value) throw new DomainException('Invalid knowledge search filters.');
                 }
                 $types[$param] = array_values(array_unique($values));
             }
 
+            if(count($types['type']) * count($types['objectType']) > 100) throw new DomainException('Invalid knowledge search filters.');
             foreach($types['type'] as $knowledgeType)
             {
                 foreach($types['objectType'] as $objectType)
                 {
                     $key = $knowledgeType . ':' . $objectType;
-                    if(!isset($groups[$key])) $groups[$key] = array('libIDs' => array(), 'type' => $knowledgeType, 'objectType' => $objectType);
+                    if(!isset($groups[$key]))
+                    {
+                        if(count($groups) >= 100) throw new DomainException('Invalid knowledge search filters.');
+                        $groups[$key] = array('libIDs' => array(), 'type' => $knowledgeType, 'objectType' => $objectType);
+                    }
                     $groups[$key]['libIDs'][] = $libID;
                 }
             }
@@ -1312,7 +1326,24 @@ class zaiModel extends model
             $params['pageID']     = 1;
             $params['recPerPage'] = $limit;
             $result = $ai->searchKnowledgesByKeywordForAPI($params);
-            foreach($result['data'] as $item) $items[$item['id']] = $item;
+            if(!is_array($result) || ($result['status'] ?? '') !== 'success' || !isset($result['data']) || !is_array($result['data']) || !array_is_list($result['data']))
+            {
+                throw new RuntimeException('Knowledge search failed.');
+            }
+            foreach($result['data'] as $item)
+            {
+                if(!is_array($item)
+                    || !isset($item['id']) || !is_int($item['id']) || $item['id'] <= 0
+                    || !isset($item['libID']) || !is_int($item['libID']) || $item['libID'] <= 0
+                    || !isset($item['content']) || !is_string($item['content'])
+                    || !isset($item['title']) || !is_string($item['title'])
+                    || !isset($item['type']) || !is_string($item['type'])
+                    || !isset($item['objectType']) || !is_string($item['objectType']))
+                {
+                    throw new RuntimeException('Knowledge search failed.');
+                }
+                $items[$item['id']] = $item;
+            }
         }
 
         /* Each group is ordered by ID; merge before applying the overall limit. */
