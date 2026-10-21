@@ -241,7 +241,7 @@ $lang->kanbanlane->default     = '預設泳道';
 $lang->kanbanlane->column      = '泳道看板列';
 $lang->kanbanlane->otherlane   = '選擇共享看板列的泳道';
 $lang->kanbanlane->color       = '泳道顏色';
-$lang->kanbanlane->customColor = '自訂背景色';
+$lang->kanbanlane->customColor = '自訂泳道顏色';
 
 $lang->kanbanlane->confirmDelete = '您確認刪除該泳道嗎？刪除泳道後，該泳道中所有數據（列、卡片）也會被刪除。';
 

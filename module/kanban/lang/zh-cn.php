@@ -376,7 +376,7 @@ $lang->kanbanlane->default      = '默认泳道';
 $lang->kanbanlane->column       = '泳道看板列';
 $lang->kanbanlane->otherlane    = '选择共享看板列的泳道';
 $lang->kanbanlane->color        = '泳道颜色';
-$lang->kanbanlane->customColor  = '自定义背景色';
+$lang->kanbanlane->customColor  = '自定义泳道颜色';
 $lang->kanbanlane->WIPType      = '泳道在制品类型';
 $lang->kanbanlane->heightByCard = '自适应（根据卡片高度自适应）';
 
