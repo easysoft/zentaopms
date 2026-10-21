@@ -212,7 +212,7 @@ function getZentaoCodingIdentity(store)
     return [baseUrl, appID, userID, codingAgent];
 }
 
-async function ensureZentaoCodingWorkspace(store, agentID, scope, langData, identity)
+async function ensureZentaoCodingWorkspace(store, agentID, scope, scopeName, langData, identity)
 {
     const types = ['product', 'project', 'execution'];
     const ids = types.map(type =>
@@ -221,7 +221,8 @@ async function ensureZentaoCodingWorkspace(store, agentID, scope, langData, iden
         const id = typeof value === 'number' || (typeof value === 'string' && /^\d+$/.test(value.trim())) ? Number(value) : 0;
         return Number.isSafeInteger(id) && id > 0 ? id : 0;
     });
-    if(!ids.some(Boolean)) return;
+    const scopeIndex = ids.findIndex(Boolean);
+    if(scopeIndex < 0) return;
     if(typeof store.ensureAgentsWorkspace !== 'function') throw new Error(langData.codingUnavailable);
 
     let pending = zentaoCodingWorkspaceRequests.get(store);
@@ -236,10 +237,10 @@ async function ensureZentaoCodingWorkspace(store, agentID, scope, langData, iden
     if(!request)
     {
         const labels = [langData.codingWorkspaceProduct, langData.codingWorkspaceProject, langData.codingWorkspaceExecution];
-        const scopeName = ids.map((id, index) => id ? zui.formatString(labels[index], {id: id}) : '').filter(Boolean).join(' / ');
+        const scopeLabel = zui.formatString(labels[scopeIndex], {id: ids[scopeIndex]});
         const ensureCustomData = {zentao_product: ids[0], zentao_project: ids[1], zentao_execution: ids[2], zentao_auto_create: true};
         request = store.ensureAgentsWorkspace({
-            name: zui.formatString(langData.codingWorkspaceName, {scope: scopeName}),
+            name: [scopeLabel, scopeName].filter(Boolean).join(' '),
             agentID: agentID,
             ensureCustomData: ensureCustomData,
         });
@@ -314,7 +315,7 @@ window.prepareZentaoCoding = async function(info, codingOptions = {}, panel = zu
         if(autoReview) coding.mode = autoReview.id;
     }
 
-    const workspace = await ensureZentaoCodingWorkspace(store, agentID, info.scope, langData, identity);
+    const workspace = await ensureZentaoCodingWorkspace(store, agentID, info.scope, info.scopeName, langData, identity);
     checkIdentity();
     coding.codingAgentID = workspace ? workspace.agent_id : agentID;
     if(workspace) coding.workspaceID = workspace.id;
