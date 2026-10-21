@@ -1,0 +1,3 @@
+#lanePresetColor {row-gap: 8px;}
+#lanePresetColor > .check-btn {flex: 0 0 27px;}
+#lanePresetColor > .check-btn > label {margin-right: 0;}

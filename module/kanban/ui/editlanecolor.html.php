@@ -20,6 +20,7 @@ formPanel
             set::label($lang->kanbanlane->color),
             checkColorGroup
             (
+                setID('lanePresetColor'),
                 set::name('presetColor'),
                 set::items(array_flip(array_map('strtolower', $config->kanban->laneColorList))),
                 set::value(strtolower($lane->color))
