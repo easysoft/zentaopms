@@ -235,12 +235,13 @@ $lang->kanbancolumn->confirmDelete  = '您確認刪除該列嗎？刪除列後�
 $lang->kanbancolumn->confirmRestore = '您確定要還原該看板列嗎？還原看板列後，該看板列和看板列中所有的任務將同時還原到之前的位置。';
 
 $lang->kanbanlane = new stdclass();
-$lang->kanbanlane->name      = $lang->kanban->laneName;
-$lang->kanbanlane->common    = '泳道';
-$lang->kanbanlane->default   = '預設泳道';
-$lang->kanbanlane->column    = '泳道看板列';
-$lang->kanbanlane->otherlane = '選擇共享看板列的泳道';
-$lang->kanbanlane->color     = '泳道顏色';
+$lang->kanbanlane->name        = $lang->kanban->laneName;
+$lang->kanbanlane->common      = '泳道';
+$lang->kanbanlane->default     = '預設泳道';
+$lang->kanbanlane->column      = '泳道看板列';
+$lang->kanbanlane->otherlane   = '選擇共享看板列的泳道';
+$lang->kanbanlane->color       = '泳道顏色';
+$lang->kanbanlane->customColor = '自訂泳道顏色';
 
 $lang->kanbanlane->confirmDelete = '您確認刪除該泳道嗎？刪除泳道後，該泳道中所有數據（列、卡片）也會被刪除。';
 

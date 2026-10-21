@@ -376,6 +376,7 @@ $lang->kanbanlane->default      = 'Default Lane';
 $lang->kanbanlane->column       = 'Lane Kanban Column';
 $lang->kanbanlane->otherlane    = 'Select Existed Lane';
 $lang->kanbanlane->color        = 'Lane Color';
+$lang->kanbanlane->customColor  = 'Custom Lane Color';
 $lang->kanbanlane->WIPType      = 'Lane WIP Type';
 $lang->kanbanlane->heightByCard = 'Adaptive (Adaptive to card height)';
 
