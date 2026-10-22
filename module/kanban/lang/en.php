@@ -88,6 +88,7 @@ $lang->kanban->allProjects         = "All {$lang->projectCommon}s";
 $lang->kanban->allProducts         = "All {$lang->productCommon}s";
 $lang->kanban->mine                = 'Managed by Me';
 $lang->kanban->alignment           = 'Alignment';
+$lang->kanban->backgroundPattern   = 'Lane Background Rule';
 $lang->kanban->allUsers            = 'Load All Users';
 $lang->kanban->colWidth            = 'Column Width';
 $lang->kanban->minColWidth         = 'Min Column Width';
@@ -155,6 +156,9 @@ $lang->kanban->enableList['0'] = 'Disable';
 
 $lang->kanban->alignmentList['center'] = 'Center';
 $lang->kanban->alignmentList['left']   = 'Left';
+
+$lang->kanban->backgroundPatternList[0] = 'Keep Consistent Vertically';
+$lang->kanban->backgroundPatternList[1] = 'Keep Consistent Horizontally';
 
 $lang->kanban->type = array();
 $lang->kanban->type['all']         = "All KanBan Boards";

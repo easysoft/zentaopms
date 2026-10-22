@@ -1133,6 +1133,7 @@ CREATE TABLE IF NOT EXISTS `zt_kanban` (
   `maxColWidth` smallint unsigned NOT NULL DEFAULT 384,
   `object` varchar(255) NOT NULL DEFAULT '',
   `alignment` varchar(10) NOT NULL DEFAULT 'center',
+  `backgroundPattern` int unsigned NOT NULL DEFAULT 0 COMMENT '泳道背景色规则',
   `createdBy` varchar(30) NOT NULL DEFAULT '',
   `createdDate` datetime DEFAULT NULL,
   `lastEditedBy` varchar(30) NOT NULL DEFAULT '',

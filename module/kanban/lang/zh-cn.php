@@ -88,6 +88,7 @@ $lang->kanban->allProjects         = '所有' . $lang->projectCommon;
 $lang->kanban->allProducts         = "所有{$lang->productCommon}";
 $lang->kanban->mine                = '我负责';
 $lang->kanban->alignment           = '列标题对齐方式';
+$lang->kanban->backgroundPattern   = '泳道背景色规则';
 $lang->kanban->allUsers            = '加载所有用户';
 $lang->kanban->colWidth            = '列宽';
 $lang->kanban->minColWidth         = '最小列宽';
@@ -155,6 +156,9 @@ $lang->kanban->enableList['0'] = '不启用';
 
 $lang->kanban->alignmentList['center'] = '居中';
 $lang->kanban->alignmentList['left']   = '居左';
+
+$lang->kanban->backgroundPatternList[0] = '纵向保持一致';
+$lang->kanban->backgroundPatternList[1] = '横向保持一致';
 
 $lang->kanban->type = array();
 $lang->kanban->type['all']         = "综合看板";

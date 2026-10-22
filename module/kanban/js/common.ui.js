@@ -37,7 +37,7 @@ window.changeKanbanType = function()
 {
     const type = $('[name=type]:checked').val();
     const url  = $.createLink('kanban', 'create', 'spaceID=' + spaceID + '&type=' + type);
-    loadPartial(url, '#WIPCountBox, #spaceBox, #nameBox, #ownerBox, #teamBox, #fixedColBox, #autoColBox, #archiveBox, #manageProgressBox, #alignmentBox, #descBox, #whitelistBox', {success: function()
+    loadPartial(url, '#WIPCountBox, #spaceBox, #nameBox, #ownerBox, #teamBox, #fixedColBox, #autoColBox, #archiveBox, #manageProgressBox, #alignmentBox, #backgroundPatternBox, #descBox, #whitelistBox', {success: function()
     {
         setTimeout(function()
         {
