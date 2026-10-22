@@ -1948,25 +1948,51 @@ class aiModelTest extends baseTest
     }
 
     /**
-     * Test getPromptObjectScope with a controlled primary object loader.
+     * Test getPromptObjectScope with controlled primary object and story loaders.
      *
      * @param  string      $module
      * @param  int         $objectID
      * @param  object      $rawObject
      * @param  object|null $loadedObject
+     * @param  array       $stories
      * @access public
      * @return array
      */
-    public function getPromptObjectScopeTest(string $module, int $objectID, object $rawObject, ?object $loadedObject = null): array
+    public function getPromptObjectScopeTest(string $module, int $objectID, object $rawObject, ?object $loadedObject = null, array $stories = array()): array
     {
-        $model = new class($loadedObject ?? new stdclass()) extends aiModel
+        $storyModel = new class($stories)
+        {
+            public array $loads = array();
+            private array $stories;
+
+            public function __construct(array $stories)
+            {
+                $this->stories = $stories;
+            }
+
+            public function fetchByID(int $storyID): object|false
+            {
+                $this->loads[] = $storyID;
+                return $this->stories[$storyID] ?? false;
+            }
+        };
+
+        $model = new class($loadedObject ?? new stdclass(), $storyModel) extends aiModel
         {
             public array $objectLoads = array();
             private object $loadedObject;
+            private object $storyModel;
 
-            public function __construct(object $loadedObject)
+            public function __construct(object $loadedObject, object $storyModel)
             {
                 $this->loadedObject = $loadedObject;
+                $this->storyModel   = $storyModel;
+            }
+
+            public function loadModel($moduleName, $appName = ''): object|bool
+            {
+                if($moduleName !== 'story') throw new LogicException("Unexpected model lookup: $moduleName");
+                return $this->storyModel;
             }
 
             protected function getObjectByModuleAndSourceGroups(string $module, array $sourceGroups, int $objectId): object
@@ -1977,7 +2003,39 @@ class aiModelTest extends baseTest
         };
 
         $scope = $model->getPromptObjectScope($module, $objectID, $rawObject);
-        return array('scope' => $scope, 'loads' => $model->objectLoads);
+        return array('scope' => $scope, 'loads' => $model->objectLoads, 'storyLoads' => $storyModel->loads);
+    }
+
+    /**
+     * Test getPromptObjectScopeName with a controlled scope object loader.
+     *
+     * @param  array  $scope
+     * @param  object $rawObject
+     * @param  array  $objects
+     * @access public
+     * @return array
+     */
+    public function getPromptObjectScopeNameTest(array $scope, object $rawObject, array $objects = array()): array
+    {
+        $model = new class($objects) extends aiModel
+        {
+            public array $loads = array();
+            private array $objects;
+
+            public function __construct(array $objects)
+            {
+                $this->objects = $objects;
+            }
+
+            public function fetchByID(int $objectID, string $moduleName = ''): object|bool
+            {
+                $this->loads[] = array($objectID, $moduleName);
+                return $this->objects[$moduleName][$objectID] ?? false;
+            }
+        };
+
+        $name = $model->getPromptObjectScopeName($scope, $rawObject);
+        return array('scopeName' => $name, 'loads' => $model->loads);
     }
 
     /**

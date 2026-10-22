@@ -2655,7 +2655,7 @@ class aiModel extends model
     }
 
     /**
-     * Get the direct product, project and execution scope of a prompt object.
+     * Get one scope of a prompt object, prioritizing product, project, then execution.
      *
      * @param  string $module
      * @param  int    $objectID
@@ -2675,17 +2675,42 @@ class aiModel extends model
         }
         if(!is_object($object)) return array();
 
-        $scope = array();
         foreach(array('product', 'project', 'execution') as $field)
         {
             $value = $field == $module ? $objectID : ($object->$field ?? null);
+            if($module == 'task' && $field == 'product' && empty($value) && !empty($object->story))
+            {
+                /* Tasks inherit their missing product from the linked story. */
+                $story = $this->loadModel('story')->fetchByID((int)$object->story);
+                $value = $story->product ?? null;
+            }
             if(!is_int($value) && !is_string($value)) continue;
 
             $id = filter_var($value, FILTER_VALIDATE_INT, array('options' => array('min_range' => 1)));
-            if($id !== false) $scope[$field] = $id;
+            if($id !== false) return array($field => $id);
         }
 
-        return $scope;
+        return array();
+    }
+
+    /**
+     * Get the name of the selected prompt object scope.
+     *
+     * @param  array  $scope
+     * @param  object $rawObject
+     * @access public
+     * @return string
+     */
+    public function getPromptObjectScopeName(array $scope, object $rawObject): string
+    {
+        if(!$scope) return '';
+
+        $scopeType = key($scope);
+        $scopeID   = $scope[$scopeType];
+        $object    = $rawObject->$scopeType ?? null;
+        if(!is_object($object) || ($object->id ?? 0) != $scopeID || !isset($object->name)) $object = $this->fetchByID($scopeID, $scopeType);
+
+        return $object->name ?? '';
     }
 
     /**

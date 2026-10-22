@@ -784,7 +784,11 @@ class ai extends control
         $response['model']        = $prompt->model;
 
         $scope = $this->ai->getPromptObjectScope($prompt->module, $objectId, $rawObject);
-        if($scope) $response['scope'] = $scope;
+        if($scope)
+        {
+            $response['scope']     = $scope;
+            $response['scopeName'] = $this->ai->getPromptObjectScopeName($scope, $rawObject);
+        }
 
         $skills = ($this->config->edition != 'open' && method_exists($this->ai, 'getPromptSkillIDs')) ? $this->ai->getPromptSkillIDs($prompt) : [];
         if($skills) $response['skills'] = $skills;
