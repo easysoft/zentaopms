@@ -2240,6 +2240,8 @@ class kanbanModel extends model
     {
         $account = $this->app->user->account;
 
+        $kanban->backgroundPattern = isset($kanban->backgroundPattern) && (int)$kanban->backgroundPattern === 1 ? 1 : 0;
+
         if($this->post->import == 'on') $kanban->object = implode(',', $this->post->importObjectList);
 
         if(strpos(",{$kanban->team},", ",$account,") === false)       $kanban->team .= ",$account";
@@ -2331,6 +2333,8 @@ class kanbanModel extends model
     public function setting(int $kanbanID, object $kanban): bool
     {
         $oldKanban = $this->getByID($kanbanID);
+
+        $kanban->backgroundPattern = isset($kanban->backgroundPattern) && (int)$kanban->backgroundPattern === 1 ? 1 : 0;
 
         if($this->post->import == 'off')      $kanban->object = '';
         if($this->post->heightType == 'auto') $kanban->displayCards = 0;

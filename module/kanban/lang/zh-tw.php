@@ -151,6 +151,15 @@ $lang->kanban->setting            = '設置';
 $lang->kanban->my                 = '我的看板';
 $lang->kanban->other              = '其他';
 
+$lang->kanban->alignment         = '列標題對齊方式';
+$lang->kanban->backgroundPattern = '泳道背景色規則';
+
+$lang->kanban->alignmentList['center'] = '居中';
+$lang->kanban->alignmentList['left']   = '靠左';
+
+$lang->kanban->backgroundPatternList[0] = '縱向保持一致';
+$lang->kanban->backgroundPatternList[1] = '橫向保持一致';
+
 $lang->kanban->error = new stdclass();
 $lang->kanban->error->mustBeInt       = '在製品數量必須是正整數。';
 $lang->kanban->error->parentLimitNote = '父列的在製品數量不能小於子列在製品數量之和';
