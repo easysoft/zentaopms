@@ -1241,7 +1241,7 @@ CREATE TABLE `zt_ai_useragent` (
   `agent` varchar(255) NOT NULL DEFAULT '' COMMENT 'ZAI agent ID',
   `type` varchar(30) NOT NULL DEFAULT '' COMMENT '类型：'' | executor',
   PRIMARY KEY (`id`),
-  UNIQUE KEY `uk_account_agent` (`account`,`agent`)
+  UNIQUE KEY `uk_account_agent` (`account`,`agent`(190))
 ) ENGINE=InnoDB;
 CREATE TABLE `zt_ai_vectorqueue` (
   `id` int unsigned NOT NULL AUTO_INCREMENT COMMENT '主键ID',
@@ -1253,7 +1253,7 @@ CREATE TABLE `zt_ai_vectorqueue` (
   `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
   `editedDate` datetime DEFAULT NULL COMMENT '更新时间',
   PRIMARY KEY (`id`),
-  UNIQUE KEY `uk_object` (`objectType`,`objectID`),
+  UNIQUE KEY `uk_object` (`objectType`(190), `objectID`),
   KEY `idx_retries` (`retries`)
 ) ENGINE=InnoDB;
 CREATE TABLE `zt_api` (
@@ -2068,6 +2068,7 @@ CREATE TABLE `zt_cron` (
   `buildin` tinyint unsigned NOT NULL DEFAULT '0',
   `status` varchar(20) NOT NULL DEFAULT '',
   `lastTime` datetime DEFAULT NULL,
+  `timeout` smallint unsigned NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`),
   KEY `lastTime` (`lastTime`)
 ) ENGINE=InnoDB;
@@ -3966,12 +3967,15 @@ CREATE TABLE `zt_queue` (
   `type` varchar(255) NOT NULL DEFAULT '',
   `command` text,
   `status` varchar(10) NOT NULL DEFAULT 'wait',
+  `pending` tinyint unsigned NULL DEFAULT NULL,
   `execId` int unsigned NOT NULL DEFAULT '0',
   `createdDate` datetime DEFAULT NULL,
+  `startedDate` datetime DEFAULT NULL,
   `deleted` tinyint unsigned NOT NULL DEFAULT '0',
   PRIMARY KEY (`id`),
   KEY `status_createdDate` (`status`,`createdDate`),
   KEY `cron_createdDate` (`cron`,`createdDate`)
+  UNIQUE KEY `uk_cron_pending` (`cron`, `pending`);
 ) ENGINE=InnoDB;
 CREATE TABLE `zt_relation` (
   `id` int unsigned NOT NULL AUTO_INCREMENT,
@@ -5449,6 +5453,7 @@ CREATE TABLE `zt_workflowrule` (
   `type` varchar(10) NOT NULL DEFAULT 'regex',
   `name` varchar(30) NOT NULL DEFAULT '',
   `rule` text,
+  `builtin` tinyint unsigned NOT NULL DEFAULT 0,
   `createdBy` varchar(30) NOT NULL DEFAULT '',
   `createdDate` datetime DEFAULT NULL,
   `editedBy` varchar(30) NOT NULL DEFAULT '',

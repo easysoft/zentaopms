@@ -173,6 +173,46 @@ class repoModelTest extends baseTest
     }
 
     /**
+     * Test setMenu method's mirror branch with gitfox(独立版) menu keys.
+     * Returns "codescan:{0|1}|issue:{0|1}|settings:{0|1}" where 1 = menu still present, 0 = unset.
+     *
+     * @param  int $repoID
+     * @access public
+     * @return string
+     */
+    public function setMenuGitfoxMirrorCheckTest(int $repoID)
+    {
+        global $app, $lang;
+
+        $oldVision = $app->config->vision;
+        $oldTab    = $app->tab;
+        $oldMenu   = isset($lang->repo) && isset($lang->repo->menu) ? $lang->repo->menu : null;
+
+        $app->config->vision = 'gitfox';
+        if(!isset($lang->repo)) $lang->repo = new stdclass();
+        $lang->repo->menu = new stdclass();
+        $lang->repo->menu->codescan = array('link' => 'codescan');
+        $lang->repo->menu->issue    = array('link' => 'issue');
+        $lang->repo->menu->settings = array('link' => 'settings');
+
+        $repos = $this->instance->dao->select('id')->from(TABLE_REPO)->fetchPairs('id');
+        ob_start();
+        $this->instance->setMenu($repos, $repoID);
+        ob_end_clean();
+
+        $codescan = isset($lang->repo->menu->codescan) ? 1 : 0;
+        $issue    = isset($lang->repo->menu->issue)    ? 1 : 0;
+        $settings = isset($lang->repo->menu->settings) ? 1 : 0;
+
+        $app->config->vision = $oldVision;
+        $app->tab            = $oldTab;
+        if($oldMenu === null) unset($lang->repo->menu);
+        else                  $lang->repo->menu = $oldMenu;
+
+        return "codescan:{$codescan}|issue:{$issue}|settings:{$settings}";
+    }
+
+    /**
      * Test getListByCondition method.
      *
      * @param  string      $repoQuery
@@ -438,6 +478,85 @@ class repoModelTest extends baseTest
         $entry = zendata('entry')->loadYaml('entry', true, 2);
         $entry->key->range($key);
         $entry->gen(1);
+    }
+
+    /**
+     * 通过 GitFox 接口创建测试空间。
+     * Create a test space by GitFox api.
+     *
+     * @access public
+     * @return object
+     */
+    public function createGitFoxSpaceTest(): object
+    {
+        $suffix = date('YmdHis') . mt_rand(1000, 9999);
+        $space  = $this->instance->loadModel('gitfox')->apiCreateSpace((object)array(
+            'name'      => "ut-repo-space-{$suffix}",
+            'code'      => "utrepospace{$suffix}",
+            'desc'      => 'repo unit test space',
+            'acl'       => 'open',
+            'auth'      => 'extend',
+            'createdBy' => $this->instance->app->user->account,
+        ));
+
+        dao::$errors = array();
+        if(!empty($space->id)) return $space;
+
+        $result       = new stdclass();
+        $result->id   = 0;
+        $result->name = '';
+        return $result;
+    }
+
+    /**
+     * 判断测试空间是否创建成功。
+     * Check whether the test space is created successfully.
+     *
+     * @param  object $space
+     * @access public
+     * @return string
+     */
+    public function hasGitFoxSpaceTest(object $space): string
+    {
+        return empty($space->id) ? '0' : '1';
+    }
+
+    /**
+     * 通过 GitFox 接口删除测试空间。
+     * Delete the test space by GitFox api, and remove the repo records of the space.
+     *
+     * @param  int $spaceID
+     * @access public
+     * @return bool
+     */
+    public function deleteGitFoxSpaceTest(int $spaceID): bool
+    {
+        /* GitFox 判断空间是否可删除时，会检查空间下的代码库记录和制品库记录，即使代码库已被删除也会阻止空间删除，因此这里需要物理删除测试产生的记录。 */
+        $this->instance->dao->delete()->from(TABLE_REPO)->where('spaceID')->eq($spaceID)->exec();
+        $this->instance->dao->delete()->from(TABLE_ARTIFACT)->where('spaceID')->eq($spaceID)->exec();
+
+        $result = $this->instance->loadModel('gitfox')->apiDeleteSpace($spaceID);
+        dao::$errors = array();
+        return (bool)$result;
+    }
+
+    /**
+     * 删除 GitFox 服务上的仓库，用于清理测试产生的数据。
+     * Delete repo on GitFox server, used to clean the data created by test.
+     *
+     * @param  int $repoID
+     * @access public
+     * @return bool
+     */
+    public function deleteGitFoxRepoTest(int $repoID): bool
+    {
+        $gitfox  = $this->instance->loadModel('gitfox');
+        $apiRoot = $gitfox->getApiRoot();
+        $url     = sprintf($apiRoot->url, "/repos/{$repoID}/");
+        $result  = json_decode(common::http($url, null, array(CURLOPT_CUSTOMREQUEST => 'DELETE'), $apiRoot->header, 'json', 'DELETE'));
+        dao::$errors = array();
+
+        return !empty($result->code) && $result->code == 'success';
     }
 
     public function getRepoByIDTest($repoID)
@@ -2826,6 +2945,51 @@ SQL);
     }
 
     /**
+     * Test getProductRepos method.
+     *
+     * @access public
+     * @return mixed
+     */
+    public function getProductReposTest()
+    {
+        $result = $this->instance->getProductRepos();
+        if(dao::isError()) return dao::getError();
+
+        return $result;
+    }
+
+    /**
+     * Test the repo count of one product returned by getProductRepos.
+     *
+     * @param  int $productID
+     * @access public
+     * @return int|array
+     */
+    public function getProductReposProductCountTest(int $productID)
+    {
+        $repos = $this->getProductReposTest();
+        if(!is_array($repos)) return $repos;
+
+        return isset($repos[$productID]) ? count($repos[$productID]) : 0;
+    }
+
+    /**
+     * Test the repo name of one product returned by getProductRepos.
+     *
+     * @param  int $productID
+     * @param  int $repoID
+     * @access public
+     * @return string|array
+     */
+    public function getProductReposProductRepoNameTest(int $productID, int $repoID)
+    {
+        $repos = $this->getProductReposTest();
+        if(!is_array($repos)) return $repos;
+
+        return isset($repos[$productID][$repoID]) ? $repos[$productID][$repoID]->name : 'none';
+    }
+
+    /**
      * Test getBugProductsAndExecutions method.
      *
      * @param  array $bugs
@@ -3073,21 +3237,30 @@ SQL);
     public function getGitLabReposFirstFieldTest(string $apiRoot, string $field): string
     {
         $repos = $this->getGitLabReposTest($apiRoot);
-        $repo  = is_array($repos) ? reset($repos) : false;
+        if(!is_array($repos)) return '0';
+        if(empty($repos)) return '1';
+
+        $repo = reset($repos);
         return is_object($repo) && property_exists($repo, $field) ? '1' : '0';
     }
 
     public function getGiteaReposFirstFieldTest(string $apiRoot, string $field): string
     {
         $repos = $this->getGiteaReposTest($apiRoot);
-        $repo  = is_array($repos) ? reset($repos) : false;
+        if(!is_array($repos)) return '0';
+        if(empty($repos)) return '1';
+
+        $repo = reset($repos);
         return is_object($repo) && property_exists($repo, $field) ? '1' : '0';
     }
 
     public function getGogsReposFirstFieldTest(string $apiRoot, string $field): string
     {
         $repos = $this->getGogsReposTest($apiRoot);
-        $repo  = is_array($repos) ? reset($repos) : false;
+        if(!is_array($repos)) return '0';
+        if(empty($repos)) return '1';
+
+        $repo = reset($repos);
         return is_object($repo) && property_exists($repo, $field) ? '1' : '0';
     }
 
@@ -3157,6 +3330,42 @@ SQL);
             if($e instanceof EndResponseException) return 0;
             return 'error:' . get_class($e);
         }
+    }
+
+    /**
+     * Test hasPriv after loading maintain space privs.
+     *
+     * @param  array  $repoList
+     * @param  string $module
+     * @param  string $method
+     * @access public
+     * @return string|array
+     */
+    public function loadMaintainSpacePrivsHasPrivTest(array $repoList, string $module, string $method): string|array
+    {
+        $this->instance->loadMaintainSpacePrivs($repoList);
+        if(dao::isError()) return dao::getError();
+
+        return (string)(int)common::hasPriv($module, $method);
+    }
+
+    /**
+     * Test space priv cache after loading maintain space privs.
+     *
+     * @param  array  $repoList
+     * @param  int    $spaceID
+     * @param  string $module
+     * @param  string $method
+     * @access public
+     * @return string|array
+     */
+    public function loadMaintainSpacePrivsCacheTest(array $repoList, int $spaceID, string $module, string $method): string|array
+    {
+        $this->instance->loadMaintainSpacePrivs($repoList);
+        if(dao::isError()) return dao::getError();
+
+        $privs = zget(repoModel::$maintainSpacePrivs, $spaceID, array());
+        return (string)(int)!empty($privs[$module][$method]);
     }
 
 }

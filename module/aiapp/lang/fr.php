@@ -79,7 +79,7 @@ $lang->aiapp->langData->zaiConfigNotValid  = 'La configuration ZAI n\'a pas enco
 $lang->aiapp->langData->unauthorizedError  = 'Échec d\'autorisation, clé API invalide. Veuillez contacter l\'administrateur pour <a href="{zaiConfigUrl}">configurer ZAI</a>.<br>Si la configuration correspondante a été terminée, veuillez essayer de recharger la page.';
 $lang->aiapp->langData->processDataPrefix  = "Les données à traiter sont les suivantes :\n{data}";
 $lang->aiapp->langData->processedDataResult= "Les données traitées sont les suivantes :\n```json\n{data}\n```";
-$lang->aiapp->langData->agentResultSummary = 'Expliquez les changements apportés aux données, essayez d\'expliquer chaque attribut modifié.';
+$lang->aiapp->langData->agentResultSummary = 'Expliquez les changements de données dans la solution en une phrase courte et facile à comprendre. N\'utilisez pas de saut de ligne.';
 $lang->aiapp->langData->promptResultTitle  = 'Titre de la solution, si aucun titre approprié n\'est disponible';
 $lang->aiapp->langData->promptExtraLimit   = 'Normalement, l\'outil `{toolName}` ne doit être appelé qu\'une seule fois, sauf si l\'utilisateur demande plusieurs solutions.';
 $lang->aiapp->langData->promptResultReturn = 'Les données traitées ont été affichées sur l\'interface. Pas besoin de répéter l\'affichage, ni de décrire ou d\'expliquer davantage. Ne montrez pas les données JSON brutes du résultat traité à l\'utilisateur. Rappelez-moi simplement que je peux utiliser ces données en cliquant sur le bouton « Appliquer au formulaire {formName} ».';
@@ -233,7 +233,7 @@ A : Pas de souci — avant que l'IA ne prenne le contrôle du monde, il n'y a pa
 
 ##### Q : Puis-je utiliser ceci dans ZenTao AI ?
 
-A : L'utilisation directe de CLI dans ZenTao n'est pas encore prise en charge, mais nous développons activement la plateforme ZAI Agents, qui prendra en charge l'installation de compétences directement dans ZenTao à l'avenir.
+A : L'utilisation directe du CLI dans ZenTao n'est pas encore prise en charge. ZenTao [Biz 13.5](https://www.zentao.net/download/biz13.5-86523.html), [Max 8.5](https://www.zentao.net/download/max8.5-86524.html) et [IPD 5.5](https://www.zentao.net/download/ipd5.5-86525.html) intègrent déjà des fonctionnalités d'IA permettant d'accéder aux données de ZenTao et de les gérer. Vous pouvez ainsi utiliser des fonctionnalités équivalentes à celles du CLI directement dans l'interface web de ZenTao.
 
 ##### Q : Pourquoi certaines opérations (par exemple, les opérations sur les modules, la lecture/écriture de documents) ne fonctionnent pas ?
 

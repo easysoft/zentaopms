@@ -44,6 +44,8 @@ class storyZen extends story
         $extra = str_replace(array(',', ' '), array('&', ''), $extra);
         parse_str($extra, $output);
 
+        $output['fromType'] = $output['fromType'] ?? '';
+
         /* Get objectID by tab. */
         if(empty($objectID) && $output['fromType'] != 'feedback')
         {
@@ -849,12 +851,9 @@ class storyZen extends story
         $fields['assignedTo']['default']   = $story->assignedTo;
         $fields['pri']['default']          = $story->pri;
         $fields['estimate']['default']     = $story->estimate ? $story->estimate : 0;
-        $fields['status']['default']       = $story->status;
 
         $fields['closedReason']['required']   = true;
         $fields['duplicateStory']['required'] = true;
-
-        $fields['comment'] = array('type' => 'string', 'control' => 'editor', 'required' => false, 'default' => '', 'name' => 'comment', 'title' => $this->lang->comment, 'width' => 'full');
 
         if(strpos($this->config->{$story->type}->review->requiredFields, 'reviewedDate') !== false) $fields['reviewedDate']['required'] = true;
         if(strpos($this->config->{$story->type}->review->requiredFields, 'comment') !== false)      $fields['comment']['required']      = true;
@@ -1340,7 +1339,7 @@ class storyZen extends story
             ->setIF(!isset($_POST['spec']), 'spec', $oldStory->spec)
             ->setIF(!isset($_POST['verify']), 'verify', $oldStory->verify)
             ->setIF(!isset($_POST['estimate']), 'estimate', $oldStory->estimate)
-            ->setIF(!empty($_POST['reviewer']), 'prevReviewers', implode(',', array_filter($_POST['reviewer'])))
+            ->setIF((!empty($_POST['reviewer']) && is_array($_POST['reviewer'])), 'prevReviewers', implode(',', array_filter(zget($_POST, 'reviewer', array()))))
             ->get();
 
         if($this->post->linkStories)      $storyData->linkStories      = implode(',', array_unique($this->post->linkStories));
@@ -1368,8 +1367,9 @@ class storyZen extends story
         if(strpos($this->config->{$oldStory->type}->change->requiredFields, 'comment') !== false and !$this->post->comment) dao::$errors['comment']   = sprintf($this->lang->error->notempty, $this->lang->comment);
 
         if(isset($_POST['reviewer'])) $_POST['reviewer'] = array_filter($_POST['reviewer']);
-        if(!$this->post->needNotReview and empty($_POST['reviewer'])) dao::$errors['reviewer'] = $this->lang->story->errorEmptyReviewedBy;
+        if(!isset($_POST['needNotReview']) && empty($_POST['reviewer'])) dao::$errors['reviewer'] = $this->lang->story->errorEmptyReviewedBy;
         if(dao::isError()) return false;
+        if(isset($_POST['status']) && $_POST['status'] == 'active') $_POST['reviewer'] = []; // 如果需求是激活的，则清空评审人
 
         $now    = helper::now();
         $fields = $this->config->story->form->change;
@@ -2048,7 +2048,7 @@ class storyZen extends story
 
         $this->view->bugs          = $this->dao->select('id,title,status,pri,severity')->from(TABLE_BUG)->where('story')->eq($story->id)->andWhere('deleted')->eq(0)->fetchAll();
         $this->view->fromBug       = $story->fromBug ? $this->dao->select('id,title')->from(TABLE_BUG)->where('id')->eq($story->fromBug)->fetch() : '';
-        $this->view->cases         = $this->dao->select('id,title,status,pri,lastRunResult')->from(TABLE_CASE)->where('story')->eq($story->id)->andWhere('deleted')->eq(0)->fetchAll();
+        $this->view->cases         = $this->dao->select('id,title,status,pri,`lastRunResult`')->from(TABLE_CASE)->where('story')->eq($story->id)->andWhere('deleted')->eq(0)->fetchAll();
         $this->view->linkedMRs     = $this->loadModel('ppm')->getLinkedMRPairs($story->id, 'story');
         $this->view->linkedCommits = $this->loadModel('repo')->getCommitsByObject($story->id, 'story');
         $this->view->modulePath    = $this->tree->getParents($story->module);

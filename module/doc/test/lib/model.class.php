@@ -718,7 +718,7 @@ class docModelTest extends baseTest
      * @access public
      * @return array
      */
-    public function getDocsWithPagerTest(array $libs, string $spaceType, int $excludeID = 0, bool $queryTemplate = false, string $filterType = '', object $pager = null, string $search = '', string $searchType = 'all'): array
+    public function getDocsWithPagerTest(array $libs, string $spaceType, int $excludeID = 0, bool $queryTemplate = false, string $filterType = '', ?object $pager = null, string $search = '', string $searchType = 'all'): array
     {
         $docs = $this->instance->getDocsWithPager($libs, $spaceType, $excludeID, $queryTemplate, $filterType, $pager, $search, $searchType);
 
@@ -1527,6 +1527,48 @@ class docModelTest extends baseTest
         if(dao::isError()) return dao::getError();
 
         return $this->instance->dao->select('*')->from(TABLE_DOCCONTENT)->where('doc')->eq($docID)->andWhere('version')->eq($doc->version + 1)->fetch();
+    }
+
+    /**
+     * 重命名文档附件。
+     * Rename doc file.
+     *
+     * @param  int    $docID
+     * @param  int    $fileID
+     * @param  string $fileName
+     * @param  string $extension
+     * @access public
+     * @return object
+     */
+    public function renameFileTest(int $docID, int $fileID, string $fileName, string $extension = ''): object
+    {
+        /* 与 control 层保持一致，先加载 file 模块，保证 file 语言项可用。*/
+        /* Keep consistent with the control layer and load the file module to make file language items available. */
+        $this->instance->loadModel('file');
+
+        $result = $this->instance->renameFile($docID, $fileID, $fileName, $extension);
+        if(dao::isError()) return (object)dao::getError();
+
+        /* 回读数据库，便于用例断言重命名后的附件信息与操作日志。*/
+        /* Read back the database to make it convenient for the case to assert the renamed file and the action log. */
+        $file    = $this->instance->dao->select('id,title,extension')->from(TABLE_FILE)->where('id')->eq($fileID)->fetch();
+        $action  = $this->instance->dao->select('id')->from(TABLE_ACTION)->where('objectType')->eq('doc')->andWhere('objectID')->eq($docID)->andWhere('action')->eq('editfile')->orderBy('id_desc')->fetch();
+        $history = $action ? $this->instance->dao->select('field,`old`,`new`')->from(TABLE_HISTORY)->where('action')->eq($action->id)->andWhere('field')->eq('fileName')->fetch() : null;
+
+        $message = is_array($result) ? zget($result, 'message', '') : '';
+
+        $testResult = new stdclass();
+        $testResult->result       = is_array($result) ? zget($result, 'result', '') : '';
+        $testResult->message      = $message;
+        $testResult->notFound     = (is_string($message) && $message == $this->instance->lang->file->fileNotFound) ? 1 : 0;
+        $testResult->lengthError  = (is_string($message) && $message == sprintf($this->instance->lang->error->length[1], $this->instance->lang->file->title, 80, 1)) ? 1 : 0;
+        $testResult->title        = $file ? $file->title : '';
+        $testResult->extension    = $file ? $file->extension : '';
+        $testResult->actionExists = $action ? 1 : 0;
+        $testResult->oldName      = $history ? $history->old : '';
+        $testResult->newName      = $history ? $history->new : '';
+
+        return $testResult;
     }
 
     /**
@@ -5673,6 +5715,37 @@ class docModelTest extends baseTest
     {
         $result = $this->invokeArgs('processDocList', [$docs, $rootDocs, $spaceType]);
         if(dao::isError()) return dao::getError();
+        return $result;
+    }
+
+    /**
+     * Test getVersionMarkers method.
+     *
+     * @param  int $docID
+     * @access public
+     * @return array
+     */
+    public function getVersionMarkersTest(int $docID): array
+    {
+        $result = $this->instance->getVersionMarkers($docID);
+        if(dao::isError()) return dao::getError();
+
+        return $result;
+    }
+
+    /**
+     * Test getVersionRelations method.
+     *
+     * @param  int $docID
+     * @param  int $version
+     * @access public
+     * @return array
+     */
+    public function getVersionRelationsTest(int $docID, int $version): array
+    {
+        $result = $this->instance->getVersionRelations($docID, $version);
+        if(dao::isError()) return dao::getError();
+
         return $result;
     }
 

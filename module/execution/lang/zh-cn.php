@@ -298,7 +298,7 @@ $lang->execution->treeViewStory             = "树状图查看{$lang->SRCommon}"
 $lang->execution->storyKanban               = "{$lang->SRCommon}看板";
 $lang->execution->storySort                 = "{$lang->SRCommon}排序";
 $lang->execution->importPlanStory           = "创建{$lang->executionCommon}成功！\n是否导入计划关联的相关%s？导入时只能导入激活状态的%s。";
-$lang->execution->importEditPlanStory       = "编辑{$lang->executionCommon}成功！\n是否导入计划关联的相关%s？导入时将自动过滤掉草稿状态的%s。";
+$lang->execution->importEditPlanStory       = "编辑{$lang->executionCommon}成功！\n是否导入计划关联的相关%s？导入时只能导入激活状态的%s。";
 $lang->execution->importBranchPlanStory     = "创建{$lang->executionCommon}成功！\n是否导入计划关联的相关%s？导入时将只关联本" . $lang->executionCommon . '所关联分支的激活%s。';
 $lang->execution->importBranchEditPlanStory = "编辑{$lang->executionCommon}成功！\n是否导入计划关联的相关%s？导入时将只关联本" . $lang->executionCommon . '所关联分支的激活%s。';
 $lang->execution->needLinkProducts          = "该执行还未关联任何{$lang->productCommon}，相关功能无法使用，请先关联{$lang->productCommon}后再试。";
@@ -361,7 +361,7 @@ $lang->execution->pageSummary          = "本页共 <strong>%total%</strong> 个
 $lang->execution->checkedSummary       = "选中 <strong>%total%</strong> 个任务，未开始 <strong>%wait%</strong>，进行中 <strong>%doing%</strong>，总预计 <strong>%estimate%</strong> 工时，已消耗 <strong>%consumed%</strong> 工时，剩余 <strong>%left%</strong> 工时。";
 $lang->execution->executionSummary     = "本页共 <strong>%s</strong> 个{$lang->executionCommon}。";
 $lang->execution->pageExecSummary      = "本页共 <strong>%total%</strong> 个{$lang->executionCommon}，未开始 <strong>%wait%</strong>，进行中 <strong>%doing%</strong>。";
-$lang->execution->checkedExecSummary   = "选中 <strong>%total%</strong> 个{$lang->executionCommon}，未开始 <strong>%wait%</strong>，进行中 <strong>%doing%</strong>。";
+$lang->execution->checkedExecSummary   = "选中 <strong>%total%</strong> 个{$lang->executionCommon}，预计 <strong>%estimate%</strong> {$lang->execution->workHourUnit}，已消耗 <strong>%consumed%</strong> {$lang->execution->workHourUnit}，剩余 <strong>%left%</strong> {$lang->execution->workHourUnit}。";
 $lang->execution->memberHoursAB        = "<div>%s有 <strong>%s</strong> 工时</div>";
 $lang->execution->memberHours          = '<div class="table-col"><div class="clearfix segments"><div class="segment"><div class="segment-title">%s可用工时</div><div class="segment-value">%s</div></div></div></div>';
 $lang->execution->countSummary         = '<div class="table-col"><div class="clearfix segments"><div class="segment"><div class="segment-title">总任务</div><div class="segment-value">%s</div></div><div class="segment"><div class="segment-title">进行中</div><div class="segment-value"><span class="label label-dot primary"></span> %s</div></div><div class="segment"><div class="segment-title">未开始</div><div class="segment-value"><span class="label label-dot secondary"></span> %s</div></div></div></div>';

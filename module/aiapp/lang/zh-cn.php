@@ -79,7 +79,7 @@ $lang->aiapp->langData->zaiConfigNotValid   = '尚未进行ZAI配置，请联系
 $lang->aiapp->langData->unauthorizedError   = '授权失败，无效的API密钥，请联系管理员进行<a href="{zaiConfigUrl}">ZAI配置</a>。<br>若已完成相关配置，请尝试重新加载页面。';
 $lang->aiapp->langData->processDataPrefix   = "要进行处理的数据如下：\n{data}";
 $lang->aiapp->langData->processedDataResult = "处理后的数据如下：\n```json\n{data}\n```";
-$lang->aiapp->langData->agentResultSummary  = '对方案中数据的变化进行解释，尽量对变化的属性分别进行说明。';
+$lang->aiapp->langData->agentResultSummary  = '使用简短易懂的一句话对方案中数据的变化进行解释，禁止使用换行。';
 $lang->aiapp->langData->promptResultTitle   = '方案标题，如果没有合适标题可以省略';
 $lang->aiapp->langData->promptExtraLimit    = '通常工具 `{toolName}` 只需要调用一次，除非用户特殊要求提供多个方案。';
 $lang->aiapp->langData->promptResultReturn  = '已经在界面展示处理后的数据，无需对处理后的数据进行重复展示，也不需要进一步描述和解释，禁止向用户展示处理后的原始 JSON 数据，仅需要提醒我可以通过点击“应用到{formName}表单”按钮来使用这些数据即可。';
@@ -232,7 +232,7 @@ A：在AI接管地球之前，先别着急。受限于Agent能力，目前还不
 
 ##### Q：可以在禅道AI里使用吗？
 
-A：暂时还不支持在禅道内直接用CLI，但我们正在加紧开发ZAI Agents平台，之后会在禅道里直接支持安装技能。
+A：暂时还不支持在禅道内直接用CLI，禅道[企业版13.5](https://www.zentao.net/download/biz13.5-86523.html)、[旗舰版8.5](https://www.zentao.net/download/max8.5-86524.html)、[IPD版5.5](https://www.zentao.net/download/ipd5.5-86525.html)已经内置AI访问和操作禅道数据的能力，可以直接在禅道网页端使用等同CLI的能力。
 
 ##### Q：为什么有些操作（比如操作模块、读写文档）实现不了？
 

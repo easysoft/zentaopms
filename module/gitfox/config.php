@@ -124,23 +124,24 @@ $config->gitfox->escapeUserList = array();
 
 $setLang = common::checkNotCN() ? 'en-US' : 'zh-CN';
 $time = time();
+$gitfoxPackageURL = 'https://pkg.zentao.net/qucheng/gitfox/' . $config->devops->gitfoxEdition . '/' . $config->devops->gitfoxVersion . '/';
 $config->gitfox->downloadGitfoxURL = array();
-$config->gitfox->downloadGitfoxURL['linux']['amd'] = 'https://pkg.zentao.net/gitfox/'. $config->devops->gitfoxVersion . '/linux-amd64.zip?t=' . $time;
-$config->gitfox->downloadGitfoxURL['linux']['arm'] = 'https://pkg.zentao.net/gitfox/'. $config->devops->gitfoxVersion . '/linux-arm64.zip?t=' . $time;
-$config->gitfox->downloadGitfoxURL['win']['amd']   = 'https://pkg.zentao.net/gitfox/'. $config->devops->gitfoxVersion . '/windows-amd64.zip?t=' . $time;
-$config->gitfox->downloadGitfoxURL['win']['arm']   = 'https://pkg.zentao.net/gitfox/'. $config->devops->gitfoxVersion . '/windows-amd64.zip?t=' . $time;
+$config->gitfox->downloadGitfoxURL['linux']['amd'] = $gitfoxPackageURL . 'linux-amd64.zip?t=' . $time;
+$config->gitfox->downloadGitfoxURL['linux']['arm'] = $gitfoxPackageURL . 'linux-arm64.zip?t=' . $time;
+$config->gitfox->downloadGitfoxURL['win']['amd']   = $gitfoxPackageURL . 'windows-amd64.zip?t=' . $time;
+$config->gitfox->downloadGitfoxURL['win']['arm']   = $gitfoxPackageURL . 'windows-amd64.zip?t=' . $time;
 
 $config->gitfox->installGitfox = array();
 $config->gitfox->installGitfox['linux'] = <<<EOT
 #!/bin/bash
-INSTALL_DIR="%s"
+INSTALL_DIR="{{INSTALL_DIR}}"
 if [ ! -d "\${INSTALL_DIR}" ]; then
     mkdir -p "\${INSTALL_DIR}"
 fi
 cd "\${INSTALL_DIR}" || { echo "Error: cd \${INSTALL_DIR} failed"; exit 1; }
 
 GITFOX_ZIP="gitfox_latest.zip"
-GITFOX_URL="%s"
+GITFOX_URL="{{GITFOX_URL}}"
 
 if command -v wget >/dev/null 2>&1; then
     wget --no-check-certificate -O "\${GITFOX_ZIP}" "\${GITFOX_URL}"
@@ -178,7 +179,7 @@ $config->gitfox->installGitfox['win'] = <<<EOT
 chcp 65001 >nul
 setlocal enabledelayedexpansion
 
-set "INSTALL_DIR=%s"
+set "INSTALL_DIR={{INSTALL_DIR}}"
 if not exist "%INSTALL_DIR%" (
     mkdir "%INSTALL_DIR%"
 )
@@ -189,7 +190,7 @@ cd /d "%INSTALL_DIR%" || (
 )
 
 set "GITFOX_ZIP=gitfox_latest.zip"
-set "GITFOX_URL=%s"
+set "GITFOX_URL={{GITFOX_URL}}"
 
 where certutil >nul 2>&1
 if %errorlevel% equ 0 (
@@ -218,14 +219,14 @@ EOT;
 $config->gitfox->upgradeGitfox = array();
 $config->gitfox->upgradeGitfox['linux'] = <<<EOT
 #!/bin/bash
-INSTALL_DIR="%s"
+INSTALL_DIR="{{INSTALL_DIR}}"
 if [ ! -d "\${INSTALL_DIR}" ]; then
     mkdir -p "\${INSTALL_DIR}"
 fi
 cd "\${INSTALL_DIR}" || { echo "Error: cd \${INSTALL_DIR} failed"; exit 1; }
 
 GITFOX_ZIP="gitfox_latest.zip"
-GITFOX_URL="%s"
+GITFOX_URL="{{GITFOX_URL}}"
 
 if command -v wget >/dev/null 2>&1; then
     wget --no-check-certificate -O "\${GITFOX_ZIP}" "\${GITFOX_URL}"
@@ -263,7 +264,7 @@ $config->gitfox->upgradeGitfox['win'] = <<<EOT
 chcp 65001 >nul
 setlocal enabledelayedexpansion
 
-set "INSTALL_DIR=%s"
+set "INSTALL_DIR={{INSTALL_DIR}}"
 if not exist "%INSTALL_DIR%" (
     mkdir "%INSTALL_DIR%"
 )
@@ -274,7 +275,7 @@ cd /d "%INSTALL_DIR%" || (
 )
 
 set "GITFOX_ZIP=gitfox_latest.zip"
-set "GITFOX_URL=%s"
+set "GITFOX_URL={{GITFOX_URL}}"
 
 where certutil >nul 2>&1
 if %errorlevel% equ 0 (

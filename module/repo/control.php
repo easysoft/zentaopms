@@ -106,11 +106,41 @@ class repo extends control
      * @param  int    $pageID
      * @param  string $type
      * @param  int    $param
+     * @param  int    $spaceID  API space path parameter
      * @access public
      * @return void
      */
-    public function maintain(int $inSpace = 0, int $space = 0, int $objectID = 0, string $orderBy = 'id_desc', int $recPerPage = 20, int $pageID = 1, string $type = '', int $param = 0)
+    public function maintain(int $inSpace = 0, int $space = 0, int $objectID = 0, string $orderBy = 'id_desc', int $recPerPage = 20, int $pageID = 1, string $type = '', int $param = 0, int $spaceID = 0)
     {
+        if($this->app->apiVersion == 'v2')
+        {
+            if($this->app->action != 'get')
+            {
+                header('Allow: GET');
+                http_response_code(405);
+                return $this->sendError('Method not allowed.');
+            }
+            if($pageID < 1 || $recPerPage < 1 || $recPerPage > 100 || !in_array($orderBy, array('id_asc', 'id_desc', 'name_asc', 'name_desc')))
+            {
+                http_response_code(400);
+                return $this->sendError('Invalid pagination or orderBy.');
+            }
+            if(!$this->repoZen->checkApiSpace($spaceID, 'maintain')) return;
+
+            $repoList = $this->repo->getList(0, $spaceID, $orderBy);
+            if(dao::isError()) return $this->sendError(dao::getError());
+            $recTotal = count($repoList);
+            $repoList = array_slice(array_values($repoList), ($pageID - 1) * $recPerPage, $recPerPage);
+            $repos    = array();
+            foreach($repoList as $repo)
+            {
+                $scmRepo = $this->repo->processGitService(clone $repo);
+                $repos[] = (object)array('id' => (int)$repo->id, 'name' => $repo->name, 'url' => $this->repo->getCloneUrl($scmRepo));
+            }
+
+            return $this->send(array('repos' => $repos, 'pager' => array('recTotal' => $recTotal, 'recPerPage' => $recPerPage, 'pageID' => $pageID, 'pageTotal' => (int)ceil($recTotal / $recPerPage))));
+        }
+
         $serverHeath = $this->loadModel('gitfox')->checkHealth();
         if(!$serverHeath) return $this->locate($this->createLink('gitfox', "installGitFox"));
         if($serverHeath == 'upgrade') return $this->locate($this->createLink('gitfox', 'upgradeGitFox'));
@@ -160,6 +190,18 @@ class repo extends control
      */
     public function createRepo(int $objectID = 0, int $spaceID = 0)
     {
+        if($this->app->apiVersion == 'v2')
+        {
+            if($this->app->action != 'post')
+            {
+                header('Allow: POST');
+                http_response_code(405);
+                return $this->sendError('Method not allowed.');
+            }
+            if(!$this->repoZen->checkApiCreateRepo()) return;
+            if(!$this->repoZen->checkApiSpace((int)$_POST['space'], 'createrepo')) return;
+        }
+
         if($_POST)
         {
             if($objectID && (!$this->post->product || empty(array_filter($this->post->product)))) $this->sendError($this->lang->repo->hasNoProduct);
@@ -173,8 +215,14 @@ class repo extends control
             /* Create a repo. */
             $repoID = $this->repo->createRepo($formData);
             if(dao::isError()) return $this->send(array('result' => 'fail', 'message' => dao::getError()));
+            if(!$repoID) return $this->sendError($this->lang->error->httpServerError);
 
             $this->loadModel('action')->create('repo', $repoID, 'created');
+            if($this->app->apiVersion == 'v2')
+            {
+                if(dao::isError()) return $this->sendError(dao::getError());
+                return $this->sendSuccess(array('id' => $repoID));
+            }
 
             $link = $this->repo->createLink('showSyncCommit', "repoID=$repoID&objectID=$objectID");
             return $this->send(array('result' => 'success', 'message' => $this->lang->saveSuccess, 'load' => $link));
@@ -206,7 +254,7 @@ class repo extends control
         $productIds = array(zget($object, 'product', 0));
         if($objectType == 'task') $productIds = $this->loadModel('product')->getProductIDByProject($object->execution, false);
 
-        $repoList  = $this->repo->getListByPriv('haspriv');
+        $repoList  = $this->repo->getListByPriv('haspriv', 'git', false);
         $repoPairs = array();
         foreach($repoList as $repo)
         {
@@ -221,7 +269,8 @@ class repo extends control
         if(!empty($_POST)) $repoID = (int)$this->post->codeRepo;
         if(!$repoID || !isset($repoPairs[$repoID])) $repoID = key($repoPairs);
 
-        $this->scm->setEngine($repoList[$repoID]);
+        $repo = $this->repo->getByID($repoID);
+        $this->scm->setEngine($repo);
         if(!empty($_POST))
         {
             $branch = form::data($this->config->repo->form->createBranch)->get();
@@ -448,6 +497,10 @@ class repo extends control
         set_time_limit(0);
         if($this->get->repoPath) $entry = $this->get->repoPath;
         if($repoID == 0) $repoID = $this->session->repoID;
+
+        /* 链接中的版本是编码过的，取出后需要转码。 */
+        $urlRevision = $revision;
+        if($revision != 'HEAD') $revision = urldecode(helper::safe64Decode($revision));
         if($revision != 'HEAD')
         {
             helper::setCookie("repoBranch", $revision, $this->config->cookieLife, $this->config->webRoot, '', false, false);
@@ -456,7 +509,7 @@ class repo extends control
 
         $this->commonAction($repoID, $objectID);
         $this->repoZen->setBackSession('view', true);
-        $this->session->set('storyList', inlink('view',  "repoID=$repoID&objectID=$objectID&entry=$entry&revision=$revision&showBug=$showBug&encoding=$encoding"), 'product');
+        $this->session->set('storyList', inlink('view',  "repoID=$repoID&objectID=$objectID&entry=$entry&revision=$urlRevision&showBug=$showBug&encoding=$encoding"), 'product');
 
         return print($this->fetch('repo', 'monaco', "repoID=$repoID&objectID=$objectID&entry=$entry&revision=$revision&showBug=$showBug&encoding=$encoding"));
     }
@@ -638,25 +691,29 @@ class repo extends control
         $logs  = $this->repo->getCommits($repo, $entry, $branchID, 'dir', $pager, '', '', $query);
         if(count($logs) == 0 && $pageID != 1) $this->locate(inLink('log', "repoID=$repoID&branchID=$branchID&objectID=$objectID&entry=$entry&source=$source&browseType=$browseType&param=$param&recTotal=0&recPerPage=$recPerPage&pageID=1"));
 
-        $revisionIds = array_column($logs, 'revision');
-        $modelCommits = new stdClass();
-        $modelCommits->stories = $this->loadModel('story')->getLinkedCommits($repoID, $revisionIds);
-        $modelCommits->designs = $this->loadModel('design')->getLinkedCommits($repoID, $revisionIds);
-        $modelCommits->tasks   = $this->loadModel('task')->getLinkedCommits($repoID, $revisionIds);
-        $modelCommits->bugs    = $this->loadModel('bug')->getLinkedCommits($repoID, $revisionIds);
-        /* Set tips and buttons for different relations. */
-        foreach($logs as $logItem)
+        $isGitfox = $this->config->edition == 'gitfox';
+        if(!$isGitfox)
         {
-            $logItem->relationFieldTips = '';
-            foreach(array('designs' => 'design', 'stories' => 'story', 'tasks' => 'task' , 'bugs' => 'bug') as $fieldType => $moduleName)
+            $revisionIds = array_column($logs, 'revision');
+            $modelCommits = new stdClass();
+            $modelCommits->stories = $this->loadModel('story')->getLinkedCommits($repoID, $revisionIds);
+            $modelCommits->designs = $this->loadModel('design')->getLinkedCommits($repoID, $revisionIds);
+            $modelCommits->tasks   = $this->loadModel('task')->getLinkedCommits($repoID, $revisionIds);
+            $modelCommits->bugs    = $this->loadModel('bug')->getLinkedCommits($repoID, $revisionIds);
+            /* Set tips and buttons for different relations. */
+            foreach($logs as $logItem)
             {
-                if(!empty($modelCommits->{$fieldType}[$logItem->revision]))
+                $logItem->relationFieldTips = '';
+                foreach(array('designs' => 'design', 'stories' => 'story', 'tasks' => 'task' , 'bugs' => 'bug') as $fieldType => $moduleName)
                 {
-                    $fieldCommits = $modelCommits->{$fieldType}[$logItem->revision];
-                    $logItem->relationFieldTips .= ' ' . $this->lang->repo->{$moduleName};
-                    foreach($fieldCommits as $item) $item->url = !empty($item->id) ? $this->createLink($moduleName, 'view', "{$moduleName}ID=" . $item->id) : '';
-                    $logItem->relationFieldTips .= ' #'.implode(' #', array_column($fieldCommits, 'id'));
-                    $logItem->relationField[$fieldType] = $fieldCommits;
+                    if(!empty($modelCommits->{$fieldType}[$logItem->revision]))
+                    {
+                        $fieldCommits = $modelCommits->{$fieldType}[$logItem->revision];
+                        $logItem->relationFieldTips .= ' ' . $this->lang->repo->{$moduleName};
+                        foreach($fieldCommits as $item) $item->url = !empty($item->id) ? $this->createLink($moduleName, 'view', "{$moduleName}ID=" . $item->id) : '';
+                        $logItem->relationFieldTips .= ' #'.implode(' #', array_column($fieldCommits, 'id'));
+                        $logItem->relationField[$fieldType] = $fieldCommits;
+                    }
                 }
             }
         }
@@ -812,16 +869,26 @@ class repo extends control
         if($this->server->request_method == 'POST') return $this->repoZen->locateDiffPage($repoID, $objectID, $arrange, $isBranchOrTag, $file);
 
         $diffs    = array();
+        $diffText = '';
         $encoding = empty($encoding) ? 'utf-8' : $encoding;
         $encoding = strtolower(str_replace('_', '-', $encoding));
-        if($oldRevision !== '')
+
+        if($this->repo->isSvn($repo))
+        {
+            if($oldRevision !== '')
+            {
+                $this->scm->setEngine($repo);
+                $diffs = $this->scm->diff($entry, $oldRevision, $newRevision, 'yes', $isBranchOrTag ? 'isBranchOrTag' : '');
+            }
+
+            if($encoding != 'utf-8') $diffs = $this->repoZen->encodingDiff($diffs, $encoding);
+            if($arrange == 'appose') $diffs = $this->repo->getApposeDiff($diffs);
+        }
+        elseif($oldRevision !== '')
         {
             $this->scm->setEngine($repo);
-            $diffs = $this->scm->diff($entry, $oldRevision, $newRevision, 'yes', $isBranchOrTag ? 'isBranchOrTag': '');
+            $diffText = $this->scm->diff($entry, $oldRevision, $newRevision, 'no', $isBranchOrTag ? 'isBranchOrTag': '');
         }
-
-        if($encoding != 'utf-8') $diffs = $this->repoZen->encodingDiff($diffs, $encoding);
-        if($arrange == 'appose') $diffs = $this->repo->getApposeDiff($diffs);
 
         $this->view->entry         = urldecode($entry);
         $this->view->encoding      = str_replace('-', '_', $encoding);
@@ -832,6 +899,7 @@ class repo extends control
         $this->view->objectID      = $objectID;
         $this->view->repo          = $repo;
         $this->view->diffs         = $diffs;
+        $this->view->diffText      = $diffText;
         $this->view->newRevision   = $newRevision;
         $this->view->oldRevision   = $oldRevision;
         $this->view->isBranchOrTag = $isBranchOrTag;
@@ -1525,14 +1593,36 @@ class repo extends control
      */
     public function ajaxGetListByProduct(int $productID)
     {
-        $repoList = $this->repo->getListByProduct($productID);
-        foreach($repoList as $repo)
+        $isAPIV2 = $this->app->apiVersion == 'v2';
+        if($isAPIV2 && $this->app->action != 'get')
         {
+            header('Allow: GET');
+            http_response_code(405);
+            return $this->sendError('Method not allowed.');
+        }
+        if($isAPIV2 && $productID <= 0)
+        {
+            http_response_code(400);
+            return $this->sendError('Invalid productID.');
+        }
+
+        $repoList = $this->repo->getListByProduct($productID);
+        foreach($repoList as $repoID => $repo)
+        {
+            if($isAPIV2 && !$this->repo->checkPriv($repo))
+            {
+                unset($repoList[$repoID]);
+                continue;
+            }
+
             unset($repo->connector);
             $scmRepo   = $this->repo->processGitService(clone $repo);
             $repo->url = $this->repo->getCloneUrl($scmRepo);
+
+            if($isAPIV2) $repoList[$repoID] = (object)array('id' => (int)$repo->id, 'name' => $repo->name, 'url' => $repo->url);
         }
 
+        if($isAPIV2) return $this->send(array('repos' => array_values($repoList)));
         return print(json_encode(array_values($repoList)));
     }
 
@@ -2386,7 +2476,7 @@ class repo extends control
             $changeFile = $this->repo->encodePath("{$file}#{$begin},{$end}");
             if(empty($v1))
             {
-                $link = $this->repo->createLink('view', "repoID=$repoID&objectID=0&entry={$changeFile}&revision=$v2&showBug=1", '', true) . "#L{$begin}";
+                $link = $this->repo->createLink('view', "repoID=$repoID&objectID=0&entry={$changeFile}&revision=" . helper::safe64Encode($v2) . "&showBug=1", '', true) . "#L{$begin}";
             }
             else
             {
@@ -2610,12 +2700,12 @@ class repo extends control
      * @access public
      * @return void
      */
-    public function review(int $repoID, string $browseType = '', int $objectID = 0, string $orderBy = 'id_desc', int $recTotal = 0, int $recPerPage = 20, int $pageID = 1)
+    public function review(int $repoID = 0, string $browseType = '', int $objectID = 0, string $orderBy = 'id_desc', int $recTotal = 0, int $recPerPage = 20, int $pageID = 1)
     {
         /* Save the original $repoID to this variable to check if $repoID is 0. */
         $isAllRepo = !$repoID;
 
-        if($repoID == 0) $repoID = $this->repo->saveState($repoID);
+        if($repoID) $repoID = $this->repo->saveState($repoID);
         $this->commonAction($repoID, (int)$objectID);
 
         $firstOpen  = empty($browseType);
@@ -2627,7 +2717,7 @@ class repo extends control
         $this->app->loadClass('pager', true);
         $pager = new pager($recTotal, $recPerPage, $pageID);
 
-        $bugs = $this->repo->getBugsByRepo($objectID && $isAllRepo ? 0 : $repoID, $browseType, $objectID, array(), $orderBy, $pager);
+        $bugs = $this->repo->getBugsByRepo($repoID, $browseType, $objectID, array(), $orderBy, $pager);
         if($firstOpen && empty($bugs)) return $this->locate(inLink('review', "repoID={$repoID}&browseType=all"));
 
         $repo = $this->repo->getById($repoID);
@@ -2637,7 +2727,7 @@ class repo extends control
             $revisions[] = $bug->v2;
             if(!empty($bug->v1)) $revisions[] = $bug->v1;
         }
-        $this->view->historys = $this->dao->select('revision,commit')->from(TABLE_REPOHISTORY)->where('revision')->in($revisions)->andWhere('repo')->eq($repoID)->fetchPairs('revision', 'commit');
+        $this->view->historys = $this->dao->select('revision,commit')->from(TABLE_REPOHISTORY)->where('revision')->in($revisions)->beginIF($repoID)->andWhere('repo')->eq($repoID)->fi()->fetchPairs('revision', 'commit');
 
         if($this->app->tab == 'execution') $this->view->executionID = $objectID;
 
@@ -2753,8 +2843,8 @@ class repo extends control
             $repoPairs[$repoID] = $repoInfo->name;
         }
 
-        $repoList  = $this->repo->getListByPriv('haspriv');
-        $this->scm->setEngine($repoList[$repoID]);
+        $repo = $this->repo->getByID($repoID);
+        $this->scm->setEngine($repo);
         if(!empty($_POST))
         {
             $branch = form::data($this->config->repo->form->createBranch)->get();
@@ -2768,8 +2858,6 @@ class repo extends control
             {
                 return $this->send(array('result' => 'fail', 'message' => $this->lang->repo->notice->noPermissionToCreateBranch));
             }
-
-            $this->scm->setEngine($repoList[$repoID]);
 
             $this->scm->createBranch($branch->branchName, $branch->branchFrom);
             if(dao::isError()) return $this->sendError(dao::getError());
@@ -2814,15 +2902,14 @@ class repo extends control
                 foreach ($groups['items'] as $groupItem) $repoPairs[$groupItem['id']] = $groupItem['text'];
             }
         }
-        $repoList  = $this->repo->getListByPriv('haspriv');
-        $this->scm->setEngine($repoList[$repoID]);
+        $repo = $this->repo->getByID($repoID);
+        $this->scm->setEngine($repo);
         if(!empty($_POST))
         {
             $tag    = form::data($this->config->repo->form->createTag)->get();
             $repoID = $tag->codeRepo ? $tag->codeRepo : $repoID;
-            $this->scm->setEngine($repoList[$repoID]);
 
-            $result = $this->scm->createTag($repoList[$repoID]->id, $tag->tagName, $tag->tagFrom, $tag->comment);
+            $result = $this->scm->createTag($repo->id, $tag->tagName, $tag->tagFrom, $tag->comment);
 
             if(dao::isError()) return $this->sendError($this->lang->repo->error->createdFail . ': ' .  $this->parseErrorContent(dao::getError()['apiMessage']));
             if(empty($result)) return $this->sendError($this->lang->repo->error->createdFail);
@@ -2835,7 +2922,7 @@ class repo extends control
             return $this->send(array('result' => 'success', 'message' => $this->lang->saveSuccess, 'locate' => $link));
         }
 
-        list($branchID, $branches, $tags) = $this->setBranchTag($repoList[$repoID], '');
+        list($branchID, $branches, $tags) = $this->setBranchTag($repo, '');
         unset($branches, $tags);
 
         $branchID = helper::safe64Encode(base64_encode($branchID));
@@ -2854,7 +2941,7 @@ class repo extends control
         if(isset($tagFrom[1])) unset($tagFrom[1]); /* Remove the tags. */
         $this->view->fromList = $tagFrom;
 
-        $commits = $this->repo->getCommits($repoList[$repoID], '', $branchID, 'dir', $pager, '', '', null);
+        $commits = $this->repo->getCommits($repo, '', $branchID, 'dir', $pager, '', '', null);
         $commit  = new stdClass();
         if(!empty($commits))
         {

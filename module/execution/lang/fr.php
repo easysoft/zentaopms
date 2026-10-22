@@ -298,7 +298,7 @@ $lang->execution->treeViewStory             = 'Tree View Story';
 $lang->execution->storyKanban               = 'Story Kanban';
 $lang->execution->storySort                 = 'Rank Story';
 $lang->execution->importPlanStory           = "{$lang->executionCommon} is created!\nDo you want to import %s that have been linked to the plan? Only active %s can be imported.";
-$lang->execution->importEditPlanStory       = "{$lang->executionCommon} is edited!\nDo you want to import %s that have been linked to the plan? The draft %s will be automatically filtered out when imported.";
+$lang->execution->importEditPlanStory       = "{$lang->executionCommon} is edited!\nDo you want to import %s that have been linked to the plan? Only active %s can be imported.";
 $lang->execution->importBranchPlanStory     = "{$lang->executionCommon} is created!\nDo you want to import %s that have been linked to the plan? Only the active %s of the branch associated with this " . $lang->executionCommon. ' will be associated with the import';
 $lang->execution->importBranchEditPlanStory = "{$lang->executionCommon} is edited!\nDo you want to import %s that have been linked to the plan? Only the active %s of the branch associated with this " . $lang->executionCommon. ' will be associated with the import';
 $lang->execution->needLinkProducts          = "The execution has not been linked with any {$lang->productCommon}, and the related functions cannot be used. Please link the {$lang->productCommon} first and try again.";
@@ -361,7 +361,7 @@ $lang->execution->pageSummary          = "Total des tâches de cette page: <stro
 $lang->execution->checkedSummary       = "Sélectionné: <strong>%total%</strong>. A Faire: <strong>%wait%</strong>. En cours: <strong>%doing%</strong>. &nbsp;&nbsp;&nbsp; Estimé: <strong>%estimate%</strong>(h). Coût: <strong>%consumed%</strong>(h). Reste: <strong>%left%</strong>(h).";
 $lang->execution->executionSummary     = "Total executions: <strong>%s</strong>.";
 $lang->execution->pageExecSummary      = "Total executions: <strong>%total%</strong>. Waiting: <strong>%wait%</strong>. Doing: <strong>%doing%</strong>.";
-$lang->execution->checkedExecSummary   = "Selected: <strong>%total%</strong>. Waiting: <strong>%wait%</strong>. Doing: <strong>%doing%</strong>.";
+$lang->execution->checkedExecSummary   = "Sélectionné : <strong>%total%</strong>. Estimé : <strong>%estimate%</strong> {$lang->execution->workHourUnit}. Coût : <strong>%consumed%</strong> {$lang->execution->workHourUnit}. Reste : <strong>%left%</strong> {$lang->execution->workHourUnit}.";
 $lang->execution->memberHoursAB        = "%s a <strong>%s</ strong> heures.";
 $lang->execution->memberHours          = '<div class="table-col"><div class="clearfix segments"><div class="segment"><div class="segment-title">%s Heures Disponibles</div><div class="segment-value">%s</div></div></div></div>';
 $lang->execution->countSummary         = '<div class="table-col"><div class="clearfix segments"><div class="segment"><div class="segment-title">Tâches</div><div class="segment-value">%s</div></div><div class="segment"><div class="segment-title">En Cours</div><div class="segment-value"><span class="label label-dot primary"></span> %s</div></div><div class="segment"><div class="segment-title">A Faire</div><div class="segment-value"><span class="label label-dot secondary"></span> %s</div></div></div></div>';

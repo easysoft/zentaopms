@@ -434,6 +434,8 @@ class file extends control
      */
     public function uploadImages(string $module, string $params, string $uid = '', string $locate = '')
     {
+        if(!$this->file->isValidUploadUID($uid)) return print(json_encode(array('result' => 'fail', 'message' => $this->lang->file->errorUploadUID)));
+
         if($locate)
         {
             $sessionName = $uid . 'ImagesFile';
@@ -450,16 +452,15 @@ class file extends control
             if(empty($file['extension']) or !in_array($file['extension'], $this->config->file->imageExtensions)) return print(json_encode(array('result' => 'fail', 'message' => $this->lang->file->errorFileFormat)));
 
             $imageFile = $this->file->saveChunkedFile($file, $uid);
-            if(!empty($imageFile))
-            {
-                $sessionName = $uid . 'ImagesFile';
-                $imageFiles  = $this->session->$sessionName;
-                $fileName    = basename($imageFile['pathname']);
+            if(empty($imageFile)) return print(json_encode(array('result' => 'fail', 'message' => $this->lang->file->errorFileMove)));
 
-                if(empty($imageFiles)) $imageFiles = array();
-                $imageFiles[$fileName] = $imageFile;
-                $this->session->set($sessionName, $imageFiles);
-            }
+            $sessionName = $uid . 'ImagesFile';
+            $imageFiles  = $this->session->$sessionName;
+            $fileName    = basename($imageFile['pathname']);
+
+            if(empty($imageFiles)) $imageFiles = array();
+            $imageFiles[$fileName] = $imageFile;
+            $this->session->set($sessionName, $imageFiles);
             return print(json_encode(array('result' => 'success', 'file' => $file, 'message' => $this->lang->file->uploadSuccess)));
         }
 
@@ -681,6 +682,7 @@ class file extends control
         if(empty($file)) return print($this->lang->file->fileNotFound);
 
         if(!empty($this->lang->{$this->app->tab}->menu)) $this->lang->{$this->app->tab}->menu = array();
+        if(!$this->canViewDownload($file, $mode)) return $this->send(array('result' => 'fail', 'load' => array('alert' => $this->lang->file->accessDenied, 'locate' => helper::createLink('my', 'index')), 'closeModal' => true));
 
         $officeTypes = 'doc|docx|xls|xlsx|ppt|pptx';
         $isOffice    = stripos($officeTypes, $file->extension) !== false;
@@ -689,13 +691,39 @@ class file extends control
         switch($mode)
         {
             case 'preview':
-                if($isOffice && $officeOn) $this->locate(helper::createLink('file', 'preview', "fileID={$file->id}&mouse=left"));
+                if($isOffice && $officeOn)
+                {
+                    $previewModule = $file->objectType == 'doc' ? 'doc' : 'file';
+                    $previewMethod = $file->objectType == 'doc' ? 'previewFile' : 'preview';
+                    $this->locate(helper::createLink($previewModule, $previewMethod, "fileID={$file->id}&mouse=left"));
+                }
                 return $this->preview($file->id, 'left');
             case 'download':
                 return $this->download($file->id);
             default:
                 return $this->readFileContent($file);
         }
+    }
+
+    /**
+     * Check view download privilege.
+     *
+     * @param  object $file
+     * @param  string $mode
+     * @access private
+     * @return bool
+     */
+    private function canViewDownload(object $file, string $mode): bool
+    {
+        if($file->objectType == 'doc')
+        {
+            if(!common::hasPriv('doc', 'view')) return false;
+            return $this->file->checkPriv($file);
+        }
+
+        if($mode == 'download') return common::hasPriv('file', 'download') && $this->file->checkPriv($file);
+
+        return common::hasPriv('file', 'preview') && $this->file->checkPriv($file);
     }
 
     /**

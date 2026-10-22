@@ -58,7 +58,7 @@ class datatableModel extends model
         }
 
         /* 加载工作流字段配置。 */
-        if($this->config->edition != 'open') $fieldList += $this->appendWorkflowFields($module, $method);
+        if(!in_array($this->config->edition, array('open', 'gitfox'))) $fieldList += $this->appendWorkflowFields($module, $method);
 
         return $fieldList;
     }
@@ -164,8 +164,8 @@ class datatableModel extends model
         {
             $this->app->loadLang('project');
             $programField = array('name' => 'programName', 'title' => $this->lang->project->program, 'type' => 'shortTitle', 'required' => false, 'show' => true, 'group' => 0);
-            $programField = array_merge($programField, zget($fieldSetting, 'programName', array()));
-            $fieldSetting = array('id' => $fieldSetting['id'], 'programName' => $programField) + $fieldSetting;
+            if(isset($setting['programName'])) $programField = array_merge($programField, $setting['programName']);
+            if($showAll || !empty($programField['show'])) $fieldSetting = array('id' => $fieldSetting['id'], 'programName' => $programField) + $fieldSetting;
         }
 
         return $fieldSetting;
@@ -200,7 +200,7 @@ class datatableModel extends model
             $this->config->$module->datatable->fieldList[$field]['title'] = $title;
         }
 
-        if($this->config->edition != 'open')
+        if(!in_array($this->config->edition, array('open', 'gitfox')))
         {
             $fields = $this->loadModel('workflowfield')->getList($module);
             foreach($fields as $field)

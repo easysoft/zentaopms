@@ -857,7 +857,7 @@ class codescan extends control
         if($status != 'all') $params['latestTaskStatus'] = $status;
 
         $planList = $this->codescan->getScanPlans($repoID, (array)$params);
-        $repoList = $this->repo->getPairs();
+        $repoList = $this->repo->getRepoPairs();
 
         $pager->recTotal = empty($planList->pager) ? 0 : (int)zget($planList->pager, 'total', 0);
         $planList = zget($planList, 'data', array());
@@ -1004,7 +1004,7 @@ class codescan extends control
         }
 
         $pager = $this->codescanZen->setPager($recPerPage, $pageID);
-        $this->view->repoList = $this->repo->getPairs();
+        $this->view->repoList = $this->repo->getRepoPairs();
         $this->view->planList = array_column($this->codescanZen->getListByQuery('plan'), 'name', 'id');
 
         $queryID   = $type == 'bySearch' ? $queryID : 0;
@@ -1016,7 +1016,7 @@ class codescan extends control
 
         $pager->recTotal = empty($taskList->pager) ? 0 : zget($taskList->pager, 'total', 0);
 
-        $taskList = zget($taskList, 'data', array());
+        $taskList = empty($taskList) ? array() : zget($taskList, 'data', array());
         foreach($taskList as $task) $task = $this->codescanZen->processTaskData($task, $this->view->repoList);
 
         $this->view->title    = $this->lang->codescan->task;
@@ -1204,6 +1204,23 @@ class codescan extends control
     }
 
     /**
+     * 获取扫描计划的分级下拉数据。
+     * Get scan plan picker items for step schema.
+     *
+     * 返回 空间 > 代码库 > 扫描计划 三级结构，repoID 为 0 时查询全部代码库的计划。
+     * Returns the space > repo > scan plan tree, all repos' plans are fetched when repoID is 0.
+     *
+     * @param  int    $spaceID 空间ID，0 为不限
+     * @param  int    $repoID  代码库ID，0 为不限
+     * @access public
+     * @return void
+     */
+    public function ajaxGetScanPlans(int $spaceID = 0, int $repoID = 0)
+    {
+        echo json_encode($this->codescan->buildScanPlanSchemaItems($spaceID, $repoID));
+    }
+
+    /**
      * 规则列表。
      * Issues list.
      *
@@ -1223,6 +1240,8 @@ class codescan extends control
     {
         $decodeExtras = str_replace(array(',', ' ', '*'), array('&', '', '-'), trim($extras, ','));
         parse_str($decodeExtras, $params);
+        if(!empty($params['branch64'])) $params['branch'] = helper::safe64Decode($params['branch64']);
+        if(!empty($params['path64']))   $params['path']   = helper::safe64Decode($params['path64']);
 
         if($repoID)
         {
@@ -1236,12 +1255,20 @@ class codescan extends control
             $this->loadModel('ci')->setMenu($repoID);
         }
 
-        $repoList = $this->loadModel('repo')->getRepoPairs();
+        $originTaskID = $taskID;
+        $taskID       = empty($params['taskID']) ? $taskID : (int)$params['taskID'];
+
+        $repoList    = $this->loadModel('repo')->getRepoPairs();
+        $issueRepoID = $repoID;
 
         if($taskID)
         {
             $task = $this->codescan->getScanTask((int)$taskID, $serviceRepoID);
-            $this->view->task = $this->codescanZen->processTaskData($task, $repoList);
+            if(!empty($task))
+            {
+                if(!empty($task->repoID)) $issueRepoID = (int)$task->repoID;
+                $this->view->task = $this->codescanZen->processTaskData($task, $repoList);
+            }
 
             unset($this->config->codescan->issue->search['fields']['plan']);
             unset($this->config->codescan->issue->search['params']['plan']);
@@ -1250,13 +1277,10 @@ class codescan extends control
             unset($this->config->codescan->issue->search['params']['scanBranch']);
         }
 
-        $originTaskID = $taskID;
-        $taskID       = empty($params['taskID']) ? $taskID : (int)$params['taskID'];
-
         $this->codescanZen->commonData('plugin');
 
-        $pager    = $this->codescanZen->setPager($recPerPage, $pageID);
-        $repo = $this->loadModel('repo')->getByID($repoID);
+        $pager = $this->codescanZen->setPager($recPerPage, $pageID);
+        $repo  = $this->loadModel('repo')->getByID($repoID);
         if(!empty($repo))
         {
             $scm = $this->app->loadClass('scm');
@@ -1264,10 +1288,13 @@ class codescan extends control
             $this->config->codescan->issue->search['params']['scanBranch']['values'] = $scm->branch();
 
             if(empty($serviceRepoID)) $serviceRepoID = $repo->id;
+        }
 
+        if($issueRepoID)
+        {
             $urlTpl   = inLink('issue', "repoID={$repoID}&taskID=0&serviceRepoID={$serviceRepoID}&type=" . ($type == 'bySearch' ? 'wait' : $type) . "&queryID=0&severity={$severity}&extras=%s&orderBy={$orderBy}&recPerPage={$pager->recPerPage}&pageID={$pager->pageID}");
-            $fileTree = $this->codescan->getIssueTreeList($repoID, $taskID, 'file', array('check', 'smell'));
-            $ruleTree = $this->codescan->getIssueTreeList($repoID, $taskID, 'rule');
+            $fileTree = $this->codescan->getIssueTreeList($issueRepoID, $taskID, 'file', array('check', 'smell'));
+            $ruleTree = $this->codescan->getIssueTreeList($issueRepoID, $taskID, 'rule');
 
             $this->view->fileTree = $this->codescanZen->processIssueFileTree($fileTree, $urlTpl, $params);
             $this->view->ruleTree = $this->codescanZen->processIssueRuleTree($ruleTree, $urlTpl, $params);
@@ -1291,18 +1318,20 @@ class codescan extends control
         $issueList  = $this->codescan->getScanIssueList((int)$taskID, $conditions);
         $pager->recTotal = zget(zget($issueList, 'pager', array()), 'total', 0);
 
-        $taskList = $this->codescanZen->getListByQuery('task', (int)$serviceRepoID);
+        $taskListRepoID = $repoID ? (int)$serviceRepoID : 0;
+        $taskList = $this->codescanZen->getListByQuery('task', $taskListRepoID);
         foreach($taskList as &$repoTask) $repoTask = $this->codescanZen->processTaskData($repoTask, $repoList);
         if(isset($issueList->data) && is_array($issueList->data)) foreach($issueList->data as &$issue) $issue = $this->codescanZen->processIssueData($issue);
 
         $this->view->title         = $this->lang->codescan->issue;
         $this->view->type          = 'issue';
         $this->view->issues        = zget($issueList, 'data', array());
+        $this->view->repoList      = $repoList;
         $this->view->pager         = $pager;
         $this->view->orderBy       = $orderBy;
         $this->view->browseType    = $type;
         $this->view->repoID        = $repoID;
-        $this->view->realRepoID    = $repoID;
+        $this->view->realRepoID    = $issueRepoID;
         $this->view->productID     = empty($repo) || empty($repo->product) ? 0 : explode(',', $repo->product)[0];
         $this->view->taskID        = $originTaskID;
         $this->view->queryID       = $queryID;

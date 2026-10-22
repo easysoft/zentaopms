@@ -671,6 +671,9 @@ $lang->resource->custom->editStoryConcept   = 'editStoryConcept';
 $lang->resource->custom->browseStoryConcept = 'browseStoryConcept';
 $lang->resource->custom->setDefaultConcept  = 'setDefaultConcept';
 $lang->resource->custom->deleteStoryConcept = 'deleteStoryConcept';
+$lang->resource->custom->relateObject       = 'relateObject';
+$lang->resource->custom->removeObjects      = 'removeObjects';
+$lang->resource->custom->showRelationGraph  = 'relationGraph';
 if($config->edition != 'open') $lang->resource->custom->libreoffice = 'libreOffice';
 
 $lang->custom->methodOrder[10] = 'set';
@@ -685,6 +688,9 @@ $lang->custom->methodOrder[60] = 'editStoryConcept';
 $lang->custom->methodOrder[65] = 'browseStoryConcept';
 $lang->custom->methodOrder[70] = 'setDefaultConcept';
 $lang->custom->methodOrder[75] = 'deleteStoryConcept';
+$lang->custom->methodOrder[76] = 'relateObject';
+$lang->custom->methodOrder[77] = 'removeObjects';
+$lang->custom->methodOrder[78] = 'showRelationGraph';
 $lang->custom->methodOrder[80] = 'libreoffice';
 
 $lang->resource->datatable = new stdclass();
@@ -874,16 +880,18 @@ $lang->webhook->methodOrder[35] = 'chooseDept';
 /* Others. */
 $lang->resource->file = new stdclass();
 $lang->resource->file->download     = 'download';
+$lang->resource->file->preview      = 'preview';
 $lang->resource->file->edit         = 'edit';
 $lang->resource->file->delete       = 'delete';
 $lang->resource->file->uploadImages = 'uploadImages';
 $lang->resource->file->setPublic     = 'setPublic';
 
 $lang->file->methodOrder[5]  = 'download';
-$lang->file->methodOrder[10] = 'edit';
-$lang->file->methodOrder[15] = 'delete';
-$lang->file->methodOrder[20] = 'uploadImages';
-$lang->file->methodOrder[25] = 'setPublic';
+$lang->file->methodOrder[10] = 'preview';
+$lang->file->methodOrder[15] = 'edit';
+$lang->file->methodOrder[20] = 'delete';
+$lang->file->methodOrder[25] = 'uploadImages';
+$lang->file->methodOrder[30] = 'setPublic';
 
 $lang->resource->misc = new stdclass();
 $lang->resource->misc->ping = 'ping';
