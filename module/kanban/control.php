@@ -1515,22 +1515,57 @@ class kanban extends control
      */
     public function editLaneColor(int $laneID, int $executionID = 0, string $from = 'kanban')
     {
+        $method = $from === 'taskkanban' ? 'taskKanban' : 'kanban';
+        $locate = $this->createLink('execution', $method, "executionID=$executionID");
+        $lane   = $this->kanban->getLaneById($laneID);
+        if(!$lane || $lane->deleted != '0')
+        {
+            return $this->send(array(
+                'result' => 'fail',
+                'load'   => array('alert' => $this->lang->notFound, 'locate' => $locate)
+            ));
+        }
+
+        if($from === 'taskkanban')
+        {
+            if(empty($executionID)) $executionID = (int)$lane->execution;
+            if((int)$lane->execution !== (int)$executionID || (int)$lane->region !== 0)
+            {
+                $taskKanbanLink = $this->createLink('execution', 'taskKanban', "executionID=$executionID");
+                return $this->send(array(
+                    'result' => 'fail',
+                    'load'   => array('alert' => $this->lang->notFound, 'locate' => $taskKanbanLink)
+                ));
+            }
+        }
+
         if($_POST)
         {
-            $lane = form::data($this->config->kanban->form->setLane)->remove('name')->get();
-            $this->kanban->setLane($laneID, $lane);
+            $laneData = form::data($this->config->kanban->form->setLane)->remove('name')->get();
+            $this->kanban->setLane($laneID, $laneData);
             if(dao::isError()) return $this->send(array('result' => 'fail', 'message' => dao::getError()));
 
             $this->loadModel('action')->create('kanbanlane', $laneID, 'Edited', '', $executionID);
+
+            if($from === 'taskkanban')
+            {
+                $savedLane = $this->kanban->getLaneById($laneID);
+                return $this->send(array(
+                    'result'     => 'success',
+                    'message'    => $this->lang->saveSuccess,
+                    'closeModal' => true,
+                    'callback'   => array(
+                        'name'   => 'updateKanbanLaneColor',
+                        'params' => array($laneID, $savedLane->color)
+                    )
+                ));
+            }
 
             $lane     = $this->kanban->getLaneById($laneID);
             $region   = $this->kanban->getRegionByID($lane->region);
             $callback = $this->kanban->getKanbanCallback($region->kanban, $region->id);
             return $this->send(array('result' => 'success', 'message' => $this->lang->saveSuccess, 'closeModal' => true, 'callback' => $callback));
         }
-
-        $lane = $this->kanban->getLaneById($laneID);
-        if(!$lane) return $this->send(array('result' => 'fail', 'load' => array('alert' => $this->lang->notFound, 'locate' => $this->createLink('execution', 'kanban', "executionID=$executionID"))));
 
         $this->view->lane  = $lane;
         $this->view->from  = $from;
@@ -1567,7 +1602,9 @@ class kanban extends control
 
         $region              = $from === 'RDKanban' ? false : $this->kanban->getRegionByID((int)$column->region);
         $kanban              = $region ? $this->kanban->getByID((int)$region->kanban) : false;
-        $showBackgroundColor = $kanban && (int)($kanban->backgroundPattern ?? 0) === 0;
+        /* 列背景色与泳道背景色共用设置背景色权限。 */
+        $hasLaneColorPriv    = common::hasPriv('kanban', 'editLaneColor');
+        $showBackgroundColor = $kanban && (int)($kanban->backgroundPattern ?? 0) === 0 && $hasLaneColorPriv;
 
         if($_POST)
         {

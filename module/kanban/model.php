@@ -1590,6 +1590,9 @@ class kanbanModel extends model
         $laneData['title']  = $lane->name;
         $laneData['color']  = $lane->color;
 
+        $laneData['actionList'] = array();
+        if($this->isClickable($lane, 'editLaneColor')) $laneData['actionList'][] = 'editLaneColor';
+
         foreach($columns[$lane->id] as $columnID => $column)
         {
             $cardIdList = array_unique(array_filter(explode(',', $column->cards)));
