@@ -20,6 +20,8 @@ $privs = array
 
 foreach($kanbanList as $current => $region)
 {
+    $kanbanList[$current]['kanbanProps']['backgroundPattern'] = 'horizontal';
+
     foreach($region['items'] as $index => $group)
     {
         $group['draggable']     = true;
@@ -69,28 +71,29 @@ featureBar
     ),
 );
 
-if(empty($kanbanList))
+function buildContent(array $kanbanList, object $lang)
 {
-    panel
-    (
-        div
+    if(empty($kanbanList))
+    {
+        return panel
         (
-            setClass('dtable-empty-tip'),
             div
             (
-                setClass('row gap-4 items-center'),
-                span
+                setClass('dtable-empty-tip'),
+                div
                 (
-                    setClass('text-gray'),
-                    $lang->noData
-                ),
+                    setClass('row gap-4 items-center'),
+                    span
+                    (
+                        setClass('text-gray'),
+                        $lang->noData
+                    ),
+                )
             )
-        )
-    );
-}
-else
-{
-    zui::kanbanList
+        );
+    }
+
+    return zui::kanbanList
     (
         set('$replace', false),
         set::key('kanban'),
@@ -98,3 +101,9 @@ else
         set::height('calc(100vh - 120px)')
     );
 }
+
+div
+(
+    setID('programKanban'),
+    buildContent($kanbanList, $lang)
+);
