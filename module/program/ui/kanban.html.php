@@ -98,7 +98,7 @@ $buildContent = function(array $kanbanList, object $lang)
         set('$replace', false),
         set::key('kanban'),
         set::items($kanbanList),
-        set::height('calc(100vh - 120px)')
+        set::height('calc(100vh - 136px)')
     );
 };
 

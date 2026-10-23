@@ -5,7 +5,6 @@
     display: flex;
     flex-direction: column;
     height: calc(100vh - 48px);
-    background-color: #FFF;
 }
 #mainContainer:has(#programKanban) #mainMenu {
     box-sizing: border-box;
@@ -15,10 +14,14 @@
 #programKanban {
     flex: 1;
     min-height: 0;
-    background-color: #fff;
+}
+#programKanban:has(.kanban-list) {
+    background-color: #FFF;
     box-sizing: border-box;
-    padding: 16px;
-    padding-top: 0;
+    padding: 1rem;
+}
+#programKanban:has(.dtable-empty-tip) {
+    padding: 0;
 }
 
 .card {padding: 6px;}
