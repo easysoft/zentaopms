@@ -1164,16 +1164,18 @@ class kanbanModel extends model
         foreach($columns as $column)
         {
             $item = array();
-            $item['title']  = htmlspecialchars_decode($column->name);
-            $item['name']   = $column->id;
-            $item['id']     = $column->id;
-            $item['type']   = $column->type;
-            $item['limit']  = $column->limit;
-            $item['region'] = $column->region;
-            $item['group']  = $column->group;
-            $item['parent'] = $column->parent;
-            $item['color']  = $column->color;
-            $item['order']  = (int)$column->order;
+            $item['title']           = htmlspecialchars_decode($column->name);
+            $item['name']            = $column->id;
+            $item['id']              = $column->id;
+            $item['type']            = $column->type;
+            $item['limit']           = $column->limit;
+            $item['region']          = $column->region;
+            $item['group']           = $column->group;
+            $item['parent']          = $column->parent;
+            $item['color']           = $column->color;
+            $item['backgroundColor'] = $column->backgroundColor ?? '';
+            $item['order']           = (int)$column->order;
+
             if($column->parent > 0) $item['parentName'] = $column->parent;
 
             /* Judge column action priv. */
@@ -1587,6 +1589,9 @@ class kanbanModel extends model
         $laneData['region'] = $lane->region;
         $laneData['title']  = $lane->name;
         $laneData['color']  = $lane->color;
+
+        $laneData['actionList'] = array();
+        if($this->isClickable($lane, 'editLaneColor')) $laneData['actionList'][] = 'editLaneColor';
 
         foreach($columns[$lane->id] as $columnID => $column)
         {

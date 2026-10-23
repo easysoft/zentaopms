@@ -232,12 +232,14 @@ $lang->kanbanspace->featureBar['other']  = '其他空間';
 $lang->kanbanspace->featureBar['closed'] = '已關閉';
 
 $lang->kanbancolumn = new stdclass();
-$lang->kanbancolumn->name       = $lang->kanban->columnName;
-$lang->kanbancolumn->limit      = $lang->kanban->WIPCount;
-$lang->kanbancolumn->color      = '看板列顏色';
-$lang->kanbancolumn->childName  = '子列名稱';
-$lang->kanbancolumn->childColor = '子狀態顏色';
-$lang->kanbancolumn->empty      = '暫時沒有看板列';
+$lang->kanbancolumn->name            = $lang->kanban->columnName;
+$lang->kanbancolumn->limit           = $lang->kanban->WIPCount;
+$lang->kanbancolumn->color           = '看板列顏色';
+$lang->kanbancolumn->backgroundColor = '背景色';
+$lang->kanbancolumn->customColor     = '自訂背景色';
+$lang->kanbancolumn->childName       = '子列名稱';
+$lang->kanbancolumn->childColor      = '子狀態顏色';
+$lang->kanbancolumn->empty           = '暫時沒有看板列';
 
 $lang->kanbancolumn->confirmArchive = '您確認歸檔該列嗎？歸檔列後，該列和列中所有卡片將被隱藏，您可以在區域-已歸檔中查看已歸檔的列。';
 $lang->kanbancolumn->confirmDelete  = '您確認刪除該列嗎？刪除列後，該列中所有卡片也會被刪除。';

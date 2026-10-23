@@ -113,11 +113,50 @@ window.getLane = function(lane)
  */
 window.getLaneActions = function(lane)
 {
+    if(!lane.actionList || !lane.actionList.includes('editLaneColor')) return false;
+
+    const editLaneColorLink = $.createLink(
+        'kanban',
+        'editLaneColor',
+        `laneID=${lane.id}&executionID=${executionID}&from=taskkanban`
+    );
     return [{
         type: 'dropdown',
         icon: 'ellipsis-v',
         caret: false,
+        items: [{
+            text: kanbanLang.editLaneColor,
+            icon: 'color',
+            url: editLaneColorLink,
+            'data-toggle': 'modal'
+        }]
     }];
+}
+
+/**
+ * 更新指定泳道的背景色
+ * Update the background color of the specified lane
+ * @param laneID - 泳道 ID
+ * @param color - 泳道颜色
+ */
+window.updateKanbanLaneColor = function(laneID, color)
+{
+    const kanbanList = $('#kanbanList .kanban-list').zui('kanbanlist');
+    if(!kanbanList) return;
+
+    const keys = $('#kanbanList .kanban-list .kanban').map(function()
+    {
+        return this.getAttribute('z-key');
+    }).get();
+    for(const key of keys)
+    {
+        const kanban = kanbanList.$.getKanban(key);
+        if(!kanban || typeof kanban.getLane !== 'function') continue;
+        if(!kanban.getLane(String(laneID))) continue;
+
+        kanban.updateLane({name: String(laneID), color: color});
+        break;
+    }
 }
 
 window.getCol = function(col)
@@ -660,6 +699,7 @@ window.refreshKanban = function(url)
             group.maxColWidth = maxColWidth;
             group.colProps    = {'actions': window.getColActions};
             group.itemProps   = {'actions': window.getItemActions};
+            group.laneProps   = {'actions': window.getLaneActions};
         }
         options.items = data;
         $kanbanList.render(options);

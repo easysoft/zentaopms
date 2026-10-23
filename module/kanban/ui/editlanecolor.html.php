@@ -13,6 +13,7 @@ modalHeader(set::title($lang->kanban->editLaneColor), set::entityText($lane->nam
 setClass("size-sm");
 formPanel
 (
+    set::labelWidth('108px'),
     formRow
     (
         formGroup
