@@ -98,7 +98,7 @@ test('falls back to the two local schema metadata tools when the insight agent i
     ]);
 });
 
-test('treats generated SQL checks as format validation rather than a SQL security parser', async function()
+test('allows SQL punctuation inside quoted values', async function()
 {
     const agent = {
         getPrompt: function() { return 'schema prompt'; },
@@ -113,6 +113,41 @@ test('treats generated SQL checks as format validation rather than a SQL securit
     const sql = await api.generateSQL('Return punctuation', {timeout: 100});
 
     assert.equal(sql, "SELECT '--;#' AS punctuation FROM zt_product");
+});
+
+test('rejects multiple statements, comments, side effects, locks, and system schemas', function()
+{
+    const api = loadAPI(createStore(null, '').store);
+    const rejectedSQL = [
+        'SELECT 1; SELECT 2',
+        'SELECT * FROM zt_product -- hidden clause',
+        'SELECT * FROM zt_product # hidden clause',
+        'SELECT /* hidden */ * FROM zt_product',
+        'SELECT SLEEP(10)',
+        'SELECT BENCHMARK(1000, SHA1(1))',
+        "SELECT LOAD_FILE('/etc/passwd')",
+        "SELECT 1 INTO OUTFILE '/tmp/result'",
+        'SELECT * FROM zt_product FOR UPDATE',
+        'SELECT * FROM information_schema.tables',
+        'SELECT * FROM `mysql`.user'
+    ];
+
+    rejectedSQL.forEach(function(sql)
+    {
+        assert.throws(function() { api.normalizeGeneratedSQL(sql); }, function(error)
+        {
+            assert.equal(error.naturalLanguageSafe, true, sql);
+            return true;
+        });
+    });
+});
+
+test('accepts one read-only SELECT with an optional trailing semicolon', function()
+{
+    const api = loadAPI(createStore(null, '').store);
+
+    assert.equal(api.normalizeGeneratedSQL('SELECT id FROM zt_product;'), 'SELECT id FROM zt_product');
+    assert.equal(api.normalizeGeneratedSQL("SELECT '--;#' AS punctuation"), "SELECT '--;#' AS punctuation");
 });
 
 test('rejects a tool result that is not a SELECT statement', async function()

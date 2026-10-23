@@ -39,10 +39,83 @@
         let sql = value.trim();
         const fenced = sql.match(/^```(?:sql)?\s*([\s\S]*?)\s*```$/i);
         if(fenced) sql = fenced[1].trim();
-        sql = sql.replace(/;\s*$/, '').trim();
 
         if(!sql || sql.length > 20000) throw createSafeError('The generated SQL is empty or too long.');
-        if(!/^select\b/i.test(sql)) throw createSafeError('Only one read-only SELECT statement can be generated.');
+
+        let code = '';
+        let quote = '';
+        const semicolons = [];
+        for(let index = 0; index < sql.length; index++)
+        {
+            const char = sql[index];
+            const next = sql[index + 1] || '';
+
+            if(quote)
+            {
+                if(quote === '`')
+                {
+                    if(char === '`' && next === '`')
+                    {
+                        code += '  ';
+                        index++;
+                    }
+                    else if(char === '`')
+                    {
+                        quote = '';
+                        code += ' ';
+                    }
+                    else code += char;
+                }
+                else
+                {
+                    code += ' ';
+                    if(char === '\\')
+                    {
+                        code += ' ';
+                        index++;
+                    }
+                    else if(char === quote && next === quote)
+                    {
+                        code += ' ';
+                        index++;
+                    }
+                    else if(char === quote) quote = '';
+                }
+                continue;
+            }
+
+            if(char === '\'' || char === '"' || char === '`')
+            {
+                quote = char;
+                code += ' ';
+                continue;
+            }
+            if((char === '-' && next === '-') || (char === '/' && next === '*') || char === '#')
+            {
+                throw createSafeError('SQL comments are not allowed in generated queries.');
+            }
+            if(char === ';') semicolons.push(index);
+            code += char;
+        }
+
+        if(quote) throw createSafeError('The generated SQL contains an unterminated quoted value.');
+
+        const lastContentIndex = sql.search(/\s*$/) - 1;
+        if(semicolons.length > 1 || (semicolons.length === 1 && semicolons[0] !== lastContentIndex))
+        {
+            throw createSafeError('Only one SQL statement can be generated.');
+        }
+        if(semicolons.length === 1)
+        {
+            sql  = sql.slice(0, semicolons[0]).trim();
+            code = code.slice(0, semicolons[0]);
+        }
+
+        if(!/^\s*select\b/i.test(code)) throw createSafeError('Only one read-only SELECT statement can be generated.');
+        if(/\b(?:sleep|benchmark|load_file)\s*\(/i.test(code)) throw createSafeError('Unsafe SQL functions are not allowed.');
+        if(/\binto\s+(?:out|dump)file\b/i.test(code)) throw createSafeError('SQL file operations are not allowed.');
+        if(/\bfor\s+update\b|\block\s+in\s+share\s+mode\b/i.test(code)) throw createSafeError('Locking reads are not allowed.');
+        if(/\b(?:information_schema|performance_schema|mysql|sys)\s*\./i.test(code)) throw createSafeError('System schemas are not allowed.');
 
         return sql;
     }
@@ -284,21 +357,6 @@
         return ['bi-natural-language', $root.data('contextType') || 'unknown', $root.data('contextId') || 'new'].join(':');
     }
 
-    function getPromptStorageKey($root)
-    {
-        return getStorageKey($root) + ':prompt';
-    }
-
-    function savePrompt($root, prompt)
-    {
-        try
-        {
-            if(prompt) sessionStorage.setItem(getPromptStorageKey($root), prompt);
-            else sessionStorage.removeItem(getPromptStorageKey($root));
-        }
-        catch(e) {}
-    }
-
     function setCollapsed($root, collapsed, persist)
     {
         const $toggle = $root.find('.natural-language-toggle').first();
@@ -379,22 +437,11 @@
             }
             catch(e) {}
             if(!hasSavedState && global.matchMedia && global.matchMedia('(max-width: 900px)').matches) collapsed = true;
-            const $prompt = $root.find('.natural-language-input').first();
-            try
-            {
-                const savedPrompt = sessionStorage.getItem(getPromptStorageKey($root));
-                if(savedPrompt !== null) $prompt.val(savedPrompt);
-            }
-            catch(e) {}
             setCollapsed($root, collapsed, false);
             setPhase($root, 'idle');
-            $root.find('.natural-language-input, [name="sql"]').off('input.naturalLanguageError').on('input.naturalLanguageError', function()
+            $root.find('.natural-language-input, [name="sql"]').off('input.naturalLanguageError change.naturalLanguageError').on('input.naturalLanguageError change.naturalLanguageError', function()
             {
                 showMessage($root, '');
-            });
-            $prompt.off('input.naturalLanguagePrompt').on('input.naturalLanguagePrompt', function()
-            {
-                savePrompt($root, String($(this).val() || ''));
             });
             $root.find('[name="sql"]').off('focus.naturalLanguageCollapse').on('focus.naturalLanguageCollapse', function()
             {
@@ -449,9 +496,15 @@
 
         const promptValue = String($root.find('.natural-language-input').val() || '');
         const prompt = promptValue.trim();
-        savePrompt($root, promptValue);
 
         showMessage($root, '');
+        const maxLength = Number($root.data('maxLength')) || 1000;
+        if(promptValue.length > maxLength)
+        {
+            showMessage($root, $root.data('promptTooLongLabel') || $root.data('failedLabel'));
+            setPhase($root, 'idle');
+            return;
+        }
         if(!prompt)
         {
             queryCallback();
@@ -483,17 +536,17 @@
                 return;
             }
 
-            applyCallback(sql);
+            await Promise.resolve(applyCallback(sql));
 
             setPhase($root, 'querying');
             const queryRequest = queryCallback();
-            const finishQuery = function()
+            await new Promise(function(resolve)
             {
-                finish(button);
-            };
-            if(queryRequest && typeof queryRequest.always === 'function') queryRequest.always(finishQuery);
-            else if(queryRequest && typeof queryRequest.then === 'function') queryRequest.then(finishQuery, finishQuery);
-            else finishQuery();
+                if(queryRequest && typeof queryRequest.always === 'function') queryRequest.always(resolve);
+                else if(queryRequest && typeof queryRequest.then === 'function') queryRequest.then(resolve, resolve);
+                else resolve();
+            });
+            if(!request.cancelled && $root.attr('data-natural-language-request') === requestID) finish(button);
         }
         catch(error)
         {
@@ -513,6 +566,7 @@
 
     global.biNaturalLanguageQuery = {
         generateSQL: generateSQL,
+        normalizeGeneratedSQL: normalizeGeneratedSQL,
         init: init,
         run: run,
         toggle: toggle

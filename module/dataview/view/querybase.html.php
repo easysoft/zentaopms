@@ -6,22 +6,30 @@
 <?php js::set('recPerPageTip', $lang->dataview->recPerPageTip);?>
 <?php $this->app->loadLang('common');?>
 <?php
-$naturalLanguageEnabled = !empty($naturalLanguageConfig['enabled']);
+$naturalLanguageConfig  = isset($naturalLanguageConfig) && is_array($naturalLanguageConfig) ? $naturalLanguageConfig : array();
+$naturalLanguageMode    = isset($naturalLanguageConfig['mode']) ? $naturalLanguageConfig['mode'] : 'text';
+$naturalLanguageJS      = $this->app->getModuleRoot() . 'dataview/js/naturallanguagequery.js';
+$naturalLanguageCSS     = $this->app->getModuleRoot() . 'dataview/css/naturallanguagequery.css';
+$naturalLanguageEnabled = !empty($naturalLanguageConfig['enabled']) && $naturalLanguageMode === 'text' && is_file($naturalLanguageJS) && is_readable($naturalLanguageJS) && is_file($naturalLanguageCSS) && is_readable($naturalLanguageCSS);
 $naturalLanguageMaxLength = isset($naturalLanguageConfig['maxLength']) ? (int)$naturalLanguageConfig['maxLength'] : 1000;
 if($naturalLanguageEnabled)
 {
+    $naturalLanguageConfig['mode']             = $naturalLanguageMode;
     $naturalLanguageConfig['queryLabel']       = $lang->dataview->query;
     $naturalLanguageConfig['translateQueryLabel'] = $lang->dataview->translateAndQuery;
     $naturalLanguageConfig['translatingLabel'] = $lang->dataview->translating;
     $naturalLanguageConfig['queryingLabel']    = $lang->dataview->queryingShort;
     $naturalLanguageConfig['failedLabel']      = $lang->dataview->naturalLanguageFailed;
+    $naturalLanguageConfig['promptTooLongLabel'] = sprintf($lang->dataview->naturalLanguagePromptTooLong, $naturalLanguageMaxLength);
+    $naturalLanguageConfig['maxLength']        = $naturalLanguageMaxLength;
     $naturalLanguageConfig['expandLabel']      = $lang->dataview->expandNaturalLanguage;
     $naturalLanguageConfig['collapseLabel']    = $lang->dataview->collapseNaturalLanguage;
     js::set('naturalLanguageQueryConfig', $naturalLanguageConfig);
 }
 ?>
 <?php if($naturalLanguageEnabled):?>
-<script><?php include $this->app->getModuleRoot() . 'dataview/js/naturallanguagequery.js';?></script>
+<style><?php include $naturalLanguageCSS;?></style>
+<script><?php include $naturalLanguageJS;?></script>
 <?php endif;?>
 
 <div id='dictionary' class='dictionary panel' style="float: left; width: calc(15% - 15px); max-height: 600px; overflow:auto; margin-right: 15px">
@@ -37,7 +45,7 @@ if($naturalLanguageEnabled)
   </ul>
 </div>
 
-<div id='queryPanel' class='<?php echo $naturalLanguageEnabled ? 'natural-language-query-root' : '';?>'<?php if($naturalLanguageEnabled):?> data-mode='<?php echo htmlspecialchars(isset($naturalLanguageConfig['mode']) ? $naturalLanguageConfig['mode'] : 'text', ENT_QUOTES);?>'<?php endif;?> style="float: right; width: 85%;">
+<div id='queryPanel' class='<?php echo $naturalLanguageEnabled ? 'natural-language-query-root' : '';?>'<?php if($naturalLanguageEnabled):?> data-mode='<?php echo htmlspecialchars($naturalLanguageMode, ENT_QUOTES);?>'<?php endif;?> style="float: right; width: 85%;">
   <div class='panel'>
     <div class='panel-heading'>
       <div class='btn-active-text'><span class='text ptitle'><?php echo $lang->dataview->sqlQuery;?></span></div>
