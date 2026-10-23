@@ -1095,7 +1095,6 @@ CREATE TABLE IF NOT EXISTS `zt_kanbanspace` (
   `desc` mediumtext DEFAULT NULL,
   `acl` varchar(10) NOT NULL DEFAULT 'open',
   `whitelist` text DEFAULT NULL,
-  `showClosed` tinyint unsigned NOT NULL DEFAULT 1 COMMENT '是否显示已关闭的看板：1 显示 0 隐藏',
   `status` varchar(10) NOT NULL DEFAULT 'active',
   `order` int unsigned NOT NULL DEFAULT 0,
   `createdBy` varchar(30) NOT NULL DEFAULT '',

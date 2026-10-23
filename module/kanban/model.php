@@ -2206,15 +2206,11 @@ class kanbanModel extends model
         $kanbanIdList = $this->getCanViewObjects('kanban', $browseType);
         $kanbanGroup  = $this->getGroupBySpaceList(array_keys($spaceList), $kanbanIdList);
 
+        // TODO空间设置 showClosed 为 0（隐藏）时，过滤掉该空间下已关闭的看板。
+
         foreach($spaceList as $spaceID => $space)
         {
-            if(!isset($kanbanGroup[$spaceID])) continue;
-
-            $space->kanbans = $kanbanGroup[$spaceID];
-
-            /* 空间设置为不显示已关闭的看板时，过滤掉该空间下已关闭的看板。 */
-            /* If the space is set to hide closed kanbans, filter out the closed kanbans. */
-            if(isset($space->showClosed) && $space->showClosed == 0) $space->kanbans = array_filter($space->kanbans, function($kanban){return $kanban->status != 'closed';});
+            if(isset($kanbanGroup[$spaceID])) $space->kanbans = $kanbanGroup[$spaceID];
         }
 
         return $spaceList;

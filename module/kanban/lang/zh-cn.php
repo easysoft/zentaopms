@@ -353,8 +353,6 @@ $lang->kanbanspace->closedBy       = '由谁关闭';
 $lang->kanbanspace->closedDate     = '关闭日期';
 $lang->kanbanspace->type           = '空间类型';
 $lang->kanbanspace->activatedBy    = '由谁激活';
-$lang->kanbanspace->showClosed     = '显示关闭的看板';
-$lang->kanbanspace->showClosedTip  = '控制看板空间页面是否显示已关闭的看板';
 $lang->kanbanspace->activatedDate  = '激活日期';
 
 $lang->kanbanspace->empty = '暂时没有空间';
@@ -366,9 +364,6 @@ $lang->kanban->featureBar['space']['involved']    = '我参与的';
 $lang->kanban->featureBar['space']['cooperation'] = '协作空间';
 $lang->kanban->featureBar['space']['public']      = '公共空间';
 $lang->kanban->featureBar['space']['private']     = '私人空间';
-
-$lang->kanbanspace->showClosedList[1] = '显示';
-$lang->kanbanspace->showClosedList[0] = '隐藏';
 
 $lang->kanbanspace->typeList['cooperation'] = '协作空间';
 $lang->kanbanspace->typeList['public']      = '公共空间';
