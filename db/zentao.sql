@@ -1257,6 +1257,7 @@ CREATE TABLE IF NOT EXISTS `zt_kanbancolumn` (
   `group` int unsigned NOT NULL DEFAULT 0,
   `name` varchar(255) NOT NULL DEFAULT '',
   `color` char(7) NOT NULL DEFAULT '',
+  `backgroundColor` char(7) NOT NULL DEFAULT '' COMMENT '列背景色',
   `limit` smallint NOT NULL DEFAULT -1,
   `order` int unsigned NOT NULL DEFAULT 0,
   `archived` tinyint unsigned NOT NULL DEFAULT 0,

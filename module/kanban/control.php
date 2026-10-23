@@ -1551,10 +1551,31 @@ class kanban extends control
     public function setColumn(int $columnID, int $executionID = 0, string $from = 'kanban')
     {
         $column = $this->kanban->getColumnByID($columnID);
+        if(!$column)
+        {
+            $locate = $this->createLink('kanban', 'space');
+            if($from === 'RDKanban') $locate = $this->createLink('execution', 'kanban', "executionID=$executionID");
+
+            return $this->send(array(
+                'result' => 'fail',
+                'load'   => array(
+                    'alert'  => $this->lang->notFound,
+                    'locate' => $locate
+                )
+            ));
+        }
+
+        $region              = $from === 'RDKanban' ? false : $this->kanban->getRegionByID((int)$column->region);
+        $kanban              = $region ? $this->kanban->getByID((int)$region->kanban) : false;
+        $showBackgroundColor = $kanban && (int)($kanban->backgroundPattern ?? 0) === 0;
+
         if($_POST)
         {
             $this->lang->kanban->name = $this->lang->kanbancolumn->name;
-            $formData = form::data($this->config->kanban->form->setColumn)->get();
+            $form             = form::data($this->config->kanban->form->setColumn);
+            $canSetBackground = isset($_POST['backgroundColor']) && $showBackgroundColor;
+            if(!$canSetBackground) $form->remove('backgroundColor');
+            $formData = $form->get();
             $changes  = $this->kanban->updateColumn($columnID, $formData);
             if(dao::isError()) return $this->sendError(dao::getError());
 
@@ -1566,13 +1587,13 @@ class kanban extends control
 
             if($from == 'RDKanban') return $this->send(array('result' => 'success', 'closeModal' => true, 'callback' => "refreshKanban()"));
 
-            $region   = $this->kanban->getRegionByID($column->region);
             $callback = $this->kanban->getKanbanCallback($region->kanban, $region->id);
             return $this->send(array('result' => 'success', 'message' => $this->lang->saveSuccess, 'closeModal' => true, 'callback' => $callback));
         }
 
-        $this->view->canEdit = $from == 'RDKanban' ? 0 : 1;
-        $this->view->column  = $column;
+        $this->view->canEdit             = $from === 'RDKanban' ? 0 : 1;
+        $this->view->showBackgroundColor = $showBackgroundColor;
+        $this->view->column              = $column;
         $this->display();
     }
 

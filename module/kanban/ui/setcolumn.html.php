@@ -37,7 +37,41 @@ formPanel
                 )
             )
         )
-    )
+    ),
+    $showBackgroundColor ? formRow
+    (
+        formGroup
+        (
+            set::label($lang->kanbancolumn->backgroundColor),
+            checkColorGroup
+            (
+                setID('columnPresetColor'),
+                set::name('presetColor'),
+                set::items(array_flip(array_map('strtolower', $config->kanban->laneColorList))),
+                set::value(strtolower($column->backgroundColor ?? ''))
+            )
+        )
+    ) : null,
+    $showBackgroundColor ? formRow
+    (
+        formGroup
+        (
+            set::label($lang->kanbancolumn->customColor),
+            div
+            (
+                setID('columnCustomColorPicker'),
+                setClass('form-group-wrapper'),
+                zui::colorInput
+                (
+                    set::name('backgroundColor'),
+                    set::defaultValue($column->backgroundColor ?? ''),
+                    set::hint($lang->kanbancolumn->customColor),
+                    set::onChange(jsRaw('window.clearColumnPresetColor'))
+                )
+            )
+        )
+    ) : null,
+    $showBackgroundColor ? on::change('[name=presetColor]')->call('syncColumnPresetColor') : null
 );
 
 render();

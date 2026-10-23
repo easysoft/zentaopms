@@ -358,13 +358,15 @@ $lang->kanbanspace->typeList['public']      = 'Public Space';
 $lang->kanbanspace->typeList['private']     = 'Private Space';
 
 $lang->kanbancolumn = new stdclass();
-$lang->kanbancolumn->name       = $lang->kanban->columnName;
-$lang->kanbancolumn->limit      = $lang->kanban->WIPCount;
-$lang->kanbancolumn->color      = 'Column Color';
-$lang->kanbancolumn->childName  = 'Sub-column Name';
-$lang->kanbancolumn->childColor = 'Sub-column Color';
-$lang->kanbancolumn->empty      = 'No columns yet.';
-$lang->kanbancolumn->common     = 'Column';
+$lang->kanbancolumn->name            = $lang->kanban->columnName;
+$lang->kanbancolumn->limit           = $lang->kanban->WIPCount;
+$lang->kanbancolumn->color           = 'Column Color';
+$lang->kanbancolumn->backgroundColor = 'Background Color';
+$lang->kanbancolumn->customColor     = 'Custom Background Color';
+$lang->kanbancolumn->childName       = 'Sub-column Name';
+$lang->kanbancolumn->childColor      = 'Sub-column Color';
+$lang->kanbancolumn->empty           = 'No columns yet.';
+$lang->kanbancolumn->common          = 'Column';
 
 $lang->kanbancolumn->confirmArchive     = 'Are you sure you want to archive this column? Once archived, the column and its cards will be hidden. You can view archived columns in Area - Archived.';
 $lang->kanbancolumn->confirmDelete      = 'Are you sure you want to delete this column? This action cannot be undone, and all cards in this column will be lost.';
