@@ -42,7 +42,7 @@ jsVar('toText',       $lang->to);
 jsVar('longTimeText', $lang->program->longTime);
 jsVar('LONG_TIME',    LONG_TIME);
 
-function buildContent(array $kanbanList, object $lang)
+$buildContent = function(array $kanbanList, object $lang)
 {
     if(empty($kanbanList))
     {
@@ -70,10 +70,10 @@ function buildContent(array $kanbanList, object $lang)
         set::items($kanbanList),
         set::height('calc(100vh - 76px)')
     );
-}
+};
 
 div
 (
     setID('projectKanban'),
-    buildContent($kanbanList, $lang)
+    $buildContent($kanbanList, $lang)
 );
