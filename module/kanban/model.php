@@ -1176,7 +1176,8 @@ class kanbanModel extends model
         if(empty($groups) || empty($groupIDs)) return $groups;
 
         $position        = array_flip($groupIDs);
-        $defaultPosition = array_flip(array_keys($groups));
+        $defaultPosition = array();
+        foreach($groups as $group) $defaultPosition[$group->id] = count($defaultPosition);
         uasort($groups, function($a, $b) use ($position, $defaultPosition)
         {
             $orderA = (int)($position[$a->id] ?? PHP_INT_MAX);
