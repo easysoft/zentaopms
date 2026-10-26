@@ -2880,4 +2880,32 @@ class kanbanModelTest extends baseTest
         return $this->invokeArgs('sortGroupsByOrder', [$groups, $groupIDs]);
     }
 
+    /**
+     * Test sort group IDs by order.
+     *
+     * @param  array $groupIDs
+     * @param  array $orderedGroupIDs
+     * @access public
+     * @return array
+     */
+    public function sortGroupIDsByOrderTest(array $groupIDs, array $orderedGroupIDs): array
+    {
+        return $this->invokeArgs('sortGroupIDsByOrder', [$groupIDs, $orderedGroupIDs]);
+    }
+
+    /**
+     * Test get execution group sort items.
+     *
+     * @param  int    $executionID
+     * @param  int    $regionID
+     * @param  string $browseType
+     * @param  string $account
+     * @access public
+     * @return array
+     */
+    public function getExecutionGroupSortItemsTest(int $executionID, int $regionID, string $browseType, string $account): array
+    {
+        return $this->invokeArgs('getExecutionGroupSortItems', [$executionID, $regionID, $browseType, $account]);
+    }
+
 }

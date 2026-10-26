@@ -20,6 +20,8 @@ cid=73152
  - 结果 @3,1,2
 - 空顺序保持默认顺序
  - 结果 @1,2,3
+- 数字索引列表按默认顺序追加
+ - 结果 @1,2,3
 
 */
 $kanban = new kanbanModelTest();
@@ -40,3 +42,7 @@ r(implode(',', array_keys($result))) && p() && e('3,1,2');
 
 $result = $kanban->sortGroupsByOrderTest($groups, array());
 r(implode(',', array_keys($result))) && p() && e('1,2,3');
+
+$listGroups = array_values($groups);
+$result     = $kanban->sortGroupsByOrderTest($listGroups, array(1));
+r(implode(',', array_column($result, 'id'))) && p() && e('1,2,3');
