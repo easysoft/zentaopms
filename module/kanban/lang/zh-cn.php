@@ -238,6 +238,7 @@ $lang->kanban->error->parentLimitNote   = '父列的在制品数量不能小于�
 $lang->kanban->error->childLimitNote    = '子列在制品数量之和不能大于父列的在制品数量';
 $lang->kanban->error->importObjNotEmpty = '请至少选择一个导入对象';
 $lang->kanban->error->childLimitEmpty   = '请先设置子列的在制品数量后再操作';
+$lang->kanban->error->invalidGroupOrder = '泳道组顺序无效';
 
 $lang->kanban->orderList['id_asc']          = '需求ID正序';
 $lang->kanban->orderList['id_desc']         = '需求ID倒序';

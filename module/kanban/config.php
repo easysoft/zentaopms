@@ -2,6 +2,11 @@
 global $lang, $app;
 $config->kanban = new stdclass();
 
+$config->kanban->groupPrivs = array();
+$config->kanban->groupPrivs['sortlanegrouporder'] = 'sortGroup';
+
+$config->kanban->sortableBrowseTypes = array('all', 'story', 'parentStory', 'bug', 'task');
+
 $config->kanban->require = new stdclass();
 $config->kanban->require->createregion = 'name';
 $config->kanban->require->createlane   = 'name';

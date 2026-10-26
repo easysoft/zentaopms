@@ -238,6 +238,7 @@ $lang->kanban->error->parentLimitNote   = 'The parent column WIP limit cannot be
 $lang->kanban->error->childLimitNote    = 'The total WIP limit of sub-columns cannot exceed the parent column WIP limit.';
 $lang->kanban->error->importObjNotEmpty = 'Please select at least one item to import.';
 $lang->kanban->error->childLimitEmpty   = 'Please set the sub-column WIP limits before proceeding.';
+$lang->kanban->error->invalidGroupOrder = 'Invalid lane group order';
 
 $lang->kanban->orderList['id_asc']          = 'Story ID Ascending';
 $lang->kanban->orderList['id_desc']         = 'Story ID Descending';
