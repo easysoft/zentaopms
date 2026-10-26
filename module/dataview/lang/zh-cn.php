@@ -185,6 +185,7 @@ $lang->dataview->expandNaturalLanguage        = '展开自然语言区域';
 $lang->dataview->collapseNaturalLanguage      = '收起自然语言区域';
 $lang->dataview->naturalLanguageFailed        = '暂时无法生成 SQL，请稍后重试或手动编写 SQL。';
 $lang->dataview->naturalLanguagePromptTooLong = '查询描述不能超过%s个字符。';
+$lang->dataview->queryFailed                  = '查询失败，请稍后重试。';
 $lang->dataview->queryResult   = '查询到 %s行 x %s列数据';
 $lang->dataview->viewResult    = '共 %s行 x %s列数据';
 $lang->dataview->recTotalTip   = '共 <strong> %s </strong> 项';

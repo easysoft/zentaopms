@@ -10,12 +10,24 @@
 
     const activeRequests = new WeakMap();
     const generationTimeout = 60000;
+    /* Keep this media query synchronized with naturallanguagequery.css. */
+    const narrowViewportQuery = '(max-width: 900px)';
 
     function createSafeError(message)
     {
         const error = new Error(message);
         error.naturalLanguageSafe = true;
         return error;
+    }
+
+    function formatPromptTooLongLabel(label, maxLength)
+    {
+        if(typeof label !== 'string' || !label.trim()) return '';
+
+        const length = String(maxLength);
+        const hasLengthPlaceholder = /%[sd]/.test(label);
+        const formattedLabel = label.replace(/%%|%[sd]/g, function(token) { return token === '%%' ? '%' : length; });
+        return hasLengthPlaceholder ? formattedLabel : formattedLabel + ' (' + length + ')';
     }
 
     function withTimeout(promise, timeout, message)
@@ -436,7 +448,7 @@
                 }
             }
             catch(e) {}
-            if(!hasSavedState && global.matchMedia && global.matchMedia('(max-width: 900px)').matches) collapsed = true;
+            if(!hasSavedState && global.matchMedia && global.matchMedia(narrowViewportQuery).matches) collapsed = true;
             setCollapsed($root, collapsed, false);
             setPhase($root, 'idle');
             $root.find('.natural-language-input, [name="sql"]').off('input.naturalLanguageError change.naturalLanguageError').on('input.naturalLanguageError change.naturalLanguageError', function()
@@ -501,7 +513,8 @@
         const maxLength = Number($root.data('maxLength')) || 1000;
         if(promptValue.length > maxLength)
         {
-            showMessage($root, $root.data('promptTooLongLabel') || $root.data('failedLabel'));
+            const promptTooLongLabel = formatPromptTooLongLabel($root.data('promptTooLongLabel'), maxLength);
+            showMessage($root, promptTooLongLabel || $root.data('failedLabel'));
             setPhase($root, 'idle');
             return;
         }
@@ -565,6 +578,7 @@
     }
 
     global.biNaturalLanguageQuery = {
+        formatPromptTooLongLabel: formatPromptTooLongLabel,
         generateSQL: generateSQL,
         normalizeGeneratedSQL: normalizeGeneratedSQL,
         init: init,

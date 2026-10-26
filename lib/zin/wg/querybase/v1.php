@@ -36,37 +36,70 @@ class queryBase extends wg
 
     public static function getPageCSS(): ?string
     {
-        global $app;
-
-        $styles    = array();
         $widgetCSS = __DIR__ . DS . 'css' . DS . 'v1.css';
-        $sharedCSS = $app->getModuleRoot() . 'dataview' . DS . 'css' . DS . 'naturallanguagequery.css';
-        if(is_file($widgetCSS) && is_readable($widgetCSS)) $styles[] = file_get_contents($widgetCSS);
-        if(is_file($sharedCSS) && is_readable($sharedCSS)) $styles[] = file_get_contents($sharedCSS);
+        if(!is_file($widgetCSS) || !is_readable($widgetCSS)) return null;
 
-        return empty($styles) ? null : implode("\n", $styles);
+        $content = file_get_contents($widgetCSS);
+        return is_string($content) ? $content : null;
     }
 
     public static function getPageJS(): ?string
     {
+        $widgetJS = __DIR__ . DS . 'js' . DS . 'v1.js';
+        if(!is_file($widgetJS) || !is_readable($widgetJS)) return null;
+
+        $content = file_get_contents($widgetJS);
+        return is_string($content) ? $content : null;
+    }
+
+    protected static function getNaturalLanguageAssets(): array
+    {
         global $app;
 
-        $scripts  = array();
-        $sharedJS = $app->getModuleRoot() . 'dataview' . DS . 'js' . DS . 'naturallanguagequery.js';
-        $widgetJS = __DIR__ . DS . 'js' . DS . 'v1.js';
-        if(is_file($sharedJS) && is_readable($sharedJS)) $scripts[] = file_get_contents($sharedJS);
-        if(is_file($widgetJS) && is_readable($widgetJS)) $scripts[] = file_get_contents($widgetJS);
-
-        return empty($scripts) ? null : implode("\n", $scripts);
+        return array(
+            'js'  => $app->getModuleRoot() . 'dataview' . DS . 'js' . DS . 'naturallanguagequery.js',
+            'css' => $app->getModuleRoot() . 'dataview' . DS . 'css' . DS . 'naturallanguagequery.css'
+        );
     }
 
     protected static function hasNaturalLanguageAssets(): bool
     {
-        global $app;
+        foreach(static::getNaturalLanguageAssets() as $asset)
+        {
+            if(!is_file($asset) || !is_readable($asset)) return false;
+        }
 
-        $sharedJS  = $app->getModuleRoot() . 'dataview' . DS . 'js' . DS . 'naturallanguagequery.js';
-        $sharedCSS = $app->getModuleRoot() . 'dataview' . DS . 'css' . DS . 'naturallanguagequery.css';
-        return is_file($sharedJS) && is_readable($sharedJS) && is_file($sharedCSS) && is_readable($sharedCSS);
+        return true;
+    }
+
+    protected static function isNaturalLanguageAvailable(mixed $enabled, mixed $mode, mixed $contextType, mixed $contextID, mixed $applyCallback, mixed $queryCallback): bool
+    {
+        if(!in_array($enabled, array(true, 1, '1'), true) || $mode !== 'text' || !is_string($contextType) || trim($contextType) === '') return false;
+        if(!is_string($contextID) || $contextID === '') return false;
+
+        foreach(array($applyCallback, $queryCallback) as $callback)
+        {
+            if(!is_string($callback) || !preg_match('/^[A-Z_$][0-9A-Z_$]*$/i', $callback)) return false;
+        }
+
+        return static::hasNaturalLanguageAssets();
+    }
+
+    protected static function loadNaturalLanguageAssets(): bool
+    {
+        $context = context();
+        if($context->getData('queryBaseNaturalLanguageAssetsLoaded', false)) return true;
+        if(!static::hasNaturalLanguageAssets()) return false;
+
+        $assets = static::getNaturalLanguageAssets();
+        $css    = file_get_contents($assets['css']);
+        $js     = file_get_contents($assets['js']);
+        if(!is_string($css) || !is_string($js)) return false;
+
+        $context->addCSS($css, 'queryBaseNaturalLanguage');
+        $context->addJS($js, 'queryBaseNaturalLanguage');
+        $context->setData('queryBaseNaturalLanguageAssetsLoaded', true);
+        return true;
     }
 
     protected function buildNaturalLanguagePanel()
@@ -120,7 +153,8 @@ class queryBase extends wg
     {
         global $lang;
         list($title, $sql, $mode, $onQuery, $onSqlChange, $error, $naturalLanguageEnabled, $naturalLanguageContextType, $naturalLanguageContextID, $naturalLanguageApplyCallback, $naturalLanguageQueryCallback, $naturalLanguageCollapsed) = $this->prop(array('title', 'sql', 'mode', 'onQuery', 'onSqlChange', 'error', 'naturalLanguageEnabled', 'naturalLanguageContextType', 'naturalLanguageContextID', 'naturalLanguageApplyCallback', 'naturalLanguageQueryCallback', 'naturalLanguageCollapsed'));
-        $naturalLanguageEnabled = $naturalLanguageEnabled && $mode === 'text' && static::hasNaturalLanguageAssets();
+        $naturalLanguageEnabled = static::isNaturalLanguageAvailable($naturalLanguageEnabled, $mode, $naturalLanguageContextType, $naturalLanguageContextID, $naturalLanguageApplyCallback, $naturalLanguageQueryCallback);
+        if($naturalLanguageEnabled) $naturalLanguageEnabled = static::loadNaturalLanguageAssets();
         $headingBlock     = $this->block('heading');
         $formActionsBlock = $this->block('formActions');
         $formFooterBlock  = $this->block('formFooter');
@@ -138,7 +172,7 @@ class queryBase extends wg
             $naturalLanguageEnabled ? setData('translating-label', $lang->dataview->translating) : null,
             $naturalLanguageEnabled ? setData('querying-label', $lang->dataview->queryingShort) : null,
             $naturalLanguageEnabled ? setData('failed-label', $lang->dataview->naturalLanguageFailed) : null,
-            $naturalLanguageEnabled ? setData('prompt-too-long-label', sprintf($lang->dataview->naturalLanguagePromptTooLong, $this->prop('naturalLanguageMaxLength'))) : null,
+            $naturalLanguageEnabled ? setData('prompt-too-long-label', $lang->dataview->naturalLanguagePromptTooLong) : null,
             $naturalLanguageEnabled ? setData('max-length', $this->prop('naturalLanguageMaxLength')) : null,
             $naturalLanguageEnabled ? setData('expand-label', $lang->dataview->expandNaturalLanguage) : null,
             $naturalLanguageEnabled ? setData('collapse-label', $lang->dataview->collapseNaturalLanguage) : null,

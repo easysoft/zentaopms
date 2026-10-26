@@ -98,6 +98,17 @@ test('falls back to the two local schema metadata tools when the insight agent i
     ]);
 });
 
+test('formats prompt length labels without executing translation text as a format string', function()
+{
+    const api = loadAPI(createStore(null, '').store);
+
+    assert.equal(api.formatPromptTooLongLabel('Maximum %s characters.', 1000), 'Maximum 1000 characters.');
+    assert.equal(api.formatPromptTooLongLabel('Maximum %d characters.', 750), 'Maximum 750 characters.');
+    assert.equal(api.formatPromptTooLongLabel('Progress 100%; maximum %s.', 500), 'Progress 100%; maximum 500.');
+    assert.equal(api.formatPromptTooLongLabel('Description is too long.', 500), 'Description is too long. (500)');
+    assert.equal(api.formatPromptTooLongLabel('Progress 100%%; maximum %s.', 250), 'Progress 100%; maximum 250.');
+});
+
 test('allows SQL punctuation inside quoted values', async function()
 {
     const agent = {

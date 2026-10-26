@@ -185,6 +185,7 @@ $lang->dataview->expandNaturalLanguage        = 'Développer l’éditeur en lan
 $lang->dataview->collapseNaturalLanguage      = 'Réduire l’éditeur en langage naturel';
 $lang->dataview->naturalLanguageFailed        = 'Impossible de générer le SQL. Réessayez plus tard ou saisissez-le manuellement.';
 $lang->dataview->naturalLanguagePromptTooLong = 'La description ne peut pas dépasser %s caractères.';
+$lang->dataview->queryFailed                  = 'Échec de la requête. Veuillez réessayer ultérieurement.';
 $lang->dataview->queryResult   = 'Query data in row %s x %s column';
 $lang->dataview->viewResult    = '%s x %s rows of data';
 $lang->dataview->recTotalTip   = '<strong> %s </strong> items in total';

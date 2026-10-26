@@ -185,6 +185,7 @@ $lang->dataview->expandNaturalLanguage        = 'Expand natural language editor'
 $lang->dataview->collapseNaturalLanguage      = 'Collapse natural language editor';
 $lang->dataview->naturalLanguageFailed        = 'SQL could not be generated. Try again later or write SQL manually.';
 $lang->dataview->naturalLanguagePromptTooLong = 'The description cannot exceed %s characters.';
+$lang->dataview->queryFailed                  = 'Query failed. Please try again later.';
 $lang->dataview->queryResult                 = 'Query data in row %s x %s column';
 $lang->dataview->viewResult                  = '%s x %s rows of data';
 $lang->dataview->recTotalTip                 = '<strong> %s </strong> items in total';

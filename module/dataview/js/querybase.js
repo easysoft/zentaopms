@@ -1,5 +1,22 @@
 var modal;
 
+function normalizeQueryErrorMessage(message)
+{
+    if(typeof message === 'string' && message.trim()) return message;
+    if(Array.isArray(message)) return message.map(normalizeQueryErrorMessage).filter(Boolean).join(' ');
+    if(message && typeof message === 'object') return Object.keys(message).map(function(key) { return normalizeQueryErrorMessage(message[key]); }).filter(Boolean).join(' ');
+
+    const configuredLabel = $('#queryPanel').data('queryFailedLabel');
+    if(configuredLabel) return configuredLabel;
+    return typeof lang !== 'undefined' && lang.queryFailed ? lang.queryFailed : '';
+}
+
+function showQueryError($queryError, message)
+{
+    $queryError.removeClass('hidden');
+    $queryError.find('.query-error-message, td').last().text(normalizeQueryErrorMessage(message));
+}
+
 /**
  * Query sql.
  *
@@ -34,21 +51,22 @@ function query(callback) {
     DataStorage.columns = {};
     DataStorage.rows    = [];
 
-    $('.query').addClass('disabled');
+    $('.query').addClass('disabled').prop('disabled', true);
     $('#querying').removeClass('hidden');
     var sql = $('#sql').val();
     sql = latin1ToBase64(sql);
-    return $.post(createLink('dataview', 'ajaxQuery'), {sql: sql, driver: DataStorage.driver, filters: filters, recPerPage: DataStorage.recPerPage, pageID: DataStorage.pageID}, function(resp)
+    var request = $.ajax({
+        type: 'POST',
+        url: createLink('dataview', 'ajaxQuery'),
+        data: {sql: sql, driver: DataStorage.driver, filters: filters, recPerPage: DataStorage.recPerPage, pageID: DataStorage.pageID},
+        dataType: 'json'
+    });
+    request.done(function(resp)
     {
-        resp = JSON.parse(resp);
-        $('.query').removeClass('disabled');
-        $('#querying').addClass('hidden');
-        if(resp.result !== 'success')
+        if(!resp || resp.result !== 'success')
         {
             $('#exportDataview').addClass('hidden');
-            var message = resp.message;
-            $queryError.removeClass('hidden');
-            $queryError.find('td').html(message);
+            showQueryError($queryError, resp && resp.message);
             drawTable([], []);
         }
         else
@@ -81,11 +99,20 @@ function query(callback) {
             initPager(resp);
             if(typeof callback == 'function') callback();
         }
-    }).fail(function()
+    });
+    request.fail(function()
     {
-        $('.query').removeClass('disabled');
+        $('#exportDataview').addClass('hidden');
+        showQueryError($queryError);
+        drawTable([], []);
+    });
+    request.always(function()
+    {
+        $('.query').removeClass('disabled').prop('disabled', false);
         $('#querying').addClass('hidden');
     });
+
+    return request;
 }
 
 /**
@@ -438,15 +465,12 @@ function removeActive(obj)
 
 window.applyLegacyNaturalLanguageSQL = function(sql)
 {
-    DataStorage.mode = 'text';
-    DataStorage.sql  = sql;
-    $('#sql').val(sql).trigger('change');
-    if(typeof updateMode === 'function') updateMode();
-}
+    $('#sql').val(sql).trigger('input').trigger('change');
+};
 
 $(document).ready(function()
 {
-    if(typeof naturalLanguageQueryConfig !== 'undefined' && naturalLanguageQueryConfig.enabled && naturalLanguageQueryConfig.mode === 'text')
+    if(window.biNaturalLanguageQuery && typeof naturalLanguageQueryConfig !== 'undefined' && naturalLanguageQueryConfig.enabled && naturalLanguageQueryConfig.mode === 'text')
     {
         const $root = $('#queryPanel');
         Object.keys(naturalLanguageQueryConfig).forEach(function(key)
@@ -470,11 +494,11 @@ $(document).ready(function()
     })
 
     if($('#sql').val()) setTimeout(query, 500);
-    $('.query').click(function()
+    $('.query').click(function(event)
     {
         DataStorage.pageID = 1;
-        if($(this).hasClass('natural-language-query-button')) return biNaturalLanguageQuery.run({preventDefault: function(){}, currentTarget: this});
-        query();
+        if($(this).hasClass('natural-language-query-button') && window.biNaturalLanguageQuery) return biNaturalLanguageQuery.run(event);
+        return query();
     });
 
     $('.fieldSettings').click(function() {

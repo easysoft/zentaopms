@@ -7,11 +7,17 @@
 <?php $this->app->loadLang('common');?>
 <?php
 $naturalLanguageConfig  = isset($naturalLanguageConfig) && is_array($naturalLanguageConfig) ? $naturalLanguageConfig : array();
-$naturalLanguageMode    = isset($naturalLanguageConfig['mode']) ? $naturalLanguageConfig['mode'] : 'text';
+$naturalLanguageMode    = $naturalLanguageConfig['mode'] ?? 'text';
 $naturalLanguageJS      = $this->app->getModuleRoot() . 'dataview/js/naturallanguagequery.js';
 $naturalLanguageCSS     = $this->app->getModuleRoot() . 'dataview/css/naturallanguagequery.css';
-$naturalLanguageEnabled = !empty($naturalLanguageConfig['enabled']) && $naturalLanguageMode === 'text' && is_file($naturalLanguageJS) && is_readable($naturalLanguageJS) && is_file($naturalLanguageCSS) && is_readable($naturalLanguageCSS);
-$naturalLanguageMaxLength = isset($naturalLanguageConfig['maxLength']) ? (int)$naturalLanguageConfig['maxLength'] : 1000;
+$configuredMaxLength = $naturalLanguageConfig['maxLength'] ?? 1000;
+$validMaxLength = is_int($configuredMaxLength) || (is_string($configuredMaxLength) && ctype_digit($configuredMaxLength));
+$naturalLanguageMaxLength = $validMaxLength && (int)$configuredMaxLength > 0 ? (int)$configuredMaxLength : 1000;
+$naturalLanguageConfig['applyCallback'] = isset($naturalLanguageConfig['applyCallback']) && is_string($naturalLanguageConfig['applyCallback']) ? $naturalLanguageConfig['applyCallback'] : 'applyLegacyNaturalLanguageSQL';
+$naturalLanguageConfig['queryCallback'] = isset($naturalLanguageConfig['queryCallback']) && is_string($naturalLanguageConfig['queryCallback']) ? $naturalLanguageConfig['queryCallback'] : 'query';
+$naturalLanguageEnabled = isset($naturalLanguageConfig['enabled']) && in_array($naturalLanguageConfig['enabled'], array(true, 1, '1'), true) && is_string($naturalLanguageMode);
+$naturalLanguageEnabled = $naturalLanguageEnabled && $naturalLanguageMode === 'text' && preg_match('/^[A-Z_$][0-9A-Z_$]*$/i', $naturalLanguageConfig['applyCallback']) && preg_match('/^[A-Z_$][0-9A-Z_$]*$/i', $naturalLanguageConfig['queryCallback']);
+if($naturalLanguageEnabled) $naturalLanguageEnabled = is_file($naturalLanguageJS) && is_readable($naturalLanguageJS) && is_file($naturalLanguageCSS) && is_readable($naturalLanguageCSS);
 if($naturalLanguageEnabled)
 {
     $naturalLanguageConfig['mode']             = $naturalLanguageMode;
@@ -20,14 +26,14 @@ if($naturalLanguageEnabled)
     $naturalLanguageConfig['translatingLabel'] = $lang->dataview->translating;
     $naturalLanguageConfig['queryingLabel']    = $lang->dataview->queryingShort;
     $naturalLanguageConfig['failedLabel']      = $lang->dataview->naturalLanguageFailed;
-    $naturalLanguageConfig['promptTooLongLabel'] = sprintf($lang->dataview->naturalLanguagePromptTooLong, $naturalLanguageMaxLength);
+    $naturalLanguageConfig['queryFailedLabel'] = $lang->dataview->queryFailed;
+    $naturalLanguageConfig['promptTooLongLabel'] = $lang->dataview->naturalLanguagePromptTooLong;
     $naturalLanguageConfig['maxLength']        = $naturalLanguageMaxLength;
     $naturalLanguageConfig['expandLabel']      = $lang->dataview->expandNaturalLanguage;
     $naturalLanguageConfig['collapseLabel']    = $lang->dataview->collapseNaturalLanguage;
     js::set('naturalLanguageQueryConfig', $naturalLanguageConfig);
 }
-?>
-<?php if($naturalLanguageEnabled):?>
+if($naturalLanguageEnabled):?>
 <style><?php include $naturalLanguageCSS;?></style>
 <script><?php include $naturalLanguageJS;?></script>
 <?php endif;?>
@@ -59,15 +65,15 @@ if($naturalLanguageEnabled)
             <div class='natural-language-editor-layout'>
               <div class='natural-language-panel'>
                 <div class='natural-language-title'><?php echo $lang->dataview->naturalLanguage;?></div>
-                <?php echo html::textarea('naturalLanguagePrompt', '', "placeholder='" . $lang->dataview->naturalLanguagePlaceholder . "' class='natural-language-input' rows='6' maxlength='" . $naturalLanguageMaxLength . "' aria-label='" . $lang->dataview->naturalLanguage . "'");?>
+                <?php echo html::textarea('naturalLanguagePrompt', '', "placeholder='" . htmlspecialchars($lang->dataview->naturalLanguagePlaceholder, ENT_QUOTES) . "' class='natural-language-input' rows='6' maxlength='" . $naturalLanguageMaxLength . "' aria-label='" . htmlspecialchars($lang->dataview->naturalLanguage, ENT_QUOTES) . "'");?>
               </div>
-              <button type='button' class='btn natural-language-toggle' aria-expanded='true' aria-label='<?php echo $lang->dataview->collapseNaturalLanguage;?>' onclick='biNaturalLanguageQuery.toggle(event)'><i class='icon icon-angle-left'></i></button>
+              <button type='button' class='btn natural-language-toggle' aria-expanded='true' aria-label='<?php echo htmlspecialchars($lang->dataview->collapseNaturalLanguage, ENT_QUOTES);?>' onclick='biNaturalLanguageQuery.toggle(event)'><i class='icon icon-angle-left'></i></button>
               <div class='natural-language-sql-editor'>
-                <?php echo html::textarea('sql', isset($data) ? $data->sql : '', "placeholder='" . $lang->dataview->sqlPlaceholder . "' class='form-control' rows=6");?>
+                <?php echo html::textarea('sql', isset($data) ? $data->sql : '', "placeholder='" . htmlspecialchars($lang->dataview->sqlPlaceholder, ENT_QUOTES) . "' class='form-control' rows=6");?>
               </div>
             </div>
             <?php else:?>
-              <?php echo html::textarea('sql', isset($data) ? $data->sql : '', "placeholder='" . $lang->dataview->sqlPlaceholder . "' class='form-control' rows=6");?>
+              <?php echo html::textarea('sql', isset($data) ? $data->sql : '', "placeholder='" . htmlspecialchars($lang->dataview->sqlPlaceholder, ENT_QUOTES) . "' class='form-control' rows=6");?>
             <?php endif;?>
           </td>
         </tr>
