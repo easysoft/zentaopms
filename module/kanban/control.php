@@ -605,14 +605,12 @@ class kanban extends control
      */
     public function deleteLane(int $regionID, int $laneID)
     {
+        $lane = $this->kanban->getLaneById($laneID);
+
         $this->kanban->delete(TABLE_KANBANLANE, $laneID);
+        if(!dao::isError() && $lane) $this->kanban->deleteGroupOrderIfEmpty((int)$lane->group, (int)$lane->id);
 
-        if($this->app->tab == 'execution')
-        {
-            if(dao::isError()) return $this->sendError(dao::getError());
-            return $this->send(array('result' => 'success', 'message' => $this->lang->saveSuccess, 'load' => true));
-        }
-
+        if(dao::isError()) return $this->sendError(dao::getError());
         return $this->send(array('result' => 'success', 'message' => $this->lang->saveSuccess, 'load' => true));
     }
 
@@ -1825,10 +1823,12 @@ class kanban extends control
      *
      * @param  string $objectType
      * @param  int    $objectID
+     * @param  int    $regionID
+     * @param  string $browseType
      * @access public
      * @return void
      */
-    public function ajaxGetSortItems(string $objectType, int $objectID)
+    public function ajaxGetSortItems(string $objectType, int $objectID, int $regionID = 0, string $browseType = 'all')
     {
         $itemList = array();
         if($objectType == 'region')
@@ -1848,6 +1848,31 @@ class kanban extends control
             $lane      = $this->kanban->getLaneById($objectID);
             $lanePairs = $this->kanban->getLanePairsByGroup($lane->group);
             foreach($lanePairs as $laneID => $laneName) $itemList[] = array('id' => $laneID, 'text' => $laneName);
+        }
+        else if($objectType === 'executionLane')
+        {
+            $execution = $this->loadModel('execution')->fetchByID($objectID);
+            $isKanban  = $execution && !$execution->deleted && $execution->type === 'kanban';
+            if(!$isKanban) return print('[]');
+
+            $hasAccess = $this->loadModel('common')->checkPrivByObject('execution', $objectID);
+            if(!$hasAccess
+                || !common::hasPriv('kanban', 'sortGroup')
+                || !common::hasPriv('execution', 'kanban')
+                || !in_array($browseType, $this->config->kanban->sortableBrowseTypes, true)) return print('[]');
+
+            $region        = $this->kanban->getRegionByID($regionID);
+            $isValidRegion = $region && (int)$region->deleted === 0
+                && (int)$region->kanban === $objectID
+                && (int)$region->space === 0;
+            if(!$isValidRegion) return print('[]');
+
+            $itemList = $this->kanban->getExecutionGroupSortItems(
+                $objectID,
+                $regionID,
+                $browseType,
+                (string)$this->app->user->account
+            );
         }
         return print(json_encode($itemList));
     }

@@ -149,6 +149,70 @@ class kanbanTao extends kanbanModel
     }
 
     /**
+     * 删除泳道后更新缓存时间并在组为空时清理用户顺序。
+     * Update the lane edit time and delete user order when the lane group is empty.
+     *
+     * @param  int $groupID
+     * @param  int $laneID
+     * @access protected
+     * @return void
+     */
+    protected function deleteGroupOrderIfEmpty(int $groupID, int $laneID = 0): void
+    {
+        if($laneID)
+        {
+            $this->dao->update(TABLE_KANBANLANE)
+                ->set('lastEditedTime')->eq(helper::now())
+                ->where('id')->eq($laneID)
+                ->exec();
+        }
+
+        $count = $this->dao->select('COUNT(id) AS count')->from(TABLE_KANBANLANE)
+            ->where('deleted')->eq('0')
+            ->andWhere('`group`')->eq($groupID)
+            ->fetch('count');
+        if($count) return;
+
+        $group = $this->dao->select('region')->from(TABLE_KANBANGROUP)->where('id')->eq($groupID)->fetch();
+        if(empty($group)) return;
+
+        $ordersList = $this->dao->select('id,orders')->from(TABLE_KANBANGROUPORDER)
+            ->where('region')->eq($group->region)
+            ->fetchAll();
+        if(empty($ordersList)) return;
+
+        $this->dao->begin();
+        foreach($ordersList as $order)
+        {
+            $oldGroupIDs = array_map('intval', explode(',', trim((string)$order->orders, ',')));
+            $oldGroupIDs = array_values(array_filter($oldGroupIDs));
+            $groupIDs    = array_values(array_diff($oldGroupIDs, array($groupID)));
+            if($groupIDs === $oldGroupIDs) continue;
+
+            if(empty($groupIDs))
+            {
+                $this->dao->delete()->from(TABLE_KANBANGROUPORDER)->where('id')->eq($order->id)->exec();
+            }
+            else
+            {
+                $this->dao->update(TABLE_KANBANGROUPORDER)
+                    ->set('orders')->eq(implode(',', $groupIDs))
+                    ->set('editedDate')->eq(helper::now())
+                    ->where('id')->eq($order->id)
+                    ->exec();
+            }
+
+            if(dao::isError())
+            {
+                $this->dao->rollBack();
+                return;
+            }
+        }
+
+        $this->dao->commit();
+    }
+
+    /**
      * 为看板子列添加看板单元格。
      * Add kanban cell for child column.
      *
