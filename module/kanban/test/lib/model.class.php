@@ -2908,4 +2908,48 @@ class kanbanModelTest extends baseTest
         return $this->invokeArgs('getExecutionGroupSortItems', [$executionID, $regionID, $browseType, $account]);
     }
 
+    /**
+     * Test remove lane sort actions.
+     *
+     * @param  array $laneGroup
+     * @access public
+     * @return array
+     */
+    public function removeLaneSortActionsTest(array $laneGroup): array
+    {
+        $args = array(&$laneGroup);
+        $this->invokeArgs('removeLaneSortActions', $args);
+
+        return $laneGroup;
+    }
+
+    /**
+     * Test count visible groups.
+     *
+     * @param  array $groups
+     * @param  array $laneGroup
+     * @access public
+     * @return int
+     */
+    public function countVisibleGroupsTest(array $groups, array $laneGroup): int
+    {
+        return $this->invokeArgs('countVisibleGroups', [$groups, $laneGroup]);
+    }
+
+    /**
+     * Test add lane sort actions.
+     *
+     * @param  array $laneGroup
+     * @param  array $groups
+     * @access public
+     * @return array
+     */
+    public function addLaneSortActionsTest(array $laneGroup, array $groups): array
+    {
+        $args = array(&$laneGroup, $groups);
+        $this->invokeArgs('addLaneSortActions', $args);
+
+        return $laneGroup;
+    }
+
 }
