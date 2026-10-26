@@ -1232,7 +1232,7 @@ class kanbanModel extends model
     {
         if(!in_array($browseType, $this->config->kanban->sortableBrowseTypes, true)) return array();
 
-        $lanes = $this->dao->select('g.id AS groupID, l.id AS laneID, l.name')
+        $lanes = $this->dao->select('g.id AS `groupID`, l.id AS `laneID`, l.name')
             ->from(TABLE_KANBANGROUP)->alias('g')
             ->leftJoin(TABLE_KANBANLANE)->alias('l')->on('l.`group` = g.id AND l.deleted = 0')
             ->where('g.kanban')->eq($executionID)
