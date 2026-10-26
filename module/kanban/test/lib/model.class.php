@@ -2843,6 +2843,19 @@ class kanbanModelTest extends baseTest
     }
 
     /**
+     * Test get region group order.
+     *
+     * @param  int    $regionID
+     * @param  string $account
+     * @access public
+     * @return array
+     */
+    public function getRegionGroupOrderTest(int $regionID, string $account): array
+    {
+        return $this->invokeArgs('getRegionGroupOrder', [$regionID, $account]);
+    }
+
+    /**
      * Test parse group order.
      *
      * @param  string $orders
@@ -2852,6 +2865,19 @@ class kanbanModelTest extends baseTest
     public function parseGroupOrderTest(string $orders): array
     {
         return $this->invokeArgs('parseGroupOrder', [$orders]);
+    }
+
+    /**
+     * Test sort groups by order.
+     *
+     * @param  array $groups
+     * @param  array $groupIDs
+     * @access public
+     * @return array
+     */
+    public function sortGroupsByOrderTest(array $groups, array $groupIDs): array
+    {
+        return $this->invokeArgs('sortGroupsByOrder', [$groups, $groupIDs]);
     }
 
 }

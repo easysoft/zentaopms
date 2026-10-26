@@ -1126,6 +1126,21 @@ class kanbanModel extends model
     }
 
     /**
+     * 获取用户在指定区域的泳道组顺序。
+     * Get the user order of lane groups in a region.
+     *
+     * @param  int    $regionID
+     * @param  string $account
+     * @access protected
+     * @return array
+     */
+    protected function getRegionGroupOrder(int $regionID, string $account): array
+    {
+        $orders = $this->getRegionGroupOrders(array($regionID), $account);
+        return zget($orders, $regionID, array());
+    }
+
+    /**
      * 解析逗号分隔的泳道组顺序。
      * Parse the comma separated lane group order.
      *
@@ -1145,6 +1160,33 @@ class kanbanModel extends model
         }
 
         return array_values(array_unique($groupIDs));
+    }
+
+    /**
+     * 按区域用户顺序重排泳道组。
+     * Sort lane groups by region user order.
+     *
+     * @param  array $groups
+     * @param  array $groupIDs
+     * @access protected
+     * @return array
+     */
+    protected function sortGroupsByOrder(array $groups, array $groupIDs): array
+    {
+        if(empty($groups) || empty($groupIDs)) return $groups;
+
+        $position        = array_flip($groupIDs);
+        $defaultPosition = array_flip(array_keys($groups));
+        uasort($groups, function($a, $b) use ($position, $defaultPosition)
+        {
+            $orderA = (int)($position[$a->id] ?? PHP_INT_MAX);
+            $orderB = (int)($position[$b->id] ?? PHP_INT_MAX);
+
+            if($orderA === $orderB) return $defaultPosition[$a->id] <=> $defaultPosition[$b->id];
+            return $orderA <=> $orderB;
+        });
+
+        return $groups;
     }
 
     /**
