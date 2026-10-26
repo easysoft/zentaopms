@@ -1191,6 +1191,82 @@ class kanbanModel extends model
     }
 
     /**
+     * 按区域用户顺序排序泳道组 ID。
+     * Sort lane group IDs by region user order.
+     *
+     * @param  array $groupIDs
+     * @param  array $orderedGroupIDs
+     * @access protected
+     * @return array
+     */
+    protected function sortGroupIDsByOrder(array $groupIDs, array $orderedGroupIDs): array
+    {
+        if(empty($groupIDs) || empty($orderedGroupIDs)) return $groupIDs;
+
+        $position        = array_flip($orderedGroupIDs);
+        $defaultPosition = array_flip($groupIDs);
+        usort($groupIDs, function($a, $b) use ($position, $defaultPosition)
+        {
+            $orderA = (int)($position[$a] ?? PHP_INT_MAX);
+            $orderB = (int)($position[$b] ?? PHP_INT_MAX);
+
+            if($orderA === $orderB) return $defaultPosition[$a] <=> $defaultPosition[$b];
+            return $orderA <=> $orderB;
+        });
+
+        return $groupIDs;
+    }
+
+    /**
+     * 获取执行看板泳道组排序列表。
+     * Get lane group sort items of execution kanban.
+     *
+     * @param  int    $executionID
+     * @param  int    $regionID
+     * @param  string $browseType
+     * @param  string $account
+     * @access public
+     * @return array
+     */
+    public function getExecutionGroupSortItems(int $executionID, int $regionID, string $browseType, string $account): array
+    {
+        if(!in_array($browseType, $this->config->kanban->sortableBrowseTypes, true)) return array();
+
+        $lanes = $this->dao->select('g.id AS groupID, l.id AS laneID, l.name')
+            ->from(TABLE_KANBANGROUP)->alias('g')
+            ->leftJoin(TABLE_KANBANLANE)->alias('l')->on('l.`group` = g.id AND l.deleted = 0')
+            ->where('g.kanban')->eq($executionID)
+            ->andWhere('g.region')->eq($regionID)
+            ->beginIF($browseType !== 'all')->andWhere('l.type')->eq($browseType)->fi()
+            ->orderBy('g.`order`_asc,l.`order`_asc')
+            ->fetchAll();
+
+        $items = array();
+        foreach($lanes as $lane)
+        {
+            if(empty($lane->laneID) || isset($items[$lane->groupID])) continue;
+
+            $items[$lane->groupID] = array(
+                'id'   => (int)$lane->groupID,
+                'text' => htmlspecialchars_decode($lane->name),
+            );
+        }
+        if(empty($items)) return array();
+
+        $regionOrder = $this->getRegionGroupOrder($regionID, $account);
+        $groupIDs    = array_map('intval', array_keys($items));
+        $orderedIDs  = $this->sortGroupIDsByOrder($groupIDs, $regionOrder);
+
+        $result = array();
+        foreach($orderedIDs as $groupID)
+        {
+            $result[] = array('id' => $items[$groupID]['id'], 'text' => $items[$groupID]['text']);
+        }
+
+        return $result;
+    }
+
+    /**
      * 根据分组ID获取泳道键值对。
      * Get kanban lane pairs by group id.
      *
