@@ -1101,6 +1101,53 @@ class kanbanModel extends model
     }
 
     /**
+     * 批量获取用户在多个区域的泳道组顺序。
+     * Get the user lane group orders of multiple regions.
+     *
+     * @param  array  $regionIDs
+     * @param  string $account
+     * @access protected
+     * @return array
+     */
+    protected function getRegionGroupOrders(array $regionIDs, string $account): array
+    {
+        $regionIDs = array_values(array_unique(array_map('intval', $regionIDs)));
+        if(empty($regionIDs) || empty($account)) return array();
+
+        $orders = $this->dao->select('region,orders')->from(TABLE_KANBANGROUPORDER)
+            ->where('account')->eq($account)
+            ->andWhere('region')->in($regionIDs)
+            ->fetchPairs('region', 'orders');
+
+        $result = array();
+        foreach($orders as $regionID => $order) $result[$regionID] = $this->parseGroupOrder((string)$order);
+
+        return $result;
+    }
+
+    /**
+     * 解析逗号分隔的泳道组顺序。
+     * Parse the comma separated lane group order.
+     *
+     * @param  string $orders
+     * @access private
+     * @return array
+     */
+    private function parseGroupOrder(string $orders): array
+    {
+        if($orders === '') return array();
+
+        $groupIDs = array();
+        foreach(explode(',', trim($orders, ',')) as $groupID)
+        {
+            $groupID = (int)$groupID;
+            if($groupID) $groupIDs[] = $groupID;
+        }
+
+        return array_values(array_unique($groupIDs));
+    }
+
+    /**
      * 根据分组ID获取泳道键值对。
      * Get kanban lane pairs by group id.
      *

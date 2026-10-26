@@ -161,9 +161,10 @@ $lang->kanban->backgroundPatternList[0] = '縱向保持一致';
 $lang->kanban->backgroundPatternList[1] = '橫向保持一致';
 
 $lang->kanban->error = new stdclass();
-$lang->kanban->error->mustBeInt       = '在製品數量必須是正整數。';
-$lang->kanban->error->parentLimitNote = '父列的在製品數量不能小於子列在製品數量之和';
-$lang->kanban->error->childLimitNote  = '子列在製品數量之和不能大於父列的在製品數量';
+$lang->kanban->error->mustBeInt         = '在製品數量必須是正整數。';
+$lang->kanban->error->parentLimitNote   = '父列的在製品數量不能小於子列在製品數量之和';
+$lang->kanban->error->childLimitNote    = '子列在製品數量之和不能大於父列的在製品數量';
+$lang->kanban->error->invalidGroupOrder = '泳道組順序無效';
 
 $lang->kanban->defaultColumn = array('未開始', '進行中', '已完成', '已關閉');
 

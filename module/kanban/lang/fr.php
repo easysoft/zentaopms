@@ -238,6 +238,7 @@ $lang->kanban->error->parentLimitNote   = 'The WIPs in the parent column cannot 
 $lang->kanban->error->childLimitNote    = 'The sum of products in the child column cannot be > the number of products in the parent column.';
 $lang->kanban->error->importObjNotEmpty = 'Please select at least one import object.';
 $lang->kanban->error->childLimitEmpty   = 'Please set the WIP quantity of the sub column before operation.';
+$lang->kanban->error->invalidGroupOrder = 'Invalid lane group order';
 
 $lang->kanban->orderList['id_asc']          = 'Story ID Ascendante';
 $lang->kanban->orderList['id_desc']         = 'Story ID Descendante';
