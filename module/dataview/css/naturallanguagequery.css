@@ -1,0 +1,34 @@
+.natural-language-editor-layout {display: grid; grid-template-columns: minmax(240px, 1fr) 20px minmax(0, 2fr); align-items: stretch; min-height: 180px; overflow: visible;}
+.natural-language-panel {display: flex; grid-column: 1; flex-direction: column; align-self: stretch; width: 100%; min-width: 0; min-height: 180px; box-sizing: border-box; overflow: hidden; background: var(--color-canvas, #fff); border: 1px solid var(--color-border, #d8dee8); border-radius: 4px; transition: border-color .15s, box-shadow .15s;}
+.natural-language-title {flex: none; box-sizing: border-box; margin: 0; padding: 10px 11px; color: var(--color-text, inherit); font-weight: 600; line-height: 20px; background: transparent; border: 0;}
+.natural-language-sql-editor #querySql textarea,
+#dataform .natural-language-sql-editor textarea.form-control {display: block; width: 100%; height: 100%; min-height: 180px; box-sizing: border-box; padding: 12px; resize: vertical; color: inherit; background: var(--color-canvas, #fff); border: 1px solid var(--color-border, #d8dee8); border-radius: 4px; box-shadow: none; outline: 0; transition: border-color .15s, box-shadow .15s;}
+.natural-language-panel > textarea.natural-language-input {display: block; position: static; flex: 1 1 auto; align-self: stretch; width: 100%; height: auto; min-height: 0; box-sizing: border-box; padding: 8px 11px 12px; resize: vertical; color: inherit; background: transparent; border: 0; border-radius: 0; box-shadow: none; outline: 0;}
+.natural-language-panel:hover {border-color: var(--color-border-strong, #aab2c0);}
+.natural-language-panel:focus-within {border-color: var(--color-primary, #2e7fff); box-shadow: 0 0 0 2px rgba(46, 127, 255, .14);}
+.natural-language-panel > textarea.natural-language-input:hover,
+.natural-language-panel > textarea.natural-language-input:focus {border: 0; box-shadow: none; outline: 0;}
+.natural-language-sql-editor #querySql textarea:hover,
+#dataform .natural-language-sql-editor textarea.form-control:hover {border-color: var(--color-border-strong, #aab2c0);}
+.natural-language-sql-editor #querySql textarea:focus,
+#dataform .natural-language-sql-editor textarea.form-control:focus {border-color: var(--color-primary, #2e7fff); box-shadow: 0 0 0 2px rgba(46, 127, 255, .14);}
+.natural-language-input::placeholder {color: var(--color-placeholder, #9aa4b2);}
+.natural-language-toggle {grid-column: 2; align-self: center; justify-self: center; width: 16px; min-width: 16px; height: 30px; margin: 0; padding: 0; border: 1px solid var(--color-border, #d8dee8); border-radius: 9px; background: var(--color-canvas, #fff); z-index: 1;}
+.natural-language-query-button {width: auto; min-width: 90px; padding-right: 10px; padding-left: 10px; white-space: normal;}
+.natural-language-sql-editor {grid-column: 3; min-width: 0; min-height: 180px;}
+.natural-language-sql-editor #querySql {height: 100%; margin: 0;}
+.is-natural-language-collapsed .natural-language-editor-layout {grid-template-columns: 0 20px minmax(0, 1fr);}
+.is-natural-language-collapsed .natural-language-panel {display: none;}
+.natural-language-toggle:focus,
+.natural-language-toggle:focus-visible {outline: 2px solid var(--color-primary, #2e7fff); outline-offset: 2px;}
+
+/* Keep this breakpoint synchronized with narrowViewportQuery in naturallanguagequery.js. */
+@media (max-width: 900px)
+{
+    .natural-language-editor-layout,
+    .is-natural-language-collapsed .natural-language-editor-layout {grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 20px auto; min-height: 0; overflow: visible;}
+    .natural-language-panel {grid-column: 1; grid-row: 1;}
+    .natural-language-toggle {grid-column: 1; grid-row: 2; width: 30px; min-width: 30px; height: 16px;}
+    .natural-language-toggle .icon {display: block; transform: rotate(90deg);}
+    .natural-language-sql-editor {grid-column: 1; grid-row: 3;}
+}
