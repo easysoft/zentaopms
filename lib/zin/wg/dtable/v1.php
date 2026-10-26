@@ -294,6 +294,109 @@ class dtable extends wg
     }
 
     /**
+     * 获取列表中批量委派数字员工对应的对象类型。
+     * Get the object type for batch assigning AI teammates in a list.
+     *
+     * @param  string $moduleName
+     * @param  string $methodName
+     * @access protected
+     * @return string
+     */
+    protected function getAITeammateBatchObjectType(string $moduleName, string $methodName): string
+    {
+        if($methodName == 'browse') return $moduleName;
+
+        $methodObjectMap = array();
+        $methodObjectMap['story']     = 'story';
+        $methodObjectMap['task']      = 'task';
+        $methodObjectMap['bug']       = 'bug';
+        $methodObjectMap['leftBug']   = 'bug';
+        $methodObjectMap['testcase']  = 'testcase';
+        $methodObjectMap['execution'] = 'execution';
+
+        if(!isset($methodObjectMap[$methodName])) return '';
+
+        $containerModules = array('my', 'project', 'execution', 'productplan', 'release');
+        if(in_array($moduleName, $containerModules)) return $methodObjectMap[$methodName];
+
+        $objectModules = array('story', 'requirement', 'epic', 'task', 'bug', 'testcase', 'execution');
+        if(in_array($moduleName, $objectModules)) return $moduleName;
+
+        return '';
+    }
+
+    /**
+     * 构建批量委派数字员工的底部工具栏菜单。
+     * Build the batch AI teammate menu for the table footer.
+     *
+     * @param  string $objectType
+     * @access protected
+     * @return array|null
+     */
+    protected function buildAITeammateBatchItem(string $objectType): ?array
+    {
+        global $app, $config, $lang;
+
+        if(empty($objectType) || empty($config->enableAITeammate)) return null;
+        if(in_array($config->edition, array('open', 'gitfox'))) return null;
+        if(!hasPriv('aiteammate', 'assignagent') || isAjaxRequest('modal')) return null;
+
+        $from = (string)data('from');
+        if(in_array($from, array('doc', 'ai'))) return null;
+
+        static $zaiConfigured = null;
+        if($zaiConfigured === null) $zaiConfigured = (bool)$app->control->loadModel('zai')->getSetting();
+        if(!$zaiConfigured) return null;
+
+        $prompts = $app->control->loadModel('ai')->getPromptsForEntryPage($objectType, 'view', 'detail');
+        $prompts = array_filter($prompts, function($prompt)
+        {
+            return empty($prompt->unauthorized);
+        });
+        if(empty($prompts)) return null;
+
+        $promptIDs = array_column($prompts, 'id');
+        $teammateModel = $app->control->loadModel('aiteammate');
+        if(!method_exists($teammateModel, 'getAvailableByPromptIDs')) return null;
+
+        $teammates = $teammateModel->getAvailableByPromptIDs($promptIDs);
+        if(empty($teammates)) return null;
+
+        $app->loadLang('ai');
+        $app->loadLang('aiteammate');
+
+        $tableSelector = '#' . $this->prop('id');
+        $menuItems     = array();
+        foreach($teammates as $teammate)
+        {
+            $avatar = html::avatar(array(
+                'avatar'  => $teammate->avatar,
+                'account' => $teammate->name
+            ), '20', 'rounded-full', '', 'span');
+            $name = sprintf($lang->ai->promptMenu->assignedTo, $teammate->name);
+            $url  = helper::createLink('aiteammate', 'assignagent', "teammateID={$teammate->id}&objectType={$objectType}&objectID=0&pageInfo={$objectType},view&from=batch");
+
+            $menuItems[] = array(
+                'text'             => array('html' => $avatar . $name, 'class' => 'flex items-center gap-1'),
+                'innerClass'       => 'ai-teammate-batch-btn',
+                'data-url'         => $url,
+                'data-table'       => $tableSelector,
+                'data-object-type' => $objectType
+            );
+        }
+
+        return array(
+            'caret'          => 'up',
+            'text'           => sprintf($lang->ai->promptMenu->assignedTo, $lang->aiteammate->common),
+            'type'           => 'dropdown',
+            'className'      => 'secondary',
+            'items'          => $menuItems,
+            'data-placement' => 'top-start',
+            'data-menu'      => array('searchBox' => true, 'class' => 'ai-teammate-menu')
+        );
+    }
+
+    /**
      * 格式化表格底部工具栏配置。
      * Format table bottom toolbar configuration.
      *
@@ -350,6 +453,16 @@ class dtable extends wg
                     $footToolbar['items'][] = current($flowFooterBar);
                 }
             }
+        }
+
+        $moduleName = $this->prop('moduleName') ? $this->prop('moduleName') : $app->moduleName;
+        $methodName = $this->prop('methodName') ? $this->prop('methodName') : $app->methodName;
+        $objectType = $this->getAITeammateBatchObjectType($moduleName, $methodName);
+        $aiTeammateBatchItem = $this->buildAITeammateBatchItem($objectType);
+        if($aiTeammateBatchItem)
+        {
+            if(empty($footToolbar)) $footToolbar = array('items' => array());
+            $footToolbar['items'][] = $aiTeammateBatchItem;
         }
 
         if(!empty($footToolbar))
