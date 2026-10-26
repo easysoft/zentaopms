@@ -326,6 +326,39 @@ class dtable extends wg
     }
 
     /**
+     * 获取当前列表数据中的对象类型。
+     * Get object types from the current list data.
+     *
+     * @param  string $objectType
+     * @access protected
+     * @return array
+     */
+    protected function getAITeammateBatchObjectTypes(string $objectType): array
+    {
+        $storyTypes = array('all', 'epic', 'requirement', 'story');
+        if(!in_array($objectType, $storyTypes)) return empty($objectType) ? array() : array($objectType);
+
+        $objectTypes = array();
+        $collectTypes = function($rows) use (&$collectTypes, &$objectTypes, $storyTypes)
+        {
+            if(!is_array($rows)) return;
+
+            foreach($rows as $row)
+            {
+                $rowType = (string)zget($row, 'type', '');
+                if(in_array($rowType, $storyTypes) && $rowType !== 'all') $objectTypes[$rowType] = $rowType;
+
+                $children = zget($row, 'children', array());
+                if(!empty($children)) $collectTypes($children);
+            }
+        };
+        $collectTypes($this->prop('data'));
+
+        if(empty($objectTypes) && $objectType !== 'all') $objectTypes[$objectType] = $objectType;
+        return array_values($objectTypes);
+    }
+
+    /**
      * 构建批量委派数字员工的底部工具栏菜单。
      * Build the batch AI teammate menu for the table footer.
      *
@@ -348,18 +381,22 @@ class dtable extends wg
         if($zaiConfigured === null) $zaiConfigured = (bool)$app->control->loadModel('zai')->getSetting();
         if(!$zaiConfigured) return null;
 
-        $prompts = $app->control->loadModel('ai')->getPromptsForEntryPage($objectType, 'view', 'detail');
-        $prompts = array_filter($prompts, function($prompt)
+        $aiModel   = $app->control->loadModel('ai');
+        $promptIDs = array();
+        foreach($this->getAITeammateBatchObjectTypes($objectType) as $currentObjectType)
         {
-            return empty($prompt->unauthorized);
-        });
-        if(empty($prompts)) return null;
+            $prompts = $aiModel->getPromptsForEntryPage($currentObjectType, 'view', 'detail');
+            foreach($prompts as $prompt)
+            {
+                if(empty($prompt->unauthorized)) $promptIDs[(int)$prompt->id] = (int)$prompt->id;
+            }
+        }
+        if(empty($promptIDs)) return null;
 
-        $promptIDs = array_column($prompts, 'id');
         $teammateModel = $app->control->loadModel('aiteammate');
         if(!method_exists($teammateModel, 'getAvailableByPromptIDs')) return null;
 
-        $teammates = $teammateModel->getAvailableByPromptIDs($promptIDs);
+        $teammates = $teammateModel->getAvailableByPromptIDs(array_values($promptIDs));
         if(empty($teammates)) return null;
 
         $app->loadLang('ai');
@@ -389,7 +426,7 @@ class dtable extends wg
             'caret'          => 'up',
             'text'           => sprintf($lang->ai->promptMenu->assignedTo, $lang->aiteammate->common),
             'type'           => 'dropdown',
-            'className'      => 'secondary',
+            'className'      => 'secondary ai-teammate-batch-toggle',
             'items'          => $menuItems,
             'data-placement' => 'top-start',
             'data-menu'      => array('searchBox' => true, 'class' => 'ai-teammate-menu')
