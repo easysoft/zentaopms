@@ -1218,6 +1218,74 @@ class kanbanModel extends model
     }
 
     /**
+     * 移除泳道上的排序动作。
+     * Remove sort action from lanes.
+     *
+     * @param  array $laneGroup
+     * @access private
+     * @return void
+     */
+    private function removeLaneSortActions(array &$laneGroup): void
+    {
+        foreach($laneGroup as $groupID => $lanes)
+        {
+            foreach($lanes as $index => $lane)
+            {
+                $actions = $laneGroup[$groupID][$index]['actionList'] ?? array();
+                $actions = array_values(array_diff($actions, array('sortLane')));
+
+                if(empty($actions)) unset($laneGroup[$groupID][$index]['actionList']);
+                else                $laneGroup[$groupID][$index]['actionList'] = $actions;
+            }
+        }
+    }
+
+    /**
+     * 统计区域内可见泳道组数量。
+     * Count visible lane groups.
+     *
+     * @param  array $groups
+     * @param  array $laneGroup
+     * @access private
+     * @return int
+     */
+    private function countVisibleGroups(array $groups, array $laneGroup): int
+    {
+        $count = 0;
+        foreach($groups as $group)
+        {
+            if(!empty($laneGroup[$group->id])) $count++;
+        }
+
+        return $count;
+    }
+
+    /**
+     * 为泳道添加排序动作。
+     * Add sort action to lanes.
+     *
+     * @param  array $laneGroup
+     * @param  array $groups
+     * @access private
+     * @return void
+     */
+    private function addLaneSortActions(array &$laneGroup, array $groups): void
+    {
+        foreach($groups as $group)
+        {
+            if(empty($laneGroup[$group->id])) continue;
+
+            foreach($laneGroup[$group->id] as $index => $lane)
+            {
+                $actions = $laneGroup[$group->id][$index]['actionList'] ?? array();
+                if(!in_array('sortLane', $actions)) $actions[] = 'sortLane';
+
+                $laneGroup[$group->id][$index]['actionList'] = $actions;
+            }
+        }
+    }
+
+    /**
      * 获取执行看板泳道组排序列表。
      * Get lane group sort items of execution kanban.
      *
