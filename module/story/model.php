@@ -103,6 +103,27 @@ class storyModel extends model
     }
 
     /**
+     * Get the latest linked execution ID of a story.
+     *
+     * @param  int    $storyID
+     * @access public
+     * @return int
+     */
+    public function getLatestExecutionID(int $storyID): int
+    {
+        if(empty($storyID)) return 0;
+
+        return (int)$this->dao->select('t1.project')->from(TABLE_PROJECTSTORY)->alias('t1')
+            ->leftJoin(TABLE_EXECUTION)->alias('t2')->on('t1.project = t2.id')
+            ->where('t1.story')->eq($storyID)
+            ->andWhere('t2.type')->in('sprint,stage,kanban')
+            ->andWhere('t2.deleted')->eq(0)
+            ->orderBy('t1.id_desc')
+            ->limit(1)
+            ->fetch('project');
+    }
+
+    /**
      * Get story pairs.
      *
      * @param  int    $productID

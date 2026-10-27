@@ -620,6 +620,10 @@ class story extends control
             $this->product->setMenu($story->product, $story->branch);
         }
 
+        if(empty($executionID)) $executionID = $this->story->getLatestExecutionID($storyID);
+        $story->execution         = (int)$executionID;
+        $this->view->executionID = (int)$executionID;
+
         $gradeGroup = array();
         $gradeList  = $this->story->getGradeList('');
         foreach($gradeList as $grade) $gradeGroup[$grade->type][$grade->grade] = $grade->name;

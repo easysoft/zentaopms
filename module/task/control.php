@@ -65,6 +65,8 @@ class task extends control
             }
         }
 
+        if(empty($executionID) && $storyID > 0) $executionID = $this->story->getLatestExecutionID($storyID);
+
         $this->session->set('executionStoryList', $this->app->getURI(true), 'execution');
 
         /* Set menu and get execution information. */
