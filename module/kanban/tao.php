@@ -213,6 +213,57 @@ class kanbanTao extends kanbanModel
     }
 
     /**
+     * 保存用户在任务看板的泳道顺序。
+     * Save the user lane order of the execution task kanban.
+     *
+     * @param  object $execution
+     * @param  string $groups
+     * @param  string $browseType
+     * @param  string $account
+     * @access protected
+     * @return bool
+     */
+    protected function saveTaskKanbanLaneOrder(object $execution, string $groups, string $browseType, string $account): bool
+    {
+        if(empty($account)) return false;
+        if(!in_array($browseType, $this->config->kanban->sortableBrowseTypes, true)) return false;
+
+        $laneIDs = array_values(array_unique(array_filter(array_map('intval', explode(',', trim($groups, ','))))));
+        if(empty($laneIDs)) return false;
+
+        $laneMap = $this->getTaskKanbanLaneMap($execution, $browseType);
+        if(empty($laneMap['visible'])) return false;
+
+        $visibleIDs = array_keys($laneMap['visible']);
+        if(array_diff($laneIDs, $visibleIDs) || array_diff($visibleIDs, $laneIDs)) return false;
+
+        $fullOrder = $this->sortGroupIDsByOrder(
+            array_keys($laneMap['all']),
+            $this->getExecutionLaneOrder($execution->id, $account)
+        );
+
+        $visiblePositions = array();
+        foreach($fullOrder as $position => $laneID)
+        {
+            if(isset($laneMap['visible'][$laneID])) $visiblePositions[] = $position;
+        }
+
+        foreach($laneIDs as $index => $laneID) $fullOrder[$visiblePositions[$index]] = $laneID;
+
+        $orders = implode(',', $fullOrder);
+        if(strlen($orders) > 255) return false;
+
+        $this->dao->replace(TABLE_KANBANLANEORDER)->data(array(
+            'account'    => $account,
+            'execution'  => $execution->id,
+            'orders'     => $orders,
+            'editedDate' => helper::now(),
+        ))->exec();
+
+        return !dao::isError();
+    }
+
+    /**
      * 删除泳道后更新缓存时间并在组为空时清理用户顺序。
      * Update the lane edit time and delete user order when the lane group is empty.
      *
