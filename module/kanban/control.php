@@ -1849,7 +1849,7 @@ class kanban extends control
             $lanePairs = $this->kanban->getLanePairsByGroup($lane->group);
             foreach($lanePairs as $laneID => $laneName) $itemList[] = array('id' => $laneID, 'text' => $laneName);
         }
-        else if($objectType === 'executionLane')
+        elseif($objectType === 'executionLane')
         {
             $execution = $this->loadModel('execution')->fetchByID($objectID);
             $isKanban  = $execution && !$execution->deleted && $execution->type === 'kanban';
