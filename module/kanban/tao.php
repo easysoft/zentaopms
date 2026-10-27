@@ -159,57 +159,79 @@ class kanbanTao extends kanbanModel
      */
     protected function deleteGroupOrderIfEmpty(int $groupID, int $laneID = 0): void
     {
-        if($laneID)
+        try
         {
-            $this->dao->update(TABLE_KANBANLANE)
-                ->set('lastEditedTime')->eq(helper::now())
-                ->where('id')->eq($laneID)
-                ->exec();
-        }
+            $this->dao->begin();
 
-        $count = $this->dao->select('COUNT(id) AS count')->from(TABLE_KANBANLANE)
-            ->where('deleted')->eq('0')
-            ->andWhere('`group`')->eq($groupID)
-            ->fetch('count');
-        if($count) return;
-
-        $group = $this->dao->select('region')->from(TABLE_KANBANGROUP)->where('id')->eq($groupID)->fetch();
-        if(empty($group)) return;
-
-        $ordersList = $this->dao->select('id,orders')->from(TABLE_KANBANGROUPORDER)
-            ->where('region')->eq($group->region)
-            ->fetchAll();
-        if(empty($ordersList)) return;
-
-        $this->dao->begin();
-        foreach($ordersList as $order)
-        {
-            $oldGroupIDs = array_map('intval', explode(',', trim((string)$order->orders, ',')));
-            $oldGroupIDs = array_values(array_filter($oldGroupIDs));
-            $groupIDs    = array_values(array_diff($oldGroupIDs, array($groupID)));
-            if($groupIDs === $oldGroupIDs) continue;
-
-            if(empty($groupIDs))
+            if($laneID)
             {
-                $this->dao->delete()->from(TABLE_KANBANGROUPORDER)->where('id')->eq($order->id)->exec();
-            }
-            else
-            {
-                $this->dao->update(TABLE_KANBANGROUPORDER)
-                    ->set('orders')->eq(implode(',', $groupIDs))
-                    ->set('editedDate')->eq(helper::now())
-                    ->where('id')->eq($order->id)
+                $this->dao->update(TABLE_KANBANLANE)
+                    ->set('lastEditedTime')->eq(helper::now())
+                    ->where('id')->eq($laneID)
                     ->exec();
             }
 
-            if(dao::isError())
+            $count = $this->dao->select('COUNT(id) AS count')->from(TABLE_KANBANLANE)
+                ->where('deleted')->eq('0')
+                ->andWhere('`group`')->eq($groupID)
+                ->beginIF($laneID)->andWhere('id')->ne($laneID)->fi()
+                ->fetch('count');
+            if($count)
             {
-                $this->dao->rollBack();
+                $this->dao->commit();
                 return;
             }
-        }
 
-        $this->dao->commit();
+            $group = $this->dao->select('region')->from(TABLE_KANBANGROUP)->where('id')->eq($groupID)->fetch();
+            if(empty($group))
+            {
+                $this->dao->commit();
+                return;
+            }
+
+            $ordersList = $this->dao->select('id,orders')->from(TABLE_KANBANGROUPORDER)
+                ->where('region')->eq($group->region)
+                ->fetchAll();
+            if(empty($ordersList))
+            {
+                $this->dao->commit();
+                return;
+            }
+
+            foreach($ordersList as $order)
+            {
+                $oldGroupIDs = array_map('intval', explode(',', trim((string)$order->orders, ',')));
+                $oldGroupIDs = array_values(array_filter($oldGroupIDs));
+                $groupIDs    = array_values(array_diff($oldGroupIDs, array($groupID)));
+                if($groupIDs === $oldGroupIDs) continue;
+
+                if(empty($groupIDs))
+                {
+                    $this->dao->delete()->from(TABLE_KANBANGROUPORDER)->where('id')->eq($order->id)->exec();
+                }
+                else
+                {
+                    $this->dao->update(TABLE_KANBANGROUPORDER)
+                        ->set('orders')->eq(implode(',', $groupIDs))
+                        ->set('editedDate')->eq(helper::now())
+                        ->where('id')->eq($order->id)
+                        ->exec();
+                }
+
+                if(dao::isError())
+                {
+                    $this->dao->rollBack();
+                    return;
+                }
+            }
+
+            $this->dao->commit();
+        }
+        catch(Throwable $e)
+        {
+            if($this->dao->inTransaction()) $this->dao->rollBack();
+            throw $e;
+        }
     }
 
     /**
