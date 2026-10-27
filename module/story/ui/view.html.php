@@ -219,7 +219,9 @@ foreach($actions as $key => $action)
         continue;
     }
 
-    if(isset($action['key']) && $action['key'] == 'createTask' && ($story->type != 'story' || $story->status != 'active' || $story->isParent == '1' || empty($createTaskExecutionID)))
+    $isCreateTaskAction = isset($action['key']) && $action['key'] == 'createTask';
+    $isInvalidStory     = $story->type != 'story' || $story->status != 'active' || $story->isParent == '1';
+    if($isCreateTaskAction && ($isInvalidStory || empty($createTaskExecutionID)))
     {
         unset($actions[$key]);
         continue;
