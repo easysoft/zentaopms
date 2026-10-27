@@ -149,6 +149,70 @@ class kanbanTao extends kanbanModel
     }
 
     /**
+     * 保存用户泳道组顺序。
+     * Save user lane group order.
+     *
+     * @param  int    $executionID
+     * @param  int    $regionID
+     * @param  string $groups
+     * @param  string $browseType
+     * @param  string $account
+     * @access protected
+     * @return bool
+     */
+    protected function saveGroupOrder(int $executionID, int $regionID, string $groups, string $browseType, string $account): bool
+    {
+        if(empty($account)) return false;
+        if(!in_array($browseType, $this->config->kanban->sortableBrowseTypes, true)) return false;
+
+        $groupIDs = array_values(array_unique(array_filter(array_map('intval', explode(',', trim($groups, ','))))));
+        if(empty($groupIDs)) return false;
+
+        $lanes = $this->dao->select('g.id, l.type')->from(TABLE_KANBANGROUP)->alias('g')
+            ->leftJoin(TABLE_KANBANLANE)->alias('l')->on('l.`group` = g.id AND l.deleted = 0')
+            ->where('g.region')->eq($regionID)
+            ->andWhere('g.kanban')->eq($executionID)
+            ->andWhere('l.id')->gt(0)
+            ->orderBy('g.`order`_asc')
+            ->fetchAll();
+
+        $regionGroupIDs  = array();
+        $visibleGroupIDs = array();
+        foreach($lanes as $lane)
+        {
+            $groupID = (int)$lane->id;
+            $regionGroupIDs[$groupID] = $groupID;
+            if($browseType !== 'all' && $lane->type !== $browseType) continue;
+            $visibleGroupIDs[$groupID] = $groupID;
+        }
+        if(empty($regionGroupIDs) || empty($visibleGroupIDs)) return false;
+        if(array_diff($groupIDs, $visibleGroupIDs) || array_diff($visibleGroupIDs, $groupIDs)) return false;
+
+        $regionOrder = $this->getRegionGroupOrder($regionID, $account);
+        $fullOrder   = $this->sortGroupIDsByOrder(array_values($regionGroupIDs), $regionOrder);
+
+        $visiblePositions = array();
+        foreach($fullOrder as $position => $groupID)
+        {
+            if(isset($visibleGroupIDs[$groupID])) $visiblePositions[] = $position;
+        }
+
+        foreach($groupIDs as $index => $groupID) $fullOrder[$visiblePositions[$index]] = $groupID;
+
+        $orders = implode(',', $fullOrder);
+        if(strlen($orders) > 255) return false;
+
+        $this->dao->replace(TABLE_KANBANGROUPORDER)->data(array(
+            'account'    => $account,
+            'region'     => $regionID,
+            'orders'     => $orders,
+            'editedDate' => helper::now(),
+        ))->exec();
+
+        return !dao::isError();
+    }
+
+    /**
      * 删除泳道后更新缓存时间并在组为空时清理用户顺序。
      * Update the lane edit time and delete user order when the lane group is empty.
      *

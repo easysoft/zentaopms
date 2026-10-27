@@ -575,6 +575,59 @@ class kanban extends control
     }
 
     /**
+     * 保存泳道组顺序。
+     * Save lane group order.
+     *
+     * @param  int    $executionID
+     * @param  int    $regionID
+     * @param  string $groups
+     * @param  string $browseType
+     * @param  string $groupBy
+     * @access public
+     * @return void
+     */
+    public function sortLaneGroupOrder(int $executionID, int $regionID, string $groups = '', string $browseType = 'all', string $groupBy = 'default')
+    {
+        $invalid = array(
+            'result'  => 'fail',
+            'message' => $this->lang->kanban->error->invalidGroupOrder
+        );
+
+        if(empty($groups)) return $this->send($invalid);
+
+        $validBrowseType = in_array($browseType, $this->config->kanban->sortableBrowseTypes, true);
+        $validGroupBy    = in_array($groupBy, array('default', ''), true);
+        if(!$validBrowseType || !$validGroupBy) return $this->send($invalid);
+
+        $execution = $this->loadModel('execution')->fetchByID($executionID);
+        $isKanban  = $execution && !$execution->deleted && $execution->type === 'kanban';
+        if(!$isKanban) return $this->send($invalid);
+
+        $hasAccess = $this->loadModel('common')->checkPrivByObject('execution', $executionID);
+        if(!$hasAccess || !common::hasPriv('execution', 'kanban')) return $this->send(array(
+            'result'  => 'fail',
+            'message' => $this->lang->kanban->accessDenied
+        ));
+
+        $region        = $this->kanban->getRegionByID($regionID);
+        $isValidRegion = $region && (int)$region->deleted === 0
+            && (int)$region->kanban === $executionID
+            && (int)$region->space === 0;
+        if(!$isValidRegion) return $this->send($invalid);
+
+        $result = $this->kanban->saveGroupOrder(
+            $executionID,
+            $regionID,
+            $groups,
+            $browseType,
+            (string)$this->app->user->account
+        );
+        if(!$result) return $this->send($invalid);
+
+        return $this->send(array('result' => 'success', 'message' => $this->lang->saveSuccess, 'load' => true));
+    }
+
+    /**
      * 排序看板列。
      * Sort columns.
      *
