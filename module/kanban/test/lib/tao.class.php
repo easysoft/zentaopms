@@ -77,6 +77,19 @@ class kanbanTaoTest extends baseTest
     }
 
     /**
+     * Test deleteGroupOrderIfEmpty method.
+     *
+     * @param  int $groupID
+     * @param  int $laneID
+     * @access public
+     * @return void
+     */
+    public function deleteGroupOrderIfEmptyTest(int $groupID, int $laneID = 0): void
+    {
+        $this->invokeArgs('deleteGroupOrderIfEmpty', [$groupID, $laneID]);
+    }
+
+    /**
      * Test getStoryCardMenu method.
      *
      * @param  object $execution 执行对象
