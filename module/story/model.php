@@ -119,6 +119,7 @@ class storyModel extends model
             ->where('t1.story')->eq($storyID)
             ->andWhere('t2.type')->in('sprint,stage,kanban')
             ->andWhere('t2.deleted')->eq(0)
+            ->andWhere('t2.isTpl')->eq(0)
             ->andWhere('t2.status')->ne('closed')
             ->beginIF($projectID)->andWhere('t2.project')->eq($projectID)->fi()
             ->beginIF(!$this->app->user->admin)->andWhere('t2.id')->in($this->app->user->view->sprints)->fi()

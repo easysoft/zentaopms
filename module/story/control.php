@@ -623,13 +623,18 @@ class story extends control
         $createTaskExecutionID = 0;
         if(!empty($executionID))
         {
-            $createTaskExecution = $this->execution->getByID((int)$executionID);
-            if(!empty($createTaskExecution) && common::canModify('execution', $createTaskExecution) && $this->execution->checkPriv((int)$executionID)) $createTaskExecutionID = (int)$executionID;
+            $createTaskExecutionID = (int)$executionID;
         }
         else
         {
-            $createTaskProjectID   = $this->app->tab == 'project' && !empty($project) && $project->multiple ? (int)$projectID : 0;
+            $createTaskProjectID   = !empty($project) ? (int)$project->id : 0;
             $createTaskExecutionID = $this->story->getLatestExecutionID($storyID, $createTaskProjectID);
+        }
+        if(!empty($createTaskExecutionID))
+        {
+            $createTaskExecution = $this->execution->getByID($createTaskExecutionID);
+            $canModify           = !empty($createTaskExecution) && common::canModify('execution', $createTaskExecution);
+            if(!$canModify || !$this->execution->checkPriv($createTaskExecutionID)) $createTaskExecutionID = 0;
         }
         $this->view->createTaskExecutionID = $createTaskExecutionID;
 
