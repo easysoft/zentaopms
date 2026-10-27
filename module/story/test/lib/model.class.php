@@ -157,12 +157,13 @@ class storyModelTest extends baseTest
      * Test getLatestExecutionID method.
      *
      * @param  int $storyID
+     * @param  int $projectID
      * @access public
      * @return int
      */
-    public function getLatestExecutionIDTest(int $storyID): int
+    public function getLatestExecutionIDTest(int $storyID, int $projectID = 0): int
     {
-        $executionID = $this->instance->getLatestExecutionID($storyID);
+        $executionID = $this->instance->getLatestExecutionID($storyID, $projectID);
         if(dao::isError()) return dao::getError();
 
         return $executionID;

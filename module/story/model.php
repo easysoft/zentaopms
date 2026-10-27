@@ -106,10 +106,11 @@ class storyModel extends model
      * Get the latest linked execution ID of a story.
      *
      * @param  int    $storyID
+     * @param  int    $projectID
      * @access public
      * @return int
      */
-    public function getLatestExecutionID(int $storyID): int
+    public function getLatestExecutionID(int $storyID, int $projectID = 0): int
     {
         if(empty($storyID)) return 0;
 
@@ -118,6 +119,9 @@ class storyModel extends model
             ->where('t1.story')->eq($storyID)
             ->andWhere('t2.type')->in('sprint,stage,kanban')
             ->andWhere('t2.deleted')->eq(0)
+            ->andWhere('t2.status')->ne('closed')
+            ->beginIF($projectID)->andWhere('t2.project')->eq($projectID)->fi()
+            ->beginIF(!$this->app->user->admin)->andWhere('t2.id')->in($this->app->user->view->sprints)->fi()
             ->orderBy('t1.id_desc')
             ->limit(1)
             ->fetch('project');

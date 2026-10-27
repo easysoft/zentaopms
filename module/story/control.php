@@ -620,9 +620,18 @@ class story extends control
             $this->product->setMenu($story->product, $story->branch);
         }
 
-        if(empty($executionID)) $executionID = $this->story->getLatestExecutionID($storyID);
-        $story->execution         = (int)$executionID;
-        $this->view->executionID = (int)$executionID;
+        $createTaskExecutionID = 0;
+        if(!empty($executionID))
+        {
+            $createTaskExecution = $this->execution->getByID((int)$executionID);
+            if(!empty($createTaskExecution) && common::canModify('execution', $createTaskExecution) && $this->execution->checkPriv((int)$executionID)) $createTaskExecutionID = (int)$executionID;
+        }
+        else
+        {
+            $createTaskProjectID   = $this->app->tab == 'project' && !empty($project) && $project->multiple ? (int)$projectID : 0;
+            $createTaskExecutionID = $this->story->getLatestExecutionID($storyID, $createTaskProjectID);
+        }
+        $this->view->createTaskExecutionID = $createTaskExecutionID;
 
         $gradeGroup = array();
         $gradeList  = $this->story->getGradeList('');

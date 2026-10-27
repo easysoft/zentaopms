@@ -7,41 +7,47 @@ title=测试 storyModel->getLatestExecutionID();
 timeout=0
 cid=18711
 
-- 获取有关联执行的需求的最新执行。 @3
+- 获取有关联执行的需求的最新未关闭执行。 @5
 - 获取没有关联执行的需求的最新执行。 @0
-- 最新关联执行被删除后，获取次新关联执行。 @2
-- 次新关联移除后，获取剩余关联执行。 @1
-- 剩余关联执行被删除后，返回0。 @0
+- 获取指定项目下需求的最新执行。 @5
+- 获取不包含关联执行的项目时返回0。 @0
+- 非管理员只能获取有权限的执行。 @2
+- 最新有权限的执行关闭后，获取次新执行。 @1
+- 剩余关联执行移除后，返回0。 @0
 
 */
 include dirname(__FILE__, 5) . '/test/lib/init.php';
 include dirname(__FILE__, 2) . '/lib/model.class.php';
 
 $project = zenData('project');
-$project->id->range('1-5');
-$project->type->range('sprint,stage,kanban,project,sprint');
-$project->deleted->range('0{4},1');
-$project->gen(5);
+$project->id->range('1-6');
+$project->project->range('10{3},0,10,20');
+$project->type->range('sprint,stage,kanban,project,sprint,stage');
+$project->status->range('wait,doing,closed,wait,wait,wait');
+$project->deleted->range('0{5},1');
+$project->gen(6);
 
 $projectStory = zenData('projectstory');
-$projectStory->id->range('1-5');
-$projectStory->project->range('1-5');
+$projectStory->id->range('1-6');
+$projectStory->project->range('1-6');
 $projectStory->product->range('1');
-$projectStory->story->range('1{5}');
-$projectStory->gen(5);
-
-su('admin');
+$projectStory->story->range('1{6}');
+$projectStory->gen(6);
 
 $storyTest = new storyModelTest();
+$storyTest->objectModel->app->user->admin = true;
 
-r($storyTest->getLatestExecutionIDTest(1)) && p() && e('3');
-r($storyTest->getLatestExecutionIDTest(2)) && p() && e('0');
+r($storyTest->getLatestExecutionIDTest(1))     && p() && e('5');
+r($storyTest->getLatestExecutionIDTest(2))     && p() && e('0');
+r($storyTest->getLatestExecutionIDTest(1, 10)) && p() && e('5');
+r($storyTest->getLatestExecutionIDTest(1, 30)) && p() && e('0');
 
-$storyTest->objectModel->dao->update(TABLE_EXECUTION)->set('deleted')->eq(1)->where('id')->eq(3)->exec();
+$storyTest->objectModel->app->user->admin = false;
+$storyTest->objectModel->app->user->view->sprints = '1,2';
 r($storyTest->getLatestExecutionIDTest(1)) && p() && e('2');
 
-$storyTest->objectModel->dao->delete()->from(TABLE_PROJECTSTORY)->where('id')->eq(2)->exec();
+$storyTest->objectModel->dao->update(TABLE_EXECUTION)->set('status')->eq('closed')->where('id')->eq(2)->exec();
 r($storyTest->getLatestExecutionIDTest(1)) && p() && e('1');
 
-$storyTest->objectModel->dao->update(TABLE_EXECUTION)->set('deleted')->eq(1)->where('id')->eq(1)->exec();
+$storyTest->objectModel->dao->delete()->from(TABLE_PROJECTSTORY)->where('id')->eq(1)->exec();
 r($storyTest->getLatestExecutionIDTest(1)) && p() && e('0');

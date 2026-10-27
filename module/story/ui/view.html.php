@@ -219,7 +219,7 @@ foreach($actions as $key => $action)
         continue;
     }
 
-    if(isset($action['key']) && $action['key'] == 'createTask' && ($story->type != 'story' || $story->status != 'active' || $story->isParent == '1' || empty($executionID)))
+    if(isset($action['key']) && $action['key'] == 'createTask' && ($story->type != 'story' || $story->status != 'active' || $story->isParent == '1' || empty($createTaskExecutionID)))
     {
         unset($actions[$key]);
         continue;
@@ -292,7 +292,7 @@ $hiddenActions = $config->vision == 'or' && $story->type == 'story';
 
 detail
 (
-    set::urlFormatter(array('{id}' => $story->id, '{type}' => $story->type, '{product}' => $story->product, '{branch}' => $story->branch, '{module}' => $story->module, '{execution}' => isset($executionID) ? $executionID : (isset($projectID) ? $projectID : 0))),
+    set::urlFormatter(array('{id}' => $story->id, '{type}' => $story->type, '{product}' => $story->product, '{branch}' => $story->branch, '{module}' => $story->module, '{execution}' => isset($executionID) ? $executionID : (isset($projectID) ? $projectID : 0), '{createTaskExecution}' => isset($createTaskExecutionID) ? $createTaskExecutionID : 0)),
     set::objectType('story'),
     set::toolbar($toolbar),
     set::sections($sections),

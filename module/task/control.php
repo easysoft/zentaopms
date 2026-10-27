@@ -65,7 +65,11 @@ class task extends control
             }
         }
 
-        if(empty($executionID) && $storyID > 0) $executionID = $this->story->getLatestExecutionID($storyID);
+        if(empty($executionID) && $storyID > 0)
+        {
+            $executionID = $this->story->getLatestExecutionID($storyID);
+            if(!$this->execution->checkPriv($executionID)) $executionID = 0;
+        }
 
         $this->session->set('executionStoryList', $this->app->getURI(true), 'execution');
 
