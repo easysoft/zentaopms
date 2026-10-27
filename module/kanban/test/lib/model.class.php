@@ -621,6 +621,27 @@ class kanbanModelTest extends baseTest
     }
 
     /**
+     * Test get kanban group keys by execution id.
+     *
+     * @param  int    $executionID
+     * @param  string $browseType
+     * @access public
+     * @return string
+     */
+    public function getExecutionKanbanGroupKeysTest(int $executionID, string $browseType = 'all'): string
+    {
+        $result = $this->invokeArgs('getExecutionKanban', [$executionID, $browseType, 'default']);
+        if(empty($result)) return '';
+
+        list($objects, $links) = $result;
+
+        $keys = array();
+        foreach($objects as $object) $keys[] = $object['key'];
+
+        return implode(',', $keys);
+    }
+
+    /**
      * Test get kanban for group view.
      *
      * @param  int    $executionID
