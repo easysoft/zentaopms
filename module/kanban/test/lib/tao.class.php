@@ -93,6 +93,21 @@ class kanbanTaoTest extends baseTest
     }
 
     /**
+     * Test saveTaskKanbanLaneOrder method.
+     *
+     * @param  object $execution
+     * @param  string $groups
+     * @param  string $browseType
+     * @param  string $account
+     * @access public
+     * @return bool
+     */
+    public function saveTaskKanbanLaneOrderTest(object $execution, string $groups, string $browseType, string $account): bool
+    {
+        return $this->invokeArgs('saveTaskKanbanLaneOrder', [$execution, $groups, $browseType, $account]);
+    }
+
+    /**
      * Test deleteGroupOrderIfEmpty method.
      *
      * @param  int $groupID
