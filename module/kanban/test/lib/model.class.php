@@ -2952,4 +2952,44 @@ class kanbanModelTest extends baseTest
         return $laneGroup;
     }
 
+    /**
+     * Test get execution lane order.
+     *
+     * @param  int    $executionID
+     * @param  string $account
+     * @access public
+     * @return array
+     */
+    public function getExecutionLaneOrderTest(int $executionID, string $account): array
+    {
+        return $this->invokeArgs('getExecutionLaneOrder', [$executionID, $account]);
+    }
+
+    /**
+     * Test get task kanban lane map.
+     *
+     * @param  object $execution
+     * @param  string $browseType
+     * @access public
+     * @return array
+     */
+    public function getTaskKanbanLaneMapTest(object $execution, string $browseType): array
+    {
+        return $this->invokeArgs('getTaskKanbanLaneMap', [$execution, $browseType]);
+    }
+
+    /**
+     * Test get execution lane sort items.
+     *
+     * @param  object $execution
+     * @param  string $browseType
+     * @param  string $account
+     * @access public
+     * @return array
+     */
+    public function getExecutionLaneSortItemsTest(object $execution, string $browseType, string $account): array
+    {
+        return $this->invokeArgs('getExecutionLaneSortItems', [$execution, $browseType, $account]);
+    }
+
 }

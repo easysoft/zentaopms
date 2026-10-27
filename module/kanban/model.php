@@ -1349,6 +1349,98 @@ class kanbanModel extends model
     }
 
     /**
+     * 获取用户在指定执行的泳道顺序。
+     * Get the user lane order of an execution.
+     *
+     * @param  int    $executionID
+     * @param  string $account
+     * @access protected
+     * @return array
+     */
+    protected function getExecutionLaneOrder(int $executionID, string $account): array
+    {
+        if(empty($executionID) || empty($account)) return array();
+
+        $orders = $this->dao->select('orders')->from(TABLE_KANBANLANEORDER)
+            ->where('account')->eq($account)
+            ->andWhere('execution')->eq($executionID)
+            ->fetch('orders');
+
+        return $this->parseGroupOrder((string)$orders);
+    }
+
+    /**
+     * 获取任务看板可排序的泳道信息。
+     * Get sortable lane information of the execution task kanban.
+     *
+     * @param  object $execution
+     * @param  string $browseType
+     * @access protected
+     * @return array
+     */
+    protected function getTaskKanbanLaneMap(object $execution, string $browseType): array
+    {
+        $empty = array('all' => array(), 'visible' => array());
+
+        if(!empty($execution->deleted)) return $empty;
+
+        $features = $this->loadModel('execution')->getExecutionFeatures($execution);
+        if(!empty($execution->isTpl))
+        {
+            $features['story'] = false;
+            $features['qa']    = false;
+        }
+
+        $lanes = $this->dao->select('id,type,name')->from(TABLE_KANBANLANE)
+            ->where('execution')->eq($execution->id)
+            ->andWhere('deleted')->eq(0)
+            ->orderBy('`order`_asc,id_asc')
+            ->fetchAll('id');
+
+        $allLanes = array();
+        $visible  = array();
+        foreach($lanes as $lane)
+        {
+            if(in_array($lane->type, array('epic', 'requirement'), true)) continue;
+            if($lane->type === 'story' && empty($features['story'])) continue;
+            if($lane->type === 'bug' && empty($features['qa'])) continue;
+
+            $item = array('id' => (int)$lane->id, 'text' => htmlspecialchars_decode($lane->name));
+
+            $allLanes[$lane->id] = $item;
+            if($browseType === 'all' || $lane->type === $browseType) $visible[$lane->id] = $item;
+        }
+
+        return array('all' => $allLanes, 'visible' => $visible);
+    }
+
+    /**
+     * 获取任务看板泳道排序列表。
+     * Get lane sort items of the execution task kanban.
+     *
+     * @param  object $execution
+     * @param  string $browseType
+     * @param  string $account
+     * @access public
+     * @return array
+     */
+    public function getExecutionLaneSortItems(object $execution, string $browseType, string $account): array
+    {
+        if(!in_array($browseType, $this->config->kanban->sortableBrowseTypes, true)) return array();
+
+        $laneMap = $this->getTaskKanbanLaneMap($execution, $browseType);
+        if(empty($laneMap['visible'])) return array();
+
+        $laneIDs    = array_keys($laneMap['visible']);
+        $orderedIDs = $this->sortGroupIDsByOrder($laneIDs, $this->getExecutionLaneOrder($execution->id, $account));
+
+        $items = array();
+        foreach($orderedIDs as $laneID) $items[] = $laneMap['visible'][$laneID];
+
+        return $items;
+    }
+
+    /**
      * 根据分组ID获取泳道键值对。
      * Get kanban lane pairs by group id.
      *
@@ -1711,6 +1803,22 @@ class kanbanModel extends model
 
         if(empty($lanes)) return array();
 
+        $account     = (string)($this->app->user->account ?? '');
+        $sortEnabled = in_array($browseType, $this->config->kanban->sortableBrowseTypes, true)
+            && common::hasPriv('kanban', 'sortLane');
+
+        if($sortEnabled)
+        {
+            $laneOrder = $this->getExecutionLaneOrder($executionID, $account);
+            if($laneOrder)
+            {
+                $orderedIDs  = $this->sortGroupIDsByOrder(array_keys($lanes), $laneOrder);
+                $sortedLanes = array();
+                foreach($orderedIDs as $laneID) $sortedLanes[$laneID] = $lanes[$laneID];
+                $lanes = $sortedLanes;
+            }
+        }
+
         foreach($lanes as $lane) $this->refreshCards((array)$lane);
 
         $columns = $this->dao->select('t1.cards, t1.lane, t2.id, t2.type, t2.name, t2.color, t2.limit, t2.parent')->from(TABLE_KANBANCELL)->alias('t1')
@@ -1752,7 +1860,6 @@ class kanbanModel extends model
         /* Build kanban group data. */
         $kanbanGroup  = array();
         $links        = array();
-        $execution    = $this->loadModel('execution')->fetchById($executionID);
         $project      = $this->loadModel('project')->fetchById($execution->project);
         foreach($lanes as $lane)
         {
@@ -1807,6 +1914,19 @@ class kanbanModel extends model
                 array_unshift($kanbanGroup['parentStory']['data']['lanes'], $kanbanGroup[$laneType]['data']['lanes'][0]);
                 $kanbanGroup['parentStory']['data']['items'] += $kanbanGroup[$laneType]['data']['items'];
                 unset($kanbanGroup[$laneType]);
+            }
+        }
+
+        if($sortEnabled && count($kanbanGroup) > 1)
+        {
+            foreach($kanbanGroup as $groupKey => $group)
+            {
+                foreach($group['data']['lanes'] as $laneIndex => $lane)
+                {
+                    $actions = $lane['actionList'] ?? array();
+                    if(!in_array('sortLane', $actions, true)) $actions[] = 'sortLane';
+                    $kanbanGroup[$groupKey]['data']['lanes'][$laneIndex]['actionList'] = $actions;
+                }
             }
         }
 
