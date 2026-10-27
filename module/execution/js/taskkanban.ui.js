@@ -184,11 +184,7 @@ window.sortLaneItems = function(event)
             showError(items && items.message ? items.message : '', kanbanLang.error.invalidGroupOrder);
             return;
         }
-        if(!items.length)
-        {
-            showError('', kanbanLang.error.invalidGroupOrder);
-            return;
-        }
+        if(!items.length) return;
 
         zui.Modal.sortView({title, items}).then(function(orders)
         {
