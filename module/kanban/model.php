@@ -930,12 +930,28 @@ class kanbanModel extends model
             }
         }
 
+        $this->removeLaneSortActions($laneGroup);
+
+        $isDefaultGroup = in_array($groupBy, array('default', ''), true);
+        $sortEnabled    = $isDefaultGroup
+            && in_array($browseType, $this->config->kanban->sortableBrowseTypes, true)
+            && common::hasPriv('kanban', 'sortGroup');
+        $account        = (string)($this->app->user->account ?? '');
+        $regionOrders   = $sortEnabled ? $this->getRegionGroupOrders($regionIDList, $account) : array();
+
         $columnGroup = $this->getRDColumnGroupByRegions($regionIDList, array_keys($laneGroup));
         $cardGroup   = $this->getCardGroupByExecution($executionID, $browseType, $orderBy, $searchValue);
 
         foreach($regions as $regionID => $regionName)
         {
             $regionData = array();
+
+            $groups      = zget($groupGroup, $regionID, array());
+            $regionOrder = zget($regionOrders, $regionID, array());
+            if($sortEnabled) $groups = $this->sortGroupsByOrder($groups, $regionOrder);
+
+            $visibleGroupCount = $this->countVisibleGroups($groups, $laneGroup);
+            if($sortEnabled && $visibleGroupCount > 1) $this->addLaneSortActions($laneGroup, $groups);
 
             $heading              = new stdclass();
             $heading->title       = new stdClass();
@@ -947,8 +963,6 @@ class kanbanModel extends model
             $regionData['heading']           = $heading;
             $regionData['toggleFromHeading'] = true;
             $regionData['items']             = array();
-
-            $groups = zget($groupGroup, $regionID, array());
 
             $regionData = $this->kanbanTao->buildRDRegionData($regionData, $groups, $laneGroup, $columnGroup, $cardGroup, $searchValue);
 
