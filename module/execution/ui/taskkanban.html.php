@@ -73,7 +73,7 @@ if($config->edition == 'ipd')
     $canStartExecution = empty($executionStatus['disabled']);
 }
 
-jsVar('laneCount',  $laneCount);
+jsVar('+laneCount', $laneCount);
 jsVar('cardLang', $lang->kanbancard);
 jsVar('groupCols', $groupCols);
 jsVar('lanePairs', $lanePairs);

@@ -165,6 +165,12 @@ window.sortLaneItems = function(event)
     const title     = link.text();
     if(!browse) return;
 
+    const showError = function(message, fallback)
+    {
+        if(Array.isArray(message)) message = message.join('；');
+        zui.Messager.show(message || fallback || '');
+    };
+
     const itemsUrl = $.createLink(
         'kanban',
         'ajaxGetSortItems',
@@ -173,6 +179,17 @@ window.sortLaneItems = function(event)
 
     $.getJSON(itemsUrl, function(items)
     {
+        if(!Array.isArray(items))
+        {
+            showError(items && items.message ? items.message : '', kanbanLang.error.invalidGroupOrder);
+            return;
+        }
+        if(!items.length)
+        {
+            showError('', kanbanLang.error.invalidGroupOrder);
+            return;
+        }
+
         zui.Modal.sortView({title, items}).then(function(orders)
         {
             if(!orders) return;
@@ -182,12 +199,6 @@ window.sortLaneItems = function(event)
                 'sortTaskKanbanLaneOrder',
                 `executionID=${execution}&groups=${orders}&browseType=${browse}&groupBy=default`
             );
-
-            const showError = function(message, fallback)
-            {
-                if(Array.isArray(message)) message = message.join('；');
-                zui.Messager.show(message || fallback || '');
-            };
 
             $.getJSON(saveUrl, function(response)
             {
@@ -203,6 +214,9 @@ window.sortLaneItems = function(event)
                 showError(xhr.responseJSON ? xhr.responseJSON.message : '', xhr.statusText);
             });
         });
+    }).fail(function(xhr)
+    {
+        showError(xhr.responseJSON ? xhr.responseJSON.message : '', xhr.statusText);
     });
 };
 
