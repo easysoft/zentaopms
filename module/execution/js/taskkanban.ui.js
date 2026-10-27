@@ -113,25 +113,98 @@ window.getLane = function(lane)
  */
 window.getLaneActions = function(lane)
 {
-    if(!lane.actionList || !lane.actionList.includes('editLaneColor')) return false;
+    if(!lane.actionList) return false;
 
-    const editLaneColorLink = $.createLink(
-        'kanban',
-        'editLaneColor',
-        `laneID=${lane.id}&executionID=${executionID}&from=taskkanban`
-    );
+    const items = [];
+    if(lane.actionList.includes('editLaneColor'))
+    {
+        items.push({
+            text: kanbanLang.editLaneColor,
+            icon: 'color',
+            url: $.createLink(
+                'kanban',
+                'editLaneColor',
+                `laneID=${lane.id}&executionID=${executionID}&from=taskkanban`
+            ),
+            'data-toggle': 'modal'
+        });
+    }
+    if(laneCount > 1 && lane.actionList.includes('sortLane'))
+    {
+        items.push({
+            text: kanbanLang.sortLane,
+            key: 'sortLane',
+            icon: 'move',
+            url: 'javascript:;',
+            'data-on': 'click',
+            'data-call': 'sortLaneItems',
+            'data-params': 'event',
+            'data-id': executionID,
+            'data-browse': browseType
+        });
+    }
+    if(!items.length) return false;
+
     return [{
         type: 'dropdown',
         icon: 'ellipsis-v',
         caret: false,
-        items: [{
-            text: kanbanLang.editLaneColor,
-            icon: 'color',
-            url: editLaneColorLink,
-            'data-toggle': 'modal'
-        }]
+        items: items
     }];
-}
+};
+
+/**
+ * 打开任务看板泳道排序弹窗
+ * @param event - 点击事件
+ */
+window.sortLaneItems = function(event)
+{
+    const link      = $(event.target).closest('a');
+    const execution = link.data('id');
+    const browse    = link.data('browse');
+    const title     = link.text();
+    if(!browse) return;
+
+    const itemsUrl = $.createLink(
+        'kanban',
+        'ajaxGetSortItems',
+        `objectType=taskKanbanLane&objectID=${execution}&regionID=0&browseType=${browse}`
+    );
+
+    $.getJSON(itemsUrl, function(items)
+    {
+        zui.Modal.sortView({title, items}).then(function(orders)
+        {
+            if(!orders) return;
+
+            const saveUrl = $.createLink(
+                'kanban',
+                'sortTaskKanbanLaneOrder',
+                `executionID=${execution}&groups=${orders}&browseType=${browse}&groupBy=default`
+            );
+
+            const showError = function(message, fallback)
+            {
+                if(Array.isArray(message)) message = message.join('；');
+                zui.Messager.show(message || fallback || '');
+            };
+
+            $.getJSON(saveUrl, function(response)
+            {
+                if(response.result !== 'success')
+                {
+                    showError(response.message);
+                    return;
+                }
+
+                loadCurrentPage();
+            }).fail(function(xhr)
+            {
+                showError(xhr.responseJSON ? xhr.responseJSON.message : '', xhr.statusText);
+            });
+        });
+    });
+};
 
 /**
  * 更新指定泳道的背景色
@@ -688,6 +761,8 @@ window.refreshKanban = function(url)
     let   options     = $kanbanList.options;
     $.getJSON(url, function(data)
     {
+        laneCount = data.length;
+
         for(const group of data)
         {
             group.getLane     = window.getLane;
