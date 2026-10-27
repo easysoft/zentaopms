@@ -3,7 +3,8 @@ global $lang, $app;
 $config->kanban = new stdclass();
 
 $config->kanban->groupPrivs = array();
-$config->kanban->groupPrivs['sortlanegrouporder'] = 'sortGroup';
+$config->kanban->groupPrivs['sortlanegrouporder']      = 'sortGroup';
+$config->kanban->groupPrivs['sorttaskkanbanlaneorder'] = 'sortLane';
 
 $config->kanban->sortableBrowseTypes = array('all', 'story', 'parentStory', 'bug', 'task');
 
