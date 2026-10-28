@@ -2,12 +2,10 @@
 declare(strict_types=1);
 namespace zin;
 
-require_once dirname(__DIR__) . DS . 'textarea' . DS . 'v1.php';
+require_once dirname(__DIR__, 2) . DS . 'zui' . DS . 'zui.class.php';
 
 class editor extends wg
 {
-    protected static $version = '0.13.3'; // Keep in sync with ZenEditor release.
-
     protected static array $defineProps = array(
         'uploadUrl?: string',                   // 图片上传链接
         'placeholder?: string=""',              // 占位文本
@@ -31,29 +29,6 @@ class editor extends wg
         'mentions?: bool|array=true',           // 提及用户列表，如果为 true，则使用默认的提及用户列表，如果为数组，则使用指定的提及用户列表
     );
 
-    protected static string $css = <<<CSS
-        .editor {border: unset; border-radius: unset; color: var(--color-fore)}
-        .editor.size-auto {min-height: 0;}
-        zen-editor-menu-item {display: inline-flex; align-items: center;}
-        zen-editor-menu-item > .menu-item {color: #64758B!important; display: inline-flex; align-items: center; justify-content: center;}
-        zen-editor-menu-item > .menu-item:hover {color: var(--color-primary-400)!important; background-color: var(--color-gray-100)!important;}
-        zen-editor-menu-item > .menu-item.is-active {color: var(--color-primary-400)!important; background-color: transparent!important; box-shadow: inset 0 0 0 1px var(--color-primary-300);}
-        zen-editor-menu-item > .menu-item.is-active:hover {background-color: var(--color-gray-200)!important;}
-        zen-editor-menu-item > .menu-item.is-active:not(:hover) {background-color: transparent!important;}
-        zen-editor-menu-item > .menu-item:has(.color):hover, zen-editor-menu-item > .menu-item:has(.color).is-active {background-color: ransparent!important; box-shadow: inset 0 0 0 1px var(--color-primary-300)!important;}
-        .menubar {border-bottom: 1px solid #d8dbde!important; padding: 0.125rem;}
-        .editor__content {display: flex; flex-direction: column;}
-        .editor__content > div,
-        .editor__content > div > .article {display: flex; flex: 1; flex-direction: column;}
-        .tiptap.ProseMirror {flex: 1;}
-        .tippy-content > div {border: 1px solid #d8dbde!important;}
-        .tippy-content zen-editor-menu-item {line-height: normal;}
-        .tippy-content zen-editor-menu-item .label {all: unset;}
-        .tiptap.ProseMirror {padding-top: 0.5rem;}
-        .tiptap.ProseMirror p {margin: 0;}
-        .tiptap.ProseMirror pre {margin: 0.5rem 0;}
-    CSS;
-
     public static function getPageCSS(): ?string
     {
         return file_get_contents(__DIR__ . DS . 'css' . DS . 'v1.css');
@@ -61,10 +36,7 @@ class editor extends wg
 
     public static function getPageJS(): ?string
     {
-        $version = self::$version;
-        $content = file_get_contents(__DIR__ . DS . 'js' . DS . 'v1.js');
-        $content .= "$.getLib('zen-editor/zeneditor.js?v=$version', {type: 'module'}, () => {document.body.dataset.loadedEditor = true;});";
-        return $content;
+        return file_get_contents(__DIR__ . DS . 'js' . DS . 'v1.js');
     }
 
     protected function created()
@@ -75,7 +47,7 @@ class editor extends wg
         if($this->prop('readonly')) $this->setProp('hideMenubar', true);
     }
 
-    protected function buildTemplate(string $editor, string $type): node
+    protected function buildTemplate(string $editor, string $type): array
     {
         global $app, $lang;
         $app->loadLang('user');
@@ -83,19 +55,19 @@ class editor extends wg
         jsVar('templateEmpty', $lang->user->tplContentNotEmpty);
         jsVar('confirmDeleteTemplate', $lang->user->confirmDeleteTemplate);
 
-        return btnGroup
+        return array
         (
-            setClass('absolute right-0'),
-            btn
+            array('type' => 'space'),
+            array
             (
-                setClass('ghost border-l border-r border-light'),
-                on::click("window.showSaveModal('$editor', '$type')"),
-                $lang->user->saveTemplate
+                'text'    => $lang->user->saveTemplate,
+                'onClick' => jsCallback()->call('window.showSaveModal', $editor, $type)
             ),
-            dropdown
+            array
             (
-                btn($lang->user->applyTemplate, setClass('ghost')),
-                set::items(array('url' => createLink('user', 'ajaxGetTemplates', "editor=$editor&type=$type")))
+                'type'  => 'dropdown',
+                'text'  => $lang->user->applyTemplate,
+                'items' => array('url' => createLink('user', 'ajaxGetTemplates', "editor=$editor&type=$type"))
             )
         );
     }
@@ -104,95 +76,35 @@ class editor extends wg
     {
         global $lang, $app;
 
-        $editor = new h
-        (
-            setTag('zen-editor'),
-            setClass('p-0', $this->prop('readonly') ? '' : 'form-control'),
-            $this->prop('size') === 'full' ? setStyle('height', '100%') : setClass('h-auto')
-        );
+        $readonly = $this->prop('readonly');
+        $size     = $this->prop('size');
+        $options  = $this->getRestProps();
+        $attrs    = $this->props->pick(array('name', 'id', 'size', 'exposeEditor', 'hideUI', 'bubbleMenu', 'slashMenu', 'locale', 'neglectDefaultTextStyle', 'preferHardBreak'));
 
-        $props = $this->props->pick(array('uploadUrl', 'placeholder', 'fullscreenable', 'resizable', 'exposeEditor', 'size', 'hideMenubar', 'hideUI', 'readonly', 'bubbleMenu', 'slashMenu', 'menubarMode', 'locale', 'markdown', 'neglectDefaultTextStyle', 'preferHardBreak'));
-        foreach($props as $key => $value)
-        {
-            if($key == 'placeholder' && empty($value)) $value = $lang->noticePasteImg;
-            if($value === true || (is_string($value) && !empty($value))) $editor->add(set(uncamelize($key), $value));
-        }
+        $options['content']        = ($this->prop('value') ?? '') . $this->renderInner();
+        $options['contentType']    = $this->prop('markdown') ? 'markdown' : 'html';
+        $options['placeholder']    = $this->prop('placeholder') ?: $lang->noticePasteImg;
+        $options['readonly']       = $readonly;
+        $options['resizable']      = $this->prop('resizable');
+        $options['fullscreenable'] = $this->prop('fullscreenable');
+        $options['menubarMode']    = $this->prop('hideMenubar') ? 'hidden' : $this->prop('menubarMode');
+        $options['uid']            = $this->prop('uid');
+        $options['uploadUrl']      = $this->prop('uploadUrl');
+        $options['injectCssPath']  = $app->getWebRoot() . 'js/zui3/zen-editor/zui-inject-style.css';
+        $options['autoInit']       = false;
+        $options['$onInited']      = jsCallback()->call('window.initZinEditor', jsRaw('this'), $attrs);
 
-        $customProps = $this->getRestProps();
-        if(!isset($customProps['class'])) $customProps['class'] = 'w-full';
-
-        $addCss = '';
-        if($this->prop('readonly'))
-        {
-            $addCss .= <<<CSS
-            .editor, .tiptap.ProseMirror {background-color: rgba(var(--color-gray-100-rgb), var(--tw-bg-opacity)); --tw-bg-opacity: .4;}
-            .tiptap.ProseMirror {padding-top: 0;}
-            CSS;
-        }
-        if($this->prop('maxHeight'))
-        {
-            $height = $this->prop('maxHeight');
-            $addCss = <<<CSS
-            .editor {max-height: $height;}
-            CSS;
-        }
-
-        /* Set mentions. */
         $mentions = $this->prop('mentions');
-        if($mentions)
-        {
-            $editor->setProp('extensions', 'getZenEditorExtensions');
-            $editor->setProp('mentions', $mentions);
-            $addCss .= <<<CSS
-            .mention-label {
-                --mention-label-bg: transparent;
-                --mention-label-text: var(--color-primary-600);
-                --mention-label-border: transparent;
-                align-items: center;
-                background-color: var(--mention-label-bg);
-                border-color: var(--mention-label-border);
-                border-radius: var(--radius);
-                border-width: 1px;
-                border-style: solid;
-                color: var(--mention-label-text);
-                display: inline-flex;
-                line-height: 1;
-                padding: .125rem 0;
-            }
-            CSS;
-        }
-
-        $editor->setProp($customProps);
-        $editor->setProp('css', static::$css . $addCss); // Inject CSS into editor.
-        $editor->setProp('css-src', $app->getWebRoot() . 'js/zui3/zen-editor/zui-inject-style.css'); // Inject CSS on page, for tippy menus.
-
-        /* Set initial content. */
-        $initialContent = $this->prop('value');
-        $children       = $this->children();
-        if(empty($children)) $editor->setProp('initial-content', htmlspecialchars($initialContent ? $initialContent : '', ENT_COMPAT | ENT_SUBSTITUTE | ENT_HTML5, null, true));
-        else                 $editor->add(h('article', set('slot', 'content'), $initialContent ? html($initialContent) : null, $children));
+        if($mentions) $options['extensions'] = jsRaw('window.getZenEditorExtensions(' . js::value($mentions) . ')');
 
         $templateType = $this->prop('templateType');
+        if($templateType) $options['extraToolbar'] = $this->buildTemplate($this->prop('name'), $templateType);
 
-        return div
+        return zui::zeneditor
         (
-            setClass('editor-container p-px mt-px rounded relative', $this->prop('readonly') ? 'is-readonly' : ''),
-            $props['size'] === 'full' ? setStyle('height', '100%') : setClass('h-auto'),
-            h::css(static::$css . $addCss), // Inject CSS on page, for tippy menus.
-            $templateType ? $this->buildTemplate($this->prop('name'), $templateType) : null,
-            $editor,
-            textarea
-            (
-                $this->prop('value'),
-                set::rows(1),
-                set::size($props['size'])
-            ),
-            input
-            (
-                set::name('uid'),
-                set::value($this->prop('uid')),
-                setClass('hidden')
-            )
+            set($options),
+            set::_class('editor-container rounded relative w-full no-morph' . ($readonly ? ' is-readonly' : '') . ' ' . $this->prop('class')),
+            $size === 'full' ? set::_style(array('height' => '100%')) : null
         );
     }
 }
