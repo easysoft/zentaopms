@@ -1167,6 +1167,25 @@ function registerZentaoAIPlugin(lang)
     });
 }
 
+/**
+ * Process text with AI.
+ * @param {string} text
+ * @param {string} type - The processing type, include "translate", "summarize", "polish", "continue", "expand", "generateTitle".
+ * @param {object} options - The options for the processing.
+ * @returns {Promise<string | null>} The processed text.
+ */
+window.processTextWithAI = async function(text, type, options)
+{
+    const aiPanel = await checkZAIPanel(true);
+    if(!aiPanel) return null;
+
+    const store = aiPanel.store;
+    const agentMap = {continue: 'continue-write', expand: 'expand-write'};
+    const result = await store.postTempMessage({...options, content: text, chat: {agent: agentMap[type] || type}});
+    const content = result.message.content;
+    return Array.isArray(content) ? content.join('') : content;
+};
+
 /* Bind AI commands in app when app is loaded, example:
 $(document).on('loadapp.apps updateapp.apps', (e, args) =>
 {
