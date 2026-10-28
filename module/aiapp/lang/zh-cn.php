@@ -135,6 +135,12 @@ $lang->aiapp->langData->submitFormDisplayName = '提交表单数据';
 $lang->aiapp->langData->submitFormDescription = '将填充后的表单数据返回给用户';
 $lang->aiapp->langData->vectorizedData        = '向量化数据';
 
+$lang->aiapp->langData->prodcessTextCommands  = [];
+$lang->aiapp->langData->prodcessTextCommands[] = ['key' => 'translate', 'text' => '翻译', 'edit' => 'replace'];
+$lang->aiapp->langData->prodcessTextCommands[] = ['key' => 'polish', 'text' => '润色', 'edit' => 'replace'];
+$lang->aiapp->langData->prodcessTextCommands[] = ['key' => 'continue', 'text' => '续写', 'edit' => 'insertAfter'];
+$lang->aiapp->langData->prodcessTextCommands[] = ['key' => 'extend', 'text' => '扩写', 'edit' => 'replace'];
+
 $lang->aiapp->toolkitTitle = '禅道智能工具箱';
 $lang->aiapp->toolkitItems = array();
 $lang->aiapp->toolkitItems['cli']    = array('title' => 'CLI技能');

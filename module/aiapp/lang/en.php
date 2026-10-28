@@ -136,6 +136,12 @@ $lang->aiapp->langData->submitFormDisplayName = 'Submit Form Data';
 $lang->aiapp->langData->submitFormDescription = 'Return the filled form data to the user';
 $lang->aiapp->langData->vectorizedData        = 'Vectorized Data';
 
+$lang->aiapp->langData->prodcessTextCommands  = [];
+$lang->aiapp->langData->prodcessTextCommands[] = ['key' => 'translate', 'text' => 'Translate', 'edit' => 'replace'];
+$lang->aiapp->langData->prodcessTextCommands[] = ['key' => 'polish', 'text' => 'Polish', 'edit' => 'replace'];
+$lang->aiapp->langData->prodcessTextCommands[] = ['key' => 'continue', 'text' => 'Continue', 'edit' => 'insertAfter'];
+$lang->aiapp->langData->prodcessTextCommands[] = ['key' => 'extend', 'text' => 'Expand', 'edit' => 'replace'];
+
 $lang->aiapp->toolkitTitle = 'ZenTao Toolkit';
 $lang->aiapp->toolkitItems = array();
 $lang->aiapp->toolkitItems['cli']    = array('title' => 'CLI Skill');
