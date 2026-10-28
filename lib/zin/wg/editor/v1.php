@@ -26,6 +26,7 @@ class editor extends wg
         'value?: string',                       // 初始内容
         'templateType?: string',                // 模板类型
         'uid?: string',                         // 图片上传 uid
+        'aiCommands?: bool=true',               // 是否启用 AI 命令，如果不指定则自动判断
         'mentions?: bool|array=true',           // 提及用户列表，如果为 true，则使用默认的提及用户列表，如果为数组，则使用指定的提及用户列表
     );
 
@@ -47,40 +48,25 @@ class editor extends wg
         if($this->prop('readonly')) $this->setProp('hideMenubar', true);
     }
 
-    protected function buildTemplate(string $editor, string $type): array
-    {
-        global $app, $lang;
-        $app->loadLang('user');
-
-        jsVar('templateEmpty', $lang->user->tplContentNotEmpty);
-        jsVar('confirmDeleteTemplate', $lang->user->confirmDeleteTemplate);
-
-        return array
-        (
-            array('type' => 'space'),
-            array
-            (
-                'text'    => $lang->user->saveTemplate,
-                'onClick' => jsCallback()->call('window.showSaveModal', $editor, $type)
-            ),
-            array
-            (
-                'type'  => 'dropdown',
-                'text'  => $lang->user->applyTemplate,
-                'items' => array('url' => createLink('user', 'ajaxGetTemplates', "editor=$editor&type=$type"))
-            )
-        );
-    }
-
     protected function build()
     {
         global $lang, $app;
+
+        $app->loadLang('user');
 
         $readonly = $this->prop('readonly');
         $size     = $this->prop('size');
         $options  = $this->getRestProps();
         $attrs    = $this->props->pick(array('name', 'id', 'size', 'exposeEditor', 'hideUI', 'bubbleMenu', 'slashMenu', 'locale', 'neglectDefaultTextStyle', 'preferHardBreak'));
 
+        $langData = [];
+        $langData['saveTemplate']          = $lang->user->saveTemplate;
+        $langData['applyTemplate']         = $lang->user->applyTemplate;
+        $langData['confirmDeleteTemplate'] = $lang->user->confirmDeleteTemplate;
+        $langData['templateEmpty']         = $lang->user->tplContentNotEmpty;
+
+        $options['langData']       = $langData;
+        $options['aiCommands']     = $this->prop('aiCommands');
         $options['content']        = ($this->prop('value') ?? '') . $this->renderInner();
         $options['contentType']    = $this->prop('markdown') ? 'markdown' : 'html';
         $options['placeholder']    = $this->prop('placeholder') ?: $lang->noticePasteImg;
@@ -92,13 +78,10 @@ class editor extends wg
         $options['uploadUrl']      = $this->prop('uploadUrl');
         $options['injectCssPath']  = $app->getWebRoot() . 'js/zui3/zen-editor/zui-inject-style.css';
         $options['autoInit']       = false;
+        $options['templateType']   = $this->prop('templateType');
+        $options['mentions']       = $this->prop('mentions');
         $options['$onInited']      = jsCallback()->call('window.initZinEditor', jsRaw('this'), $attrs);
-
-        $mentions = $this->prop('mentions');
-        if($mentions) $options['extensions'] = jsRaw('window.getZenEditorExtensions(' . js::value($mentions) . ')');
-
-        $templateType = $this->prop('templateType');
-        if($templateType) $options['extraToolbar'] = $this->buildTemplate($this->prop('name'), $templateType);
+        $options['$options']       = jsRaw('window.setZenEditorOptions');
 
         return zui::zeneditor
         (
