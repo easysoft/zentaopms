@@ -1587,6 +1587,16 @@ class kanban extends control
             if($this->config->vision == 'lite') return $this->send(array('result' => 'success', 'closeModal' => true, 'load' => true));
 
             $lane     = $this->kanban->getLaneById($laneID);
+            if(!empty($lane->execution))
+            {
+                return $this->send(array(
+                    'result'     => 'success',
+                    'message'    => $this->lang->saveSuccess,
+                    'closeModal' => true,
+                    'callback'   => 'refreshKanban()'
+                ));
+            }
+
             $region   = $this->kanban->getRegionByID($lane->region);
             $callback = $this->kanban->getKanbanCallback($region->kanban, $region->id);
             return $this->send(array('result' => 'success', 'message' => $this->lang->saveSuccess, 'closeModal' => true, 'callback' => $callback));
@@ -1658,6 +1668,16 @@ class kanban extends control
             }
 
             $lane     = $this->kanban->getLaneById($laneID);
+            if(!empty($lane->execution))
+            {
+                return $this->send(array(
+                    'result'     => 'success',
+                    'message'    => $this->lang->saveSuccess,
+                    'closeModal' => true,
+                    'callback'   => 'refreshKanban()'
+                ));
+            }
+
             $region   = $this->kanban->getRegionByID($lane->region);
             $callback = $this->kanban->getKanbanCallback($region->kanban, $region->id);
             return $this->send(array('result' => 'success', 'message' => $this->lang->saveSuccess, 'closeModal' => true, 'callback' => $callback));
