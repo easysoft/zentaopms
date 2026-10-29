@@ -9,7 +9,10 @@
     }
 
     const activeRequests = new WeakMap();
+    /* Query rendering replaces the form with an empty server textarea. Keep its draft outside the DOM. */
+    const promptDrafts = new Map();
     const generationTimeout = 60000;
+    const chatCleanupTimeout = 2000;
     /* Keep this media query synchronized with naturallanguagequery.css. */
     const narrowViewportQuery = '(max-width: 900px)';
 
@@ -248,6 +251,40 @@
         throw createSafeError(failedMessage);
     }
 
+    function waitForPromise(promise, timeout)
+    {
+        return new Promise(function(resolve)
+        {
+            let settled = false;
+            const finish = function(result)
+            {
+                if(settled) return;
+
+                settled = true;
+                global.clearTimeout(timer);
+                resolve(result);
+            };
+            const timer = global.setTimeout(function() { finish(false); }, timeout);
+            Promise.resolve(promise).then(function() { finish(true); }, function() { finish(true); });
+        });
+    }
+
+    async function cleanupTemporaryChat(store, chatID, messagePromise, shouldAbort)
+    {
+        if(!chatID) return;
+
+        try
+        {
+            if(shouldAbort) store.stopGenerating(chatID);
+            if(messagePromise && !await waitForPromise(messagePromise, chatCleanupTimeout)) return;
+            if(store.getChat(chatID)) await store.deleteChat(chatID);
+        }
+        catch(error)
+        {
+            if(global.console && typeof global.console.warn === 'function') global.console.warn('Failed to delete temporary AI chat.');
+        }
+    }
+
     async function generateSQL(prompt, options)
     {
         options = options || {};
@@ -273,8 +310,10 @@
             : createLocalSchemaTools(host, failedMessage);
         if(schemaTools.length !== 2) throw createSafeError(failedMessage);
 
-        let chat = null;
-        let sqlResolved = false;
+        let chatID = '';
+        let messagePromise = null;
+        let sqlSettled = false;
+        let sqlGenerated = false;
         let resolveSQL;
         const sqlPromise = new Promise(function(resolve) { resolveSQL = resolve; });
         const generateSqlTool = {
@@ -294,13 +333,14 @@
             },
             fn: function(args)
             {
-                if(sqlResolved) return 'SQL has already been received.';
+                if(sqlSettled) return {noTools: true};
                 try
                 {
                     const sql = normalizeGeneratedSQL(args && args.sql);
-                    sqlResolved = true;
+                    sqlSettled = true;
                     resolveSQL(sql);
-                    return 'SQL received.';
+                    /* The SQL is the terminal result. Returning no content prevents ZUI from starting an unawaited follow-up message. */
+                    return {noTools: true};
                 }
                 catch(error)
                 {
@@ -311,16 +351,19 @@
 
         try
         {
+            const requiredMethods = ['createChat', 'postMessage', 'stopGenerating', 'getChat', 'deleteChat'];
+            if(!store || requiredMethods.some(function(method) { return typeof store[method] !== 'function'; })) throw createSafeError(failedMessage);
+
             const tools = schemaTools.slice();
             tools.push(generateSqlTool);
 
-            chat = await withTimeout(store.createChat({
+            chatID = await withTimeout(store.createChat({
                 type: 'temp',
                 prompt: schemaPrompt,
                 agent: ['zentao-api-readonly'],
                 tools: tools
             }), remainingTime(), failedMessage);
-            if(!chat) throw createSafeError(failedMessage);
+            if(!chatID || !store.getChat(chatID)) throw createSafeError(failedMessage);
 
             const message = [
                 'Please generate a ZenTao query SQL according to the following requirement:',
@@ -328,12 +371,10 @@
                 'First use the available schema tools to confirm the relevant tables and fields.',
                 'Important: call the `generateSql` tool with exactly one read-only SELECT statement. Do not query the database or return Markdown.'
             ].join('\n');
-            await withTimeout(Promise.all([
-                store.postMessage({content: [message], chat: chat}),
-                sqlPromise
-            ]), remainingTime(), failedMessage);
-
-            return await sqlPromise;
+            messagePromise = Promise.resolve(store.postMessage({content: [message], chat: chatID}));
+            const result = await withTimeout(Promise.all([sqlPromise, messagePromise]), remainingTime(), failedMessage);
+            sqlGenerated = true;
+            return result[0];
         }
         catch(error)
         {
@@ -342,20 +383,7 @@
         }
         finally
         {
-            if(chat)
-            {
-                try
-                {
-                    Promise.resolve(store.deleteChat(chat)).catch(function()
-                    {
-                        if(global.console && typeof global.console.warn === 'function') global.console.warn('Failed to delete temporary AI chat.');
-                    });
-                }
-                catch(error)
-                {
-                    if(global.console && typeof global.console.warn === 'function') global.console.warn('Failed to delete temporary AI chat.');
-                }
-            }
+            await cleanupTemporaryChat(store, chatID, messagePromise, !sqlGenerated);
         }
     }
 
@@ -364,9 +392,49 @@
         return $(element).closest('.natural-language-query-root');
     }
 
-    function getStorageKey($root)
+    function getContextKey($root)
     {
         return ['bi-natural-language', $root.data('contextType') || 'unknown', $root.data('contextId') || 'new'].join(':');
+    }
+
+    function getPrompt($root)
+    {
+        const $input = $root.find('.natural-language-input').first();
+        if(!$input.length) return '';
+
+        return String($input.val() || '');
+    }
+
+    function restorePrompt($root)
+    {
+        const contextKey = getContextKey($root);
+        if(!promptDrafts.has(contextKey)) return;
+
+        const prompt = promptDrafts.get(contextKey);
+        const $input = $root.find('.natural-language-input').first();
+        if($input.length && getPrompt($root) !== prompt) $input.val(prompt).trigger('input').trigger('change');
+    }
+
+    function waitForRequest(request)
+    {
+        return new Promise(function(resolve)
+        {
+            if(request && typeof request.always === 'function') request.always(resolve);
+            else if(request && typeof request.then === 'function') request.then(resolve, resolve);
+            else resolve();
+        });
+    }
+
+    async function executeQuery(queryCallback)
+    {
+        try
+        {
+            await waitForRequest(queryCallback());
+        }
+        finally
+        {
+            $('.natural-language-query-root').each(function() { restorePrompt($(this)); });
+        }
     }
 
     function setCollapsed($root, collapsed, persist)
@@ -385,7 +453,7 @@
 
         if(persist)
         {
-            try { sessionStorage.setItem(getStorageKey($root), collapsed ? '1' : '0'); } catch(e) {}
+            try { sessionStorage.setItem(getContextKey($root), collapsed ? '1' : '0'); } catch(e) {}
         }
     }
 
@@ -429,6 +497,12 @@
             const configured = $root.attr('data-apply-callback') || $root.attr('data-query-callback');
             if(!configured) return;
 
+            restorePrompt($root);
+            $root.find('.natural-language-input').off('input.naturalLanguageDraft change.naturalLanguageDraft').on('input.naturalLanguageDraft change.naturalLanguageDraft', function()
+            {
+                promptDrafts.set(getContextKey($root), getPrompt($root));
+            });
+
             const ready = !!getCallback($root, 'applyCallback') && !!getCallback($root, 'queryCallback');
             const wasUnavailable = $root.hasClass('is-natural-language-unavailable');
             $root.toggleClass('is-natural-language-unavailable', !ready);
@@ -440,7 +514,7 @@
             let hasSavedState = false;
             try
             {
-                const saved = sessionStorage.getItem(getStorageKey($root));
+                const saved = sessionStorage.getItem(getContextKey($root));
                 if(saved !== null)
                 {
                     collapsed = saved === '1';
@@ -496,17 +570,19 @@
             return;
         }
 
+        const promptValue = getPrompt($root);
+        promptDrafts.set(getContextKey($root), promptValue);
+
         if(($root.attr('data-mode') || 'text') !== 'text' || $root.hasClass('is-natural-language-collapsed'))
         {
             const activeRequest = activeRequests.get($root[0]);
             if(activeRequest) activeRequest.cancelled = true;
             setPhase($root, 'idle');
             showMessage($root, '');
-            queryCallback();
+            await executeQuery(queryCallback);
             return;
         }
 
-        const promptValue = String($root.find('.natural-language-input').val() || '');
         const prompt = promptValue.trim();
 
         showMessage($root, '');
@@ -520,7 +596,7 @@
         }
         if(!prompt)
         {
-            queryCallback();
+            await executeQuery(queryCallback);
             return;
         }
 
@@ -552,13 +628,7 @@
             await Promise.resolve(applyCallback(sql));
 
             setPhase($root, 'querying');
-            const queryRequest = queryCallback();
-            await new Promise(function(resolve)
-            {
-                if(queryRequest && typeof queryRequest.always === 'function') queryRequest.always(resolve);
-                else if(queryRequest && typeof queryRequest.then === 'function') queryRequest.then(resolve, resolve);
-                else resolve();
-            });
+            await executeQuery(queryCallback);
             if(!request.cancelled && $root.attr('data-natural-language-request') === requestID) finish(button);
         }
         catch(error)
@@ -585,6 +655,14 @@
         run: run,
         toggle: toggle
     };
+
+    $(document).on('pagerender.app.naturalLanguageQuery', function()
+    {
+        init(document);
+        const contexts = new Set();
+        $('.natural-language-query-root').each(function() { contexts.add(getContextKey($(this))); });
+        promptDrafts.forEach(function(prompt, key) { if(!contexts.has(key)) promptDrafts.delete(key); });
+    });
 
     $(function() { global.biNaturalLanguageQuery.init(document); });
 })(window, typeof window.jQuery === 'function' ? window.jQuery : window.$);
