@@ -7,24 +7,24 @@ title=测试 zaiModel 业务方法的新旧 API 路径;
 timeout=0
 cid=0
 
-- Agent 和向量化入口只添加一次 v8 前缀
- -  @POST /v8/agents
- - 属性1 @POST /v8/memories
+- Agent 和向量化入口只添加一次 v1/zai 前缀
+ -  @POST /v1/zai/agents
+ - 属性1 @POST /v1/zai/memories
 - 单条和批量同步使用正确的新接口
- - 属性2 @POST /v8/memories/memory-test/contents
- - 属性3 @POST /v8/memories/memory-test/contents/batch
+ - 属性2 @POST /v1/zai/memories/memory-test/contents
+ - 属性3 @POST /v1/zai/memories/memory-test/contents/batch
 - 知识库增删使用正确的新接口
- - 属性4 @POST /v8/memories
- - 属性5 @DELETE /v8/memories/memory-test
+ - 属性4 @POST /v1/zai/memories
+ - 属性5 @DELETE /v1/zai/memories/memory-test
 - 内容更新、回查和删除均不重复添加版本
- - 属性6 @POST /v8/memories/memory-test/contents
- - 属性7 @POST /v8/memories/memory-test/contents
- - 属性8 @GET /v8/memories/memory-test/contents
- - 属性9 @DELETE /v8/memories/memory-test/contents/content-test
+ - 属性6 @POST /v1/zai/memories/memory-test/contents
+ - 属性7 @POST /v1/zai/memories/memory-test/contents
+ - 属性8 @GET /v1/zai/memories/memory-test/contents
+ - 属性9 @DELETE /v1/zai/memories/memory-test/contents/content-test
 - 知识块读取与两种检索使用正确的新接口
- - 属性10 @GET /v8/memories/memory-test/contents/content-test/chunks
- - 属性11 @POST /v8/memories/memory-test/embeddings-search-contents
- - 属性12 @POST /v8/memories/memory-test/embeddings-search-chunks
+ - 属性10 @GET /v1/zai/memories/memory-test/contents/content-test/chunks
+ - 属性11 @POST /v1/zai/memories/memory-test/embeddings-search-contents
+ - 属性12 @POST /v1/zai/memories/memory-test/embeddings-search-chunks
 - 路径迁移后仍返回并持久化正确的对象标识
  - 属性agent @agent-test
  - 属性savedAgent @agent-test
@@ -48,24 +48,24 @@ cid=0
  - 第0条的content属性 @Chunk body
 - 内容检索保留过滤条件与阈值 @1
 - 知识块检索保留参数 @1
-- 旧配置下 Agent 和向量化使用 v1/zai 前缀
- -  @POST /v1/zai/agents
- - 属性1 @POST /v1/zai/memories
+- 旧配置下 Agent 和向量化使用 v8 前缀
+ -  @POST /v8/agents
+ - 属性1 @POST /v8/memories
 - 旧配置下单条和批量同步使用旧接口
- - 属性2 @POST /v1/zai/memories/memory-test/contents
- - 属性3 @POST /v1/zai/memories/memory-test/contents/batch
+ - 属性2 @POST /v8/memories/memory-test/contents
+ - 属性3 @POST /v8/memories/memory-test/contents/batch
 - 旧配置下知识库增删使用旧接口
- - 属性4 @POST /v1/zai/memories
- - 属性5 @DELETE /v1/zai/memories/memory-test
-- 旧配置下内容更新、回查和删除不混入 v8
- - 属性6 @POST /v1/zai/memories/memory-test/contents
- - 属性7 @POST /v1/zai/memories/memory-test/contents
- - 属性8 @GET /v1/zai/memories/memory-test/contents
- - 属性9 @DELETE /v1/zai/memories/memory-test/contents/content-test
+ - 属性4 @POST /v8/memories
+ - 属性5 @DELETE /v8/memories/memory-test
+- 旧配置下内容更新、回查和删除不混入 v1/zai
+ - 属性6 @POST /v8/memories/memory-test/contents
+ - 属性7 @POST /v8/memories/memory-test/contents
+ - 属性8 @GET /v8/memories/memory-test/contents
+ - 属性9 @DELETE /v8/memories/memory-test/contents/content-test
 - 旧配置下知识块读取和检索兼容旧路径
- - 属性10 @GET /v1/zai/memories/memory-test/contents/content-test/chunks
- - 属性11 @POST /v1/zai/memories/memory-test/embeddings-search-contents
- - 属性12 @POST /v1/zai/memories/memory-test/embeddings-search-chunks
+ - 属性10 @GET /v8/memories/memory-test/contents/content-test/chunks
+ - 属性11 @POST /v8/memories/memory-test/embeddings-search-contents
+ - 属性12 @POST /v8/memories/memory-test/embeddings-search-chunks
 - 旧协议继续保留业务返回值
  - 属性agent @agent-test
  - 属性savedAgent @agent-test
@@ -140,11 +140,11 @@ function exerciseZaiPaths($zai, $server, $setting): array
 }
 
 $new = exerciseZaiPaths($zai, $server, $server->setting());
-r($new['paths']) && p('0,1') && e('POST /v8/agents,POST /v8/memories'); // Agent 和向量化入口只添加一次 v8 前缀
-r($new['paths']) && p('2,3') && e('POST /v8/memories/memory-test/contents,POST /v8/memories/memory-test/contents/batch'); // 单条和批量同步使用正确的新接口
-r($new['paths']) && p('4,5') && e('POST /v8/memories,DELETE /v8/memories/memory-test'); // 知识库增删使用正确的新接口
-r($new['paths']) && p('6,7,8,9') && e('POST /v8/memories/memory-test/contents,POST /v8/memories/memory-test/contents,GET /v8/memories/memory-test/contents,DELETE /v8/memories/memory-test/contents/content-test'); // 内容更新、回查和删除均不重复添加版本
-r($new['paths']) && p('10,11,12') && e('GET /v8/memories/memory-test/contents/content-test/chunks,POST /v8/memories/memory-test/embeddings-search-contents,POST /v8/memories/memory-test/embeddings-search-chunks'); // 知识块读取与两种检索使用正确的新接口
+r($new['paths']) && p('0,1') && e('POST /v1/zai/agents,POST /v1/zai/memories'); // Agent 和向量化入口只添加一次 v1/zai 前缀
+r($new['paths']) && p('2,3') && e('POST /v1/zai/memories/memory-test/contents,POST /v1/zai/memories/memory-test/contents/batch'); // 单条和批量同步使用正确的新接口
+r($new['paths']) && p('4,5') && e('POST /v1/zai/memories,DELETE /v1/zai/memories/memory-test'); // 知识库增删使用正确的新接口
+r($new['paths']) && p('6,7,8,9') && e('POST /v1/zai/memories/memory-test/contents,POST /v1/zai/memories/memory-test/contents,GET /v1/zai/memories/memory-test/contents,DELETE /v1/zai/memories/memory-test/contents/content-test'); // 内容更新、回查和删除均不重复添加版本
+r($new['paths']) && p('10,11,12') && e('GET /v1/zai/memories/memory-test/contents/content-test/chunks,POST /v1/zai/memories/memory-test/embeddings-search-contents,POST /v1/zai/memories/memory-test/embeddings-search-chunks'); // 知识块读取与两种检索使用正确的新接口
 r($new) && p('agent,savedAgent;library:id;update,lookup,deleteLibrary,deleteItem') && e('agent-test,agent-test;memory-test;content-test,lookup-content,1,1'); // 路径迁移后仍返回并持久化正确的对象标识
 r($new['vectorization']) && p('result,code') && e('fail,401'); // 向量化入口保留上游的鉴权错误
 r($new['sync']) && p('result,id;data:content_id') && e('success,1;bug-content'); // 单条同步返回目标及远端内容标识
@@ -156,11 +156,11 @@ r($new['searchPayload'] === array('query' => 'find content', 'limit' => 5, 'min_
 r($new['chunkSearchPayload'] === array('query' => 'find chunk', 'limit' => 3, 'min_similarity' => 0.8, 'content_filter' => array())) && p() && e('1'); // 知识块检索保留参数
 
 $legacy = exerciseZaiPaths($zai, $server, $server->setting(true));
-r($legacy['paths']) && p('0,1') && e('POST /v1/zai/agents,POST /v1/zai/memories'); // 旧配置下 Agent 和向量化使用 v1/zai 前缀
-r($legacy['paths']) && p('2,3') && e('POST /v1/zai/memories/memory-test/contents,POST /v1/zai/memories/memory-test/contents/batch'); // 旧配置下单条和批量同步使用旧接口
-r($legacy['paths']) && p('4,5') && e('POST /v1/zai/memories,DELETE /v1/zai/memories/memory-test'); // 旧配置下知识库增删使用旧接口
-r($legacy['paths']) && p('6,7,8,9') && e('POST /v1/zai/memories/memory-test/contents,POST /v1/zai/memories/memory-test/contents,GET /v1/zai/memories/memory-test/contents,DELETE /v1/zai/memories/memory-test/contents/content-test'); // 旧配置下内容更新、回查和删除不混入 v8
-r($legacy['paths']) && p('10,11,12') && e('GET /v1/zai/memories/memory-test/contents/content-test/chunks,POST /v1/zai/memories/memory-test/embeddings-search-contents,POST /v1/zai/memories/memory-test/embeddings-search-chunks'); // 旧配置下知识块读取和检索兼容旧路径
+r($legacy['paths']) && p('0,1') && e('POST /v8/agents,POST /v8/memories'); // 旧配置下 Agent 和向量化使用 v8 前缀
+r($legacy['paths']) && p('2,3') && e('POST /v8/memories/memory-test/contents,POST /v8/memories/memory-test/contents/batch'); // 旧配置下单条和批量同步使用旧接口
+r($legacy['paths']) && p('4,5') && e('POST /v8/memories,DELETE /v8/memories/memory-test'); // 旧配置下知识库增删使用旧接口
+r($legacy['paths']) && p('6,7,8,9') && e('POST /v8/memories/memory-test/contents,POST /v8/memories/memory-test/contents,GET /v8/memories/memory-test/contents,DELETE /v8/memories/memory-test/contents/content-test'); // 旧配置下内容更新、回查和删除不混入 v1/zai
+r($legacy['paths']) && p('10,11,12') && e('GET /v8/memories/memory-test/contents/content-test/chunks,POST /v8/memories/memory-test/embeddings-search-contents,POST /v8/memories/memory-test/embeddings-search-chunks'); // 旧配置下知识块读取和检索兼容旧路径
 r($legacy) && p('agent,savedAgent;library:id;update,lookup,deleteLibrary,deleteItem') && e('agent-test,agent-test;memory-test;content-test,lookup-content,1,1'); // 旧协议继续保留业务返回值
 
 $_SERVER = $originalServer;
