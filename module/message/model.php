@@ -375,8 +375,20 @@ class messageModel extends model
             }
         }
 
-        $action         = $this->loadModel('action')->getById($actionID);
-        $actorName      = $action->actor == 'guest' ? 'guest' : zget($users, $action->actor);
+        $action = $actionID ? $this->loadModel('action')->getById($actionID) : false;
+        if($action)
+        {
+            $actorName = $action->actor == 'guest' ? 'guest' : zget($users, $action->actor);
+            if($action->actor == 'system') $actorName = $this->lang->action->system;
+        }
+        else
+        {
+            $actorName = zget($users, $this->app->user->account);
+            $action    = new stdclass();
+            $action->extra   = '';
+            $action->comment = '';
+        }
+
         $objectTypeName = zget($this->lang->action->objectTypes, $objectType);
         $actionName     = zget($this->lang->action->label, $actionType);
 
