@@ -375,7 +375,8 @@ class messageModel extends model
             }
         }
 
-        $action = $actionID ? $this->loadModel('action')->getById($actionID) : false;
+        $this->loadModel('action');
+        $action = $actionID ? $this->action->getById($actionID) : false;
         if($action)
         {
             $actorName = $action->actor == 'guest' ? 'guest' : zget($users, $action->actor);
