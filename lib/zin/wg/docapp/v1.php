@@ -75,7 +75,8 @@ class docApp extends wg
         'viewModeUrl'           => '?string',              // 应用视图 URL 格式。
         'hasZentaoSlashMenu'    => '?boolean',             // 是否显示禅道数据。
         'fetcherWithPager'      => '?string|array',        // 服务端分页 fetcher。
-        'quickFetcher'          => '?string|array'         // 快捷访问视图 fetcher。
+        'quickFetcher'          => '?string|array',        // 快捷访问视图 fetcher。
+        'aiCommands'            => '?boolean',             // 是否启用 AI 编辑命令，默认自动启用。
     );
 
     public static function getPageJS(): ?string
@@ -415,9 +416,9 @@ class docApp extends wg
             set::historyPanel($historyPanelProps),
             set::showToolbar(true),
             set::moreMenu($moreMenus),
-            set::moreMenuAction(jsRaw('window.moreMenuAction')),
             set::canPreviewOffice($canPreviewOffice),
             set::fileInfoUrl($fileInfoUrl),
+            set::aiCommands($this->prop('aiCommands')),
             $hasZentaoSlashMenu ? jsCall('setZentaoSlashMenu', $zentaoListMenu, $lang->doc->zentaoData, $config->doc->zentaoListMenuPosition) : jsCall('setZentaoSlashMenu', [])
         );
     }
