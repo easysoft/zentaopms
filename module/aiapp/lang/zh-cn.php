@@ -135,11 +135,12 @@ $lang->aiapp->langData->submitFormDisplayName = '提交表单数据';
 $lang->aiapp->langData->submitFormDescription = '将填充后的表单数据返回给用户';
 $lang->aiapp->langData->vectorizedData        = '向量化数据';
 
-$lang->aiapp->langData->prodcessTextCommands  = [];
-$lang->aiapp->langData->prodcessTextCommands[] = ['key' => 'translate', 'text' => '翻译', 'edit' => 'replace'];
-$lang->aiapp->langData->prodcessTextCommands[] = ['key' => 'polish', 'text' => '润色', 'edit' => 'replace'];
-$lang->aiapp->langData->prodcessTextCommands[] = ['key' => 'continue', 'text' => '续写', 'edit' => 'insertAfter'];
-$lang->aiapp->langData->prodcessTextCommands[] = ['key' => 'extend', 'text' => '扩写', 'edit' => 'replace'];
+$lang->aiapp->langData->processTextFailed     = 'AI 文本处理失败，请稍后重试。';
+$lang->aiapp->langData->processTextCommands   = [];
+$lang->aiapp->langData->processTextCommands[] = ['key' => 'translate', 'text' => '翻译', 'edit' => 'replace'];
+$lang->aiapp->langData->processTextCommands[] = ['key' => 'polish', 'text' => '润色', 'edit' => 'replace'];
+$lang->aiapp->langData->processTextCommands[] = ['key' => 'continue', 'text' => '续写', 'edit' => 'insertAfter'];
+$lang->aiapp->langData->processTextCommands[] = ['key' => 'extend', 'text' => '扩写', 'edit' => 'replace'];
 
 $lang->aiapp->toolkitTitle = '禅道智能工具箱';
 $lang->aiapp->toolkitItems = array();

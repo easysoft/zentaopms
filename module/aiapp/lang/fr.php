@@ -136,11 +136,12 @@ $lang->aiapp->langData->submitFormDisplayName = 'Soumettre les données du formu
 $lang->aiapp->langData->submitFormDescription = 'Retourner les données du formulaire remplies à l\'utilisateur';
 $lang->aiapp->langData->vectorizedData        = 'Données vectorisées';
 
-$lang->aiapp->langData->prodcessTextCommands  = [];
-$lang->aiapp->langData->prodcessTextCommands[] = ['key' => 'translate', 'text' => 'Traduire', 'edit' => 'replace'];
-$lang->aiapp->langData->prodcessTextCommands[] = ['key' => 'polish', 'text' => 'Peaufiner', 'edit' => 'replace'];
-$lang->aiapp->langData->prodcessTextCommands[] = ['key' => 'continue', 'text' => 'Continuer', 'edit' => 'insertAfter'];
-$lang->aiapp->langData->prodcessTextCommands[] = ['key' => 'extend', 'text' => 'Étoffer', 'edit' => 'replace'];
+$lang->aiapp->langData->processTextFailed     = 'Le traitement du texte par l\'IA a échoué. Veuillez réessayer plus tard.';
+$lang->aiapp->langData->processTextCommands   = [];
+$lang->aiapp->langData->processTextCommands[] = ['key' => 'translate', 'text' => 'Traduire', 'edit' => 'replace'];
+$lang->aiapp->langData->processTextCommands[] = ['key' => 'polish', 'text' => 'Peaufiner', 'edit' => 'replace'];
+$lang->aiapp->langData->processTextCommands[] = ['key' => 'continue', 'text' => 'Continuer', 'edit' => 'insertAfter'];
+$lang->aiapp->langData->processTextCommands[] = ['key' => 'extend', 'text' => 'Étoffer', 'edit' => 'replace'];
 
 $lang->aiapp->toolkitTitle = 'ZenTao Toolkit';
 $lang->aiapp->toolkitItems = array();
