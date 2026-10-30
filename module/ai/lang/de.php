@@ -159,6 +159,8 @@ $lang->ai->prompts->fieldDefinition   = 'Field definitions:';
 $lang->ai->prompts->targetFormInfo    = '[Target form information]';
 $lang->ai->prompts->formLabel         = 'Form: %s';
 $lang->ai->prompts->fillableFields    = 'Fillable fields:';
+$lang->ai->prompts->requiredField     = 'Pflichtfeld';
+$lang->ai->prompts->optionsLabel      = 'Optionen: ';
 $lang->ai->prompts->returnJSONObject  = 'Please return a JSON object. The keys must match the field names above. Required fields must have values.';
 $lang->ai->prompts->returnJSONArray   = 'Please return a JSON array. Each element must match one row in the table and be an object whose keys match the fillable field names above. Required fields must have values.';
 $lang->ai->prompts->processDataPrefix = "The data to process is as follows:\n%s";
@@ -907,8 +909,10 @@ $lang->ai->formSchema['story']['create']->properties->verify = new stdclass();
 $lang->ai->formSchema['story']['create']->properties->title->type         = 'string';
 $lang->ai->formSchema['story']['create']->properties->title->description  = 'Title of story';
 $lang->ai->formSchema['story']['create']->properties->spec->type          = 'string';
+$lang->ai->formSchema['story']['create']->properties->spec->format        = 'html';
 $lang->ai->formSchema['story']['create']->properties->spec->description   = 'Description of story';
 $lang->ai->formSchema['story']['create']->properties->verify->type        = 'string';
+$lang->ai->formSchema['story']['create']->properties->verify->format      = 'html';
 $lang->ai->formSchema['story']['create']->properties->verify->description = 'Acceptance criteria of story';
 $lang->ai->formSchema['story']['create']->required = array('title', 'spec', 'verify');
 $lang->ai->formSchema['story']['edit'] = $lang->ai->formSchema['story']['create'];
@@ -1349,6 +1353,13 @@ $lang->ai->formSchema['programplan']['create']->properties->stages->items->prope
 $lang->ai->formSchema['programplan']['create']->properties->stages->items->properties->end->format             = 'date';
 $lang->ai->formSchema['programplan']['create']->properties->stages->items->properties->end->description        = 'End date of stage';
 $lang->ai->formSchema['programplan']['create']->required = array('stages');
+
+/* Forms as JSON Schemas. */
+$lang->ai->formSchema['empty']['empty'] = new stdclass();
+$lang->ai->formSchema['empty']['empty']->title = 'Benutzerdefiniert';
+$lang->ai->formSchema['empty']['empty']->type  = 'object';
+$lang->ai->formSchema['empty']['empty']->properties = new stdclass();
+$lang->ai->formSchema['empty']['empty']->properties->title = new stdclass();
 
 $lang->ai->promptMenu = new stdclass();
 $lang->ai->promptMenu->dropdownTitle = '%s Assistant';

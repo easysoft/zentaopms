@@ -19,7 +19,7 @@ if(!empty($responses))
     http_response_code($response['status']);
     echo json_encode($response['data']);
 }
-elseif($request['uri'] === '/v8/signing_secret' && $request['method'] === 'GET')
+elseif($request['uri'] === '/v1/zai/signing_secret' && $request['method'] === 'GET')
 {
     echo json_encode(array('signing_secret' => 'test-signing-secret'));
 }

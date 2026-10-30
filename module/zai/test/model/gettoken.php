@@ -33,7 +33,7 @@ cid=19775
 - 新用户 Token 使用远端签名密钥且默认不编码 @1
 - 新协议同样遵守自定义 TTL @1
 - 签名密钥只从新管理接口获取
- - 属性uri @/v8/signing_secret
+ - 属性uri @/v1/zai/signing_secret
  - 属性method @GET
 - 获取签名密钥的请求使用 API Key 管理员鉴权 @1
 - 新用户签名 Token 使用 ek 前缀 @ek-
@@ -115,7 +115,7 @@ $requests = $server->requests();
 r($result) && p('result;data:appID,userID') && e('success;test-app,admin'); // 未显式传配置时读取含密钥的数据库配置
 r($data['hash'] === md5('test-signing-secrettest-appadmin' . $data['expiredTime']) && $data['token'] === '') && p() && e('1'); // 新用户 Token 使用远端签名密钥且默认不编码
 r($data['expiredTime'] >= $startedAt + 90 && $data['expiredTime'] <= time() + 90) && p() && e('1'); // 新协议同样遵守自定义 TTL
-r($requests[0]) && p('uri,method') && e('/v8/signing_secret,GET'); // 签名密钥只从新管理接口获取
+r($requests[0]) && p('uri,method') && e('/v1/zai/signing_secret,GET'); // 签名密钥只从新管理接口获取
 $adminToken = json_decode(base64_decode(substr($requests[0]['authorization'], strlen('Bearer ak-')), true), true);
 r(str_starts_with($requests[0]['authorization'], 'Bearer ak-') && $adminToken['hash'] === md5('test-api-keytest-appadmin' . $adminToken['expired_time'])) && p() && e('1'); // 获取签名密钥的请求使用 API Key 管理员鉴权
 

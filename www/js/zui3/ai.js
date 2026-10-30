@@ -1167,6 +1167,37 @@ function registerZentaoAIPlugin(lang)
     });
 }
 
+/**
+ * Process text with AI.
+ * @param {string} text
+ * @param {string} type - The processing type, include "translate", "summarize", "polish", "continue", "expand", "extend", "generateTitle".
+ * @param {object} options - The options for the processing.
+ * @returns {Promise<string | null>} The processed text.
+ */
+window.processTextWithAI = async function(text, type, options)
+{
+    try
+    {
+        const aiPanel = await checkZAIPanel(true);
+        if(!aiPanel) return null;
+
+        const store = aiPanel.store;
+        const agentMap = {continue: 'continue-write', expand: 'expand-write', extend: 'expand-write'};
+        const result = await store.postTempMessage({...options, content: text, chat: {agent: agentMap[type] || type}});
+        if(result.message.$state === 'error') throw new Error(result.message.$error);
+
+        const content = result.message.content;
+        if(typeof content !== 'string' && (!Array.isArray(content) || content.some(part => typeof part !== 'string'))) throw new Error('Invalid AI text result');
+        return Array.isArray(content) ? content.join('') : content;
+    }
+    catch(error)
+    {
+        console.error('[ZAI] Failed to process text:', error);
+        zui.Messager.fail(zaiLang.processTextFailed);
+        return null;
+    }
+};
+
 /* Bind AI commands in app when app is loaded, example:
 $(document).on('loadapp.apps updateapp.apps', (e, args) =>
 {
