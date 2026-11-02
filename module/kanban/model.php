@@ -385,10 +385,10 @@ class kanbanModel extends model
      * Convert a color to a light color.
      *
      * @param  string $color 原颜色
-     * @access protected
+     * @access public
      * @return string
      */
-    protected function lightenColor(string $color): string
+    public function lightenColor(string $color): string
     {
         $hex = ltrim($color, '#');
         if(strlen($hex) === 3) $hex = $hex[0] . $hex[0] . $hex[1] . $hex[1] . $hex[2] . $hex[2];
