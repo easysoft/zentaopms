@@ -60,6 +60,15 @@ formPanel(
     input(set::type('hidden'), set::name('contentType'), set::value($docType == 'url' ? 'url' : 'doc')),
     $objectType == 'project' && $modalType != 'chapter' ? formRow
     (
+        /*
+          TODO【项目模板-文档基本信息-锁定所属项目】
+          现状：文档页签下所属项目可选，仅非 doc 页签禁用。
+          设计（伪代码）：
+            set::disabled($this->app->tab != 'doc' || 当前项目 isTpl)
+          备注：
+            - 模板文档在文档页签里也不能改到其他项目。
+            - 执行选择器保持可选。
+        */
         formGroup
         (
            setClass('w-1/2'),

@@ -1946,6 +1946,18 @@ class docZen extends doc
         $this->view->spaceType  = $spaceType;
         $this->view->space      = $space;
         $this->view->doc        = $doc;
+        /*
+          TODO【项目模板-移动文档-限制空间】
+          现状：spaces 来自 getAllSubSpaces，模板文档也能选其他项目和空间。
+          设计（伪代码）：
+            $spaces = $this->doc->getAllSubSpaces($this->app->tab != 'doc' ? $this->app->tab : 'all');
+            $tplProject = 文档所在项目；执行文档取执行的 project。
+            if($tplProject->isTpl) $spaces = array("project.{$tplProject->id}" => 原空间名称);
+            $this->view->spaces = $spaces;
+          备注：
+            - 库、目录仍走现有逻辑，范围是该模板下的库。
+            - 执行文档的空间键仍是 project.{模板项目ID}。
+        */
         $this->view->spaces     = $this->doc->getAllSubSpaces($this->app->tab != 'doc' ? $this->app->tab : 'all');
         $this->view->libPairs   = $libPairs;
         $this->view->optionMenu = $chapterAndDocs;

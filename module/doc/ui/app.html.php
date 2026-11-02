@@ -27,6 +27,17 @@ if($type === 'project')
  */
 $hasCustomSpace  = $type == 'mine' || $type == 'custom';
 $projectTemplate = ($type === 'project' && !empty($project->isTpl)) || ($type == 'execution' && !empty($execution->isTpl));
+/*
+  TODO【项目模板-文档-开放维护】
+  现状：项目或执行 isTpl 时，创建、编辑、删除、移动、上传被关掉。
+  设计（伪代码）：
+    create / edit / delete / moveDoc / uploadFile 只判断 hasPriv。
+    view 保持原样。
+    copyDoc、moveLib、exportDoc、exportFiles 继续因 $projectTemplate 关掉。
+  备注：
+    - 模板包含其下执行，共用 $projectTemplate。
+    - 复制和导出继续关掉，避免文档离开模板。
+*/
 $privs = array();
 $privs['create']       = hasPriv('doc', 'create') && !$projectTemplate;
 $privs['edit']         = hasPriv('doc', 'edit') && !$projectTemplate;
@@ -118,6 +129,7 @@ aiAgentEntry
     set::objectVarName('doc')
 );
 
+// TODO【项目模板-文档列表-传递标记】 现状：模板标记只在 PHP 权限里用；改为：docApp 前 jsVar('projectTemplate', $projectTemplate)；理由：列表脚本据此隐藏收藏和浏览次数。
 docApp
 (
     set::spaceType($type),

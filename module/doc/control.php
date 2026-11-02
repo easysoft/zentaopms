@@ -2002,6 +2002,17 @@ class doc extends control
                 $_POST['parent'] = 0;
             }
 
+            /*
+              TODO【项目模板-移动文档-校验空间】
+              现状：提交后直接按所选空间更新文档。
+              设计（伪代码）：
+                if(文档所在项目 isTpl && $this->post->space != "project.{$tplProjectID}")
+                    return $this->send(array('result' => 'fail', 'message' => $this->lang->doc->accessDenied));
+                ...原 prepareDocFormData 与更新...
+              备注：
+                - 与 prepareDocViewData 使用同一个模板项目 ID。
+                - 只限制空间，库仍可换成该模板下的其他库。
+            */
             $data = $this->docZen->prepareDocFormData($spaceType, (string)$space);
             if(dao::isError()) return $this->send(array('result' => 'fail', 'message' => dao::getError()));
 
