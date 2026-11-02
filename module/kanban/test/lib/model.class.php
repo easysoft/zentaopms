@@ -172,6 +172,41 @@ class kanbanModelTest extends baseTest
     }
 
     /**
+     * Test create default kanban columns with background color.
+     *
+     * @param  int    $regionID
+     * @param  int    $groupID
+     * @access public
+     * @return array
+     */
+    public function createDefaultColumnsWithBackgroundTest($regionID, $groupID)
+    {
+        $lastID = (int)$this->instance->dao->select('MAX(`id`) AS `maxID`')->from(TABLE_KANBANCOLUMN)->fetch('maxID');
+        $this->invokeArgs('createDefaultColumns', [$regionID, $groupID, true]);
+
+        if(dao::isError()) return dao::getError();
+
+        return $this->instance->dao->select('id,`order`,name,backgroundColor')->from(TABLE_KANBANCOLUMN)
+            ->where('`id`')->gt($lastID)
+            ->andWhere('`region`')->eq($regionID)
+            ->andWhere('`group`')->eq($groupID)
+            ->orderBy('`order`_asc')
+            ->fetchAll();
+    }
+
+    /**
+     * Test get default column background color.
+     *
+     * @param  int    $index
+     * @access public
+     * @return string
+     */
+    public function getDefaultColumnBackgroundColorTest($index)
+    {
+        return $this->invokeArgs('getDefaultColumnBackgroundColor', [$index]);
+    }
+
+    /**
      * Test create a column.
      *
      * @param  int    $regionID
