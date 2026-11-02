@@ -733,7 +733,7 @@ class kanban extends control
                 ->setDefault('order', $order)
                 ->setDefault('region', $fromColumn->region)
                 ->get();
-            $this->kanban->createColumn($fromColumn->region, $column, 'kanban', 'new');
+            $this->kanban->createColumn($fromColumn->region, $column, 'kanban', 'new', true);
             if(dao::isError()) $this->send(array('message' => dao::getError(), 'result' => 'fail'));
 
             $region   = $this->kanban->getRegionByID($fromColumn->region);

@@ -149,7 +149,7 @@ class kanbanModel extends model
             $this->createDefaultLane($regionID, $groupID);
             if(dao::isError()) return false;
 
-            $this->createDefaultColumns($regionID, $groupID);
+            $this->createDefaultColumns($regionID, $groupID, true);
             if(dao::isError()) return false;
         }
 
@@ -320,12 +320,14 @@ class kanbanModel extends model
      *
      * @param  int    $regionID
      * @param  int    $groupID
+     * @param  bool   $assignBackground 是否写入默认背景色
      * @access public
-     * @return void
+     * @return bool
      */
-    public function createDefaultColumns(int $regionID, int $groupID)
+    public function createDefaultColumns(int $regionID, int $groupID, bool $assignBackground = false): bool
     {
         $order = 1;
+        $index = 0;
         foreach($this->lang->kanban->defaultColumn as $columnName)
         {
             $column = new stdclass();
@@ -337,11 +339,54 @@ class kanbanModel extends model
             $column->color  = '#333';
             $column->type   = '';
 
+            if($assignBackground) $column->backgroundColor = $this->getDefaultColumnBackgroundColor($index);
+
             $this->createColumn($regionID, $column, 'kanban', 'copy');
             $order ++;
+            $index ++;
         }
 
         return !dao::isError();
+    }
+
+    /**
+     * 获取默认列背景色。
+     * Get the background color of the default column.
+     *
+     * @param  int    $index 列顺序索引
+     * @access protected
+     * @return string
+     */
+    protected function getDefaultColumnBackgroundColor(int $index): string
+    {
+        $colorList = $this->config->kanban->laneColorList;
+        return $this->lightenColor($colorList[$index % count($colorList)]);
+    }
+
+    /**
+     * 将颜色转换为浅色。
+     * Convert a color to a light color.
+     *
+     * @param  string $color 原颜色
+     * @access protected
+     * @return string
+     */
+    protected function lightenColor(string $color): string
+    {
+        $hex = ltrim($color, '#');
+        if(strlen($hex) === 3) $hex = $hex[0] . $hex[0] . $hex[1] . $hex[1] . $hex[2] . $hex[2];
+        if(strlen($hex) !== 6) return $color;
+
+        $lightRatio = 0.85;
+        $red        = hexdec(substr($hex, 0, 2));
+        $green      = hexdec(substr($hex, 2, 2));
+        $blue       = hexdec(substr($hex, 4, 2));
+
+        $red   = (int)round($red + (255 - $red) * $lightRatio);
+        $green = (int)round($green + (255 - $green) * $lightRatio);
+        $blue  = (int)round($blue + (255 - $blue) * $lightRatio);
+
+        return sprintf('#%02x%02x%02x', $red, $green, $blue);
     }
 
     /**
@@ -352,16 +397,33 @@ class kanbanModel extends model
      * @param  object    $column
      * @param  string    $from kanban|execution
      * @param  string    $mode new|copy
+     * @param  bool      $assignBackground 是否自动生成背景色
      * @access public
      * @return int|false
      */
-    public function createColumn(int $regionID, ?object $column = null, string $from = 'kanban', string $mode = 'new'): int|false
+    public function createColumn(
+        int     $regionID,
+        ?object $column           = null,
+        string  $from             = 'kanban',
+        string  $mode             = 'new',
+        bool    $assignBackground = false
+    ): int|false
     {
         if($mode == 'new')
         {
             if(!$column->limit && empty($column->noLimit)) dao::$errors['limit'][] = sprintf($this->lang->error->notempty, $this->lang->kanban->WIP);
             if(!preg_match("/^-?\d+$/", (string)$column->limit) || (!isset($column->noLimit) && $column->limit <= 0)) dao::$errors['limit'] = $this->lang->kanban->error->mustBeInt;
             if(dao::isError()) return false;
+        }
+
+        if($mode == 'new' && $assignBackground)
+        {
+            $columnCount = (int)$this->dao->select('COUNT(*) AS `columnCount`')->from(TABLE_KANBANCOLUMN)
+                ->where('`group`')->eq($column->group)
+                ->andWhere('deleted')->eq('0')
+                ->andWhere('archived')->eq('0')
+                ->fetch('columnCount');
+            $column->backgroundColor = $this->getDefaultColumnBackgroundColor($columnCount);
         }
 
         $limit = $column->limit;
