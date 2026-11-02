@@ -12,6 +12,9 @@ cid=0
 
 - 当前列数为 4 时新增列背景色 @e3f0f0
 - 新增列名称 @新增列
+- 新增列排序 @5
+- 新增列父列为 0 @0
+- 新增后分组列数 @5
 
 */
 
@@ -44,3 +47,6 @@ $result = $kanban->createColumnWithBackgroundTest(999999, $newColumn);
 
 r(ltrim($result->backgroundColor, '#')) && p() && e('e3f0f0');
 r($result->name) && p() && e('新增列');
+r($result->order) && p() && e('5');
+r($result->parent) && p() && e('0');
+r($kanban->getColumnCountByGroupTest(999999)) && p() && e('5');

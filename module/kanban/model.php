@@ -364,6 +364,23 @@ class kanbanModel extends model
     }
 
     /**
+     * 获取分组下的看板列数量。
+     * Get the number of columns in a group.
+     *
+     * @param  int    $groupID 分组 ID
+     * @access protected
+     * @return int
+     */
+    protected function getColumnCountByGroup(int $groupID): int
+    {
+        return (int)$this->dao->select('COUNT(*) AS `columnCount`')->from(TABLE_KANBANCOLUMN)
+            ->where('`group`')->eq($groupID)
+            ->andWhere('deleted')->eq('0')
+            ->andWhere('archived')->eq('0')
+            ->fetch('columnCount');
+    }
+
+    /**
      * 将颜色转换为浅色。
      * Convert a color to a light color.
      *
@@ -418,11 +435,7 @@ class kanbanModel extends model
 
         if($mode == 'new' && $assignBackground)
         {
-            $columnCount = (int)$this->dao->select('COUNT(*) AS `columnCount`')->from(TABLE_KANBANCOLUMN)
-                ->where('`group`')->eq($column->group)
-                ->andWhere('deleted')->eq('0')
-                ->andWhere('archived')->eq('0')
-                ->fetch('columnCount');
+            $columnCount = $this->getColumnCountByGroup((int)$column->group);
             $column->backgroundColor = $this->getDefaultColumnBackgroundColor($columnCount);
         }
 
@@ -500,8 +513,12 @@ class kanbanModel extends model
             $childrenColumn[] = $childColumn;
         }
 
+        $columnCount = $this->getColumnCountByGroup((int)$column->group);
         foreach($childrenColumn as $i => $childColumn)
         {
+            if($i === 0) $childColumn->backgroundColor = $column->backgroundColor;
+            else         $childColumn->backgroundColor = $this->getDefaultColumnBackgroundColor($columnCount + $i);
+
             $this->dao->insert(TABLE_KANBANCOLUMN)->data($childColumn, 'noLimit')
                 ->autoCheck()
                 ->batchCheck($this->config->kanban->splitcolumn->requiredFields, 'notempty')
