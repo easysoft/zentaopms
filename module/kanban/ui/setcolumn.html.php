@@ -42,7 +42,7 @@ formPanel
     (
         formGroup
         (
-            set::label($lang->kanbancolumn->backgroundColor),
+            set::label($lang->kanbancolumn->presetColor),
             checkColorGroup
             (
                 setID('columnPresetColor'),

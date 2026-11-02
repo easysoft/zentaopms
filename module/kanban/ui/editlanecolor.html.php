@@ -18,7 +18,7 @@ formPanel
     (
         formGroup
         (
-            set::label($lang->kanbanlane->color),
+            set::label($lang->kanbanlane->presetColor),
             checkColorGroup
             (
                 setID('lanePresetColor'),
