@@ -28,6 +28,8 @@ foreach($kanbanGroup as $index => $group)
     $group['maxColWidth'] = $execution->fluidBoard == '0' ? $execution->colWidth : $execution->maxColWidth;
     $group['colProps']    = array('actions' => jsRaw('window.getColActions'));
     $group['itemProps']   = array('actions' => jsRaw('window.getItemActions'));
+
+    $group['backgroundPattern'] = 'horizontal';
     if($groupBy === 'default') $group['laneProps'] = array('actions' => jsRaw('window.getLaneActions'));
 
     foreach($group['data']['lanes'] as $lane) $lanePairs[$lane['id']] = $lane['type'];
