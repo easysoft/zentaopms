@@ -10,9 +10,11 @@ title=测试 kanbanModel->splitColumn();
 timeout=0
 cid=0
 
+- 子列数量 @3
 - 首个子列继承父列背景色 @123456
 - 第二个子列使用下一个背景色 @e3e9f9
 - 第三个子列使用再下一个背景色 @f2e6f9
+- 父列背景色保持不变 @123456
 
 */
 
@@ -43,6 +45,10 @@ for($i = 0; $i < 3; $i++)
 }
 
 $result = $kanban->splitColumnTest($parentID, $children);
+$parentColumn = $kanban->instance->dao->select('*')->from(TABLE_KANBANCOLUMN)->where('id')->eq($parentID)->fetch();
+
+r(count($result)) && p() && e('3');
 r(ltrim($result[0]->backgroundColor, '#')) && p() && e('123456');
 r(ltrim($result[1]->backgroundColor, '#')) && p() && e('e3e9f9');
 r(ltrim($result[2]->backgroundColor, '#')) && p() && e('f2e6f9');
+r(ltrim($parentColumn->backgroundColor, '#')) && p() && e('123456');
