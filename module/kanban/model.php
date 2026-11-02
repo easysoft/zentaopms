@@ -353,11 +353,11 @@ class kanbanModel extends model
      * 获取默认列背景色。
      * Get the background color of the default column.
      *
-     * @param  int    $index 列顺序索引
-     * @access protected
+     * @param  int    $index 默认颜色索引
+     * @access public
      * @return string
      */
-    protected function getDefaultColumnBackgroundColor(int $index): string
+    public function getDefaultColumnBackgroundColor(int $index): string
     {
         $colorList = $this->config->kanban->laneColorList;
         return $this->lightenColor($colorList[$index % count($colorList)]);
@@ -996,22 +996,6 @@ class kanbanModel extends model
         $regionIDList = $regionID == 0 ? array_keys($regions) : array(0 => $regionID);
         $groupGroup   = $this->getGroupGroupByRegions($regionIDList);
         $laneGroup    = $this->getLaneGroupByRegions($regionIDList, $browseType);
-        $laneColorList = $this->config->kanban->laneColorList;
-        $laneTypes     = array_keys($this->config->kanban->RDLaneOrder);
-
-        foreach($laneGroup as $groupID => $lanes)
-        {
-            foreach($lanes as $index => $lane)
-            {
-                $typeIndex    = array_search($lane['type'], $laneTypes, true);
-                $defaultColor = $typeIndex === false ? '' : $laneColorList[$typeIndex % count($laneColorList)];
-                $laneColor    = empty($lane['color']) ? $defaultColor : $lane['color'];
-                if($defaultColor !== '' && strcasecmp($laneColor, $defaultColor) === 0)
-                {
-                    $laneGroup[$groupID][$index]['color'] = $this->lightenColor($laneColor);
-                }
-            }
-        }
 
         foreach($laneGroup as $lanes)
         {
@@ -2051,18 +2035,7 @@ class kanbanModel extends model
         $laneData['name']   = $lane->id;
         $laneData['region'] = $lane->region;
         $laneData['title']  = $lane->name;
-
-        $defaultColor = '';
-        if(isset($this->config->kanban->default->{$lane->type}))
-        {
-            $defaultColor = $this->config->kanban->default->{$lane->type}->color;
-        }
-        $laneColor = empty($lane->color) ? $defaultColor : $lane->color;
-        if($defaultColor !== '' && strcasecmp($laneColor, $defaultColor) === 0)
-        {
-            $laneColor = $this->lightenColor($laneColor);
-        }
-        $laneData['color'] = $laneColor;
+        $laneData['color']  = $lane->color;
 
         $laneData['actionList'] = array();
         if($this->isClickable($lane, 'editLaneColor')) $laneData['actionList'][] = 'editLaneColor';
@@ -2290,7 +2263,7 @@ class kanbanModel extends model
             $lane->execution  = $executionID;
             $lane->name       = $objectName;
             $lane->order      = (int)$order;
-            $lane->color      = $this->lightenColor($this->config->kanban->laneColorList[$laneColor]);
+            $lane->color      = $this->getDefaultColumnBackgroundColor($laneColor);
             $lane->pri        = (isset($objects) && isset($objects[$objectType]->pri)) ? $objects[$objectType]->pri : '';
             $lane->assignedTo = (isset($objects) && isset($objects[$objectType]->assignedTo)) ? $objects[$objectType]->assignedTo : '';
 
@@ -2953,6 +2926,10 @@ class kanbanModel extends model
 
         $ERURLanes         = array();
         $parentStoryLaneID = 0;
+        $index             = (int)$this->dao->select('COUNT(*) AS count')->from(TABLE_KANBANLANE)
+            ->where('execution')->eq($execution->id)
+            ->andWhere('deleted')->eq('0')
+            ->fetch('count');
 
         foreach($defaults as $type => $lane)
         {
@@ -2967,7 +2944,7 @@ class kanbanModel extends model
             $lane->group     = 0;
             $lane->groupby   = '';
             $lane->extra     = '';
-            $lane->color     = $this->lightenColor($lane->color);
+            $lane->color     = $this->getDefaultColumnBackgroundColor($index);
             $this->dao->insert(TABLE_KANBANLANE)->data($lane)->exec();
 
             $laneID = $this->dao->lastInsertId();
@@ -2982,6 +2959,8 @@ class kanbanModel extends model
                 if($type != 'risk') $this->createExecutionColumns($laneID, $type, $execution->id);
                 else $this->createExecutionRiskColumns($laneID, $type, $execution->id);
             }
+
+            $index ++;
         }
 
         if($ERURLanes)
@@ -3223,7 +3202,7 @@ class kanbanModel extends model
             $lane->region    = $regionID;
             $lane->group     = $groupID;
             $lane->name      = $name;
-            $lane->color     = $this->lightenColor($this->config->kanban->laneColorList[$index]);
+            $lane->color     = $this->getDefaultColumnBackgroundColor($index);
             $lane->order     = $this->config->kanban->RDLaneOrder[$type];
 
             $this->dao->insert(TABLE_KANBANLANE)->data($lane)->autoCheck()->exec();
