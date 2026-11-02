@@ -207,6 +207,18 @@ class kanbanModelTest extends baseTest
     }
 
     /**
+     * Test get column count by group.
+     *
+     * @param  int    $groupID
+     * @access public
+     * @return int
+     */
+    public function getColumnCountByGroupTest($groupID)
+    {
+        return $this->invokeArgs('getColumnCountByGroup', [$groupID]);
+    }
+
+    /**
      * Test lighten color.
      *
      * @param  string $color
