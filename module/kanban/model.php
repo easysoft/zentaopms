@@ -401,7 +401,13 @@ class kanbanModel extends model
      * @access public
      * @return int|false
      */
-    public function createColumn(int $regionID, ?object $column = null, string $from = 'kanban', string $mode = 'new', bool $assignBackground = false): int|false
+    public function createColumn(
+        int     $regionID,
+        ?object $column           = null,
+        string  $from             = 'kanban',
+        string  $mode             = 'new',
+        bool    $assignBackground = false
+    ): int|false
     {
         if($mode == 'new')
         {
