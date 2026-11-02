@@ -363,6 +363,7 @@ $lang->kanbancolumn->name            = $lang->kanban->columnName;
 $lang->kanbancolumn->limit           = $lang->kanban->WIPCount;
 $lang->kanbancolumn->color           = '看板列颜色';
 $lang->kanbancolumn->backgroundColor = '背景色';
+$lang->kanbancolumn->presetColor     = '内置背景色';
 $lang->kanbancolumn->customColor     = '自定义背景色';
 $lang->kanbancolumn->childName       = '子列名称';
 $lang->kanbancolumn->childColor      = '子状态颜色';
@@ -383,7 +384,8 @@ $lang->kanbanlane->default      = '默认泳道';
 $lang->kanbanlane->column       = '泳道看板列';
 $lang->kanbanlane->otherlane    = '选择共享看板列的泳道';
 $lang->kanbanlane->color        = '泳道颜色';
-$lang->kanbanlane->customColor  = '自定义泳道颜色';
+$lang->kanbanlane->presetColor  = '内置背景色';
+$lang->kanbanlane->customColor  = '自定义背景色';
 $lang->kanbanlane->WIPType      = '泳道在制品类型';
 $lang->kanbanlane->heightByCard = '自适应（根据卡片高度自适应）';
 
