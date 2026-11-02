@@ -397,16 +397,27 @@ class kanbanModel extends model
      * @param  object    $column
      * @param  string    $from kanban|execution
      * @param  string    $mode new|copy
+     * @param  bool      $assignBackground 是否自动生成背景色
      * @access public
      * @return int|false
      */
-    public function createColumn(int $regionID, ?object $column = null, string $from = 'kanban', string $mode = 'new'): int|false
+    public function createColumn(int $regionID, ?object $column = null, string $from = 'kanban', string $mode = 'new', bool $assignBackground = false): int|false
     {
         if($mode == 'new')
         {
             if(!$column->limit && empty($column->noLimit)) dao::$errors['limit'][] = sprintf($this->lang->error->notempty, $this->lang->kanban->WIP);
             if(!preg_match("/^-?\d+$/", (string)$column->limit) || (!isset($column->noLimit) && $column->limit <= 0)) dao::$errors['limit'] = $this->lang->kanban->error->mustBeInt;
             if(dao::isError()) return false;
+        }
+
+        if($mode == 'new' && $assignBackground)
+        {
+            $columnCount = (int)$this->dao->select('COUNT(*) AS `columnCount`')->from(TABLE_KANBANCOLUMN)
+                ->where('`group`')->eq($column->group)
+                ->andWhere('deleted')->eq('0')
+                ->andWhere('archived')->eq('0')
+                ->fetch('columnCount');
+            $column->backgroundColor = $this->getDefaultColumnBackgroundColor($columnCount);
         }
 
         $limit = $column->limit;

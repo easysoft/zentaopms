@@ -236,6 +236,23 @@ class kanbanModelTest extends baseTest
     }
 
     /**
+     * Test create a column with background color.
+     *
+     * @param  int    $regionID
+     * @param  object $column
+     * @access public
+     * @return object
+     */
+    public function createColumnWithBackgroundTest($regionID, $column)
+    {
+        $objectID = $this->instance->createColumn($regionID, $column, 'kanban', 'new', true);
+
+        if(dao::isError()) return dao::getError();
+
+        return $this->invokeArgs('getColumnByID', [$objectID]);
+    }
+
+    /**
      * Test split column.
      *
      * @param  int    $columnID
