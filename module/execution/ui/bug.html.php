@@ -19,6 +19,20 @@ featureBar
 );
 
 /* zin: Define the toolbar on main menu. */
+/*
+  TODO【执行Bug列表-提Bug按钮组】需求#83084
+  现状：工具栏始终是单个「提Bug」，没有批量入口。
+  设计（伪代码）：
+    $canBatchCreate = hasPriv('bug', 'batchCreate') && $canModify && !empty($productID);
+    $batchLink = createLink('bug', 'batchCreate', "productID={$productID}&branch={$branchID}&executionID={$execution->id}&moduleID={$moduleID}");
+    if($canCreate && $canBatchCreate) btngroup(主按钮提Bug保留 createBug-btn, dropdown 含提Bug与批量提Bug，均 data-app=execution)
+    elseif($canCreate) item(单个提Bug)
+    elseif($canBatchCreate) item(单个批量提Bug)
+    ...导出按钮不变...
+  备注：
+    - productID=0（全部产品）不出现批量；单产品时控制器已选中该产品。
+    - 企业版 hook 会替换 #actionBar，须同步改 bug.report.html.hook.php。
+*/
 $canModify    = common::canModify('execution', $execution);
 $canExportBug = hasPriv('bug', 'export');
 $canCreateBug = hasPriv('bug', 'create') && $canModify;
