@@ -113,6 +113,7 @@ jsVar('edition',     $config->edition);
 jsVar('vision',      $config->vision);
 jsVar('navGroup',    $lang->navGroup);
 jsVar('appNotFound', $lang->appNotFound);
+jsVar('appLoadFailed', $lang->appLoadFailed);
 jsVar('oldPages',    $config->index->oldPages);
 jsVar('allAppsItems', $allAppsItems);
 jsVar('isTutorialMode', common::isTutorialMode());
@@ -166,7 +167,7 @@ div
                     span(setClass('text'), $lang->more),
                     toggle::dropdown(array('placement' => 'right-end', 'offset' => 12, 'shift' => true))
                 ),
-                ul(setClass('dropdown-menu menu scrollbar-light overflow-y-auto'), setID('menuMoreList'))
+                ul(setClass('dropdown-menu menu scrollbar-light'), setID('menuMoreList'))
             )
         ),
         ul

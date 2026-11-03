@@ -213,7 +213,7 @@ class messageModel extends model
 
         $this->loadModel('action');
         $user = $this->loadModel('user')->getById($actor);
-        if(!$user && $actor != 'guest') return false;
+        if(!$user && !in_array($actor, array('guest', 'system'))) return false;
 
         $table  = $this->config->objectTables[$objectType];
         $object = $this->dao->select('*')->from($table)->where('id')->eq($objectID)->fetch();
@@ -263,7 +263,8 @@ class messageModel extends model
         {
             foreach(array_unique(array_filter(explode(',', $userList))) as $account)
             {
-                if($account == $actor || empty($account) || !isset($users[$account])) continue;
+                if(empty($account) || !isset($users[$account])) continue;
+                if($objectType != 'aitask' && $account == $actor) continue;
 
                 $notify = new stdclass();
                 $notify->objectType  = 'message';

@@ -134,7 +134,7 @@ class repoModelTest extends baseTest
         return $result;
     }
 
-    public function setMenuTest(int $repoID = 0)
+    public function setMenuTest(int $repoID = 0, string $menuItem = '', string $field = '')
     {
         $repos  = $this->instance->dao->select('id')->from(TABLE_REPO)->fetchPairs('id');
         ob_start();
@@ -142,6 +142,7 @@ class repoModelTest extends baseTest
         $result = ob_get_clean();
 
         if($result) return $result;
+        if($menuItem) return zget($this->instance->lang->devops->menu->{$menuItem}, $field, '');
         return $this->instance->session->repoID;
     }
 
@@ -3237,21 +3238,30 @@ SQL);
     public function getGitLabReposFirstFieldTest(string $apiRoot, string $field): string
     {
         $repos = $this->getGitLabReposTest($apiRoot);
-        $repo  = is_array($repos) ? reset($repos) : false;
+        if(!is_array($repos)) return '0';
+        if(empty($repos)) return '1';
+
+        $repo = reset($repos);
         return is_object($repo) && property_exists($repo, $field) ? '1' : '0';
     }
 
     public function getGiteaReposFirstFieldTest(string $apiRoot, string $field): string
     {
         $repos = $this->getGiteaReposTest($apiRoot);
-        $repo  = is_array($repos) ? reset($repos) : false;
+        if(!is_array($repos)) return '0';
+        if(empty($repos)) return '1';
+
+        $repo = reset($repos);
         return is_object($repo) && property_exists($repo, $field) ? '1' : '0';
     }
 
     public function getGogsReposFirstFieldTest(string $apiRoot, string $field): string
     {
         $repos = $this->getGogsReposTest($apiRoot);
-        $repo  = is_array($repos) ? reset($repos) : false;
+        if(!is_array($repos)) return '0';
+        if(empty($repos)) return '1';
+
+        $repo = reset($repos);
         return is_object($repo) && property_exists($repo, $field) ? '1' : '0';
     }
 

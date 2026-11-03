@@ -372,7 +372,7 @@ class zaiModel extends model
             $data       = substr($response, $headerSize);
         }
 
-        curl_close($curl);
+        if(PHP_VERSION_ID < 80000) curl_close($curl);
 
         if($logger)
         {

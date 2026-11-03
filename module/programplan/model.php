@@ -424,6 +424,8 @@ class programplanModel extends model
                 $changes = $this->programplanTao->updateRow($stageID, $projectID, $plan);
                 if(dao::isError()) return false;
 
+                /* 新建子阶段时，已有阶段的排序会自动重算，排序变化不应生成编辑动作和通知。 */
+                if(is_array($changes)) $changes = array_filter($changes, function($change){return $change['field'] != 'order';});
                 if(!empty($changes))
                 {
                     $actionID = $this->action->create('execution', $stageID, 'edited');
@@ -932,7 +934,7 @@ class programplanModel extends model
             $this->session->set('projectTaskQueryCondition', $projectTaskQuery, $this->app->tab);
             $this->session->set('projectTaskOnlyCondition', true, $this->app->tab);
 
-            $tasks = $this->loadModel('execution')->getSearchTasks($projectTaskQuery, "{$type}_asc,beginDate_asc,id_asc", $pager, 'projectTask');
+            $tasks = $this->loadModel('execution')->getSearchTasks($projectTaskQuery, "`order`_asc,{$type}_asc,beginDate_asc,id_asc", $pager, 'projectTask');
         }
         elseif(!empty($planIdList))
         {
@@ -946,7 +948,7 @@ class programplanModel extends model
                 ->beginIF($browseType != 'nowait')->andWhere('t1.status')->ne('cancel')->fi()
                 ->beginIF($browseType != 'nowait')->andWhere('t1.`closedReason`')->ne('cancel')->fi()
                 ->filterTpl('skip')
-                ->orderBy("{$type}_asc,`beginDate`_asc,id_asc")
+                ->orderBy("`order`_asc,{$type}_asc,`beginDate`_asc,id_asc")
                 ->fetchAll('id', false);
         }
 

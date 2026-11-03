@@ -1182,6 +1182,103 @@ class commonModelTest extends baseTest
         }
     }
 
+    /**
+     * Test DevOps home menu of setMainMenu method.
+     *
+     * @access public
+     * @return array
+     */
+    public function setMainMenuDevopsHomeMenuTest(): array
+    {
+        global $app, $lang;
+
+        $oldTab       = $app->tab;
+        $oldRawModule = $app->rawModule;
+        $oldRawMethod = $app->rawMethod;
+        $oldMenu      = isset($lang->menu) ? $lang->menu : null;
+        $oldMenuOrder = isset($lang->menuOrder) ? $lang->menuOrder : null;
+
+        $app->tab       = 'devops';
+        $app->rawModule = 'repo';
+        $app->rawMethod = 'maintain';
+        commonModel::setMainMenu();
+
+        $result = array(
+            'issue'           => isset($lang->menu->issue) ? 1 : 0,
+            'review'          => isset($lang->devops->menu->review) ? 1 : 0,
+            'reviewSubMenu'   => isset($lang->devops->menu->review['subMenu']->review) ? 1 : 0,
+            'codescanSubMenu' => isset($lang->devops->menu->review['subMenu']->codescan) ? 1 : 0,
+            'homeMenuActive'  => isset($lang->menu->repos) ? 1 : 0,
+        );
+
+        $app->tab       = $oldTab;
+        $app->rawModule = $oldRawModule;
+        $app->rawMethod = $oldRawMethod;
+        if($oldMenu === null) unset($lang->menu);
+        else $lang->menu = $oldMenu;
+        if($oldMenuOrder === null) unset($lang->menuOrder);
+        else $lang->menuOrder = $oldMenuOrder;
+
+        return $result;
+    }
+
+    /**
+     * Test checkMenuVarsReplaced method.
+     *
+     * @param  int    $testCase
+     * @param  int    $repoID
+     * @access public
+     * @return string
+     */
+    public function checkMenuVarsReplacedTest(int $testCase = 1, int $repoID = 0): string
+    {
+        global $app, $lang;
+
+        $oldTab    = $app->tab;
+        $oldVision = $app->config->vision;
+        $oldRepoID = isset($app->session->repoID) ? $app->session->repoID : 0;
+        $oldIssue  = isset($lang->issue) ? $lang->issue : null;
+        $oldMenu   = isset($lang->menu) ? $lang->menu : null;
+
+        $app->tab            = 'issue';
+        $app->config->vision = 'gitfox';
+        $app->session->set('repoID', $repoID);
+
+        $lang->issue       = new stdclass();
+        $lang->issue->menu = new stdclass();
+        $lang->issue->menu->review   = array('link' => '评审问题|repo|review|repoID=%s');
+        $lang->issue->menu->codescan = array('link' => '扫描问题|codescan|issue|repoID=%s');
+        $lang->menu = $lang->issue->menu;
+
+        if($testCase == 4)
+        {
+            $lang->issue->menu->review = array('link' => '评审问题|repo|review|repoID=2');
+        }
+        elseif($testCase == 5)
+        {
+            $app->tab   = 'my';
+            $lang->menu = new stdclass();
+            $lang->menu->index = array('link' => '地盘|my|index|');
+        }
+
+        commonModel::checkMenuVarsReplaced();
+
+        if($testCase == 2)      $result = $lang->menu->codescan['link'];
+        elseif($testCase == 5)  $result = $lang->menu->index['link'];
+        else                    $result = $lang->menu->review['link'];
+
+        $app->tab            = $oldTab;
+        $app->config->vision = $oldVision;
+        $app->session->set('repoID', $oldRepoID);
+
+        if($oldIssue === null) unset($lang->issue);
+        else                   $lang->issue = $oldIssue;
+        if($oldMenu === null) unset($lang->menu);
+        else                  $lang->menu = $oldMenu;
+
+        return $result;
+    }
+
 
     /**
      * Test setMenuVars method.
