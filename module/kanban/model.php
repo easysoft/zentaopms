@@ -297,13 +297,18 @@ class kanbanModel extends model
      */
     public function createDefaultLane(int $regionID, int $groupID)
     {
+        $regionOrder    = (int)$this->dao->select('`order`')->from(TABLE_KANBANREGION)
+            ->where('id')->eq($regionID)
+            ->fetch('order');
+        $laneColorIndex = $regionOrder > 0 ? $regionOrder - 1 : 0;
+
         $lane = new stdclass();
         $lane->name           = $this->lang->kanbanlane->default;
         $lane->group          = $groupID;
         $lane->region         = $regionID;
         $lane->type           = 'common';
         $lane->lastEditedTime = helper::now();
-        $lane->color          = '#7ec5ff';
+        $lane->color          = $this->getDefaultColumnBackgroundColor($laneColorIndex);
         $lane->order          = 1;
         $lane->groupby        = '';
         $lane->extra          = '';
