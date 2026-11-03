@@ -13,12 +13,12 @@ timeout=0
 cid=0
 
 - 创建带背景色的默认看板列 @4
-- 第1列背景色 @e2e3e5
-- 第2列背景色 @ecedf0
-- 第3列背景色 @e3e9f9
-- 第4列背景色 @f2e6f9
-- 第16个索引循环取色 @e2e3e5
-- 第15个索引取色 @f8f4fe
+- 第1列背景色 @f8f4fe
+- 第2列背景色 @fcfbee
+- 第3列背景色 @fbeefb
+- 第4列背景色 @f5fbee
+- 第16个索引循环取色 @f8f4fe
+- 第15个索引取色 @e2e3e5
 
 */
 
@@ -26,9 +26,9 @@ $kanban = new kanbanModelTest();
 
 $columns = $kanban->createDefaultColumnsWithBackgroundTest(2, 2);
 r(count($columns)) && p() && e('4');
-r(ltrim($columns[0]->backgroundColor, '#')) && p() && e('e2e3e5');
-r(ltrim($columns[1]->backgroundColor, '#')) && p() && e('ecedf0');
-r(ltrim($columns[2]->backgroundColor, '#')) && p() && e('e3e9f9');
-r(ltrim($columns[3]->backgroundColor, '#')) && p() && e('f2e6f9');
-r(ltrim($kanban->getDefaultBackgroundColorTest(16), '#')) && p() && e('e2e3e5');
-r(ltrim($kanban->getDefaultBackgroundColorTest(15), '#')) && p() && e('f8f4fe');
+r(ltrim($columns[0]->backgroundColor, '#')) && p() && e('f8f4fe');
+r(ltrim($columns[1]->backgroundColor, '#')) && p() && e('fcfbee');
+r(ltrim($columns[2]->backgroundColor, '#')) && p() && e('fbeefb');
+r(ltrim($columns[3]->backgroundColor, '#')) && p() && e('f5fbee');
+r(ltrim($kanban->getDefaultBackgroundColorTest(16), '#')) && p() && e('f8f4fe');
+r(ltrim($kanban->getDefaultBackgroundColorTest(15), '#')) && p() && e('e2e3e5');

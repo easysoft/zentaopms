@@ -12,8 +12,8 @@ cid=0
 
 - 子列数量 @3
 - 首个子列继承父列背景色 @123456
-- 第二个子列使用下一个背景色 @e3e9f9
-- 第三个子列使用再下一个背景色 @f2e6f9
+- 第二个子列使用下一个背景色 @fbeefb
+- 第三个子列使用再下一个背景色 @f5fbee
 - 父列背景色保持不变 @123456
 
 */
@@ -49,6 +49,6 @@ $parentColumn = $kanban->instance->dao->select('*')->from(TABLE_KANBANCOLUMN)->w
 
 r(count($result)) && p() && e('3');
 r(ltrim($result[0]->backgroundColor, '#')) && p() && e('123456');
-r(ltrim($result[1]->backgroundColor, '#')) && p() && e('e3e9f9');
-r(ltrim($result[2]->backgroundColor, '#')) && p() && e('f2e6f9');
+r(ltrim($result[1]->backgroundColor, '#')) && p() && e('fbeefb');
+r(ltrim($result[2]->backgroundColor, '#')) && p() && e('f5fbee');
 r(ltrim($parentColumn->backgroundColor, '#')) && p() && e('123456');
