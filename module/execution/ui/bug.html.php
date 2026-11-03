@@ -19,23 +19,10 @@ featureBar
 );
 
 /* zin: Define the toolbar on main menu. */
-/*
-  TODO【执行Bug列表-提Bug按钮组】需求#83084
-  现状：工具栏始终是单个「提Bug」，没有批量入口。
-  设计（伪代码）：
-    $canBatchCreate = hasPriv('bug', 'batchCreate') && $canModify && !empty($productID);
-    $batchLink = createLink('bug', 'batchCreate', "productID={$productID}&branch={$branchID}&executionID={$execution->id}&moduleID={$moduleID}");
-    if($canCreate && $canBatchCreate) btngroup(主按钮提Bug保留 createBug-btn, dropdown 含提Bug与批量提Bug，均 data-app=execution)
-    elseif($canCreate) item(单个提Bug)
-    elseif($canBatchCreate) item(单个批量提Bug)
-    ...导出按钮不变...
-  备注：
-    - productID=0（全部产品）不出现批量；单产品时控制器已选中该产品。
-    - 企业版 hook 会替换 #actionBar，须同步改 bug.report.html.hook.php。
-*/
-$canModify    = common::canModify('execution', $execution);
-$canExportBug = hasPriv('bug', 'export');
-$canCreateBug = hasPriv('bug', 'create') && $canModify;
+$canModify         = common::canModify('execution', $execution);
+$canExportBug      = hasPriv('bug', 'export');
+$canCreateBug      = hasPriv('bug', 'create') && $canModify;
+$canBatchCreateBug = hasPriv('bug', 'batchCreate') && $canModify && !empty($productID);
 
 if($canExportBug) $exportItem = array
 (
@@ -45,19 +32,27 @@ if($canExportBug) $exportItem = array
     'data-toggle' => 'modal',
     'url' => $this->createLink('bug', 'export', "productID={$productID}&browseType=&executionID={$execution->id}")
 );
-if($canCreateBug) $createItem = array
-(
-    'icon' => 'plus',
-    'class' => 'primary createBug-btn',
-    'text' => $lang->bug->create,
-    'data-app' => 'execution',
-    'url' => $this->createLink('bug', 'create', "productID={$defaultProduct}&branch=0&extras=executionID={$execution->id},moduleID={$moduleID}")
-);
+
+$createLink = $this->createLink('bug', 'create', "productID={$defaultProduct}&branch=0&extras=executionID={$execution->id},moduleID={$moduleID}");
+$batchLink  = $this->createLink('bug', 'batchCreate', "productID={$productID}&branch={$branchID}&executionID={$execution->id}&moduleID={$moduleID}");
+$createItem = array('text' => $lang->bug->create, 'url' => $createLink, 'data-app' => 'execution');
+$batchItem  = array('text' => $lang->bug->batchCreate, 'url' => $batchLink, 'data-app' => 'execution');
 
 toolbar
 (
     !empty($canExportBug) ? item(set($exportItem)) : null,
-    !empty($createItem) ? item(set($createItem)) : null
+    $canCreateBug && $canBatchCreateBug ? btngroup
+    (
+        btn(setClass('btn primary createBug-btn'), set::icon('plus'), set::url($createLink), setData('app', 'execution'), $lang->bug->create),
+        dropdown
+        (
+            btn(setClass('btn primary dropdown-toggle'), setStyle(array('padding' => '6px', 'border-radius' => '0 2px 2px 0'))),
+            set::items(array($createItem, $batchItem)),
+            set::placement('bottom-end')
+        )
+    ) : null,
+    $canCreateBug && !$canBatchCreateBug ? item(set($createItem + array('icon' => 'plus', 'class' => 'primary createBug-btn'))) : null,
+    !$canCreateBug && $canBatchCreateBug ? item(set($batchItem + array('icon' => 'plus', 'class' => 'primary'))) : null
 );
 
 /* zin: Define the sidebar in main content. */
