@@ -785,6 +785,8 @@ window.refreshKanban = function(url)
             group.colProps    = {'actions': window.getColActions};
             group.itemProps   = {'actions': window.getItemActions};
             group.laneProps   = {'actions': window.getLaneActions};
+
+            group.backgroundPattern = 'horizontal';
         }
         options.items = data;
         $kanbanList.render(options);

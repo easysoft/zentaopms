@@ -686,6 +686,8 @@ window.refreshKanban = function(url)
                 group.colProps    = {'actions': window.getColActions};
                 group.laneProps   = {'actions': window.getLaneActions};
                 group.itemProps   = {'actions': window.getItemActions};
+
+                group.backgroundPattern = 'horizontal';
             }
         }
         options.items = data;

@@ -297,13 +297,18 @@ class kanbanModel extends model
      */
     public function createDefaultLane(int $regionID, int $groupID)
     {
+        $regionOrder    = (int)$this->dao->select('`order`')->from(TABLE_KANBANREGION)
+            ->where('id')->eq($regionID)
+            ->fetch('order');
+        $laneColorIndex = $regionOrder > 0 ? $regionOrder - 1 : 0;
+
         $lane = new stdclass();
         $lane->name           = $this->lang->kanbanlane->default;
         $lane->group          = $groupID;
         $lane->region         = $regionID;
         $lane->type           = 'common';
         $lane->lastEditedTime = helper::now();
-        $lane->color          = '#7ec5ff';
+        $lane->color          = $this->getDefaultBackgroundColor($laneColorIndex);
         $lane->order          = 1;
         $lane->groupby        = '';
         $lane->extra          = '';
@@ -339,7 +344,7 @@ class kanbanModel extends model
             $column->color  = '#333';
             $column->type   = '';
 
-            if($assignBackground) $column->backgroundColor = $this->getDefaultColumnBackgroundColor($index);
+            if($assignBackground) $column->backgroundColor = $this->getDefaultBackgroundColor($index);
 
             $this->createColumn($regionID, $column, 'kanban', 'copy');
             $order ++;
@@ -350,14 +355,14 @@ class kanbanModel extends model
     }
 
     /**
-     * 获取默认列背景色。
-     * Get the background color of the default column.
+     * 获取默认背景色。
+     * Get the default background color.
      *
-     * @param  int    $index 列顺序索引
-     * @access protected
+     * @param  int    $index 默认颜色索引
+     * @access public
      * @return string
      */
-    protected function getDefaultColumnBackgroundColor(int $index): string
+    public function getDefaultBackgroundColor(int $index): string
     {
         $colorList = $this->config->kanban->laneColorList;
         return $this->lightenColor($colorList[$index % count($colorList)]);
@@ -436,7 +441,7 @@ class kanbanModel extends model
         if($mode == 'new' && $assignBackground)
         {
             $columnCount = $this->getColumnCountByGroup((int)$column->group);
-            $column->backgroundColor = $this->getDefaultColumnBackgroundColor($columnCount);
+            $column->backgroundColor = $this->getDefaultBackgroundColor($columnCount);
         }
 
         $limit = $column->limit;
@@ -517,7 +522,7 @@ class kanbanModel extends model
         foreach($childrenColumn as $i => $childColumn)
         {
             if($i === 0) $childColumn->backgroundColor = $column->backgroundColor;
-            else         $childColumn->backgroundColor = $this->getDefaultColumnBackgroundColor($columnCount + $i);
+            else         $childColumn->backgroundColor = $this->getDefaultBackgroundColor($columnCount + $i);
 
             $this->dao->insert(TABLE_KANBANCOLUMN)->data($childColumn, 'noLimit')
                 ->autoCheck()
@@ -2263,7 +2268,7 @@ class kanbanModel extends model
             $lane->execution  = $executionID;
             $lane->name       = $objectName;
             $lane->order      = (int)$order;
-            $lane->color      = $this->config->kanban->laneColorList[$laneColor];
+            $lane->color      = $this->getDefaultBackgroundColor($laneColor);
             $lane->pri        = (isset($objects) && isset($objects[$objectType]->pri)) ? $objects[$objectType]->pri : '';
             $lane->assignedTo = (isset($objects) && isset($objects[$objectType]->assignedTo)) ? $objects[$objectType]->assignedTo : '';
 
@@ -2926,11 +2931,17 @@ class kanbanModel extends model
 
         $ERURLanes         = array();
         $parentStoryLaneID = 0;
+        $index             = (int)$this->dao->select('COUNT(*) AS count')->from(TABLE_KANBANLANE)
+            ->where('execution')->eq($execution->id)
+            ->andWhere('deleted')->eq('0')
+            ->fetch('count');
 
         foreach($defaults as $type => $lane)
         {
             /* 阶段可关联业需、用需，非阶段跳过。 */
             if($execution->type != 'stage' && in_array($type, array('epic', 'requirement'))) continue;
+
+            $lane = clone $lane;
 
             $lane->type      = $type;
             $lane->execution = $execution->id;
@@ -2938,6 +2949,7 @@ class kanbanModel extends model
             $lane->group     = 0;
             $lane->groupby   = '';
             $lane->extra     = '';
+            $lane->color     = $this->getDefaultBackgroundColor($index);
             $this->dao->insert(TABLE_KANBANLANE)->data($lane)->exec();
 
             $laneID = $this->dao->lastInsertId();
@@ -2952,6 +2964,8 @@ class kanbanModel extends model
                 if($type != 'risk') $this->createExecutionColumns($laneID, $type, $execution->id);
                 else $this->createExecutionRiskColumns($laneID, $type, $execution->id);
             }
+
+            $index ++;
         }
 
         if($ERURLanes)
@@ -3193,7 +3207,7 @@ class kanbanModel extends model
             $lane->region    = $regionID;
             $lane->group     = $groupID;
             $lane->name      = $name;
-            $lane->color     = $this->config->kanban->laneColorList[$index];
+            $lane->color     = $this->getDefaultBackgroundColor($index);
             $lane->order     = $this->config->kanban->RDLaneOrder[$type];
 
             $this->dao->insert(TABLE_KANBANLANE)->data($lane)->autoCheck()->exec();

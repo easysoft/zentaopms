@@ -30,5 +30,5 @@ r(ltrim($columns[0]->backgroundColor, '#')) && p() && e('e2e3e5');
 r(ltrim($columns[1]->backgroundColor, '#')) && p() && e('ecedf0');
 r(ltrim($columns[2]->backgroundColor, '#')) && p() && e('e3e9f9');
 r(ltrim($columns[3]->backgroundColor, '#')) && p() && e('f2e6f9');
-r(ltrim($kanban->getDefaultColumnBackgroundColorTest(16), '#')) && p() && e('e2e3e5');
-r(ltrim($kanban->getDefaultColumnBackgroundColorTest(15), '#')) && p() && e('f8f4fe');
+r(ltrim($kanban->getDefaultBackgroundColorTest(16), '#')) && p() && e('e2e3e5');
+r(ltrim($kanban->getDefaultBackgroundColorTest(15), '#')) && p() && e('f8f4fe');

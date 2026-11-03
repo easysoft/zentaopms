@@ -195,15 +195,15 @@ class kanbanModelTest extends baseTest
     }
 
     /**
-     * Test get default column background color.
+     * Test get default background color.
      *
      * @param  int    $index
      * @access public
      * @return string
      */
-    public function getDefaultColumnBackgroundColorTest($index)
+    public function getDefaultBackgroundColorTest($index)
     {
-        return $this->invokeArgs('getDefaultColumnBackgroundColor', [$index]);
+        return $this->invokeArgs('getDefaultBackgroundColor', [$index]);
     }
 
     /**
