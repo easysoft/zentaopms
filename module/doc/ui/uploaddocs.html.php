@@ -24,15 +24,6 @@ formPanel
     set::submitBtnText($lang->doc->release),
     $objectType == 'project' ? formRow
     (
-        /*
-          TODO【项目模板-上传文档-锁定所属项目】
-          现状：上传文档的所属项目可选全部项目。
-          设计（伪代码）：
-            if(当前项目或执行 isTpl) set::disabled(true) 加在 name=project 的 formGroup 上。
-          备注：
-            - 执行选择器保持可选。
-            - 判断用视图里的 project/object，isTpl 为空则保持现有可选。
-        */
         formGroup
         (
             setClass('projectBox'),
@@ -41,7 +32,8 @@ formPanel
             set::items($objects),
             set::value($objectID),
             on::change('loadExecutions'),
-            set::required(true)
+            set::required(true),
+            set::disabled(!empty($projectTemplate))
         ),
         formGroup
         (
