@@ -1521,15 +1521,26 @@ class baseRouter
             $this->triggerError("The request type {$this->config->requestType} not supported", __FILE__, __LINE__, true);
         }
 
+        $this->filterUploadFiles();
+    }
+
+    /**
+     * 按当前模块过滤上传文件。
+     * Filter uploaded files according to the current module.
+     *
+     * @access protected
+     * @return void
+     */
+    protected function filterUploadFiles()
+    {
         $allowedModules = explode(',', $this->config->file->allowedModules);
         if(in_array($this->moduleName, $allowedModules))
         {
             $this->config->file->dangers = '';
+            return;
         }
-        else
-        {
-            $_FILES = validater::filterFiles();
-        }
+
+        $_FILES = validater::filterFiles();
     }
 
     /**
@@ -3233,7 +3244,11 @@ class baseRouter
             $dbh->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
             $dbh->setAttribute(PDO::ATTR_ORACLE_NULLS, PDO::NULL_TO_STRING);
             if(isset($params->emulatePrepare)) $dbh->setAttribute(PDO::ATTR_EMULATE_PREPARES, $params->emulatePrepare);
-            if(isset($params->bufferQuery))    $dbh->setAttribute(PDO::MYSQL_ATTR_USE_BUFFERED_QUERY, $params->bufferQuery);
+            if(isset($params->bufferQuery))
+            {
+                $bufferQueryAttribute = defined('Pdo\Mysql::ATTR_USE_BUFFERED_QUERY') ? \Pdo\Mysql::ATTR_USE_BUFFERED_QUERY : PDO::MYSQL_ATTR_USE_BUFFERED_QUERY;
+                $dbh->setAttribute($bufferQueryAttribute, $params->bufferQuery);
+            }
 
             return $dbh;
         }

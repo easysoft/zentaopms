@@ -362,7 +362,16 @@ class story extends control
             $objectChanges = array('type' => 'update', 'objectType' => $storyType, 'objectList' => array($storyID));
             $response      = array('result' => 'success', 'message' => $message, 'changes' => $objectChanges);
             $response['load'] = $this->storyZen->getAfterEditLocation($storyID, $storyType);
-            if($this->post->locate == 'change') $response['load'] = $this->createLink($this->app->rawModule, 'change', "storyID=$storyID&from=&storyType={$storyType}");
+            if($this->post->locate == 'change')
+            {
+                $response['load'] = $this->createLink($this->app->rawModule, 'change', "storyID=$storyID&from=&storyType={$storyType}");
+                if($this->post->inModal)
+                {
+                    $response['closeModal'] = false;
+                    $response['callback'] = "loadModal('{$response['load']}')";
+                    unset($response['load']);
+                }
+            }
             return $this->send($response);
         }
 
@@ -653,14 +662,21 @@ class story extends control
      * View a story, delay auth.
      *
      * @param  int    $storyID
+     * @param  int    $planID
      * @access public
      * @return void
      */
-    public function storyView(int $storyID)
+    public function storyView(int $storyID, int $planID = 0)
     {
         $story = $this->story->fetchByID($storyID);
         if(common::hasPriv($story->type, 'view'))
         {
+            if($planID > 0 && strpos(",{$story->plan},", ",$planID,") !== false)
+            {
+                $this->app->loadModuleConfig($story->type);
+                $copyParams = $this->config->{$story->type}->actionList['copy']['url']['params'];
+                $this->config->{$story->type}->actionList['copy']['url']['params'] = str_replace('planID=0', "planID=$planID", $copyParams);
+            }
             echo $this->fetch($story->type, 'view', "storyID=$storyID");
         }
         else
