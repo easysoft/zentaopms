@@ -308,7 +308,7 @@ class kanbanModel extends model
         $lane->region         = $regionID;
         $lane->type           = 'common';
         $lane->lastEditedTime = helper::now();
-        $lane->color          = $this->getDefaultColumnBackgroundColor($laneColorIndex);
+        $lane->color          = $this->getDefaultBackgroundColor($laneColorIndex);
         $lane->order          = 1;
         $lane->groupby        = '';
         $lane->extra          = '';
@@ -344,7 +344,7 @@ class kanbanModel extends model
             $column->color  = '#333';
             $column->type   = '';
 
-            if($assignBackground) $column->backgroundColor = $this->getDefaultColumnBackgroundColor($index);
+            if($assignBackground) $column->backgroundColor = $this->getDefaultBackgroundColor($index);
 
             $this->createColumn($regionID, $column, 'kanban', 'copy');
             $order ++;
@@ -355,14 +355,14 @@ class kanbanModel extends model
     }
 
     /**
-     * 获取默认列背景色。
-     * Get the background color of the default column.
+     * 获取默认背景色。
+     * Get the default background color.
      *
      * @param  int    $index 默认颜色索引
      * @access public
      * @return string
      */
-    public function getDefaultColumnBackgroundColor(int $index): string
+    public function getDefaultBackgroundColor(int $index): string
     {
         $colorList = $this->config->kanban->laneColorList;
         return $this->lightenColor($colorList[$index % count($colorList)]);
@@ -441,7 +441,7 @@ class kanbanModel extends model
         if($mode == 'new' && $assignBackground)
         {
             $columnCount = $this->getColumnCountByGroup((int)$column->group);
-            $column->backgroundColor = $this->getDefaultColumnBackgroundColor($columnCount);
+            $column->backgroundColor = $this->getDefaultBackgroundColor($columnCount);
         }
 
         $limit = $column->limit;
@@ -522,7 +522,7 @@ class kanbanModel extends model
         foreach($childrenColumn as $i => $childColumn)
         {
             if($i === 0) $childColumn->backgroundColor = $column->backgroundColor;
-            else         $childColumn->backgroundColor = $this->getDefaultColumnBackgroundColor($columnCount + $i);
+            else         $childColumn->backgroundColor = $this->getDefaultBackgroundColor($columnCount + $i);
 
             $this->dao->insert(TABLE_KANBANCOLUMN)->data($childColumn, 'noLimit')
                 ->autoCheck()
@@ -2268,7 +2268,7 @@ class kanbanModel extends model
             $lane->execution  = $executionID;
             $lane->name       = $objectName;
             $lane->order      = (int)$order;
-            $lane->color      = $this->getDefaultColumnBackgroundColor($laneColor);
+            $lane->color      = $this->getDefaultBackgroundColor($laneColor);
             $lane->pri        = (isset($objects) && isset($objects[$objectType]->pri)) ? $objects[$objectType]->pri : '';
             $lane->assignedTo = (isset($objects) && isset($objects[$objectType]->assignedTo)) ? $objects[$objectType]->assignedTo : '';
 
@@ -2949,7 +2949,7 @@ class kanbanModel extends model
             $lane->group     = 0;
             $lane->groupby   = '';
             $lane->extra     = '';
-            $lane->color     = $this->getDefaultColumnBackgroundColor($index);
+            $lane->color     = $this->getDefaultBackgroundColor($index);
             $this->dao->insert(TABLE_KANBANLANE)->data($lane)->exec();
 
             $laneID = $this->dao->lastInsertId();
@@ -3207,7 +3207,7 @@ class kanbanModel extends model
             $lane->region    = $regionID;
             $lane->group     = $groupID;
             $lane->name      = $name;
-            $lane->color     = $this->getDefaultColumnBackgroundColor($index);
+            $lane->color     = $this->getDefaultBackgroundColor($index);
             $lane->order     = $this->config->kanban->RDLaneOrder[$type];
 
             $this->dao->insert(TABLE_KANBANLANE)->data($lane)->autoCheck()->exec();

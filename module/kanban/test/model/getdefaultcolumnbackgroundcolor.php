@@ -6,7 +6,7 @@ su('admin');
 
 /**
 
-title=测试 kanbanModel->getDefaultColumnBackgroundColor();
+title=测试 kanbanModel->getDefaultBackgroundColor();
 timeout=0
 cid=0
 
@@ -20,8 +20,8 @@ cid=0
 
 $kanban = new kanbanModelTest();
 
-r(ltrim($kanban->getDefaultColumnBackgroundColorTest(0), '#')) && p() && e('e2e3e5');
-r(ltrim($kanban->getDefaultColumnBackgroundColorTest(1), '#')) && p() && e('ecedf0');
-r(ltrim($kanban->getDefaultColumnBackgroundColorTest(15), '#')) && p() && e('f8f4fe');
-r(ltrim($kanban->getDefaultColumnBackgroundColorTest(16), '#')) && p() && e('e2e3e5');
-r(ltrim($kanban->getDefaultColumnBackgroundColorTest(31), '#')) && p() && e('f8f4fe');
+r(ltrim($kanban->getDefaultBackgroundColorTest(0), '#')) && p() && e('e2e3e5');
+r(ltrim($kanban->getDefaultBackgroundColorTest(1), '#')) && p() && e('ecedf0');
+r(ltrim($kanban->getDefaultBackgroundColorTest(15), '#')) && p() && e('f8f4fe');
+r(ltrim($kanban->getDefaultBackgroundColorTest(16), '#')) && p() && e('e2e3e5');
+r(ltrim($kanban->getDefaultBackgroundColorTest(31), '#')) && p() && e('f8f4fe');
