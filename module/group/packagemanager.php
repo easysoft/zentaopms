@@ -419,6 +419,10 @@ $config->group->subset->deployment = new stdclass();
 $config->group->subset->deployment->order = 2480;
 $config->group->subset->deployment->nav   = 'devops';
 
+$config->group->subset->resourceManage = new stdclass();
+$config->group->subset->resourceManage->order = 2490;
+$config->group->subset->resourceManage->nav   = 'devops';
+
 $config->group->subset->configure = new stdclass();
 $config->group->subset->configure->order = 2900;
 $config->group->subset->configure->nav   = 'devops';
@@ -4151,7 +4155,7 @@ $config->group->package->repoRules->privs['repo-setRules'] = array('edition' => 
 
 $config->group->package->provider = new stdclass();
 $config->group->package->provider->order  = 2385;
-$config->group->package->provider->subset = 'configure';
+$config->group->package->provider->subset = 'resourceManage';
 $config->group->package->provider->privs  = array();
 $config->group->package->provider->privs['provider-browse'] = array('edition' => 'open,biz,max,ipd', 'vision' => 'rnd', 'order' => 5, 'depend' => array(), 'recommend' => array('provider-create', 'provider-edit', 'provider-delete'));
 $config->group->package->provider->privs['provider-create'] = array('edition' => 'open,biz,max,ipd', 'vision' => 'rnd', 'order' => 5, 'depend' => array(), 'recommend' => array('provider-edit', 'provider-delete'));

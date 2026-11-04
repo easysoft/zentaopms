@@ -538,8 +538,13 @@ $lang->devops->homeMenu->issue    = array('link' => "{$lang->devops->issue}|repo
 $lang->devops->homeMenu->pipeline = array('link' => "{$lang->pipeline->common}|pipeline|browse|spaceID=%s&repoID=0&type=space", 'subModule' => 'pipeline');
 $lang->devops->homeMenu->artifact = array('link' => "{$lang->artifact->common}|artifact|browse|spaceID=%s&repoID=0&type=space", 'subModule' => 'artifact');
 $lang->devops->homeMenu->system   = array('link' => "{$lang->devops->system}|repo|browsesystem", 'subModule' => 'system', 'exclude' => 'system-dashboard,system-dblist,system-domainview,system-ossview');
+$lang->devops->homeMenu->resource = array('link' => "{$lang->devops->resource}|provider|browse", 'alias' => 'create,edit,delete,view,changeStatus,treemap,browsegroup', 'subModule' => 'host,serverroom,cluster,env,provider');
 
-$lang->devops->homeMenu->configure = array('link' => "{$lang->devops->configure}|repobranchtype|browse|", 'subModule' => 'system,store,instance,repo,gitlab,gitea,gogs,gitfox,jenkins,sonarqube,repobranchtype,provider,runner,variable', 'exclude' => 'repo-maintain,repo-browsesystem,repo-review,system-view,repo-create,repo-createrepo,repo-import,repo-edit,repo-binduser');
+$lang->devops->homeMenu->configure = array('link' => "{$lang->devops->configure}|repobranchtype|browse|", 'subModule' => 'system,store,instance,repo,gitlab,gitea,gogs,gitfox,jenkins,sonarqube,repobranchtype,runner,variable', 'exclude' => 'repo-maintain,repo-browsesystem,repo-review,system-view,repo-create,repo-createrepo,repo-import,repo-edit,repo-binduser');
+$lang->devops->homeMenu->resource['subMenu'] = new stdclass();
+$lang->devops->homeMenu->resource['subMenu']->provider = array('link' => "{$lang->provider->common}|provider|browse|", 'alias' => 'create,edit');
+
+$lang->devops->homeMenu->resource['menuOrder'][5] = 'provider';
 
 $lang->devops->homeMenu->spaceSetting = array('link' => "{$lang->devops->spaceSetting}|space|view|spaceID=%s", 'subModule' =>'space', 'exclude' => 'repo-maintain,repo-browsesystem,system-view,repo-create,repo-createrepo,repo-import,repo-edit');
 $lang->devops->homeMenu->spaceSetting['subMenu'] = new stdclass();
@@ -601,15 +606,13 @@ $lang->devops->menu->settings['subMenu']->webhooks   = array('link' => "Webhooks
 $lang->devops->homeMenu->configure['subMenu'] = new stdclass();
 $lang->devops->homeMenu->configure['subMenu']->branchType = array('link' => "{$lang->devops->branchType}|repobranchtype|browse|", 'alias' => 'create,edit,delete,import');
 $lang->devops->homeMenu->configure['subMenu']->rules      = array('link' => "{$lang->devops->rules}|repo|setrules|", 'subModule' => 'repo');
-$lang->devops->homeMenu->configure['subMenu']->provider   = array('link' => "{$lang->provider->common}|provider|browse|", 'alias' => 'create,edit');
 $lang->devops->homeMenu->configure['subMenu']->runner     = array('link' => "{$lang->runner->common}|runner|browse|");
 $lang->devops->homeMenu->configure['subMenu']->variable   = array('link' => "{$lang->variable->common}|variable|browse|", 'alias' => 'create,edit');
 
 $lang->devops->homeMenu->configure['menuOrder'][5]  = 'branchType';
 $lang->devops->homeMenu->configure['menuOrder'][10] = 'rules';
-$lang->devops->homeMenu->configure['menuOrder'][15] = 'provider';
-$lang->devops->homeMenu->configure['menuOrder'][20] = 'runner';
-$lang->devops->homeMenu->configure['menuOrder'][25] = 'variable';
+$lang->devops->homeMenu->configure['menuOrder'][15] = 'runner';
+$lang->devops->homeMenu->configure['menuOrder'][20] = 'variable';
 
 /* The menu order $lang->devops->menuOrder[30] is a reserved position for 'artifactrepo'. */
 $lang->devops->menuOrder[5]   = 'space';
