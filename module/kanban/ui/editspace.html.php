@@ -84,27 +84,6 @@ formPanel
             set::label($lang->whitelist),
             whitelist(set::items($users), set::value($space->whitelist))
         )
-    ),
-    formRow
-    (
-        formGroup
-        (
-            set::label($lang->kanbanspace->showClosed),
-            radioList
-            (
-                set::name('showClosed'),
-                set::items($lang->kanbanspace->showClosedList),
-                set::inline(true),
-                set::value((int)$space->showClosed)
-            ),
-            btn
-            (
-                set::icon('help'),
-                toggle::tooltip(array('placement' => 'right', 'title' => $lang->kanbanspace->showClosedTip, 'type' => 'white', 'class-name' => 'text-gray border border-light')),
-                set::square(true),
-                setClass('ghost h-6 mt-1 ml-0.5 tooltip-btn')
-            )
-        )
     )
 );
 

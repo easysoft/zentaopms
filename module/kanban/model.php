@@ -2186,10 +2186,11 @@ class kanbanModel extends model
      *
      * @param  string $browseType private|cooperation|public|involved
      * @param  object $pager
+     * @param  bool   $showClosed
      * @access public
      * @return array
      */
-    public function getSpaceList(string $browseType, ?object $pager = null): array
+    public function getSpaceList(string $browseType, ?object $pager = null, bool $showClosed = false): array
     {
         $account     = $this->app->user->account;
         $spaceIdList = $this->getCanViewObjects('kanbanspace', $browseType);
@@ -2197,7 +2198,7 @@ class kanbanModel extends model
             ->where('deleted')->eq(0)
             ->beginIF(in_array($browseType, array('private', 'cooperation', 'public')))->andWhere('type')->eq($browseType)->fi()
             ->beginIF($browseType == 'private' && !$this->app->user->admin)->andWhere('owner')->eq($account)->fi()
-            ->beginIF($this->cookie->showClosed == 0)->andWhere('status')->ne('closed')->fi()
+            ->beginIF(!$showClosed)->andWhere('status')->ne('closed')->fi()
             ->andWhere('id')->in($spaceIdList)
             ->orderBy('id_desc')
             ->page($pager)
@@ -2214,7 +2215,8 @@ class kanbanModel extends model
 
             /* 空间设置为不显示已关闭的看板时，过滤掉该空间下已关闭的看板。 */
             /* If the space is set to hide closed kanbans, filter out the closed kanbans. */
-            if(isset($space->showClosed) && $space->showClosed == 0) $space->kanbans = array_filter($space->kanbans, function($kanban){return $kanban->status != 'closed';});
+            if(!$showClosed) $space->kanbans = array_filter($space->kanbans, function($kanban){return $kanban->status != 'closed';});
+
         }
 
         return $spaceList;

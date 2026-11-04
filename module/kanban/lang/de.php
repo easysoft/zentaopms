@@ -353,8 +353,6 @@ $lang->kanbanspace->closedBy       = 'Closed by';
 $lang->kanbanspace->closedDate     = 'Closed Date';
 $lang->kanbanspace->type           = 'Type';
 $lang->kanbanspace->activatedBy    = 'Activated by';
-$lang->kanbanspace->showClosed     = 'Geschlossene Kanbans anzeigen';
-$lang->kanbanspace->showClosedTip  = 'Steuert, ob geschlossene Kanbans auf der Kanban-Space-Seite angezeigt werden.';
 $lang->kanbanspace->activatedDate  = 'Activated Date';
 
 $lang->kanbanspace->empty = 'No Space';
@@ -366,9 +364,6 @@ $lang->kanban->featureBar['space']['involved']    = 'Involved';
 $lang->kanban->featureBar['space']['cooperation'] = 'Cooperation Space';
 $lang->kanban->featureBar['space']['public']      = 'Public Space';
 $lang->kanban->featureBar['space']['private']     = 'Private Space';
-
-$lang->kanbanspace->showClosedList[1] = 'Anzeigen';
-$lang->kanbanspace->showClosedList[0] = 'Verstecken';
 
 $lang->kanbanspace->typeList['cooperation'] = 'Cooperation Space';
 $lang->kanbanspace->typeList['public']      = 'Public Space';

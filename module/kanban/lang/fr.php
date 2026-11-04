@@ -353,17 +353,12 @@ $lang->kanbanspace->closedBy       = 'Closed by';
 $lang->kanbanspace->closedDate     = 'Closed Date';
 $lang->kanbanspace->type           = 'Type';
 $lang->kanbanspace->activatedBy    = 'Activated by';
-$lang->kanbanspace->showClosed     = 'Afficher les kanbans fermés';
-$lang->kanbanspace->showClosedTip  = "Contrôle si les kanbans fermés sont affichés sur la page de l'espace kanban.";
 $lang->kanbanspace->activatedDate  = 'Activated Date';
 
 $lang->kanbanspace->empty = 'No Space';
 
 $lang->kanbanspace->aclList['open']    = 'Open (Accessible with kanban view permissions)';
 $lang->kanbanspace->aclList['private'] = 'Private (For the space owner, team and whitelist members only)';
-
-$lang->kanbanspace->showClosedList[1] = 'Afficher';
-$lang->kanbanspace->showClosedList[0] = 'Masquer';
 
 $lang->kanban->featureBar['space']['involved']    = 'Involved';
 $lang->kanban->featureBar['space']['cooperation'] = 'Cooperation Space';
