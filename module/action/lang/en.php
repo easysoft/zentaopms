@@ -672,6 +672,7 @@ $lang->action->label->disabledrunner          = 'Suspended';
 $lang->action->label->editedasset             = 'Edited';
 $lang->action->label->movedasset              = 'Moved';
 $lang->action->label->deletedasset            = 'Deleted';
+$lang->action->label->confirmstorychange      = 'Confirmed story change';
 
 /* Dynamic information is grouped by object. */
 $lang->action->dynamicAction                    = new stdclass;

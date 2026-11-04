@@ -27,6 +27,7 @@ jsVar('allProducts', $allProducts);
 jsVar('branchGroups', $branchGroups);
 jsVar('+projectID', 0);
 jsVar('currentProject', $project->id);
+jsVar('window.copyTeamExcludeProjectID', $project->id);
 jsVar('from', $from);
 jsVar('programID', $programID);
 jsVar('LONG_TIME', LONG_TIME);
@@ -72,6 +73,9 @@ formGridPanel
     ),
     formHidden('storyType[]', 'story'),
     formHidden('model', $model),
+    on::change('#copyTeam', 'toggleCopyTeam'),
+    on::change('[name=teams]', 'loadProjectTeamMembers'),
+    on::change('[name=parent]', 'loadCopyTeams'),
     on::change('[name=hasProduct]', 'changeType'),
     on::change('[name=longTime]')->do('const $endPicker = $("[name=end]").zui("datePicker"); $endPicker.render({disabled: $(target).prop("checked")}); if($(target).prop("checked")){ $endPicker.$.setValue(""); $("[name=days]").attr("disabled", "disabled");} else{ $("[name=days]").removeAttr("disabled");}'),
     on::change('[name=future]', 'toggleBudget'),

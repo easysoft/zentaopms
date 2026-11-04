@@ -110,6 +110,7 @@ $config->task->form->batchedit['pri']            = array('type' => 'int',      '
 $config->task->form->batchedit['estimate']       = array('type' => 'float',    'required' => false, 'default' => 0);
 $config->task->form->batchedit['consumed']       = array('type' => 'float',    'required' => false, 'default' => 0);
 $config->task->form->batchedit['left']           = array('type' => 'float',    'required' => false, 'default' => 0);
+$config->task->form->batchedit['mailto']         = array('type' => 'array',    'required' => false, 'default' => '', 'filter' => 'join');
 $config->task->form->batchedit['lastEditedBy']   = array('type' => 'string',   'required' => false, 'default' => $account, 'layout' => false);
 $config->task->form->batchedit['lastEditedDate'] = array('type' => 'datetime', 'required' => false, 'default' => $now, 'layout' => false);
 

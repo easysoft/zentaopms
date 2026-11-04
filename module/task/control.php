@@ -65,6 +65,14 @@ class task extends control
             }
         }
 
+        if(empty($executionID) && $storyID > 0)
+        {
+            $executionID = $this->story->getLatestExecutionID($storyID);
+            $execution   = $this->execution->getByID($executionID);
+            $canModify   = !empty($execution) && common::canModify('execution', $execution);
+            if(!$canModify || !$this->execution->checkPriv($executionID) || $this->taskZen->isLimitedInExecution($executionID)) $executionID = 0;
+        }
+
         $this->session->set('executionStoryList', $this->app->getURI(true), 'execution');
 
         /* Set menu and get execution information. */
@@ -332,6 +340,8 @@ class task extends control
             $response = $this->taskZen->responseAfterAssignTo($taskID, $from, $message);
             return $this->send($response);
         }
+
+        if(!empty($task->rawStatus)) $task->status = $task->rawStatus;
 
         $this->view->task  = $task;
         $this->view->title = $this->view->execution->name . $this->lang->hyphen . $this->lang->task->assign;
@@ -1491,10 +1501,12 @@ class task extends control
     public function ajaxGetTaskEstStartedAndDeadline(int $taskID)
     {
         $task = $this->task->fetchById($taskID);
+        $estStarted               = !empty($task) && !helper::isZeroDate($task->estStarted) ? $task->estStarted : '';
+        $deadline                 = !empty($task) && !helper::isZeroDate($task->deadline)   ? $task->deadline   : '';
         $overParentEstStartedLang = !empty($task) ? sprintf($this->lang->task->overParentEsStarted, $task->estStarted) : '';
-        $overParentDeadlineLang   = !empty($task) ? sprintf($this->lang->task->overParentDeadline, $task->deadline) : '';
+        $overParentDeadlineLang   = !empty($task) ? sprintf($this->lang->task->overParentDeadline, $task->deadline)    : '';
 
-        return print(json_encode(array('estStarted' => $task->estStarted, 'deadline' => $task->deadline, 'overParentEstStartedLang' => $overParentEstStartedLang, 'overParentDeadlineLang' => $overParentDeadlineLang)));
+        return print(json_encode(array('estStarted' => $estStarted, 'deadline' => $deadline, 'overParentEstStartedLang' => $overParentEstStartedLang, 'overParentDeadlineLang' => $overParentDeadlineLang)));
     }
 
     /**
@@ -1521,5 +1533,61 @@ class task extends control
     public function unlinkBranch()
     {
         return print($this->fetch('repo', 'unlinkBranch'));
+    }
+
+    /**
+     * 批量确认需求变更。
+     * Batch confirm story change.
+     *
+     * @param  string $skipTask
+     * @access public
+     * @return void
+     */
+    public function batchConfirmStoryChange(string $skipTask = 'no')
+    {
+        $taskIdList = $this->post->taskIdList ? array_unique($this->post->taskIdList) : array();
+
+        if($skipTask == 'no')
+        {
+            $taskList  = $this->task->getNeedConfirmList($taskIdList);
+            $skipTasks = '';
+
+            /* 判断当前用户是否有权限确认需求变更。*/
+            foreach($taskList as $taskID => $task)
+            {
+                if($task->mode != 'multi' && !empty($task->assignedTo) && $task->assignedTo != $this->app->user->account)
+                {
+                    $skipTasks .= "#{$taskID}、";
+                    unset($taskList[$taskID]);
+                }
+
+                if($task->mode == 'multi' && !empty($task->team))
+                {
+                    $taskMembers = !empty($task->team) ? array_column($task->team, 'account') : array();
+                    if(!in_array($this->app->user->account, $taskMembers))
+                    {
+                        $skipTasks .= "#{$taskID}、";
+                        unset($taskList[$taskID]);
+                    }
+                }
+            }
+
+            /* 如果有无法确认需求变更的任务，则提示。*/
+            $skipTasks = trim($skipTasks, '、');
+            $message   = sprintf($this->lang->task->skipConfirmStoryChange, $skipTasks);
+            $callback  = "zui.Modal.alert({message: '{$message}', closeBtn: false})";
+            if(!empty($taskList))
+            {
+                $data['url']  = $this->createLink('task', 'batchConfirmStoryChange', 'skipTask=yes');
+                $data['data'] = array('taskIdList[]' => array_keys($taskList));
+                $data         = json_encode($data);
+                $callback    .= ".then((res) => {if(res) $.ajaxSubmit($data);})";
+            }
+            if(!empty($skipTasks)) return $this->send(array('result' => 'fail', 'callback' => "$callback;"));
+            if(empty($taskList)) return $this->send(array('result' => 'success', 'load' => true, 'message' => $this->lang->saveSuccess));
+        }
+
+        foreach($taskIdList as $taskID) $this->task->confirmStoryChange((int)$taskID);
+        return $this->send(array('result' => 'success', 'load' => true, 'message' => $this->lang->saveSuccess));
     }
 }

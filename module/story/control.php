@@ -630,6 +630,24 @@ class story extends control
             $this->product->setMenu($story->product, $story->branch);
         }
 
+        $createTaskExecutionID = 0;
+        if(!empty($executionID))
+        {
+            $createTaskExecutionID = (int)$executionID;
+        }
+        else
+        {
+            $createTaskProjectID   = !empty($project) ? (int)$project->id : 0;
+            $createTaskExecutionID = $this->story->getLatestExecutionID($storyID, $createTaskProjectID);
+        }
+        if(!empty($createTaskExecutionID))
+        {
+            $createTaskExecution = $this->execution->getByID($createTaskExecutionID);
+            $canModify           = !empty($createTaskExecution) && common::canModify('execution', $createTaskExecution);
+            if(!$canModify || !$this->execution->checkPriv($createTaskExecutionID)) $createTaskExecutionID = 0;
+        }
+        $this->view->createTaskExecutionID = $createTaskExecutionID;
+
         $gradeGroup = array();
         $gradeList  = $this->story->getGradeList('');
         foreach($gradeList as $grade) $gradeGroup[$grade->type][$grade->grade] = $grade->name;
@@ -1700,9 +1718,8 @@ class story extends control
 
         if($story->parent <= 0 && $this->config->edition == 'ipd') return $this->fetch('demand', 'processDemandChange', "objectID=$storyID&type=story");
 
-        $parent = $this->story->fetchByID($story->parent);
-
-        $this->dao->update(TABLE_STORY)->set('`parentVersion`')->eq($parent->version)->where('id')->eq($storyID)->exec();
+        $this->story->processStoryChange($storyID, $story->parent);
+        if(dao::isError()) return $this->send(array('result' => 'fail', 'message' => dao::getError()));
         return $this->send(array('result' => 'success', 'load' => true, 'closeModal' => true));
     }
 

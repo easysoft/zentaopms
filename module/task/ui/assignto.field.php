@@ -8,7 +8,7 @@ $fields = defineFieldList('task.assignTo');
 $fields->field('assignedTo')
     ->width('1/3')
     ->label($lang->task->assignedTo)
-    ->control(array('control' => 'taskAssignedTo', 'manageLink' => data('manageLink') ? data('manageLink') : ''))
+    ->control(array('control' => 'taskAssignedTo', 'manageLink' => data('manageLink') ? data('manageLink') : '', 'required' => data('canAssignLinearTask')))
     ->items(data('members'))
     ->value((empty(data('task.team')) or strpos('done,cancel,closed', data('task.status')) !== false) ? data('task.assignedTo') : data('task.nextUser'));
 

@@ -1467,4 +1467,41 @@ class customModel extends model
         $cron = $this->dao->select('id,status')->from(TABLE_CRON)->where('command')->like('%methodName=execCrontabQueue')->fetch();
         if($cron && $cron->status != $cronStatus) $this->cron->changeStatus($cron->id, $cronStatus);
     }
+
+    /**
+     * 同步「重复」关联对象。
+     * Sync the duplicate relation.
+     *
+     * @param  string $objectType  对象类型，即 zt_relation 的 AType，如 story、requirement、epic、bug。
+     * @param  int    $objectID
+     * @param  int    $duplicateID 重复目标 ID。传 0 表示该对象已不是重复，需要清理建立的关联。
+     * @access public
+     * @return void
+     */
+    public function syncDuplicateRelation(string $objectType, int $objectID, int $duplicateID = 0): void
+    {
+        $relationID = '3';    /* 表zt_lang 中 module=custom、section=relationList、key=3的关系为重复 。*/
+
+        /* 清掉重复目标已变更的自动关联。用户手动建立的关联不由系统维护，要保留。*/
+        $this->dao->delete()->from(TABLE_RELATION)
+            ->where('relation')->eq($relationID)
+            ->andWhere('AType')->eq($objectType)
+            ->andWhere('AID')->eq($objectID)
+            ->andWhere('system')->eq(1)
+            ->beginIF(!empty($duplicateID))->andWhere('BID')->ne($duplicateID)->fi()
+            ->exec();
+
+        if(empty($duplicateID)) return;
+
+        /* 建立重复关系。如果手动创建过，又关闭时自动创建了，这时重复为系统自动创建，不可移除。*/
+        $relation = new stdClass();
+        $relation->product  = 0;
+        $relation->AType    = $objectType;
+        $relation->AID      = $objectID;
+        $relation->relation = $relationID;
+        $relation->BType    = $objectType;
+        $relation->BID      = $duplicateID;
+        $relation->system   = 1;
+        $this->dao->replace(TABLE_RELATION)->data($relation)->exec();
+    }
 }

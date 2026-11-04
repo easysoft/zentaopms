@@ -64,7 +64,11 @@ $lang->project->selectProgram       = '项目集筛选';
 $lang->project->teamMember          = '团队成员';
 $lang->project->unlinkMember        = '移除成员';
 $lang->project->unlinkMemberAction  = '移除团队成员';
+$lang->project->batchUnlinkMember   = '批量移除团队成员';
 $lang->project->copyTeamTitle       = "选择一个{$lang->projectCommon}团队来复制";
+$lang->project->teamName            = '团队名称';
+$lang->project->copyTeam            = '复制团队';
+$lang->project->teamMembers         = '团队成员';
 $lang->project->daysGreaterProject  = "可用工日不能大于{$lang->projectCommon}的可用工日『%s』";
 $lang->project->errorHours          = '可用工时/天不能大于『24』';
 $lang->project->workdaysExceed      = '可用工作日不能超过『%s』天';
@@ -382,7 +386,7 @@ $lang->project->featureBar['build']['all'] = '全部构建';
 $lang->project->featureBar['group']['all'] = '浏览分组';
 
 $lang->project->aclList['open']    = "公开 (有{$lang->projectCommon}视图权限即可访问)";
-$lang->project->aclList['private'] = "私有 (只有{$lang->projectCommon}负责人、团队成员和干系人可访问)";
+$lang->project->aclList['private'] = "私有 (只有{$lang->projectCommon}负责人、团队成员、白名单和干系人可访问)";
 
 $lang->project->taskDateLimitList['limit'] = "限制子任务时间（子任务起止时间必须在父任务的范围内）";
 $lang->project->taskDateLimitList['auto']  = "自动延长父任务时间（父任务根据子任务的起止时间自动延长）";
@@ -398,15 +402,15 @@ $lang->project->shortAclList['private'] = '私有';
 $lang->project->shortAclList['program'] = '项目集内公开';
 
 $lang->project->subAclList['open']    = "公开 (有{$lang->projectCommon}视图权限即可访问)";
-$lang->project->subAclList['private'] = "私有 (只有{$lang->projectCommon}负责人、团队成员和干系人可访问)";
-$lang->project->subAclList['program'] = "项目集内公开（所有上级项目集负责人和干系人、{$lang->projectCommon}负责人、团队成员和干系人可访问）";
+$lang->project->subAclList['private'] = "私有 (只有{$lang->projectCommon}负责人、团队成员、白名单和干系人可访问)";
+$lang->project->subAclList['program'] = "项目集内公开（所有上级项目集负责人和干系人、{$lang->projectCommon}负责人、团队成员、白名单和干系人可访问）";
 
 $lang->project->kanbanAclList['open']    = "公开 (有{$lang->projectCommon}视图权限即可访问)";
-$lang->project->kanbanAclList['private'] = "私有 (只有{$lang->projectCommon}负责人、团队成员可访问)";
+$lang->project->kanbanAclList['private'] = "私有 (只有{$lang->projectCommon}负责人、团队成员、白名单可访问)";
 
 $lang->project->kanbanSubAclList['open']    = "公开 (有{$lang->projectCommon}视图权限即可访问)";
-$lang->project->kanbanSubAclList['private'] = "私有 (只有{$lang->projectCommon}负责人、团队成员可访问)";
-$lang->project->kanbanSubAclList['program'] = "项目集内公开（所有上级项目集负责人和干系人、{$lang->projectCommon}负责人、团队成员可访问）";
+$lang->project->kanbanSubAclList['private'] = "私有 (只有{$lang->projectCommon}负责人、团队成员、白名单可访问)";
+$lang->project->kanbanSubAclList['program'] = "项目集内公开（所有上级项目集负责人和干系人、{$lang->projectCommon}负责人、团队成员、白名单可访问）";
 
 if($config->systemMode == 'light')
 {
@@ -488,10 +492,11 @@ $lang->project->endLessThanChild        = "{$lang->projectCommon}的完成日期
 $lang->project->beginLessEqualExecution = "{$lang->projectCommon}的开始日期应小于等于执行的最小开始日期：%s";
 $lang->project->endGreatEqualExecution  = "{$lang->projectCommon}的完成日期应大于等于执行的最大完成日期：%s";
 
-$lang->project->childLongTime        = "子{$lang->projectCommon}中有长期{$lang->projectCommon}，父{$lang->projectCommon}也应该是长期{$lang->projectCommon}";
-$lang->project->confirmUnlinkMember  = "您确定从该{$lang->projectCommon}中移除该用户吗？";
-$lang->project->stageByTips          = "按{$lang->projectCommon}创建为单套阶段，阶段关联所有{$lang->productCommon}；按{$lang->productCommon}创建为多套阶段，每套阶段关联一个{$lang->productCommon}。";
-$lang->project->confirmCloseProject  = "该{$lang->projectCommon}下还有未关闭的{$lang->executionCommon}：%s，您确定要关闭{$lang->projectCommon}吗？";
+$lang->project->childLongTime            = "子{$lang->projectCommon}中有长期{$lang->projectCommon}，父{$lang->projectCommon}也应该是长期{$lang->projectCommon}";
+$lang->project->confirmUnlinkMember      = "您确定从该{$lang->projectCommon}中移除该用户吗？";
+$lang->project->stageByTips              = "按{$lang->projectCommon}创建为单套阶段，阶段关联所有{$lang->productCommon}；按{$lang->productCommon}创建为多套阶段，每套阶段关联一个{$lang->productCommon}。";
+$lang->project->confirmCloseProject      = "该{$lang->projectCommon}下还有未关闭的{$lang->executionCommon}：%s，您确定要关闭{$lang->projectCommon}吗？";
+$lang->project->confirmBatchUnlinkMember = "您确定从该{$lang->projectCommon}中移除 %s 吗？";
 
 $lang->project->action = new stdclass();
 $lang->project->action->managed = '$date, 由 <strong>$actor</strong> 维护。$extra' . "\n";

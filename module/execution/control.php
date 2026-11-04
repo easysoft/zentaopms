@@ -74,17 +74,18 @@ class execution extends control
      *
      * @param  int          $executionID
      * @param  string       $extra
+     * @param  string       $teamOrderBy
      * @access public
      * @return object|false
      */
-    public function commonAction(int $executionID = 0, string $extra = ''): object|false
+    public function commonAction(int $executionID = 0, string $extra = '', string $teamOrderBy = ''): object|false
     {
         /* Get executions and products info. */
         $executionID     = $this->execution->checkAccess($executionID, $this->executions);
         $execution       = $this->execution->getById($executionID);
         $products        = $this->loadModel('product')->getProducts($executionID);
         $childExecutions = $this->execution->getChildExecutions($executionID);
-        $teamMembers     = $this->execution->getTeamMembers($executionID);
+        $teamMembers     = $this->execution->getTeamMembers($executionID, $teamOrderBy);
         $actions         = $this->loadModel('action')->getList($this->objectType, $executionID);
         $project         = $this->loadModel('project')->fetchByID($execution->project);
 
@@ -741,7 +742,7 @@ class execution extends control
         $this->loadModel('build');
         if($browseType == 'bysearch')
         {
-            $builds = $this->loadModel('build')->getExecutionBuildsBySearch($executionID, (int)$param, $pager);
+            $builds = $this->loadModel('build')->getExecutionBuildsBySearch($executionID, (int)$param, $orderBy, $pager);
         }
         else
         {
@@ -1016,12 +1017,13 @@ class execution extends control
      * Browse team of a execution.
      *
      * @param  int    $executionID
+     * @param  string $orderBy
      * @access public
      * @return void
      */
-    public function team(int $executionID = 0)
+    public function team(int $executionID = 0, string $orderBy = '')
     {
-        $execution   = $this->commonAction($executionID);
+        $execution   = $this->commonAction($executionID, '', $orderBy);
         $deptID      = $this->app->user->admin ? 0 : $this->app->user->dept;
         $teamMembers = array();
         foreach($this->view->teamMembers as $member)
@@ -1038,7 +1040,8 @@ class execution extends control
         $this->view->title        = $execution->name . $this->lang->hyphen . $this->lang->execution->team;
         $this->view->deptUsers    = $this->loadModel('dept')->getDeptUserPairs($deptID, 'id');
         $this->view->canBeChanged = common::canModify('execution', $execution); // Determines whether an object is editable.
-        $this->view->recTotal     = count($this->view->teamMembers);
+        $this->view->orderBy      = $orderBy;
+        $this->view->recTotal     = count($teamMembers);
         $this->view->teamMembers  = $teamMembers;
 
         $this->display();
@@ -2443,6 +2446,52 @@ class execution extends control
         $actionID = $this->loadModel('action')->create('execution', $executionID, 'managedTeam');
         $this->action->logHistory($actionID, $changes);
         return $this->sendSuccess(array('message' => '', 'load' => helper::createLink('execution', 'team', "executionID={$executionID}")));
+    }
+
+    #region
+    #
+    # 入参：POST accountList[]（勾选成员的账号数组）
+    # 参照：project::batchUnlinkMember（项目模块同类实现）。
+    #
+    # 处理流程：
+    #   1、获取勾选成员的账号数组。
+    #   2、执行批量移除团队成员。
+    #   3、更新受限执行列表。
+    #
+    # 边界：$accountList 为空 -> 不删除、不写历史、直接返回成功。
+    # 前端：成功后通过返回的 load 链接刷新团队列表，并弹出成功提示。
+    #region
+    /**
+     * 批量移除执行团队成员。
+     * Batch unlink execution team members.
+     *
+     * @param  int    $executionID
+     * @access public
+     * @return void
+     */
+    public function batchUnlinkMember(int $executionID)
+    {
+        $accountList = $this->post->accountList;
+        $realnames   = array();
+        if(!empty($accountList))
+        {
+            $this->execution->batchUnlinkMembers($executionID, $accountList);
+            if(dao::isError()) return $this->sendError(dao::getError());
+
+            $users = $this->loadModel('user')->getPairs('noletter');
+            foreach($accountList as $account) $realnames[] = zget($users, $account);
+        }
+
+        $this->execution->getLimitedExecution();
+
+        /* 记录维护团队成员历史。 */
+        if(!empty($realnames))
+        {
+            $actionID = $this->loadModel('action')->create('execution', $executionID, 'managedTeam');
+            $this->action->logHistory($actionID, array(array('field' => 'removeDiff', 'old' => '', 'new' => '', 'diff' => implode(',', $realnames))));
+        }
+
+        return $this->sendSuccess(array('message' => $this->lang->saveSuccess, 'load' => true));
     }
 
     /**

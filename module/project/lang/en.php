@@ -64,7 +64,11 @@ $lang->project->selectProgram       = 'Program Filter';
 $lang->project->teamMember          = 'Team Member';
 $lang->project->unlinkMember        = 'Remove Member';
 $lang->project->unlinkMemberAction  = 'Remove Team Member';
+$lang->project->batchUnlinkMember   = 'Batch Remove Team Members';
 $lang->project->copyTeamTitle       = "Select a {$lang->projectCommon} team to copy.";
+$lang->project->teamName            = 'Team Name';
+$lang->project->copyTeam            = 'Copy Team';
+$lang->project->teamMembers         = 'Team Members';
 $lang->project->daysGreaterProject  = "Available workdays cannot exceed {$lang->projectCommon} maximum 『%s』";
 $lang->project->errorHours          = 'Available working hours per day cannot exceed 24.';
 $lang->project->workdaysExceed      = 'Work Dyas cannot exceed『%s』.';
@@ -171,8 +175,8 @@ $lang->project->estimate           = 'Estimated Effort';
 $lang->project->consume            = 'Cost';
 $lang->project->surplus            = 'Remaining';
 $lang->project->progress           = ' Progress';
-$lang->project->allProgress        = 'Totoal Progress';
 $lang->project->realProgress       = 'Real Progress';
+$lang->project->allProgress        = 'Totoal Progress';
 $lang->project->weekProgress       = 'This Week Progress';
 $lang->project->dateRange          = 'Planned Duration';
 $lang->project->to                 = ' to ';
@@ -382,7 +386,7 @@ $lang->project->featureBar['build']['all'] = 'All Builds';
 $lang->project->featureBar['group']['all'] = 'All Groups';
 
 $lang->project->aclList['open']    = "Public (Accessible to anyone with \"{$lang->projectCommon}\" view permissions.)";
-$lang->project->aclList['private'] = "Private (For the {$lang->projectCommon} manager, team members and stakeholders only.)";
+$lang->project->aclList['private'] = "Private (For the {$lang->projectCommon} manager, team members, whitelist users and stakeholders only.)";
 
 $lang->project->taskDateLimitList['limit'] = "Restrict Subtask Dates (Must stay within parent task period)";
 $lang->project->taskDateLimitList['auto']  = "Auto-extend Parent Task (Adjusts based on subtask dates)";
@@ -398,15 +402,15 @@ $lang->project->shortAclList['private'] = 'Private';
 $lang->project->shortAclList['program'] = 'Public in the Program';
 
 $lang->project->subAclList['open']    = "Public (Accessible to anyone with \"{$lang->projectCommon}\" view permissions.)";
-$lang->project->subAclList['private'] = "Private (Accessible only to {$lang->projectCommon} manager, team members and stakeholders.)";
-$lang->project->subAclList['program'] = "Public within Program (Accessible to all upper-level program managers and stakeholders, the {$lang->projectCommon} manager, team members and stakeholders.)";
+$lang->project->subAclList['private'] = "Private (Accessible only to {$lang->projectCommon} manager, team members, whitelist users and stakeholders.)";
+$lang->project->subAclList['program'] = "Public within Program (Accessible to all upper-level program managers and stakeholders, the {$lang->projectCommon} manager, team members, whitelist users and stakeholders.)";
 
 $lang->project->kanbanAclList['open']    = "Public (Accessible to anyone with \"{$lang->projectCommon}\" view permissions.)";
-$lang->project->kanbanAclList['private'] = "Private (For the {$lang->projectCommon} manager, team members only)";
+$lang->project->kanbanAclList['private'] = "Private (For the {$lang->projectCommon} manager, team members and whitelist users only)";
 
 $lang->project->kanbanSubAclList['open']    = "Public (Accessible to anyone with \"{$lang->projectCommon}\" view permissions.)";
-$lang->project->kanbanSubAclList['private'] = "Private (Accessible only to {$lang->projectCommon} manager, team members)";
-$lang->project->kanbanSubAclList['program'] = "Public within Program (Accessible to all upper-level program managers and stakeholders, the {$lang->projectCommon} manager, team members.)";
+$lang->project->kanbanSubAclList['private'] = "Private (Accessible only to {$lang->projectCommon} manager, team members and whitelist users)";
+$lang->project->kanbanSubAclList['program'] = "Public within Program (Accessible to all upper-level program managers and stakeholders, the {$lang->projectCommon} manager, team members, whitelist users.)";
 
 if($config->systemMode == 'light')
 {
@@ -488,10 +492,11 @@ $lang->project->endLessThanChild        = "The end date of the {$lang->projectCo
 $lang->project->beginLessEqualExecution = "The start date of {$lang->projectCommon} should be on or before the start date of the earliest execution: %s.";
 $lang->project->endGreatEqualExecution  = "The end date of the {$lang->projectCommon} should be on or after the end date of the execution: %s.";
 
-$lang->project->childLongTime        = "Since there are long-term {$lang->projectCommon}s under this parent, the parent {$lang->projectCommon} should also be marked as long-term.";
-$lang->project->confirmUnlinkMember  = "Are you sure you want to remove the user from {$lang->projectCommon}?";
-$lang->project->stageByTips          = "Create a single phase set for the {$lang->projectCommon} where each phase is linked to all {$lang->productCommon}s; or create multiple phase sets by {$lang->productCommon}, with each set linked to one {$lang->productCommon} only.";
-$lang->project->confirmCloseProject  = "There are unclosed {$lang->executionCommon}s under this {$lang->projectCommon}: %s. Are you sure you want to close the {$lang->projectCommon}?";
+$lang->project->childLongTime            = "Since there are long-term {$lang->projectCommon}s under this parent, the parent {$lang->projectCommon} should also be marked as long-term.";
+$lang->project->confirmUnlinkMember      = "Are you sure you want to remove the user from {$lang->projectCommon}?";
+$lang->project->stageByTips              = "Create a single phase set for the {$lang->projectCommon} where each phase is linked to all {$lang->productCommon}s; or create multiple phase sets by {$lang->productCommon}, with each set linked to one {$lang->productCommon} only.";
+$lang->project->confirmCloseProject      = "There are unclosed {$lang->executionCommon}s under this {$lang->projectCommon}: %s. Are you sure you want to close the {$lang->projectCommon}?";
+$lang->project->confirmBatchUnlinkMember = "Are you sure you want to remove %s from the {$lang->projectCommon}?";
 
 $lang->project->action = new stdclass();
 $lang->project->action->managed = '$date, managed by <strong>$actor</strong>. $extra' . "\n";
