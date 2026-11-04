@@ -159,15 +159,9 @@ $config->testreport->testcase->dtable->fieldList['id']['title'] = $lang->idAB;
 $config->testreport->testcase->dtable->fieldList['id']['type']  = 'id';
 $config->testreport->testcase->dtable->fieldList['id']['sort']  = false;
 
-$config->testreport->testcase->dtable->fieldList['title']  = $config->testcase->dtable->fieldList['title'];
-/*
-  TODO【测试报告-用例标题链接-带关联版本】任务#168994
-  现状：标题链接 params 只有 caseID，点开是用例最新版。
-  设计（伪代码）：
-    fieldList['title']['link']['params'] = 'caseID={caseID}&version={version}'; // version 来自 getTaskCases 覆盖后的测试单关联版本
-  备注：
-    - 必须在上一行复制 fieldList 之后再改 params，避免改到用例模块的原配置。
-*/
+$config->testreport->testcase->dtable->fieldList['title']                   = $config->testcase->dtable->fieldList['title'];
+$config->testreport->testcase->dtable->fieldList['title']['link']['params'] = 'caseID={caseID}&version={version}';
+
 $config->testreport->testcase->dtable->fieldList['pri']    = $config->testcase->dtable->fieldList['pri'];
 $config->testreport->testcase->dtable->fieldList['status'] = $config->testcase->dtable->fieldList['status'];
 $config->testreport->testcase->dtable->fieldList['type']   = $config->testcase->dtable->fieldList['type'];
