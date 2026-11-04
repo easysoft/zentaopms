@@ -2,6 +2,249 @@ window.waitDom('#form-task-create [name=story]', function(){setPreview();})
 window.waitDom('#form-task-create [name=story]', function(){setStoryRelated();})
 
 /**
+ * 自动保存恢复前后，禁用/启用表单字段联动加载。
+ */
+window.beforeFormRestore = function()
+{
+    const formGrid = $('.form-grid').zui('FormGrid');
+    if(formGrid) formGrid.disableAutoLoad();
+
+    const form = document.getElementById('form-task-create');
+    if(form) form.addEventListener('change', blockFormChange, true);
+};
+
+/**
+ * 表单缓存恢复期间拦截变更事件
+ * @param event - 变更事件
+ */
+function blockFormChange(event)
+{
+    if(event.isTrusted) return;
+    event.stopPropagation();
+}
+
+/**
+ * 自动保存恢复表单数据后，检查多人任务 UI 状态。
+ * Check team UI after form data restore.
+ */
+window.afterFormRestore = function(formData)
+{
+    setTimeout(function()
+    {
+        const formGrid = $('.form-grid').zui('FormGrid');
+        if(formGrid) formGrid.enableAutoLoad();
+
+        const form = document.getElementById('form-task-create');
+        if(form) form.removeEventListener('change', blockFormChange, true);
+    }, 2000);
+
+    /* 恢复任务名称颜色 */
+    const color       = formData && formData.color ? formData.color : '';
+    const colorPicker = $('[name=color]').closest('[z-use]').zui();
+    if(colorPicker && colorPicker.$)
+    {
+        colorPicker.$.setValue(color);
+    }
+    $('[name=name]').css('color', color);
+
+    restoreAfterLinkage(formData);
+    restoreTypeLinkage(formData);
+    restoreTestStoryLinkage(formData);
+
+    if(!formData || formData.multiple !== 'on') return;
+
+    toggleTeam();
+
+    /* 从 picker 配置构建账号→显示名映射 */
+    const nameMap = {};
+    const pickerData = $('.taskAssignedToBox[zui-create-picker]').first();
+    if(pickerData.length)
+    {
+        try
+        {
+            const config = JSON.parse(pickerData.attr('zui-create-picker'));
+            if(config && config.items)
+            {
+                config.items.forEach(function(item)
+                {
+                    if(item.value) nameMap[item.value] = item.text || item.value;
+                });
+            }
+        } catch(e) {}
+    }
+
+    /* 从缓存数据收集团队成员，按序号排序 */
+    const teamEntries = [];
+    let totalEstimate = 0;
+    const mode = formData.mode || 'linear';
+
+    for(const key in formData)
+    {
+        const match = key.match(/^team\[(\d+)\]$/);
+        if(match && formData[key])
+        {
+            teamEntries.push({rowIdx: parseInt(match[1], 10) - 1, account: formData[key]});
+        }
+    }
+    teamEntries.sort(function(a, b){return a.rowIdx - b.rowIdx;});
+
+    if(teamEntries.length < 2) return;
+
+    /* 重建成员标签 */
+    let tags = '';
+    teamEntries.forEach(function(item)
+    {
+        const displayName = nameMap[item.account] || item.account;
+        tags += '<div class="picker-multi-selection" data-index="' + item.rowIdx + '" data-account="' + item.account + '">'
+              + '<span class="text">' + displayName + '</span>'
+              + '<div class="picker-deselect-btn btn size-xs ghost"><span class="close"></span></div></div>';
+
+        const estKey = 'teamEstimate[' + (item.rowIdx + 1) + ']';
+        const estVal = parseFloat(formData[estKey]);
+        if(!isNaN(estVal) && estVal > 0) totalEstimate += estVal;
+
+        if(mode === 'linear') tags += '<i class="icon icon-arrow-right"></i>';
+    });
+    tags = tags.replace(/<i class="icon icon-arrow-right"><\/i>$/, '');
+
+    $('div.assignedToList').html(tags);
+    $('[data-name=estimate] input').val(totalEstimate);
+};
+
+/**
+ * 恢复「添加之后」的缓存选项
+ * @param formData - 缓存的表单数据
+ */
+function restoreAfterLinkage(formData)
+{
+    setAfter();
+
+    const after = formData && formData.after ? formData.after : '';
+    if(!after) return;
+
+    const afterInput = $(`input[name=after][value="${after}"]`);
+    if(!afterInput.length) return;
+
+    afterInput.prop('checked', true);
+}
+
+/**
+ * 恢复任务类型与指派给的联动
+ * @param formData - 缓存的表单数据
+ */
+function restoreTypeLinkage(formData)
+{
+    const type = formData && formData.type ? formData.type : '';
+    if(type != 'affair') return;
+
+    typeChange();
+
+    const assignedTo = formData && formData['assignedTo[]'] ? formData['assignedTo[]'] : '';
+    if(!assignedTo) return;
+
+    const picker = $('#form-task-create [name^=assignedTo]').zui('picker');
+    if(picker) picker.$.setValue(assignedTo);
+}
+
+/**
+ * 恢复「任务类型=测试」时的选择研发需求联动与内嵌批量表单
+ * @param formData - 缓存的表单数据
+ */
+function restoreTestStoryLinkage(formData)
+{
+    const type = formData && formData.type ? formData.type : '';
+    if(type != 'test') return;
+
+    typeChange();
+
+    if(!formData.selectTestStory || formData.selectTestStory != 'on') return;
+
+    const selectTestStory = $('#form-task-create [name=selectTestStory]');
+    selectTestStory.prop('checked', true);
+    toggleSelectTestStory();
+
+    restoreTestStoryRows(formData);
+}
+
+/**
+ * 恢复内嵌批量表单中的测试任务行数据
+ * @param formData - 缓存的表单数据
+ */
+function restoreTestStoryRows(formData)
+{
+    const fieldNames = ['testStory', 'testPri', 'testEstStarted', 'testDeadline', 'testAssignedTo', 'testEstimate'];
+    const rowData    = {};
+
+    for(const key in formData)
+    {
+        const match = key.match(/^(\w+)\[(\d+)\]$/);
+        if(!match || fieldNames.indexOf(match[1]) < 0) continue;
+
+        const index = parseInt(match[2], 10);
+        if(!rowData[index]) rowData[index] = {};
+        rowData[index][match[1]] = formData[key];
+    }
+
+    const rows = [];
+    for(const index in rowData)
+    {
+        rows[index - 1] = rowData[index];
+    }
+    if(rows.length == 0) return;
+
+    window.waitDom('#testStoryBox .form-batch-table .pick', function()
+    {
+        const batchElement = document.querySelector('#testStoryBox .form-batch');
+        const formHelper   = window.zui ? window.zui.zentaoFormHelper : null;
+        if(!batchElement || !formHelper) return;
+
+        formHelper(batchElement).fillBatchFormData(rows);
+        clearEmptyTestStoryFields(rows);
+    });
+}
+
+/**
+ * 清空内嵌测试任务行中缓存为空的字段
+ * @param rows - 测试任务行数据
+ */
+function clearEmptyTestStoryFields(rows)
+{
+    rows.forEach(function(row, rowIndex)
+    {
+        if(!row) return;
+
+        const index = rowIndex + 1;
+        if(!row.testStory) clearTestStoryField('testStory', index, 'picker');
+        if(!row.testPri) clearTestStoryField('testPri', index, 'priPicker');
+        if(!row.testEstStarted) clearTestStoryField('testEstStarted', index, 'datePicker');
+        if(!row.testDeadline) clearTestStoryField('testDeadline', index, 'datePicker');
+        if(!row.testAssignedTo) clearTestStoryField('testAssignedTo', index, 'picker');
+        if(!row.testEstimate) clearTestStoryField('testEstimate', index, 'input');
+    });
+}
+
+/**
+ * 清空内嵌测试任务行中指定的字段
+ * @param name - 字段名
+ * @param index - 行号
+ * @param control - 控件类型
+ */
+function clearTestStoryField(name, index, control)
+{
+    const field = document.querySelector(`#testStoryBox [name="${name}[${index}]"]`);
+    if(!field) return;
+
+    if(control == 'input')
+    {
+        $(field).val('');
+        return;
+    }
+
+    const picker = $(field).zui(control);
+    if(picker) picker.$.setValue('');
+}
+
+/**
  * 根据多人任务是否勾选展示团队。
  * Show team menu box.
  *

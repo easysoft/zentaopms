@@ -275,6 +275,10 @@ if(file_exists($actionsMapConfig)) include $actionsMapConfig;
 $cacheConfig = dirname(__FILE__) . DIRECTORY_SEPARATOR . 'cache.php';
 if(file_exists($cacheConfig)) include $cacheConfig;
 
+/* 表单自动保存启用页面配置。 Include the form auto-save config file. */
+$formAutoSaveConfig = dirname(__FILE__) . DIRECTORY_SEPARATOR . 'formautosave.php';
+if(file_exists($formAutoSaveConfig)) include $formAutoSaveConfig;
+
 /* Include extension config files. */
 $extConfigFiles = glob(dirname(__FILE__) . DIRECTORY_SEPARATOR . 'ext/*.php');
 if($extConfigFiles) foreach($extConfigFiles as $extConfigFile) include $extConfigFile;

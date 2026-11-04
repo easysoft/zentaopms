@@ -6,7 +6,7 @@ window.handleRenderRow = function($row, index, row)
         $row.find('.form-batch-control[data-name="branch"] .picker-box').on('inited', function(e, info)
         {
             const branchLink = $.createLink('branch', 'ajaxGetBranches', 'productID=' + row.product);
-            $.getJSON(branchLink, function(branches)
+            loadCachedRequest(branchLink, function(branches)
             {
                 if(!branches.length)
                 {
@@ -33,7 +33,7 @@ window.handleRenderRow = function($row, index, row)
     {
         if(typeof(projectID) == 'undefined') projectID = 0;
         const storyLink = $.createLink('story', 'ajaxGetProductStories', 'productID=' + row.product + '&branch=' + row.branch + '&moduleID=' + row.module + '&storyID=' + row.story + '&onlyOption=false&status=active&limit=0&type=&hasParent=0&objectID=' + projectID);
-        $.getJSON(storyLink, function(stories)
+        loadCachedRequest(storyLink, function(stories)
         {
             let $story = info[0];
             $story.render({items: stories, limitValueInList: false});

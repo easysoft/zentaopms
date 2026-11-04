@@ -64,6 +64,23 @@ formGridPanel
     set::fields($fields),
     set::loadUrl($loadUrl),
     set::formGrid(['$options' => jsRaw('window.setFormGridOptions')]),
+    set::autoSave
+    (
+        array
+        (
+            'extraFields' => array
+            (
+                'team',
+                'teamEstimate',
+                'testStory',
+                'testPri',
+                'testEstStarted',
+                'testDeadline',
+                'testAssignedTo',
+                'testEstimate'
+            )
+        )
+    ),
     on::change('[name=module]', 'loadExecutionStories'),
     on::change('[name=story]', 'setStoryRelated'),
     on::change('[name=type]', 'typeChange'),
@@ -99,6 +116,7 @@ formGridPanel
         ),
         formBatch
         (
+            set::autoSave(false),
             set::tagName('div'),
             setID('teamTable'),
             set::mode(!empty($task->team) ? 'edit' : 'add'),

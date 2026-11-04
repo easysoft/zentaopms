@@ -72,7 +72,7 @@ formBatchPanel
     set::title($lang->task->batchCreate),
     set::pasteField('name'),
     set::customFields(array('list' => $customFields, 'show' => explode(',', $showFields), 'key' => 'batchCreateFields')),
-    set::headingActionsClass('flex-auto row-reverse justify-between w-11/12'),
+    set::headingActionsClass('flex-auto row-reverse justify-between w-9/12'),
     set::batchFormOptions($batchFormOptions),
     to::headingActions
     (

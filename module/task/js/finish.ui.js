@@ -21,7 +21,11 @@ window.clickSubmit = function()
             {
                 $.ajaxSubmit({
                     url:  $('#finishForm form').attr('action'),
-                    data: new FormData($('#finishForm form')[0])
+                    data: new FormData($('#finishForm form')[0]),
+                    onSuccess: function(resp)
+                    {
+                        if(resp.result === 'success') zui.formAutoSave.clearCache($('#finishForm form')[0]);
+                    },
                 });
             }
         });

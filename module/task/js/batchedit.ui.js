@@ -91,10 +91,10 @@ window.renderRowData = function($row, index, row)
     {
         $row.find('[data-name="module"]').find('.picker-box').on('inited', function(e, info)
         {
-            let $module = info[0];
-            let modules = moduleGroup[executionID];
-            $module.render({items: modules});
-            $module.$.setValue(row.module);
+            const modulePicker = info[0];
+            const modules      = moduleGroup[executionID];
+            modulePicker.render({items: modules});
+            modulePicker.$.setValue(row.module, true);
         });
     }
 
@@ -112,20 +112,19 @@ window.renderRowData = function($row, index, row)
 
     $row.find('[data-name="story"]').find('.picker-box').on('inited', function(e, info)
     {
-        const $storyPicker = info[0];
+        const storyPicker = info[0];
         if(stories.length > 0)
         {
             const storyItems = stories[row.module] != undefined ? stories[row.module] : [];
-            $storyPicker.render({items: storyItems});
-            $storyPicker.$.setValue(row.story);
+            storyPicker.render({items: storyItems});
+            storyPicker.$.setValue(row.story, true);
         }
         else
         {
-            const getStoryLink = $.createLink('task', 'ajaxGetStories', 'executionID=' + row.execution + '&moduleID=' + row.module);
-            $.getJSON(getStoryLink, function(executionStories)
+            loadBatchEditStories(row.execution, row.module, function(executionStories)
             {
-                $storyPicker.render({items: executionStories});
-                $storyPicker.$.setValue(row.story);
+                storyPicker.render({items: executionStories});
+                storyPicker.$.setValue(row.story, true);
             });
         }
     });
@@ -171,7 +170,13 @@ window.clickSubmit = async function(e)
 
         const formData   = new FormData($taskBatchForm[0]);
         const confirmURL = $taskBatchForm.attr('action');
-        $.ajaxSubmit({url: confirmURL, data: formData});
+        $.ajaxSubmit({
+            url: confirmURL,
+            data: formData,
+            onSuccess: function(resp){
+                if(resp.result === 'success') zui.formAutoSave.clearCache($taskBatchForm[0]);
+            },
+        });
     });
     return false;
 };
@@ -295,65 +300,131 @@ function checkBatchEstStartedAndDeadline(event)
     }
 }
 
-/**
- * Get select of stories.
- *
- * @access public
- * @return void
- */
+/** 设置模块对应的需求列表 */
 function setStories(event)
 {
-    const $module      = $(event.target);
-    const $currentRow  = $module.closest('tr');
-    const moduleID     = $module.val();
-    const getStoryLink = $.createLink('task', 'ajaxGetStories', 'executionID=' + executionID + '&moduleID=' + moduleID);
+    const moduleInput = $(event.target);
+    const currentRow  = moduleInput.closest('tr');
+    const moduleID    = moduleInput.val();
 
-    let $row = $currentRow;
-    while($row.length)
+    const rowList = [];
+    let row = currentRow;
+    while(row.length)
     {
-        const $storyPicker = $row.find('[name^=story]').zui('picker');
-        const storyID      = $row.find('[name^=story]').val();
-        $.getJSON(getStoryLink, function(stories)
-        {
-            $storyPicker.render({items: stories})
-            $storyPicker.$.setValue(storyID);
-        });
+        rowList.push(row);
+        row = row.next('tr');
+        if(!row.find('td[data-name="module"][data-ditto="on"]').length) break;
+    }
 
-        $row = $row.next('tr');
-        if(!$row.find('td[data-name="module"][data-ditto="on"]').length) break;
+    const rowsByExecution = {};
+    for(let i = 0; i < rowList.length; i++)
+    {
+        const targetRow    = rowList[i];
+        const taskID       = targetRow.find('input[name^=id]').val();
+        const rowExecution = tasks[taskID] != undefined ? tasks[taskID].execution : executionID;
+        if(rowsByExecution[rowExecution] == undefined) rowsByExecution[rowExecution] = [];
+        rowsByExecution[rowExecution].push(targetRow);
+    }
+
+    for(const rowExecution in rowsByExecution)
+    {
+        const targetRows  = rowsByExecution[rowExecution];
+        const storyIDList = [];
+        for(let i = 0; i < targetRows.length; i++) storyIDList.push(targetRows[i].find('[name^=story]').val());
+
+        loadBatchEditStories(rowExecution, moduleID, function(stories)
+        {
+            for(let i = 0; i < targetRows.length; i++)
+            {
+                const storyPicker = targetRows[i].find('[name^=story]').zui('picker');
+
+                storyPicker.render({items: stories});
+                storyPicker.$.setValue(storyIDList[i]);
+            }
+        });
     }
 }
 
 /**
- * Set preview.
- *
- * @access public
- * @return void
+ * 加载执行下模块的需求列表
+ * @param executionID - 执行 ID
+ * @param moduleID - 模块 ID
+ * @param renderStories - 渲染回调
  */
+window.loadBatchEditStories = function(executionID, moduleID, renderStories)
+{
+    if(!window._taskStoryLinkCache) window._taskStoryLinkCache = new Map();
+
+    const cacheKey = `${executionID}|${moduleID}`;
+    const entry    = window._taskStoryLinkCache.get(cacheKey);
+    if(entry !== undefined)
+    {
+        if(entry.data !== undefined) renderStories(entry.data);
+        else entry.pending.push(renderStories);
+        return;
+    }
+
+    const link     = $.createLink('task', 'ajaxGetStories', `executionID=${executionID}&moduleID=${moduleID}`);
+    const newEntry = {url: link, data: undefined, pending: [renderStories]};
+    window._taskStoryLinkCache.set(cacheKey, newEntry);
+    const xhr = $.getJSON(link, function(stories)
+    {
+        newEntry.data = stories;
+        const callbacks = newEntry.pending;
+        newEntry.pending = [];
+        for(let i = 0; i < callbacks.length; i++) callbacks[i](stories);
+    });
+    xhr.fail(function() { window._taskStoryLinkCache.delete(cacheKey); });
+};
+
+/** 设置需求关联的模块 */
 function setStoryRelated(event)
 {
-    let $story      = $(event.target).closest('td').find('input[name^=story]');
-    let $currentRow = $(event.target).closest('tr');
-    let storyID     = $story.val();
-    let link        = $.createLink('story', 'ajaxGetInfo', 'storyID=' + storyID + '&pageType=batch');
-    let $row        = $currentRow;
+    const storyInput = $(event.target).closest('td').find('input[name^=story]');
+    const currentRow = $(event.target).closest('tr');
+    const storyID    = storyInput.val();
+    if(!(storyID > 0)) return;
 
-    while($row.length)
+    const rowList = [];
+    let row = currentRow;
+    while(row.length)
     {
-        const $module = $row.find('input[name^="module"]');
-
-        if(storyID > 0)
-        {
-            $.getJSON(link, function(data)
-            {
-                const storyInfo = data['storyInfo'];
-                if(!$module.val()) $module.zui('picker').$.setValue(parseInt(storyInfo.moduleID), true);
-            });
-        }
-
-        $row = $row.next('tr');
-        if(!$row.find('td[data-name="story"][data-ditto="on"]').length) break;
+        rowList.push(row);
+        row = row.next('tr');
+        if(!row.find('td[data-name="story"][data-ditto="on"]').length) break;
     }
+
+    const renderInfo = function(data)
+    {
+        const storyInfo = data['storyInfo'];
+        for(let i = 0; i < rowList.length; i++)
+        {
+            const moduleInput = rowList[i].find('input[name^="module"]');
+            if(!moduleInput.val()) moduleInput.zui('picker').$.setValue(parseInt(storyInfo.moduleID), true);
+        }
+    };
+
+    if(!window._taskStoryInfoCache) window._taskStoryInfoCache = new Map();
+
+    const entry = window._taskStoryInfoCache.get(storyID);
+    if(entry !== undefined)
+    {
+        if(entry.data !== undefined) renderInfo(entry.data);
+        else entry.pending.push(renderInfo);
+        return;
+    }
+
+    const link     = $.createLink('story', 'ajaxGetInfo', `storyID=${storyID}&pageType=batch`);
+    const newEntry = {url: link, data: undefined, pending: [renderInfo]};
+    window._taskStoryInfoCache.set(storyID, newEntry);
+    const xhr = $.getJSON(link, function(data)
+    {
+        newEntry.data = data;
+        const callbacks = newEntry.pending;
+        newEntry.pending = [];
+        for(let i = 0; i < callbacks.length; i++) callbacks[i](data);
+    });
+    xhr.fail(function() { window._taskStoryInfoCache.delete(storyID); });
 }
 
 window.computeForParent = function(e)

@@ -27,7 +27,7 @@ $beforeSubmit = jsRaw("() =>
         if(res)
         {
             const formData = new FormData($('#zin_execution_close_{$executionID}_form')[0]);
-            $.ajaxSubmit({url: '{$confirmURL}', data: formData});
+            $.ajaxSubmit({url: '{$confirmURL}', data: formData, onSuccess: function(resp){if(resp.result === 'success') zui.formAutoSave.clearCache($('#zin_execution_close_{$executionID}_form')[0]);}});
         }
         if(!res) window.confirmShown = false;
         return res;

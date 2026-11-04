@@ -296,6 +296,7 @@ class testcaseZen extends testcase
         $this->view->branches       = $branches;
         $this->view->from           = $from;
         $this->view->param          = $param;
+        $this->view->copyTestcaseID = $testcaseID;
     }
 
 
