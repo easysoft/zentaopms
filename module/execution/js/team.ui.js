@@ -29,7 +29,7 @@ window.setTeamStatistics = function()
         totalHours += parseFloat(row.data.totalHours);
     });
 
-    return {html: pageSummary.replace('%totalHours%', totalHours)};
+    return {html: pageSummary.replace('%totalHours%', window.formatEffortNumber(totalHours))};
 }
 
 window.renderCell = function(result, {col, row})

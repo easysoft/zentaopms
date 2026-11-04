@@ -25,7 +25,6 @@ $lang->task->delayed             = '延期';
 $lang->task->view                = "查看任務";
 $lang->task->logEfforts          = "記錄工時";
 $lang->task->record              = "工時";
-$lang->task->teamConsumed        = "團隊工時";
 $lang->task->start               = "開始";
 $lang->task->startAction         = "開始任務";
 $lang->task->restart             = "繼續";
@@ -125,6 +124,7 @@ $lang->task->lastEditedBy      = '最後修改';
 $lang->task->lastEditedDate    = '最後修改日期';
 $lang->task->lastEdited        = '最後編輯';
 $lang->task->recordWorkhour    = '工時';
+$lang->task->batchRecordWorkhour = '批量記工時';
 $lang->task->editEffort      = '編輯工時';
 $lang->task->deleteWorkhour    = '刪除工時';
 $lang->task->colorTag          = '顏色標籤';
@@ -145,7 +145,6 @@ $lang->task->lblTestStory      = "測試{$lang->SRCommon}";
 
 /* Fields of zt_taskestimate. */
 $lang->task->task    = '任務';
-$lang->task->account = '用戶名';
 $lang->task->work    = '工作內容';
 
 $lang->task->recordWorkhourAction = '添加工時';
@@ -212,6 +211,7 @@ $lang->task->remindBug              = "該任務為Bug轉化得到，是否更�
 $lang->task->confirmChangeExecution = "修改{$lang->executionCommon}會導致相應的所屬模組、相關{$lang->SRCommon}和指派人發生變化，確定嗎？";
 $lang->task->confirmFinish          = '"預計剩餘"為0，確認將任務狀態改為"已完成"嗎？';
 $lang->task->confirmRecord          = '"剩餘"為0，任務將標記為"已完成"，您確定嗎？';
+$lang->task->batchRecordWorkhourTip = '父任務、未指派給你的多人任務，無法記錄工時，已過濾。';
 $lang->task->confirmTransfer        = '"當前剩餘"為0，任務將被轉交，您確定嗎？';
 $lang->task->noticeTaskStart        = '"總計消耗"和"預計剩餘"不能同時為0';
 $lang->task->noticeLinkStory        = "沒有可關聯的相關{$lang->SRCommon}，您可以為當前項目%s，然後%s";
@@ -331,6 +331,3 @@ $lang->task->report->tasksPerClosedReason->graph->xAxisName = '關閉原因';
 
 $lang->task->report->finishedTasksPerDay->type             = 'bar';
 $lang->task->report->finishedTasksPerDay->graph->xAxisName = '日期';
-
-$lang->taskestimate           = new stdclass();
-$lang->taskestimate->consumed = '工時';

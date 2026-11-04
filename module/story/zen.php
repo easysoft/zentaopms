@@ -1283,6 +1283,7 @@ class storyZen extends story
         $storyPlan = array();
         $oldStory  = $this->story->getByID($storyID);
         if(!$oldStory) return false;
+        if(!isset($_POST['reviewer']) || !is_array($_POST['reviewer'])) $_POST['reviewer'] = array();
 
         if(!empty($_POST['lastEditedDate']) and $oldStory->lastEditedDate != $this->post->lastEditedDate) dao::$errors[] = $this->lang->error->editedByOther;
         if(strpos('draft,changing', $oldStory->status) !== false and $this->story->checkForceReview($oldStory->type) and empty($_POST['reviewer'])) dao::$errors[] = $this->lang->story->notice->reviewerNotEmpty;

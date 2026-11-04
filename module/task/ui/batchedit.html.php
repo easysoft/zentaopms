@@ -57,9 +57,9 @@ $items[] = array('name' => 'status', 'label' => $lang->task->status, 'control' =
 $items[] = array('name' => 'estStarted', 'label' => $lang->task->estStarted, 'control' => 'date', 'width' => '128px');
 $items[] = array('name' => 'deadline', 'label' => $lang->task->deadline, 'control' => 'date', 'width' => '128px');
 $items[] = array('name' => 'pri', 'label' => $lang->task->pri, 'control' => 'priPicker', 'ditto' => true, 'items' => $lang->task->priList, 'width' => '110px', 'defaultDitto' => 'off');
-$items[] = array('name' => 'estimate', 'label' => $lang->task->estimateAB, 'width' => '64px', 'control' => array('type' => 'inputControl', 'suffix' => $lang->task->suffixHour, 'suffixWidth' => 20));
-$items[] = array('name' => 'consumed', 'label' => $lang->task->consumedThisTime, 'width' => '64px', 'control' => array('type' => 'inputControl', 'suffix' => $lang->task->suffixHour, 'suffixWidth' => 20));
-$items[] = array('name' => 'left', 'label' => $lang->task->leftAB, 'width' => '64px', 'control' => array('type' => 'inputControl', 'suffix' => $lang->task->suffixHour, 'suffixWidth' => 20));
+$items[] = array('name' => 'estimate', 'label' => $lang->task->estimateAB, 'width' => '140px', 'control' => 'effortInput');
+$items[] = array('name' => 'consumed', 'label' => $lang->task->consumedThisTime, 'width' => '140px', 'control' => 'effortInput');
+$items[] = array('name' => 'left', 'label' => $lang->task->leftAB, 'width' => '140px', 'control' => 'effortInput');
 
 /* ====== Define the page structure with zin widgets ====== */
 formBatchPanel
@@ -75,7 +75,7 @@ formBatchPanel
     on::change('[data-name="estStarted"], [data-name="deadline"]', 'checkBatchEstStartedAndDeadline'),
     on::change('[data-name="module"]', 'setStories'),
     on::change('input[name^=story]', 'setStoryRelated'),
-    on::change('[data-name="estimate"],[data-name="consumed"]', 'computeForParent'),
+    on::change('[data-name="estimate"]', 'computeForParent'),
     on::click('[data-name=story] [data-type=ditto]', 'setStoryRelated'),
     set::formID('taskBatchEditForm' . $executionID),
     set::items($items),

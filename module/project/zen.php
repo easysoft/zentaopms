@@ -1449,9 +1449,9 @@ class projectZen extends project
             $project->from    = 'project';
             $project->actions = $this->project->buildActionList($project);
 
-            $project->estimate = helper::formatHours($project->estimate);
-            $project->consume  = helper::formatHours($project->consume);
-            $project->left     = helper::formatHours($project->left);
+            $project->estimate = helper::formatEffort((float)$project->estimate);
+            $project->consume  = helper::formatEffort((float)$project->consumed);
+            $project->left     = helper::formatEffort((float)$project->left);
             $project->progress = (float)$project->progress;
         }
 
@@ -1754,6 +1754,10 @@ class projectZen extends project
 
             $executions = zget($executionGroup, $project->id, array());
             $project->executionCount = count($executions);
+
+            $project->estimate = helper::formatEffort((float)$project->estimate);
+            $project->consumed = helper::formatEffort((float)$project->consumed);
+            $project->left     = helper::formatEffort((float)zget($project, 'left', 0));
         }
 
         return $projects;

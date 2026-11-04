@@ -738,7 +738,11 @@ class executionZen extends execution
             $task->estStarted   = $task->estStarted ? $task->estStarted : null;
             $task->deadline     = $task->deadline ? $task->deadline : null;
 
-            if($task->estimate !== '') $task->left = $task->estimate;
+            if($task->estimate)
+            {
+                if(helper::isEffortDay() && $task->estimate) $task->estimate = round($task->estimate * $this->config->execution->defaultWorkhours, 2);
+                $task->left = $task->estimate;
+            }
             if(!empty($task->assignedTo)) $task->assignedDate = $now;
 
             /* Check task required fields. */

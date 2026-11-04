@@ -46,7 +46,7 @@ window.onRenderCell = function(result, {col, row})
         result.push({html: executionName, className: 'w-full flex items-center'});
         return result;
     }
-    if(['estimate', 'consumed','left'].includes(col.name) && result) result[0] = {html: result[0] + ' h'};
+    if(['estimate', 'consumed','left'].includes(col.name) && result) result[0] = {html: window.formatEffort(result[0])};
 
     return result;
 }

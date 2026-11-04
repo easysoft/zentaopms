@@ -2976,4 +2976,19 @@ class taskModelTest extends baseTest
         if(!$result) return false;
         return true;
     }
+
+    /**
+     * 批量记录任务的工时。
+     * Batch record workhour of tasks.
+     *
+     * @param  array $workhourList
+     * @access public
+     * @return array|bool
+     */
+    public function batchRecordWorkhourTest(array $workhourList): array|bool
+    {
+        $result = $this->instance->batchRecordWorkhour($workhourList);
+        if(dao::isError()) return dao::getError();
+        return $result;
+    }
 }

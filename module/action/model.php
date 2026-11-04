@@ -772,6 +772,7 @@ class actionModel extends model
          * 3. If not found in the lang->action->desc, use the $lang->action->desc->common or $lang->action->desc->extra as the default.
          */
         $this->app->loadLang($objectType == 'module' ? 'tree' : $objectType);
+        if(in_array($actionType, array('recordworkhour', 'recordestimate'), true) && is_numeric($action->extra)) $action->extra = helper::formatEffortSplit((float)$action->extra);
         if(empty($desc))
         {
             if(($action->objectType == 'story' or $action->objectType == 'demand') && $action->action == 'reviewed' && strpos($action->extra, ',') !== false)
@@ -1858,6 +1859,16 @@ class actionModel extends model
         foreach($histories as $history)
         {
             $history->fieldLabel = str_pad($history->fieldLabel, $maxLength, ' ');
+            if($history->field == 'estimate' && in_array($objectType, array('task', 'effort', 'ticket', 'kanbancard'), true))
+            {
+                if(is_numeric($history->old)) $history->old = helper::formatEffort((float)$history->old);
+                if(is_numeric($history->new)) $history->new = helper::formatEffort((float)$history->new);
+            }
+            elseif(in_array($history->field, array('consumed', 'left'), true) && in_array($objectType, array('task', 'effort', 'ticket', 'story', 'bug', 'case', 'testcase', 'testtask', 'doc', 'build', 'release', 'issue', 'risk', 'feedback', 'kanbancard'), true))
+            {
+                if(is_numeric($history->old)) $history->old = helper::formatEffortSplit((float)$history->old);
+                if(is_numeric($history->new)) $history->new = helper::formatEffortSplit((float)$history->new);
+            }
             if(strpos(',addDiff,removeDiff,', ",{$history->field},") !== false)
             {
                 $fileLabel = isset($this->lang->file->common) ? $this->lang->file->common . ' ' : '';
@@ -2244,7 +2255,7 @@ class actionModel extends model
                 }
             }
 
-            echo sprintf($this->lang->action->apiTitle->{$actionType}, $action->extra);
+            echo sprintf($this->lang->action->apiTitle->{$actionType}, in_array($actionType, array('recordworkhour', 'recordestimate'), true) && is_numeric($action->extra) ? helper::formatEffortSplit((float)$action->extra) : $action->extra);
         }
         elseif(isset($this->lang->action->apiTitle->{$actionType}) && !isset($action->extra))
         {
@@ -2288,6 +2299,16 @@ class actionModel extends model
                 foreach($action->history as $i => $history)
                 {
                     $history->fieldName  = zget($objectLang, $history->field);
+                    if($history->field == 'estimate' && in_array($action->objectType, array('task', 'effort', 'ticket', 'kanbancard'), true))
+                    {
+                        if(is_numeric($history->old)) $history->old = helper::formatEffort((float)$history->old);
+                        if(is_numeric($history->new)) $history->new = helper::formatEffort((float)$history->new);
+                    }
+                    elseif(in_array($history->field, array('consumed', 'left'), true) && in_array($action->objectType, array('task', 'effort', 'ticket', 'story', 'bug', 'case', 'testcase', 'testtask', 'doc', 'build', 'release', 'issue', 'risk', 'feedback', 'kanbancard'), true))
+                    {
+                        if(is_numeric($history->old)) $history->old = helper::formatEffortSplit((float)$history->old);
+                        if(is_numeric($history->new)) $history->new = helper::formatEffortSplit((float)$history->new);
+                    }
                     $action->history[$i] = $history;
                 }
             }

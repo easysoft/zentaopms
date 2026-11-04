@@ -210,6 +210,12 @@ $config->task->form->recordWorkhour['work']     = array('type' => 'string', 'req
 $config->task->form->recordWorkhour['consumed'] = array('type' => 'float', 'required' => false, 'default' => array());
 $config->task->form->recordWorkhour['left']     = array('type' => 'string', 'required' => false, 'default' => array()); /* Set required to false as the required field can NOT be 0. */
 
+$config->task->form->batchRecordWorkhour = array();
+$config->task->form->batchRecordWorkhour['id']       = array('type' => 'int',    'required' => false, 'default' => 0, 'base' => true);
+$config->task->form->batchRecordWorkhour['work']     = array('type' => 'string', 'required' => false, 'default' => '');
+$config->task->form->batchRecordWorkhour['consumed'] = array('type' => 'float',  'required' => false, 'default' => 0);
+$config->task->form->batchRecordWorkhour['left']     = array('type' => 'string', 'required' => false, 'default' => '');
+
 $config->task->form->editEffort = array();
 $config->task->form->editEffort['date']     = array('type' => 'date',   'required' => true,  'default' => '');
 $config->task->form->editEffort['work']     = array('type' => 'string', 'required' => $config->edition != 'open', 'default' => '');

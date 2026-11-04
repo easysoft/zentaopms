@@ -1383,7 +1383,7 @@ class userModel extends model
             }
 
             $projectStory = zget($projectStoryCountAndEstimate, $project->id, '');
-            $project->storyPoints    = $projectStory ? round($projectStory->estimate, 1) : 0;
+            $project->storyPoints    = ($projectStory ? round($projectStory->estimate, 1) : 0) . $this->config->hourUnit;
             $project->storyCount     = $projectStory ? $projectStory->count : 0;
             $project->executionCount = zget($projectExecutionCount, $project->id, 0);
         }

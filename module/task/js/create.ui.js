@@ -16,7 +16,7 @@ function toggleTeam()
         $assignedTo.find('.add-team').removeClass('hidden');
         $assignedTo.find('.picker-box').addClass('hidden');
         $assignedTo.find('.assignedToList').removeClass('hidden');
-        $('input[name=estimate]').attr('disabled', true);
+        $('input[name=estimate]').attr('disabled', true).closest('.effort-input').find('.effort-input-days, .effort-input-hours').attr('disabled', true);
         $('[name=parent]').zui('picker').$.setValue('');
         $('[name=parent]').zui('picker').render({disabled: true});
     }
@@ -25,7 +25,7 @@ function toggleTeam()
         $assignedTo.find('.add-team').addClass('hidden');
         $assignedTo.find('.picker-box').removeClass('hidden');
         $assignedTo.find('.assignedToList').addClass('hidden');
-        $('input[name=estimate]').removeAttr('disabled');
+        $('input[name=estimate]').removeAttr('disabled').closest('.effort-input').find('.effort-input-days, .effort-input-hours').removeAttr('disabled');
         $('[name=parent]').zui('picker').render({disabled: false});
     }
 }
@@ -498,7 +498,8 @@ window.checkTeamMember = function()
     }
     else
     {
-        $('[data-name=estimate] input').val(totalEstimate);
+        if(typeof setEffortInputValue === 'function') setEffortInputValue('[name=estimate]', totalEstimate);
+        else $('[name=estimate]').val(totalEstimate);
     }
 
     /* 将选中的团队成员展示在指派给后面. */
@@ -558,7 +559,8 @@ window.removeTeamMember = function()
         if(!isNaN(estimate) && estimate > 0) totalEstimate += estimate;
     })
 
-    $("[name='estimate']").val(totalEstimate);
+    if(typeof setEffortInputValue === 'function') setEffortInputValue("[name='estimate']", totalEstimate);
+    else $("[name='estimate']").val(totalEstimate);
 
     setLineIndex();
 }
@@ -577,14 +579,16 @@ window.copyStoryTitle = function(e)
     if($(e.target).prop('checked'))
     {
         $('[name=name]').val(storyTitle);
-        $('[name=estimate]').val($('input[name=storyEstimate]').val());
+        if(typeof setEffortInputValue === 'function') setEffortInputValue('[name=estimate]', $('input[name=storyEstimate]').val());
+        else $('[name=estimate]').val($('input[name=storyEstimate]').val());
         $('zen-editor[name=desc]')[0].setHTML($('input[name=storyDesc]').val());
         $('input[name=pri]').zui('pripicker').$.setValue($('input[name=storyPri]').val());
     }
     else
     {
         $('[name=name]').val($('[name=taskName]').val());
-        $('[name=estimate]').val($('[name=taskEstimate]').val());
+        if(typeof setEffortInputValue === 'function') setEffortInputValue('[name=estimate]', $('[name=taskEstimate]').val());
+        else $('[name=estimate]').val($('[name=taskEstimate]').val());
         $('input[name=pri]').zui('pripicker').$.setValue(3);
     }
 }

@@ -229,8 +229,6 @@ class taskZen extends task
         {
             if(!empty($execution) && $execution->type == 'stage' && strpos('estStarted,deadline', $field) !== false) continue;
             $customFields[$field] = $this->lang->task->$field;
-
-            if($this->app->getClientLang() == 'en' && $field == 'record') $customFields['record'] = $this->lang->task->consumedAB;
         }
         $this->view->customFields = $customFields;
         $this->view->showFields   = $this->config->task->custom->batchEditFields;
@@ -1031,9 +1029,36 @@ class taskZen extends task
      * @access protected
      * @return void
      */
+    /**
+     * 人天模式下，把任务报表中预计/消耗/剩余相关的「工时/时间/Hours」改成「人天」。
+     * 小时模式不改语言项。
+     *
+     * @access public
+     * @return void
+     */
+    public function applyEffortDayReportLang(): void
+    {
+        if(!helper::isEffortDay()) return;
+
+        $this->app->loadLang('project');
+        $manDay = $this->lang->project->manDay;
+        $maps   = array(
+            $this->lang->task->hour => $manDay,
+            $this->lang->task->report->tasksPerEstimate->graph->xAxisName => $manDay
+        );
+
+        foreach(array('tasksPerEstimate', 'tasksPerLeft', 'tasksPerConsumed') as $chart)
+        {
+            if(isset($this->lang->task->report->charts[$chart]))           $this->lang->task->report->charts[$chart] = str_replace(array_keys($maps), array_values($maps), $this->lang->task->report->charts[$chart]);
+            if(isset($this->lang->task->report->$chart->item))             $this->lang->task->report->$chart->item = str_replace(array_keys($maps), array_values($maps), $this->lang->task->report->$chart->item);
+            if(isset($this->lang->task->report->$chart->graph->xAxisName)) $this->lang->task->report->$chart->graph->xAxisName = str_replace(array_keys($maps), array_values($maps), $this->lang->task->report->$chart->graph->xAxisName);
+        }
+    }
+
     protected function buildChartData(string $chartType): array
     {
         $this->loadModel('report');
+        $this->applyEffortDayReportLang();
 
         $chartList = array();
         $dataList  = array();
@@ -1367,9 +1392,9 @@ class taskZen extends task
         $task->rawEstimate    = $task->estimate;
         $task->rawConsumed    = $task->consumed;
         $task->rawLeft        = $task->left;
-        $task->estimate       = $task->estimate . $this->lang->execution->workHourUnit;
-        $task->consumed       = $task->consumed . $this->lang->execution->workHourUnit;
-        $task->left           = $task->left     . $this->lang->execution->workHourUnit;
+        $task->estimate       = helper::formatEffort((float)$task->estimate);
+        $task->consumed       = helper::formatEffort((float)$task->consumed);
+        $task->left           = helper::formatEffort((float)$task->left);
 
         return $task;
     }

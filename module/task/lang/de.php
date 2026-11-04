@@ -27,7 +27,6 @@ $lang->task->view                = "Übersicht";
 $lang->task->logEfforts          = "Stunden";
 $lang->task->record              = "Schätzung";
 $lang->task->recordedBy          = "Recorded by";
-$lang->task->teamConsumed        = "Tean Consumed";
 $lang->task->start               = "Start";
 $lang->task->startAction         = "Start Task";
 $lang->task->restart             = "Fortführen";
@@ -79,6 +78,7 @@ $lang->task->syncStory           = 'Sync to task';
 $lang->task->addSibling          = 'Add Sibling';
 $lang->task->addSub              = 'Add Child';
 $lang->task->otherExecution      = 'Other Execution';
+$lang->task->batchRecordWorkhour = 'Batch Log Effort';
 
 $lang->task->common            = 'Aufgabe';
 $lang->task->id                = 'ID';
@@ -197,7 +197,6 @@ $lang->task->order             = 'Order';
 
 /* Fields of zt_taskestimate. */
 $lang->task->task    = 'Task';
-$lang->task->account = 'Account';
 $lang->task->work    = 'Work';
 
 $lang->task->recordWorkhourAction = 'Record Estimate';
@@ -291,6 +290,7 @@ $lang->task->confirmChangeExecution    = "Wenn Sie {$lang->executionCommon} änd
 $lang->task->confirmFinish             = '"Reststunden " sind 0. Möchten Sue den Status auf Erledigt setzen?';
 $lang->task->confirmTeamFinish         = '"Left Hour" is 0. Do you want to change the team member status to "Finished"?';
 $lang->task->confirmRecord             = '"Reststunden " sind 0. Möchten Sie den Task auf Erledigt setzen?';
+$lang->task->batchRecordWorkhourTip    = 'Parent tasks and multi-user tasks not assigned to you cannot log effort. They have been filtered out.';
 $lang->task->confirmTransfer           = '"Left Hour" is 0，Do you want to assign to <strong>%s</strong> task?';
 $lang->task->noticeTaskStart           = '"Cost Hour" and "Left Hour" cannot be 0 at the same time.';
 $lang->task->noticeLinkStory           = "No story has been linked. You can for this %s";
@@ -448,9 +448,6 @@ $lang->task->report->tasksPerClosedReason->graph->xAxisName = 'Grund';
 
 $lang->task->report->finishedTasksPerDay->type             = 'bar';
 $lang->task->report->finishedTasksPerDay->graph->xAxisName = 'Datum';
-
-$lang->taskestimate = new stdclass();
-$lang->taskestimate->consumed = 'Schätzung';
 
 $lang->task->overEsStartDate = 'The %s schedule start time has exceeded, please modify the %s schedule start time first';
 $lang->task->overEsEndDate   = 'The %s schedule end time has exceeded, please modify the %s schedule end time first';

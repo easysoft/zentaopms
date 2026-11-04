@@ -832,6 +832,7 @@ class execution extends control
      */
     public function burn(int $executionID = 0, string $type = 'noweekend', string $interval = '', string $burnBy = 'left')
     {
+        $this->loadModel('custom');
         $execution   = $this->commonAction($executionID);
         $executionID = $execution->id;
 
@@ -850,7 +851,7 @@ class execution extends control
 
         $executionEnd = strpos($type, 'withdelay') !== false ? $execution->end : '';
         $burnBy       = $this->cookie->burnBy ? $this->cookie->burnBy : $burnBy;
-        $chartData    = $this->execution->buildBurnData($executionID, $dateList, $burnBy, $executionEnd);
+        $chartData    = $this->execution->formatBurnChartData($this->execution->buildBurnData($executionID, $dateList, $burnBy, $executionEnd), $burnBy);
 
         $allDateList = date::getDateList($execution->begin, $endDate, 'Y-m-d', $type, $this->config->execution->weekend);
         $dayList     = array_fill(1, (int)floor(count($allDateList) / $this->config->execution->maxBurnDay) + 5, '');
@@ -1027,7 +1028,7 @@ class execution extends control
         {
             $member->days    = $member->days . $this->lang->execution->day;
             $member->hours   = helper::formatHours($member->hours) . $this->lang->execution->workHour;
-            $member->total   = helper::formatHours($member->totalHours) . $this->lang->execution->workHour;
+            $member->total   = helper::formatEffort((float)$member->totalHours);
             $member->actions = array();
             if(common::hasPriv('execution', 'unlinkMember', $member) && common::canModify('execution', $execution)) $member->actions = array('unlink');
 
@@ -2188,7 +2189,7 @@ class execution extends control
 
             $this->view->hasBurn     = $this->post->content == 'all';
             $this->view->datas       = $dataList;
-            $this->view->chartData   = $this->post->content == 'all' ? $this->execution->buildBurnData($executionID, $dateList) : array();
+            $this->view->chartData   = $this->post->content == 'all' ? $this->execution->formatBurnChartData($this->execution->buildBurnData($executionID, $dateList)) : array();
             $this->view->storySpecs  = $storySpecs;
             $this->view->realnames   = $this->loadModel('user')->getRealNameAndEmails($users);
             $this->view->executionID = $executionID;
@@ -2573,7 +2574,7 @@ class execution extends control
                 $modules[$story->module] = $productName . zget($storyModule, $story->module, '');
             }
 
-            $story->estimate = $story->estimate . $this->config->hourUnit;
+            $story->estimate = helper::formatHours((float)$story->estimate) . $this->config->hourUnit;
         }
 
         $gradeGroup = array();
@@ -3206,6 +3207,10 @@ class execution extends control
                 if(isset($executionStats[$execution->parent])) $execution->name = $executionStats[$execution->parent]->name . '/' . $execution->name;
                 if($this->app->tab == 'project' and ($project->model == 'agileplus' or $project->model == 'waterfallplus')) $execution->method = zget($executionLang->typeList, $execution->type);
 
+                $execution->estimate = helper::formatEffort((float)zget($execution, 'estimate', 0));
+                $execution->consumed = helper::formatEffort((float)zget($execution, 'consumed', 0));
+                $execution->left     = helper::formatEffort((float)zget($execution, 'left', 0));
+
                 $rows[] = $execution;
 
                 if(empty($execution->tasks)) continue;
@@ -3222,10 +3227,13 @@ class execution extends control
 
                     $task->type          = $this->lang->task->common;
                     $task->status        = zget($this->lang->task->statusList, $task->status);
+                    $task->progress      = (($task->consumed + $task->left) == 0 ? 0 : round($task->consumed / ($task->consumed + $task->left), 4) * 100) . '%';
+                    $task->estimate      = helper::formatEffort((float)$task->estimate);
+                    $task->consumed      = helper::formatEffort((float)$task->consumed);
+                    $task->left          = helper::formatEffort((float)$task->left);
                     $task->totalEstimate = $task->estimate;
                     $task->totalConsumed = $task->consumed;
                     $task->totalLeft     = $task->left;
-                    $task->progress      = (($task->consumed + $task->left) == 0 ? 0 : round($task->consumed / ($task->consumed + $task->left), 4) * 100) . '%';
                     $task->begin         = !helper::isZeroDate($task->estStarted) ? $task->estStarted : '';
                     $task->end           = !helper::isZeroDate($task->deadline) ? $task->deadline : '';
                     $task->realBegan     = !helper::isZeroDate($task->realStarted) ? $task->realStarted : '';
@@ -3527,7 +3535,7 @@ class execution extends control
         list($dateList, $interval) = $this->execution->getDateList($execution->begin, $endDate, $type, 0, 'Y-m-d', $execution->end);
 
         $executionEnd = strpos($type, 'withdelay') !== false ? $execution->end : '';
-        $this->view->chartData = $this->execution->buildBurnData($executionID, $dateList, 'left', $executionEnd);
+        $this->view->chartData = $this->execution->formatBurnChartData($this->execution->buildBurnData($executionID, $dateList, 'left', $executionEnd));
         $this->view->execution = $execution;
 
         $this->display();

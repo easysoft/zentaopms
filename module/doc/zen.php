@@ -1854,8 +1854,34 @@ class docZen extends doc
             $data = $this->loadModel('task')->getByIdList(explode(',', $idList));
         }
 
+        $this->formatTaskListEffort($data);
+
         $this->view->cols = $cols;
         $this->view->data = $data;
+    }
+
+    /**
+     * 按当前工时单位格式化任务列表的预计、消耗、剩余。
+     * 仅处理仍是数字的字段，已带单位的展示值不再转换，避免重复拼接。
+     *
+     * @param  array $tasks
+     * @access public
+     * @return void
+     */
+    public function formatTaskListEffort(array $tasks): void
+    {
+        $this->app->loadLang('execution');
+        foreach($tasks as $task)
+        {
+            if(!is_object($task)) continue;
+            foreach(array('estimate', 'consumed', 'left') as $field)
+            {
+                if(empty($task->{$field})) continue;
+                if(!is_numeric($task->{$field})) continue;
+                $task->$field = helper::formatEffort((float)$task->$field);
+            }
+            if(!empty($task->children) && (is_array($task->children) || is_object($task->children))) $this->formatTaskListEffort((array)$task->children);
+        }
     }
 
     /**
@@ -1915,6 +1941,11 @@ class docZen extends doc
         $users = $this->loadModel('user')->getPairs('noletter|pofirst|nodeleted');
         $cols  = zget($blockData->content, 'cols', array());
         $data  = zget($blockData->content, 'data', array());
+        if(zget($blockData, 'type', '') == 'task')
+        {
+            if(is_object($data)) $data = (array)$data;
+            if(is_array($data)) $this->formatTaskListEffort($data);
+        }
 
         $list = array();
         $list[] = array('type' => 'heading', 'props' => array('depth' => 5, 'text' => $blockData->title));
