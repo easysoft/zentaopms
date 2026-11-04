@@ -51,6 +51,7 @@ if($execution->type == 'kanban')
 $items[] = array('name' => 'name', 'control' => 'colorInput', 'label' => $lang->task->name, 'width' => '240px');
 $items[] = array('name' => 'isParent', 'control' => 'hidden', 'value' => '0');
 $items[] = array('name' => 'type', 'label' => $lang->task->type, 'control' => 'picker', 'items' => $lang->task->typeList, 'value' => 'devel', 'width' => '160px', 'ditto' => true, 'defaultDitto' => !empty($_POST['deliverableIdList']) ? false : true, 'data-on' => 'change', 'data-call' => 'changeType', 'data-params' => 'event');
+// TODO【批量创建任务-指派给-加宽】需求#85407 现状：assignedTo 宽 128px，同上按钮挤占姓名；改为：width=200px；理由：与需求转任务、批量编辑任务的指派给列一起加宽。同上开关保持现状。
 $items[] = array('name' => 'assignedTo', 'label' => $lang->task->assignedTo, 'control' => array('control' => 'taskAssignedTo', 'manageLink' => ($manageLink ? $manageLink : '')), 'items' => $members, 'width' => '160px', 'ditto' => true);
 $items[] = array('name' => 'pri', 'label' => $lang->task->pri, 'control' => array('control' => 'priPicker', 'required' => true), 'value' => 3, 'ditto' => true, 'items' => $lang->task->priList, 'width' => '110px');
 $items[] = array('name' => 'estimate', 'label' => $lang->task->estimateAB, 'width' => '140px', 'ditto' => true, 'control' => 'effortInput');

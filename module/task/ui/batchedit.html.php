@@ -51,6 +51,7 @@ $items[] = array('name' => 'module', 'label' => $lang->task->module, 'control' =
 
 if(!$executionID || $execution->lifetime != 'ops') $items[] = array('name' => 'story', 'label' => $lang->task->story, 'control' => 'picker', 'items' => array(), 'width' => '300px', 'ditto' => true, 'defaultDitto' => 'off');
 
+// TODO【批量编辑任务-指派给-加宽】需求#85407 现状：assignedTo 宽 128px，同上按钮挤占姓名；改为：width=200px；理由：与需求转任务、批量创建任务的指派给列一起加宽。同上开关保持现状。
 $items[] = array('name' => 'assignedTo', 'label' => $lang->task->assignedTo, 'control' => array('control' => 'taskAssignedTo'), 'items' => array(), 'width' => '128px', 'ditto' => true, 'defaultDitto' => 'off');
 $items[] = array('name' => 'type', 'label' => $lang->task->type, 'control' => 'picker', 'items' => $lang->task->typeList, 'width' => '128px', 'ditto' => true, 'defaultDitto' => 'off');
 $items[] = array('name' => 'status', 'label' => $lang->task->status, 'control' => 'picker', 'items' => $lang->task->statusList, 'width' => '128px', 'ditto' => true, 'defaultDitto' => 'off');
