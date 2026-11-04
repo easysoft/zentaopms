@@ -250,7 +250,7 @@ $lang->action->desc->confirmed            = '$date, <strong>$actor</strong> a co
 $lang->action->desc->caseconfirmed        = '$date, <strong>$actor</strong> a confirmé la modification du CasTest. Le dernier build est <strong>#$extra</strong>' . "\n";
 $lang->action->desc->bugconfirmed         = '$date, <strong>$actor</strong> a confirmé le Bug.' . "\n";
 $lang->action->desc->frombug              = '$date, converti par <strong>$actor</strong>. Son ID était <strong>$extra</strong>.';
-//TODO: 新增从问题转化的历史记录的语言项。
+$lang->action->desc->fromissue            = '$date, converted from Issue by <strong>$actor</strong>. Issue <strong>$extra</strong>.';
 $lang->action->desc->started              = '$date, commencé par <strong>$actor</strong>.' . "\n";
 $lang->action->desc->restarted            = '$date, reprise par <strong>$actor</strong>.' . "\n";
 $lang->action->desc->delayed              = '$date, ajourné par <strong>$actor</strong>.' . "\n";
@@ -461,7 +461,7 @@ $lang->action->label->confirmed               = 'a confirmé Story ';
 $lang->action->label->bugconfirmed            = 'a confirmé le Bug ';
 $lang->action->label->tostory                 = 'a converti en Story ';
 $lang->action->label->frombug                 = 'a converti du Bug ';
-//TODO: 新增从问题转化操作的语言项。
+$lang->action->label->fromissue               = 'converted from Issue';
 $lang->action->label->fromlib                 = 'a importé de la Library ';
 $lang->action->label->totask                  = 'a converti en Tâche ';
 $lang->action->label->converttotask           = 'converted to Task ';
@@ -1108,7 +1108,7 @@ $lang->action->search->label['confirmed']             = $lang->action->label->co
 $lang->action->search->label['bugconfirmed']          = $lang->action->label->bugconfirmed;
 $lang->action->search->label['tostory']               = $lang->action->label->tostory;
 $lang->action->search->label['frombug']               = $lang->action->label->frombug;
-//TODO: 新增从问题转化操作的语言项。
+$lang->action->search->label['fromissue']             = $lang->action->label->fromissue;
 $lang->action->search->label['totask']                = $lang->action->label->totask;
 $lang->action->search->label['svncommited']           = $lang->action->label->svncommited;
 $lang->action->search->label['gitcommited']           = $lang->action->label->gitcommited;
@@ -1155,7 +1155,7 @@ $lang->action->apiTitle->confirmed             = 'Confirmed.';
 $lang->action->apiTitle->caseconfirmed         = '<strong>$actor</strong> confirmed the case change. The latest build is <strong>#$extra</strong>';
 $lang->action->apiTitle->bugconfirmed          = '<strong>$actor</strong> confirmed Bug.';
 $lang->action->apiTitle->frombug               = 'Converted from <strong>$actor</strong>. Its ID was <strong>$extra</strong>.';
-//TODO: 新增从问题转化操作在api中的语言项。
+$lang->action->apiTitle->fromissue             = 'Converted from Issue. Issue <strong>%s</strong>.';
 $lang->action->apiTitle->started               = 'Started by <strong>$actor</strong>.';
 $lang->action->apiTitle->restarted             = 'Continued by <strong>$actor</strong>.';
 $lang->action->apiTitle->delayed               = 'Postponed by <strong>$actor</strong>.';

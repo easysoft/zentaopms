@@ -676,7 +676,8 @@ class actionTao extends actionModel
             case 'demand':
                 $paramString = "demandID={$action->extra}";
                 break;
-            //TODO: 处理issueID参数。
+            case 'issue':
+                $paramString = "issueID={$action->extra}";
             case 'epic':
                 $paramString = "storyID={$action->extra}";
                 break;
