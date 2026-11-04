@@ -613,7 +613,6 @@ $lang->devops->homeMenu->configure['menuOrder'][5]  = 'branchType';
 $lang->devops->homeMenu->configure['menuOrder'][10] = 'rules';
 $lang->devops->homeMenu->configure['menuOrder'][15] = 'variable';
 
-/* The menu order $lang->devops->menuOrder[30] is a reserved position for 'artifactrepo'. */
 $lang->devops->menuOrder[5]   = 'space';
 $lang->devops->menuOrder[10]  = 'repos';
 $lang->devops->menuOrder[12]  = 'code';
@@ -621,27 +620,27 @@ $lang->devops->menuOrder[14]  = 'commit';
 $lang->devops->menuOrder[16]  = 'branch';
 $lang->devops->menuOrder[18]  = 'tag';
 $lang->devops->menuOrder[19]  = 'ppmList';
-$lang->devops->menuOrder[20]  = 'ppm';
-$lang->devops->menuOrder[23]  = 'codescan';
-$lang->devops->menuOrder[24]  = 'aiCodeReview';
+$lang->devops->menuOrder[20]  = 'aiCodeReview';
+$lang->devops->menuOrder[23]  = 'ppm';
+$lang->devops->menuOrder[24]  = 'codescan';
 $lang->devops->menuOrder[25]  = 'issue';
 $lang->devops->menuOrder[27]  = 'pipeline';
 $lang->devops->menuOrder[29]  = 'runner';
-$lang->devops->menuOrder[31]  = 'artifact';
-$lang->devops->menuOrder[35]  = 'repoCodeScan';
-$lang->devops->menuOrder[37]  = 'review';
-$lang->devops->menuOrder[39]  = 'settings';
-$lang->devops->menuOrder[41]  = 'system';
-$lang->devops->menuOrder[42]  = 'deploy';
-$lang->devops->menuOrder[43]  = 'resource';
-$lang->devops->menuOrder[44]  = 'apps';
-$lang->devops->menuOrder[45]  = 'configure';
+$lang->devops->menuOrder[31]  = 'system';
+$lang->devops->menuOrder[35]  = 'artifact';
+$lang->devops->menuOrder[37]  = 'deploy';
+$lang->devops->menuOrder[39]  = 'resource';
+$lang->devops->menuOrder[41]  = 'configure';
+$lang->devops->menuOrder[42]  = 'repoCodeScan';
+$lang->devops->menuOrder[43]  = 'apps';
+$lang->devops->menuOrder[44]  = 'review';
+$lang->devops->menuOrder[45]  = 'settings';
 $lang->devops->menuOrder[85]  = 'spaceSetting';
 $lang->devops->menuOrder[90]  = 'overview';
 $lang->devops->menuOrder[95]  = 'member';
 $lang->devops->menuOrder[100] = 'group';
 
-$lang->devops->dividerMenu = ',pipeline,system,';
+$lang->devops->dividerMenu = ',ppmList,pipeline,resource,';
 
 /* Kanban menu. */
 $lang->kanban->menu = new stdclass();
