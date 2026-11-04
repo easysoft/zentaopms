@@ -1220,6 +1220,7 @@ EOT;
         $jsConfig->clientCache    = $config->clientCache;
         $jsConfig->morphUpdate    = $config->morphUpdate;
         $jsConfig->account        = isset($app->user->account) ? $app->user->account : '';
+        $jsConfig->userID         = isset($app->user->id) ? $app->user->id : '';
         if($config->tabSession and helper::isWithTID()) $jsConfig->tid = zget($_GET, 'tid', '');
 
         return $jsConfig;
