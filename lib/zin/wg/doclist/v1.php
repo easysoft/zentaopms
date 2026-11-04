@@ -5,8 +5,10 @@ namespace zin;
 class docList extends wg
 {
     protected static array $defineProps = array(
-        'data' => '?object',           // 对象数据。
-        'mode' => '?string="edit"'     // view还是edit模式。
+        'data'         => '?object',           // 对象数据。
+        'mode'         => '?string="edit"',    // view还是edit模式。
+        'productID'    => '?int=0',            // 需求所属产品。
+        'projectFirst' => '?bool=false'        // 是否优先显示项目文档。
     );
 
     public static function getPageJS(): ?string
@@ -19,10 +21,15 @@ class docList extends wg
         global $app, $lang;
 
         $app->loadLang('task');
-        $data    = $this->prop('data');
-        $mode    = $this->prop('mode');
-        $oldDocs = $app->control->dao->select('id,title,version')->from(TABLE_DOC)->where('id')->in($data->docs)->fetchAll('id');
-        $docList = $app->control->loadModel('doc')->getMySpaceDocs('all', 'bykeyword', '', 'id_desc', null, '', $data->docs);
+        $data         = $this->prop('data');
+        $mode         = $this->prop('mode');
+        $productID    = $this->prop('productID');
+        $projectFirst = $this->prop('projectFirst');
+        $oldDocs      = $app->control->dao->select('id,title,version')->from(TABLE_DOC)->where('id')->in($data->docs)->fetchAll('id');
+        $docModel     = $app->control->loadModel('doc');
+        $docList      = $productID
+            ? $docModel->getStoryRelatedDocs($productID, $projectFirst, $data->docs)
+            : $docModel->getMySpaceDocs('all', 'bykeyword', '', 'id_desc', null, '', $data->docs);
 
         $docs = array();
         foreach($docList as $doc) $docs[] = array('text' => $doc->title, 'value' => $doc->id);
