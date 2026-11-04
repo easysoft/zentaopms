@@ -252,7 +252,7 @@ $lang->action->desc->confirmed            = '$date, 由 <strong>$actor</strong> 
 $lang->action->desc->caseconfirmed        = '$date, 由 <strong>$actor</strong> 确认用例变动，最新版本为<strong>#$extra</strong>。' . "\n";
 $lang->action->desc->bugconfirmed         = '$date, 由 <strong>$actor</strong> 确认Bug。' . "\n";
 $lang->action->desc->frombug              = '$date, 由 <strong>$actor</strong> Bug转化而来，Bug编号为 <strong>$extra</strong>。';
-//TODO: 新增从问题转化的历史记录的语言项。
+$lang->action->desc->fromissue            = '$date, 由 <strong>$actor</strong> 从问题转化而来，问题编号为 <strong>$extra</strong>。';
 $lang->action->desc->started              = '$date, 由 <strong>$actor</strong> 启动。' . "\n";
 $lang->action->desc->restarted            = '$date, 由 <strong>$actor</strong> 继续。' . "\n";
 $lang->action->desc->delayed              = '$date, 由 <strong>$actor</strong> 延期。' . "\n";
@@ -464,7 +464,7 @@ $lang->action->label->confirmed               = "确认了{$lang->SRCommon}";
 $lang->action->label->bugconfirmed            = '确认了';
 $lang->action->label->tostory                 = "转了{$lang->SRCommon}";
 $lang->action->label->frombug                 = "转了{$lang->SRCommon}";
-//TODO: 新增从问题转化操作的语言项。
+$lang->action->label->fromissue               = '从问题转化了';
 $lang->action->label->fromlib                 = '从用例库导入';
 $lang->action->label->totask                  = '转了任务';
 $lang->action->label->converttotask           = '转了任务';
@@ -1113,7 +1113,7 @@ $lang->action->search->label['confirmed']             = $lang->action->label->co
 $lang->action->search->label['bugconfirmed']          = $lang->action->label->bugconfirmed;
 $lang->action->search->label['tostory']               = $lang->action->label->tostory;
 $lang->action->search->label['frombug']               = $lang->action->label->frombug;
-//TODO: 新增从问题转化操作的在动态中显示的语言项。
+$lang->action->search->label['fromissue']             = $lang->action->label->fromissue;
 $lang->action->search->label['totask']                = $lang->action->label->totask;
 $lang->action->search->label['svncommited']           = $lang->action->label->svncommited;
 $lang->action->search->label['gitcommited']           = $lang->action->label->gitcommited;
@@ -1160,7 +1160,7 @@ $lang->action->apiTitle->confirmed             = '确认' . $lang->SRCommon . '�
 $lang->action->apiTitle->caseconfirmed         = '确认用例变动，最新版本为<strong>#%s</strong>。';
 $lang->action->apiTitle->bugconfirmed          = '确认了Bug。';
 $lang->action->apiTitle->frombug               = 'Bug转化而来，Bug编号为 <strong>%s</strong>。';
-//TODO: 新增从问题转化操作在api中的语言项。
+$lang->action->apiTitle->fromissue             = '从问题转化而来，问题编号为 <strong>%s</strong>。';
 $lang->action->apiTitle->started               = '启动。';
 $lang->action->apiTitle->restarted             = '继续。';
 $lang->action->apiTitle->delayed               = '执行了延期操作。';
