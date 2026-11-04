@@ -58,7 +58,7 @@ $lang->mainNav->menuOrder[47] = 'resourceManage';
 $lang->mainNav->menuOrder[50] = 'admin';
 
 /* 分组：地盘 | 应用、空间、代码库 | 评审、扫描、问题 | 流水线、执行器、制品库 | 资源、后台 */
-$lang->dividerMenu = ',system,ppm,pipeline,resourceMan,';
+$lang->dividerMenu = ',system,ppm,pipeline,resourceManage,';
 
 $lang->dashboard = isset($lang->dashboard->common) ? $lang->dashboard->common : $lang->dashboard;
 
