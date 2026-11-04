@@ -287,6 +287,7 @@ class router extends baseRouter
         if(!defined('PROJECT_KEY'))       define('PROJECT_KEY', 0);
         if(!defined('STORYPOINT_KEY'))    define('STORYPOINT_KEY', 1);
         if(!defined('FUNCTIONPOINT_KEY')) define('FUNCTIONPOINT_KEY', 2);
+        if(!defined('DAYPOINT_KEY'))      define('DAYPOINT_KEY', 3);
 
         global $lang, $app, $config;
         $sprintConcept  = $hourPoint = false;
@@ -345,6 +346,7 @@ class router extends baseRouter
         $config->hourUnit = 'h';
         if($hourKey == STORYPOINT_KEY)    $config->hourUnit = 'sp';
         if($hourKey == FUNCTIONPOINT_KEY) $config->hourUnit = 'fp';
+        if($hourKey == DAYPOINT_KEY)      $config->hourUnit = 'd';
 
         $iterationKey = $projectKey;
 

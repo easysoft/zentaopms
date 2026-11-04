@@ -338,7 +338,7 @@ $tbody = function() use($tasks, $lang, $groupBy, $users, $groupByList, $executio
                         (
                             setClass('groupSummary small'),
                             ($groupBy == 'assignedTo' and isset($members[$task->assignedTo])) ? html(sprintf($lang->execution->memberHoursAB, zget($users, $task->assignedTo), $members[$task->assignedTo]->totalHours)) : null,
-                            html(sprintf($lang->execution->groupSummaryAB, $groupSum, $groupWait, $groupDoing, $groupEstimate . $lang->execution->workHourUnit, $groupConsumed . $lang->execution->workHourUnit, $groupLeft . $lang->execution->workHourUnit))
+                            html(sprintf($lang->execution->groupSummaryAB, $groupSum, $groupWait, $groupDoing, helper::formatEffort((float)$groupEstimate), helper::formatEffort((float)$groupConsumed), helper::formatEffort((float)$groupLeft)))
                         )
                     )
                 ) : null,
@@ -386,17 +386,17 @@ $tbody = function() use($tasks, $lang, $groupBy, $users, $groupByList, $executio
                 h::td
                 (
                     setClass('text-right'),
-                    helper::formatHours($task->estimate) . $lang->execution->workHourUnit
+                    helper::formatEffort((float)$task->estimate)
                 ),
                 h::td
                 (
                     setClass('text-right'),
-                    helper::formatHours($task->consumed) . $lang->execution->workHourUnit
+                    helper::formatEffort((float)$task->consumed)
                 ),
                 h::td
                 (
                     setClass('text-right'),
-                    helper::formatHours($task->left) . $lang->execution->workHourUnit
+                    helper::formatEffort((float)$task->left)
                 ),
                 h::td
                 (
@@ -509,7 +509,7 @@ $tbody = function() use($tasks, $lang, $groupBy, $users, $groupByList, $executio
                             )
                         ) : null,
                         html(sprintf($lang->execution->countSummary, $groupSum, $groupDoing, $groupWait)),
-                        html(sprintf($lang->execution->timeSummary, $groupEstimate . $lang->execution->workHourUnit, $groupConsumed . $lang->execution->workHourUnit, $groupLeft . $lang->execution->workHourUnit))
+                        html(sprintf($lang->execution->timeSummary, helper::formatEffort((float)$groupEstimate, 'long'), helper::formatEffort((float)$groupConsumed, 'long'), helper::formatEffort((float)$groupLeft, 'long')))
                     )
                 )
             );

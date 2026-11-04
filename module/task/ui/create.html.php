@@ -128,12 +128,7 @@ formGridPanel
                 set::width('135px'),
                 set::control('inputGroup'),
                 set::required(true),
-                inputControl
-                (
-                    input(set::name("teamEstimate")),
-                    to::suffix($lang->task->suffixHour),
-                    set::suffixWidth(20)
-                )
+                effortInput(set::name("teamEstimate"))
             ),
             set::actions(array(array('text' => $lang->save, 'class' => 'primary team-saveBtn')))
         )

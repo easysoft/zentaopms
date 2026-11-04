@@ -20,14 +20,15 @@ $fields->field('consumed')
     ->width('1/4')
     ->label($lang->task->currentConsumed)
     ->required(true)
-    ->control(array('control' => 'inputControl', 'suffix' => $lang->task->suffixHour, 'suffixWidth' => 20))
-    ->value(helper::formatHours($effort->consumed));
+    ->control('effortInput')
+    ->value((float)$effort->consumed);
 
 $fields->field('left')
     ->width('1/4')
     ->label($lang->task->left)
-    ->control(array('control' => 'inputControl', 'suffix' => $lang->task->suffixHour, 'suffixWidth' => 20, 'readonly' => $readonly))
-    ->value(helper::formatHours($effort->left));
+    ->control('effortInput')
+    ->readonly($readonly)
+    ->value((float)$effort->left);
 
 $fields->field('work')
     ->label($lang->task->work)

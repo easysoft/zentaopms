@@ -81,6 +81,7 @@ $lang->task->syncStory               = 'Sync to task';
 $lang->task->addSibling              = 'Add Sibling';
 $lang->task->addSub                  = 'Add Child';
 $lang->task->otherExecution          = 'Other Execution';
+$lang->task->batchRecordWorkhour = 'Batch Log Effort';
 
 $lang->task->common            = 'Tâche';
 $lang->task->id                = 'ID';
@@ -199,7 +200,6 @@ $lang->task->order             = 'Order';
 
 /* Fields of zt_taskestimate. */
 $lang->task->task    = 'Task';
-$lang->task->account = 'Account';
 $lang->task->work    = 'Work';
 
 $lang->task->recordWorkhourAction = 'Record Estimate';
@@ -293,6 +293,7 @@ $lang->task->confirmChangeExecution    = "Si vous changez {$lang->executionCommo
 $lang->task->confirmFinish             = '"Heures Restantes" à 0. Voulez-vous passer le statut à "Terminée" ?';
 $lang->task->confirmTeamFinish         = '"Left Hour" is 0. Do you want to change the team member status to "Finished"?';
 $lang->task->confirmRecord             = '"Heures Restantes" à 0. Voulez-vous passer le statut de la tâche à "Finie" ?';
+$lang->task->batchRecordWorkhourTip    = 'Parent tasks and multi-user tasks not assigned to you cannot log effort. They have been filtered out.';
 $lang->task->confirmTransfer           = '"Left Hour" is 0，Do you want to assign to <strong>%s</strong> task?';
 $lang->task->noticeTaskStart           = '"Cost Hour" and "Left Hour" cannot be 0 at the same time.';
 $lang->task->noticeLinkStory           = "No story has been linked. You can for this %s";
@@ -451,9 +452,6 @@ $lang->task->report->tasksPerClosedReason->graph->xAxisName = 'Raison Fermeture'
 
 $lang->task->report->finishedTasksPerDay->type             = 'bar';
 $lang->task->report->finishedTasksPerDay->graph->xAxisName = 'Date';
-
-$lang->taskestimate = new stdclass();
-$lang->taskestimate->consumed = 'Estimés';
 
 $lang->task->overEsStartDate = 'The %s schedule start time has exceeded, please modify the %s schedule start time first';
 $lang->task->overEsEndDate   = 'The %s schedule end time has exceeded, please modify the %s schedule end time first';

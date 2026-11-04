@@ -145,20 +145,20 @@ $config->project->dtable->fieldList['realEnd']['group'] = 6;
 
 $config->project->dtable->fieldList['estimate']['title']    = $lang->project->estimate;
 $config->project->dtable->fieldList['estimate']['name']     = 'estimate';
-$config->project->dtable->fieldList['estimate']['type']     = 'number';
+$config->project->dtable->fieldList['estimate']['type']     = 'text';
 $config->project->dtable->fieldList['estimate']['sortType'] = true;
 $config->project->dtable->fieldList['estimate']['group']    = 7;
 if($isEn) $config->project->dtable->fieldList['estimate']['width'] = '120px';
 
 $config->project->dtable->fieldList['consume']['title']    = $lang->project->consume;
 $config->project->dtable->fieldList['consume']['name']     = 'consume';
-$config->project->dtable->fieldList['consume']['type']     = 'number';
+$config->project->dtable->fieldList['consume']['type']     = 'text';
 $config->project->dtable->fieldList['consume']['group']    = 7;
 $config->project->dtable->fieldList['consume']['sortType'] = false;
 
 $config->project->dtable->fieldList['left']['title']    = $lang->project->surplus;
 $config->project->dtable->fieldList['left']['name']     = 'left';
-$config->project->dtable->fieldList['left']['type']     = 'number';
+$config->project->dtable->fieldList['left']['type']     = 'text';
 $config->project->dtable->fieldList['left']['group']    = 7;
 $config->project->dtable->fieldList['left']['sortType'] = false;
 

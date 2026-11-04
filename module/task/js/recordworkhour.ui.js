@@ -3,9 +3,18 @@ $(".form-actions .btn[type='submit']").on('click', function(e, hasConfirmed)
     if(hasConfirmed) return true;
 
     var $this = $(this);
+    var left;
     $("input[name^='left']").each(function()
     {
-        if($(this).val() !== '' && !$(this).prop('readonly')) left = $(this).val();
+        if($(this).val() === '' || $(this).prop('readonly')) return;
+
+        /* 只取实际填写的日志行，忽略默认空行里 effortInput 带出的 0。 */
+        const $row     = $(this).closest('tr');
+        const work     = ($row.find('[name^="work"]').val() || '').toString().trim();
+        const consumed = parseFloat($row.find('input[name^="consumed"]').val());
+        if(!work && (isNaN(consumed) || consumed <= 0)) return;
+
+        left = $(this).val();
     });
 
     if(typeof(left) != 'undefined' && left == '0')

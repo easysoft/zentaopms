@@ -578,6 +578,71 @@ class task extends control
     }
 
     /**
+     * 批量记录工时。
+     * Batch record workhour.
+     *
+     * @param  int    $executionID
+     * @access public
+     * @return void
+     */
+    public function batchRecordWorkhour(int $executionID = 0)
+    {
+        if($this->post->consumed)
+        {
+            /* 构造批量记录工时的数据。 Build the workhour data to batch record. */
+            $workhourList = form::batchData($this->config->task->form->batchRecordWorkhour)->get();
+            if(dao::isError()) return $this->send(array('result' => 'fail', 'message' => dao::getError()));
+
+            foreach($workhourList as $taskID => $workhour)
+            {
+                if(empty($workhour->work) && empty($workhour->consumed) && empty($workhour->left)) unset($workhourList[$taskID]);
+            }
+            if(empty($workhourList)) return $this->send(array('result' => 'fail', 'message' => $this->lang->task->error->consumedThisTime));
+
+            $this->task->batchRecordWorkhour($workhourList);
+            if(dao::isError()) return $this->send(array('result' => 'fail', 'message' => dao::getError()));
+
+            return $this->send(array('result' => 'success', 'message' => $this->lang->saveSuccess, 'load' => true, 'closeModal' => true));
+        }
+
+        $tasks     = $this->task->getByIdList($this->post->taskIdList);
+        $taskTeams = $this->task->getTeamMembersByIdList($this->post->taskIdList);
+
+        $canRecordTasks = array();
+        $filtered       = false;
+        foreach($tasks as $taskID => $task)
+        {
+            $task->team = zget($taskTeams, $taskID, array());
+
+            /* 父任务、未指派给当前用户的多人任务不能记录工时。 Parent tasks and multi-user tasks not assigned to the current user cannot record workhour. */
+            if($task->isParent || !$this->task->canOperateEffort($task))
+            {
+                $filtered = true;
+                continue;
+            }
+
+            unset($task->consumed);
+            unset($task->left);
+            $canRecordTasks[$taskID] = $task;
+        }
+
+        $moduleList = array();
+        $this->loadModel('tree');
+        foreach($canRecordTasks as $task)
+        {
+            if(empty($task->module)) continue;
+            if(!isset($moduleList[$task->execution])) $moduleList[$task->execution] = $this->tree->getTaskOptionMenu($task->execution, 0, !empty($this->config->task->allModule) ? 'allModule' : '');
+            $task->moduleName = zget($moduleList[$task->execution], $task->module, '');
+        }
+
+        $this->view->tasks       = $canRecordTasks;
+        $this->view->filtered    = $filtered;
+        $this->view->executionID = $executionID;
+
+        $this->display();
+    }
+
+    /**
      * 编辑一条日志。
      * Edit a effort.
      *
@@ -1199,6 +1264,7 @@ class task extends control
     public function report(int $executionID, string $browseType = 'all', string $chartType = 'default')
     {
         $this->loadModel('report');
+        $this->taskZen->applyEffortDayReportLang();
         $this->view->charts = array();
         $this->execution->setMenu($executionID);
 

@@ -81,6 +81,7 @@ $lang->task->syncStory               = '同步至任务';
 $lang->task->addSibling              = '添加同级';
 $lang->task->addSub                  = '添加子级';
 $lang->task->otherExecution          = '跨执行';
+$lang->task->batchRecordWorkhour = '批量记工时';
 
 $lang->task->common            = '任务';
 $lang->task->id                = '编号';
@@ -200,7 +201,6 @@ $lang->task->order             = '排序';
 
 /* Fields of zt_taskestimate. */
 $lang->task->task    = '任务';
-$lang->task->account = '用户名';
 $lang->task->work    = '工作内容';
 
 $lang->task->recordWorkhourAction = '添加工时';
@@ -294,6 +294,7 @@ $lang->task->confirmChangeExecution    = "修改{$lang->executionCommon}会导�
 $lang->task->confirmFinish             = '"预计剩余"为0，确认将任务状态改为"已完成"吗？';
 $lang->task->confirmTeamFinish         = '"预计剩余"为0，确认将当前成员状态改为"已完成"吗？';
 $lang->task->confirmRecord             = '"剩余"为0，任务将标记为"已完成"，您确定吗？';
+$lang->task->batchRecordWorkhourTip    = '父任务、未指派给你的多人任务，无法记录工时，已过滤。';
 $lang->task->confirmTransfer           = '剩余工时为0，当前成员已完成任务，任务指派给：<strong>%s</strong>。';
 $lang->task->noticeTaskStart           = '"总计消耗"和"预计剩余"不能同时为0';
 $lang->task->noticeLinkStory           = "没有可关联的相关{$lang->SRCommon}，您可以为当前%s";
@@ -452,9 +453,6 @@ $lang->task->report->tasksPerClosedReason->graph->xAxisName = '关闭原因';
 
 $lang->task->report->finishedTasksPerDay->type             = 'bar';
 $lang->task->report->finishedTasksPerDay->graph->xAxisName = '日期';
-
-$lang->taskestimate           = new stdclass();
-$lang->taskestimate->consumed = '工时';
 
 $lang->task->overEsStartDate = '已超出%s计划开始时间，请先修改%s计划开始时间';
 $lang->task->overEsEndDate   = '已超出%s计划结束时间，请先修改%s计划结束时间';

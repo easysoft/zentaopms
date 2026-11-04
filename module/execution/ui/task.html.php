@@ -258,11 +258,13 @@ $canBatchCancel             = common::hasPriv('task', 'batchCancel', !empty($fir
 $canBatchConfirmStoryChange = common::hasPriv('task', 'batchConfirmStoryChange', !empty($firstTask) ? $firstTask : null);
 $canBatchAssignTo           = common::hasPriv('task', 'batchAssignTo', !empty($firstTask) ? $firstTask : null);
 $canBatchChangeModule       = common::hasPriv('task', 'batchChangeModule', !empty($firstTask) ? $firstTask : null);
-$canBatchAction             = in_array(true, array($canBatchEdit, $canBatchClose, $canBatchCancel, $canBatchChangeModule, $canBatchAssignTo));
+$canBatchRecordHour         = common::hasPriv('task', 'batchRecordWorkhour', !empty($firstTask) ? $firstTask : null);
+$canBatchAction             = in_array(true, array($canBatchEdit, $canBatchClose, $canBatchCancel, $canBatchChangeModule, $canBatchAssignTo, $canBatchRecordHour, $canBatchConfirmStoryChange));
 
 $footToolbar = array();
 if($canBatchAction)
 {
+    $batchItems = array();
     if($canBatchClose || $canBatchCancel || $canBatchConfirmStoryChange)
     {
         $batchCancelClass = $config->edition == 'open' ? 'ajax-btn' : 'ajax-cancel-btn';
@@ -270,6 +272,7 @@ if($canBatchAction)
         if($canBatchClose) $batchItems[] = array('text' => $lang->close, 'innerClass' => 'batch-btn ajax-btn not-open-url', 'data-url' => createLink('task', 'batchClose'));
         if($canBatchCancel) $batchItems[] = array('text' => $lang->task->cancel, 'innerClass' => "batch-btn $batchCancelClass not-open-url", 'data-url' => createLink('task', 'batchCancel'));
     }
+    if($canBatchRecordHour) $batchItems[] = array('text' => $lang->task->recordWorkhour, 'innerClass' => 'batchRecordHourBtn not-open-url', 'data-url' => createLink('task', 'batchRecordWorkhour', "executionID={$execution->id}"));
 
     if($canBatchChangeModule)
     {
@@ -290,7 +293,7 @@ if($canBatchAction)
         }
     }
 
-    if($canBatchClose || $canBatchCancel || $canBatchEdit)
+    if($canBatchClose || $canBatchCancel || $canBatchEdit || $canBatchRecordHour)
     {
         $editClass = $canBatchEdit ? 'batch-btn' : '';
         $footToolbar['items'][] = array(
@@ -310,6 +313,10 @@ if($isFromAI)  $footToolbar = array(array('text' => $lang->doc->insertText, 'dat
 
 jsVar('+pageSummary',   $lang->execution->pageSummary);
 jsVar('checkedSummary', $lang->execution->checkedSummary);
+jsVar('effortUnit',     zget($config->execution, 'effortUnit', 'hour'));
+jsVar('effortWorkhours', !empty($config->execution->defaultWorkhours) ? (float)$config->execution->defaultWorkhours : 8);
+jsVar('effortUnitShort', helper::getEffortUnit('short'));
+jsVar('effortUnitLong',  helper::getEffortUnit('long'));
 jsVar('multipleAB',     $lang->task->multipleAB);
 jsVar('childrenAB',     $lang->task->childrenAB);
 jsVar('parentAB',       $lang->task->parentAB);

@@ -98,6 +98,8 @@ if($config->edition == 'gitfox' || $config->vision == 'gitfox')
     return;
 }
 
+$yesterdayHours     = helper::formatEffort((float)$yesterdayHours, 'short', true);
+$consumedHours      = helper::formatEffort((float)$consumedHours, 'short', true);
 
 blockPanel
 (
@@ -247,7 +249,7 @@ blockPanel
                     set::width('50%'),
                     setClass('item-hour px-1 w-1/2'),
                     div(setClass('h-0 w-0'), div(setClass('item-icon h-9 w-9'))),
-                    div(setClass('text-gray pl-1'), $lang->block->teamachievement->consumedHours . ($isEn ? ' ' : ' / ') . $lang->block->projectstatistic->hour),
+                    div(setClass('text-gray pl-1'), $lang->block->teamachievement->consumedHours . ($isEn ? ' ' : ' / ') . helper::getEffortUnit('short')),
                     div
                     (
                         setClass('mt-2 items-center flex pl-1'),

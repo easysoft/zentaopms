@@ -213,7 +213,7 @@ window.getItem = function(info)
         <div class='flex items-center'>
           <span class='pri-${info.item.pri}'>${info.item.pri}</span>
           <span class='text-sm ml-2 mr-1'>${taskLang.estimateAB}</span>
-          <span class='text-sm'>${info.item.estimate}h</span>
+          <span class='text-sm'>${window.formatEffort(info.item.estimate)}</span>
           <div class='flex-1 flex justify-end items-center'>${delayLabel}${avatar}</div>
         </div>
         `;

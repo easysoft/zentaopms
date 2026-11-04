@@ -13,6 +13,10 @@ namespace zin;
 jsVar('systemMode', $config->systemMode);
 jsVar('typeList', $lang->execution->typeList);
 jsVar('delayWarning', $lang->task->delayWarning);
+jsVar('effortUnit',      zget($config->execution, 'effortUnit', 'hour'));
+jsVar('effortWorkhours', !empty($config->execution->defaultWorkhours) ? (float)$config->execution->defaultWorkhours : 8);
+jsVar('effortUnitShort', helper::getEffortUnit('short'));
+jsVar('effortUnitLong',  helper::getEffortUnit('long'));
 
 featurebar
 (

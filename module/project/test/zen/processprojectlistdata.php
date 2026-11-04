@@ -10,9 +10,9 @@ cid=17959
  - 第1条的name属性 @瀑布项目2
  - 第1条的budget属性 @$ 79.99万
  - 第1条的storyPoints属性 @0 h
- - 第1条的estimate属性 @0
- - 第1条的consume属性 @0
- - 第1条的left属性 @0
+ - 第1条的estimate属性 @0h
+ - 第1条的consume属性 @0h
+ - 第1条的left属性 @0h
 
 */
 include dirname(__FILE__, 5) . '/test/lib/init.php';
@@ -35,4 +35,4 @@ if($firstId) $tester->dao->update(TABLE_PROJECT)->set('name')->eq('瀑布项目2
 
 $projectTester = new projectZenTest();
 $result = $projectTester->processProjectListDataTest();
-r($result) && p('0:name,budget,storyPoints,estimate,consume,left') && e('瀑布项目2,$ 79.99万,0 h,0,0,0'); // 获取处理后的项目数据
+r($result) && p('0:name,budget,storyPoints,estimate,consume,left') && e('瀑布项目2,$ 79.99万,0 h,0h,0h,0h'); // 获取处理后的项目数据

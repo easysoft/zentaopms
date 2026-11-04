@@ -855,6 +855,109 @@ class customModel extends model
     }
 
     /**
+     * 计算需求规模单位切换的默认换算系数。
+     * 工时(小时)与工时(天)之间按每日工时换算：1 小时 = 1/每日工时 天，1 天 = 每日工时 小时。
+     * 其他单位切换回落已保存的 scaleFactor，没有则为空，由用户在弹窗中填写。
+     *
+     * @param  string $fromUnit
+     * @param  string $toUnit
+     * @access public
+     * @return string
+     */
+    public function getDefaultConvertFactor(string $fromUnit, string $toUnit): string
+    {
+        $workhours = !empty($this->config->execution->defaultWorkhours) ? (float)$this->config->execution->defaultWorkhours : 8.0;
+        if($workhours <= 0) $workhours = 8.0;
+
+        if($fromUnit === '0' && $toUnit === '3') return helper::formatHours(1 / $workhours, 4);
+        if($fromUnit === '3' && $toUnit === '0') return helper::formatHours($workhours, 4);
+
+        return (string)zget($this->config->custom, 'scaleFactor', '');
+    }
+
+    /**
+     * 按换算系数批量更新需求的预计规模。
+     * 系数必须大于 0，否则写入错误并返回 false，避免把历史预计清成 0。
+     *
+     * @param  float $scaleFactor
+     * @access public
+     * @return bool
+     */
+    public function convertStoryEstimate(float $scaleFactor): bool
+    {
+        if($scaleFactor <= 0)
+        {
+            dao::$errors['scaleFactor'] = sprintf($this->lang->error->gt, $this->lang->custom->convertFactor, '0');
+            return false;
+        }
+
+        $ndigits = $scaleFactor > 1 ? 1 : 2;
+        $this->dao->update(TABLE_STORY)->set("`estimate` = ROUND(`estimate` * {$scaleFactor}, {$ndigits})")->exec();
+        return !dao::isError();
+    }
+
+    /**
+     * 按换算系数批量更新项目工作量估算的规模。
+     * 需求规模估算单位切换时，工作量估算的规模需要与需求的预计规模保持同一单位，按同一系数换算。
+     *
+     * @param  float $scaleFactor
+     * @access public
+     * @return bool
+     */
+    public function convertWorkestimationScale(float $scaleFactor): bool
+    {
+        if($scaleFactor <= 0)
+        {
+            dao::$errors['scaleFactor'] = sprintf($this->lang->error->gt, $this->lang->custom->convertFactor, '0');
+            return false;
+        }
+
+        $ndigits = $scaleFactor > 1 ? 1 : 2;
+        $this->dao->update(TABLE_WORKESTIMATION)->set("`scale` = ROUND(`scale` * {$scaleFactor}, {$ndigits})")->exec();
+        return !dao::isError();
+    }
+
+    /**
+     * 工时单位在小时与人天之间切换时，换算项目工作量估算的工时数据。
+     * 估算总工时和单位人工成本都按当前工时单位存储，切换后按每条估算自身的每日工时换算，估算人工成本保持不变。
+     * 每日工时为空时回退到全局每日工时，全局每日工时也不合法时按 8 处理。
+     *
+     * @param  string $fromUnit  hour|day
+     * @param  string $toUnit    hour|day
+     * @access public
+     * @return bool
+     */
+    public function convertWorkestimationEffort(string $fromUnit, string $toUnit): bool
+    {
+        if($fromUnit === $toUnit) return true;
+        if(!in_array($fromUnit, array('hour', 'day'), true) || !in_array($toUnit, array('hour', 'day'), true)) return true;
+
+        $defaultWorkhours = !empty($this->config->execution->defaultWorkhours) ? (float)$this->config->execution->defaultWorkhours : 8.0;
+        if($defaultWorkhours <= 0) $defaultWorkhours = 8.0;
+
+        $budgets = $this->dao->select('id,dayHour,duration,unitLaborCost')->from(TABLE_WORKESTIMATION)->fetchAll();
+        foreach($budgets as $budget)
+        {
+            $dayHour = !empty($budget->dayHour) ? (float)$budget->dayHour : $defaultWorkhours;
+            if($dayHour <= 0) $dayHour = $defaultWorkhours;
+
+            /* 小时转人天时工时除以每日工时，单位人工成本反向乘以每日工时，保证估算人工成本不变。 */
+            $durationFactor = $fromUnit === 'hour' ? (1 / $dayHour) : $dayHour;
+            $costFactor     = $fromUnit === 'hour' ? $dayHour : (1 / $dayHour);
+
+            $durationDigits = $durationFactor > 1 ? 1 : 2;
+            $costDigits     = $costFactor > 1 ? 1 : 2;
+
+            $this->dao->update(TABLE_WORKESTIMATION)
+                ->set("`duration` = ROUND(`duration` * {$durationFactor}, {$durationDigits})")
+                ->set("`unitLaborCost` = ROUND(`unitLaborCost` * {$costFactor}, {$costDigits})")
+                ->where('id')->eq($budget->id)
+                ->exec();
+        }
+        return !dao::isError();
+    }
+
+    /**
      * 设置需求概念。
      * Set UR and SR concept.
      *
