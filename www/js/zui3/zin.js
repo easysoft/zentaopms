@@ -987,20 +987,23 @@
         if(task && !options.partial && task.url === url)
         {
             if(DEBUG) showLog('Request', [`success:same request ${task.rid}`, url], {task, options});
-            return;
+            return task.promise;
         }
 
         options = $.extend({}, options, {url: url, selectors: selectors, id: id, isDiffPage: isDiffPage(url), pageID: getUrlID(url)});
+        let resolveTask;
+        const taskPromise = new Promise(function(resolve) { resolveTask = resolve; });
         const dispatchTask = () =>
         {
             if(task)
             {
+                if(task.resolve) task.resolve();
                 if(task.xhr)     task.xhr.abort();
                 if(task.timerID) clearTimeout(task.timerID);
                 if(task.rid)     ridSet.delete(task.rid);
             }
             const rid = $.guid++;
-            task = {url: url, selectors: selectors, options: options, rid: rid};
+            task = {url: url, selectors: selectors, options: options, rid: rid, promise: taskPromise, resolve: resolveTask};
             options.rid = rid;
             fetchTasks.set(id, task);
             ridSet.add(rid);
@@ -1018,20 +1021,30 @@
                     }
                     fetchTasks.delete(id);
                     ridSet.delete(rid);
+                    resolveTask();
                 });
             }, options.delayTime || 0);
         };
         if(window.beforeRequestContent)
         {
             const result = window.beforeRequestContent(options, task);
-            if(result === false) return;
+            if(result === false)
+            {
+                resolveTask();
+                return taskPromise;
+            }
             if(result instanceof Promise)
             {
-                result.then((result) => result && dispatchTask());
-                return;
+                result.then(function(result)
+                {
+                    if(result) dispatchTask();
+                    else resolveTask();
+                }, resolveTask);
+                return taskPromise;
             }
         }
         dispatchTask();
+        return taskPromise;
     }
 
     /** Load an old page. */
@@ -1125,7 +1138,7 @@
      * @param {function} [options.error]
      * @param {function} [options.complete]
      * @param {string}   [selector]
-     * @returns {void}
+     * @returns {Promise<void>}
      */
     async function loadPage(options, selector)
     {
@@ -1153,7 +1166,7 @@
             if(result) $.extend(options, result);
         }
         if(DEBUG) showLog('Load', getUrlID(options.url), options);
-        fetchContent(options.url, options.selector, options);
+        return fetchContent(options.url, options.selector, options);
     }
 
     function loadPartial(url, selector, options)
@@ -1344,8 +1357,8 @@
         }
         if(!options.data || !(options.data instanceof FormData || Object.keys(options.data).length)) return;
 
-        if(options.app) openPage(url, options.app, options);
-        else            loadPage(options);
+        if(options.app) return openPage(url, options.app, options);
+        return loadPage(options);
     }
 
     function loadCurrentPage(options)

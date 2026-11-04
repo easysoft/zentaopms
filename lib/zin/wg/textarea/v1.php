@@ -13,7 +13,11 @@ class textarea extends wg
         'rows?: int',
         'cols?: int',
         'value?: string',
-        'autoHeight?: bool'
+        'autoHeight?: bool',
+        'maxlength?: int',
+        'ariaLabel?: string',
+        'disabled?: bool',
+        'readonly?: bool'
     );
 
     protected static array $defaultProps = array(
@@ -37,9 +41,12 @@ class textarea extends wg
         $autoHeight = $this->prop('autoHeight');
         if($autoHeight) $this->setProp('rows', null);
 
+        $props = $this->props->pick(array('name', 'id', 'class', 'placeholder', 'rows', 'cols', 'maxlength', 'disabled', 'readonly'));
+        if($this->props->has('ariaLabel')) $props['aria-label'] = $this->prop('ariaLabel');
+
         return h::textarea
         (
-            set($this->props->pick(array('name', 'id', 'class', 'placeholder', 'rows', 'cols', 'disabled', 'readonly'))),
+            set($props),
             $this->prop('required') ? setClass('is-required') : null,
             $this->prop('value'),
             $autoHeight ? on::init()->do('$element.autoHeight()') : null,
