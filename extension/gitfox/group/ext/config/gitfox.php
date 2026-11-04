@@ -37,13 +37,13 @@ $config->group->subset->variable = new stdclass();
 $config->group->subset->variable->order = 1240;
 $config->group->subset->variable->nav = 'admin';
 
-$config->group->subset->provider = new stdclass();
-$config->group->subset->provider->order = 1250;
-$config->group->subset->provider->nav = 'admin';
+$config->group->subset->resourceManage = new stdclass();
+$config->group->subset->resourceManage->order = 1250;
+$config->group->subset->resourceManage->nav = 'resourceManage';
 
 $config->group->subset->runner = new stdclass();
 $config->group->subset->runner->order = 1260;
-$config->group->subset->runner->nav = 'admin';
+$config->group->subset->runner->nav = 'runner';
 
 $config->group->subset->search = new stdclass();
 $config->group->subset->search->order = 1570;
@@ -256,7 +256,7 @@ $config->group->package->deleteBranchAndTag->privs['repo-deleteTag'] = array('ed
 
 $config->group->package->provider = new stdclass();
 $config->group->package->provider->order  = 2385;
-$config->group->package->provider->subset = 'provider';
+$config->group->package->provider->subset = 'resourceManage';
 $config->group->package->provider->privs  = array();
 $config->group->package->provider->privs['provider-browse'] = array('edition' => 'gitfox', 'vision' => 'gitfox', 'order' => 5, 'depend' => array(), 'recommend' => array(0 => 'provider-create', 1 => 'provider-edit', 2 => 'provider-delete'));
 $config->group->package->provider->privs['provider-create'] = array('edition' => 'gitfox', 'vision' => 'gitfox', 'order' => 5, 'depend' => array(), 'recommend' => array(0 => 'provider-edit', 1 => 'provider-delete'));

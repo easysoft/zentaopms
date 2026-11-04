@@ -175,6 +175,7 @@ $lang->ssh            = new stdclass();
 $lang->codeReview     = new stdclass();
 $lang->runner         = new stdclass();
 $lang->systemManage   = new stdclass();
+$lang->resourceManage = new stdclass();
 $lang->codeScan       = new stdclass();
 $lang->ruleset        = new stdclass();
 $lang->scansolution   = new stdclass();
