@@ -9,7 +9,9 @@ $lang->navIcons['ppm']      = "<i class='icon icon-review'></i>";
 $lang->navIcons['codescan'] = "<i class='icon icon-test'></i>";
 $lang->navIcons['issue']    = "<i class='icon icon-issue'></i>";
 $lang->navIcons['pipeline'] = "<i class='icon icon-pipeline'></i>";
+$lang->navIcons['runner']   = "<i class='icon icon-run-alt'></i>";
 $lang->navIcons['artifact'] = "<i class='icon icon-package'></i>";
+$lang->navIcons['resourceManage'] = "<i class='icon icon-stack'></i>";
 $lang->navIcons['admin']    = "<i class='icon icon-backend'></i>";
 
 $lang->navIconNames['my']       = 'home';
@@ -20,7 +22,9 @@ $lang->navIconNames['ppm']      = 'review';
 $lang->navIconNames['codescan'] = 'test';
 $lang->navIconNames['issue']    = 'issue';
 $lang->navIconNames['pipeline'] = 'pipeline';
+$lang->navIconNames['runner']   = 'run-alt';
 $lang->navIconNames['artifact'] = 'package';
+$lang->navIconNames['resourceManage'] = 'stack';
 $lang->navIconNames['admin']    = 'backend';
 
 /* Main Navigation. */
@@ -33,7 +37,9 @@ $lang->mainNav->ppm      = "{$lang->navIcons['ppm']} {$lang->devops->ppm}|ppm|br
 $lang->mainNav->codescan = "{$lang->navIcons['codescan']} {$lang->devops->codescan}|codescan|task|";
 $lang->mainNav->issue    = "{$lang->navIcons['issue']} {$lang->devops->issue}|repo|review|";
 $lang->mainNav->pipeline = "{$lang->navIcons['pipeline']} {$lang->pipeline->common}|pipeline|browse|";
+$lang->mainNav->runner   = "{$lang->navIcons['runner']} {$lang->runner->common}|runner|browse|";
 $lang->mainNav->artifact = "{$lang->navIcons['artifact']} {$lang->artifact->common}|artifact|browse|";
+$lang->mainNav->resourceManage = "{$lang->navIcons['resourceManage']} {$lang->resourceManage->common}|provider|browse|";
 $lang->mainNav->admin    = "{$lang->navIcons['admin']} {$lang->admin->common}|admin|index|";
 
 /* Menu order. */
@@ -46,11 +52,13 @@ $lang->mainNav->menuOrder[25] = 'ppm';
 $lang->mainNav->menuOrder[30] = 'codescan';
 $lang->mainNav->menuOrder[35] = 'issue';
 $lang->mainNav->menuOrder[40] = 'pipeline';
+$lang->mainNav->menuOrder[42] = 'runner';
 $lang->mainNav->menuOrder[45] = 'artifact';
+$lang->mainNav->menuOrder[47] = 'resourceManage';
 $lang->mainNav->menuOrder[50] = 'admin';
 
-/* 分组：地盘 | 应用、空间、代码库、评审、扫描、问题 | 流水线、制品库 | 后台 */
-$lang->dividerMenu = ',system,ppm,pipeline,admin,';
+/* 分组：地盘 | 应用、空间、代码库 | 评审、扫描、问题 | 流水线、执行器、制品库 | 资源、后台 */
+$lang->dividerMenu = ',system,ppm,pipeline,resourceManage,';
 
 $lang->dashboard = isset($lang->dashboard->common) ? $lang->dashboard->common : $lang->dashboard;
 
@@ -198,11 +206,23 @@ $lang->pipeline->menu->browse = array('link' => "{$lang->devops->pipeline}|pipel
 $lang->pipeline->menuOrder    = array();
 $lang->pipeline->menuOrder[5] = 'browse';
 
+$lang->runner->menu = new stdclass();
+$lang->runner->menu->browse = array('link' => "{$lang->runner->common}|runner|browse|", 'alias' => 'create,edit,changeState,delete');
+
+$lang->runner->menuOrder    = array();
+$lang->runner->menuOrder[5] = 'browse';
+
 $lang->artifact->menu = new stdclass();
 $lang->artifact->menu->browse = array('link' => "{$lang->devops->artifact}|artifact|browse|spaceID=0&repoID=0&type=space", 'alias' => 'view');
 
 $lang->artifact->menuOrder    = array();
 $lang->artifact->menuOrder[5] = 'browse';
+
+$lang->resourceManage->menu = new stdclass();
+$lang->resourceManage->menu->provider = array('link' => "{$lang->provider->common}|provider|browse|", 'alias' => 'create,edit,delete');
+
+$lang->resourceManage->menuOrder    = array();
+$lang->resourceManage->menuOrder[5] = 'provider';
 
 if($config->vision == 'gitfox')
 {
@@ -216,11 +236,11 @@ if($config->vision == 'gitfox')
     $lang->navGroup->ppm            = 'ppm';
     $lang->navGroup->codescan       = 'codescan';
     $lang->navGroup->pipeline       = 'pipeline';
+    $lang->navGroup->runner         = 'runner';
     $lang->navGroup->artifact       = 'artifact';
+    $lang->navGroup->provider       = 'resourceManage';
     $lang->navGroup->company        = 'my';
     $lang->navGroup->admin          = 'admin';
-    $lang->navGroup->provider       = 'admin';
-    $lang->navGroup->runner         = 'admin';
     $lang->navGroup->variable       = 'admin';
     $lang->navGroup->reporeviewflow = 'repo';
     $lang->navGroup->repobranchtype = 'repo';
