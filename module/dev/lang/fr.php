@@ -2,6 +2,7 @@
 $lang->dev->common       = 'Develop';
 $lang->dev->api          = 'API Document';
 $lang->dev->db           = 'Data Dictionary';
+$lang->dev->dbQuery      = 'Analyse des données ZenTao';
 $lang->dev->editor       = 'Editor';
 $lang->dev->dbList       = 'Database';
 $lang->dev->moduleList   = 'Modules';

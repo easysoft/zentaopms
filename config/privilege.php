@@ -506,3 +506,9 @@ $config->ajaxDependencies['pipeline.ajaxgetrepos']                            = 
 $config->ajaxDependencies['pipeline.ajaxgetrepoids']                          = 'pipeline.arrange';
 $config->ajaxDependencies['codescan.ajaxgetscanplans']                        = 'pipeline.arrange';
 $config->ajaxDependencies['repo.ajaxgetdiffs']                                = ['ppm.view', 'repo.diff'];
+
+/* 表清单、表结构不单独授权，跟随「数据库查询接口」。Table list and schema follow the database query privilege. */
+$config->dev = new stdclass();
+$config->dev->groupPrivs = array();
+$config->dev->groupPrivs['dbtables'] = 'dbquery';
+$config->dev->groupPrivs['dbtable']  = 'dbquery';
