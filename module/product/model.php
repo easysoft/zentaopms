@@ -1228,23 +1228,28 @@ class productModel extends model
 
         /* Filter latest executions. */
         $projectLatestExecutions = array();
-        $latestExecutionList     = array();
-        $today                   = helper::today();
+        foreach($executionList as $projectID => $productExecutions)
+        {
+            foreach($productExecutions as $productID => $executions)
+            {
+                $projectLatestExecutions[$projectID][$productID] = current($executions);
+            }
+        }
 
         /* Get workingDays. */
-        $earliestEnd = $today;
-        foreach($executionList as $executions)
+        $earliestEnd = $today = helper::today();
+        foreach($projectLatestExecutions as $productExecution)
         {
-            foreach($executions as $execution)
+            foreach($productExecution as $execution)
             {
                 if(!empty($execution->end) && !helper::isZeroDate($execution->end) && $execution->end < $earliestEnd) $earliestEnd = $execution->end;
             }
         }
         $workingDays = $this->loadModel('holiday')->getActualWorkingDays($earliestEnd, $today);
 
-        foreach($executionList as $projectID => $executions)
+        foreach($projectLatestExecutions as $productExecution)
         {
-            foreach($executions as &$execution)
+            foreach($productExecution as $execution)
             {
                 /* Calculate delayed execution. */
                 if($execution->status != 'done' && $execution->status != 'closed' && $execution->status != 'suspended')
@@ -1258,12 +1263,6 @@ class productModel extends model
                     }
                 }
             }
-
-            /* Used to computer execution progress. */
-            $latestExecutionList[key($executions)] = current($executions);
-
-            /* Used for display in page. */
-            $projectLatestExecutions[$projectID] = current($executions);
         }
 
         /* Build result. */

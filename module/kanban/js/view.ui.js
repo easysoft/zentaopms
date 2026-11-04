@@ -48,10 +48,38 @@ window.getLaneActions = function(lane)
     }];
 }
 
+/* 已拖拽但服务端尚未处理完成的卡片移动数量，按看板列 ID 记录。 */
+window.pendingCardMoves = {};
+
+/*
+ * 记录移动卡片造成的看板列卡片数量变化。
+ * Record the card count change of the kanban columns caused by moving a card.
+ */
+window.changePendingCardMoves = function(toColID, fromColID, change)
+{
+    window.pendingCardMoves[toColID] = (window.pendingCardMoves[toColID] || 0) + change;
+
+    if(fromColID && fromColID != toColID) window.pendingCardMoves[fromColID] = (window.pendingCardMoves[fromColID] || 0) - change;
+}
+
+/*
+ * 判断看板列的在制品数量是否已达上限。
+ * Check whether the WIP count of the kanban column has reached the limit.
+ */
+window.isWIPLimitReached = function(col)
+{
+    if(col.limitWIP != '1' || col.limit == -1) return false;
+
+    /* 已拖入但服务端尚未处理完成的卡片也要计入，避免拖动太快时读到旧的数量。 */
+    const cards = parseInt(col.cards || 0) + (window.pendingCardMoves[col.id] || 0);
+
+    return cards >= parseInt(col.limit);
+}
+
 window.getCol = function(col)
 {
     /* 计算WIP。*/
-    if(kanban.showWIP != '1') return col;
+    if(col.showWIP != '1') return col;
 
     const limit = col.limit == -1 ? "<i class='icon icon-md icon-infinite'></i>" : col.limit;
     const cards = col.cards;
@@ -60,6 +88,7 @@ window.getCol = function(col)
 
     let wip = `(${cards} / ${limit})`;
 
+    if(col.limitWIP == '1' && cards == col.limit) col.subtitleClass += ' text-danger';
     if(col.limit != -1 && cards > col.limit)
     {
         col.subtitleClass += ' text-danger';
@@ -71,18 +100,25 @@ window.getCol = function(col)
 
 window.getColActions = function(col)
 {
-    if(!canModify) return [];
+    if(!privs['canModify']) return [];
     let actionList = [];
 
     /* 父列不需要创建卡片相关的操作按钮。 */
-    if(col.parent != '-1') actionList.push(
-        {
-            type: 'dropdown',
-            icon: 'expand-alt text-primary',
-            caret: false,
-            items: buildColCardActions(col),
-        }
-    );
+    if(col.parent != '-1')
+    {
+        /* 在制品数量已达上限的列不允许再添加卡片。 */
+        const limitReached = isWIPLimitReached(col);
+        actionList.push(
+            {
+                type: 'dropdown',
+                icon: 'expand-alt text-primary',
+                caret: false,
+                items: buildColCardActions(col),
+                disabled: limitReached,
+                hint: limitReached ? kanbanLang.limitExceededTip.replace('%s', col.limit) : ''
+            }
+        );
+    }
 
     actionList.push(
         {
@@ -104,19 +140,24 @@ window.buildColCardActions = function(col)
 {
     let actions = [];
 
-    if(col.actionList.includes('createCard')) actions.push({text: kanbanLang.createCard, url: $.createLink('kanban', 'createCard', `kanbanID=${kanbanID}&reginID=${col.region}&groupID=${col.group}&columnID=${col.id}`), 'data-toggle': 'modal'});
-    if(col.actionList.includes('batchCreateCard')) actions.push({text: kanbanLang.batchCreateCard, url: $.createLink('kanban', 'batchCreateCard', `kanbanID=${kanbanID}&reginID=${col.region}&groupID=${col.group}&columnID=${col.id}`), 'data-toggle': 'modal', 'data-size': 'lg'});
+    if(privs['canCreateCard'] && col.actionList.includes('createCard')) actions.push({text: kanbanLang.createCard, url: $.createLink('kanban', 'createCard', `kanbanID=${kanbanID}&reginID=${col.region}&groupID=${col.group}&columnID=${col.id}`), 'data-toggle': 'modal', 'data-size': 'lg'});
+    if(privs['canBatchCreateCard'] && col.actionList.includes('batchCreateCard')) actions.push({text: kanbanLang.batchCreateCard, url: $.createLink('kanban', 'batchCreateCard', `kanbanID=${kanbanID}&reginID=${col.region}&groupID=${col.group}&columnID=${col.id}`), 'data-toggle': 'modal', 'data-size': 'lg'});
     if(kanban.object.indexOf('cards') != -1) actions.push({text: kanbanLang.importCard, url: $.createLink('kanban', 'importCard', `kanbanID=${kanbanID}&regionID=${col.region}&groupID=${col.group}&columnID=${col.id}`), 'data-toggle': 'modal', 'data-size': 'lg'});
     if(kanban.object && kanban.object != 'cards' && vision != 'lite')
     {
         actions.push({type: 'divider'});
 
         let items = [];
-        if(kanban.object.indexOf('plans') != -1) items.push({text: kanbanLang.importPlan, url: $.createLink('kanban', 'importPlan', `kanbanID=${kanbanID}&regionID=${col.region}&groupID=${col.group}&columnID=${col.id}`), 'data-toggle': 'modal', 'data-size': 'lg'});
-        if(kanban.object.indexOf('releases') != -1) items.push({text: kanbanLang.importRelease, url: $.createLink('kanban', 'importRelease', `kanbanID=${kanbanID}&regionID=${col.region}&groupID=${col.group}&columnID=${col.id}`), 'data-toggle': 'modal', 'data-size': 'lg'});
+        if(kanban.object.indexOf('programs') != -1)   items.push({text: kanbanLang.importProgram,   url: $.createLink('kanban', 'importProgram',   `kanbanID=${kanbanID}&regionID=${col.region}&groupID=${col.group}&columnID=${col.id}`), 'data-toggle': 'modal', 'data-size': 'lg'});
+        if(kanban.object.indexOf('projects') != -1)   items.push({text: kanbanLang.importProject,   url: $.createLink('kanban', 'importProject',   `kanbanID=${kanbanID}&regionID=${col.region}&groupID=${col.group}&columnID=${col.id}`), 'data-toggle': 'modal', 'data-size': 'lg'});
         if(kanban.object.indexOf('executions') != -1) items.push({text: kanbanLang.importExecution, url: $.createLink('kanban', 'importExecution', `kanbanID=${kanbanID}&regionID=${col.region}&groupID=${col.group}&columnID=${col.id}`), 'data-toggle': 'modal', 'data-size': 'lg'});
-        if(kanban.object.indexOf('builds') != -1) items.push({text: kanbanLang.importBuild, url: $.createLink('kanban', 'importBuild', `kanbanID=${kanbanID}&regionID=${col.region}&groupID=${col.group}&columnID=${col.id}`), 'data-toggle': 'modal', 'data-size': 'lg'});
-        if(kanban.object.indexOf('tickets') != -1) items.push({text: kanbanLang.importTicket, url: $.createLink('kanban', 'importTicket', `kanbanID=${kanbanID}&regionID=${col.region}&groupID=${col.group}&columnID=${col.id}`), 'data-toggle': 'modal'});
+        if(kanban.object.indexOf('tasks') != -1)      items.push({text: kanbanLang.importTask,      url: $.createLink('kanban', 'importTask',      `kanbanID=${kanbanID}&regionID=${col.region}&groupID=${col.group}&columnID=${col.id}`), 'data-toggle': 'modal', 'data-size': 'lg'});
+        if(kanban.object.indexOf('stories') != -1)    items.push({text: kanbanLang.importStory,     url: $.createLink('kanban', 'importStory',     `kanbanID=${kanbanID}&regionID=${col.region}&groupID=${col.group}&columnID=${col.id}`), 'data-toggle': 'modal', 'data-size': 'lg'});
+        if(kanban.object.indexOf('plans') != -1)      items.push({text: kanbanLang.importPlan,      url: $.createLink('kanban', 'importPlan',      `kanbanID=${kanbanID}&regionID=${col.region}&groupID=${col.group}&columnID=${col.id}`), 'data-toggle': 'modal', 'data-size': 'lg'});
+        if(kanban.object.indexOf('releases') != -1)   items.push({text: kanbanLang.importRelease,   url: $.createLink('kanban', 'importRelease',   `kanbanID=${kanbanID}&regionID=${col.region}&groupID=${col.group}&columnID=${col.id}`), 'data-toggle': 'modal', 'data-size': 'lg'});
+        if(kanban.object.indexOf('bugs') != -1)       items.push({text: kanbanLang.importBug,       url: $.createLink('kanban', 'importBug',       `kanbanID=${kanbanID}&regionID=${col.region}&groupID=${col.group}&columnID=${col.id}`), 'data-toggle': 'modal', 'data-size': 'lg'});
+        if(kanban.object.indexOf('builds') != -1)     items.push({text: kanbanLang.importBuild,     url: $.createLink('kanban', 'importBuild',     `kanbanID=${kanbanID}&regionID=${col.region}&groupID=${col.group}&columnID=${col.id}`), 'data-toggle': 'modal', 'data-size': 'lg'});
+        if(kanban.object.indexOf('tickets') != -1)    items.push({text: kanbanLang.importTicket,    url: $.createLink('kanban', 'importTicket',    `kanbanID=${kanbanID}&regionID=${col.region}&groupID=${col.group}&columnID=${col.id}`), 'data-toggle': 'modal', 'data-size': 'lg'});
         actions.push(
             {
                 text: kanbanLang.importAB,
@@ -140,7 +181,7 @@ window.buildColActions = function(col)
     let actions = [];
 
     if(col.actionList.includes('setColumn')) actions.push({text: kanbanLang.setColumn, url: $.createLink('kanban', 'setColumn', `columnID=${col.id}`), 'data-toggle': 'modal', 'icon': 'edit'});
-    if(col.actionList.includes('setWIP')) actions.push({text: kanbanLang.setWIP, url: $.createLink('kanban', 'setWIP', `columnID=${col.id}`), 'data-toggle': 'modal', 'icon': 'alert'});
+    if(col.actionList.includes('setWIP') && col.showWIP) actions.push({text: kanbanLang.setWIP, url: $.createLink('kanban', 'setWIP', `columnID=${col.id}`), 'data-toggle': 'modal', 'icon': 'alert'});
     if(col.actionList.includes('sortColumn')) actions.push({text: kanbanLang.sortColumn, url: 'javascript:;', 'icon': 'move', 'data-on': 'click', 'data-call': 'sortItems', 'data-params': 'event', 'data-type': 'column', 'data-id': col.id, 'data-region': col.region});
     actions.push({type: 'divider'});
     if(col.actionList.includes('splitColumn')) actions.push({text: kanbanLang.splitColumn, url: $.createLink('kanban', 'splitColumn', `columnID=${col.id}`), 'data-toggle': 'modal', 'icon': 'col-split'});
@@ -179,6 +220,26 @@ window.getItem = function(info)
     else if(info.item.fromType == 'ticket')
     {
         renderTicketItem(info);
+    }
+    else if(info.item.fromType == 'program')
+    {
+        renderProgramItem(info);
+    }
+    else if(info.item.fromType == 'project')
+    {
+        renderProjectItem(info);
+    }
+    else if(info.item.fromType == 'task')
+    {
+        renderTaskItem(info);
+    }
+    else if(info.item.fromType == 'story')
+    {
+        renderStoryItem(info);
+    }
+    else if(info.item.fromType == 'bug')
+    {
+        renderBugItem(info);
     }
     else
     {
@@ -236,11 +297,13 @@ window.renderGeneralItem = function(info)
     }
 
     const avatar = renderAvatar(info.item.avatarList);
+    const delay  = info.item.delay > 0 ? `<span class='label danger-pale rounded-full ml-1 flex-none nowrap'>${cardLang.delayWarning.replace('%s', info.item.delay)}</span>` : '';
 
     const content = `
       <div class='flex items-center'>
         <span class='pri-${info.item.pri}'>${info.item.pri}</span>
         <span class='date ml-1'>${beginAndEnd}</span>
+        ${delay}
         <div class='flex-1 flex justify-end' title='${info.item.realnames}'>${avatar}</div>
       </div>
     `;
@@ -258,7 +321,7 @@ window.renderGeneralItem = function(info)
 window.renderExecutionItem = function(info)
 {
     info.item.icon       = 'run';
-    info.item.titleUrl   = canViewExecution ? $.createLink('execution', 'task', `id=${info.item.fromID}`) : null;
+    info.item.titleUrl   = privs.canViewExecution ? $.createLink('execution', 'task', `id=${info.item.fromID}`) : null;
     info.item.titleAttrs = {'class': 'card-title clip', 'title' : info.item.title};
     if(info.item.delay)
     {
@@ -266,14 +329,9 @@ window.renderExecutionItem = function(info)
         info.item.suffixClass = 'label danger rounded-xl';
     }
 
-    if(info.item.deleted == '0')
-    {
-        statusBox = '<span class="label label-' + info.item.objectStatus + '">' + executionLang.statusList[info.item.objectStatus] + '</span>';
-    }
-    else
-    {
-        statusBox = '<span class="label label-deleted">' + executionLang.deleted + '</span>';
-    }
+    let statusBox = '<span class="label label-deleted">' + executionLang.deleted + '</span>';
+    if(info.item.deleted == '0') statusBox = '<span class="label label-' + info.item.objectStatus + '">' + executionLang.statusList[info.item.objectStatus] + '</span>';
+
     const date = '<span class="ml-2 label ' + (info.item.delay ? 'danger' : 'ghost') + '">' + info.item.end.slice(5) + ' ' + cardLang.deadlineAB + '</span>';
     info.item.content = {html: statusBox + date}
     if(kanban.performable == 1)
@@ -281,85 +339,88 @@ window.renderExecutionItem = function(info)
         info.item.footer = {html: "<div class='flex'><div class='circle progress mt-3 flex-1' style='width:80%'><div class='progress-bar' style='width: " + info.item.progress + '%\'></div></div><div class="mt-2 ml-2">' + info.item.progress + '%' + '</div></div>'};
     }
 }
+
 window.renderReleaseItem = function(info)
 {
     info.item.icon       = 'publish';
-    info.item.titleUrl   = canViewRelease ? $.createLink('release', 'view', `id=${info.item.fromID}`) : '';
+    info.item.titleUrl   = privs['canViewRelease'] ? $.createLink('release', 'view', `id=${info.item.fromID}`) : '';
     info.item.titleAttrs = {'class': 'card-title clip', 'title' : info.item.title};
 
-    if(info.item.deleted == '0')
-    {
-        statusBox = '<span class="label label-' + info.item.objectStatus + '">' + releaseLang.statusList[info.item.objectStatus] + '</span>';
-    }
-    else
-    {
-        statusBox = '<span class="label label-deleted">' + releaseLang.deleted + '</span>';
-    }
+    let statusBox = '<span class="label label-deleted">' + releaseLang.deleted + '</span>';
+    if(info.item.deleted == '0') statusBox = '<span class="label label-' + info.item.objectStatus + '">' + releaseLang.statusList[info.item.objectStatus] + '</span>';
+
     const date = '<span class="ml-2 label gray-pale">' + info.item.date + '</span>';
     info.item.content = {html: statusBox + date}
 }
+
 window.renderBuildItem = function(info)
 {
     info.item.icon       = 'ver';
-    info.item.titleUrl   = canViewBuild ? $.createLink('build', 'view', `id=${info.item.fromID}`) : '';
+    info.item.titleUrl   = privs.canViewBuild ? $.createLink('build', 'view', `id=${info.item.fromID}`) : '';
     info.item.titleAttrs = {'class': 'card-title clip', 'title': info.item.title, 'data-app': 'project'};
 
     const date = '<span class="label gray-pale">' + info.item.date + '</span>';
     info.item.content = {html: date}
 }
+
 window.renderProductplanItem = function(info)
 {
     info.item.icon       = 'delay';
-    info.item.titleUrl   = canViewPlan ? $.createLink('productplan', 'view', `id=${info.item.fromID}`) : '';
+    info.item.titleUrl   = privs['canViewPlan'] ? $.createLink('productplan', 'view', `id=${info.item.fromID}`) : '';
     info.item.titleAttrs = {'class': 'card-title clip', 'title': info.item.title};
 
-    if(info.item.deleted == '0')
-    {
-        statusBox = '<span class="label label-' + info.item.objectStatus + '">' + productplanLang.statusList[info.item.objectStatus] + '</span>';
-    }
-    else
-    {
-        statusBox = '<span class="label label-deleted">' + productplanLang.deleted + '</span>';
-    }
+    let statusBox = '<span class="label label-deleted">' + productplanLang.deleted + '</span>';
+    if(info.item.deleted == '0') statusBox = '<span class="label label-' + info.item.objectStatus + '">' + productplanLang.statusList[info.item.objectStatus] + '</span>';
 
     const today     = zui.formatDate(new Date(), 'yyyy-MM-dd');
     const labelType = (info.item.begin <= today && info.item.end >= today) ? 'danger' : 'ghost';
-    info.item.begin = info.item.begin == futureDate ? productplanLang.future : info.item.begin.slice(5);
-    info.item.end   = info.item.end   == futureDate ? productplanLang.future : info.item.end.slice(5);
 
-    const date = '<span class="ml-2 label ' + labelType + '">' + info.item.begin + ' ' + productplanLang.to + ' ' + info.item.end + '</span>';
+    let dateText = '';
+    if(info.item.begin == futureDate)
+    {
+        /* 日期待定时只显示一个待定。 */
+        dateText = productplanLang.future;
+    }
+    else
+    {
+        dateText = info.item.begin.slice(5) + ' ' + productplanLang.to + ' ' + info.item.end.slice(5);
+    }
+
+    const date = '<span class="ml-2 label ' + labelType + '">' + dateText + '</span>';
     info.item.content      = {html: `<div title='${info.item.originDesc}'>${info.item.desc}</div>`};
     info.item.contentClass = 'text-gray clip mr-2';
     info.item.footer       = {html: statusBox + date}
 }
 
-window.renderTicketItem = function(info)
+window.renderProgramItem = function(info)
 {
-    info.item.icon       = 'ticket';
-    info.item.titleUrl   = canViewTicket ? $.createLink('ticket', 'view', `id=${info.item.fromID}`) : '';
+    info.item.icon       = 'program';
+    info.item.titleUrl   = privs.canViewProgram ? $.createLink('program', 'project', `programID=${info.item.fromID}`) : '';
     info.item.titleAttrs = {'class': 'card-title clip', 'title': info.item.title};
 
-    let statusBox = '';
-    if(info.item.deleted == '0')
-    {
-        statusBox = '<span class="label label-' + info.item.objectStatus + '">' + ticketLang.statusList[info.item.objectStatus] + '</span>';
-    }
-    else
-    {
-        statusBox = '<span class="label label-deleted">' + ticketLang.deleted + '</span>';
-    }
+    let statusBox = '<span class="label label-deleted">' + programLang.deleted + '</span>';
+    if(info.item.deleted == '0') statusBox = '<span class="label label-' + info.item.objectStatus + '">' + programLang.statusList[info.item.objectStatus] + '</span>';
 
-    const date = info.item.deadline && info.item.deadline != '0000-00-00' ? '<span class="ml-2 label gray-pale">' + info.item.deadline.slice(5) + ' ' + cardLang.deadlineAB + '</span>' : '';
-
-    let avatar = '';
-    if(info.item.assignedTo && typeof userList[info.item.assignedTo] != 'undefined')
+    let beginAndEnd = '';
+    if(info.item.end == LONG_TIME)
     {
-        const user       = userList[info.item.assignedTo];
-        const assignedTo = user.realname;
-        const userAvatar = user.avatar ? "<img src='" + user.avatar + "' />" : info.item.assignedTo.substr(0, 1).toUpperCase();
-
-        avatar = "<span class='avatar rounded-full size-xs ml-1 primary' title=" + assignedTo + '>' + userAvatar + '</span>';
+        beginAndEnd = info.item.begin > '1970-01-01' ? info.item.begin.slice(5) + ' ' + productplanLang.to + ' ' + programLang.longTime : programLang.longTime;
     }
+    else if(info.item.begin > '1970-01-01' && info.item.end > '1970-01-01')
+    {
+        beginAndEnd = info.item.begin.slice(5) + ' ' + productplanLang.to + ' ' + info.item.end.slice(5);
+    }
+    else if(info.item.end > '1970-01-01')
+    {
+        beginAndEnd = info.item.end.slice(5) + ' ' + cardLang.deadlineAB;
+    }
+    else if(info.item.begin > '1970-01-01')
+    {
+        beginAndEnd = info.item.begin.slice(5) + ' ' + cardLang.beginAB;
+    }
+    const date = beginAndEnd ? '<span class="ml-2 label ghost">' + beginAndEnd + '</span>' : '';
+
+    let avatar    = buildAvatar(info.item.PM);
     const content = `
       <div class='flex items-center'>
         ${statusBox}
@@ -368,6 +429,199 @@ window.renderTicketItem = function(info)
       </div>
     `;
     info.item.content = {html: content};
+}
+
+window.renderProjectItem = function(info)
+{
+    info.item.icon       = 'project';
+    info.item.titleUrl   = privs.canViewProject ? $.createLink('project', 'view', `projectID=${info.item.fromID}`) : '';
+    info.item.titleAttrs = {'class': 'card-title clip', 'title': info.item.title};
+
+    let statusBox = '<span class="label label-deleted">' + projectLang.deleted + '</span>';
+    if(info.item.deleted == '0') statusBox = '<span class="label label-' + info.item.objectStatus + '">' + projectLang.statusList[info.item.objectStatus] + '</span>';
+
+    let beginAndEnd = '';
+    if(info.item.end == LONG_TIME)
+    {
+        beginAndEnd = info.item.begin > '1970-01-01' ? info.item.begin.slice(5) + ' ' + productplanLang.to + ' ' + projectLang.longTime : projectLang.longTime;
+    }
+    else if(info.item.begin > '1970-01-01' && info.item.end > '1970-01-01')
+    {
+        beginAndEnd = info.item.begin.slice(5) + ' ' + productplanLang.to + ' ' + info.item.end.slice(5);
+    }
+    else if(info.item.end > '1970-01-01')
+    {
+        beginAndEnd = info.item.end.slice(5) + ' ' + cardLang.deadlineAB;
+    }
+    else if(info.item.begin > '1970-01-01')
+    {
+        beginAndEnd = info.item.begin.slice(5) + ' ' + cardLang.beginAB;
+    }
+    const date = beginAndEnd ? '<span class="ml-2 label ghost">' + beginAndEnd + '</span>' : '';
+
+    let avatar = buildAvatar(info.item.PM);
+
+    const content = `
+      <div class='flex items-center'>
+        ${statusBox}
+        ${date}
+        <div class='flex-1 flex justify-end'>${avatar}</div>
+      </div>
+    `;
+    info.item.content = {html: content};
+}
+
+window.renderTaskItem = function(info)
+{
+    info.item.icon       = 'task-box';
+    info.item.titleUrl   = privs.canViewTask ? $.createLink('task', 'view', `taskID=${info.item.fromID}`) : null;
+    info.item.titleAttrs = {'class': 'card-title clip', 'title': info.item.title, 'data-toggle': 'modal', 'data-size': 'lg'};
+    if(info.item.delay)
+    {
+        info.item.suffix      = taskLang.delayed;
+        info.item.suffixClass = 'label danger rounded-xl';
+    }
+
+    let statusBox = '<span class="label label-deleted">' + taskLang.deleted + '</span>';
+    if(info.item.deleted == '0') statusBox = '<span class="label label-' + info.item.objectStatus + '">' + taskLang.statusList[info.item.objectStatus] + '</span>';
+
+    let beginAndEnd = '';
+    if(info.item.begin > '1970-01-01' && info.item.end > '1970-01-01')
+    {
+        beginAndEnd = info.item.begin.slice(5) + ' ' + taskLang.to + ' ' + info.item.end.slice(5);
+    }
+    else if(info.item.end > '1970-01-01')
+    {
+        beginAndEnd = info.item.end.slice(5) + ' ' + cardLang.deadlineAB;
+    }
+    else if(info.item.begin > '1970-01-01')
+    {
+        beginAndEnd = info.item.begin.slice(5) + ' ' + cardLang.beginAB;
+    }
+    const date = beginAndEnd ? '<span class="ml-2 label ghost">' + beginAndEnd + '</span>' : '';
+
+    const pri = '<span class="mr-2 pri-' + info.item.pri + '">' + info.item.pri + '</span>';
+
+    let avatar = buildAvatar(info.item.assignedTo);
+
+    const content = `
+      <div class='flex items-center'>
+        ${pri}
+        ${statusBox}
+        ${date}
+        <div class='flex-1 flex justify-end'>${avatar}</div>
+      </div>
+    `;
+    info.item.content = {html: content};
+    if(kanban.performable == 1)
+    {
+        info.item.footer = {html: "<div class='flex'><div class='circle progress mt-3 flex-1' style='width:80%'><div class='progress-bar' style='width: " + info.item.progress + '%\'></div></div><div class="mt-2 ml-2">' + info.item.progress + '%' + '</div></div>'};
+    }
+}
+
+window.renderStoryItem = function(info)
+{
+    let canView = false;
+    if(info.item.storyType == 'epic') canView = privs.canViewEpic;
+    if(info.item.storyType == 'requirement') canView = privs.canViewRequirement;
+    if(info.item.storyType == 'story') canView = privs.canViewStory;
+
+    info.item.icon       = 'product';
+    info.item.titleUrl   = canView ? $.createLink(info.item.storyType ? info.item.storyType : 'story', 'view', `storyID=${info.item.fromID}`) : null;
+    info.item.titleAttrs = {'class': 'card-title clip', 'title': info.item.title, 'data-toggle': 'modal', 'data-size': 'lg'};
+
+    let statusBox = '<span class="label label-deleted">' + storyLang.deleted + '</span>';
+    if(info.item.deleted == '0')
+    {
+        const statusText = storyLang.statusList[info.item.objectStatus] ? storyLang.statusList[info.item.objectStatus] : info.item.objectStatus;
+        statusBox = '<span class="label label-' + info.item.objectStatus + '">' + statusText + '</span>';
+    }
+
+    let stageBox = '';
+    if(info.item.stage)
+    {
+        const stageText = storyLang.stageList[info.item.stage] ? storyLang.stageList[info.item.stage] : info.item.stage;
+        stageBox = '<span class="label ghost ml-1">' + stageText + '</span>';
+    }
+
+    const pri = '<span class="mr-2 pri-' + info.item.pri + '">' + info.item.pri + '</span>';
+
+    let avatar = buildAvatar(info.item.assignedTo);
+
+    const content = `
+      <div class='flex items-center'>
+        ${pri}
+        ${statusBox}
+        <div class='flex-1 flex justify-end'>
+          ${stageBox}
+          ${avatar}
+        </div>
+      </div>
+    `;
+    info.item.content = {html: content};
+}
+
+window.renderBugItem = function(info)
+{
+    info.item.icon       = 'bug';
+    info.item.titleUrl   = privs.canViewBug ? $.createLink('bug', 'view', `bugID=${info.item.fromID}`) : null;
+    info.item.titleAttrs = {'class': 'card-title clip', 'title': info.item.title, 'data-toggle': 'modal', 'data-size': 'lg'};
+
+    let statusBox = '<span class="label label-deleted">' + bugLang.deleted + '</span>';
+    if(info.item.deleted == '0')
+    {
+        const statusText = bugLang.statusList[info.item.objectStatus] ? bugLang.statusList[info.item.objectStatus] : info.item.objectStatus;
+        statusBox = '<span class="label label-' + info.item.objectStatus + '">' + statusText + '</span>';
+    }
+
+    const pri = '<span class="mr-2 pri-' + info.item.pri + '">' + info.item.pri + '</span>';
+
+    let avatar = buildAvatar(info.item.assignedTo);
+
+    const content = `
+      <div class='flex items-center'>
+        ${pri}
+        ${statusBox}
+        <div class='flex-1 flex justify-end'>${avatar}</div>
+      </div>
+    `;
+    info.item.content = {html: content};
+}
+
+window.renderTicketItem = function(info)
+{
+    info.item.icon       = 'ticket';
+    info.item.titleUrl   = privs.canViewTicket ? $.createLink('ticket', 'view', `id=${info.item.fromID}`) : '';
+    info.item.titleAttrs = {'class': 'card-title clip', 'title': info.item.title};
+
+    let statusBox = '<span class="label label-deleted">' + ticketLang.deleted + '</span>';
+    if(info.item.deleted == '0') statusBox = '<span class="label label-' + info.item.objectStatus + '">' + ticketLang.statusList[info.item.objectStatus] + '</span>';
+
+    const date = info.item.deadline && info.item.deadline != '0000-00-00' ? '<span class="ml-2 label gray-pale">' + info.item.deadline.slice(5) + ' ' + cardLang.deadlineAB + '</span>' : '';
+
+    let avatar = buildAvatar(info.item.assignedTo);
+    const content = `
+      <div class='flex items-center'>
+        ${statusBox}
+        ${date}
+        <div class='flex-1 flex justify-end'>${avatar}</div>
+      </div>
+    `;
+    info.item.content = {html: content};
+}
+
+function buildAvatar(account)
+{
+    let avatar = '';
+    if(typeof account != 'undefined' && typeof userList[account] != 'undefined')
+    {
+        const user       = userList[account];
+        const assignedTo = user.realname;
+        const userAvatar = user.avatar ? "<img src='" + user.avatar + "' />" : assignedTo.substr(0, 1).toUpperCase();
+
+        avatar = "<span class='avatar rounded-full size-xs ml-1 primary' title=" + assignedTo + '>' + userAvatar + '</span>';
+    }
+    return avatar;
 }
 
 function renderAvatar(avatarList)
@@ -394,7 +648,7 @@ function renderAvatar(avatarList)
 
 window.getItemActions = function(item)
 {
-    if(!canModify) return [];
+    if(!privs['canModify']) return [];
     return [{
         type: 'dropdown',
         icon: 'ellipsis-v',
@@ -482,13 +736,18 @@ window.canDrop = function(dragInfo, dropInfo)
 
 window.onDrop = function(changes, dropInfo)
 {
-    if(!dropInfo || !canMoveCard) return false;
+    if(!dropInfo || !privs['canMoveCard']) return false;
 
     const item     = dropInfo['drag']['item'];
     const toColID  = dropInfo['drop']['col']
     const toLaneID = dropInfo['drop']['lane']
 
-    if(item.col == toColID && item.lane == toLaneID)
+    /* 卡片仍在同一列内移动时，该列的在制品数量不变，无需校核在制品数量。 */
+    const sameCol = item.col == toColID;
+
+    let url     = '';
+    let options = {};
+    if(sameCol && item.lane == toLaneID)
     {
         let sortList = '';
         for(let i = 0; i < dropInfo['data']['list'].length; i++) sortList += dropInfo['data']['list'][i] + ',';
@@ -496,9 +755,28 @@ window.onDrop = function(changes, dropInfo)
     }
     else
     {
+        if(!sameCol)
+        {
+            /* 在制品数量已达上限的看板列不允许拖入卡片。 */
+            const toCol = this.getCol(toColID);
+            if(toCol && isWIPLimitReached(toCol))
+            {
+                zui.Messager.show({type: 'danger', message: kanbanLang.limitExceededTip.replace('%s', toCol.limit), timeout: 1000});
+                return false;
+            }
+
+            /* 先在前端记录本次移动造成的卡片数量变化，服务端返回前按最新数量校验后续拖动，避免拖动太快时卡片放超在制品数量。 */
+            changePendingCardMoves(toColID, item.column, 1);
+
+            /* 无论成功失败，请求结束后看板数据都会重新加载，届时去掉本次记录的数量变化。 */
+            const clearPendingMoves = () => changePendingCardMoves(toColID, item.column, -1);
+            options = {onSuccess: clearPendingMoves, onFail: clearPendingMoves};
+        }
+
         url = $.createLink('kanban', 'moveCard', `cardID=${item.id}&fromColID=${item.column}&toColID=${toColID}&fromLaneID=${item.lane}&toLaneID=${toLaneID}&kanbanID=${kanbanID}`);
     }
-    $.ajaxSubmit({url});
+
+    $.ajaxSubmit(Object.assign({url}, options));
 }
 
 window.clickRegionMenu = function(event)

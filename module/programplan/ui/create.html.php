@@ -270,6 +270,7 @@ $fnGenerateDefaultData = function() use ($config, $plans, $planID, $stages, $exe
         $plan->disabled     = !isset($plan->setMilestone);
         $plan->setMilestone = isset($plan->setMilestone) ? $plan->setMilestone : false;
         $plan->point        = implode(',', $points);
+        $plan->readonly     = !common::canModify('execution', $plan);
         if(in_array($config->edition, array('max', 'ipd')) && $executionType == 'stage')
         {
             $plan->output = empty($plan->output) ? $plan->output : explode(',', $plan->output);
@@ -294,6 +295,7 @@ jsVar('syncData',         $syncData);
 jsVar('copyProjectID',    $copyProjectID);
 jsVar('cropStageTip',     $lang->programplan->cropStageTip);
 jsVar('childEnabledTip',  $lang->programplan->childEnabledTip);
+jsVar('readonlyTip',      $lang->execution->errorReadonly);
 jsVar('typeList',         $lang->execution->typeList);
 jsVar('confirmCreateTip', $lang->project->confirmCreateStage);
 jsVar('errorLang',        $lang->programplan->error);

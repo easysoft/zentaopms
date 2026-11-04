@@ -23,21 +23,31 @@ window.changeProduct = function()
 {
     const targetID = $('[name=product]').val();
     const url      = $.createLink('kanban', methodName, 'kanbanID=' + kanbanID + '&regionID=' + regionID + '&groupID=' + groupID + '&columnID=' + columnID + '&targetID=' + targetID);
-    loadPartial(url, '#linkForm');
+    loadPartial(url, '#linkForm', {success: function()
+    {
+        /* Partial render won't remount the React search form, reload it with the product context. */
+        const $searchForm = $('.linkSearchForm');
+        if($searchForm.length) zui.SearchForm.get($searchForm).$.load(true);
+    }});
 }
 
 window.changeProject = function()
 {
     const targetID = $('[name=project]').val();
     const url      = $.createLink('kanban', methodName, 'kanbanID=' + kanbanID + '&regionID=' + regionID + '&groupID=' + groupID + '&columnID=' + columnID + '&targetID=' + targetID);
-    loadPartial(url, '#linkForm');
+    loadPartial(url, '#linkForm', {success: function()
+    {
+        /* Partial render won't remount the React search form, reload it with the project context. */
+        const $searchForm = $('.linkSearchForm');
+        if($searchForm.length) zui.SearchForm.get($searchForm).$.load(true);
+    }});
 }
 
 window.changeKanbanType = function()
 {
     const type = $('[name=type]:checked').val();
     const url  = $.createLink('kanban', 'create', 'spaceID=' + spaceID + '&type=' + type);
-    loadPartial(url, '#WIPCountBox, #spaceBox, #nameBox, #ownerBox, #teamBox, #fixedColBox, #autoColBox, #archiveBox, #manageProgressBox, #alignmentBox, #descBox, #whitelistBox', {success: function()
+    loadPartial(url, '#WIPCountBox, #limitWIPCountBox, #spaceBox, #nameBox, #ownerBox, #teamBox, #fixedColBox, #autoColBox, #archiveBox, #manageProgressBox, #alignmentBox, #descBox, #whitelistBox', {success: function()
     {
         setTimeout(function()
         {

@@ -197,10 +197,11 @@ class releaseModel extends model
      * @param  string   $orderBy
      * @param  string   $releaseQuery
      * @param  object   $pager
+     * @param  array    $excludeIdList 需要过滤掉的发布ID列表。Release id list to be excluded.
      * @access public
      * @return object[]
      */
-    public function getList(int $productID, string|int $branch = 'all', string $type = 'all', string $orderBy = 't1.date_desc', string $releaseQuery = '', ?object $pager = null): array
+    public function getList(int $productID, string|int $branch = 'all', string $type = 'all', string $orderBy = 't1.date_desc', string $releaseQuery = '', ?object $pager = null, array $excludeIdList = array()): array
     {
         if(common::isTutorialMode()) return $this->loadModel('tutorial')->getReleases();
 
@@ -213,19 +214,32 @@ class releaseModel extends model
             ->beginIF($type == 'review')->andWhere("FIND_IN_SET('{$this->app->user->account}', t1.reviewers)")->fi()
             ->beginIF($type == 'bysearch')->andWhere($releaseQuery)->fi()
             ->beginIF($type == 'reviewedby')->andWhere("FIND_IN_SET('{$this->app->user->account}', t1.`reviewedBy`)")->fi()
+            ->beginIF($excludeIdList)->andWhere('t1.id')->notin($excludeIdList)->fi()
             ->orderBy($orderBy)
             ->page($pager)
             ->fetchAll('id', false);
 
         $projectIdList = '';
-        foreach($releases as $release) $projectIdList .= trim($release->project, ',') . ',';
+        $productIdList = array();
+        foreach($releases as $release)
+        {
+            $projectIdList .= trim($release->project, ',') . ',';
+            $productIdList[$release->product] = (int)$release->product;
+        }
         $projectPairs = $this->dao->select('id,name')->from(TABLE_PROJECT)->where('id')->in($projectIdList)->fetchPairs();
 
-        $builds = $this->dao->select("t1.id, t1.name, t1.branch, t1.project, t1.execution, IF(t2.name IS NOT NULL, t2.name, '') AS `projectName`")
-            ->from(TABLE_BUILD)->alias('t1')
-            ->leftJoin(TABLE_PROJECT)->alias('t2')->on('t1.project = t2.id')
-            ->where("t1.product")->eq($productID)
-            ->fetchAll('id');
+        /* 全部产品模式下按发布涉及的产品获取关联构建，否则仅获取当前产品的构建。Get the builds of the products of these releases in all-products mode, otherwise get the builds of the current product. */
+        $builds = array();
+        if(!empty($releases))
+        {
+            $builds = $this->dao->select("t1.id, t1.name, t1.branch, t1.project, t1.execution, IF(t2.name IS NOT NULL, t2.name, '') AS `projectName`")
+                ->from(TABLE_BUILD)->alias('t1')
+                ->leftJoin(TABLE_PROJECT)->alias('t2')->on('t1.project = t2.id')
+                ->where('1=1')
+                ->beginIF($productID)->andWhere('t1.product')->eq((int)$productID)->fi()
+                ->beginIF(!$productID && !empty($productIdList))->andWhere('t1.product')->in($productIdList)->fi()
+                ->fetchAll('id');
+        }
         if(!empty($builds))
         {
             $branches = [];
@@ -269,6 +283,44 @@ class releaseModel extends model
             $release->projectName = implode(' ', $release->projectName);
         }
         return $releases;
+    }
+
+    /**
+     * 根据搜索条件获取产品发布。
+     * Get releases of a product by search.
+     *
+     * @param  int    $productID
+     * @param  int    $queryID
+     * @param  string $orderBy
+     * @param  object $pager
+     * @param  array  $excludeIdList 需要过滤掉的发布ID列表。Release id list to be excluded.
+     * @access public
+     * @return array
+     */
+    public function getReleasesBySearch(int $productID, int $queryID, string $orderBy = 't1.date_desc', ?object $pager = null, array $excludeIdList = array()): array
+    {
+        /* If there are saved query conditions, reset the session. */
+        $queryVar = $this->app->rawModule == 'kanban' ? 'kanbanReleaseQuery' : 'releaseQuery';
+        $formVar  = $this->app->rawModule == 'kanban' ? 'kanbanReleaseForm' : 'releaseForm';
+        if($queryID)
+        {
+            $query = $this->loadModel('search')->getQuery($queryID);
+            if($query)
+            {
+                $this->session->set($queryVar, $query->sql);
+                $this->session->set($formVar, $query->form);
+            }
+        }
+        if($this->session->{$queryVar} == false) $this->session->set($queryVar, ' 1 = 1');
+
+        $releaseQuery = $this->session->{$queryVar};
+
+        /* Replace the condition of all branch to 1. */
+        $allBranch = "`branch` = 'all'";
+        if(strpos($releaseQuery, $allBranch) !== false) $releaseQuery = str_replace($allBranch, '1', $releaseQuery);
+        $releaseQuery = preg_replace('/`(\w+)`/', 't1.`$1`', $releaseQuery);
+
+        return $this->getList($productID, 'all', 'bysearch', $orderBy, $releaseQuery, $pager, $excludeIdList);
     }
 
     /**

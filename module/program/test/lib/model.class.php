@@ -25,11 +25,11 @@ class programModelTest extends baseTest
      * @access public
      * @return array
      */
-    public function getListBySearchTest($orderBy = 'id_asc', $queryID = 0, $sql = '', $hasProject = false, $pager = null)
+    public function getListBySearchTest($orderBy = 'id_asc', $queryID = 0, $sql = '', $hasProject = false, $pager = null, $excludeIDList = array())
     {
         if(!empty($sql)) $_SESSION['programQuery'] = $sql;
 
-        return $this->program->getListBySearch($orderBy, $queryID, $hasProject, $pager);
+        return $this->program->getListBySearch($orderBy, $queryID, $hasProject, $pager, $excludeIDList);
     }
 
     /**
