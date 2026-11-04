@@ -14,6 +14,7 @@ modalHeader(set::title($lang->kanban->createSpace), set::titleClass('text-lg fon
 unset($this->lang->kanban->featureBar['space']['involved']);
 formPanel
 (
+    setStyle(array('--form-horz-label-width' => common::checkNotCN() ? '150px' : '100px')),
     on::change('[name="type"]', 'changeSpaceType'),
     formRow
     (

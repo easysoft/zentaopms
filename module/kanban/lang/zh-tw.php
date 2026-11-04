@@ -287,6 +287,7 @@ $lang->kanbancard->archivedDate    = '歸檔時間';
 $lang->kanbancard->lblHour         = 'h';
 $lang->kanbancard->noAssigned      = '未指派';
 $lang->kanbancard->deadlineAB      = '截止';
+$lang->kanbancard->delayWarning    = '延期%s天';
 $lang->kanbancard->beginAB         = '開始';
 $lang->kanbancard->to              = '~';
 $lang->kanbancard->archived        = '已歸檔';

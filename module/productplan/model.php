@@ -121,17 +121,18 @@ class productplanModel extends model
      * @param  string $orderBy
      * @param  string $param      skipparent|noproduct
      * @param  int    $queryID
+     * @param  array  $excludeIdList 需要过滤掉的产品计划ID列表。Product plan id list to be excluded.
      * @access public
      * @return array
      */
-    public function getList(int $productID = 0, string $branch = '', string $browseType = 'undone', ?object $pager = null, string $orderBy = 'begin_desc', string $param = '', int $queryID = 0): array
+    public function getList(int $productID = 0, string $branch = '', string $browseType = 'undone', ?object $pager = null, string $orderBy = 'begin_desc', string $param = '', int $queryID = 0, array $excludeIdList = array()): array
     {
         if(common::isTutorialMode()) return $this->loadModel('tutorial')->getPlans();
 
         $this->loadModel('search')->setQuery('productplan', $queryID);
 
         $products = (strpos($param, 'noproduct') !== false && empty($productID)) ? $this->loadModel('product')->getPairs($param) : array($productID => $productID);
-        $plans    = $this->productplanTao->getPlanList(array_keys($products), $branch, $browseType, $param, $orderBy, $pager);
+        $plans    = $this->productplanTao->getPlanList(array_keys($products), $branch, $browseType, $param, $orderBy, $pager, $excludeIdList);
         if(empty($plans)) return array();
 
         $plans        = $this->reorder4Children($plans);

@@ -48,6 +48,37 @@ class editor extends wg
         if($this->prop('readonly')) $this->setProp('hideMenubar', true);
     }
 
+    protected function buildTemplate(string $editor, string $type): node
+    {
+        global $app, $lang;
+        $app->loadLang('user');
+
+        jsVar('templateEmpty', $lang->user->tplContentNotEmpty);
+        jsVar('confirmDeleteTemplate', $lang->user->confirmDeleteTemplate);
+
+        return btnGroup
+        (
+            setClass('absolute right-0'),
+            btn
+            (
+                $lang->user->saveTemplate,
+                setClass('ghost border-l border-r border-light'),
+                on::click("window.showSaveModal('$editor', '$type')"),
+                set::hint($lang->user->saveTemplate)
+            ),
+            dropdown
+            (
+                btn
+                (
+                    $lang->user->applyTemplate,
+                    set::hint($lang->user->applyTemplate),
+                    setClass('ghost')
+                ),
+                set::items(array('url' => createLink('user', 'ajaxGetTemplates', "editor=$editor&type=$type")))
+            )
+        );
+    }
+
     protected function build()
     {
         global $lang, $app;

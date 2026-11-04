@@ -4,6 +4,8 @@ include dirname(__FILE__, 5) . '/test/lib/init.php';
 include dirname(__FILE__, 2) . '/lib/model.class.php';
 su('admin');
 
+zenData('kanban')->gen(100);
+zenData('kanbanregion')->gen(100);
 zenData('kanbancolumn')->gen(500);
 
 /**

@@ -12,6 +12,7 @@ $lang->project->batchEdit           = "Batch Edit {$lang->projectCommon}s";
 $lang->project->view                = "{$lang->projectCommon} View";
 $lang->project->batchEdit           = "Batch Edit {$lang->projectCommon}s";
 $lang->project->browse              = $lang->projectCommon;
+
 $lang->project->all                 = 'All';
 $lang->project->involved            = "My Involved";
 $lang->project->start               = 'Start';
@@ -289,6 +290,8 @@ $lang->project->allSummary             = "Total {$lang->projectCommon}s: %s, Wai
 $lang->project->checkedSummary         = 'Seleted: %total%.';
 $lang->project->checkedAllSummary      = 'Seleted: %total%, Wait: %wait%, Doing: %doing%, Suspended: %suspended%, Closed: %closed%.';
 $lang->project->selectProductTip       = "When no {$lang->productCommon} is selected, the system will automatically create a {$lang->productCommon} with the same name as the {$lang->projectCommon}.";
+$lang->project->batchEditFiltered      = '“%s” kann nicht geaendert werden, da das Projekt geschlossen ist, und wurde herausgefiltert.';
+$lang->project->closedTip              = 'Das Projekt ist geschlossen und kann nicht geaendert werden.';
 
 $lang->project->error = new stdclass();
 $lang->project->error->existProductName = "{$lang->productCommon} name already exists.";
@@ -298,6 +301,7 @@ $lang->project->error->budgetTooLarge   = '『Budget』must not exceed %s.';
 $lang->project->error->productNotEmpty  = "Please link {$lang->productCommon}s or create {$lang->productCommon}s.";
 $lang->project->error->emptyBranch      = 'Branch can not be empty!';
 $lang->project->error->endLessBegin     = 'The end date must be greater than the start date.';
+$lang->project->error->readonly         = 'Das Projekt ist geschlossen und kann nicht geaendert werden. Bitte zuerst aktivieren.';
 
 $lang->project->tip = new stdclass();
 $lang->project->tip->closed     = 'The project has been closed. Re-close is not available.';
