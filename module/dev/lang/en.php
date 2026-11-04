@@ -4,7 +4,7 @@ $lang->dev->api          = 'API Document';
 $lang->dev->db           = 'Data Dictionary';
 $lang->dev->dbTables     = 'Database Tables API';
 $lang->dev->dbTable      = 'Database Table API';
-$lang->dev->dbQuery      = 'Database Query API';
+$lang->dev->dbQuery      = 'ZenTao Data Analysis';
 $lang->dev->tableNotFound = 'Table %s not found.';
 
 $lang->dev->sqlEmpty           = 'The sql parameter is required.';

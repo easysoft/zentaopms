@@ -2857,7 +2857,7 @@ $config->group->package->dev = new stdclass();
 $config->group->package->dev->order  = 5;
 $config->group->package->dev->subset = 'dev';
 $config->group->package->dev->privs  = array();
-$config->group->package->dev->privs['dev-api'] = array('edition' => 'open,biz,max,ipd', 'vision' => 'rnd', 'order' => 5, 'depend' => array(), 'recommend' => array());
+$config->group->package->dev->privs['dev-api'] = array('edition' => 'open,biz,max,ipd', 'vision' => 'rnd', 'order' => 5,  'depend' => array(), 'recommend' => array());
 $config->group->package->dev->privs['dev-db']  = array('edition' => 'open,biz,max,ipd', 'vision' => 'rnd', 'order' => 10, 'depend' => array(), 'recommend' => array());
 
 $config->group->package->errorlog = new stdclass();
@@ -4018,6 +4018,7 @@ $config->group->package->aiConversation->order  = 2030;
 $config->group->package->aiConversation->subset = 'aiapp';
 $config->group->package->aiConversation->privs  = array();
 $config->group->package->aiConversation->privs['aiapp-conversation'] = array('edition' => 'open,biz,max,ipd', 'vision' => 'rnd', 'order' => 60, 'depend' => array(), 'recommend' => array());
+$config->group->package->aiConversation->privs['dev-dbquery']        = array('edition' => 'open,biz,max,ipd', 'vision' => 'rnd', 'order' => 70, 'depend' => array(), 'recommend' => array());
 
 $config->group->package->applyZentaoAgent = new stdclass();
 $config->group->package->applyZentaoAgent->order  = 2040;
