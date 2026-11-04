@@ -149,37 +149,44 @@ $config->execution->team->actionList['unlink']['icon'] = 'unlink';
 $config->execution->team->actionList['unlink']['hint'] = $lang->execution->unlinkMember;
 $config->execution->team->actionList['unlink']['url']  = 'javascript:deleteMember("{root}", "{userID}")';
 
+$config->execution->team->dtable->fieldList['userID']['title']    = $lang->idAB;
+$config->execution->team->dtable->fieldList['userID']['name']     = 'userID';
+$config->execution->team->dtable->fieldList['userID']['type']     = 'checkID';
+$config->execution->team->dtable->fieldList['userID']['checkbox'] = true;
+$config->execution->team->dtable->fieldList['userID']['required'] = true;
+$config->execution->team->dtable->fieldList['userID']['sortType'] = true;
+
 $config->execution->team->dtable->fieldList['account']['title']    = $lang->team->realname;
 $config->execution->team->dtable->fieldList['account']['align']    = 'left';
 $config->execution->team->dtable->fieldList['account']['name']     = 'realname';
 $config->execution->team->dtable->fieldList['account']['type']     = 'user';
 $config->execution->team->dtable->fieldList['account']['link']     = array('module' => 'user', 'method' => 'view', 'params' => 'userID={userID}');
-$config->execution->team->dtable->fieldList['account']['sortType'] = false;
+$config->execution->team->dtable->fieldList['account']['sortType'] = true;
 
 $config->execution->team->dtable->fieldList['role']['title']    = $lang->team->role;
 $config->execution->team->dtable->fieldList['role']['type']     = 'user';
-$config->execution->team->dtable->fieldList['role']['sortType'] = false;
+$config->execution->team->dtable->fieldList['role']['sortType'] = true;
 
 $config->execution->team->dtable->fieldList['join']['title']    = $lang->team->join;
 $config->execution->team->dtable->fieldList['join']['type']     = 'date';
-$config->execution->team->dtable->fieldList['join']['sortType'] = false;
+$config->execution->team->dtable->fieldList['join']['sortType'] = true;
 
 $config->execution->team->dtable->fieldList['days']['title']    = $lang->team->days;
 $config->execution->team->dtable->fieldList['days']['type']     = 'number';
-$config->execution->team->dtable->fieldList['days']['sortType'] = false;
+$config->execution->team->dtable->fieldList['days']['sortType'] = true;
 
 $config->execution->team->dtable->fieldList['hours']['title']    = $lang->team->hours;
 $config->execution->team->dtable->fieldList['hours']['type']     = 'number';
-$config->execution->team->dtable->fieldList['hours']['sortType'] = false;
+$config->execution->team->dtable->fieldList['hours']['sortType'] = true;
 
 $config->execution->team->dtable->fieldList['total']['title']    = $lang->team->totalHours;
 $config->execution->team->dtable->fieldList['total']['type']     = 'number';
-$config->execution->team->dtable->fieldList['total']['sortType'] = false;
+$config->execution->team->dtable->fieldList['total']['sortType'] = true;
 
 $config->execution->team->dtable->fieldList['limited']['title']    = $lang->team->limited;
 $config->execution->team->dtable->fieldList['limited']['type']     = 'user';
 $config->execution->team->dtable->fieldList['limited']['map']      = $lang->team->limitedList;
-$config->execution->team->dtable->fieldList['limited']['sortType'] = false;
+$config->execution->team->dtable->fieldList['limited']['sortType'] = true;
 
 $config->execution->team->dtable->fieldList['actions']['type']       = 'actions';
 $config->execution->team->dtable->fieldList['actions']['title']      = $lang->actions;

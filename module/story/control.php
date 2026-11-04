@@ -1718,9 +1718,8 @@ class story extends control
 
         if($story->parent <= 0 && $this->config->edition == 'ipd') return $this->fetch('demand', 'processDemandChange', "objectID=$storyID&type=story");
 
-        $parent = $this->story->fetchByID($story->parent);
-
-        $this->dao->update(TABLE_STORY)->set('`parentVersion`')->eq($parent->version)->where('id')->eq($storyID)->exec();
+        $this->story->processStoryChange($storyID, $story->parent);
+        if(dao::isError()) return $this->send(array('result' => 'fail', 'message' => dao::getError()));
         return $this->send(array('result' => 'success', 'load' => true, 'closeModal' => true));
     }
 

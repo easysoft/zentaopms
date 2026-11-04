@@ -30,7 +30,13 @@ toolbar
     $canManageMembers ? item(set($manageMembersItem)) : null,
 );
 
+/* zin: Batch remove members. */
+$canBatchUnlink = $canBeChanged && hasPriv('execution', 'batchUnlinkMember');
+$footToolbar    = array();
+if($canBatchUnlink) $footToolbar['items'][] = array('className' => 'btn secondary size-sm batch-btn ajax-btn', 'text' => $lang->execution->unlinkMember, 'data-url' => createLink('execution', 'batchUnlinkMember', "executionID={$execution->id}"));
+
 jsVar('confirmUnlinkMember', $lang->execution->confirmUnlinkMember);
+jsVar('confirmBatchUnlinkMember', $lang->execution->confirmBatchUnlinkMember);
 jsVar('pageSummary', $lang->team->totalHours . '：' .  "<strong>%totalHours%{$lang->execution->workHour}" . sprintf($lang->project->teamMembersCount, count($teamMembers)) . "</strong>");
 jsVar('deptUsers', $deptUsers);
 jsVar('noAccess', $lang->user->error->noAccess);
@@ -39,8 +45,12 @@ dtable
 (
     set::cols($config->execution->team->dtable->fieldList),
     set::data($teamMembers),
+    set::orderBy($orderBy),
+    set::sortLink(createLink('execution', 'team', "executionID={$execution->id}&orderBy={name}_{sortType}")),
     set::onRenderCell(jsRaw('window.renderCell')),
-    set::footer(jsRaw('function(){return window.setTeamStatistics.call(this);}'))
+    set::checkInfo(jsRaw('function(){return window.setTeamStatistics.call(this);}')),
+    set::checkable($canBatchUnlink),
+    set::footToolbar($footToolbar)
 );
 
 /* ====== Render page ====== */

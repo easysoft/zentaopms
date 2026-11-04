@@ -23,3 +23,33 @@ $fields->field('budget')->value(data('project.budget') !== null && data('project
 $fields->field('acl')->control(array('control' => 'aclBox', 'aclItems' => data('project.parent') ? $lang->project->subAclList : $lang->project->aclList, 'aclValue' => data('project.acl'), 'whitelistLabel' => $lang->project->whitelist, 'userValue' => data('project.whitelist')));
 $fields->field('taskDateLimit')->width('full')->value(data('project.taskDateLimit'));
 $fields->field('storyType')->width('full')->value(data('project.storyType'));
+
+/* 不启用迭代的项目回显并允许修改团队成员，字段放在项目描述上方。 */
+if(in_array($model, array('scrum', 'kanban')) && data('project.multiple') == '0')
+{
+    $fields->field('teamName')
+        ->label($lang->project->teamName)
+        ->name('team')
+        ->control('input')
+        ->value(data('project.team'))
+        ->checkbox(array('text' => $lang->project->copyTeam, 'id' => 'copyTeam'));
+
+    $fields->field('teams')
+        ->label($lang->project->copyTeam)
+        ->name('teams')
+        ->items(data('teams'))
+        ->set('data-placeholder', $lang->project->copyTeamTitle)
+        ->hidden(true);
+
+    $fields->field('teamMembers')
+        ->width('full')
+        ->label($lang->project->teamMembers)
+        ->name('teamMembers[]')
+        ->items(data('users'))
+        ->multiple()
+        ->value(array_keys((array)data('teamMembers')));
+
+    /* 标记本次编辑提交了团队成员，即使一个成员都没选也按提交结果处理（支持清空）。 */
+    $fields->field('syncTeamMembers')->control('hidden')->value('1');
+    $fields->moveBefore('teamName,teams,teamMembers', 'desc');
+}

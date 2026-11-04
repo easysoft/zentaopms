@@ -1,5 +1,18 @@
 #!/usr/bin/env php
 <?php
+/**
+
+title=taskModel->getAssignedTo4Multi();
+timeout=0
+cid=18789
+
+- 测试获取并行任务的指派人 @admin
+- 测试获取串行任务的当前指派人 @dev01
+- 测试获取并行任务的下一个指派人 @dev02
+- 测试获取已完成的串行任务的当前指派人 @dev01
+- 测试获取普通任务的指派人 @admin
+
+*/
 include dirname(__FILE__, 5) . '/test/lib/init.php';
 include dirname(__FILE__, 2) . '/lib/model.class.php';
 
@@ -21,14 +34,6 @@ $taskTeam->left->range('1{2},1{3},1{2}');
 $taskTeam->status->range('done{3},doing,wait,done{2}');
 $taskTeam->gen(7);
 su('admin');
-
-/**
-
-title=taskModel->getAssignedTo4Multi();
-timeout=0
-cid=18789
-
-*/
 
 $taskTester = new taskModelTest();
 

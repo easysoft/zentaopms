@@ -152,11 +152,11 @@ $lang->program->endList[365] = '一年';
 $lang->program->endList[999] = '长期';
 
 $lang->program->aclList['open']    = "公开（有项目集视图权限，即可访问）";
-$lang->program->aclList['private'] = "私有（项目集负责人和干系人可访问，干系人可后续维护）";
+$lang->program->aclList['private'] = "私有（项目集负责人、白名单和干系人可访问，干系人可后续维护）";
 
 $lang->program->subAclList['open']    = "全部公开（有项目集视图权限，即可访问）";
 $lang->program->subAclList['program'] = "项目集内公开（所有上级项目集负责人和干系人、本项目集负责人和干系人可访问）";
-$lang->program->subAclList['private'] = "私有（本项目集负责人和干系人可访问，干系人可后续维护）";
+$lang->program->subAclList['private'] = "私有（本项目集负责人、白名单和干系人可访问，干系人可后续维护）";
 
 $lang->program->subAcls['open']    = '全部公开';
 $lang->program->subAcls['program'] = '项目集内公开';

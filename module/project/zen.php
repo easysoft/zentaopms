@@ -362,6 +362,8 @@ class projectZen extends project
         $this->view->groups              = $this->loadModel('group')->getPairs();
         $this->view->filterPlans         = true;
 
+        /* 复制团队下拉的项目数据源：按当前所属项目集过滤，未选择时返回全部有权限项目。 */
+        $this->view->teams = $this->project->getPairsByProgram($programID, 'all', false, 'id_desc');
         if(!isset($this->view->linkedProducts)) $this->view->linkedProducts = $linkedProducts;
         if(!isset($this->view->linkedBranches)) $this->view->linkedBranches = $linkedBranches;
     }
@@ -495,15 +497,15 @@ class projectZen extends project
         $this->view->model                = $project->model;
         $this->view->disableModel         = $this->project->checkCanChangeModel($projectID, $project->model) ? false : true;
         $this->view->teamMembers          = $this->user->getTeamMemberPairs($projectID, 'project');
+        $this->view->teams                = $this->project->getPairsByProgram($programID, 'all', false, 'id_desc');
         $this->view->from                 = $from;
         $this->view->programID            = $programID;
         $this->view->disableParent        = $disableParent;
         $this->view->groups               = $this->loadModel('group')->getPairs();
 
-        if(in_array($this->config->edition, array('max', 'ipd')) && $this->project->checkUploadedDeliverable($projectID))
-        {
-            $this->view->disableModel = true;
-        }
+        $checkDeliverable = $this->project->checkUploadedDeliverable($projectID);
+        if(in_array($this->config->edition, array('max', 'ipd')) && $checkDeliverable) $this->view->disableModel = true;
+        unset($this->view->teams[$projectID]);
     }
 
     /**

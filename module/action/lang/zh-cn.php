@@ -674,6 +674,7 @@ $lang->action->label->disablerule             = '关闭了规则';
 $lang->action->label->editedasset             = '编辑了';
 $lang->action->label->movedasset              = '移动了';
 $lang->action->label->deletedasset            = '删除了';
+$lang->action->label->confirmstorychange      = '确认了需求变更';
 
 /* 动态信息按照对象分组 */
 $lang->action->dynamicAction                    = new stdclass();

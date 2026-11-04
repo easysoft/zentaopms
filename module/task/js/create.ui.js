@@ -666,6 +666,11 @@ window.getParentEstStartedAndDeadline = function()
         overParentEstStartedLang = data.overParentEstStartedLang;
         overParentDeadlineLang   = data.overParentDeadlineLang;
 
+        /* 父任务设置了起止日期时，自动带入父任务的开始时间和截止时间。*/
+        const $form = $parent.closest('form');
+        if(parentEstStarted.length > 0) $form.find('[name=estStarted]').zui('datePicker').$.setValue(parentEstStarted);
+        if(parentDeadline.length > 0)   $form.find('[name=deadline]').zui('datePicker').$.setValue(parentDeadline);
+
         window.checkEstStartedAndDeadline({target: $('[name=estStarted]')});
         window.checkEstStartedAndDeadline({target: $('[name=deadline]')});
     });

@@ -10,14 +10,18 @@ declare(strict_types=1);
  */
 namespace zin;
 
+/* 父任务设置了起止日期时，批量创建子任务默认带入父任务的开始时间和截止时间。*/
+$parentEstStarted = isset($parentTask) && !helper::isZeroDate($parentTask->estStarted) ? $parentTask->estStarted : '';
+$parentDeadline   = isset($parentTask) && !helper::isZeroDate($parentTask->deadline)   ? $parentTask->deadline   : '';
+
 /* ====== Preparing and processing page data ====== */
 jsVar('edition', $config->edition);
 jsVar('parentID', (int)$parent);
 jsVar('projectID', $project->id);
 jsVar('executionID', $execution->id);
 jsVar('storyTasks', $storyTasks);
-jsVar('parentEstStarted', isset($parentTask) ? $parentTask->estStarted : '');
-jsVar('parentDeadline', isset($parentTask) ? $parentTask->deadline : '');
+jsVar('parentEstStarted', $parentEstStarted);
+jsVar('parentDeadline', $parentDeadline);
 jsVar('ignoreLang', $lang->project->ignore);
 jsVar('overParentEstStartedLang', isset($parentTask) ? sprintf($lang->task->overParentEsStarted, $parentTask->estStarted) : '');
 jsVar('overParentDeadlineLang', isset($parentTask) ? sprintf($lang->task->overParentDeadline, $parentTask->deadline) : '');
@@ -50,8 +54,8 @@ $items[] = array('name' => 'type', 'label' => $lang->task->type, 'control' => 'p
 $items[] = array('name' => 'assignedTo', 'label' => $lang->task->assignedTo, 'control' => array('control' => 'taskAssignedTo', 'manageLink' => ($manageLink ? $manageLink : '')), 'items' => $members, 'width' => '128px', 'ditto' => true);
 $items[] = array('name' => 'pri', 'label' => $lang->task->pri, 'control' => array('control' => 'priPicker', 'required' => true), 'value' => 3, 'ditto' => true, 'items' => $lang->task->priList, 'width' => '110px');
 $items[] = array('name' => 'estimate', 'label' => $lang->task->estimateAB, 'width' => '110px', 'ditto' => true, 'control' => array('type' => 'inputControl', 'suffix' => $lang->task->suffixHour, 'suffixWidth' => 20));
-$items[] = array('name' => 'estStarted', 'label' => $lang->task->estStarted, 'control' => 'date', 'width' => '128px', 'ditto' => true);
-$items[] = array('name' => 'deadline', 'label' => $lang->task->deadline, 'control' => 'date', 'width' => '128px', 'ditto' => true);
+$items[] = array('name' => 'estStarted', 'label' => $lang->task->estStarted, 'control' => 'date', 'value' => $parentEstStarted, 'width' => '160px', 'ditto' => true);
+$items[] = array('name' => 'deadline', 'label' => $lang->task->deadline, 'control' => 'date', 'value' => $parentDeadline, 'width' => '160px', 'ditto' => true);
 $items[] = array('name' => 'desc', 'label' => $lang->task->desc, 'control' => 'textarea', 'width' => '240px');
 
 $batchFormOptions = array();

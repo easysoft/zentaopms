@@ -3762,4 +3762,17 @@ class executionTaoTest extends baseTest
 
         return $result;
     }
+
+    /**
+     * 测试处理团队列表排序字段。
+     * Test processTeamOrderBy method.
+     *
+     * @param  string $orderBy
+     * @access public
+     * @return string
+     */
+    public function processTeamOrderByTest(string $orderBy = ''): string
+    {
+        return $this->invokeArgs('processTeamOrderBy', array($orderBy));
+    }
 }
