@@ -3445,9 +3445,12 @@ class execution extends control
         if($from == 'execution') $this->session->set('taskSearchValue', $searchValue);
         if($from == 'RD')        $this->session->set('rdSearchValue', $searchValue);
 
-        $lastEditedTime = $this->execution->getLaneMaxEditedTime($executionID);
-        $enterTime      = date('Y-m-d H:i:s', $enterTime);
-        if(in_array(true, array(empty($lastEditedTime), strtotime($lastEditedTime) < 0, $lastEditedTime > $enterTime, $groupBy != 'default', !empty($searchValue))))
+        $lastEditedTime  = $this->execution->getLaneMaxEditedTime($executionID);
+        $enterTime       = date('Y-m-d H:i:s', $enterTime);
+        $laneTimeInvalid = empty($lastEditedTime) || strtotime($lastEditedTime) < 0;
+        $laneTimeChanged = $laneTimeInvalid || $lastEditedTime > $enterTime;
+        $filterChanged   = $groupBy != 'default' || !empty($searchValue);
+        if($laneTimeChanged || $filterChanged)
         {
             if($from == 'taskkanban')
             {
