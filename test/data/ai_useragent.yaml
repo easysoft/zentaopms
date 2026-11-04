@@ -1,0 +1,6 @@
+title: ZAI 用户 Agent 测试数据
+desc: 用于重置 Agent 表，场景数据由各用例显式写入。
+version: "1.0"
+fields:
+  - field: id
+    range: 1-1000

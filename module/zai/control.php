@@ -25,8 +25,9 @@ class zai extends control
             $setting->appID      = trim($_POST['appID']);
             $setting->host       = trim($_POST['host']);
             $setting->port       = trim($_POST['port']);
-            $setting->token      = trim($_POST['token']);
-            $setting->adminToken = trim($_POST['adminToken']);
+            $setting->apiKey     = trim($_POST['apiKey']);
+            $setting->token      = '';
+            $setting->adminToken = '';
 
             if(empty($setting->host)) $setting = null;
             $this->zai->setSetting($setting);
@@ -38,7 +39,7 @@ class zai extends control
         $setting = $this->zai->getSetting(true);
         if($mode == 'view')
         {
-            if(!empty($setting->token)) $setting->token = str_repeat('*', strlen($setting->token));
+            if(!empty($setting->token))      $setting->token = str_repeat('*', strlen($setting->token));
             if(!empty($setting->adminToken)) $setting->adminToken = str_repeat('*', strlen($setting->adminToken));
         }
 
@@ -52,12 +53,13 @@ class zai extends control
      * Ajax: 获取当前用户的ZAI Authorization token。
      * Ajax: Get ZAI Authorization Token of current user.
      *
+     * @param bool $signing
      * @access public
      * @return void
      */
-    public function ajaxGetToken()
+    public function ajaxGetToken($signing = true)
     {
-        return $this->send($this->zai->getToken());
+        return $this->send($this->zai->getToken(null, false, $signing));
     }
 
     /**
@@ -176,7 +178,10 @@ class zai extends control
      * Ajax: 搜索知识库。
      * Ajax: Search knowledge base.
      *
-     * @param string $type 'chunk'（块） | 'content'（内容）
+     * keyword 模式通过 POST 接收空白分隔的 keywords 和 matchMode（any|all，默认 any）。
+     * Keyword mode accepts space-separated keywords and matchMode (any|all, default any) via POST.
+     *
+     * @param string $type 'chunk'（块） | 'content'（内容） | 'keyword'（标题和正文关键词）
      * @param int    $limit
      * @access public
      * @return void
@@ -188,22 +193,44 @@ class zai extends control
             return $this->send(array('result' => 'fail', 'message' => $this->lang->zai->onlyPostRequest));
         }
 
-        $userPrompt = zget($_POST, 'userPrompt', '');
-        $filters    = json_decode(zget($_POST, 'filters', '{}'), true);
+        $userPrompt = zget($_POST, $type === 'keyword' ? 'keywords' : 'userPrompt', '');
+        $filterJSON = zget($_POST, 'filters', '{}');
+        $filters    = is_string($filterJSON) ? json_decode($filterJSON, true) : null;
+        $matchMode  = array_key_exists('matchMode', $_POST) ? $_POST['matchMode'] : 'any';
 
-        if(empty($userPrompt) || empty($filters)) return $this->send(array('result' => 'fail', 'message' => $this->lang->fail));
+        if(!is_string($userPrompt) || trim($userPrompt) === '' || !is_array($filters) || empty($filters)
+            || !in_array($type, array('chunk', 'content', 'keyword'), true) || $limit < 1 || $limit > 100
+            || ($type === 'keyword' && !in_array($matchMode, array('any', 'all'), true)))
+        {
+            return $this->send(array('result' => 'fail', 'message' => $this->lang->fail));
+        }
+        foreach($filters as $filter)
+        {
+            if(!is_array($filter)) return $this->send(array('result' => 'fail', 'message' => $this->lang->fail));
+        }
 
-        $knowledges = $this->zai->searchKnowledgesInCollections($userPrompt, $filters, $type, $limit, 0.5);
+        try
+        {
+            $knowledges = $type === 'keyword'
+                ? $this->zai->searchKnowledgesByKeyword($userPrompt, $filters, $matchMode, $limit)
+                : $this->zai->searchKnowledgesInCollections(trim($userPrompt), $filters, $type, $limit, 0.5, true);
+        }
+        catch(DomainException|RuntimeException $error)
+        {
+            return $this->send(array('result' => 'fail', 'message' => $this->lang->fail));
+        }
         $results    = [];
         foreach($knowledges as $knowledge)
         {
+            $attrs = $knowledge[$type === 'chunk' ? 'content_attrs' : 'attrs'];
+            $title = $attrs['objectTitle'] ?? $attrs['knowledgeTitle'] ?? '';
             if($type === 'chunk')
             {
-                $results[] = ['key' => $knowledge['content_key'], 'similarity' => $knowledge['similarity'], 'id' => $knowledge['chunk_id'], 'content' => $knowledge['chunk_content'], 'attrs' => $knowledge['content_attrs']];
+                $results[] = ['key' => $knowledge['content_key'], 'similarity' => $knowledge['similarity'], 'id' => $knowledge['chunk_id'], 'title' => $title, 'content' => $knowledge['chunk_content'], 'attrs' => $attrs];
             }
             else
             {
-                $results[] = ['key' => $knowledge['key'], 'similarity' => $knowledge['similarity'], 'id' => $knowledge['id'], 'content' => $knowledge['content'], 'attrs' => $knowledge['attrs']];
+                $results[] = ['key' => $knowledge['key'], 'similarity' => $knowledge['similarity'], 'id' => $knowledge['id'], 'title' => $title, 'content' => $knowledge['content'], 'attrs' => $attrs];
             }
             if(count($results) >= $limit) break;
         }
@@ -215,13 +242,13 @@ class zai extends control
      * Ajax: 获取当前用户的ZAI agent。
      * Ajax: Get ZAI agent of current user.
      *
-     * @param string $type 'custom' | 'executor'
+     * @param string $type 'custom' | 'runner'
      * @access public
      * @return void
      */
     public function ajaxGetUserAgent(string $type = '')
     {
-        if(!in_array($type, array('custom', 'executor'))) $type = '';
+        if(!in_array($type, array('custom', 'runner'))) $type = '';
 
         $userAgent = $this->zai->getUserAgent($type);
         if(!$userAgent) $userAgent = $this->zai->createUserAgent($this->app->user->account, $type);
