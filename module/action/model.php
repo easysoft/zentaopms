@@ -110,7 +110,7 @@ class actionModel extends model
             $oldAction->id = $actionID;
             $newAction = clone $oldAction;
 
-            $this->file->processFileDiffsForObject('comment', $oldAction, $newAction);
+            $this->file->processFileDiffsForObject('comment', $oldAction, $newAction, "{$objectType}-{$objectID}");
             if(!empty($newAction->files))
             {
                 $action->files = $newAction->files;
@@ -228,6 +228,8 @@ class actionModel extends model
             if(in_array($actionName, array('svncommited', 'gitcommited')) && isset($commiters[$action->actor])) $action->actor = $commiters[$action->actor];
             if(!in_array($action->objectType, array('feedback', 'ticket')) && $actionName == 'tostory') $this->actionTao->processToStoryActionExtra($action);
 
+            if($action->objectType == 'projectchange' && $actionName == 'relation') $this->actionTao->processCreateChildrenActionExtra($action);
+            if($action->objectType == 'projectchange' && $actionName == 'unlinktask') $this->actionTao->processCreateChildrenActionExtra($action);
             if($actionName == 'moved' && $action->objectType != 'module') $this->actionTao->processActionExtra(TABLE_PROJECT, $action, 'name', 'execution', 'task');
             if($actionName == 'frombug' && common::hasPriv('bug', 'view')) $action->extra = html::a(helper::createLink('bug', 'view', "bugID={$action->extra}"), $action->extra);
             if($actionName == 'importedcard') $this->actionTao->processActionExtra(TABLE_KANBAN, $action, 'name', 'kanban', 'view', true);
@@ -239,6 +241,7 @@ class actionModel extends model
             if($actionName == 'fromlib' && $action->objectType == 'case') $this->actionTao->processActionExtra(TABLE_TESTSUITE, $action, 'name', 'caselib', 'browse', false, helper::hasFeature('caselib'));
             if($actionName == 'changedbycharter' && $action->objectType == 'story') $this->actionTao->processActionExtra(TABLE_CHARTER, $action, 'name', 'charter', 'view');
             if($actionName == 'changedstorystage' && $action->objectType == 'story') $this->actionTao->processChangedStoryStageActionExtra($action);
+            if($actionName == 'confirmstorychange' && in_array($action->objectType, array('story', 'demand'))) $this->actionTao->processConfirmStoryChangeActionExtra($action);
             if(($actionName == 'finished' && $objectType == 'todo') || ($actionName == 'closed' && in_array($action->objectType, array('story', 'demand'))) || ($actionName == 'resolved' && $action->objectType == 'bug')) $this->actionTao->processAppendLinkByExtra($action);
             if($actionName == 'distributed' && $objectType == 'story') $this->actionTao->processActionExtra(TABLE_DEMAND, $action, 'title', 'demand', 'view', false, $this->config->vision != 'or' ? false : true);
 
@@ -250,7 +253,7 @@ class actionModel extends model
             if(in_array($actionName, array('opened', 'managed', 'edited')) && in_array($objectType, array('execution', 'project'))) $this->processExecutionAndProjectActionExtra($action);
             if(in_array($actionName, array('linkstory', 'unlinkstory', 'linkur', 'unlinkur', 'linkrelatedstory', 'unlinkrelatedstory'))) $this->actionTao->processLinkStoryAndBugActionExtra($action, 'story', 'storyView');
             if(in_array($actionName, array('linkbug', 'unlinkbug'))) $this->actionTao->processLinkStoryAndBugActionExtra($action, 'bug', 'view');
-            if($actionName == 'repocreated') $action->extra = str_replace("class='iframe'", 'data-app="devops"', $action->extra);
+            if($actionName == 'repocreated') $action->extra = str_replace("class='iframe'", 'data-app="devops"', (string)preg_replace('~/api\.php/v\d+/[^/?#]+/(?=repo-(?:view|diff)-)~i', '/', (string)$action->extra));
             if($actionName == 'createdsnapshot' && in_array($action->objectType, array('vm', 'zanode')) && $action->extra == 'defaultSnap') $action->actor = $this->lang->action->system;
             if($actionName == 'syncgrade') $this->actionTao->processStoryGradeActionExtra($action);
             if(in_array($actionName, array('createdsubtabledata', 'editedsubtabledata', 'deletedsubtabledata'))) $action->extra = !empty($flowList[$action->objectType]->name) ? $flowList[$action->objectType]->name . $action->objectID : '';
@@ -261,6 +264,7 @@ class actionModel extends model
             {
                 if($history->field == 'subversion' || $history->field == 'git')
                 {
+                    $history->diff = (string)preg_replace('~/api\.php/v\d+/[^/?#]+/(?=repo-(?:view|diff)-)~i', '/', (string)$history->diff);
                     $history->diff = str_replace(array("class='iframe'", '+'), array("data-size='{\"width\": 800, \"height\": 500}' data-toggle='modal'", '%2B'), $history->diff);
                 }
 
@@ -426,7 +430,7 @@ class actionModel extends model
 
         /* 当action值为repocreated的时候拼接域名。 */
         /* Splice domain name for connection when the action is equal to 'repocreated'.*/
-        if($action->action == 'repocreated') $action->extra = str_replace("href='", "href='" . common::getSysURL(), $action->extra);
+        if($action->action == 'repocreated') $action->extra = str_replace("href='", "href='" . common::getSysURL(), (string)preg_replace('~/api\.php/v\d+/[^/?#]+/(?=repo-(?:view|diff)-)~i', '/', (string)$action->extra));
 
         return $action;
     }
@@ -637,7 +641,42 @@ class actionModel extends model
      */
     public function getHistory(array|int $actionID): array
     {
-        return $this->dao->select('*')->from(TABLE_HISTORY)->where('action')->in($actionID)->fetchGroup('action');
+        $histories = $this->dao->select('*')->from(TABLE_HISTORY)->where('action')->in($actionID)->fetchGroup('action');
+        return $this->redactHistory($histories);
+    }
+
+    /**
+     * 脱敏历史记录中的敏感字段。
+     * Redact sensitive fields from history records.
+     *
+     * @param  array $histories
+     * @access protected
+     * @return array
+     */
+    protected function redactHistory(array $histories): array
+    {
+        $sensitiveFields = array();
+        foreach($this->config->action->sensitiveHistoryFields as $field)
+        {
+            $sensitiveFields[str_replace(array('_', '-'), '', strtolower($field))] = true;
+        }
+
+        foreach($histories as $actionID => $historyList)
+        {
+            foreach($historyList as $history)
+            {
+                $field = str_replace(array('_', '-'), '', strtolower((string)$history->field));
+                if(!isset($sensitiveFields[$field])) continue;
+
+                $history->old      = '******';
+                $history->oldValue = '******';
+                $history->new      = '******';
+                $history->newValue = '******';
+                $history->diff     = '******';
+            }
+        }
+
+        return $histories;
     }
 
     /**
@@ -736,6 +775,7 @@ class actionModel extends model
          * 3. If not found in the lang->action->desc, use the $lang->action->desc->common or $lang->action->desc->extra as the default.
          */
         $this->app->loadLang($objectType == 'module' ? 'tree' : $objectType);
+        if(in_array($actionType, array('recordworkhour', 'recordestimate'), true) && is_numeric($action->extra)) $action->extra = helper::formatEffortSplit((float)$action->extra);
         if(empty($desc))
         {
             if(($action->objectType == 'story' or $action->objectType == 'demand') && $action->action == 'reviewed' && strpos($action->extra, ',') !== false)
@@ -1822,6 +1862,16 @@ class actionModel extends model
         foreach($histories as $history)
         {
             $history->fieldLabel = str_pad($history->fieldLabel, $maxLength, ' ');
+            if($history->field == 'estimate' && in_array($objectType, array('task', 'effort', 'ticket', 'kanbancard'), true))
+            {
+                if(is_numeric($history->old)) $history->old = helper::formatEffort((float)$history->old);
+                if(is_numeric($history->new)) $history->new = helper::formatEffort((float)$history->new);
+            }
+            elseif(in_array($history->field, array('consumed', 'left'), true) && in_array($objectType, array('task', 'effort', 'ticket', 'story', 'bug', 'case', 'testcase', 'testtask', 'doc', 'build', 'release', 'issue', 'risk', 'feedback', 'kanbancard'), true))
+            {
+                if(is_numeric($history->old)) $history->old = helper::formatEffortSplit((float)$history->old);
+                if(is_numeric($history->new)) $history->new = helper::formatEffortSplit((float)$history->new);
+            }
             if(strpos(',addDiff,removeDiff,', ",{$history->field},") !== false)
             {
                 $fileLabel = isset($this->lang->file->common) ? $this->lang->file->common . ' ' : '';
@@ -2044,7 +2094,7 @@ class actionModel extends model
              ->exec();
 
          $this->file->updateObjectID($newComment->uid, $action->objectID, $action->objectType);
-         $this->file->processFileDiffsForObject('comment', $action, $newComment);
+         $this->file->processFileDiffsForObject('comment', $action, $newComment, "{$action->objectType}-{$action->objectID}");
          if(!empty($newComment->files))
          {
              $action->files = $newComment->files;
@@ -2208,7 +2258,7 @@ class actionModel extends model
                 }
             }
 
-            echo sprintf($this->lang->action->apiTitle->{$actionType}, $action->extra);
+            echo sprintf($this->lang->action->apiTitle->{$actionType}, in_array($actionType, array('recordworkhour', 'recordestimate'), true) && is_numeric($action->extra) ? helper::formatEffortSplit((float)$action->extra) : $action->extra);
         }
         elseif(isset($this->lang->action->apiTitle->{$actionType}) && !isset($action->extra))
         {
@@ -2252,6 +2302,16 @@ class actionModel extends model
                 foreach($action->history as $i => $history)
                 {
                     $history->fieldName  = zget($objectLang, $history->field);
+                    if($history->field == 'estimate' && in_array($action->objectType, array('task', 'effort', 'ticket', 'kanbancard'), true))
+                    {
+                        if(is_numeric($history->old)) $history->old = helper::formatEffort((float)$history->old);
+                        if(is_numeric($history->new)) $history->new = helper::formatEffort((float)$history->new);
+                    }
+                    elseif(in_array($history->field, array('consumed', 'left'), true) && in_array($action->objectType, array('task', 'effort', 'ticket', 'story', 'bug', 'case', 'testcase', 'testtask', 'doc', 'build', 'release', 'issue', 'risk', 'feedback', 'kanbancard'), true))
+                    {
+                        if(is_numeric($history->old)) $history->old = helper::formatEffortSplit((float)$history->old);
+                        if(is_numeric($history->new)) $history->new = helper::formatEffortSplit((float)$history->new);
+                    }
                     $action->history[$i] = $history;
                 }
             }

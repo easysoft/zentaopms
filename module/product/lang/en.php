@@ -228,13 +228,13 @@ $lang->product->statusList['closed'] = 'Closed';
 
 global $config;
 $lang->product->aclList['open'] = "Public (Accessible to anyone with \"{$lang->productCommon}\" view permissions.)";
-if($config->systemMode == 'ALM' && helper::hasFeature('program'))
+if(in_array($config->systemMode, array('ALM', 'PLM')) && helper::hasFeature('program'))
 {
-    $lang->product->aclList['private'] = "Private {$lang->productCommon} (Manager and Stakeholders of the respective program, team members and stakeholders of the associated {$lang->projectCommon} can access)";
+    $lang->product->aclList['private'] = "Private {$lang->productCommon} (Manager, whitelist users and Stakeholders of the respective program, team members and stakeholders of the associated {$lang->projectCommon} can access)";
 }
 else
 {
-    $lang->product->aclList['private'] = "Private (Accessible to the product leads, linked project teams, and stakeholders)";
+    $lang->product->aclList['private'] = "Private (Accessible to the product leads, whitelist users, linked project teams, and stakeholders)";
 }
 
 $lang->product->abbr = new stdclass();
@@ -242,7 +242,7 @@ $lang->product->abbr->aclList['private'] = "Private";
 $lang->product->abbr->aclList['open']    = 'Public';
 
 $lang->product->aclTips['open']    = "Accessible to anyone with \"{$lang->productCommon}\" view permissions.";
-$lang->product->aclTips['private'] = "Accessible only to relevant managers under {$lang->productCommon}, as well as team members and stakeholders under the linked {$lang->projectCommon}.";
+$lang->product->aclTips['private'] = "Accessible only to relevant managers and whitelist users under {$lang->productCommon}, as well as team members and stakeholders under the linked {$lang->projectCommon}.";
 
 $lang->product->allSummary           = "Stories on this page: <strong>%s</strong>, estimated <strong>%s</strong>h, with <strong>%s</strong> test case coverage.";
 $lang->product->checkedAllSummary    = "Stories selected: <strong>%total%</strong>, estimated <strong>%estimate%</strong>h, with <strong>%rate%</strong> test case coverage.";

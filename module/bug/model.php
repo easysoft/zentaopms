@@ -395,6 +395,10 @@ class bugModel extends model
 
         if(dao::isError()) return false;
 
+        /* 解决方案或重复对象变更时同步「重复」关联对象。*/
+        $duplicateID = !empty($bug->resolution) && $bug->resolution == 'duplicate' ? (int)zget($bug, 'duplicateBug', 0) : 0;
+        if($duplicateID || $oldBug->resolution == 'duplicate') $this->loadModel('custom')->syncDuplicateRelation('bug', (int)$bug->id, $duplicateID);
+
         return $changes;
     }
 
@@ -538,6 +542,9 @@ class bugModel extends model
         /* If the edition is not pms, update feedback. */
         if($this->config->edition != 'open' && $oldBug->feedback) $this->loadModel('feedback')->updateStatus('bug', $oldBug->feedback, $bug->status, $oldBug->status, $oldBug->id);
 
+        /* 解决方案为重复时建立「重复」关联对象。*/
+        if(!empty($bug->resolution) && $bug->resolution == 'duplicate') $this->loadModel('custom')->syncDuplicateRelation('bug', (int)$bug->id, (int)zget($bug, 'duplicateBug', 0));
+
         return !dao::isError();
     }
 
@@ -617,14 +624,6 @@ class bugModel extends model
         $this->dao->update(TABLE_BUG)->data($bug, 'comment')->check('openedBuild', 'notempty')->autoCheck()->checkFlow()->where('id')->eq($bug->id)->exec();
         if(dao::isError()) return false;
 
-        /* Update build. */
-        $solveBuild = $this->dao->select('id, bugs')->from(TABLE_BUILD)->where("FIND_IN_SET('{$bug->id}', bugs)")->limit(1)->fetch();
-        if($solveBuild)
-        {
-            $buildBugs = trim(str_replace(",{$bug->id},", ',', ",$solveBuild->bugs,"), ',');
-            $this->dao->update(TABLE_BUILD)->set('bugs')->eq($buildBugs)->where('id')->eq($solveBuild->id)->exec();
-        }
-
         /* Update kanban. */
         if($oldBug->execution)
         {
@@ -647,6 +646,9 @@ class bugModel extends model
             }
         }
         if($this->config->edition != 'open' && $oldBug->feedback) $this->loadModel('feedback')->updateStatus('bug', $oldBug->feedback, $bug->status, $oldBug->status, $oldBug->id);
+
+        /* 激活后不再是重复，清掉自动建立的「重复」关联对象。*/
+        if($oldBug->resolution == 'duplicate') $this->loadModel('custom')->syncDuplicateRelation('bug', (int)$bug->id, 0);
 
         return !dao::isError();
     }
@@ -2094,6 +2096,30 @@ class bugModel extends model
             $releaseBugs = array_unique($releaseBugs);
             $this->dao->update(TABLE_RELEASE)->set('bugs')->eq(implode(',', $releaseBugs))->where('id')->eq($release->id)->exec();
             $this->release->updateRelated($release->id, 'bug', $releaseBugs);
+
+            /* 记录 Bug 与发布的内置关联关系。 */
+            /* Record the built-in relation between the bug and release. */
+            $relation = new stdClass();
+            $relation->product  = 0;
+            $relation->relation = 'interrated';
+            $relation->AType    = 'bug';
+            $relation->AID      = $bugID;
+            $relation->BType    = 'release';
+            $relation->BID      = $release->id;
+            $this->dao->replace(TABLE_RELATION)->data($relation)->autoCheck()->exec();
+        }
+        else
+        {
+            /* 记录 Bug 与构建的内置关联关系。 */
+            /* Record the built-in relation between the bug and build. */
+            $relation = new stdClass();
+            $relation->product  = 0;
+            $relation->relation = 'interrated';
+            $relation->AType    = 'bug';
+            $relation->AID      = $bugID;
+            $relation->BType    = 'build';
+            $relation->BID      = $resolvedBuild;
+            $this->dao->replace(TABLE_RELATION)->data($relation)->autoCheck()->exec();
         }
 
         return true;

@@ -124,7 +124,7 @@ class webhookModel extends model
                 $object->$field = '';
             }
 
-            $log->action    = $this->webhookTao->getActionText($data, $action, $object->$field, $users);
+            $log->action    = $this->webhookTao->getActionText($data, $action, zget($object, $field, ''), $users);
             $log->actionURL = $this->getViewLink($action->objectType, $action->objectID);
             $log->module    = $action->objectType;
             $log->moduleID  = $action->objectID;
@@ -367,7 +367,8 @@ class webhookModel extends model
                 foreach($userList as $account)
                 {
                     /* 用户没有绑定，跳过 */
-                    if(!empty($openIdList) && !isset($openIdList[$account]) && $account == $this->app->user->account) continue;
+                    if(!empty($openIdList) && !isset($openIdList[$account])) continue;
+                    if($objectType != 'aitask' && $account == $this->app->user->account) continue;
 
                     $postData = $this->buildData($objectType, $object, $actionType, $actionID, $webhook, $account, $role);
                     if(!$postData) continue;
@@ -756,7 +757,16 @@ class webhookModel extends model
         $result   = curl_exec($ch);
         $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
         $error    = curl_error($ch);
-        curl_close($ch);
+
+        // 兼容性关闭逻辑
+        if (PHP_VERSION_ID < 80000)
+        {
+            curl_close($ch); // PHP 5.x 和 7.x：使用传统的 curl_close 释放资源
+        }
+        else
+        {
+            unset($ch); // PHP 8.0 及以上（含 8.5）：curl_close 已无效且弃用，使用 unset 释放资源
+        }
 
         if($error)  return $error;
         if($result) return $result;

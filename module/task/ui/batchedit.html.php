@@ -51,15 +51,17 @@ $items[] = array('name' => 'module', 'label' => $lang->task->module, 'control' =
 
 if(!$executionID || $execution->lifetime != 'ops') $items[] = array('name' => 'story', 'label' => $lang->task->story, 'control' => 'picker', 'items' => array(), 'width' => '300px', 'ditto' => true, 'defaultDitto' => 'off');
 
+// TODO【批量编辑任务-指派给-加宽】需求#85407 现状：assignedTo 宽 128px，同上按钮挤占姓名；改为：width=200px；理由：与需求转任务、批量创建任务的指派给列一起加宽。同上开关保持现状。
 $items[] = array('name' => 'assignedTo', 'label' => $lang->task->assignedTo, 'control' => array('control' => 'taskAssignedTo'), 'items' => array(), 'width' => '128px', 'ditto' => true, 'defaultDitto' => 'off');
 $items[] = array('name' => 'type', 'label' => $lang->task->type, 'control' => 'picker', 'items' => $lang->task->typeList, 'width' => '128px', 'ditto' => true, 'defaultDitto' => 'off');
 $items[] = array('name' => 'status', 'label' => $lang->task->status, 'control' => 'picker', 'items' => $lang->task->statusList, 'width' => '128px', 'ditto' => true, 'defaultDitto' => 'off');
 $items[] = array('name' => 'estStarted', 'label' => $lang->task->estStarted, 'control' => 'date', 'width' => '128px');
 $items[] = array('name' => 'deadline', 'label' => $lang->task->deadline, 'control' => 'date', 'width' => '128px');
 $items[] = array('name' => 'pri', 'label' => $lang->task->pri, 'control' => 'priPicker', 'ditto' => true, 'items' => $lang->task->priList, 'width' => '110px', 'defaultDitto' => 'off');
-$items[] = array('name' => 'estimate', 'label' => $lang->task->estimateAB, 'width' => '64px', 'control' => array('type' => 'inputControl', 'suffix' => $lang->task->suffixHour, 'suffixWidth' => 20));
-$items[] = array('name' => 'consumed', 'label' => $lang->task->consumedThisTime, 'width' => '64px', 'control' => array('type' => 'inputControl', 'suffix' => $lang->task->suffixHour, 'suffixWidth' => 20));
-$items[] = array('name' => 'left', 'label' => $lang->task->leftAB, 'width' => '64px', 'control' => array('type' => 'inputControl', 'suffix' => $lang->task->suffixHour, 'suffixWidth' => 20));
+$items[] = array('name' => 'estimate', 'label' => $lang->task->estimateAB, 'width' => '140px', 'control' => 'effortInput');
+$items[] = array('name' => 'consumed', 'label' => $lang->task->consumedThisTime, 'width' => '140px', 'control' => 'effortInput');
+$items[] = array('name' => 'left', 'label' => $lang->task->leftAB, 'width' => '140px', 'control' => 'effortInput');
+$items[] = array('name' => 'mailto', 'label' => $lang->task->mailto, 'width' => '180px', 'control' => array('control' => 'picker', 'multiple' => true, 'menu' => array('checkbox' => true), 'toolbar' => true), 'items' => $mailtoUsers);
 
 /* ====== Define the page structure with zin widgets ====== */
 formBatchPanel
@@ -75,7 +77,7 @@ formBatchPanel
     on::change('[data-name="estStarted"], [data-name="deadline"]', 'checkBatchEstStartedAndDeadline'),
     on::change('[data-name="module"]', 'setStories'),
     on::change('input[name^=story]', 'setStoryRelated'),
-    on::change('[data-name="estimate"],[data-name="consumed"]', 'computeForParent'),
+    on::change('[data-name="estimate"]', 'computeForParent'),
     on::click('[data-name=story] [data-type=ditto]', 'setStoryRelated'),
     set::formID('taskBatchEditForm' . $executionID),
     set::items($items),

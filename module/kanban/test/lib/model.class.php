@@ -1320,6 +1320,31 @@ class kanbanModelTest extends baseTest
     }
 
     /**
+     * Test moveExecutionCard method.
+     *
+     * @param  int    $executionID
+     * @param  int    $cardID
+     * @param  int    $fromColID
+     * @param  int    $toColID
+     * @param  int    $fromLaneID
+     * @param  int    $toLaneID
+     * @param  string $browseType
+     * @param  string $groupBy
+     * @access public
+     * @return array
+     */
+    public function moveExecutionCardTest($executionID, $cardID, $fromColID, $toColID, $fromLaneID, $toLaneID, $browseType = 'all', $groupBy = 'default')
+    {
+        $this->instance->moveExecutionCard($executionID, $cardID, $fromColID, $toColID, $fromLaneID, $toLaneID, $browseType, $groupBy);
+        if(dao::isError()) return dao::getError();
+
+        $fromCell = $this->instance->dao->select('cards')->from(TABLE_KANBANCELL)->where('kanban')->eq($executionID)->andWhere('lane')->eq($fromLaneID)->andWhere('`column`')->eq($fromColID)->fetch();
+        $toCell   = $this->instance->dao->select('cards')->from(TABLE_KANBANCELL)->where('kanban')->eq($executionID)->andWhere('lane')->eq($toLaneID)->andWhere('`column`')->eq($toColID)->fetch();
+
+        return array('from' => $fromCell ? $fromCell->cards : '', 'to' => $toCell ? $toCell->cards : '');
+    }
+
+    /**
      * Test update a card's color.
      *
      * @param  int    $cardID

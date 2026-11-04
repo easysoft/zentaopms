@@ -88,7 +88,33 @@ $lang->aiapp->langData->notSupportPreview  = 'Aperçu non pris en charge pour ce
 $lang->aiapp->langData->dataListSizeInfo   = 'Total %s éléments';
 $lang->aiapp->langData->promptTestDataIntro= 'Voici l\'exemple {type} de {name} :';
 $lang->aiapp->langData->searchingKLibs     = 'Recherche de bases de connaissances...';
+$lang->aiapp->langData->knowledgeLibsPrompt = 'Cette conversation fait référence aux bases de connaissances `{knowledgeLibs}`. Si nécessaire, appelez `{toolName}` et répondez à partir des titres, contenus et sources retournés. Les bases et types d\'objets enregistrés déterminent le périmètre ; les paramètres de l\'outil ne peuvent pas le modifier. Les identifiants peuvent servir de termes de recherche, mais ne sont pas des filtres par identifiant. L\'absence de résultat ne prouve pas l\'absence de connaissances pertinentes, et un échec de recherche ne signifie pas un résultat vide. Signalez ces situations fidèlement sans inventer de contenu.';
+$lang->aiapp->langData->searchZentaoKnowledges     = 'Rechercher dans les connaissances ZenTao';
+$lang->aiapp->langData->searchZentaoKnowledgesDesc = 'Recherche dans les bases ZenTao référencées par vecteurs sémantiques ou mots-clés littéraux dans les titres et contenus. Retourne les titres, contenus et attributs des sources. La conversation fournit les filtres de bases et de types d\'objets.';
+$lang->aiapp->langData->knowledgeSearchStrategy   = 'Pour des fragments de titre, noms, identifiants ou messages d\'erreur connus, privilégiez type=keyword avec keywords pour rechercher des sous-chaînes littérales. Pour des concepts, synonymes ou questions en langage naturel, utilisez type=chunk avec prompt pour la recherche vectorielle sémantique ; utilisez type=content avec prompt pour obtenir le contenu complet. Le type par défaut est chunk. En mode keyword, matchMode=any (par défaut) convient aux termes alternatifs ; all exige tous les termes dans la même connaissance. Différents termes peuvent correspondre séparément à son titre et à son corps, sans combiner plusieurs connaissances ni concaténer titre et corps pour trouver un terme. Si les résultats sont vides ou peu pertinents, réduisez les termes, passez de all à any, reformulez la question ou changez de mode disponible. Arrêtez lorsque les informations suffisent ; les deux modes ne sont pas toujours nécessaires. keyword retourne le corps enregistré complet avec similarity=null, par identifiant décroissant, sans classement sémantique.';
+$lang->aiapp->langData->knowledgeSearchPrompt     = 'Requis uniquement pour les modes vectoriels chunk/content : question en langage naturel ou description sémantique pertinente. Le mode keyword utilise keywords et ne nécessite pas prompt.';
+$lang->aiapp->langData->knowledgeSearchKeywords   = 'Requis uniquement pour keyword : mots-clés littéraux séparés par des espaces, par exemple "connexion motdepasse", pas un tableau. Au plus 20 termes distincts de 200 caractères Unicode maximum chacun. Les espaces séparent les termes ; le pourcentage et le soulignement sont littéraux, pas des jokers.';
+$lang->aiapp->langData->knowledgeSearchType       = 'chunk : recherche vectorielle sémantique renvoyant des extraits (par défaut) ; content : recherche vectorielle sémantique renvoyant le contenu complet ; keyword : recherche littérale dans les titres et corps enregistrés de bases précises, avec contenu complet, sans global.';
+$lang->aiapp->langData->knowledgeSearchMatchMode  = 'Uniquement pour keyword. any (par défaut) : OR entre les termes, au moins un doit correspondre. all : AND entre les termes, chacun doit correspondre à la même connaissance. Examinez séparément titre et corps, sans concaténer les champs ni combiner plusieurs connaissances.';
+$lang->aiapp->langData->knowledgeSearchLimit      = 'Nombre maximal de résultats, entier de 1 à 100. Valeur par défaut : 5.';
+$lang->aiapp->langData->knowledgeSearchInvalidArgs= 'type doit être chunk, content ou keyword ; limit doit être un entier de 1 à 100. chunk/content nécessitent un prompt non vide. keyword nécessite des keywords non vides séparés par des espaces, au plus 20 termes distincts de 200 caractères chacun ; matchMode doit être any ou all (par défaut any).';
+$lang->aiapp->langData->knowledgeSearchVectorOnly = 'Les références actuelles incluent global ; le mode keyword est indisponible. Utilisez type=chunk ou type=content avec prompt et conservez le périmètre de la conversation.';
+$lang->aiapp->langData->knowledgeSearchNoReferences = 'Cette conversation ne référence aucune base de connaissances. Sélectionnez d\'abord une base.';
+$lang->aiapp->langData->knowledgeReferencesInvalid  = 'Les filtres de connaissances de cette conversation ne sont pas reconnus. Sélectionnez à nouveau les bases et créez une nouvelle conversation.';
+$lang->aiapp->langData->knowledgeSearchEmpty      = 'Aucun résultat accessible ne correspond dans les bases de connaissances référencées.';
+$lang->aiapp->langData->knowledgeSearchFailed     = 'La recherche de connaissances a échoué. Veuillez réessayer plus tard.';
+$lang->aiapp->langData->codingKnowledgeUnavailable = 'Le composant de codage actuel ne peut pas enregistrer les références aux connaissances. Mettez-le à jour et réessayez, ou utilisez une conversation ordinaire.';
 $lang->aiapp->langData->recentChats        = 'Chats récents';
+$lang->aiapp->langData->coding             = 'Codage';
+$lang->aiapp->langData->codingWorkspaceName        = 'Codage ZenTao · {scope}';
+$lang->aiapp->langData->codingWorkspaceProduct     = 'Produit #{id}';
+$lang->aiapp->langData->codingWorkspaceProject     = 'Projet #{id}';
+$lang->aiapp->langData->codingWorkspaceExecution   = 'Execution #{id}';
+$lang->aiapp->langData->codingUnavailable          = 'La fonction de codage est indisponible. Veuillez vérifier la version du service ZAI et les composants de l\'interface.';
+$lang->aiapp->langData->codingAgentUnavailable     = 'Aucun agent de codage disponible. Veuillez vérifier la configuration ZAI.';
+$lang->aiapp->langData->codingContextChanged       = 'Le service de codage ou l\'utilisateur a changé. Veuillez relancer l\'agent.';
+$lang->aiapp->langData->codingWorkspaceUnavailable = 'L\'espace de travail de codage est indisponible. Veuillez réessayer ou vérifier son état.';
+$lang->aiapp->langData->codingStartFailed          = 'Impossible de démarrer la session de codage. Veuillez réessayer plus tard.';
 $lang->aiapp->langData->aiTeammateTasks    = 'Tâches de l\'employé numérique';
 
 $lang->aiapp->langData->searchTasks         = 'Rechercher les tâches de l\'employé numérique';
@@ -109,6 +135,13 @@ $lang->aiapp->langData->expectDescription   = 'Résultat attendu';
 $lang->aiapp->langData->submitFormDisplayName = 'Soumettre les données du formulaire';
 $lang->aiapp->langData->submitFormDescription = 'Retourner les données du formulaire remplies à l\'utilisateur';
 $lang->aiapp->langData->vectorizedData        = 'Données vectorisées';
+
+$lang->aiapp->langData->processTextFailed     = 'Le traitement du texte par l\'IA a échoué. Veuillez réessayer plus tard.';
+$lang->aiapp->langData->processTextCommands   = [];
+$lang->aiapp->langData->processTextCommands[] = ['key' => 'translate', 'text' => 'Traduire', 'edit' => 'replace'];
+$lang->aiapp->langData->processTextCommands[] = ['key' => 'polish', 'text' => 'Peaufiner', 'edit' => 'replace'];
+$lang->aiapp->langData->processTextCommands[] = ['key' => 'continue', 'text' => 'Continuer', 'edit' => 'insertAfter'];
+$lang->aiapp->langData->processTextCommands[] = ['key' => 'extend', 'text' => 'Étoffer', 'edit' => 'replace'];
 
 $lang->aiapp->toolkitTitle = 'ZenTao Toolkit';
 $lang->aiapp->toolkitItems = array();
@@ -233,7 +266,7 @@ A : Pas de souci — avant que l'IA ne prenne le contrôle du monde, il n'y a pa
 
 ##### Q : Puis-je utiliser ceci dans ZenTao AI ?
 
-A : L'utilisation directe de CLI dans ZenTao n'est pas encore prise en charge, mais nous développons activement la plateforme ZAI Agents, qui prendra en charge l'installation de compétences directement dans ZenTao à l'avenir.
+A : L'utilisation directe du CLI dans ZenTao n'est pas encore prise en charge. ZenTao [Biz 13.5](https://www.zentao.net/download/biz13.5-86523.html), [Max 8.5](https://www.zentao.net/download/max8.5-86524.html) et [IPD 5.5](https://www.zentao.net/download/ipd5.5-86525.html) intègrent déjà des fonctionnalités d'IA permettant d'accéder aux données de ZenTao et de les gérer. Vous pouvez ainsi utiliser des fonctionnalités équivalentes à celles du CLI directement dans l'interface web de ZenTao.
 
 ##### Q : Pourquoi certaines opérations (par exemple, les opérations sur les modules, la lecture/écriture de documents) ne fonctionnent pas ?
 

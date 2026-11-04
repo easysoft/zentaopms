@@ -152,11 +152,11 @@ $lang->program->endList[365] = 'One year';
 $lang->program->endList[999] = 'Longtime';
 
 $lang->program->aclList['open']    = "Public (Accessible to anyone with “Program” view permissions.)";
-$lang->program->aclList['private'] = "Private (Accessible to this program's leader and stakeholders.)";
+$lang->program->aclList['private'] = "Private (Accessible to this program's leader, whitelist users and stakeholders.)";
 
 $lang->program->subAclList['open']    = "Public (Accessible to anyone with “Program” view permissions.)";
 $lang->program->subAclList['program'] = "Internal (Accessible to all leaders and stakeholders of this program and its parent programs.)";
-$lang->program->subAclList['private'] = "Private (Accessible to this program's leader and stakeholders.)";
+$lang->program->subAclList['private'] = "Private (Accessible to this program's leader, whitelist users and stakeholders.)";
 
 $lang->program->subAcls['open']    = 'Default';
 $lang->program->subAcls['program'] = 'Open within the program';

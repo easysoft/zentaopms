@@ -85,7 +85,33 @@ $lang->aiapp->langData->notSupportPreview  = 'Not support preview this content';
 $lang->aiapp->langData->dataListSizeInfo   = 'Total %s items';
 $lang->aiapp->langData->promptTestDataIntro= 'Here is the example {type} of {name}:';
 $lang->aiapp->langData->searchingKLibs     = 'Searching knowledge libraries...';
+$lang->aiapp->langData->knowledgeLibsPrompt = 'This conversation references knowledge libraries `{knowledgeLibs}`. When knowledge is needed, call `{toolName}` and answer using the returned titles, content and sources. The libraries and object types saved in the conversation determine the scope; tool arguments cannot change it. Object IDs may be search terms but are not ID filters. No matches do not prove that relevant knowledge is absent, and a search failure is not an empty result. Report these accurately; do not invent content.';
+$lang->aiapp->langData->searchZentaoKnowledges     = 'Search ZenTao knowledge';
+$lang->aiapp->langData->searchZentaoKnowledgesDesc = 'Search the referenced ZenTao libraries using semantic vectors or literal keywords in titles and content. Returns titles, content and source attributes. The conversation supplies the library and object type filters.';
+$lang->aiapp->langData->knowledgeSearchStrategy   = 'For known title fragments, names, identifiers or error text, prefer type=keyword with keywords for literal substring matching. For concepts, synonyms or natural language questions, use type=chunk with prompt for semantic vector matching; use type=content with prompt when full content is needed. The default type is chunk. In keyword mode, matchMode=any (default) suits alternative terms; all requires every term in the same knowledge item. Different terms may match its title and body separately, but matches cannot be combined across items or across concatenated title/body boundaries. If results are empty or irrelevant, reduce keywords, change all to any, rephrase the semantic query or switch to another available mode. Stop when sufficient evidence is available; both modes need not be called every time. Keyword results contain the complete saved body, have similarity=null and are ordered by descending knowledge ID, not semantic relevance.';
+$lang->aiapp->langData->knowledgeSearchPrompt     = 'Required only for chunk/content vector modes: a natural language question or semantic search description relevant to the current question. Keyword mode uses keywords and does not need prompt.';
+$lang->aiapp->langData->knowledgeSearchKeywords   = 'Required only for keyword mode: space-separated literal keywords, for example "login password", not an array. At most 20 distinct terms, each at most 200 Unicode characters. Spaces split terms; percent signs and underscores are literal characters, not wildcards.';
+$lang->aiapp->langData->knowledgeSearchType       = 'chunk: semantic vector search returning excerpts (default); content: semantic vector search returning full content; keyword: literal title and saved-body search returning full content in specific knowledge libraries, excluding global.';
+$lang->aiapp->langData->knowledgeSearchMatchMode  = 'Applies only to keyword. any (default): OR between terms, at least one must match. all: AND between terms, every term must match the same knowledge item. Check title and body separately; do not concatenate fields or combine matches from different items.';
+$lang->aiapp->langData->knowledgeSearchLimit      = 'Maximum number of results, an integer from 1 to 100. Defaults to 5.';
+$lang->aiapp->langData->knowledgeSearchInvalidArgs= 'type must be chunk, content or keyword; limit must be an integer from 1 to 100. chunk/content require a nonempty prompt. keyword requires nonempty space-separated keywords, at most 20 distinct terms of up to 200 characters each, and matchMode must be any or all (default any).';
+$lang->aiapp->langData->knowledgeSearchVectorOnly = 'The current references include global, so keyword mode is unavailable. Use type=chunk or type=content with prompt and retain the current conversation scope.';
+$lang->aiapp->langData->knowledgeSearchNoReferences = 'This conversation has no knowledge references. Select a knowledge library first.';
+$lang->aiapp->langData->knowledgeReferencesInvalid  = 'The knowledge filters for this conversation could not be recognized. Select the knowledge libraries again and create a new conversation.';
+$lang->aiapp->langData->knowledgeSearchEmpty      = 'No accessible matches were found in the referenced knowledge libraries.';
+$lang->aiapp->langData->knowledgeSearchFailed     = 'Knowledge search failed. Please try again later.';
+$lang->aiapp->langData->codingKnowledgeUnavailable = 'The current coding component cannot save knowledge references. Upgrade the component and retry, or use an ordinary conversation.';
 $lang->aiapp->langData->recentChats        = 'Recent Chats';
+$lang->aiapp->langData->coding             = 'Coding';
+$lang->aiapp->langData->codingWorkspaceName        = 'ZenTao Coding · {scope}';
+$lang->aiapp->langData->codingWorkspaceProduct     = 'Product #{id}';
+$lang->aiapp->langData->codingWorkspaceProject     = 'Project #{id}';
+$lang->aiapp->langData->codingWorkspaceExecution   = 'Execution #{id}';
+$lang->aiapp->langData->codingUnavailable          = 'Coding is unavailable. Please check the ZAI service version and frontend components.';
+$lang->aiapp->langData->codingAgentUnavailable     = 'No coding agent is available. Please check the ZAI configuration.';
+$lang->aiapp->langData->codingContextChanged       = 'The coding service or user has changed. Please run the agent again.';
+$lang->aiapp->langData->codingWorkspaceUnavailable = 'The coding workspace is unavailable. Please try again or check the workspace status.';
+$lang->aiapp->langData->codingStartFailed          = 'Unable to start the coding session. Please try again later.';
 $lang->aiapp->langData->aiTeammateTasks    = 'Digital Teammate Tasks';
 
 $lang->aiapp->langData->processedDataResult = "The processed data is as follows:\n```json\n{data}\n```";
@@ -109,6 +135,13 @@ $lang->aiapp->langData->expectDescription   = 'Expected result';
 $lang->aiapp->langData->submitFormDisplayName = 'Submit Form Data';
 $lang->aiapp->langData->submitFormDescription = 'Return the filled form data to the user';
 $lang->aiapp->langData->vectorizedData        = 'Vectorized Data';
+
+$lang->aiapp->langData->processTextFailed     = 'AI text processing failed. Please try again later.';
+$lang->aiapp->langData->processTextCommands   = [];
+$lang->aiapp->langData->processTextCommands[] = ['key' => 'translate', 'text' => 'Translate', 'edit' => 'replace'];
+$lang->aiapp->langData->processTextCommands[] = ['key' => 'polish', 'text' => 'Polish', 'edit' => 'replace'];
+$lang->aiapp->langData->processTextCommands[] = ['key' => 'continue', 'text' => 'Continue', 'edit' => 'insertAfter'];
+$lang->aiapp->langData->processTextCommands[] = ['key' => 'extend', 'text' => 'Expand', 'edit' => 'replace'];
 
 $lang->aiapp->toolkitTitle = 'ZenTao Toolkit';
 $lang->aiapp->toolkitItems = array();
@@ -233,7 +266,7 @@ A: No worries. You don't need to master everything on day one. Given the current
 
 ##### Q: Can I use this in ZenTao AI?
 
-A: Direct CLI usage inside ZenTao AI is not supported yet. We are actively developing the ZAI Agents platform, which will support installing skills directly inside ZenTao in the future.
+A: Direct CLI usage inside ZenTao is not supported yet. ZenTao [Biz 13.5](https://www.zentao.net/download/biz13.5-86523.html), [Max 8.5](https://www.zentao.net/download/max8.5-86524.html), and [IPD 5.5](https://www.zentao.net/download/ipd5.5-86525.html) already include built-in AI capabilities to access and manage ZenTao data. You can use these capabilities, equivalent to those of the CLI, directly in the ZenTao web interface.
 
 ##### Q: Why can't I perform certain operations, such as module operations or reading and writing documents?
 

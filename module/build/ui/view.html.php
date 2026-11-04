@@ -159,6 +159,7 @@ if(isset($generatedBugCols['activatedCount'])) $generatedBugCols['activatedCount
 
 $bugModel      = $this->loadModel('bug');
 $stories       = initTableData($stories, $storyCols, $this->build);
+foreach($stories as $story) $story->estimate = helper::formatHours((float)$story->estimate) . $config->hourUnit;
 $bugs          = initTableData($bugs, $bugCols, $this->build);
 $generatedBugs = initTableData($generatedBugs, $generatedBugCols, $bugModel);
 if(isset($bugCols['actions']))

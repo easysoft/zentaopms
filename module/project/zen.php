@@ -281,7 +281,7 @@ class projectZen extends project
         parse_str($extra, $output);
 
         if($this->app->tab == 'program' && $programID)                   common::setMenuVars('program', $programID);
-        if($this->app->tab == 'product' && !empty($output['productID'])) $this->product->setMenu($output['productID']);
+        if($this->app->tab == 'product' && !empty($output['productID'])) $this->product->setMenu((int)$output['productID']);
         if($this->app->tab == 'doc') unset($this->lang->doc->menu->project['subMenu']);
 
         if($copyProjectID) $copyProject = isset($this->view->copyProject) ? $this->view->copyProject : $this->getCopyProject((int)$copyProjectID);
@@ -362,6 +362,8 @@ class projectZen extends project
         $this->view->groups              = $this->loadModel('group')->getPairs();
         $this->view->filterPlans         = true;
 
+        /* 复制团队下拉的项目数据源：按当前所属项目集过滤，未选择时返回全部有权限项目。 */
+        $this->view->teams = $this->project->getPairsByProgram($programID, 'all', false, 'id_desc');
         if(!isset($this->view->linkedProducts)) $this->view->linkedProducts = $linkedProducts;
         if(!isset($this->view->linkedBranches)) $this->view->linkedBranches = $linkedBranches;
     }
@@ -495,15 +497,15 @@ class projectZen extends project
         $this->view->model                = $project->model;
         $this->view->disableModel         = $this->project->checkCanChangeModel($projectID, $project->model) ? false : true;
         $this->view->teamMembers          = $this->user->getTeamMemberPairs($projectID, 'project');
+        $this->view->teams                = $this->project->getPairsByProgram($programID, 'all', false, 'id_desc');
         $this->view->from                 = $from;
         $this->view->programID            = $programID;
         $this->view->disableParent        = $disableParent;
         $this->view->groups               = $this->loadModel('group')->getPairs();
 
-        if(in_array($this->config->edition, array('max', 'ipd')) && $this->project->checkUploadedDeliverable($projectID))
-        {
-            $this->view->disableModel = true;
-        }
+        $checkDeliverable = $this->project->checkUploadedDeliverable($projectID);
+        if(in_array($this->config->edition, array('max', 'ipd')) && $checkDeliverable) $this->view->disableModel = true;
+        unset($this->view->teams[$projectID]);
     }
 
     /**
@@ -1449,14 +1451,19 @@ class projectZen extends project
             $project->from    = 'project';
             $project->actions = $this->project->buildActionList($project);
 
-            $project->estimate = helper::formatHours($project->estimate);
-            $project->consume  = helper::formatHours($project->consume);
-            $project->left     = helper::formatHours($project->left);
+            $project->estimate = helper::formatEffort((float)$project->estimate);
+            $project->consume  = helper::formatEffort((float)$project->consumed);
+            $project->left     = helper::formatEffort((float)$project->left);
             $project->progress = (float)$project->progress;
         }
 
-        /* 交付物提交进度。 */
-        if(in_array($this->config->edition, array('max', 'ipd'))) $projectList = $this->project->countDeliverable($projectList, 'project');
+        /* 交付物提交进度。列表未展示该字段时不统计。 */
+        $projectType = $this->cookie->projectType && !commonModel::isTutorialMode() ? $this->cookie->projectType : 'bylist';
+        if($projectType == 'bylist' && in_array($this->config->edition, array('max', 'ipd')))
+        {
+            $cols = $this->loadModel('datatable')->getSetting('project', 'browse');
+            if(isset($cols['deliverable'])) $projectList = $this->project->countDeliverable($projectList, 'project');
+        }
 
         return array_values($projectList);
     }
@@ -1749,6 +1756,10 @@ class projectZen extends project
 
             $executions = zget($executionGroup, $project->id, array());
             $project->executionCount = count($executions);
+
+            $project->estimate = helper::formatEffort((float)$project->estimate);
+            $project->consumed = helper::formatEffort((float)$project->consumed);
+            $project->left     = helper::formatEffort((float)zget($project, 'left', 0));
         }
 
         return $projects;

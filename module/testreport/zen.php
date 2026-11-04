@@ -335,7 +335,7 @@ class testreportZen extends testreport
             foreach($casesList as $caseID => $case)
             {
                 $case->caseID = $caseID;
-                $caseList[$caseID] = $case;
+                if(!isset($caseList[$caseID]) || (int)$case->version > (int)$caseList[$caseID]->version) $caseList[$caseID] = $case;
                 if($case->maxRunDate > $maxRunDate) $maxRunDate = $case->maxRunDate;
             }
         }
@@ -482,6 +482,8 @@ class testreportZen extends testreport
         $bugSummary['countBugByTask']      = $byCaseNum;
         $bugSummary['bugConfirmedRate']    = empty($resolvedBugs) ? 0 : round((zget($resolutionGroups, 'fixed', 0) + zget($resolutionGroups, 'postponed', 0)) / $resolvedBugs * 100, 2);
         $bugSummary['bugCreateByCaseRate'] = empty($byCaseNum) ? 0 : round($byCaseNum / count($foundBugs) * 100, 2);
+
+        $this->view->activatedBugs = $activatedBugs;
 
         /* Set bug info. */
         $bugInfo = $this->buildBugInfo($stageGroups, $handleGroups, $severityGroups, $typeGroups, $statusGroups, $openedByGroups, $moduleGroups, $resolvedByGroups, $resolutionGroups, $productIdList);

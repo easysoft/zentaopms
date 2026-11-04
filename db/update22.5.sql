@@ -36,7 +36,7 @@ CREATE TABLE IF NOT EXISTS `zt_ai_vectorqueue` (
   `editedDate` datetime NULL DEFAULT NULL COMMENT '更新时间',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
-CREATE UNIQUE INDEX `uk_object` ON `zt_ai_vectorqueue` (`objectType`, `objectID`);
+CREATE UNIQUE INDEX `uk_object` ON `zt_ai_vectorqueue` (`objectType`(190), `objectID`);
 CREATE INDEX `idx_retries` ON `zt_ai_vectorqueue` (`retries`);
 
 INSERT INTO `zt_cron` (`m`, `h`, `dom`, `mon`, `dow`, `command`, `remark`, `type`, `buildin`, `status`, `lastTime`, `timeout`) VALUES
@@ -232,3 +232,6 @@ DELETE FROM `zt_workflowlayout` WHERE `module` = 'ticket' AND `field` = 'consume
 
 ALTER TABLE `zt_workflowrule` ADD COLUMN `builtin` tinyint unsigned NOT NULL DEFAULT 0 COMMENT '是否为内置规则(0:不是, 1:是)' AFTER `rule`;
 UPDATE `zt_workflowrule` SET `builtin` = 1 WHERE `type` = 'system';
+
+REPLACE INTO `zt_cron` (`m`, `h`, `dom`, `mon`, `dow`, `command`, `remark`, `type`, `buildin`, `status`, `lastTime`) VALUES
+('*/5', '*', '*', '*', '*', 'moduleName=errorlog&methodName=deleteLog', '删除过期错误日志', 'zentao', 1, 'normal', NULL);

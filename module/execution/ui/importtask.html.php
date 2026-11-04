@@ -93,6 +93,10 @@ foreach($tableData as $task)
 jsVar('executionID', $execution->id);
 jsVar('childrenAB', $lang->task->childrenAB);
 jsVar('parentAB', $lang->task->parentAB);
+jsVar('effortUnit',      zget($config->execution, 'effortUnit', 'hour'));
+jsVar('effortWorkhours', !empty($config->execution->defaultWorkhours) ? (float)$config->execution->defaultWorkhours : 8);
+jsVar('effortUnitShort', helper::getEffortUnit('short'));
+jsVar('effortUnitLong',  helper::getEffortUnit('long'));
 if($viewType == 'tiled') $cols['name']['nestedToggle'] = false;
 unset($cols['actions']);
 dtable

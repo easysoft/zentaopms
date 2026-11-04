@@ -60,8 +60,9 @@ $lang->execution->realEnd             = '实际完成日期';
 $lang->execution->to                  = '至';
 $lang->execution->days                = '可用工作日';
 $lang->execution->day                 = '天';
-$lang->execution->workHour            = '工时';
+$lang->execution->workHour            = '小时';
 $lang->execution->workHourUnit        = 'h';
+$lang->execution->workDay             = '人天';
 $lang->execution->totalHours          = '可用工时';
 $lang->execution->totalDays           = '可用工日';
 $lang->execution->status              = $lang->executionCommon . '状态';
@@ -121,7 +122,8 @@ $lang->execution->relatedMember       = '相关成员';
 $lang->execution->member              = '成员';
 $lang->execution->watermark           = '由禅道导出';
 $lang->execution->burnXUnit           = '(日期)';
-$lang->execution->burnYUnit           = '(工时)';
+$lang->execution->burnYUnit           = '(小时)';
+$lang->execution->burnYUnitDays       = '(人天)';
 $lang->execution->count               = '(数量)';
 $lang->execution->waitTasks           = '待处理';
 $lang->execution->viewByUser          = '按用户查看';
@@ -150,10 +152,13 @@ $lang->execution->parentStage         = '所属父阶段';
 $lang->execution->root          = '源ID';
 $lang->execution->estimate      = '预计';
 $lang->execution->estimateHours = '预计工时';
+$lang->execution->estimateDays  = '预计人天';
 $lang->execution->consumed      = '消耗';
 $lang->execution->consumedHours = '消耗工时';
+$lang->execution->consumedDays  = '消耗人天';
 $lang->execution->left          = '剩余';
 $lang->execution->leftHours     = '预计剩余';
+$lang->execution->leftDays      = '剩余人天';
 
 $lang->execution->copyTeamTip        = "可以选择复制{$lang->projectCommon}或{$lang->execution->common}团队的成员";
 $lang->execution->daysGreaterProject = '可用工日不能大于执行的可用工日『%s』';
@@ -217,16 +222,20 @@ $lang->execution->statusList['suspended'] = '已挂起';
 $lang->execution->statusList['closed']    = '已关闭';
 
 $lang->execution->aclList['open']    = "继承{$lang->projectCommon}访问权限（能访问当前{$lang->projectCommon}，即可访问）";
-$lang->execution->aclList['private'] = "私有（团队成员和{$lang->projectCommon}负责人、干系人可访问）";
+$lang->execution->aclList['private'] = "私有（团队成员和{$lang->projectCommon}负责人、白名单和干系人可访问）";
 
 $lang->execution->kanbanAclList['open']    = "继承{$lang->projectCommon}";
 $lang->execution->kanbanAclList['private'] = '私有';
 
-$lang->execution->storyPoint = '故事点';
+$lang->execution->storyPoint = '需求规模';
 
 $lang->execution->burnByList['left']       = '按剩余工时查看';
 $lang->execution->burnByList['estimate']   = "按计划工时查看";
-$lang->execution->burnByList['storyPoint'] = '按故事点查看';
+$lang->execution->burnByList['storyPoint'] = '按需求规模查看';
+
+$lang->execution->burnByListDays['left']       = '按剩余人天查看';
+$lang->execution->burnByListDays['estimate']   = '按计划人天查看';
+$lang->execution->burnByListDays['storyPoint'] = '按需求规模查看';
 
 /* 方法列表。*/
 $lang->execution->index                     = "{$lang->execution->common}主页";
@@ -244,6 +253,7 @@ $lang->execution->burn                      = '燃尽图';
 $lang->execution->computeBurn               = '更新燃尽图';
 $lang->execution->computeCFD                = '更新累积流图';
 $lang->execution->fixFirst                  = '修改首天工时';
+$lang->execution->fixFirstDays              = '修改首天工作量';
 $lang->execution->team                      = '团队成员';
 $lang->execution->doc                       = '文档列表';
 $lang->execution->doclib                    = '文档库';
@@ -284,6 +294,7 @@ $lang->execution->batchChangeStatus         = "批量修改状态";
 $lang->execution->manageMembers             = '团队管理';
 $lang->execution->manageTeamMember          = '维护团队成员';
 $lang->execution->unlinkMember              = '移除成员';
+$lang->execution->batchUnlinkMember         = '批量移除团队成员';
 $lang->execution->unlinkStory               = "移除{$lang->SRCommon}";
 $lang->execution->unlinkStoryAB             = "移除{$lang->SRCommon}";
 $lang->execution->batchUnlinkStory          = "批量移除{$lang->SRCommon}";
@@ -355,10 +366,10 @@ $lang->execution->selectExecution      = "请选择{$lang->execution->common}";
 $lang->execution->beginAndEnd          = '起止时间';
 $lang->execution->lblStats             = '工时信息';
 $lang->execution->DurationStats        = '工期信息';
-$lang->execution->stats                = '可用工时 <strong>%s</strong> 工时，总共预计 <strong>%s</strong> 工时，已经消耗 <strong>%s</strong> 工时，预计剩余 <strong>%s</strong> 工时';
-$lang->execution->taskSummary          = "本页共 <strong>%s</strong> 个任务，未开始 <strong>%s</strong>，进行中 <strong>%s</strong>，总预计 <strong>%s</strong> 工时，已消耗 <strong>%s</strong> 工时，剩余 <strong>%s</strong> 工时。";
-$lang->execution->pageSummary          = "本页共 <strong>%total%</strong> 个任务，未开始 <strong>%wait%</strong>，进行中 <strong>%doing%</strong>，总预计 <strong>%estimate%</strong> 工时，已消耗 <strong>%consumed%</strong> 工时，剩余 <strong>%left%</strong> 工时。";
-$lang->execution->checkedSummary       = "选中 <strong>%total%</strong> 个任务，未开始 <strong>%wait%</strong>，进行中 <strong>%doing%</strong>，总预计 <strong>%estimate%</strong> 工时，已消耗 <strong>%consumed%</strong> 工时，剩余 <strong>%left%</strong> 工时。";
+$lang->execution->stats                = '可用工时 <strong>%s</strong> 小时，总共预计 <strong>%s</strong> 小时，已经消耗 <strong>%s</strong> 小时，预计剩余 <strong>%s</strong> 小时';
+$lang->execution->taskSummary          = "本页共 <strong>%s</strong> 个任务，未开始 <strong>%s</strong>，进行中 <strong>%s</strong>，总预计 <strong>%s</strong>，已消耗 <strong>%s</strong>，剩余 <strong>%s</strong>。<i class='icon icon-help mr-2' title ='汇总数据中过滤了父任务的预计、消耗、剩余工时；过滤了已取消、已关闭任务的剩余工时。'></i>";
+$lang->execution->pageSummary          = "本页共 <strong>%total%</strong> 个任务，未开始 <strong>%wait%</strong>，进行中 <strong>%doing%</strong>，总预计 <strong>%estimate%</strong> %unit%，已消耗 <strong>%consumed%</strong> %unit%，剩余 <strong>%left%</strong> %unit%。<i class='icon icon-help mr-2' title ='汇总数据中过滤了父任务的预计、消耗、剩余工时；过滤了已取消、已关闭任务的剩余工时。'></i>";
+$lang->execution->checkedSummary       = "选中 <strong>%total%</strong> 个任务，未开始 <strong>%wait%</strong>，进行中 <strong>%doing%</strong>，总预计 <strong>%estimate%</strong> %unit%，已消耗 <strong>%consumed%</strong> %unit%，剩余 <strong>%left%</strong> %unit%。<i class='icon icon-help mr-2' title ='汇总数据中过滤了父任务的预计、消耗、剩余工时；过滤了已取消、已关闭任务的剩余工时。'></i>";
 $lang->execution->executionSummary     = "本页共 <strong>%s</strong> 个{$lang->executionCommon}。";
 $lang->execution->pageExecSummary      = "本页共 <strong>%total%</strong> 个{$lang->executionCommon}，未开始 <strong>%wait%</strong>，进行中 <strong>%doing%</strong>。";
 $lang->execution->checkedExecSummary   = "选中 <strong>%total%</strong> 个{$lang->executionCommon}，预计 <strong>%estimate%</strong> {$lang->execution->workHourUnit}，已消耗 <strong>%consumed%</strong> {$lang->execution->workHourUnit}，剩余 <strong>%left%</strong> {$lang->execution->workHourUnit}。";
@@ -398,6 +409,7 @@ $lang->execution->copyTeamTitle        = "选择一个{$lang->project->common}�
 /* 交互提示。*/
 $lang->execution->confirmDelete                = "您确定删除{$lang->executionCommon}[%s]吗？";
 $lang->execution->confirmUnlinkMember          = "您确定从该{$lang->executionCommon}中移除该用户吗？";
+$lang->execution->confirmBatchUnlinkMember     = "您确定从该{$lang->executionCommon}中移除 %s 吗？";
 $lang->execution->confirmUnlinkStory           = "移除该需求后，该需求关联的用例将被移除，该需求关联的任务将被取消，请确认。";
 $lang->execution->confirmBatchUnlinkStory      = "移除需求后，需求关联的用例将被移除，需求关联的任务将被取消。";
 $lang->execution->confirmSync                  = "修改所属{$lang->projectCommon}后,为了保持数据的一致性，该执行所关联的{$lang->productCommon}、{$lang->SRCommon}、团队和白名单数据将会同步到新的{$lang->projectCommon}中，请知悉。";
@@ -434,6 +446,7 @@ $lang->execution->withdelay                    = '显示延期日期';
 $lang->execution->unitTemplate                 = '（单位：%s）';
 $lang->execution->interval                     = '间隔';
 $lang->execution->fixFirstWithLeft             = '修改剩余工时';
+$lang->execution->fixFirstWithLeftDays         = '修改剩余人天';
 $lang->execution->unfinishedExecution          = "该{$lang->executionCommon}下还有";
 $lang->execution->unfinishedTask               = "[%s]个未完成的任务，";
 $lang->execution->unresolvedBug                = "[%s]个未解决的bug，";
@@ -486,8 +499,9 @@ $lang->execution->charts->cfd->errorDateRange = '累积流图只提供3个月内
 $lang->execution->charts->cfd->dateRangeTip   = '累积流图只展示3个月内的数据';
 
 $lang->execution->placeholder = new stdclass();
-$lang->execution->placeholder->code      = '团队内部的简称';
-$lang->execution->placeholder->totalLeft = "{$lang->executionCommon}开始时的总预计工时";
+$lang->execution->placeholder->code          = '团队内部的简称';
+$lang->execution->placeholder->totalLeft     = "{$lang->executionCommon}开始时的总预计工时";
+$lang->execution->placeholder->totalLeftDays = "{$lang->executionCommon}开始时的总预计人天";
 
 $lang->execution->selectGroup = new stdclass();
 $lang->execution->selectGroup->done = '(已结束)';

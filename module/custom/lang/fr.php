@@ -76,6 +76,7 @@ $lang->custom->gradeRuleList['stepwise'] = 'No';
 $lang->custom->unitList['efficiency'] = 'Working Hours/';
 $lang->custom->unitList['manhour']    = 'Man-hour/';
 $lang->custom->unitList['cost']       = 'Yuan/Hour';
+$lang->custom->unitList['costDay']    = 'Yuan/Day';
 $lang->custom->unitList['hours']      = 'Hours';
 $lang->custom->unitList['days']       = 'Days';
 $lang->custom->unitList['loc']        = 'KLOC';
@@ -208,6 +209,7 @@ $lang->custom->notice->forceNotReview      = "%s un examen n'est pas requis pour
 $lang->custom->notice->longlife            = 'Définir les bugs bloqués.';
 $lang->custom->notice->invalidNumberKey    = 'La clé devrait être =< 255.';
 $lang->custom->notice->invalidStringKey    = 'La clé devrait être composée de miniscules, de chiffres et du caractère souligné.';
+$lang->custom->notice->invalidTimezone     = 'Veuillez sélectionner un fuseau horaire valide.';
 $lang->custom->notice->cannotSetTimezone   = "date_default_timezone_set n'existe pas ou est désactivé. Timezone ne peut pas être fixée.";
 $lang->custom->notice->noClosedBlock       = "Vous n'avez aucun bloc fermé définitivement.";
 $lang->custom->notice->required            = 'Le champ sélectionné est obligatoire.';
@@ -266,11 +268,15 @@ $lang->custom->setHours       = 'Setting Hours';
 $lang->custom->setWeekend     = 'Setting Weekend';
 $lang->custom->setHoliday     = 'Setting Holiday';
 $lang->custom->workingHours   = 'Heures/Jour';
+$lang->custom->effortUnit     = 'Unité de temps';
 $lang->custom->weekendRole    = 'Role';
 $lang->custom->weekendList[1] = '1-Jour';
 $lang->custom->weekendList[2] = '2-Jour';
 $lang->custom->restDayList[6] = 'Saturday rest';
 $lang->custom->restDayList[0] = 'Sunday rest';
+
+$lang->custom->effortUnitList['hour'] = 'Heure (h)';
+$lang->custom->effortUnitList['day']  = 'Jour (d)';
 
 global $config;
 $lang->custom->sprintConceptList[0] = 'Project Product Iteration';
@@ -360,9 +366,10 @@ $lang->custom->conceptOptions->URAndSR['1'] = 'Yes';
 $lang->custom->conceptOptions->URAndSR['0'] = 'No';
 
 $lang->custom->conceptOptions->hourPoint      = array();
-$lang->custom->conceptOptions->hourPoint['0'] = 'Heures';
-$lang->custom->conceptOptions->hourPoint['1'] = 'Story Point';
-$lang->custom->conceptOptions->hourPoint['2'] = 'Function Point';
+$lang->custom->conceptOptions->hourPoint['3'] = 'Heures (Jours)';
+$lang->custom->conceptOptions->hourPoint['0'] = 'Heures (Heures)';
+$lang->custom->conceptOptions->hourPoint['1'] = 'Story Point (SP)';
+$lang->custom->conceptOptions->hourPoint['2'] = 'Function Point (FP)';
 
 $lang->custom->scrum = new stdclass();
 $lang->custom->scrum->setConcept = 'Set concept';

@@ -1,0 +1,10 @@
+title: zt_story
+author: Claude Code
+version: "1.0"
+fields:
+- field: id
+  range: 1-10
+- field: version
+  range: "2{2},3,2{3},3,2{3}"
+- field: status
+  range: "active{2},closed,active{7}"

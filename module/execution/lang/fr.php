@@ -62,6 +62,7 @@ $lang->execution->days                = 'Budget Jours';
 $lang->execution->day                 = ' Jours';
 $lang->execution->workHour            = ' Heures';
 $lang->execution->workHourUnit        = 'H';
+$lang->execution->workDay             = ' JH';
 $lang->execution->totalHours          = 'Budget (Heure)';
 $lang->execution->totalDays           = 'Budget (Jour)';
 $lang->execution->status              = $lang->executionCommon . ' Status';
@@ -122,6 +123,7 @@ $lang->execution->member              = 'Member';
 $lang->execution->watermark           = 'Exporté par ZenTao';
 $lang->execution->burnXUnit           = '(Date)';
 $lang->execution->burnYUnit           = '(Hours)';
+$lang->execution->burnYUnitDays       = '(JH)';
 $lang->execution->count               = '(Count)';
 $lang->execution->waitTasks           = 'Waiting Tasks';
 $lang->execution->viewByUser          = 'Par Utilisateur';
@@ -150,10 +152,13 @@ $lang->execution->parentStage         = 'Parent Stage';
 $lang->execution->root          = 'Root';
 $lang->execution->estimate      = 'Estimate';
 $lang->execution->estimateHours = 'Estimate';
+$lang->execution->estimateDays  = 'Estimate PD';
 $lang->execution->consumed      = 'Consumed';
 $lang->execution->consumedHours = 'Consumed';
+$lang->execution->consumedDays  = 'Consumed PD';
 $lang->execution->left          = 'Left';
 $lang->execution->leftHours     = 'Left';
+$lang->execution->leftDays      = 'Left PD';
 
 $lang->execution->copyTeamTip        = "copy {$lang->projectCommon}/{$lang->execution->common} team members";
 $lang->execution->daysGreaterProject = 'Days cannot be greater than days of execution 『%s』';
@@ -217,16 +222,20 @@ $lang->execution->statusList['suspended'] = 'Suspendu';
 $lang->execution->statusList['closed']    = 'Fermé';
 
 $lang->execution->aclList['open']    = "Inherited {$lang->projectCommon} ACL (for who can access the current {$lang->projectCommon})";
-$lang->execution->aclList['private'] = "Private (for team members and {$lang->projectCommon} stakeholders)";
+$lang->execution->aclList['private'] = "Private (for team members, {$lang->projectCommon} leaders, whitelist users and stakeholders)";
 
 $lang->execution->kanbanAclList['open']    = "Inherited {$lang->projectCommon}";
 $lang->execution->kanbanAclList['private'] = 'Private';
 
-$lang->execution->storyPoint = 'Story Point';
+$lang->execution->storyPoint = 'Story Scale';
 
 $lang->execution->burnByList['left']       = 'View by remaining hours';
 $lang->execution->burnByList['estimate']   = "View by plan hours";
-$lang->execution->burnByList['storyPoint'] = 'View by story point';
+$lang->execution->burnByList['storyPoint'] = 'View by story scale';
+
+$lang->execution->burnByListDays['left']       = 'View by remaining days';
+$lang->execution->burnByListDays['estimate']   = 'View by plan days';
+$lang->execution->burnByListDays['storyPoint'] = 'View by story scale';
 
 /* Method list. */
 $lang->execution->index                     = "{$lang->executionCommon} Home";
@@ -244,6 +253,7 @@ $lang->execution->burn                      = 'Burndown';
 $lang->execution->computeBurn               = 'Update';
 $lang->execution->computeCFD                = 'Compute Cumulative Flow diagrams';
 $lang->execution->fixFirst                  = 'Edit 1st-Day Estimates';
+$lang->execution->fixFirstDays              = 'Edit 1st-Day Workload';
 $lang->execution->team                      = 'Members';
 $lang->execution->doc                       = 'Document';
 $lang->execution->doclib                    = 'Document Library';
@@ -284,6 +294,7 @@ $lang->execution->batchChangeStatus         = "Batch Change Status";
 $lang->execution->manageMembers             = 'Manage Team';
 $lang->execution->manageTeamMember          = 'Members';
 $lang->execution->unlinkMember              = 'Remove Member';
+$lang->execution->batchUnlinkMember         = 'Retirer les membres (lot)';
 $lang->execution->unlinkStory               = 'Unlink Story';
 $lang->execution->unlinkStoryAB             = 'Unlink';
 $lang->execution->batchUnlinkStory          = 'Batch Unlink Stories';
@@ -356,9 +367,9 @@ $lang->execution->beginAndEnd          = 'Durée';
 $lang->execution->lblStats             = 'Efforts';
 $lang->execution->DurationStats        = 'Duration information';
 $lang->execution->stats                = 'Disponible: <strong>%s</strong>(h). Estimé: <strong>%s</strong>(h). Coût: <strong>%s</strong>(h). Reste: <strong>%s</strong>(h).';
-$lang->execution->taskSummary          = "Total des tâches de cette page :<strong>%s</strong>. A Faire: <strong>%s</strong>. En cours: <strong>%s</strong>. &nbsp;&nbsp;&nbsp; Estimé: <strong>%s</strong>(h). Coût: <strong>%s</strong>(h). Reste: <strong>%s</strong>(h).";
-$lang->execution->pageSummary          = "Total des tâches de cette page: <strong>%total%</strong>. A Faire: <strong>%wait%</strong>. En cours: <strong>%doing%</strong>. &nbsp;&nbsp;&nbsp; Estimé: <strong>%estimate%</strong>(h). Coût: <strong>%consumed%</strong>(h). Reste: <strong>%left%</strong>(h).";
-$lang->execution->checkedSummary       = "Sélectionné: <strong>%total%</strong>. A Faire: <strong>%wait%</strong>. En cours: <strong>%doing%</strong>. &nbsp;&nbsp;&nbsp; Estimé: <strong>%estimate%</strong>(h). Coût: <strong>%consumed%</strong>(h). Reste: <strong>%left%</strong>(h).";
+$lang->execution->taskSummary          = "Total des tâches de cette page :<strong>%s</strong>. A Faire: <strong>%s</strong>. En cours: <strong>%s</strong>. &nbsp;&nbsp;&nbsp; Estimé: <strong>%s</strong>. Coût: <strong>%s</strong>. Reste: <strong>%s</strong>.<i class='icon icon-help mr-2' title ='In the summary data, estimated, consumed, and remaining hours of parent tasks are excluded; remaining hours of canceled and closed tasks are also excluded.'></i>";
+$lang->execution->pageSummary          = "Total des tâches de cette page: <strong>%total%</strong>. A Faire: <strong>%wait%</strong>. En cours: <strong>%doing%</strong>. &nbsp;&nbsp;&nbsp; Estimé: <strong>%estimate%</strong>%unit%. Coût: <strong>%consumed%</strong>%unit%. Reste: <strong>%left%</strong>%unit%.<i class='icon icon-help mr-2' title ='In the summary data, estimated, consumed, and remaining hours of parent tasks are excluded; remaining hours of canceled and closed tasks are also excluded.'></i>";
+$lang->execution->checkedSummary       = "Sélectionné: <strong>%total%</strong>. A Faire: <strong>%wait%</strong>. En cours: <strong>%doing%</strong>. &nbsp;&nbsp;&nbsp; Estimé: <strong>%estimate%</strong>%unit%. Coût: <strong>%consumed%</strong>%unit%. Reste: <strong>%left%</strong>%unit%.<i class='icon icon-help mr-2' title ='In the summary data, estimated, consumed, and remaining hours of parent tasks are excluded; remaining hours of canceled and closed tasks are also excluded.'></i>";
 $lang->execution->executionSummary     = "Total executions: <strong>%s</strong>.";
 $lang->execution->pageExecSummary      = "Total executions: <strong>%total%</strong>. Waiting: <strong>%wait%</strong>. Doing: <strong>%doing%</strong>.";
 $lang->execution->checkedExecSummary   = "Sélectionné : <strong>%total%</strong>. Estimé : <strong>%estimate%</strong> {$lang->execution->workHourUnit}. Coût : <strong>%consumed%</strong> {$lang->execution->workHourUnit}. Reste : <strong>%left%</strong> {$lang->execution->workHourUnit}.";
@@ -398,6 +409,7 @@ $lang->execution->copyTeamTitle        = "Choose a {$lang->project->common} or {
 /* Interactive prompts. */
 $lang->execution->confirmDelete                = "Voulez-vous réellement supprimer le {$lang->executionCommon}[%s] ?";
 $lang->execution->confirmUnlinkMember          = "Voulez-vous retirer cet utilisateur du {$lang->executionCommon} ?";
+$lang->execution->confirmBatchUnlinkMember     = "Voulez-vous retirer %s du {$lang->executionCommon} ?";
 $lang->execution->confirmUnlinkStory           = "After Story is removed, cased linked to Story will be reomoved and tasks linked to Story will be cancelled. Do you want to continue?";
 $lang->execution->confirmBatchUnlinkStory      = "After Story is removed, cased linked to Story will be reomoved and tasks linked to Story will be cancelled.";
 $lang->execution->confirmSync                  = "After modifying the {$lang->projectCommon}, in order to maintain the consistency of data, the data of {$lang->productCommon}s, {$lang->SRCommon}s, teams and whitelist associated with the implementation will be synchronized to the new {$lang->projectCommon}. Please know.";
@@ -434,6 +446,7 @@ $lang->execution->withdelay                    = 'Include Delay Date';
 $lang->execution->unitTemplate                 = ' (Unit：%s)';
 $lang->execution->interval                     = 'Intervalles';
 $lang->execution->fixFirstWithLeft             = 'Mettre à jour les heures également';
+$lang->execution->fixFirstWithLeftDays         = 'Mettre à jour les jours également';
 $lang->execution->unfinishedExecution          = "This {$lang->executionCommon} has ";
 $lang->execution->unfinishedTask               = "[%s] unfinished tasks. ";
 $lang->execution->unresolvedBug                = "[%s] unresolved bugs. ";
@@ -486,8 +499,9 @@ $lang->execution->charts->cfd->errorDateRange = 'The Cumulative Flow Diagram（C
 $lang->execution->charts->cfd->dateRangeTip   = 'CFD only shows the data within 3 months';
 
 $lang->execution->placeholder = new stdclass();
-$lang->execution->placeholder->code      = "Abréviation du nom du {$lang->executionCommon}";
-$lang->execution->placeholder->totalLeft = "Heures estimées le premier jour du {$lang->executionCommon}.";
+$lang->execution->placeholder->code          = "Abréviation du nom du {$lang->executionCommon}";
+$lang->execution->placeholder->totalLeft     = "Heures estimées le premier jour du {$lang->executionCommon}.";
+$lang->execution->placeholder->totalLeftDays = "Jours estimés le premier jour du {$lang->executionCommon}.";
 
 $lang->execution->selectGroup = new stdclass();
 $lang->execution->selectGroup->done = '(Fait)';

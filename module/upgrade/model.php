@@ -9605,6 +9605,8 @@ class upgradeModel extends model
      */
     public function importBuildinWorkflow($vision = 'all', $importModule = '', $importAction = '', $hasGroup = 0)
     {
+        if($this->config->edition == 'open') return true;
+
         $this->loadModel('workflow');
         $this->loadModel('workflowaction');
         $this->loadModel('workflowfield');
@@ -11035,7 +11037,7 @@ class upgradeModel extends model
                 ->andWhere('type')->eq('zentao')
                 ->andWhere('status')->eq('normal')
                 ->exec();
-            $this->loadModel('setting')->deleteItem('owner=system&module=common&key=lastReleaseID');
+            $this->loadModel('setting')->deleteItems('owner=system&module=common&key=lastReleaseID');
 
             return !dao::isError();
         }
@@ -11243,18 +11245,31 @@ class upgradeModel extends model
     }
 
     /**
-     * 获取数据库视图列表（视图名与重建 SQL）。
-     * Get the database view list with names and regenerate SQLs.
+     * 获取数据库视图列表（视图名与重建语句）。
+     * Get the database view list with names and regenerate statements.
      *
      * @access public
      * @return array
      */
     public function getViews(): array
     {
-        $views = array();
+        $views  = array();
+        $drops  = array();
         foreach($this->getViewSQLs() as $sql)
         {
-            if(preg_match('/CREATE OR REPLACE VIEW `([^`]+)`/i', $sql, $matches)) $views[] = array('name' => $matches[1], 'sql' => $sql);
+            /* 视图定义文件里的删除语句按视图名暂存，重建视图时先删除再创建。*/
+            /* Cache the drop statements by view name, so the view can be dropped before being created. */
+            if(preg_match('/^DROP\s+VIEW\s+IF\s+EXISTS\s+`?([^`\s]+)`?/i', $sql, $matches))
+            {
+                $drops[$matches[1]] = $sql;
+                continue;
+            }
+
+            if(!preg_match('/^CREATE\s+(OR\s+REPLACE\s+)?VIEW\s+`?([^`\s]+)`?/i', $sql, $matches)) continue;
+
+            $name       = $matches[2];
+            $statements = isset($drops[$name]) ? array($drops[$name], $sql) : array($sql);
+            $views[]    = array('name' => $name, 'statements' => $statements);
         }
         return $views;
     }
@@ -11275,7 +11290,7 @@ class upgradeModel extends model
 
             try
             {
-                $this->dbh->exec($viewItem['sql']);
+                foreach($viewItem['statements'] as $sql) $this->dbh->exec($sql);
                 return true;
             }
             catch(PDOException $e)
@@ -12018,15 +12033,15 @@ class upgradeModel extends model
         $this->dao->insert(TABLE_DELIVERABLE)->data($deliverable)->exec();
         $deliverableID = $this->dao->lastInsertID();
 
-        /* “其他”类型；新加type，stage 与历史数据一致。 */
+        /* 任务关闭时的检查环节由 22.6 的 modifyOtherDeliverable 补齐，其余环节的 type 由 22.6 的 update22.6.sql 补齐。*/
         $stageList = $this->config->edition != 'biz' ? $this->loadModel('deliverable')->buildStageList($workflowGroupID) : array();
         foreach($stageList as $type => $stages)
         {
+            if($type == 'task') continue;
             foreach($stages as $stage => $label)
             {
                 $deliverableStage = new stdclass();
                 $deliverableStage->deliverable = $deliverableID;
-                $deliverableStage->type        = $type;
                 $deliverableStage->stage       = $stage;
                 $deliverableStage->required    = '0';
                 $this->dao->insert(TABLE_DELIVERABLESTAGE)->data($deliverableStage)->exec();
@@ -12155,8 +12170,15 @@ class upgradeModel extends model
         $deliverableStage->required = '0';
         $deliverableStage->stage    = 'project';
 
+        $projectDeliverable = new stdclass();
+        $projectDeliverable->createdBy   = 'system';
+        $projectDeliverable->createdDate = helper::now();
+        $projectDeliverable->hasApproval = 1;
+        $projectDeliverable->status      = 'draft';
+
         $this->loadModel('workflowgroup');
         $workflows = $this->dao->select('id,`projectModel`')->from(TABLE_WORKFLOWGROUP)->where('type')->eq('project')->andWhere('`projectModel`')->ne('kanban')->fetchAll('id');
+        $projects  = $this->dao->select('id,workflowGroup')->from(TABLE_PROJECT)->where('workflowGroup')->in(array_keys($workflows))->andWhere('type')->eq('project')->fetchGroup('workflowGroup', 'id');
         foreach($workflows as $workflow)
         {
             $groupID = $workflow->id;
@@ -12174,6 +12196,20 @@ class upgradeModel extends model
                 $deliverable->category = $key; // 标记交付物的类型。
                 $deliverableID = $this->addDeliverable($name . $this->lang->upgrade->list, $deliverable, $deliverableStage);
                 $this->workflowgroup->createApprovalFlow($groupID, $deliverableID);
+
+                $projectIdList = zget($projects, $groupID, array());
+                if(empty($projectIdList)) continue;
+
+                foreach(array_keys($projectIdList) as $projectID)
+                {
+                    $projectDeliverable->project     = $projectID;
+                    $projectDeliverable->submitFrom  = $projectID;
+                    $projectDeliverable->deliverable = $deliverableID;
+                    $projectDeliverable->name        = $name . $this->lang->upgrade->list;
+                    $this->dao->insert(TABLE_PROJECTDELIVERABLE)->data($projectDeliverable)->exec();
+                    $projectDeliverableID = $this->dao->lastInsertId();
+                    $this->loadModel('action')->create('projectdeliverable', $projectDeliverableID, 'opened');
+                }
             }
         }
         return true;
@@ -13258,7 +13294,8 @@ class upgradeModel extends model
 
         $includePackage = array('git', 'subversion');
         $includeMethod  = array('repo-diff', 'repo-blame', 'host-treemap', 'deploy-steps', 'deploy-viewStep');
-        $excludePackage = array('manageRepo', 'manageArtifactrepo', 'deleteRepo', 'deleteArtifactrepo');
+        $excludePackage = array('manageArtifactrepo', 'deleteRepo', 'deleteArtifactrepo');
+        $excludeMethod  = array('repo-delete');
 
         $devopsPriv = $this->loadModel('group')->getPrivsByNav('devops');
         $this->app->loadLang('install');
@@ -13287,7 +13324,7 @@ class upgradeModel extends model
                     if(strpos($package, 'browse') !== 0 && !in_array($package, $includePackage) && !in_array($method, $includeMethod) && !in_array($priv->method, array('browse', 'view'))) continue;
                     if(in_array($method, array('store-browse'))) continue;
                 }
-                if($group == 'DEVOPSUSER' && ($priv->module == 'space' || $priv->subset == 'repoSettings' || in_array($package, $excludePackage))) continue;
+                if($group == 'DEVOPSUSER' && ($priv->module == 'space' || $priv->subset == 'repoSettings' || in_array($package, $excludePackage) || in_array($method, $excludeMethod))) continue;
 
                 $insertPriv = new stdclass();
                 $insertPriv->group  = $groupID;

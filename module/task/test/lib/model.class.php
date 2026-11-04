@@ -718,10 +718,12 @@ class taskModelTest extends baseTest
      * @param  int    $estimateID
      * @param  object $record
      * @param  int    $taskID
+     * @param  int    $task
+     * @param  string $lastDate
      * @access public
      * @return array
      */
-    public function updateTeamByEffortTest(int $effortID, object $record, int $taskID, mixed $task = null, string $lastDate): array
+    public function updateTeamByEffortTest(int $effortID, object $record, int $taskID, mixed $task = null, string $lastDate = ''): array
     {
         $task        = $this->instance->getByID($taskID);
         $currentTeam = $this->instance->getTeamByAccount($task->team);
@@ -1944,6 +1946,27 @@ class taskModelTest extends baseTest
     }
 
     /**
+     * 追加团队数据。
+     * Append team data with the team source.
+     *
+     * @param  int    $taskID
+     * @param  array  $teamSource
+     * @param  array  $team
+     * @access public
+     * @return array
+     */
+    public function appendTeamDataTest(int $taskID, array $teamSource, array $team): array
+    {
+        $teamData = new stdclass();
+        $teamData->teamSource = $teamSource;
+        $teamData->team       = $team;
+
+        $this->invokeArgs('appendTeamData', [$taskID, $teamData]);
+        if(dao::isError()) return dao::getError();
+        return $teamData->team;
+    }
+
+    /**
      * 测试根据父任务状态更新父任务信息。
      * Test update parent by status and child.
      *
@@ -2341,6 +2364,21 @@ class taskModelTest extends baseTest
 
         $task = $this->instance->processConfirmStoryChange($task);
         return !empty($task->actions) ? $task->actions : array();
+    }
+
+    /**
+     * 批量获取需要确认需求变更的任务。
+     * Batch get the tasks that need to confirm the story change.
+     *
+     * @param  array  $taskIdList
+     * @access public
+     * @return array
+     */
+    public function getNeedConfirmListTest(array $taskIdList = array()): array
+    {
+        $result = $this->invokeArgs('getNeedConfirmList', [$taskIdList]);
+        if(dao::isError()) return dao::getError();
+        return $result;
     }
 
     /**
@@ -2973,5 +3011,20 @@ class taskModelTest extends baseTest
         $result = $this->instance->sendWebhookForRelationTask($task, array(), $action, 0);
         if(!$result) return false;
         return true;
+    }
+
+    /**
+     * 批量记录任务的工时。
+     * Batch record workhour of tasks.
+     *
+     * @param  array $workhourList
+     * @access public
+     * @return array|bool
+     */
+    public function batchRecordWorkhourTest(array $workhourList): array|bool
+    {
+        $result = $this->instance->batchRecordWorkhour($workhourList);
+        if(dao::isError()) return dao::getError();
+        return $result;
     }
 }

@@ -683,7 +683,11 @@ class testcaseZen extends testcase
             ->remove('files,labels,scriptFile,scriptName')
             ->removeIF($formData->data->auto == 'auto' && !$formData->data->script, 'script')
             ->get();
-        if(!empty($oldCase->lib) && empty($oldCase->product) && !empty($_POST['lib'])) $case->lib = $this->post->lib;
+        if(!empty($oldCase->lib) && empty($oldCase->product) && !empty($_POST['lib']))
+        {
+            $case->lib     = $this->post->lib;
+            $case->product = $case->branch = 0;
+        }
 
         return !empty($this->config->testcase->editor->edit['id']) ? $this->loadModel('file')->processImgURL($case, $this->config->testcase->editor->edit['id'], $this->post->uid) : $case;
     }
@@ -1104,7 +1108,7 @@ class testcaseZen extends testcase
             $modules[$branchID] = array();
             foreach($moduleList as $moduleID => $moduleName)
             {
-                $modules[$branchID][$moduleID] = $moduleName;
+                $modules[$branchID][] = array('text' => $moduleName, 'value' => $moduleID);
             }
         }
 
@@ -1235,22 +1239,25 @@ class testcaseZen extends testcase
      * @param  string    $branch
      * @param  int       $moduleID
      * @param  int       $storyID
+     * @param  string    $from
+     * @param  int       $param
      * @access protected
      * @return void
      */
-    protected function assignForBatchCreate(int $productID, string $branch = '', int $moduleID = 0, int $storyID = 0)
+    protected function assignForBatchCreate(int $productID, string $branch = '', int $moduleID = 1, int $storyID = 0, string $from = '', int $param = 0)
     {
         $product = $this->product->getById($productID);
 
         /* 设置分支。 */
         /* Set branches. */
-        if($this->app->tab == 'project' and $product->type != 'normal')
+        if(in_array($this->app->tab, array('project', 'execution')) && $product->type != 'normal')
         {
             $this->lang->product->branch = sprintf($this->lang->product->branch, $this->lang->product->branchName[$product->type]);
 
-            $productBranches = $this->loadModel('execution')->getBranchByProduct(array($productID), $this->session->project, 'noclosed|withMain');
+            $objectID        = $from == 'execution' ? $param : $this->session->project;
+            $productBranches = $this->loadModel('execution')->getBranchByProduct(array($productID), $objectID, 'noclosed|withMain');
             $branches        = isset($productBranches[$productID]) ? $productBranches[$productID] : array();
-            $branch          = key($branches);
+            $branch          = (string)key($branches);
         }
         else
         {
@@ -1285,6 +1292,8 @@ class testcaseZen extends testcase
         $story       = $storyID ? $this->story->fetchByID($storyID) : '';
         $storyPairs += $storyID ? array($storyID => $story->id . ':' . $story->title) : array();
         if($storyID && empty($moduleID)) $moduleID = $story->module;
+
+        if($from == 'execution') $this->view->executionID = $param;
 
         $this->view->product         = $product;
         $this->view->branches        = $branches;
@@ -1352,10 +1361,12 @@ class testcaseZen extends testcase
      * Build cases for batch creating.
      *
      * @param  int       $productID
+     * @param  string    $from
+     * @param  int       $param
      * @access protected
      * @return array
      */
-    protected function buildCasesForBathcCreate(int $productID): array
+    protected function buildCasesForBatchCreate(int $productID, string $from = '', int $param = 0): array
     {
         $now            = helper::now();
         $account        = $this->app->user->account;
@@ -1370,6 +1381,7 @@ class testcaseZen extends testcase
             $project = $this->loadModel('project')->getByID($projectID);
             if(!$project->multiple) $executionID = $this->dao->select('id')->from(TABLE_PROJECT)->where('parent')->eq($projectID)->fetch('id');
         }
+        if($from == 'execution') $executionID = $param;
 
         foreach($testcases as $testcase)
         {

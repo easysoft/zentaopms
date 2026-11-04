@@ -273,7 +273,7 @@ foreach($bugInfo as $infoKey => $infoValue)
             $name  = $infoValue[$listKey]->name;
             $value = $infoValue[$listKey]->value;
         }
-        if(empty($name) && empty($value)) continue;
+        if(empty($value)) continue;
 
         $chartOption[] = array('name' => $name, 'value' => $value);
         $tableTR[]     = h::tr
@@ -341,6 +341,7 @@ if($canBeChanged && hasPriv('testreport', 'create')) $mainActions[] = array('ico
 if($canBeChanged && hasPriv('testreport', 'edit'))   $mainActions[] = array('icon' => 'edit',    'hint' => $lang->testreport->edit,     'data-app' => $app->tab, 'url' => inlink('edit', "objectID={$report->id}"));
 if($canBeChanged && hasPriv('testreport', 'delete')) $mainActions[] = array('icon' => 'trash',   'hint' => $lang->testreport->delete,   'url' => inlink('delete', "objectID={$report->id}"), 'className' => 'ajax-submit', 'data-confirm' => $lang->testreport->confirmDelete, 'url' => inlink('delete', "objectID={$report->id}"));
 
+foreach($stories as $story) $story->estimate = helper::formatHours((float)$story->estimate) . $config->hourUnit;
 detailBody
 (
     sectionList
@@ -471,6 +472,21 @@ detailBody
                     (
                         set::cols($config->testreport->bug->dtable->fieldList),
                         set::data(array_values($legacyBugs)),
+                        set::userMap($users)
+                    )
+                )
+            ),
+            tabPane
+            (
+                set::key('tabActivatedBugs'),
+                to::prefix(icon('bug')),
+                set::title($lang->testreport->legendActivatedBugs),
+                sectionList
+                (
+                    dtable
+                    (
+                        set::cols($config->testreport->bug->dtable->fieldList),
+                        set::data(array_values($activatedBugs)),
                         set::userMap($users)
                     )
                 )

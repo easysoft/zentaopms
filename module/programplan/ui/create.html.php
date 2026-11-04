@@ -15,6 +15,9 @@ namespace zin;
 $fields         = $this->config->programplan->form->create;
 $reviewedPoints = isset($reviewedPoints) ? $reviewedPoints : array();
 $canParallel    = isset($canParallel)    ? $canParallel    : false;
+$from           = isset($from)           ? $from           : '';
+$copyProjectID  = isset($copyProjectID)  ? (int)$copyProjectID : 0;
+$copyFrom       = isset($copyFrom)       ? $copyFrom       : '';
 $customKey      = 'createFields';
 $section        = 'custom';
 unset($fields['level']);
@@ -40,16 +43,17 @@ else
 }
 
 /* Generate product list dropdown menu while stage by product. */
-$fnGenerateStageByProductList = function() use ($productID, $productList, $project, $planID, $syncData)
+$fnGenerateStageByProductList = function() use ($productID, $productList, $project, $planID, $syncData, $from, $copyProjectID, $copyFrom)
 {
     if(empty($productList) || $project->stageBy != 'product') return null;
 
     $defaultName = $productID != 0 ? zget($productList,$productID) : current($productList);
+    $copyParams  = $from == 'projectCopy' && $copyProjectID ? "&copyProjectID=$copyProjectID&copyFrom=$copyFrom" : '';
 
     $items = array();
     foreach($productList as $key => $product)
     {
-        $items[] = array('text' => $product, 'active' => $productID == $key, 'url' => createLink('programplan', 'create', "projectID=$project->id&productID=$key&planID=$planID&executionType=stage&from=&syncData={$syncData}"));
+        $items[] = array('text' => $product, 'active' => $productID == $key, 'url' => createLink('programplan', 'create', "projectID=$project->id&productID=$key&planID=$planID&executionType=stage&from=$from&syncData={$syncData}{$copyParams}"));
     }
 
     return dropdown($defaultName, span(setClass('caret')), set::items($items));
@@ -83,8 +87,19 @@ $fnGenerateSubPlanManageFields = function() use ($lang, $planID, $project, $canP
     );
 };
 
+/* 已有阶段填过负责人或计划日期时，同上默认关闭，避免打开页面覆盖已有数据。 */
+$defaultDitto = 'on';
+foreach($plans as $plan)
+{
+    if(!empty($plan->PM) || !helper::isZeroDate($plan->begin) || !helper::isZeroDate($plan->end))
+    {
+        $defaultDitto = 'off';
+        break;
+    }
+}
+
 /* Generate form fields. */
-$fnGenerateFields = function() use ($lang, $requiredFields, $showFields, $fields, $PMUsers, $enableOptionalAttr, $programPlan, $planID, $project, $syncData, $app)
+$fnGenerateFields = function() use ($lang, $requiredFields, $showFields, $fields, $PMUsers, $enableOptionalAttr, $programPlan, $planID, $project, $syncData, $app, $defaultDitto)
 {
     $items = array();
     $isEn  = $app->getClientLang() == 'en';
@@ -183,6 +198,8 @@ $fnGenerateFields = function() use ($lang, $requiredFields, $showFields, $fields
         }
         if($name == 'defaultPoint') $field['hidden'] = true;
 
+        if(isset($field['ditto']) && $field['ditto']) $field['defaultDitto'] = $defaultDitto;
+
         if($name == 'name') $field['width'] = '240px';
         if(!isset($field['width'])) $field['width'] = '120px';
 
@@ -230,7 +247,7 @@ $fnGenerateDefaultData = function() use ($config, $plans, $planID, $stages, $exe
         $item               = new stdClass();
         $item->disabled     = $plan->type != 'stage';
         $item->enabled      = $plan->enabled;
-        $item->id           = $plan->id;
+        $item->id           = isset($plan->id) ? $plan->id : 0;
         $item->type         = $plan->type;
         $item->name         = $plan->name;
         $item->code         = $plan->code;
@@ -249,13 +266,13 @@ $fnGenerateDefaultData = function() use ($config, $plans, $planID, $stages, $exe
         $item->order        = $plan->order;
         $item->parallel     = $plan->parallel;
         $item->point        = implode(',', $points);
-        $plan->stageID      = $plan->id;
+        $plan->stageID      = isset($plan->stageID) ? $plan->stageID : (isset($plan->id) ? $plan->id : 0);
         $plan->disabled     = !isset($plan->setMilestone);
         $plan->setMilestone = isset($plan->setMilestone) ? $plan->setMilestone : false;
         $plan->point        = implode(',', $points);
         if(in_array($config->edition, array('max', 'ipd')) && $executionType == 'stage')
         {
-            $plan->output = empty($plan->output) ? 0 : explode(',', $plan->output);
+            $plan->output = empty($plan->output) ? $plan->output : explode(',', $plan->output);
         }
         $items[] = $plan;
     }
@@ -272,8 +289,9 @@ jsVar('type',             $executionType);
 jsVar('project',          $project);
 jsVar('plans',            $plans);
 jsVar('initType',         ($planID && $plans) ? reset($plans)->type : 'stage');
-jsVar('planGrade',        $programPlan ? $programPlan->grade + 1 : 1);
+jsVar('planGrade',        $programPlan ? $programPlan->grade + 1 : $project->grade + 1);
 jsVar('syncData',         $syncData);
+jsVar('copyProjectID',    $copyProjectID);
 jsVar('cropStageTip',     $lang->programplan->cropStageTip);
 jsVar('childEnabledTip',  $lang->programplan->childEnabledTip);
 jsVar('typeList',         $lang->execution->typeList);

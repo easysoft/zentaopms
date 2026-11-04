@@ -194,8 +194,9 @@ class testreportModel extends model
      */
     public function getTaskCases(array $tasks, string $begin, string $end, string $idList = '', ?object $pager = null): array
     {
-        $cases = $this->dao->select('t2.*, t1.task, t1.`assignedTo`, t1.status, t1.`lastRunDate` AS `maxRunDate`')->from(TABLE_TESTRUN)->alias('t1')
+        $cases = $this->dao->select('t2.*, t1.task, t1.`assignedTo`, t1.status, t1.`lastRunDate` AS `maxRunDate`, t1.version, IF(t4.title IS NULL, t2.title, t4.title) AS title')->from(TABLE_TESTRUN)->alias('t1')
             ->leftJoin(TABLE_CASE)->alias('t2')->on('t1.case = t2.id')
+            ->leftJoin(TABLE_CASESPEC)->alias('t4')->on('t1.`case` = t4.`case` AND t1.version = t4.version')
             ->where('t1.task')->in(array_keys($tasks))
             ->andWhere('t2.deleted')->eq('0')
             ->beginIF($idList)->andWhere('t2.id')->in($idList)->fi()

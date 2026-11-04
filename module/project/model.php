@@ -1476,13 +1476,15 @@ class projectModel extends model
         $projectID  = (int)$oldProject->id;
         $oldMembers = $this->loadModel('user')->getTeamMemberPairs($projectID, 'project');
 
-        if(empty($newMembers)) $newMembers = array_keys($oldMembers);
+        /* 未提交 teamMembers 的入口（API、批处理等）沿用旧成员；无迭代项目编辑页会带 syncTeamMembers 标记，此时按提交结果处理。 */
+        $hasPostMembers = !empty($_POST['teamMembers']) || !empty($_POST['syncTeamMembers']);
+        if(empty($newMembers) && !$hasPostMembers) $newMembers = array_keys($oldMembers);
         array_push($newMembers, $project->PM);
         $newMembers = array_unique($newMembers);
         $roles      = $this->loadModel('user')->getUserRoles(array_values($newMembers));
 
-        /* Delete members while old model is kanban. */
-        if($oldProject->model == 'kanban')
+        /* 看板项目与无迭代项目按提交结果删除成员（deleteMembers 内部保留 openedBy）。 */
+        if($oldProject->model == 'kanban' || empty($oldProject->multiple))
         {
             $deleteMembers = array_diff(array_keys($oldMembers), array_values($newMembers));
             $this->projectTao->deleteMembers($projectID, $oldProject->openedBy, $deleteMembers);
@@ -2032,6 +2034,37 @@ class projectModel extends model
         return !dao::isError();
     }
 
+    #region
+    #
+    # 1. 职责：批量移除项目团队成员。
+    # 2. 处理流程: 参考单行移除逻辑，实现批量移除成员。并更新移除成员项目访问权限。
+    #    基本逻辑：1. 在zt_team表中删除传入项目团队成员(accounts为用户名数组)。 2. 更新移除成员项目访问权限。
+    # 3. 参数：$accounts 账号集合；（不联动移除执行成员，与单行移除默认一致）。
+    #
+    #region
+    /**
+     * 批量移除项目成员。
+     * Batch unlink members.
+     *
+     * @param  int    $projectID
+     * @param  array  $accounts
+     * @access public
+     * @return bool
+     */
+    public function batchUnlinkMembers(int $projectID, array $accounts): bool
+    {
+        if(empty($accounts)) return true;
+
+        $this->dao->delete()->from(TABLE_TEAM)->where('root')->eq($projectID)->andWhere('type')->eq('project')->andWhere('account')->in($accounts)->exec();
+
+        $this->loadModel('user')->updateUserView(array($projectID), 'project', $accounts);
+
+        $linkedProducts = $this->loadModel('product')->getProductPairsByProject($projectID);
+        if(!empty($linkedProducts)) $this->user->updateUserView(array_keys($linkedProducts), 'product', $accounts);
+
+        return !dao::isError();
+    }
+
     /**
      * 维护项目团队成员。
      * Manage team members.
@@ -2316,22 +2349,25 @@ class projectModel extends model
      * Get team members.
      *
      * @param  int    $projectID
+     * @param  string $orderBy
      * @access public
      * @return array
      */
-    public function getTeamMembers(int $projectID): array
+    public function getTeamMembers(int $projectID, string $orderBy = ''): array
     {
         if(commonModel::isTutorialMode()) return $this->loadModel('tutorial')->getTeamMembers();
 
         $project = $this->projectTao->fetchProjectInfo($projectID);
         if(empty($project)) return array();
 
-        return $this->dao->select("t1.*, t1.hours * t1.days AS `totalHours`, t2.id as `userID`, if(t2.deleted='0', t2.realname, t1.account) as realname")->from(TABLE_TEAM)->alias('t1')
+        $orderBy = $this->loadModel('execution')->processTeamOrderBy($orderBy);
+        return $this->dao->select("t1.*, t1.hours * t1.days AS `totalHours`, t2.id AS `userID`, if(t2.deleted='0', t2.realname, t1.account) AS realname")->from(TABLE_TEAM)->alias('t1')
             ->leftJoin(TABLE_USER)->alias('t2')->on('t1.account = t2.account')
             ->where('t1.root')->eq((int)$projectID)
             ->andWhere('t1.type')->eq($project->type)
             ->andWhere('t2.deleted')->eq('0')
             ->beginIF($this->config->vision)->andWhere("CONCAT(',', t2.visions, ',')")->like("%,{$this->config->vision},%")->fi()
+            ->beginIF($orderBy)->orderBy($orderBy)->fi()
             ->fetchAll('account');
     }
 
@@ -3095,12 +3131,23 @@ class projectModel extends model
     public function computeSchedule(string $begin, string $end, array $schedule, ?object $project = null): object
     {
         $calendar        = array();
-        $weekends        = array(1, 2);
         $begin           = date('Y-m-d', strtotime($begin));
         $end             = date('Y-m-d', strtotime($end));
         $workingDays     = $this->getWorkingDays($begin, $end);
         $projectSchedule = $project ? json_decode($project->schedule, true) : array();
         $hasSaturday     = $hasSunday = false;
+        $missSaturday    = $missSunday = false;
+        $hasWorkDays     = isset($schedule['workDays']);
+        $workDayFlags    = array();
+        if($hasWorkDays)
+        {
+            foreach(explode(',', (string)$schedule['workDays']) as $flag)
+            {
+                if($flag === '1' || $flag === '2') $workDayFlags[$flag] = $flag;
+            }
+        }
+        $oldBegin = !empty($schedule['begin']) ? $schedule['begin'] : '';
+        $oldEnd   = !empty($schedule['end']) ? $schedule['end'] : '';
         for($start = $begin; $start <= $end; $start = date('Y-m-d', strtotime('+1 day', strtotime($start))))
         {
             if(!empty($schedule['begin']) && !empty($schedule['end']) && $start >= $schedule['begin'] && $start <= $schedule['end'])
@@ -3117,11 +3164,36 @@ class projectModel extends model
             }
 
             $week = date('w', strtotime($start));
-            if($week == '6') $hasSaturday = true;
-            if($week == '0') $hasSunday = true;
-            if((!isset($calendar[$start]) && $week == '6') || !$hasSaturday) unset($weekends[0]);
-            if((!isset($calendar[$start]) && $week == '0') || !$hasSunday) unset($weekends[1]);
+            /* 周六上班(1)、周日上班(2)按规则补到新的日期范围，已有范围内的单独勾选保持不变。 */
+            if($hasWorkDays)
+            {
+                $inOldRange = $oldBegin && $oldEnd && $start >= $oldBegin && $start <= $oldEnd;
+                if($week == '6')
+                {
+                    if(isset($workDayFlags['1'])) $calendar[$start] = $start;
+                    elseif(!$inOldRange) unset($calendar[$start]);
+                }
+                if($week == '0')
+                {
+                    if(isset($workDayFlags['2'])) $calendar[$start] = $start;
+                    elseif(!$inOldRange) unset($calendar[$start]);
+                }
+            }
+            if($week == '6')
+            {
+                $hasSaturday = true;
+                if(!isset($calendar[$start])) $missSaturday = true;
+            }
+            if($week == '0')
+            {
+                $hasSunday = true;
+                if(!isset($calendar[$start])) $missSunday = true;
+            }
         }
+
+        $weekends = array();
+        if($hasSaturday && !$missSaturday) $weekends[] = 1;
+        if($hasSunday && !$missSunday)     $weekends[] = 2;
 
         $scheduleData = new stdclass();
         $scheduleData->begin        = $begin;

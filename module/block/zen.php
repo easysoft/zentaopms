@@ -242,6 +242,8 @@ class blockZen extends block
             if(empty($block->width))  $block->width  = array_key_first($sizeConfig);
             if(empty($block->height)) $block->height = zget($sizeConfig, $block->width, reset($sizeConfig));
 
+            if(($this->config->edition == 'gitfox' || $this->config->vision == 'gitfox') && $block->module == 'teamachievement') $block->height = zget($sizeConfig, $block->width, reset($sizeConfig));
+
             /* 设置区块距离左侧的宽度和距离顶部的高度。 */
             if($block->left === '') $block->left = $block->width == 1 ? 2 : 0;
             if($block->top  === 0)  $block->top  = -1; // -1 将会自动计算高度。
@@ -356,7 +358,8 @@ class blockZen extends block
 
         /* 调取接口获取数据。 */
         $startTime = microtime(true);
-        $result    = json_decode(preg_replace('/[[:cntrl:]]/mu', '', common::http(sprintf($this->config->admin->dynamicAPIURL, $this->config->version))));
+        $apiURL    = $this->config->vision == 'gitfox' || $this->config->edition == 'gitfox' ? $this->config->admin->dynamicAPIURL : sprintf($this->config->admin->dynamicAPIURL, $this->config->version);
+        $result    = json_decode(preg_replace('/[[:cntrl:]]/mu', '', common::http($apiURL)));
 
         /* 请求超过一定时间后判断为网络请求缓慢。 */
         if(microtime(true) - $startTime > $this->config->timeout / 1000) $this->session->set('isSlowNetwork', true);
@@ -2187,10 +2190,13 @@ class blockZen extends block
         {
             foreach($executions as $execution)
             {
-                $execution->totalEstimate  = !empty($execution->hours) ? $execution->hours->totalEstimate : 0;
-                $execution->totalLeft      = !empty($execution->hours) ? $execution->hours->totalLeft : 0;
-                $execution->progress       = !empty($execution->hours) ? $execution->hours->progress : 0;
-                $execution->burns          = !empty($execution->burns) ? join(',', $execution->burns) : array();
+                if(!empty($execution->hours) && is_object($execution->hours))
+                {
+                    $execution->totalEstimate = $execution->hours->totalEstimate;
+                    $execution->totalLeft     = $execution->hours->totalLeft;
+                    $execution->progress      = $execution->hours->progress;
+                }
+                $execution->burns = !empty($execution->burns) ? join(',', $execution->burns) : array();
             }
         }
         $this->view->executions = $executions ? $executions : array();
@@ -2329,18 +2335,22 @@ class blockZen extends block
                 {
                     if(in_array($task->status, array('closed', 'cancel'))) unset($objects[$k]);
                     if($task->deadline) $task->deadline = date('m-d', strtotime($task->deadline));
-                    $task->estimate .= 'h';
-                    $task->left     .= 'h';
+                    $task->estimate = helper::formatEffort((float)$task->estimate);
+                    $task->left     = helper::formatEffort((float)$task->left);
                 }
                 if($limitCount > 0) $objects = array_slice($objects, 0, $limitCount);
             }
 
-            if($objectType == 'story')
+            if($objectType == 'story' || $objectType == 'requirement')
             {
                 foreach($objects as $key => $story)
                 {
-                    $story->isShadowProduct = isset($shadowProducts[$story->product]) ? 1 : 0;
-                    $story->storyType       = $story->type;
+                    if($objectType == 'story')
+                    {
+                        $story->isShadowProduct = isset($shadowProducts[$story->product]) ? 1 : 0;
+                        $story->storyType       = $story->type;
+                    }
+                    $story->estimate = helper::formatHours((float)$story->estimate) . $this->config->hourUnit;
                 }
             }
 

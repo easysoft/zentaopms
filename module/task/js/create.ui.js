@@ -259,7 +259,7 @@ function toggleTeam()
         $assignedTo.find('.add-team').removeClass('hidden');
         $assignedTo.find('.picker-box').addClass('hidden');
         $assignedTo.find('.assignedToList').removeClass('hidden');
-        $('input[name=estimate]').attr('disabled', true);
+        $('input[name=estimate]').attr('disabled', true).closest('.effort-input').find('.effort-input-days, .effort-input-hours').attr('disabled', true);
         $('[name=parent]').zui('picker').$.setValue('');
         $('[name=parent]').zui('picker').render({disabled: true});
     }
@@ -268,7 +268,7 @@ function toggleTeam()
         $assignedTo.find('.add-team').addClass('hidden');
         $assignedTo.find('.picker-box').removeClass('hidden');
         $assignedTo.find('.assignedToList').addClass('hidden');
-        $('input[name=estimate]').removeAttr('disabled');
+        $('input[name=estimate]').removeAttr('disabled').closest('.effort-input').find('.effort-input-days, .effort-input-hours').removeAttr('disabled');
         $('[name=parent]').zui('picker').render({disabled: false});
     }
 }
@@ -741,7 +741,8 @@ window.checkTeamMember = function()
     }
     else
     {
-        $('[data-name=estimate] input').val(totalEstimate);
+        if(typeof setEffortInputValue === 'function') setEffortInputValue('[name=estimate]', totalEstimate);
+        else $('[name=estimate]').val(totalEstimate);
     }
 
     /* 将选中的团队成员展示在指派给后面. */
@@ -801,7 +802,8 @@ window.removeTeamMember = function()
         if(!isNaN(estimate) && estimate > 0) totalEstimate += estimate;
     })
 
-    $("[name='estimate']").val(totalEstimate);
+    if(typeof setEffortInputValue === 'function') setEffortInputValue("[name='estimate']", totalEstimate);
+    else $("[name='estimate']").val(totalEstimate);
 
     setLineIndex();
 }
@@ -820,14 +822,16 @@ window.copyStoryTitle = function(e)
     if($(e.target).prop('checked'))
     {
         $('[name=name]').val(storyTitle);
-        $('[name=estimate]').val($('input[name=storyEstimate]').val());
+        if(typeof setEffortInputValue === 'function') setEffortInputValue('[name=estimate]', $('input[name=storyEstimate]').val());
+        else $('[name=estimate]').val($('input[name=storyEstimate]').val());
         $('zen-editor[name=desc]')[0].setHTML($('input[name=storyDesc]').val());
         $('input[name=pri]').zui('pripicker').$.setValue($('input[name=storyPri]').val());
     }
     else
     {
         $('[name=name]').val($('[name=taskName]').val());
-        $('[name=estimate]').val($('[name=taskEstimate]').val());
+        if(typeof setEffortInputValue === 'function') setEffortInputValue('[name=estimate]', $('[name=taskEstimate]').val());
+        else $('[name=estimate]').val($('[name=taskEstimate]').val());
         $('input[name=pri]').zui('pripicker').$.setValue(3);
     }
 }
@@ -909,6 +913,11 @@ window.getParentEstStartedAndDeadline = function()
         overParentEstStartedLang = data.overParentEstStartedLang;
         overParentDeadlineLang   = data.overParentDeadlineLang;
 
+        /* 父任务设置了起止日期时，自动带入父任务的开始时间和截止时间。*/
+        const $form = $parent.closest('form');
+        if(parentEstStarted.length > 0) $form.find('[name=estStarted]').zui('datePicker').$.setValue(parentEstStarted);
+        if(parentDeadline.length > 0)   $form.find('[name=deadline]').zui('datePicker').$.setValue(parentDeadline);
+
         window.checkEstStartedAndDeadline({target: $('[name=estStarted]')});
         window.checkEstStartedAndDeadline({target: $('[name=deadline]')});
     });
@@ -953,3 +962,17 @@ window.checkEstStartedAndDeadline = function(event)
     if(parentEstStarted == '') $estStartedPicker.$.setValue('');
     if(parentDeadline == '') $deadlinePicker.$.setValue('');
 }
+
+window.setFormGridOptions = function(_, options)
+{
+    const fixFieldOrders = function()
+    {
+        const afterIndex = this._fields.indexOf('after');
+        if(afterIndex < 0) return;
+        this._fields = [...this._fields.filter(x => x !== 'after'), 'after'];
+
+        this.sortFields();
+        if(this.mode === 'full') this.toggleMode('full', true, true);
+    };
+    return $.extend(options, {afterInit: fixFieldOrders});
+};

@@ -687,7 +687,7 @@ class dbh
                 if(stripos($sql, 'SET SCHEMA') === 0) return $sql;
             case 'USE':
                 return '';
-            case 'DESC';
+            case 'DESC':
                 $tableName = str_ireplace(array('DESC ', '`'), '', $sql);
                 $tableName = trim($tableName);
                 if(strpos($tableName, ' ') !== false) list($tableName, $columnName) = explode(' ', $tableName);
@@ -813,7 +813,7 @@ class dbh
                 if(stripos($sql, 'SET SCHEMA') === 0) return $sql;
             case 'USE':
                 return '';
-            case 'DESC';
+            case 'DESC':
                 $tableName = str_ireplace(array('DESC ', '`'), '', $sql);
                 $tableName = trim($tableName);
                 if(strpos($tableName, ' ') !== false) list($tableName, $columnName) = explode(' ', $tableName);

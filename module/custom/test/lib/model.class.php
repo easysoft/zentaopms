@@ -426,6 +426,80 @@ class customModelTest extends baseTest
     }
 
     /**
+     * 测试需求规模单位切换的默认换算系数。
+     *
+     * @param  string $fromUnit
+     * @param  string $toUnit
+     * @param  float  $workhours
+     * @param  string $scaleFactor
+     * @access public
+     * @return string
+     */
+    public function getDefaultConvertFactorTest(string $fromUnit, string $toUnit, float $workhours = 8, string $scaleFactor = ''): string
+    {
+        $this->instance->config->execution->defaultWorkhours = $workhours;
+        $this->instance->config->custom->scaleFactor         = $scaleFactor;
+        return $this->instance->getDefaultConvertFactor($fromUnit, $toUnit);
+    }
+
+    /**
+     * 测试按换算系数批量更新需求预计规模。
+     *
+     * @param  float $scaleFactor
+     * @access public
+     * @return string|array
+     */
+    public function convertStoryEstimateTest(float $scaleFactor): string|array
+    {
+        dao::$errors = array();
+        $result = $this->instance->convertStoryEstimate($scaleFactor);
+        if(dao::isError()) return dao::getError();
+        if($result === false) return array();
+
+        $estimate = $this->instance->dao->select('estimate')->from(TABLE_STORY)->orderBy('id')->limit(1)->fetch('estimate');
+        return helper::formatHours((float)$estimate);
+    }
+
+    /**
+     * 测试切换需求规模估算单位时更新项目工作量估算的规模。
+     *
+     * @param  float $scaleFactor
+     * @access public
+     * @return string|array
+     */
+    public function convertWorkestimationScaleTest(float $scaleFactor): string|array
+    {
+        dao::$errors = array();
+        $result = $this->instance->convertWorkestimationScale($scaleFactor);
+        if(dao::isError()) return dao::getError();
+        if($result === false) return array();
+
+        $scale = $this->instance->dao->select('scale')->from(TABLE_WORKESTIMATION)->orderBy('id')->limit(1)->fetch('scale');
+        return helper::formatHours((float)$scale);
+    }
+
+    /**
+     * 测试切换工时单位时换算项目工作量估算的工时数据。
+     *
+     * @param  string $fromUnit
+     * @param  string $toUnit
+     * @param  float  $defaultWorkhours
+     * @access public
+     * @return string
+     */
+    public function convertWorkestimationEffortTest(string $fromUnit, string $toUnit, float $defaultWorkhours = 8): string
+    {
+        dao::$errors = array();
+        $this->instance->config->execution->defaultWorkhours = $defaultWorkhours;
+        $this->instance->convertWorkestimationEffort($fromUnit, $toUnit);
+        if(dao::isError()) return 'error';
+
+        $budget = $this->instance->dao->select('duration,unitLaborCost')->from(TABLE_WORKESTIMATION)->orderBy('id')->limit(1)->fetch();
+        if(empty($budget)) return '';
+        return helper::formatHours((float)$budget->duration) . '|' . helper::formatHours((float)$budget->unitLaborCost);
+    }
+
+    /**
      * 设置需求概念。
      * Test set UR and SR concept.
      *
@@ -1640,5 +1714,31 @@ class customModelTest extends baseTest
         if(dao::isError()) return dao::getError();
 
         return true;
+    }
+
+    /**
+     * 同步「重复」关联对象。
+     * Test sync duplicate relation.
+     *
+     * @param  string $objectType
+     * @param  int    $objectID
+     * @param  int    $duplicateID
+     * @access public
+     * @return string
+     */
+    public function syncDuplicateRelationTest(string $objectType, int $objectID, int $duplicateID = 0): string
+    {
+        $this->instance->syncDuplicateRelation($objectType, $objectID, $duplicateID);
+        if(dao::isError()) return dao::getError(true);
+
+        $relations = $this->instance->dao->select('AID,BID,relation,`system`')->from(TABLE_RELATION)
+            ->where('AType')->eq($objectType)
+            ->andWhere('AID')->eq($objectID)
+            ->orderBy('BID')
+            ->fetchAll();
+
+        $result = array();
+        foreach($relations as $relation) $result[] = "{$relation->AID}-{$relation->BID}:{$relation->relation}:" . (int)$relation->system;
+        return implode(',', $result);
     }
 }

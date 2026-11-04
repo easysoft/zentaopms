@@ -1,5 +1,6 @@
 #!/usr/bin/env php
 <?php
+
 /**
 
 title=测试 metricModel::getViewTableData();
@@ -17,6 +18,11 @@ cid=17131
  - 第0条的value属性 @300
  - 第0条的calcType属性 @inference
 - 执行metricTest模块的getViewTableDataTest方法，参数是$systemMetric, $floatResult 第0条的value属性 @123.46
+- 步骤6：人天模式下工时类度量项按每日工时换算成人天 @2|0.38|abc
+- 步骤7：小时模式下工时类度量项数值原样返回 @16|3|abc
+- 步骤8：人天模式下已按人天采集的度量项数值原样返回 @16|3|abc
+- 步骤9：人天模式下非工时类度量项数值原样返回 @16|3|abc
+- 步骤10：人天模式下按自定义每日工时换算 @2.13|0.4|abc
 
 */
 
@@ -65,3 +71,18 @@ $floatResult = array(
     (object)array('date' => '2024-01-01', 'value' => '123.456789', 'calcType' => 'cron', 'calculatedBy' => 'system', 'year' => '2024', 'month' => '01', 'day' => '01')
 );
 r($metricTest->getViewTableDataTest($systemMetric, $floatResult)) && p('0:value') && e('123.46');
+
+// 测试步骤6：人天模式下工时类度量项按每日工时换算成人天
+r($metricTest->getViewTableDataForEffortUnitTest('hour', 'hour', 'day')) && p() && e('2|0.38|abc');
+
+// 测试步骤7：小时模式下工时类度量项数值原样返回
+r($metricTest->getViewTableDataForEffortUnitTest('hour', 'hour', 'hour')) && p() && e('16|3|abc');
+
+// 测试步骤8：人天模式下已按人天采集的度量项数值原样返回
+r($metricTest->getViewTableDataForEffortUnitTest('hour', 'manday', 'day')) && p() && e('16|3|abc');
+
+// 测试步骤9：人天模式下非工时类度量项数值原样返回
+r($metricTest->getViewTableDataForEffortUnitTest('scale', 'count', 'day')) && p() && e('16|3|abc');
+
+// 测试步骤10：人天模式下按自定义每日工时换算
+r($metricTest->getViewTableDataForEffortUnitTest('hour', 'hour', 'day', 7.5)) && p() && e('2.13|0.4|abc');

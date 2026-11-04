@@ -14,6 +14,11 @@ $fields = array();
 $fields['idIndex'] = array('name' => 'id', 'label' => $lang->transfer->id, 'control' => 'index', 'required' => false, 'width' => '64px');
 $fields           += $datas->fields;
 if(isset($fields['pri']) && isset($fields['pri']['control']) && $fields['pri']['control'] == 'picker') $fields['pri']['control'] = 'priPicker';
+if($datas->module == 'task' && isset($fields['estimate']))
+{
+    $fields['estimate']['control'] = 'effortInput';
+    $fields['estimate']['width']   = '140px';
+}
 
 $requiredFields = $datas->requiredFields;
 $allCount       = $datas->allCount;
@@ -125,6 +130,11 @@ else
     }
     window.renderRowData = function(\$row, index, row)
     {
+        if(typeof setEffortInputValue === 'function' && row && row.estimate !== undefined && !Array.isArray(row.estimate))
+        {
+            const \$input = \$row.find('[data-name="estimate"] input.effort-input-value');
+            if(\$input.length) setEffortInputValue(\$input, row.estimate);
+        }
         if(typeof renderImportRowData == 'function')
         {
             renderImportRowData(\$row, index, row);

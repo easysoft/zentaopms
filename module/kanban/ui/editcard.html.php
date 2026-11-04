@@ -41,7 +41,7 @@ formPanel
         ),
         formGroup
         (
-            set::width('120px'),
+            set::width('148px'),
             inputGroup
             (
                 span
@@ -49,7 +49,7 @@ formPanel
                     set('class', 'input-group-addon'),
                     $lang->kanbancard->estimate
                 ),
-                input(set::name('estimate'), set::placeholder($lang->kanbancard->lblHour), set::value($card->estimate))
+                effortInput(set::name('estimate'), set::value((float)$card->estimate))
             )
         ),
         formGroup

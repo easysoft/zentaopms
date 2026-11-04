@@ -3,7 +3,7 @@
 
 /**
 
-title=测试 testcaseZen::buildCasesForBathcCreate();
+title=测试 testcaseZen::buildCasesForBatchCreate();
 timeout=0
 cid=0
 
@@ -13,7 +13,7 @@ cid=0
 - 步骤4：检查第一个用例的版本号第0条的version属性 @1
 - 步骤5：项目模式下批量创建用例，返回数组长度 @2
 - 步骤6：项目模式下检查第一个用例的项目ID第0条的project属性 @1
-- 步骤7：检查第一个用例的创建者第0条的openedBy属性 @admin
+- 步骤7：检查第一个用例的关键词第0条的keywords属性 @关键词1
 
 */
 
@@ -22,6 +22,7 @@ include dirname(__FILE__, 5) . '/test/lib/init.php';
 include dirname(__FILE__, 2) . '/lib/testcasezen.unittest.class.php';
 
 // 2. zendata数据准备（根据需要配置）
+zenData('case')->gen(0);
 $product = zenData('product');
 $product->id->range('1-5');
 $product->name->range('产品1,产品2,产品3,产品4,产品5');
@@ -63,10 +64,10 @@ $_POST = array(
 );
 
 // 5. 🔴 强制要求：必须包含至少5个测试步骤
-r(count($testcaseTest->buildCasesForBathcCreateTest(1, 'qa'))) && p() && e('2'); // 步骤1：正常批量创建用例，返回数组长度
-r($result = $testcaseTest->buildCasesForBathcCreateTest(1, 'qa')) && p('0:product') && e('1'); // 步骤2：检查第一个用例的产品ID
+r(count($testcaseTest->buildCasesForBatchCreateTest(1, 'qa'))) && p() && e('2'); // 步骤1：正常批量创建用例，返回数组长度
+r($result = $testcaseTest->buildCasesForBatchCreateTest(1, 'qa')) && p('0:product') && e('1'); // 步骤2：检查第一个用例的产品ID
 r($result) && p('0:status') && e('normal'); // 步骤3：检查第一个用例的状态
 r($result) && p('0:version') && e('1'); // 步骤4：检查第一个用例的版本号
-r(count($testcaseTest->buildCasesForBathcCreateTest(1, 'project'))) && p() && e('2'); // 步骤5：项目模式下批量创建用例，返回数组长度
-r($result = $testcaseTest->buildCasesForBathcCreateTest(1, 'project')) && p('0:project') && e('1'); // 步骤6：项目模式下检查第一个用例的项目ID
-r($result) && p('0:openedBy') && e('admin'); // 步骤7：检查第一个用例的创建者
+r(count($testcaseTest->buildCasesForBatchCreateTest(1, 'project'))) && p() && e('2'); // 步骤5：项目模式下批量创建用例，返回数组长度
+r($result = $testcaseTest->buildCasesForBatchCreateTest(1, 'project')) && p('0:project') && e('1'); // 步骤6：项目模式下检查第一个用例的项目ID
+r($result) && p('0:keywords') && e('关键词1'); // 步骤7：检查第一个用例的关键词

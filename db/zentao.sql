@@ -289,7 +289,7 @@ CREATE TABLE IF NOT EXISTS `zt_autocache` (
   `fields` varchar(255) NOT NULL DEFAULT '',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
-CREATE UNIQUE INDEX `cache` ON `zt_autocache`(`code`, `fields`(190));
+CREATE UNIQUE INDEX `cache` ON `zt_autocache`(`code`, `fields`(161));
 
 -- DROP TABLE IF EXISTS `zt_block`;
 CREATE TABLE IF NOT EXISTS `zt_block` (
@@ -763,7 +763,7 @@ CREATE TABLE IF NOT EXISTS `zt_dept` (
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
 CREATE INDEX `parent` ON `zt_dept`(`parent`);
-CREATE INDEX `path`   ON `zt_dept`(`path`);
+CREATE INDEX `path`   ON `zt_dept`(`path`(191));
 
 -- DROP TABLE IF EXISTS `zt_design`;
 CREATE TABLE IF NOT EXISTS `zt_design` (
@@ -1344,7 +1344,7 @@ CREATE TABLE IF NOT EXISTS `zt_module` (
 ) ENGINE=InnoDB;
 CREATE INDEX `root` ON `zt_module`(`root`);
 CREATE INDEX `type` ON `zt_module`(`type`);
-CREATE INDEX `path` ON `zt_module`(`path`);
+CREATE INDEX `path` ON `zt_module`(`path`(191));
 
 -- DROP TABLE IF EXISTS `zt_notify`;
 CREATE TABLE IF NOT EXISTS `zt_notify` (
@@ -1592,6 +1592,7 @@ CREATE TABLE IF NOT EXISTS `zt_projectchange` (
   `type` varchar(30) NOT NULL DEFAULT '' COMMENT '变更类型',
   `deliverable` varchar(255) NOT NULL DEFAULT '' COMMENT '变更对象',
   `deliverableVersion` varchar(255) NOT NULL DEFAULT '' COMMENT '对象版本',
+  `tasks` text DEFAULT NULL COMMENT '关联验收任务',
   `status` varchar(30) NOT NULL DEFAULT '' COMMENT '变更状态',
   `approval`  int unsigned NOT NULL DEFAULT 0 COMMENT '审批流程',
   `reviewResult` varchar(20) NOT NULL DEFAULT '' COMMENT '审批结果',
@@ -1717,12 +1718,21 @@ CREATE TABLE IF NOT EXISTS `zt_relation` (
   `BType` varchar(30) NOT NULL DEFAULT '',
   `BID` int unsigned NOT NULL DEFAULT 0,
   `BVersion` smallint unsigned NOT NULL DEFAULT 1,
+  `system` tinyint unsigned DEFAULT NULL COMMENT '是否为系统自动创建的重复关联关系',
   `extra` varchar(30) NOT NULL DEFAULT '',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
 CREATE UNIQUE INDEX `relation` ON `zt_relation`(`product`,`relation`,`AType`,`BType`, `AID`, `BID`);
 CREATE INDEX `AID` ON `zt_relation` (`AType`, `AID`);
 CREATE INDEX `BID` ON `zt_relation` (`BType`, `BID`);
+
+-- DROP TABLE IF EXISTS `zt_relationexternaldata`;
+CREATE TABLE IF NOT EXISTS `zt_relationexternaldata` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT,
+  `name` varchar(255) NOT NULL DEFAULT '',
+  `content` text DEFAULT NULL COMMENT '外部系统数据内容',
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB;
 
 -- DROP TABLE IF EXISTS `zt_release`;
 CREATE TABLE IF NOT EXISTS `zt_release` (
@@ -1752,7 +1762,7 @@ CREATE TABLE IF NOT EXISTS `zt_release` (
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
 CREATE INDEX `product` ON `zt_release` (`product`);
-CREATE INDEX `build`   ON `zt_release` (`build`);
+CREATE INDEX `build`   ON `zt_release` (`build`(191));
 CREATE INDEX `idx_system` ON `zt_release` (`system`);
 
 -- DROP TABLE IF EXISTS `zt_releaserelated`;
@@ -2121,7 +2131,7 @@ CREATE TABLE IF NOT EXISTS `zt_task` (
 CREATE INDEX `execution` ON `zt_task` (`execution`);
 CREATE INDEX `story` ON `zt_task` (`story`);
 CREATE INDEX `parent` ON `zt_task` (`parent`);
-CREATE INDEX `path` ON `zt_task` (`path`);
+CREATE INDEX `path` ON `zt_task` (`path`(191));
 CREATE INDEX `assignedTo` ON `zt_task` (`assignedTo`);
 CREATE INDEX `order` ON `zt_task` (`order`);
 CREATE INDEX `feedback` ON `zt_task` (`feedback`);
@@ -3166,7 +3176,7 @@ CREATE TABLE IF NOT EXISTS `zt_traincategory` (
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
 CREATE INDEX `parent` ON `zt_traincategory` (`parent`);
-CREATE INDEX `path` ON `zt_traincategory` (`path`);
+CREATE INDEX `path` ON `zt_traincategory` (`path`(191));
 
 -- DROP TABLE IF EXISTS `zt_trainrecords`;
 CREATE TABLE IF NOT EXISTS `zt_trainrecords` (
@@ -3231,7 +3241,6 @@ REPLACE INTO `zt_grouppriv` (`group`, `module`, `method`) VALUES
 (1, 'admin', 'register'),
 (1, 'admin', 'safe'),
 (1, 'admin', 'sso'),
-(1, 'admin', 'ztCompany'),
 (1, 'api', 'debug'),
 (1, 'api', 'getModel'),
 (1, 'api', 'sql'),
@@ -3680,6 +3689,7 @@ REPLACE INTO `zt_grouppriv` (`group`, `module`, `method`) VALUES
 (1, 'execution', 'treeTask'),
 (1, 'execution', 'unbindWhitelist'),
 (1, 'execution', 'unlinkMember'),
+(1, 'execution', 'batchUnlinkMember'),
 (1, 'execution', 'unlinkStory'),
 (1, 'execution', 'updateOrder'),
 (1, 'execution', 'view'),
@@ -4140,6 +4150,7 @@ REPLACE INTO `zt_grouppriv` (`group`, `module`, `method`) VALUES
 (1, 'project', 'testtask'),
 (1, 'project', 'unbindWhitelist'),
 (1, 'project', 'unlinkMember'),
+(1, 'project', 'batchUnlinkMember'),
 (1, 'project', 'updateOrder'),
 (1, 'project', 'view'),
 (1, 'project', 'whitelist'),
@@ -4409,6 +4420,7 @@ REPLACE INTO `zt_grouppriv` (`group`, `module`, `method`) VALUES
 (1, 'task', 'import'),
 (1, 'task', 'pause'),
 (1, 'task', 'recordWorkhour'),
+(1, 'task', 'batchRecordWorkhour'),
 (1, 'task', 'report'),
 (1, 'task', 'restart'),
 (1, 'task', 'showImport'),
@@ -5332,6 +5344,7 @@ REPLACE INTO `zt_grouppriv` (`group`, `module`, `method`) VALUES
 (2, 'task', 'import'),
 (2, 'task', 'pause'),
 (2, 'task', 'recordWorkhour'),
+(2, 'task', 'batchRecordWorkhour'),
 (2, 'task', 'report'),
 (2, 'task', 'restart'),
 (2, 'task', 'showImport'),
@@ -5961,6 +5974,7 @@ REPLACE INTO `zt_grouppriv` (`group`, `module`, `method`) VALUES
 (3, 'task', 'finish'),
 (3, 'task', 'pause'),
 (3, 'task', 'recordWorkhour'),
+(3, 'task', 'batchRecordWorkhour'),
 (3, 'task', 'report'),
 (3, 'task', 'restart'),
 (3, 'task', 'start'),
@@ -6374,6 +6388,7 @@ REPLACE INTO `zt_grouppriv` (`group`, `module`, `method`) VALUES
 (4, 'execution', 'treeTask'),
 (4, 'execution', 'unbindWhitelist'),
 (4, 'execution', 'unlinkMember'),
+(4, 'execution', 'batchUnlinkMember'),
 (4, 'execution', 'unlinkStory'),
 (4, 'execution', 'updateOrder'),
 (4, 'execution', 'view'),
@@ -6692,6 +6707,7 @@ REPLACE INTO `zt_grouppriv` (`group`, `module`, `method`) VALUES
 (4, 'project', 'testtask'),
 (4, 'project', 'unbindWhitelist'),
 (4, 'project', 'unlinkMember'),
+(4, 'project', 'batchUnlinkMember'),
 (4, 'project', 'updateOrder'),
 (4, 'project', 'view'),
 (4, 'project', 'whitelist'),
@@ -6917,6 +6933,7 @@ REPLACE INTO `zt_grouppriv` (`group`, `module`, `method`) VALUES
 (4, 'task', 'import'),
 (4, 'task', 'pause'),
 (4, 'task', 'recordWorkhour'),
+(4, 'task', 'batchRecordWorkhour'),
 (4, 'task', 'report'),
 (4, 'task', 'restart'),
 (4, 'task', 'showImport'),
@@ -7376,6 +7393,7 @@ REPLACE INTO `zt_grouppriv` (`group`, `module`, `method`) VALUES
 (5, 'execution', 'treeTask'),
 (5, 'execution', 'unbindWhitelist'),
 (5, 'execution', 'unlinkMember'),
+(5, 'execution', 'batchUnlinkMember'),
 (5, 'execution', 'unlinkStory'),
 (5, 'execution', 'updateOrder'),
 (5, 'execution', 'view'),
@@ -7689,6 +7707,7 @@ REPLACE INTO `zt_grouppriv` (`group`, `module`, `method`) VALUES
 (5, 'project', 'testtask'),
 (5, 'project', 'unbindWhitelist'),
 (5, 'project', 'unlinkMember'),
+(5, 'project', 'batchUnlinkMember'),
 (5, 'project', 'updateOrder'),
 (5, 'project', 'view'),
 (5, 'project', 'whitelist'),
@@ -7922,6 +7941,7 @@ REPLACE INTO `zt_grouppriv` (`group`, `module`, `method`) VALUES
 (5, 'task', 'import'),
 (5, 'task', 'pause'),
 (5, 'task', 'recordWorkhour'),
+(5, 'task', 'batchRecordWorkhour'),
 (5, 'task', 'report'),
 (5, 'task', 'restart'),
 (5, 'task', 'showImport'),
@@ -8269,6 +8289,7 @@ REPLACE INTO `zt_grouppriv` (`group`, `module`, `method`) VALUES
 (6, 'execution', 'treeTask'),
 (6, 'execution', 'unbindWhitelist'),
 (6, 'execution', 'unlinkMember'),
+(6, 'execution', 'batchUnlinkMember'),
 (6, 'execution', 'unlinkStory'),
 (6, 'execution', 'updateOrder'),
 (6, 'execution', 'view'),
@@ -8526,6 +8547,7 @@ REPLACE INTO `zt_grouppriv` (`group`, `module`, `method`) VALUES
 (6, 'project', 'testtask'),
 (6, 'project', 'unbindWhitelist'),
 (6, 'project', 'unlinkMember'),
+(6, 'project', 'batchUnlinkMember'),
 (6, 'project', 'updateOrder'),
 (6, 'project', 'view'),
 (6, 'project', 'whitelist'),
@@ -8677,6 +8699,7 @@ REPLACE INTO `zt_grouppriv` (`group`, `module`, `method`) VALUES
 (6, 'task', 'finish'),
 (6, 'task', 'pause'),
 (6, 'task', 'recordWorkhour'),
+(6, 'task', 'batchRecordWorkhour'),
 (6, 'task', 'report'),
 (6, 'task', 'restart'),
 (6, 'task', 'start'),
@@ -9503,6 +9526,7 @@ REPLACE INTO `zt_grouppriv` (`group`, `module`, `method`) VALUES
 (7, 'task', 'finish'),
 (7, 'task', 'pause'),
 (7, 'task', 'recordWorkhour'),
+(7, 'task', 'batchRecordWorkhour'),
 (7, 'task', 'report'),
 (7, 'task', 'restart'),
 (7, 'task', 'start'),
@@ -10185,6 +10209,7 @@ REPLACE INTO `zt_grouppriv` (`group`, `module`, `method`) VALUES
 (8, 'task', 'finish'),
 (8, 'task', 'pause'),
 (8, 'task', 'recordWorkhour'),
+(8, 'task', 'batchRecordWorkhour'),
 (8, 'task', 'report'),
 (8, 'task', 'restart'),
 (8, 'task', 'start'),
@@ -10879,6 +10904,7 @@ REPLACE INTO `zt_grouppriv` (`group`, `module`, `method`) VALUES
 (9, 'project', 'testtask'),
 (9, 'project', 'unbindWhitelist'),
 (9, 'project', 'unlinkMember'),
+(9, 'project', 'batchUnlinkMember'),
 (9, 'project', 'updateOrder'),
 (9, 'project', 'view'),
 (9, 'project', 'whitelist'),
@@ -11019,6 +11045,7 @@ REPLACE INTO `zt_grouppriv` (`group`, `module`, `method`) VALUES
 (9, 'task', 'finish'),
 (9, 'task', 'pause'),
 (9, 'task', 'recordWorkhour'),
+(9, 'task', 'batchRecordWorkhour'),
 (9, 'task', 'report'),
 (9, 'task', 'restart'),
 (9, 'task', 'start'),
@@ -11494,6 +11521,7 @@ REPLACE INTO `zt_grouppriv` (`group`, `module`, `method`) VALUES
 (10, 'task', 'finish'),
 (10, 'task', 'pause'),
 (10, 'task', 'recordWorkhour'),
+(10, 'task', 'batchRecordWorkhour'),
 (10, 'task', 'report'),
 (10, 'task', 'restart'),
 (10, 'task', 'start'),
@@ -11974,6 +12002,7 @@ REPLACE INTO `zt_grouppriv` (`group`, `module`, `method`) VALUES
 (11, 'task', 'finish'),
 (11, 'task', 'pause'),
 (11, 'task', 'recordWorkhour'),
+(11, 'task', 'batchRecordWorkhour'),
 (11, 'task', 'report'),
 (11, 'task', 'restart'),
 (11, 'task', 'start'),
@@ -13151,13 +13180,16 @@ REPLACE INTO `zt_grouppriv` (`group`, `module`, `method`) VALUES
 (23, 'repo', 'browseSystem'),
 (23, 'repo', 'browseTag'),
 (23, 'repo', 'browseWebhooks'),
+(23, 'repo', 'create'),
 (23, 'repo', 'createBranch'),
+(23, 'repo', 'createRepo'),
 (23, 'repo', 'createTag'),
 (23, 'repo', 'deleteBranch'),
 (23, 'repo', 'deleteTag'),
 (23, 'repo', 'diff'),
 (23, 'repo', 'download'),
 (23, 'repo', 'downloadCode'),
+(23, 'repo', 'edit'),
 (23, 'repo', 'linkBug'),
 (23, 'repo', 'linkStory'),
 (23, 'repo', 'linkTask'),
@@ -13539,23 +13571,23 @@ REPLACE INTO `zt_workflowrule`(`type`, `name`, `rule`, `builtin`, `createdBy`, `
 ('system','电话','phone',1,'admin','2020-10-14 14:06:14'),
 ('system','IP','ip',1,'admin','2020-10-14 14:06:14');
 
-INSERT INTO `zt_workflowgroup` (`id`, `objectID`, `type`, `projectModel`, `projectType`, `name`, `code`, `desc`, `disabledModules`, `status`, `vision`, `main`, `exclusive`, `createdBy`, `createdDate`, `editedBy`, `editedDate`, `deliverable`, `deleted`) VALUES
-(1,	  0,	'product',	'',	'project',	'默认流程',	'productproject',	NULL,	'',	'normal',	'rnd',	'1',	'0',	'',	NULL,	'',	NULL,	NULL,	'0'),
-(2,	  0,	'project',	'scrum',	'product',	'敏捷式产品研发',	'scrumproduct',	NULL,	'',	'normal',	'rnd',	'1',	'0',	'',	NULL,	'',	NULL,	NULL,	'0'),
-(3,	  0,	'project',	'scrum',	'project',	'敏捷式项目研发',	'scrumproject',	NULL,	'',	'normal',	'rnd',	'1',	'0',	'',	NULL,	'',	NULL,	NULL,	'0'),
-(4,	  0,	'project',	'waterfall',	'product',	'瀑布式产品研发',	'waterfallproduct',	NULL,	'',	'normal',	'rnd',	'1',	'0',	'',	NULL,	'',	NULL,	NULL,	'0'),
-(5,	  0,	'project',	'waterfall',	'project',	'瀑布式项目研发',	'waterfallproject',	NULL,	'',	'normal',	'rnd',	'1',	'0',	'',	NULL,	'',	NULL,	NULL,	'0'),
-(6,	  0,	'project',	'agileplus',	'product',	'融合敏捷式产品研发',	'agileplusproduct',	NULL,	'',	'normal',	'rnd',	'1',	'0',	'',	NULL,	'',	NULL,	NULL,	'0'),
-(7,	  0,	'project',	'agileplus',	'project',	'融合敏捷式项目研发',	'agileplusproject',	NULL,	'',	'normal',	'rnd',	'1',	'0',	'',	NULL,	'',	NULL,	NULL,	'0'),
-(8,	  0,	'project',	'waterfallplus',	'product',	'融合瀑布式产品研发',	'waterfallplusproduct',	NULL,	'',	'normal',	'rnd',	'1',	'0',	'',	NULL,	'',	NULL,	NULL,	'0'),
-(9,	  0,	'project',	'waterfallplus',	'project',	'融合瀑布式项目研发',	'waterfallplusproject',	NULL,	'',	'normal',	'rnd',	'1',	'0',	'',	NULL,	'',	NULL,	NULL,	'0'),
-(10,  0,  'project',	'kanban',	'product',	'看板式产品研发',	'kanbanproduct', NULL,	'',	'normal',	'rnd',	'1',	'0',	'',	NULL,	'',	NULL,	NULL,	'0'),
-(11,  0,  'project',	'kanban',	'project',	'看板式项目研发',	'kanbanproject', NULL,	'',	'normal',	'rnd',	'1',	'0',	'',	NULL,	'',	NULL,	NULL,	'0'),
-(12,	0,	'project',	'ipd',	'ipd',	'IPD集成产品研发',	'ipdproduct',	NULL,	'',	'normal',	'rnd',	'1',	'0',	'',	NULL,	'',	NULL,	NULL,	'0'),
-(13,	0,	'project',	'ipd',	'tpd',	'IPD预研产品研发',	'tpdproduct',	NULL,	'',	'normal',	'rnd',	'1',	'0',	'',	NULL,	'',	NULL,	NULL,	'0'),
-(14,	0,	'project',	'ipd',	'cbb',	'IPD平台产品研发',	'cbbproduct',	NULL,	'',	'normal',	'rnd',	'1',	'0',	'',	NULL,	'',	NULL,	NULL,	'0'),
-(15,	0,	'project',	'ipd',	'cpdproduct',	'IPD定制产品研发',	'cpdproduct',	NULL,	'',	'normal',	'rnd',	'1',	'0',	'',	NULL,	'',	NULL,	NULL,	'0'),
-(16,	0,	'project',	'ipd',	'cpdproject',	'IPD定制项目研发',	'cpdproject',	NULL,	'',	'normal',	'rnd',	'1',	'0',	'',	NULL,	'',	NULL,	NULL,	'0');
+INSERT INTO `zt_workflowgroup` (`id`, `objectID`, `type`, `projectModel`, `projectType`, `name`, `code`, `desc`, `disabledModules`, `disabledFeatures`, `status`, `vision`, `main`, `exclusive`, `createdBy`, `createdDate`, `editedBy`, `editedDate`, `deliverable`, `deleted`) VALUES
+(1,  0,	'product', '',             'project',   '默认流程',           'productproject',      NULL, '', '',           'normal', 'rnd', '1', '0', '', NULL, '', NULL, NULL, '0'),
+(2,  0,	'project', 'scrum',	   'product',   '敏捷式产品研发',     'scrumproduct',        NULL, '', '',           'normal', 'rnd', '1', '0', '', NULL, '', NULL, NULL, '0'),
+(3,  0,	'project', 'scrum',	   'project',   '敏捷式项目研发',     'scrumproject',        NULL, '', '',           'normal', 'rnd', '1', '0', '', NULL, '', NULL, NULL, '0'),
+(4,  0,	'project', 'waterfall',	   'product',   '瀑布式产品研发',     'waterfallproduct',    NULL, '', '',           'normal', 'rnd', '1', '0', '', NULL, '', NULL, NULL, '0'),
+(5,  0,	'project', 'waterfall',	   'project',   '瀑布式项目研发',     'waterfallproject',    NULL, '', '',           'normal', 'rnd', '1', '0', '', NULL, '', NULL, NULL, '0'),
+(6,  0,	'project', 'agileplus',	   'product',   '融合敏捷式产品研发', 'agileplusproduct',    NULL, '', '',           'normal', 'rnd', '1', '0', '', NULL, '', NULL, NULL, '0'),
+(7,  0,	'project', 'agileplus',	   'project',   '融合敏捷式项目研发', 'agileplusproject',    NULL, '', '',           'normal', 'rnd', '1', '0', '', NULL, '', NULL, NULL, '0'),
+(8,  0,	'project', 'waterfallplus','product',   '融合瀑布式产品研发', 'waterfallplusproduct',NULL, '', '',           'normal', 'rnd', '1', '0', '', NULL, '', NULL, NULL, '0'),
+(9,  0,	'project', 'waterfallplus','project',   '融合瀑布式项目研发', 'waterfallplusproject',NULL, '', '',           'normal', 'rnd', '1', '0', '', NULL, '', NULL, NULL, '0'),
+(10, 0, 'project', 'kanban',       'product',   '看板式产品研发',     'kanbanproduct',       NULL, '', '',           'normal', 'rnd', '1', '0', '', NULL, '', NULL, NULL, '0'),
+(11, 0, 'project', 'kanban',       'project',   '看板式项目研发',     'kanbanproject',       NULL, '', '',           'normal', 'rnd', '1', '0', '', NULL, '', NULL, NULL, '0'),
+(12, 0,	'project', 'ipd',          'ipd',       'IPD集成产品研发',    'ipdproduct',          NULL, '', 'needChange', 'normal', 'rnd', '1', '0', '', NULL, '', NULL, NULL, '0'),
+(13, 0,	'project', 'ipd',          'tpd',       'IPD预研产品研发',    'tpdproduct',          NULL, '', 'needChange', 'normal', 'rnd', '1', '0', '', NULL, '', NULL, NULL, '0'),
+(14, 0,	'project', 'ipd',          'cbb',       'IPD平台产品研发',    'cbbproduct',          NULL, '', 'needChange', 'normal', 'rnd', '1', '0', '', NULL, '', NULL, NULL, '0'),
+(15, 0,	'project', 'ipd',          'cpdproduct','IPD定制产品研发',    'cpdproduct',          NULL, '', 'needChange', 'normal', 'rnd', '1', '0', '', NULL, '', NULL, NULL, '0'),
+(16, 0,	'project', 'ipd',          'cpdproject','IPD定制项目研发',    'cpdproject',          NULL, '', 'needChange', 'normal', 'rnd', '1', '0', '', NULL, '', NULL, NULL, '0');
 
 INSERT INTO `zt_workflowdatasource` (`type`, `name`, `code`, `buildin`, `vision`, `createdBy`, `createdDate`, `datasource`, `view`, `keyField`, `valueField`) VALUES
 ('system',      '产品',           'products',                 '1', 'rnd', 'admin', '1970-01-01 00:00:01', '{\"app\":\"system\",\"module\":\"product\",\"method\":\"getPairs\",\"methodDesc\":\"Get product pairs.\",\"params\":[{\"name\":\"mode\",\"type\":\"string\",\"desc\":\"\",\"value\":\"all\"}]}',       '',     '',     ''),
@@ -14284,7 +14316,6 @@ CREATE TABLE IF NOT EXISTS `zt_reviewissue` (
   `listID` int unsigned NOT NULL DEFAULT 0,
   `title` varchar(255) NOT NULL DEFAULT '',
   `opinion` mediumtext NULL,
-  `opinionDate` DATE NULL,
   `status` char(30) NOT NULL DEFAULT '',
   `resolution` varchar(30) NOT NULL DEFAULT '',
   `resolutionBy` varchar(30) NOT NULL DEFAULT '',
@@ -14707,7 +14738,7 @@ CREATE TABLE IF NOT EXISTS `zt_pivot` (
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
 CREATE INDEX `dimension` ON `zt_pivot` (`dimension`);
-CREATE INDEX `group`     ON `zt_pivot` (`group`);
+CREATE INDEX `group`     ON `zt_pivot` (`group`(191));
 
 -- DROP TABLE IF EXISTS `zt_pivotspec`;
 CREATE TABLE IF NOT EXISTS `zt_pivotspec` (
@@ -15343,7 +15374,7 @@ CREATE TABLE `zt_ai_useragent` (
   `type` varchar(30) NOT NULL DEFAULT '' COMMENT '类型：'' | executor',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
-CREATE UNIQUE INDEX `uk_account_agent` ON `zt_ai_useragent` (`account`, `agent`(225));
+CREATE UNIQUE INDEX `uk_account_agent` ON `zt_ai_useragent` (`account`, `agent`(161));
 
 INSERT INTO `zt_ai_miniprogramfield` (`appID`, `name`, `type`, `placeholder`, `options`, `required`) VALUES
 (1, '教育背景', 'textarea', '学历/专业', NULL, '0'),
@@ -15519,7 +15550,7 @@ CREATE TABLE IF NOT EXISTS `zt_ai_vectorqueue` (
   `editedDate` datetime NULL DEFAULT NULL COMMENT '更新时间',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
-CREATE UNIQUE INDEX `uk_object` ON `zt_ai_vectorqueue` (`objectType`, `objectID`);
+CREATE UNIQUE INDEX `uk_object` ON `zt_ai_vectorqueue` (`objectType`(190), `objectID`);
 CREATE INDEX `idx_retries` ON `zt_ai_vectorqueue` (`retries`);
 
 -- DROP TABLE IF EXISTS `zt_ai_teammate`;
@@ -15674,7 +15705,6 @@ CREATE TABLE IF NOT EXISTS `zt_ai_procedurerun` (
 
 INSERT INTO `zt_ai_procedure` (`id`, `name`, `module`, `desc`, `status`, `createdBy`, `createdDate`, `editedBy`, `editedDate`, `publishedBy`, `unpublishedBy`, `deleted`) VALUES
 (1,	'研发需求工序',	'story',	'需求完善--需求检查--工作量估算--价值评估',	'draft',	'admin',	'2026-08-26 18:37:14',	'',	NULL,	'',	'',	0),
-(2,	'Bug修改工序',	'bug',	'Bug分析--Bug修改方案--Bug修改--自测',	'draft',	'admin',	'2026-08-26 18:55:16',	'admin',	'2026-08-26 18:55:37',	'',	'',	0),
 (3,	'详细设计文档编写',	'task',	'理解需求 → 现状约束 → 方案设计 → 方案选型 → 接口数据 → 异常回滚 → 风险评审',	'draft',	'admin',	'2026-09-20 16:16:42',	'admin',	'2026-09-20 16:29:40',	'',	'',	0),
 (4,	'测试用例设计',	'story',	'测试点提炼 → 场景拆解 → 用例编写',	'draft',	'admin',	'2026-09-20 16:37:43',	'admin',	'2026-09-20 16:52:21',	'admin',	'admin',	0),
 (5,	'客户反馈受理与分派',	'feedback',	'反馈原文规范 → 反馈信息澄清 → 反馈去重 → 反馈处理方案',	'draft',	'admin',	'2026-09-20 16:47:36',	'admin',	'2026-09-20 16:55:02',	'',	'',	0);
@@ -15697,11 +15727,7 @@ INSERT INTO `zt_ai_procedurestep` (`id`, `procedure`, `agent`, `name`, `inputs`,
 (73,	1, 19,	'需求完善',	NULL,	1),
 (74,	1, 18,	'需求检查',	NULL,	2),
 (75,	1, 17,	'需求工作量估算',	NULL,	3),
-(76,	1, 16,	'需求价值评估',	NULL,	4),
-(87,	2, 23,	'Bug分析',	NULL,	1),
-(88,	2, 22,	'Bug修改方案',	NULL,	2),
-(89,	2, 20,	'Bug修改',	'{\"1\":88}',	3),
-(90,	2, 21,	'Bug自测清单',	NULL,	4);
+(76,	1, 16,	'需求价值评估',	NULL,	4);
 
 -- DROP TABLE IF EXISTS `zt_market`;
 CREATE TABLE IF NOT EXISTS `zt_market` (
@@ -15823,7 +15849,7 @@ CREATE TABLE IF NOT EXISTS `zt_duckdbqueue` (
   `syncTime` datetime DEFAULT NULL,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
-CREATE UNIQUE INDEX `object` ON `zt_duckdbqueue`(`object`);
+CREATE UNIQUE INDEX `object` ON `zt_duckdbqueue`(`object`(190));
 
 UPDATE `zt_chart` SET `createdBy` = 'system' WHERE `createdBy` = 'admin';
 UPDATE `zt_pivot` SET `createdBy` = 'system' WHERE `createdBy` = 'admin';
@@ -15912,11 +15938,11 @@ CREATE TABLE IF NOT EXISTS `ops_artifact_assets` (
   `deleted` tinyint unsigned NOT NULL DEFAULT 0 COMMENT '是否删除',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB COMMENT='制品资源表';
-CREATE INDEX `idx_artifactLibID_type_basename_deleted` ON `ops_artifact_assets` (`artifactLibID`, `type`, `basename`, `deleted`);
+CREATE INDEX `idx_artifactLibID_type_basename_deleted` ON `ops_artifact_assets` (`artifactLibID`, `type`, `basename`(140), `deleted`);
 CREATE INDEX `idx_blobID` ON `ops_artifact_assets` (`blobID`);
 CREATE INDEX `idx_deleted` ON `ops_artifact_assets` (`deleted`);
-CREATE INDEX `idx_groupID_basename_deleted` ON `ops_artifact_assets` (`groupID`, `basename`, `deleted`);
-CREATE INDEX `idx_versionID_basename_deleted` ON `ops_artifact_assets` (`versionID`, `basename`, `deleted`);
+CREATE INDEX `idx_groupID_basename_deleted` ON `ops_artifact_assets` (`groupID`, `basename`(190), `deleted`);
+CREATE INDEX `idx_versionID_basename_deleted` ON `ops_artifact_assets` (`versionID`, `basename`(190), `deleted`);
 
 -- DROP TABLE IF EXISTS `ops_artifact_blobs`;
 CREATE TABLE IF NOT EXISTS `ops_artifact_blobs` (
@@ -15935,7 +15961,7 @@ CREATE TABLE IF NOT EXISTS `ops_artifact_blobs` (
   `deleted` tinyint unsigned NOT NULL DEFAULT 0 COMMENT '是否删除',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB COMMENT='制品文件对象表';
-CREATE UNIQUE INDEX `uk_ref_storageID` ON `ops_artifact_blobs` (`ref`, `storageID`);
+CREATE UNIQUE INDEX `uk_ref_storageID` ON `ops_artifact_blobs` (`ref`(190), `storageID`);
 CREATE INDEX `idx_assetID_deleted` ON `ops_artifact_blobs` (`assetID`, `deleted`);
 CREATE INDEX `idx_deleted` ON `ops_artifact_blobs` (`deleted`);
 
@@ -15956,7 +15982,7 @@ CREATE TABLE IF NOT EXISTS `ops_artifact_groups` (
 CREATE INDEX `idx_artifactLibID_deleted` ON `ops_artifact_groups` (`artifactLibID`, `deleted`);
 CREATE INDEX `idx_artifactLibID_parentID_deleted` ON `ops_artifact_groups` (`artifactLibID`, `parentID`, `deleted`);
 CREATE INDEX `idx_parentID_deleted` ON `ops_artifact_groups` (`parentID`, `deleted`);
-CREATE INDEX `idx_artifactLibID_parentID_name` ON `ops_artifact_groups` (`artifactLibID`, `parentID`, `name`);
+CREATE INDEX `idx_artifactLibID_parentID_name` ON `ops_artifact_groups` (`artifactLibID`, `parentID`, `name`(189));
 
 -- DROP TABLE IF EXISTS `ops_artifact_libs`;
 CREATE TABLE IF NOT EXISTS `ops_artifact_libs` (
@@ -15998,7 +16024,7 @@ CREATE TABLE IF NOT EXISTS `ops_artifact_meta_assets` (
   `deleted` tinyint unsigned NOT NULL DEFAULT 0 COMMENT '是否删除',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB COMMENT='制品元数据资源表';
-CREATE UNIQUE INDEX `uk_artifactLibID_type_path` ON `ops_artifact_meta_assets` (`artifactLibID`, `type`, `path`);
+CREATE UNIQUE INDEX `uk_artifactLibID_type_path` ON `ops_artifact_meta_assets` (`artifactLibID`, `type`, `path`(140));
 CREATE INDEX `idx_artifactLibID_deleted` ON `ops_artifact_meta_assets` (`artifactLibID`, `deleted`);
 CREATE INDEX `idx_blobID` ON `ops_artifact_meta_assets` (`blobID`);
 CREATE INDEX `idx_deleted` ON `ops_artifact_meta_assets` (`deleted`);
@@ -16018,9 +16044,9 @@ CREATE TABLE IF NOT EXISTS `ops_artifact_packages` (
   `deleted` tinyint unsigned NOT NULL DEFAULT 0 COMMENT '是否删除',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB COMMENT='制品包表';
-CREATE UNIQUE INDEX `uk_artifactLibID_name_namespace_type` ON `ops_artifact_packages` (`artifactLibID`, `name`, `namespace`, `type`);
+CREATE UNIQUE INDEX `uk_artifactLibID_name_namespace_type` ON `ops_artifact_packages` (`artifactLibID`, `name`, `namespace`(40), `type`);
 CREATE INDEX `idx_artifactLibID_type_deleted` ON `ops_artifact_packages` (`artifactLibID`, `type`, `deleted`);
-CREATE INDEX `idx_artifactLibID_namespace_deleted` ON `ops_artifact_packages` (`artifactLibID`, `namespace`, `deleted`);
+CREATE INDEX `idx_artifactLibID_namespace_deleted` ON `ops_artifact_packages` (`artifactLibID`, `namespace`(190), `deleted`);
 CREATE INDEX `idx_groupID_deleted` ON `ops_artifact_packages` (`groupID`, `deleted`);
 CREATE INDEX `idx_deleted` ON `ops_artifact_packages` (`deleted`);
 
@@ -16041,7 +16067,7 @@ CREATE TABLE IF NOT EXISTS `ops_artifact_tree_nodes` (
   `deleted` tinyint unsigned NOT NULL DEFAULT 0 COMMENT '是否删除',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB COMMENT='制品树节点表';
-CREATE UNIQUE INDEX `uk_artifactLibID_nodePath_type` ON `ops_artifact_tree_nodes` (`artifactLibID`, `nodePath`, `type`);
+CREATE UNIQUE INDEX `uk_artifactLibID_nodePath_type` ON `ops_artifact_tree_nodes` (`artifactLibID`, `nodePath`(140), `type`);
 CREATE INDEX `idx_parentID_deleted` ON `ops_artifact_tree_nodes` (`parentID`, `deleted`);
 CREATE INDEX `idx_artifactLibID_linkTable_linkRecord_deleted` ON `ops_artifact_tree_nodes` (`artifactLibID`, `linkTable`, `linkRecord`, `deleted`);
 CREATE INDEX `idx_artifactLibID_type_deleted` ON `ops_artifact_tree_nodes` (`artifactLibID`, `type`, `deleted`);
@@ -16109,8 +16135,8 @@ CREATE TABLE IF NOT EXISTS `ops_branch_type` (
   `deleted` tinyint unsigned NOT NULL DEFAULT 0 COMMENT '是否删除',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB COMMENT='分支类型表';
-CREATE UNIQUE INDEX `uk_repo_key` ON `ops_branch_type` (`repo`, `key`);
-CREATE UNIQUE INDEX `uk_repo_prefix` ON `ops_branch_type` (`repo`, `prefix`);
+CREATE UNIQUE INDEX `uk_repo_key` ON `ops_branch_type` (`repo`, `key`(190));
+CREATE UNIQUE INDEX `uk_repo_prefix` ON `ops_branch_type` (`repo`, `prefix`(190));
 
 -- DROP TABLE IF EXISTS `ops_migrations`;
 CREATE TABLE IF NOT EXISTS `ops_migrations` (
@@ -16144,7 +16170,7 @@ CREATE TABLE IF NOT EXISTS `ops_pipeline` (
   `deleted` tinyint unsigned NOT NULL DEFAULT 0 COMMENT '是否删除',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB COMMENT='流水线基本信息表';
-CREATE UNIQUE INDEX `uk_spaceID_repoID_name` ON `ops_pipeline` (`spaceID`, `repoID`, `name`);
+CREATE UNIQUE INDEX `uk_spaceID_repoID_name` ON `ops_pipeline` (`spaceID`, `repoID`, `name`(189));
 
 -- DROP TABLE IF EXISTS `ops_pipeline_content`;
 CREATE TABLE IF NOT EXISTS `ops_pipeline_content` (
@@ -16213,8 +16239,8 @@ CREATE TABLE IF NOT EXISTS `ops_plugins` (
   `deleted` tinyint unsigned NOT NULL DEFAULT 0 COMMENT '是否删除',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB COMMENT='CI插件表';
-CREATE UNIQUE INDEX `uk_name` ON `ops_plugins` (`name`);
-CREATE INDEX `idx_type` ON `ops_plugins` (`type`);
+CREATE UNIQUE INDEX `uk_name` ON `ops_plugins` (`name`(191));
+CREATE INDEX `idx_type` ON `ops_plugins` (`type`(191));
 
 -- DROP TABLE IF EXISTS `ops_ppm`;
 CREATE TABLE IF NOT EXISTS `ops_ppm` (
@@ -16257,7 +16283,7 @@ CREATE TABLE IF NOT EXISTS `ops_ppm` (
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB COMMENT='合并请求主表';
 CREATE INDEX `idx_createdBy` ON `ops_ppm` (`createdBy`);
-CREATE INDEX `idx_sourceRepoID_sourceBranch_targetRepoID_targetBranch` ON `ops_ppm` (`sourceRepoID`, `sourceBranch`, `targetRepoID`, `targetBranch`);
+CREATE INDEX `idx_sourceRepoID_sourceBranch_targetRepoID_targetBranch` ON `ops_ppm` (`sourceRepoID`, `sourceBranch`(95), `targetRepoID`, `targetBranch`(94));
 
 -- DROP TABLE IF EXISTS `ops_provider`;
 CREATE TABLE IF NOT EXISTS `ops_provider` (
@@ -16290,8 +16316,8 @@ CREATE TABLE IF NOT EXISTS `ops_public_keys` (
   `editedDate` datetime DEFAULT NULL COMMENT '编辑时间',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB COMMENT='SSH公钥表';
-CREATE UNIQUE INDEX `uk_fingerprint` ON `ops_public_keys` (`fingerprint`);
-CREATE UNIQUE INDEX `uk_identifier_account` ON `ops_public_keys` (`identifier`(225), `account`);
+CREATE UNIQUE INDEX `uk_fingerprint` ON `ops_public_keys` (`fingerprint`(191));
+CREATE UNIQUE INDEX `uk_identifier_account` ON `ops_public_keys` (`identifier`(161), `account`);
 
 -- DROP TABLE IF EXISTS `ops_repo`;
 CREATE TABLE IF NOT EXISTS `ops_repo` (
@@ -16318,7 +16344,7 @@ CREATE TABLE IF NOT EXISTS `ops_repo` (
   `deleted` tinyint unsigned NOT NULL DEFAULT 0 COMMENT '是否删除',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB COMMENT='代码库表';
-CREATE UNIQUE INDEX `uk_name_spaceID` ON `ops_repo` (`name`, `spaceID`);
+CREATE UNIQUE INDEX `uk_name_spaceID` ON `ops_repo` (`name`(190), `spaceID`);
 CREATE UNIQUE INDEX `uk_gitUID` ON `ops_repo` (`gitUID`);
 CREATE INDEX `idx_deleted` ON `ops_repo` (`deleted`);
 
@@ -16346,8 +16372,8 @@ CREATE TABLE IF NOT EXISTS `ops_repofiles` (
   `action` char(1) NOT NULL DEFAULT '' COMMENT '动作',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
-CREATE INDEX `idx_path` ON `ops_repofiles` (`path`);
-CREATE INDEX `idx_parent` ON `ops_repofiles` (`parent`);
+CREATE INDEX `idx_path` ON `ops_repofiles` (`path`(191));
+CREATE INDEX `idx_parent` ON `ops_repofiles` (`parent`(191));
 CREATE INDEX `idx_repo` ON `ops_repofiles` (`repo`);
 CREATE INDEX `idx_revision` ON `ops_repofiles` (`revision`);
 
@@ -16432,7 +16458,7 @@ CREATE TABLE IF NOT EXISTS `ops_runner` (
   `deleted` tinyint unsigned NOT NULL DEFAULT 0 COMMENT '是否删除',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB COMMENT='runner 基本信息表';
-CREATE INDEX `idx_token` ON `ops_runner` (`token`);
+CREATE INDEX `idx_token` ON `ops_runner` (`token`(191));
 CREATE INDEX `idx_online` ON `ops_runner` (`online`);
 CREATE INDEX `idx_status` ON `ops_runner` (`status`);
 
@@ -16481,8 +16507,8 @@ CREATE TABLE IF NOT EXISTS `ops_scan_issues` (
   `deleted` tinyint unsigned NOT NULL DEFAULT 0 COMMENT '是否删除',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB COMMENT='扫描问题表';
-CREATE UNIQUE INDEX `uk_issueKey` ON `ops_scan_issues` (`issueKey`);
-CREATE INDEX `idx_repoID_repoBranch` ON `ops_scan_issues` (`repoID`, `repoBranch`);
+CREATE UNIQUE INDEX `uk_issueKey` ON `ops_scan_issues` (`issueKey`(191));
+CREATE INDEX `idx_repoID_repoBranch` ON `ops_scan_issues` (`repoID`, `repoBranch`(190));
 CREATE INDEX `idx_ruleID` ON `ops_scan_issues` (`ruleID`);
 CREATE INDEX `idx_status` ON `ops_scan_issues` (`status`);
 CREATE INDEX `idx_scanMethod` ON `ops_scan_issues` (`scanMethod`);
@@ -16546,9 +16572,9 @@ CREATE TABLE IF NOT EXISTS `ops_scan_plans` (
   `deleted` tinyint unsigned NOT NULL DEFAULT 0 COMMENT '是否删除',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB COMMENT='扫描计划表';
-CREATE UNIQUE INDEX `uk_repoID_name_deleted` ON `ops_scan_plans` (`repoID`, `name`, `deleted`);
+CREATE UNIQUE INDEX `uk_repoID_name_deleted` ON `ops_scan_plans` (`repoID`, `name`(190), `deleted`);
 CREATE INDEX `idx_repoID_deleted` ON `ops_scan_plans` (`repoID`, `deleted`);
-CREATE INDEX `idx_name` ON `ops_scan_plans` (`name`);
+CREATE INDEX `idx_name` ON `ops_scan_plans` (`name`(191));
 CREATE INDEX `idx_deleted` ON `ops_scan_plans` (`deleted`);
 
 -- DROP TABLE IF EXISTS `ops_scan_rule_migrations`;
@@ -16585,8 +16611,8 @@ CREATE TABLE IF NOT EXISTS `ops_scan_rules` (
   `deleted` tinyint unsigned NOT NULL DEFAULT 0 COMMENT '是否删除',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB COMMENT='扫描规则表';
-CREATE UNIQUE INDEX `uk_ruleKey_lang_deleted` ON `ops_scan_rules` (`ruleKey`, `lang`, `deleted`);
-CREATE INDEX `idx_name` ON `ops_scan_rules` (`name`);
+CREATE UNIQUE INDEX `uk_ruleKey_lang_deleted` ON `ops_scan_rules` (`ruleKey`(141), `lang`, `deleted`);
+CREATE INDEX `idx_name` ON `ops_scan_rules` (`name`(191));
 CREATE INDEX `idx_type` ON `ops_scan_rules` (`type`);
 CREATE INDEX `idx_plugin_tag` ON `ops_scan_rules` (`plugin`, `tag`);
 CREATE INDEX `idx_priority_status` ON `ops_scan_rules` (`priority`, `status`);
@@ -16630,8 +16656,8 @@ CREATE TABLE IF NOT EXISTS `ops_scan_rulesets` (
   `deleted` tinyint unsigned NOT NULL DEFAULT 0 COMMENT '是否删除',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB COMMENT='扫描规则集表';
-CREATE UNIQUE INDEX `uk_name_lang_deleted` ON `ops_scan_rulesets` (`name`, `lang`, `deleted`);
-CREATE INDEX `idx_name` ON `ops_scan_rulesets` (`name`);
+CREATE UNIQUE INDEX `uk_name_lang_deleted` ON `ops_scan_rulesets` (`name`(141), `lang`, `deleted`);
+CREATE INDEX `idx_name` ON `ops_scan_rulesets` (`name`(191));
 CREATE INDEX `idx_type` ON `ops_scan_rulesets` (`type`);
 CREATE INDEX `idx_status` ON `ops_scan_rulesets` (`status`);
 CREATE INDEX `idx_plugin_tag` ON `ops_scan_rulesets` (`plugin`, `tag`);
@@ -16670,8 +16696,8 @@ CREATE TABLE IF NOT EXISTS `ops_scan_solutions` (
   `deleted` tinyint unsigned NOT NULL DEFAULT 0 COMMENT '是否删除',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB COMMENT='扫描方案表';
-CREATE UNIQUE INDEX `uk_name_deleted` ON `ops_scan_solutions` (`name`, `deleted`);
-CREATE INDEX `idx_name` ON `ops_scan_solutions` (`name`);
+CREATE UNIQUE INDEX `uk_name_deleted` ON `ops_scan_solutions` (`name`(191), `deleted`);
+CREATE INDEX `idx_name` ON `ops_scan_solutions` (`name`(191));
 CREATE INDEX `idx_status` ON `ops_scan_solutions` (`status`);
 CREATE INDEX `idx_deleted` ON `ops_scan_solutions` (`deleted`);
 
@@ -16767,10 +16793,10 @@ CREATE TABLE IF NOT EXISTS `ops_schedule_jobs` (
   `deleted` tinyint unsigned NOT NULL DEFAULT 0 COMMENT '是否删除',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB COMMENT='后台任务表';
-CREATE UNIQUE INDEX `uk_name` ON `ops_schedule_jobs` (`name`);
-CREATE INDEX `idx_type` ON `ops_schedule_jobs` (`type`);
-CREATE INDEX `idx_state` ON `ops_schedule_jobs` (`state`);
-CREATE INDEX `idx_groupID` ON `ops_schedule_jobs` (`groupID`);
+CREATE UNIQUE INDEX `uk_name` ON `ops_schedule_jobs` (`name`(191));
+CREATE INDEX `idx_type` ON `ops_schedule_jobs` (`type`(191));
+CREATE INDEX `idx_state` ON `ops_schedule_jobs` (`state`(191));
+CREATE INDEX `idx_groupID` ON `ops_schedule_jobs` (`groupID`(191));
 
 -- DROP TABLE IF EXISTS `ops_space`;
 CREATE TABLE IF NOT EXISTS `ops_space` (
@@ -16861,7 +16887,7 @@ CREATE TABLE IF NOT EXISTS `ops_tokens` (
   `editedDate` datetime DEFAULT NULL COMMENT '编辑时间',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB COMMENT='令牌表';
-CREATE UNIQUE INDEX `uk_identifier_account` ON `ops_tokens` (`identifier`(225), `account`);
+CREATE UNIQUE INDEX `uk_identifier_account` ON `ops_tokens` (`identifier`(161), `account`);
 
 -- DROP TABLE IF EXISTS `ops_triggers`;
 CREATE TABLE IF NOT EXISTS `ops_triggers` (

@@ -88,7 +88,33 @@ $lang->aiapp->langData->notSupportPreview   = '暂不支持预览该内容';
 $lang->aiapp->langData->dataListSizeInfo    = '共%s条数据';
 $lang->aiapp->langData->promptTestDataIntro = '下面是要进行{name}的示例{type}：';
 $lang->aiapp->langData->searchingKLibs      = '正在查找知识库...';
+$lang->aiapp->langData->knowledgeLibsPrompt = '本会话引用了知识库 `{knowledgeLibs}`。需要知识库信息时，请调用 `{toolName}`，依据返回的标题、正文及来源回答。检索范围由会话保存的知识库和对象类型决定，不能通过工具参数修改；对象编号可作为检索词，但不是编号过滤条件。无匹配不代表库中一定没有相关知识，查询失败也不等于无匹配，请如实说明，不要编造内容。';
+$lang->aiapp->langData->searchZentaoKnowledges     = '搜索禅道知识库';
+$lang->aiapp->langData->searchZentaoKnowledgesDesc = '在本会话引用的禅道知识库中进行向量语义搜索或标题/正文关键词搜索，返回标题、内容及来源属性。知识库及对象类型过滤条件由会话提供。';
+$lang->aiapp->langData->knowledgeSearchStrategy   = '明确的标题片段、名称、编号或错误文本优先用 type=keyword 和 keywords 做字面子串匹配；概念、同义表达或自然语言问题使用 type=chunk 和 prompt 做向量语义匹配；需要完整正文时使用 type=content 和 prompt。默认 type=chunk。keyword 的 matchMode=any（默认）适合备选词，all 适合必须同时出现的多个词：每个词都要在同一条知识的标题或正文里命中，允许不同词分别命中这两个字段，但不能跨知识合并或拼接标题与正文来匹配一个词。无匹配或结果不相关时，可减少关键词、从 all 改为 any、改写检索问题或切换可用模式；获得足够依据后停止，无需每次都调用两种模式。keyword 返回完整保存正文，similarity 为 null，结果按知识 ID 倒序，不表示语义相关度排名。';
+$lang->aiapp->langData->knowledgeSearchPrompt     = '仅用于 chunk/content 向量模式且必填：与当前问题相关的自然语言问题或语义检索描述。keyword 模式请使用 keywords，无需 prompt。';
+$lang->aiapp->langData->knowledgeSearchKeywords   = '仅用于 keyword 模式且必填：空格分隔的多个字面关键词，例如“登录 密码”；不要使用数组。去重后最多 20 个词，每词最多 200 个 Unicode 字符。空格会拆词，百分号和下划线按字面匹配，不是通配符。';
+$lang->aiapp->langData->knowledgeSearchType       = 'chunk：向量语义搜索，返回片段（默认）；content：向量语义搜索，返回完整内容；keyword：在具体知识库的标题和保存正文中进行字面关键词搜索，返回完整正文，不支持 global。';
+$lang->aiapp->langData->knowledgeSearchMatchMode  = '仅对 keyword 生效。any（默认）：关键词之间为 OR，任一词命中即可。all：关键词之间为 AND，每个词都必须在同一条知识中命中；标题和正文分别判断，不拼接字段，也不跨知识合并。';
+$lang->aiapp->langData->knowledgeSearchLimit      = '最多返回的结果数，1–100 的整数，默认 5。';
+$lang->aiapp->langData->knowledgeSearchInvalidArgs= 'type 必须为 chunk、content 或 keyword，limit 必须为 1–100 的整数。chunk/content 需要非空 prompt；keyword 需要非空的空格分隔 keywords，去重后最多 20 个词、每词最多 200 个字符，matchMode 只能为 any 或 all（默认 any）。';
+$lang->aiapp->langData->knowledgeSearchVectorOnly = '当前会话引用包含 global，不能使用 keyword 模式。请使用 type=chunk 或 type=content，并提供 prompt；保留会话现有检索范围。';
+$lang->aiapp->langData->knowledgeSearchNoReferences = '本会话未引用知识库，请先选择知识库。';
+$lang->aiapp->langData->knowledgeReferencesInvalid  = '无法识别本会话的知识库过滤条件，请重新选择知识库并创建会话。';
+$lang->aiapp->langData->knowledgeSearchEmpty      = '引用的知识库中没有可访问的匹配结果。';
+$lang->aiapp->langData->knowledgeSearchFailed     = '知识库查询失败，请稍后重试。';
+$lang->aiapp->langData->codingKnowledgeUnavailable = '当前编码组件尚不支持保存知识库引用，请升级组件后重试，或使用普通对话。';
 $lang->aiapp->langData->recentChats         = '最近聊天';
+$lang->aiapp->langData->coding              = '编码';
+$lang->aiapp->langData->codingWorkspaceName        = '禅道编码 · {scope}';
+$lang->aiapp->langData->codingWorkspaceProduct     = '产品 #{id}';
+$lang->aiapp->langData->codingWorkspaceProject     = '项目 #{id}';
+$lang->aiapp->langData->codingWorkspaceExecution   = '执行 #{id}';
+$lang->aiapp->langData->codingUnavailable          = '编码功能不可用，请检查 ZAI 服务版本和前端组件。';
+$lang->aiapp->langData->codingAgentUnavailable     = '未找到可用的编码智能体，请检查 ZAI 配置。';
+$lang->aiapp->langData->codingContextChanged       = '编码服务或用户已切换，请重新执行智能体。';
+$lang->aiapp->langData->codingWorkspaceUnavailable = '编码工作区不可用，请重试或检查工作区状态。';
+$lang->aiapp->langData->codingStartFailed          = '无法启动编码会话，请稍后重试。';
 $lang->aiapp->langData->aiTeammateTasks     = '数字员工任务';
 $lang->aiapp->langData->searchTasks         = '搜索数字员工任务';
 $lang->aiapp->langData->formFillTitle       = '表单填充';
@@ -108,6 +134,13 @@ $lang->aiapp->langData->expectDescription   = '预期结果';
 $lang->aiapp->langData->submitFormDisplayName = '提交表单数据';
 $lang->aiapp->langData->submitFormDescription = '将填充后的表单数据返回给用户';
 $lang->aiapp->langData->vectorizedData        = '向量化数据';
+
+$lang->aiapp->langData->processTextFailed     = 'AI 文本处理失败，请稍后重试。';
+$lang->aiapp->langData->processTextCommands   = [];
+$lang->aiapp->langData->processTextCommands[] = ['key' => 'translate', 'text' => '翻译', 'edit' => 'replace'];
+$lang->aiapp->langData->processTextCommands[] = ['key' => 'polish', 'text' => '润色', 'edit' => 'replace'];
+$lang->aiapp->langData->processTextCommands[] = ['key' => 'continue', 'text' => '续写', 'edit' => 'insertAfter'];
+$lang->aiapp->langData->processTextCommands[] = ['key' => 'extend', 'text' => '扩写', 'edit' => 'replace'];
 
 $lang->aiapp->toolkitTitle = '禅道智能工具箱';
 $lang->aiapp->toolkitItems = array();
@@ -232,7 +265,7 @@ A：在AI接管地球之前，先别着急。受限于Agent能力，目前还不
 
 ##### Q：可以在禅道AI里使用吗？
 
-A：暂时还不支持在禅道内直接用CLI，但我们正在加紧开发ZAI Agents平台，之后会在禅道里直接支持安装技能。
+A：暂时还不支持在禅道内直接用CLI，禅道[企业版13.5](https://www.zentao.net/download/biz13.5-86523.html)、[旗舰版8.5](https://www.zentao.net/download/max8.5-86524.html)、[IPD版5.5](https://www.zentao.net/download/ipd5.5-86525.html)已经内置AI访问和操作禅道数据的能力，可以直接在禅道网页端使用等同CLI的能力。
 
 ##### Q：为什么有些操作（比如操作模块、读写文档）实现不了？
 

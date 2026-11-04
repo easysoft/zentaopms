@@ -1,8 +1,9 @@
 <?php
 class testcaseZenTest
 {
-    public $testcaseZenTest;
     public $tester;
+    public $objectModel;
+    public $testcaseZenTest;
     function __construct()
     {
         global $tester;
@@ -759,14 +760,14 @@ class testcaseZenTest
     }
 
     /**
-     * Test buildCasesForBathcCreate method.
+     * Test buildCasesForBatchCreate method.
      *
      * @param  int    $productID  产品ID
      * @param  string $tab        当前标签页
      * @access public
      * @return array
      */
-    public function buildCasesForBathcCreateTest(int $productID = 1, string $tab = 'qa')
+    public function buildCasesForBatchCreateTest(int $productID = 1, string $tab = 'qa')
     {
         global $tester;
 
@@ -787,7 +788,7 @@ class testcaseZenTest
             }
 
             // 调用zen方法
-            $result = callZenMethod('testcase', 'buildCasesForBathcCreate', [$productID]);
+            $result = callZenMethod('testcase', 'buildCasesForBatchCreate', [$productID]);
 
             // 恢复原始tab状态
             $tester->app->tab = $originalTab;

@@ -103,6 +103,32 @@ class storyModel extends model
     }
 
     /**
+     * Get the latest linked execution ID of a story.
+     *
+     * @param  int    $storyID
+     * @param  int    $projectID
+     * @access public
+     * @return int
+     */
+    public function getLatestExecutionID(int $storyID, int $projectID = 0): int
+    {
+        if(empty($storyID)) return 0;
+
+        return (int)$this->dao->select('t1.project')->from(TABLE_PROJECTSTORY)->alias('t1')
+            ->leftJoin(TABLE_EXECUTION)->alias('t2')->on('t1.project = t2.id')
+            ->where('t1.story')->eq($storyID)
+            ->andWhere('t2.type')->in('sprint,stage,kanban')
+            ->andWhere('t2.deleted')->eq(0)
+            ->andWhere('t2.isTpl')->eq(0)
+            ->andWhere('t2.status')->ne('closed')
+            ->beginIF($projectID)->andWhere('t2.project')->eq($projectID)->fi()
+            ->beginIF(!$this->app->user->admin)->andWhere('t2.id')->in($this->app->user->view->sprints)->fi()
+            ->orderBy('t1.id_desc')
+            ->limit(1)
+            ->fetch('project');
+    }
+
+    /**
      * Get story pairs.
      *
      * @param  int    $productID
@@ -303,6 +329,7 @@ class storyModel extends model
 
         /* 格式化参数。 */
         $orderBy    = str_replace('branch_', 't2.branch_', $orderBy);
+        $orderBy    = $this->storyTao->processStageOrder($orderBy, 't2');
         $browseType = strtolower($browseType);
         if(is_string($excludeStories)) $excludeStories = array_filter(explode(',', $excludeStories));
 
@@ -318,7 +345,7 @@ class storyModel extends model
 
             /* 设置查询需求的公共 DAO 变量。 */
             $browseType = (!empty($browseType) and strpos('bymodule|byproduct', $browseType) !== false and $this->session->storyBrowseType) ? $this->session->storyBrowseType : $browseType;
-            $storyDAO = $this->dao->select("DISTINCT t1.*, t2.*, t2.`path`, t2.`plan`, IF(t2.`pri` = 0, {$this->config->maxPriValue}, t2.`pri`) as `priOrder`, t3.type as `productType`, t2.version as version")->from(TABLE_PROJECTSTORY)->alias('t1')
+            $storyDAO = $this->dao->select("DISTINCT t1.*, t2.*, t2.`path`, t2.`plan`, IF(t2.`pri` = 0, {$this->config->maxPriValue}, t2.`pri`) as `priOrder`, t3.type as `productType`, t2.version as version, " . $this->storyTao->getStageOrderSQL('t2') . " as `stageOrder`")->from(TABLE_PROJECTSTORY)->alias('t1')
                 ->leftJoin(TABLE_STORY)->alias('t2')->on('t1.story = t2.id')
                 ->leftJoin(TABLE_PRODUCT)->alias('t3')->on('t2.product = t3.id')
                 ->where('t1.project')->in($executionID)
@@ -381,8 +408,9 @@ class storyModel extends model
 
         if(strpos($orderBy, 'version_') !== false) $orderBy = str_replace('id_', 't2.version_', $orderBy);
         if(strpos($orderBy, 'id_')      !== false) $orderBy = str_replace('id_', 't2.id_',      $orderBy);
+        $orderBy = $this->storyTao->processStageOrder($orderBy, 't2');
 
-        $stories = $this->dao->select("distinct t1.*, t2.`path`, t2.`plan`, t2.*, IF(t2.`pri` = 0, {$this->config->maxPriValue}, t2.`pri`) as `priOrder`, t3.type as `productType`, t2.version as version")->from(TABLE_PROJECTSTORY)->alias('t1')
+        $stories = $this->dao->select("distinct t1.*, t2.`path`, t2.`plan`, t2.*, IF(t2.`pri` = 0, {$this->config->maxPriValue}, t2.`pri`) as `priOrder`, t3.type as `productType`, t2.version as version, " . $this->storyTao->getStageOrderSQL('t2') . " as `stageOrder`")->from(TABLE_PROJECTSTORY)->alias('t1')
             ->leftJoin(TABLE_STORY)->alias('t2')->on('t1.story = t2.id')
             ->leftJoin(TABLE_PRODUCT)->alias('t3')->on('t2.product = t3.id')
             ->where('t1.project')->in($executionIdList)
@@ -457,6 +485,7 @@ class storyModel extends model
     {
         if(common::isTutorialMode()) return array();
 
+        $orderBy = $this->storyTao->processStageOrder($orderBy, 't2');
         if(strpos($orderBy, 'module') !== false)
         {
             $orderBy = (strpos($orderBy, 'module_asc') !== false) ? 't3.path asc' : 't3.path desc';
@@ -473,7 +502,7 @@ class storyModel extends model
         }
         else
         {
-            $stories = $this->dao->select("distinct t1.story, t1.`plan`, t1.order, t2.*, IF(t2.`pri` = 0, {$this->config->maxPriValue}, t2.`pri`) as `priOrder`")
+            $stories = $this->dao->select("distinct t1.story, t1.`plan`, t1.order, t2.*, IF(t2.`pri` = 0, {$this->config->maxPriValue}, t2.`pri`) as `priOrder`, " . $this->storyTao->getStageOrderSQL('t2') . " as `stageOrder`")
                 ->from(TABLE_PLANSTORY)->alias('t1')
                 ->leftJoin(TABLE_STORY)->alias('t2')->on('t1.story = t2.id')
                 ->where('t1.plan')->eq($planID)
@@ -649,6 +678,9 @@ class storyModel extends model
         $mainStoryID = 0;
         foreach($storyData->branches as $key => $branchID)
         {
+            /* 创建成功后 create() 会把新需求 ID 写回对象，下一轮插入前必须移除，否则会以主键方式插入导致主键重复。*/
+            unset($storyData->id);
+
             $storyData->branch = (int)$branchID;
             $storyData->module = $storyData->modules[$key];
             $storyData->plan   = isset($storyData->plans[$key]) ? $storyData->plans[$key] : 0;
@@ -1036,6 +1068,9 @@ class storyModel extends model
         if(isset($story->closedReason) and $story->closedReason == 'done') $this->loadModel('score')->create('story', 'close');
         if(!empty($oldStory->twins)) $this->syncTwins($oldStory->id, $oldStory->twins, $changes, 'Edited');
 
+        /* 重复目标或关闭原因变更时同步「重复」关联对象。*/
+        $duplicateID = isset($story->closedReason) && $story->closedReason == 'duplicate' ? (int)zget($story, 'duplicateStory', 0) : 0;
+        if($duplicateID || $oldStory->closedReason == 'duplicate') $this->loadModel('custom')->syncDuplicateRelation($oldStory->type, $storyID, $duplicateID);
         return !empty($actionID) ? $actionID : false;
     }
 
@@ -1292,6 +1327,10 @@ class storyModel extends model
                 $feedbacks[$oldStory->feedback] = $oldStory->feedback;
                 $this->loadModel('feedback')->updateStatus('story', $oldStory->feedback, $story->status, $oldStory->status, $storyID);
             }
+
+            /* 重复目标或关闭原因变更时同步「重复」关联对象。*/
+            $duplicateID = isset($story->closedReason) && $story->closedReason == 'duplicate' ? (int)zget($story, 'duplicateStory', 0) : 0;
+            if($duplicateID || $oldStory->closedReason == 'duplicate') $this->loadModel('custom')->syncDuplicateRelation($oldStory->type, $storyID, $duplicateID);
         }
 
         $this->loadModel('score')->create('ajax', 'batchEdit');
@@ -1360,6 +1399,8 @@ class storyModel extends model
 
         if(!empty($oldStory->twins)) $this->syncTwins($oldStory->id, $oldStory->twins, $changes, 'Reviewed');
 
+        /* 驳回为重复时建立「重复」关联对象。*/
+        if(isset($story->closedReason) && $story->closedReason == 'duplicate') $this->loadModel('custom')->syncDuplicateRelation($oldStory->type, $storyID, (int)zget($story, 'duplicateStory', 0));
         return true;
     }
 
@@ -1706,6 +1747,9 @@ class storyModel extends model
             if(!dao::isError()) $this->loadModel('action')->create('story', $storyID, 'relieved');
         }
         if(!empty($oldStory->twins) and empty($postData->closeSync)) $this->syncTwins($storyID, $oldStory->twins, $changes, 'Closed');
+
+        /* 关闭原因是重复时建立「重复」关联对象。*/
+        if(!empty($story->closedReason) && $story->closedReason == 'duplicate') $this->loadModel('custom')->syncDuplicateRelation($oldStory->type, $storyID, (int)zget($story, 'duplicateStory', 0));
         return $changes;
     }
 
@@ -1765,6 +1809,9 @@ class storyModel extends model
             }
 
             $this->loadModel('score')->create('story', 'close', $storyID);
+
+            /* 关闭原因是重复时建立「重复」关联对象。*/
+            if(!empty($story->closedReason) && $story->closedReason == 'duplicate') $this->loadModel('custom')->syncDuplicateRelation($oldStory->type, $storyID, (int)zget($story, 'duplicateStory', 0));
         }
         return true;
     }
@@ -2377,6 +2424,9 @@ class storyModel extends model
         if(!empty($oldStory->twins)) $this->syncTwins($storyID, $oldStory->twins, $changes, 'Activated');
         if($this->config->edition != 'open' && $oldStory->feedback) $this->loadModel('feedback')->updateStatus('story', $oldStory->feedback, $story->status, $oldStory->status, $storyID);
 
+        /* 激活后不再是重复，清掉自动建立的「重复」关联对象。*/
+        if($oldStory->closedReason == 'duplicate') $this->loadModel('custom')->syncDuplicateRelation($oldStory->type, $storyID, 0);
+
         if($this->config->edition == 'ipd' and $oldStory->demand)
         {
             $this->loadModel('demand')->changeDemandStatus($oldStory->demand, '0', true);
@@ -2521,7 +2571,8 @@ class storyModel extends model
         }
 
         $productQuery = $this->storyTao->buildProductsCondition($productID, $branch);
-        $stories      = $this->dao->select("*,`plan`,`path`,IF(`pri` = 0, {$this->config->maxPriValue}, `pri`) as `priOrder`")->from(TABLE_STORY)
+        $orderBy      = $this->storyTao->processStageOrder($orderBy);
+        $stories      = $this->dao->select("*,`plan`,`path`,IF(`pri` = 0, {$this->config->maxPriValue}, `pri`) as `priOrder`, " . $this->storyTao->getStageOrderSQL() . " as `stageOrder`")->from(TABLE_STORY)
             ->where('deleted')->eq(0)
             ->andWhere($productQuery)
             ->beginIF(!$hasParent)->andWhere("`isParent`")->eq('0')->fi()
@@ -2814,7 +2865,7 @@ class storyModel extends model
         $actionIDList = array();
         if($fieldName == 'assignedBy') $actionIDList = $this->dao->select('`objectID`')->from(TABLE_ACTION)->where('`objectType`')->eq('story')->andWhere('action')->eq('assigned')->andWhere('actor')->eq($fieldValue)->fetchPairs('objectID', 'objectID');
 
-        $sql = $this->dao->select("t1.*, t1.`path`, t1.`plan`, IF(t1.`pri` = 0, {$this->config->maxPriValue}, t1.`pri`) as `priOrder`")->from(TABLE_STORY)->alias('t1');
+        $sql = $this->dao->select("t1.*, t1.`path`, t1.`plan`, IF(t1.`pri` = 0, {$this->config->maxPriValue}, t1.`pri`) as `priOrder`, " . $this->storyTao->getStageOrderSQL('t1') . " as `stageOrder`")->from(TABLE_STORY)->alias('t1');
         if($fieldName == 'reviewBy') $sql = $sql->leftJoin(TABLE_STORYREVIEW)->alias('t2')->on('t1.id = t2.story and t1.version = t2.version');
 
         $showGrades = isset($this->config->{$type}->showGrades) ? $this->config->{$type}->showGrades : null;
@@ -2831,6 +2882,7 @@ class storyModel extends model
             $fieldName  = 'stage';
         }
 
+        $orderBy = $this->storyTao->processStageOrder($orderBy, 't1');
         $stories = $sql->where('t1.product')->in($productID)
             ->andWhere('t1.deleted')->eq(0)
             ->andWhere("FIND_IN_SET('{$this->config->vision}', t1.vision)")
@@ -2874,7 +2926,8 @@ class storyModel extends model
             $showGrades = isset($matches[1]) ? $matches[1] : null;
         }
 
-        $stories = $this->dao->select("*, `path`, `plan`, IF(`pri` = 0, {$this->config->maxPriValue}, `pri`) as `priOrder`")->from(TABLE_STORY)
+        $orderBy = $this->storyTao->processStageOrder($orderBy);
+        $stories = $this->dao->select("*, `path`, `plan`, IF(`pri` = 0, {$this->config->maxPriValue}, `pri`) as `priOrder`, " . $this->storyTao->getStageOrderSQL() . " as `stageOrder`")->from(TABLE_STORY)
             ->where('product')->in($productID)
             ->andWhere('type')->eq($type)
             ->beginIF($showGrades)->andWhere('grade')->in($showGrades)->fi()
@@ -3059,7 +3112,8 @@ class storyModel extends model
             $showGrades = isset($matches[1]) ? $matches[1] : null;
         }
 
-        $tmpStories = $this->dao->select("DISTINCT t1.*, IF(t1.`pri` = 0, {$this->config->maxPriValue}, t1.`pri`) as `priOrder`")->from(TABLE_STORY)->alias('t1')
+        $orderBy    = $this->storyTao->processStageOrder($orderBy, 't1');
+        $tmpStories = $this->dao->select("DISTINCT t1.*, IF(t1.`pri` = 0, {$this->config->maxPriValue}, t1.`pri`) as `priOrder`, " . $this->storyTao->getStageOrderSQL('t1') . " as `stageOrder`")->from(TABLE_STORY)->alias('t1')
             ->leftJoin(TABLE_PROJECTSTORY)->alias('t2')->on('t1.id=t2.story')
             ->beginIF(strpos($sql, 'result') !== false)->leftJoin(TABLE_STORYREVIEW)->alias('t3')->on('t1.id = t3.story and t1.version = t3.version')->fi()
             ->where($sql)
@@ -3289,10 +3343,11 @@ class storyModel extends model
      */
     public function getUserStories(string $account, string $type = 'assignedTo', string $orderBy = 'id_desc', ?object $pager = null, string $storyType = 'story', bool $includeLibStories = true, string|int $shadow = 0, int $productID = 0): array
     {
-        $sql = $this->dao->select("t1.*, t1.`path`, t1.`plan`, IF(t1.`pri` = 0, {$this->config->maxPriValue}, t1.`pri`) as `priOrder`, t2.name as `productTitle`, t2.shadow as shadow")->from(TABLE_STORY)->alias('t1')
+        $sql = $this->dao->select("t1.*, t1.`path`, t1.`plan`, IF(t1.`pri` = 0, {$this->config->maxPriValue}, t1.`pri`) as `priOrder`, t2.name as `productTitle`, t2.shadow as shadow, " . $this->storyTao->getStageOrderSQL('t1') . " as `stageOrder`")->from(TABLE_STORY)->alias('t1')
             ->leftJoin(TABLE_PRODUCT)->alias('t2')->on('t1.product = t2.id');
         if($type == 'reviewBy') $sql = $sql->leftJoin(TABLE_STORYREVIEW)->alias('t3')->on('t1.id = t3.story and t1.version = t3.version');
 
+        $orderBy = $this->storyTao->processStageOrder($orderBy, 't1');
         $stories = $sql->where('t1.deleted')->eq(0)
             ->andWhere('t2.deleted')->eq('0')
             ->andWhere('t1.type')->eq($storyType)
@@ -4069,7 +4124,6 @@ class storyModel extends model
             if($config->vision == 'lite')                        return false;
             if(!in_array($config->edition, array('max', 'ipd'))) return false;
             if($app->tab != 'project')                           return false;
-            if($story->type == 'requirement')                    return false;
             if(!common::hasPriv('story', 'importToLib'))         return false;
             if(strpos($disabledFeatures, ',assetlibStorylib,') !== false || strpos($disabledFeatures, ',assetlib,') !== false) return false;
             return true;
@@ -5817,5 +5871,24 @@ class storyModel extends model
             ->andWhere('t1.repo')->eq($repoID)
             ->andWhere('t3.id')->notNULL()
             ->fetchGroup('revision', 'id');
+    }
+
+    /**
+     * 需求父需求变更时，更新子需求的父版本号。
+     * Update child story parent version when parent story changed.
+     *
+     * @param  int    $storyID
+     * @param  int    $parentID
+     * @access public
+     * @return bool
+     */
+    public function processStoryChange(int $storyID = 0, int $parentID = 0): bool
+    {
+        if(empty($storyID) || empty($parentID)) return true;
+        $parent = $this->fetchByID($parentID);
+
+        $this->dao->update(TABLE_STORY)->set('`parentVersion`')->eq($parent->version)->where('id')->eq($storyID)->exec();
+        $this->loadModel('action')->create('story', $storyID, 'confirmStoryChange', '', "{$parent->type}|{$parentID}");
+        return !dao::isError();
     }
 }
