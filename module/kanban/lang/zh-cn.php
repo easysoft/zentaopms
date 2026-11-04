@@ -94,6 +94,7 @@ $lang->kanban->allProducts         = "所有{$lang->productCommon}";
 $lang->kanban->allExecutions       = "所有{$lang->execution->common}";
 $lang->kanban->mine                = '我负责';
 $lang->kanban->alignment           = '列标题对齐方式';
+$lang->kanban->backgroundPattern   = '泳道背景色规则';
 $lang->kanban->allUsers            = '加载所有用户';
 $lang->kanban->colWidth            = '列宽';
 $lang->kanban->minColWidth         = '最小列宽';
@@ -165,6 +166,9 @@ $lang->kanban->enableList['0'] = '不启用';
 
 $lang->kanban->alignmentList['center'] = '居中';
 $lang->kanban->alignmentList['left']   = '居左';
+
+$lang->kanban->backgroundPatternList[0] = '纵向保持一致';
+$lang->kanban->backgroundPatternList[1] = '横向保持一致';
 
 $lang->kanban->type = array();
 $lang->kanban->type['all']         = "综合看板";
@@ -250,6 +254,7 @@ $lang->kanban->error->ajustCreateCardCount = '该列在制品上限为 %s 个，
 $lang->kanban->error->ajustImportCardCount = '该列在制品上限为 %s 个，最多还可以导入 %s 个卡片。';
 $lang->kanban->error->limitLtCardCount     = '该列已有 %s 个在制品，在制品数量不能小于 %s。';
 $lang->kanban->error->limitRestoreCard     = '该列在制品已达上限 %s 个，请先移出部分卡片，或调整在制品限制后再试。';
+$lang->kanban->error->invalidGroupOrder    = '泳道组顺序无效';
 
 $lang->kanban->orderList['id_asc']          = '需求ID正序';
 $lang->kanban->orderList['id_desc']         = '需求ID倒序';
@@ -378,13 +383,16 @@ $lang->kanbanspace->typeList['public']      = '公共空间';
 $lang->kanbanspace->typeList['private']     = '私人空间';
 
 $lang->kanbancolumn = new stdclass();
-$lang->kanbancolumn->name       = $lang->kanban->columnName;
-$lang->kanbancolumn->limit      = $lang->kanban->WIPCount;
-$lang->kanbancolumn->color      = '看板列颜色';
-$lang->kanbancolumn->childName  = '子列名称';
-$lang->kanbancolumn->childColor = '子状态颜色';
-$lang->kanbancolumn->empty      = '暂时没有看板列';
-$lang->kanbancolumn->common     = '看板列';
+$lang->kanbancolumn->name            = $lang->kanban->columnName;
+$lang->kanbancolumn->limit           = $lang->kanban->WIPCount;
+$lang->kanbancolumn->color           = '看板列颜色';
+$lang->kanbancolumn->backgroundColor = '背景色';
+$lang->kanbancolumn->presetColor     = '内置背景色';
+$lang->kanbancolumn->customColor     = '自定义背景色';
+$lang->kanbancolumn->childName       = '子列名称';
+$lang->kanbancolumn->childColor      = '子状态颜色';
+$lang->kanbancolumn->empty           = '暂时没有看板列';
+$lang->kanbancolumn->common          = '看板列';
 
 $lang->kanbancolumn->confirmArchive     = '您确认归档该列吗？归档列后，该列及列上的卡片将被隐藏，您可以在区域-已归档中查看已归档的列。';
 $lang->kanbancolumn->confirmDelete      = '您确认删除该列吗？删除列后不可恢复，列上的卡片也会消失。';
@@ -400,6 +408,8 @@ $lang->kanbanlane->default      = '默认泳道';
 $lang->kanbanlane->column       = '泳道看板列';
 $lang->kanbanlane->otherlane    = '选择共享看板列的泳道';
 $lang->kanbanlane->color        = '泳道颜色';
+$lang->kanbanlane->presetColor  = '内置背景色';
+$lang->kanbanlane->customColor  = '自定义背景色';
 $lang->kanbanlane->WIPType      = '泳道在制品类型';
 $lang->kanbanlane->heightByCard = '自适应（根据卡片高度自适应）';
 

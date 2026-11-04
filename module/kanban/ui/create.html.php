@@ -299,6 +299,21 @@ formPanel
     ),
     formRow
     (
+        setID('backgroundPatternBox'),
+        formGroup
+        (
+            set::label($lang->kanban->backgroundPattern),
+            radioList
+            (
+                set::name('backgroundPattern'),
+                set::items($lang->kanban->backgroundPatternList),
+                set::inline(true),
+                set::value(isset($copyKanban->backgroundPattern) ? $copyKanban->backgroundPattern : 0)
+            )
+        )
+    ),
+    formRow
+    (
         setID('descBox'),
         formGroup
         (

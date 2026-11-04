@@ -151,10 +151,20 @@ $lang->kanban->setting            = '設置';
 $lang->kanban->my                 = '我的看板';
 $lang->kanban->other              = '其他';
 
+$lang->kanban->alignment         = '列標題對齊方式';
+$lang->kanban->backgroundPattern = '泳道背景色規則';
+
+$lang->kanban->alignmentList['center'] = '居中';
+$lang->kanban->alignmentList['left']   = '靠左';
+
+$lang->kanban->backgroundPatternList[0] = '縱向保持一致';
+$lang->kanban->backgroundPatternList[1] = '橫向保持一致';
+
 $lang->kanban->error = new stdclass();
-$lang->kanban->error->mustBeInt       = '在製品數量必須是正整數。';
-$lang->kanban->error->parentLimitNote = '父列的在製品數量不能小於子列在製品數量之和';
-$lang->kanban->error->childLimitNote  = '子列在製品數量之和不能大於父列的在製品數量';
+$lang->kanban->error->mustBeInt         = '在製品數量必須是正整數。';
+$lang->kanban->error->parentLimitNote   = '父列的在製品數量不能小於子列在製品數量之和';
+$lang->kanban->error->childLimitNote    = '子列在製品數量之和不能大於父列的在製品數量';
+$lang->kanban->error->invalidGroupOrder = '泳道組順序無效';
 
 $lang->kanban->defaultColumn = array('未開始', '進行中', '已完成', '已關閉');
 
@@ -223,24 +233,29 @@ $lang->kanbanspace->featureBar['other']  = '其他空間';
 $lang->kanbanspace->featureBar['closed'] = '已關閉';
 
 $lang->kanbancolumn = new stdclass();
-$lang->kanbancolumn->name       = $lang->kanban->columnName;
-$lang->kanbancolumn->limit      = $lang->kanban->WIPCount;
-$lang->kanbancolumn->color      = '看板列顏色';
-$lang->kanbancolumn->childName  = '子列名稱';
-$lang->kanbancolumn->childColor = '子狀態顏色';
-$lang->kanbancolumn->empty      = '暫時沒有看板列';
+$lang->kanbancolumn->name            = $lang->kanban->columnName;
+$lang->kanbancolumn->limit           = $lang->kanban->WIPCount;
+$lang->kanbancolumn->color           = '看板列顏色';
+$lang->kanbancolumn->backgroundColor = '背景色';
+$lang->kanbancolumn->presetColor     = '內建背景色';
+$lang->kanbancolumn->customColor     = '自訂背景色';
+$lang->kanbancolumn->childName       = '子列名稱';
+$lang->kanbancolumn->childColor      = '子狀態顏色';
+$lang->kanbancolumn->empty           = '暫時沒有看板列';
 
 $lang->kanbancolumn->confirmArchive = '您確認歸檔該列嗎？歸檔列後，該列和列中所有卡片將被隱藏，您可以在區域-已歸檔中查看已歸檔的列。';
 $lang->kanbancolumn->confirmDelete  = '您確認刪除該列嗎？刪除列後，該列中所有卡片也會被刪除。';
 $lang->kanbancolumn->confirmRestore = '您確定要還原該看板列嗎？還原看板列後，該看板列和看板列中所有的任務將同時還原到之前的位置。';
 
 $lang->kanbanlane = new stdclass();
-$lang->kanbanlane->name      = $lang->kanban->laneName;
-$lang->kanbanlane->common    = '泳道';
-$lang->kanbanlane->default   = '預設泳道';
-$lang->kanbanlane->column    = '泳道看板列';
-$lang->kanbanlane->otherlane = '選擇共享看板列的泳道';
-$lang->kanbanlane->color     = '泳道顏色';
+$lang->kanbanlane->name        = $lang->kanban->laneName;
+$lang->kanbanlane->common      = '泳道';
+$lang->kanbanlane->default     = '預設泳道';
+$lang->kanbanlane->column      = '泳道看板列';
+$lang->kanbanlane->otherlane   = '選擇共享看板列的泳道';
+$lang->kanbanlane->color       = '泳道顏色';
+$lang->kanbanlane->presetColor = '內建背景色';
+$lang->kanbanlane->customColor = '自訂背景色';
 
 $lang->kanbanlane->confirmDelete = '您確認刪除該泳道嗎？刪除泳道後，該泳道中所有數據（列、卡片）也會被刪除。';
 

@@ -1367,8 +1367,8 @@ class executionModel extends model
     }
 
     /**
-     * 获取泳道的最后更新日期。
-     * Get the last updated date of the lane.
+     * 获取泳道、泳道组顺序和任务看板泳道顺序的最后更新日期。
+     * Get the last updated date of lanes, lane group order and task kanban lane order.
      *
      * @param  int    $executionID
      * @access public
@@ -1376,7 +1376,29 @@ class executionModel extends model
      */
     public function getLaneMaxEditedTime(int $executionID): string|null
     {
-        return $this->dao->select("max(`lastEditedTime`) as `lastEditedTime`")->from(TABLE_KANBANLANE)->where('execution')->eq($executionID)->fetch('lastEditedTime');
+        $laneTime = $this->dao->select("MAX(`lastEditedTime`) AS `lastEditedTime`")
+            ->from(TABLE_KANBANLANE)
+            ->where('execution')->eq($executionID)
+            ->fetch('lastEditedTime');
+
+        $account   = (string)($this->app->user->account ?? '');
+        $orderTime = $this->dao->select('MAX(o.editedDate) AS `time`')
+            ->from(TABLE_KANBANGROUPORDER)->alias('o')
+            ->leftJoin(TABLE_KANBANREGION)->alias('g')->on('o.region = g.id')
+            ->where('o.account')->eq($account)
+            ->andWhere('g.kanban')->eq($executionID)
+            ->andWhere('g.space')->eq(0)
+            ->andWhere('g.deleted')->eq(0)
+            ->fetch('time');
+
+        $laneOrderTime = $this->dao->select('MAX(editedDate) AS `time`')
+            ->from(TABLE_KANBANLANEORDER)
+            ->where('account')->eq($account)
+            ->andWhere('execution')->eq($executionID)
+            ->fetch('time');
+
+        $times = array_filter(array($laneTime, $orderTime, $laneOrderTime), function($time) { return !empty($time); });
+        return $times ? max($times) : null;
     }
 
     /**

@@ -2,6 +2,12 @@
 global $lang, $app;
 $config->kanban = new stdclass();
 
+$config->kanban->groupPrivs = array();
+$config->kanban->groupPrivs['sortlanegrouporder']      = 'sortGroup';
+$config->kanban->groupPrivs['sorttaskkanbanlaneorder'] = 'sortLane';
+
+$config->kanban->sortableBrowseTypes = array('all', 'story', 'parentStory', 'bug', 'task');
+
 $config->kanban->require = new stdclass();
 $config->kanban->require->createregion = 'name';
 $config->kanban->require->createlane   = 'name';
@@ -63,7 +69,6 @@ $config->kanban->storyField       = array('title', 'type', 'pri', 'status', 'sta
 $config->kanban->bugField         = array('title', 'pri', 'severity', 'status', 'product', 'module', 'openedBy', 'assignedTo', 'deleted');
 
 $config->kanban->default = new stdclass();
-$config->kanban->laneColorList   = array('#3C4353', '#838A9D', '#476BDA', '#A65BD4', '#449C9D', '#D75557', '#CE814C', '#E7D057', '#73BE60', '#F6998A', '#8DA8ED', '#93DAF6', '#B9E78C', '#E58CE7', '#EDE590', '#CFB5FA');
 
 $config->kanban->default->epic  = new stdclass();
 $config->kanban->default->epic->name  = $lang->ERCommon;
@@ -138,7 +143,7 @@ $config->kanban->taskColumnStatusList['pause']      = 'pause';
 $config->kanban->taskColumnStatusList['canceled']   = 'cancel';
 $config->kanban->taskColumnStatusList['closed']     = 'closed';
 
-$config->kanban->laneColorList   = array('#3C4353', '#838A9D', '#476BDA', '#A65BD4', '#449C9D', '#D75557', '#CE814C', '#E7D057', '#73BE60', '#F6998A', '#8DA8ED', '#93DAF6', '#B9E78C', '#E58CE7', '#EDE590', '#CFB5FA');
+$config->kanban->laneColorList   = array('#CFB5FA', '#EDE590', '#E58CE7', '#B9E78C', '#93DAF6', '#8DA8ED', '#F6998A', '#73BE60', '#E7D057', '#CE814C', '#D75557', '#449C9D', '#A65BD4', '#476BDA', '#838A9D', '#3C4353');
 $config->kanban->columnColorList = array('#333', '#2b519c', '#e48610', '#d2313d', '#2a9f23', '#777', '#d2691e', '#2e8b8b', '#2f8b58', '#4168e0', '#4b0082', '#f58072', '#ba55d3', '#6a8e22');
 $config->kanban->cardColorList   = array('#fff', '#937c5a', '#fc5959', '#ff9f46');
 

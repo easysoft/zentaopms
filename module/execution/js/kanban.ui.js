@@ -51,9 +51,77 @@ window.getLaneActions = function(lane)
         items: [
             lane.actionList.includes('editLaneName') ? {text: kanbanLang.editLaneName, icon: 'edit',  url: $.createLink('kanban', 'editLaneName', 'id=' + lane.id), 'data-toggle': 'modal'} : null,
             lane.actionList.includes('editLaneColor') ? {text: kanbanLang.editLaneColor, icon: 'color',  url: $.createLink('kanban', 'editLaneColor', 'id=' + lane.id), 'data-toggle': 'modal'} : null,
+            lane.actionList.includes('sortLane') ? {
+                text: kanbanLang.sortLane,
+                key: 'sortLane',
+                icon: 'move',
+                url: 'javascript:;',
+                'data-on': 'click',
+                'data-call': 'sortLaneItems',
+                'data-params': 'event',
+                'data-type': 'executionLane',
+                'data-id': lane.execution || executionID,
+                'data-region': lane.region,
+                'data-browse': browseType
+            } : null,
             lane.actionList.includes('deleteLane') ? {text: kanbanLang.deleteLane, icon: 'trash',  url: $.createLink('kanban', 'deleteLane', 'regionID=' + lane.region + '&id=' + lane.id), 'data-confirm': laneLang.confirmDelete, 'innerClass': 'ajax-submit'} : null,
         ],
     }];
+}
+
+/**
+ * 打开泳道组排序弹窗
+ * @param event - 点击事件
+ */
+window.sortLaneItems = function(event)
+{
+    const link       = $(event.target).closest('a');
+    const execution  = link.data('id');
+    const region     = link.data('region');
+    const browse     = link.data('browse');
+    const title      = link.text();
+    if(!browse) return;
+
+    const itemsUrl = $.createLink(
+        'kanban',
+        'ajaxGetSortItems',
+        `objectType=executionLane&objectID=${execution}&regionID=${region}&browseType=${browse}`
+    );
+
+    $.getJSON(itemsUrl, function(items)
+    {
+        zui.Modal.sortView({title, items}).then(function(orders)
+        {
+            if(!orders) return;
+
+            const saveUrl = $.createLink(
+                'kanban',
+                'sortLaneGroupOrder',
+                `executionID=${execution}&regionID=${region}&groups=${orders}&browseType=${browse}&groupBy=default`
+            );
+
+            const showError = function(message, fallback)
+            {
+                if(Array.isArray(message)) message = message.join('；');
+                zui.Messager.show(message || fallback || '');
+            };
+
+            $.getJSON(saveUrl, function(response)
+            {
+                if(response.result == 'success')
+                {
+                    loadCurrentPage();
+                }
+                else
+                {
+                    showError(response.message);
+                }
+            }).fail(function(xhr)
+            {
+                showError(xhr.responseJSON ? xhr.responseJSON.message : '', xhr.statusText);
+            });
+        });
+    });
 }
 
 window.getColActions = function(col)
@@ -620,6 +688,8 @@ window.refreshKanban = function(url)
                 group.colProps    = {'actions': window.getColActions};
                 group.laneProps   = {'actions': window.getLaneActions};
                 group.itemProps   = {'actions': window.getItemActions};
+
+                group.backgroundPattern = 'horizontal';
             }
         }
         options.items = data;

@@ -149,7 +149,7 @@ class kanbanModel extends model
             $this->createDefaultLane($regionID, $groupID);
             if(dao::isError()) return false;
 
-            $this->createDefaultColumns($regionID, $groupID);
+            $this->createDefaultColumns($regionID, $groupID, true);
             if(dao::isError()) return false;
         }
 
@@ -297,13 +297,18 @@ class kanbanModel extends model
      */
     public function createDefaultLane(int $regionID, int $groupID)
     {
+        $regionOrder    = (int)$this->dao->select('`order`')->from(TABLE_KANBANREGION)
+            ->where('id')->eq($regionID)
+            ->fetch('order');
+        $laneColorIndex = $regionOrder > 0 ? $regionOrder - 1 : 0;
+
         $lane = new stdclass();
         $lane->name           = $this->lang->kanbanlane->default;
         $lane->group          = $groupID;
         $lane->region         = $regionID;
         $lane->type           = 'common';
         $lane->lastEditedTime = helper::now();
-        $lane->color          = '#7ec5ff';
+        $lane->color          = $this->getDefaultBackgroundColor($laneColorIndex);
         $lane->order          = 1;
         $lane->groupby        = '';
         $lane->extra          = '';
@@ -320,12 +325,14 @@ class kanbanModel extends model
      *
      * @param  int    $regionID
      * @param  int    $groupID
+     * @param  bool   $assignBackground 是否写入默认背景色
      * @access public
-     * @return void
+     * @return bool
      */
-    public function createDefaultColumns(int $regionID, int $groupID)
+    public function createDefaultColumns(int $regionID, int $groupID, bool $assignBackground = false): bool
     {
         $order = 1;
+        $index = 0;
         foreach($this->lang->kanban->defaultColumn as $columnName)
         {
             $column = new stdclass();
@@ -337,11 +344,71 @@ class kanbanModel extends model
             $column->color  = '#333';
             $column->type   = '';
 
+            if($assignBackground) $column->backgroundColor = $this->getDefaultBackgroundColor($index);
+
             $this->createColumn($regionID, $column, 'kanban', 'copy');
             $order ++;
+            $index ++;
         }
 
         return !dao::isError();
+    }
+
+    /**
+     * 获取默认背景色。
+     * Get the default background color.
+     *
+     * @param  int    $index 默认颜色索引
+     * @access public
+     * @return string
+     */
+    public function getDefaultBackgroundColor(int $index): string
+    {
+        $colorList = $this->config->kanban->laneColorList;
+        return $this->lightenColor($colorList[$index % count($colorList)]);
+    }
+
+    /**
+     * 获取分组下的看板列数量。
+     * Get the number of columns in a group.
+     *
+     * @param  int    $groupID 分组 ID
+     * @access protected
+     * @return int
+     */
+    protected function getColumnCountByGroup(int $groupID): int
+    {
+        return (int)$this->dao->select('COUNT(*) AS `columnCount`')->from(TABLE_KANBANCOLUMN)
+            ->where('`group`')->eq($groupID)
+            ->andWhere('deleted')->eq('0')
+            ->andWhere('archived')->eq('0')
+            ->fetch('columnCount');
+    }
+
+    /**
+     * 将颜色转换为浅色。
+     * Convert a color to a light color.
+     *
+     * @param  string $color 原颜色
+     * @access public
+     * @return string
+     */
+    public function lightenColor(string $color): string
+    {
+        $hex = ltrim($color, '#');
+        if(strlen($hex) === 3) $hex = $hex[0] . $hex[0] . $hex[1] . $hex[1] . $hex[2] . $hex[2];
+        if(strlen($hex) !== 6) return $color;
+
+        $lightRatio = 0.85;
+        $red        = hexdec(substr($hex, 0, 2));
+        $green      = hexdec(substr($hex, 2, 2));
+        $blue       = hexdec(substr($hex, 4, 2));
+
+        $red   = (int)round($red + (255 - $red) * $lightRatio);
+        $green = (int)round($green + (255 - $green) * $lightRatio);
+        $blue  = (int)round($blue + (255 - $blue) * $lightRatio);
+
+        return sprintf('#%02x%02x%02x', $red, $green, $blue);
     }
 
     /**
@@ -352,16 +419,29 @@ class kanbanModel extends model
      * @param  object    $column
      * @param  string    $from kanban|execution
      * @param  string    $mode new|copy
+     * @param  bool      $assignBackground 是否自动生成背景色
      * @access public
      * @return int|false
      */
-    public function createColumn(int $regionID, ?object $column = null, string $from = 'kanban', string $mode = 'new'): int|false
+    public function createColumn(
+        int     $regionID,
+        ?object $column           = null,
+        string  $from             = 'kanban',
+        string  $mode             = 'new',
+        bool    $assignBackground = false
+    ): int|false
     {
         if($mode == 'new')
         {
             if(!$column->limit && empty($column->noLimit)) dao::$errors['limit'][] = sprintf($this->lang->error->notempty, $this->lang->kanban->WIP);
             if(!preg_match("/^-?\d+$/", (string)$column->limit) || (!isset($column->noLimit) && $column->limit <= 0)) dao::$errors['limit'] = $this->lang->kanban->error->mustBeInt;
             if(dao::isError()) return false;
+        }
+
+        if($mode == 'new' && $assignBackground)
+        {
+            $columnCount = $this->getColumnCountByGroup((int)$column->group);
+            $column->backgroundColor = $this->getDefaultBackgroundColor($columnCount);
         }
 
         $limit = $column->limit;
@@ -438,8 +518,12 @@ class kanbanModel extends model
             $childrenColumn[] = $childColumn;
         }
 
+        $columnCount = $this->getColumnCountByGroup((int)$column->group);
         foreach($childrenColumn as $i => $childColumn)
         {
+            if($i === 0) $childColumn->backgroundColor = $column->backgroundColor;
+            else         $childColumn->backgroundColor = $this->getDefaultBackgroundColor($columnCount + $i);
+
             $this->dao->insert(TABLE_KANBANCOLUMN)->data($childColumn, 'noLimit')
                 ->autoCheck()
                 ->batchCheck($this->config->kanban->splitcolumn->requiredFields, 'notempty')
@@ -941,12 +1025,28 @@ class kanbanModel extends model
             }
         }
 
+        $this->removeLaneSortActions($laneGroup);
+
+        $isDefaultGroup = in_array($groupBy, array('default', ''), true);
+        $sortEnabled    = $isDefaultGroup
+            && in_array($browseType, $this->config->kanban->sortableBrowseTypes, true)
+            && common::hasPriv('kanban', 'sortGroup');
+        $account        = (string)($this->app->user->account ?? '');
+        $regionOrders   = $sortEnabled ? $this->getRegionGroupOrders($regionIDList, $account) : array();
+
         $columnGroup = $this->getRDColumnGroupByRegions($regionIDList, array_keys($laneGroup));
         $cardGroup   = $this->getCardGroupByExecution($executionID, $browseType, $orderBy, $searchValue);
 
         foreach($regions as $regionID => $regionName)
         {
             $regionData = array();
+
+            $groups      = zget($groupGroup, $regionID, array());
+            $regionOrder = zget($regionOrders, $regionID, array());
+            if($sortEnabled) $groups = $this->sortGroupsByOrder($groups, $regionOrder);
+
+            $visibleGroupCount = $this->countVisibleGroups($groups, $laneGroup);
+            if($sortEnabled && $visibleGroupCount > 1) $this->addLaneSortActions($laneGroup, $groups);
 
             $heading              = new stdclass();
             $heading->title       = new stdClass();
@@ -958,8 +1058,6 @@ class kanbanModel extends model
             $regionData['heading']           = $heading;
             $regionData['toggleFromHeading'] = true;
             $regionData['items']             = array();
-
-            $groups = zget($groupGroup, $regionID, array());
 
             $regionData = $this->kanbanTao->buildRDRegionData($regionData, $groups, $laneGroup, $columnGroup, $cardGroup, $searchValue);
 
@@ -1112,6 +1210,332 @@ class kanbanModel extends model
     }
 
     /**
+     * 批量获取用户在多个区域的泳道组顺序。
+     * Get the user lane group orders of multiple regions.
+     *
+     * @param  array  $regionIDs
+     * @param  string $account
+     * @access protected
+     * @return array
+     */
+    protected function getRegionGroupOrders(array $regionIDs, string $account): array
+    {
+        $regionIDs = array_values(array_unique(array_map('intval', $regionIDs)));
+        if(empty($regionIDs) || empty($account)) return array();
+
+        $orders = $this->dao->select('region,orders')->from(TABLE_KANBANGROUPORDER)
+            ->where('account')->eq($account)
+            ->andWhere('region')->in($regionIDs)
+            ->fetchPairs('region', 'orders');
+
+        $result = array();
+        foreach($orders as $regionID => $order) $result[$regionID] = $this->parseGroupOrder((string)$order);
+
+        return $result;
+    }
+
+    /**
+     * 获取用户在指定区域的泳道组顺序。
+     * Get the user order of lane groups in a region.
+     *
+     * @param  int    $regionID
+     * @param  string $account
+     * @access protected
+     * @return array
+     */
+    protected function getRegionGroupOrder(int $regionID, string $account): array
+    {
+        $orders = $this->getRegionGroupOrders(array($regionID), $account);
+        return zget($orders, $regionID, array());
+    }
+
+    /**
+     * 解析逗号分隔的泳道组顺序。
+     * Parse the comma separated lane group order.
+     *
+     * @param  string $orders
+     * @access private
+     * @return array
+     */
+    private function parseGroupOrder(string $orders): array
+    {
+        if($orders === '') return array();
+
+        $groupIDs = array();
+        foreach(explode(',', trim($orders, ',')) as $groupID)
+        {
+            $groupID = (int)$groupID;
+            if($groupID) $groupIDs[] = $groupID;
+        }
+
+        return array_values(array_unique($groupIDs));
+    }
+
+    /**
+     * 按区域用户顺序重排泳道组。
+     * Sort lane groups by region user order.
+     *
+     * @param  array $groups
+     * @param  array $groupIDs
+     * @access protected
+     * @return array
+     */
+    protected function sortGroupsByOrder(array $groups, array $groupIDs): array
+    {
+        if(empty($groups) || empty($groupIDs)) return $groups;
+
+        $position        = array_flip($groupIDs);
+        $defaultPosition = array();
+        foreach($groups as $group) $defaultPosition[$group->id] = count($defaultPosition);
+        uasort($groups, function($a, $b) use ($position, $defaultPosition)
+        {
+            $orderA = (int)($position[$a->id] ?? PHP_INT_MAX);
+            $orderB = (int)($position[$b->id] ?? PHP_INT_MAX);
+
+            if($orderA === $orderB) return $defaultPosition[$a->id] <=> $defaultPosition[$b->id];
+            return $orderA <=> $orderB;
+        });
+
+        return $groups;
+    }
+
+    /**
+     * 按区域用户顺序排序泳道组 ID。
+     * Sort lane group IDs by region user order.
+     *
+     * @param  array $groupIDs
+     * @param  array $orderedGroupIDs
+     * @access protected
+     * @return array
+     */
+    protected function sortGroupIDsByOrder(array $groupIDs, array $orderedGroupIDs): array
+    {
+        if(empty($groupIDs) || empty($orderedGroupIDs)) return $groupIDs;
+
+        $position        = array_flip($orderedGroupIDs);
+        $defaultPosition = array_flip($groupIDs);
+        usort($groupIDs, function($a, $b) use ($position, $defaultPosition)
+        {
+            $orderA = (int)($position[$a] ?? PHP_INT_MAX);
+            $orderB = (int)($position[$b] ?? PHP_INT_MAX);
+
+            if($orderA === $orderB) return $defaultPosition[$a] <=> $defaultPosition[$b];
+            return $orderA <=> $orderB;
+        });
+
+        return $groupIDs;
+    }
+
+    /**
+     * 移除泳道上的排序动作。
+     * Remove sort action from lanes.
+     *
+     * @param  array $laneGroup
+     * @access private
+     * @return void
+     */
+    private function removeLaneSortActions(array &$laneGroup): void
+    {
+        foreach($laneGroup as $groupID => $lanes)
+        {
+            foreach($lanes as $index => $lane)
+            {
+                $actions = $laneGroup[$groupID][$index]['actionList'] ?? array();
+                $actions = array_values(array_diff($actions, array('sortLane')));
+
+                if(empty($actions)) unset($laneGroup[$groupID][$index]['actionList']);
+                else                $laneGroup[$groupID][$index]['actionList'] = $actions;
+            }
+        }
+    }
+
+    /**
+     * 统计区域内可见泳道组数量。
+     * Count visible lane groups.
+     *
+     * @param  array $groups
+     * @param  array $laneGroup
+     * @access private
+     * @return int
+     */
+    private function countVisibleGroups(array $groups, array $laneGroup): int
+    {
+        $count = 0;
+        foreach($groups as $group)
+        {
+            if(!empty($laneGroup[$group->id])) $count++;
+        }
+
+        return $count;
+    }
+
+    /**
+     * 为泳道添加排序动作。
+     * Add sort action to lanes.
+     *
+     * @param  array $laneGroup
+     * @param  array $groups
+     * @access private
+     * @return void
+     */
+    private function addLaneSortActions(array &$laneGroup, array $groups): void
+    {
+        foreach($groups as $group)
+        {
+            if(empty($laneGroup[$group->id])) continue;
+
+            foreach($laneGroup[$group->id] as $index => $lane)
+            {
+                $actions = $laneGroup[$group->id][$index]['actionList'] ?? array();
+                if(!in_array('sortLane', $actions)) $actions[] = 'sortLane';
+
+                $laneGroup[$group->id][$index]['actionList'] = $actions;
+            }
+        }
+    }
+
+    /**
+     * 获取执行看板泳道组排序列表。
+     * Get lane group sort items of execution kanban.
+     *
+     * @param  int    $executionID
+     * @param  int    $regionID
+     * @param  string $browseType
+     * @param  string $account
+     * @access public
+     * @return array
+     */
+    public function getExecutionGroupSortItems(int $executionID, int $regionID, string $browseType, string $account): array
+    {
+        if(!in_array($browseType, $this->config->kanban->sortableBrowseTypes, true)) return array();
+
+        $lanes = $this->dao->select('g.id AS `groupID`, l.id AS `laneID`, l.name')
+            ->from(TABLE_KANBANGROUP)->alias('g')
+            ->leftJoin(TABLE_KANBANLANE)->alias('l')->on('l.`group` = g.id AND l.deleted = 0')
+            ->where('g.kanban')->eq($executionID)
+            ->andWhere('g.region')->eq($regionID)
+            ->beginIF($browseType !== 'all')->andWhere('l.type')->eq($browseType)->fi()
+            ->orderBy('g.`order`_asc,l.`order`_asc')
+            ->fetchAll();
+
+        $items = array();
+        foreach($lanes as $lane)
+        {
+            if(empty($lane->laneID) || isset($items[$lane->groupID])) continue;
+
+            $items[$lane->groupID] = array(
+                'id'   => (int)$lane->groupID,
+                'text' => htmlspecialchars_decode($lane->name),
+            );
+        }
+        if(empty($items)) return array();
+
+        $regionOrder = $this->getRegionGroupOrder($regionID, $account);
+        $groupIDs    = array_map('intval', array_keys($items));
+        $orderedIDs  = $this->sortGroupIDsByOrder($groupIDs, $regionOrder);
+
+        $result = array();
+        foreach($orderedIDs as $groupID)
+        {
+            $result[] = array('id' => $items[$groupID]['id'], 'text' => $items[$groupID]['text']);
+        }
+
+        return $result;
+    }
+
+    /**
+     * 获取用户在指定执行的泳道顺序。
+     * Get the user lane order of an execution.
+     *
+     * @param  int    $executionID
+     * @param  string $account
+     * @access protected
+     * @return array
+     */
+    protected function getExecutionLaneOrder(int $executionID, string $account): array
+    {
+        if(empty($executionID) || empty($account)) return array();
+
+        $orders = $this->dao->select('orders')->from(TABLE_KANBANLANEORDER)
+            ->where('account')->eq($account)
+            ->andWhere('execution')->eq($executionID)
+            ->fetch('orders');
+
+        return $this->parseGroupOrder((string)$orders);
+    }
+
+    /**
+     * 获取任务看板可排序的泳道信息。
+     * Get sortable lane information of the execution task kanban.
+     *
+     * @param  object $execution
+     * @param  string $browseType
+     * @access protected
+     * @return array
+     */
+    protected function getTaskKanbanLaneMap(object $execution, string $browseType): array
+    {
+        $empty = array('all' => array(), 'visible' => array());
+
+        if(!empty($execution->deleted)) return $empty;
+
+        $features = $this->loadModel('execution')->getExecutionFeatures($execution);
+        if(!empty($execution->isTpl))
+        {
+            $features['story'] = false;
+            $features['qa']    = false;
+        }
+
+        $lanes = $this->dao->select('id,type,name')->from(TABLE_KANBANLANE)
+            ->where('execution')->eq($execution->id)
+            ->andWhere('deleted')->eq(0)
+            ->orderBy('`order`_asc,id_asc')
+            ->fetchAll('id');
+
+        $allLanes = array();
+        $visible  = array();
+        foreach($lanes as $lane)
+        {
+            if(in_array($lane->type, array('epic', 'requirement'), true)) continue;
+            if($lane->type === 'story' && empty($features['story'])) continue;
+            if($lane->type === 'bug' && empty($features['qa'])) continue;
+
+            $item = array('id' => (int)$lane->id, 'text' => htmlspecialchars_decode($lane->name));
+
+            $allLanes[$lane->id] = $item;
+            if($browseType === 'all' || $lane->type === $browseType) $visible[$lane->id] = $item;
+        }
+
+        return array('all' => $allLanes, 'visible' => $visible);
+    }
+
+    /**
+     * 获取任务看板泳道排序列表。
+     * Get lane sort items of the execution task kanban.
+     *
+     * @param  object $execution
+     * @param  string $browseType
+     * @param  string $account
+     * @access public
+     * @return array
+     */
+    public function getExecutionLaneSortItems(object $execution, string $browseType, string $account): array
+    {
+        if(!in_array($browseType, $this->config->kanban->sortableBrowseTypes, true)) return array();
+
+        $laneMap = $this->getTaskKanbanLaneMap($execution, $browseType);
+        if(empty($laneMap['visible'])) return array();
+
+        $laneIDs    = array_keys($laneMap['visible']);
+        $orderedIDs = $this->sortGroupIDsByOrder($laneIDs, $this->getExecutionLaneOrder($execution->id, $account));
+
+        $items = array();
+        foreach($orderedIDs as $laneID) $items[] = $laneMap['visible'][$laneID];
+
+        return $items;
+    }
+
+    /**
      * 根据分组ID获取泳道键值对。
      * Get kanban lane pairs by group id.
      *
@@ -1175,16 +1599,18 @@ class kanbanModel extends model
         foreach($columns as $column)
         {
             $item = array();
-            $item['title']  = htmlspecialchars_decode($column->name);
-            $item['name']   = $column->id;
-            $item['id']     = $column->id;
-            $item['type']   = $column->type;
-            $item['limit']  = $column->limit;
-            $item['region'] = $column->region;
-            $item['group']  = $column->group;
-            $item['parent'] = $column->parent;
-            $item['color']  = $column->color;
-            $item['order']  = (int)$column->order;
+            $item['title']           = htmlspecialchars_decode($column->name);
+            $item['name']            = $column->id;
+            $item['id']              = $column->id;
+            $item['type']            = $column->type;
+            $item['limit']           = $column->limit;
+            $item['region']          = $column->region;
+            $item['group']           = $column->group;
+            $item['parent']          = $column->parent;
+            $item['color']           = $column->color;
+            $item['backgroundColor'] = $column->backgroundColor ?? '';
+            $item['order']           = (int)$column->order;
+
             if($column->parent > 0) $item['parentName'] = $column->parent;
 
             /* Judge column action priv. */
@@ -1781,6 +2207,22 @@ class kanbanModel extends model
 
         if(empty($lanes)) return array();
 
+        $account     = (string)($this->app->user->account ?? '');
+        $sortEnabled = in_array($browseType, $this->config->kanban->sortableBrowseTypes, true)
+            && common::hasPriv('kanban', 'sortLane');
+
+        if($sortEnabled)
+        {
+            $laneOrder = $this->getExecutionLaneOrder($executionID, $account);
+            if($laneOrder)
+            {
+                $orderedIDs  = $this->sortGroupIDsByOrder(array_keys($lanes), $laneOrder);
+                $sortedLanes = array();
+                foreach($orderedIDs as $laneID) $sortedLanes[$laneID] = $lanes[$laneID];
+                $lanes = $sortedLanes;
+            }
+        }
+
         foreach($lanes as $lane) $this->refreshCards((array)$lane);
 
         $columns = $this->dao->select('t1.cards, t1.lane, t2.id, t2.type, t2.name, t2.color, t2.limit, t2.parent')->from(TABLE_KANBANCELL)->alias('t1')
@@ -1822,7 +2264,6 @@ class kanbanModel extends model
         /* Build kanban group data. */
         $kanbanGroup  = array();
         $links        = array();
-        $execution    = $this->loadModel('execution')->fetchById($executionID);
         $project      = $this->loadModel('project')->fetchById($execution->project);
         foreach($lanes as $lane)
         {
@@ -1880,6 +2321,19 @@ class kanbanModel extends model
             }
         }
 
+        if($sortEnabled && count($kanbanGroup) > 1)
+        {
+            foreach($kanbanGroup as $groupKey => $group)
+            {
+                foreach($group['data']['lanes'] as $laneIndex => $lane)
+                {
+                    $actions = $lane['actionList'] ?? array();
+                    if(!in_array('sortLane', $actions, true)) $actions[] = 'sortLane';
+                    $kanbanGroup[$groupKey]['data']['lanes'][$laneIndex]['actionList'] = $actions;
+                }
+            }
+        }
+
         return array(array_values($kanbanGroup), $links);
     }
 
@@ -1907,6 +2361,9 @@ class kanbanModel extends model
         $laneData['region'] = $lane->region;
         $laneData['title']  = $lane->name;
         $laneData['color']  = $lane->color;
+
+        $laneData['actionList'] = array();
+        if($this->isClickable($lane, 'editLaneColor')) $laneData['actionList'][] = 'editLaneColor';
 
         foreach($columns[$lane->id] as $columnID => $column)
         {
@@ -2132,7 +2589,7 @@ class kanbanModel extends model
             $lane->execution  = $executionID;
             $lane->name       = $objectName;
             $lane->order      = (int)$order;
-            $lane->color      = $this->config->kanban->laneColorList[$laneColor];
+            $lane->color      = $this->getDefaultBackgroundColor($laneColor);
             $lane->pri        = (isset($objects) && isset($objects[$objectType]->pri)) ? $objects[$objectType]->pri : '';
             $lane->assignedTo = (isset($objects) && isset($objects[$objectType]->assignedTo)) ? $objects[$objectType]->assignedTo : '';
 
@@ -2577,6 +3034,8 @@ class kanbanModel extends model
     {
         $account = $this->app->user->account;
 
+        $kanban->backgroundPattern = isset($kanban->backgroundPattern) && (int)$kanban->backgroundPattern === 1 ? 1 : 0;
+
         if($this->post->import == 'on') $kanban->object = implode(',', $this->post->importObjectList);
 
         if(strpos(",{$kanban->team},", ",$account,") === false)       $kanban->team .= ",$account";
@@ -2668,6 +3127,8 @@ class kanbanModel extends model
     public function setting(int $kanbanID, object $kanban): bool
     {
         $oldKanban = $this->getByID($kanbanID);
+
+        $kanban->backgroundPattern = isset($kanban->backgroundPattern) && (int)$kanban->backgroundPattern === 1 ? 1 : 0;
 
         if($this->post->import == 'off')      $kanban->object = '';
         if($this->post->heightType == 'auto') $kanban->displayCards = 0;
@@ -2807,11 +3268,17 @@ class kanbanModel extends model
 
         $ERURLanes         = array();
         $parentStoryLaneID = 0;
+        $index             = (int)$this->dao->select('COUNT(*) AS count')->from(TABLE_KANBANLANE)
+            ->where('execution')->eq($execution->id)
+            ->andWhere('deleted')->eq('0')
+            ->fetch('count');
 
         foreach($defaults as $type => $lane)
         {
             /* 阶段可关联业需、用需，非阶段跳过。 */
             if($execution->type != 'stage' && in_array($type, array('epic', 'requirement'))) continue;
+
+            $lane = clone $lane;
 
             $lane->type      = $type;
             $lane->execution = $execution->id;
@@ -2819,6 +3286,7 @@ class kanbanModel extends model
             $lane->group     = 0;
             $lane->groupby   = '';
             $lane->extra     = '';
+            $lane->color     = $this->getDefaultBackgroundColor($index);
             $this->dao->insert(TABLE_KANBANLANE)->data($lane)->exec();
 
             $laneID = $this->dao->lastInsertId();
@@ -2833,6 +3301,8 @@ class kanbanModel extends model
                 if($type != 'risk') $this->createExecutionColumns($laneID, $type, $execution->id);
                 else $this->createExecutionRiskColumns($laneID, $type, $execution->id);
             }
+
+            $index ++;
         }
 
         if($ERURLanes)
@@ -3074,7 +3544,7 @@ class kanbanModel extends model
             $lane->region    = $regionID;
             $lane->group     = $groupID;
             $lane->name      = $name;
-            $lane->color     = $this->config->kanban->laneColorList[$index];
+            $lane->color     = $this->getDefaultBackgroundColor($index);
             $lane->order     = $this->config->kanban->RDLaneOrder[$type];
 
             $this->dao->insert(TABLE_KANBANLANE)->data($lane)->autoCheck()->exec();

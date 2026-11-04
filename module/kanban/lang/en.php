@@ -94,6 +94,7 @@ $lang->kanban->allProducts         = "All {$lang->productCommon}s";
 $lang->kanban->allExecutions       = "All {$lang->execution->common}s";
 $lang->kanban->mine                = 'Managed by Me';
 $lang->kanban->alignment           = 'Alignment';
+$lang->kanban->backgroundPattern   = 'Lane Background Rule';
 $lang->kanban->allUsers            = 'Load All Users';
 $lang->kanban->colWidth            = 'Column Width';
 $lang->kanban->minColWidth         = 'Min Column Width';
@@ -165,6 +166,9 @@ $lang->kanban->enableList['0'] = 'Disable';
 
 $lang->kanban->alignmentList['center'] = 'Center';
 $lang->kanban->alignmentList['left']   = 'Left';
+
+$lang->kanban->backgroundPatternList[0] = 'Keep Consistent Vertically';
+$lang->kanban->backgroundPatternList[1] = 'Keep Consistent Horizontally';
 
 $lang->kanban->type = array();
 $lang->kanban->type['all']         = "All KanBan Boards";
@@ -250,6 +254,7 @@ $lang->kanban->error->ajustCreateCardCount = 'The WIP limit for this column is %
 $lang->kanban->error->ajustImportCardCount = 'The WIP limit for this column is %s. You can import at most %s more card(s).';
 $lang->kanban->error->limitLtCardCount     = 'This column already has %s WIP. The WIP count cannot be less than %s.';
 $lang->kanban->error->limitRestoreCard     = 'This column has reached its WIP limit of %s. Please remove some cards or adjust the WIP limit and try again.';
+$lang->kanban->error->invalidGroupOrder    = 'Invalid lane group order';
 
 $lang->kanban->orderList['id_asc']          = 'Story ID Ascending';
 $lang->kanban->orderList['id_desc']         = 'Story ID Descending';
@@ -378,13 +383,16 @@ $lang->kanbanspace->typeList['public']      = 'Public Space';
 $lang->kanbanspace->typeList['private']     = 'Private Space';
 
 $lang->kanbancolumn = new stdclass();
-$lang->kanbancolumn->name       = $lang->kanban->columnName;
-$lang->kanbancolumn->limit      = $lang->kanban->WIPCount;
-$lang->kanbancolumn->color      = 'Column Color';
-$lang->kanbancolumn->childName  = 'Sub-column Name';
-$lang->kanbancolumn->childColor = 'Sub-column Color';
-$lang->kanbancolumn->empty      = 'No columns yet.';
-$lang->kanbancolumn->common     = 'Column';
+$lang->kanbancolumn->name            = $lang->kanban->columnName;
+$lang->kanbancolumn->limit           = $lang->kanban->WIPCount;
+$lang->kanbancolumn->color           = 'Column Color';
+$lang->kanbancolumn->backgroundColor = 'Background Color';
+$lang->kanbancolumn->presetColor     = 'Built-in Background Color';
+$lang->kanbancolumn->customColor     = 'Custom Background Color';
+$lang->kanbancolumn->childName       = 'Sub-column Name';
+$lang->kanbancolumn->childColor      = 'Sub-column Color';
+$lang->kanbancolumn->empty           = 'No columns yet.';
+$lang->kanbancolumn->common          = 'Column';
 
 $lang->kanbancolumn->confirmArchive     = 'Are you sure you want to archive this column? Once archived, the column and its cards will be hidden. You can view archived columns in Area - Archived.';
 $lang->kanbancolumn->confirmDelete      = 'Are you sure you want to delete this column? This action cannot be undone, and all cards in this column will be lost.';
@@ -400,6 +408,8 @@ $lang->kanbanlane->default      = 'Default Lane';
 $lang->kanbanlane->column       = 'Columns in Lane';
 $lang->kanbanlane->otherlane    = 'Select lanes that share columns';
 $lang->kanbanlane->color        = 'Lane Color';
+$lang->kanbanlane->presetColor  = 'Built-in Background Color';
+$lang->kanbanlane->customColor  = 'Custom Background Color';
 $lang->kanbanlane->WIPType      = 'Lane WIP Type';
 $lang->kanbanlane->heightByCard = 'Adaptive (Adjusts based on card height.)';
 

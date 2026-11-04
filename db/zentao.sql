@@ -1134,6 +1134,7 @@ CREATE TABLE IF NOT EXISTS `zt_kanban` (
   `maxColWidth` smallint unsigned NOT NULL DEFAULT 384,
   `object` varchar(255) NOT NULL DEFAULT '',
   `alignment` varchar(10) NOT NULL DEFAULT 'center',
+  `backgroundPattern` int unsigned NOT NULL DEFAULT 0 COMMENT '泳道背景色规则',
   `createdBy` varchar(30) NOT NULL DEFAULT '',
   `createdDate` datetime DEFAULT NULL,
   `lastEditedBy` varchar(30) NOT NULL DEFAULT '',
@@ -1217,6 +1218,30 @@ CREATE TABLE IF NOT EXISTS `zt_kanbangroup` (
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
 
+-- DROP TABLE IF EXISTS `zt_kanbangrouporder`;
+CREATE TABLE IF NOT EXISTS `zt_kanbangrouporder` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT COMMENT 'ID',
+  `account` varchar(30) NOT NULL DEFAULT '' COMMENT '用户名',
+  `region` int unsigned NOT NULL DEFAULT 0 COMMENT '区域ID',
+  `orders` varchar(255) NOT NULL DEFAULT '' COMMENT '泳道组ID顺序',
+  `editedDate` datetime NULL COMMENT '编辑时间',
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB;
+CREATE UNIQUE INDEX `uk_account_region` ON `zt_kanbangrouporder`(`account`, `region`);
+CREATE INDEX `idx_region` ON `zt_kanbangrouporder`(`region`);
+
+-- DROP TABLE IF EXISTS `zt_kanbanlaneorder`;
+CREATE TABLE IF NOT EXISTS `zt_kanbanlaneorder` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT COMMENT 'ID',
+  `account` varchar(30) NOT NULL DEFAULT '' COMMENT '用户名',
+  `execution` int unsigned NOT NULL DEFAULT 0 COMMENT '执行ID',
+  `orders` varchar(255) NOT NULL DEFAULT '' COMMENT '泳道ID顺序',
+  `editedDate` datetime NULL COMMENT '编辑时间',
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB;
+CREATE UNIQUE INDEX `uk_account_execution` ON `zt_kanbanlaneorder`(`account`, `execution`);
+CREATE INDEX `idx_execution` ON `zt_kanbanlaneorder`(`execution`);
+
 -- DROP TABLE IF EXISTS `zt_kanbanlane`;
 CREATE TABLE IF NOT EXISTS `zt_kanbanlane` (
   `id` int unsigned NOT NULL AUTO_INCREMENT,
@@ -1257,6 +1282,7 @@ CREATE TABLE IF NOT EXISTS `zt_kanbancolumn` (
   `group` int unsigned NOT NULL DEFAULT 0,
   `name` varchar(255) NOT NULL DEFAULT '',
   `color` char(7) NOT NULL DEFAULT '',
+  `backgroundColor` char(7) NOT NULL DEFAULT '' COMMENT '列背景色',
   `limit` smallint NOT NULL DEFAULT -1,
   `order` int unsigned NOT NULL DEFAULT 0,
   `archived` tinyint unsigned NOT NULL DEFAULT 0,

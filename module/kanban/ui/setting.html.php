@@ -176,6 +176,20 @@ formPanel
                 set::value($kanban->alignment)
             )
         )
+    ),
+    formRow
+    (
+        formGroup
+        (
+            set::label($lang->kanban->backgroundPattern),
+            radioList
+            (
+                set::name('backgroundPattern'),
+                set::items($lang->kanban->backgroundPatternList),
+                set::inline(true),
+                set::value($kanban->backgroundPattern)
+            )
+        )
     )
 );
 

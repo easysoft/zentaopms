@@ -1,3 +1,32 @@
+#mainContainer:has(#projectKanban) {
+    max-width: none !important;
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+    display: flex;
+    flex-direction: column;
+    height: calc(100vh - 48px);
+}
+#mainContainer:has(#projectKanban) #mainContent:has(.kanban-list) {
+    padding-top: 0;
+}
+#mainContainer:has(#projectKanban) #mainMenu {
+    box-sizing: border-box;
+    padding-left: 1rem;
+    padding-right: 1rem;
+}
+#projectKanban {
+    flex: 1;
+    min-height: 0;
+}
+#projectKanban:has(.kanban-list) {
+    background-color: #FFF;
+    box-sizing: border-box;
+    padding: 1rem;
+}
+#projectKanban:has(.dtable-empty-tip) {
+    padding: 0;
+}
+
 .card {padding: 6px;}
 .card-item-wait   .card {border-left: 2px solid rgba(var(--color-primary-500-rgb),var(--tw-text-opacity));}
 .card-item-doing  .card {border-left: 2px solid rgba(var(--color-success-500-rgb),var(--tw-text-opacity));}
@@ -8,3 +37,5 @@
 .card-suffix {min-width: 46px;}
 
 .card-heading .text-black {max-width: 90%}
+
+#projectKanban div.kanban-list > div.kanban-region {padding: unset;}
