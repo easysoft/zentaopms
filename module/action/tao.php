@@ -678,6 +678,7 @@ class actionTao extends actionModel
                 break;
             case 'issue':
                 $paramString = "issueID={$action->extra}";
+                break;
             case 'epic':
                 $paramString = "storyID={$action->extra}";
                 break;
