@@ -2396,4 +2396,66 @@ class executionZen extends execution
 
         return inlink('create', "projectID=$projectID&executionID=$executionID");
     }
+
+    #region
+    # 一、说明
+    #     执行列表批量编辑（execution/batchEdit）在「打开批量编辑表单前」和「提交保存前」都需要把
+    #     「关闭后禁止修改」的执行剔除，并给出被剔除的执行 id 列表，用于提示文案。
+    #
+    # 二、判定规则
+    #     逐个调用 commonModel::canModify('execution', $execution)：
+    #         CRExecution 为空（禁止修改）且（执行 status == 'closed'，或所属项目 status == 'closed'）时返回 false。
+    #     编辑按钮禁用复用同一判定，保证「按钮不可点」与「批量编辑被过滤」永远一致。
+    #
+    # 三、入参
+    #     $executions  array  执行对象数组，两种调用场景的键不同，方法内不使用数组键、统一取 $execution->id：
+    #         1. batchEdit 打开表单：dao(...)->fetchAll('id', false)，键为执行 id，对象含 status/project；
+    #         2. batchEdit 保存时：form::batchData(...)->get()，键为执行 id，对象含表单字段，但没有 status。
+    #
+    # 四、出参
+    #     array($executions, $filteredIDList)
+    #         $executions     过滤后剩余的（可编辑）执行，键保持原样；
+    #         $filteredIDList 被过滤的执行 id 列表，整型、升序，由调用方拼成 '#123，#456' 形式。
+    #endregion
+    /**
+     * 过滤掉关闭后禁止修改的执行。
+     * Filter out the executions which can not be modified because they are closed and changes on closed executions are forbidden.
+     *
+     * @param  array     $executions
+     * @access protected
+     * @return array
+     */
+    protected function filterUnmodifiableExecutions(array $executions): array
+    {
+        /* 批量编辑表单数据中没有 status/project 字段，按 id 批量补齐，避免读取未定义属性。 */
+        $noStatusIdList = array();
+        foreach($executions as $execution)
+        {
+            if(!empty($execution->id) && (!isset($execution->status) || !isset($execution->project))) $noStatusIdList[] = (int)$execution->id;
+        }
+
+        $executionList = array();
+        if(!empty($noStatusIdList)) $executionList = $this->dao->select('id,status,project')->from(TABLE_EXECUTION)->where('id')->in($noStatusIdList)->fetchAll('id');
+
+        $filteredIdList = array();
+        foreach($executions as $key => $execution)
+        {
+            $executionID = zget($execution, 'id', 0);
+            if(empty($executionID)) continue;
+
+            if(isset($executionList[$executionID]))
+            {
+                if(!isset($execution->status))  $execution->status  = $executionList[$executionID]->status;
+                if(!isset($execution->project)) $execution->project = $executionList[$executionID]->project;
+            }
+            if(!isset($execution->status)) continue;
+            if(commonModel::canModify('execution', $execution)) continue;
+
+            $filteredIdList[] = $executionID;
+            unset($executions[$key]);
+        }
+        sort($filteredIdList);
+
+        return array($executions, $filteredIdList);
+    }
 }

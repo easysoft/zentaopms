@@ -918,4 +918,23 @@ class releaseModelTest extends baseTest
 
         return count($result);
     }
+
+    /**
+     * Test getReleasesBySearch method.
+     *
+     * @param  int    $count
+     * @param  int    $productID
+     * @param  int    $queryID
+     * @access public
+     * @return int|array
+     */
+    public function getReleasesBySearchTest(int $count, int $productID, int $queryID)
+    {
+        $objects = $this->instance->getReleasesBySearch($productID, $queryID);
+
+        if(dao::isError()) return dao::getError();
+
+        if($count == '1') return count($objects);
+        return $objects;
+    }
 }

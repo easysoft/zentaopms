@@ -435,7 +435,6 @@ class projectZenTest extends baseTest
         }
     }
 
-
     /**
      * Test buildMembers method.
      *
@@ -461,4 +460,17 @@ class projectZenTest extends baseTest
         }
     }
 
+    /**
+     * Test filterUnmodifiableProjects method.
+     *
+     * @param  array $projects 项目对象数组
+     * @access public
+     * @return array
+     */
+    public function filterUnmodifiableProjectsTest($projects = array())
+    {
+        $result = $this->invokeArgs('filterUnmodifiableProjects', [$projects]);
+        if(dao::isError()) return dao::getError();
+        return $result;
+    }
 }

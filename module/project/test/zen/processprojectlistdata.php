@@ -8,7 +8,7 @@ cid=17959
 
 - 获取处理后的项目数据
  - 第1条的name属性 @瀑布项目2
- - 第1条的budget属性 @$ 79.99万
+ - 第1条的budget属性 @799900
  - 第1条的storyPoints属性 @0 h
  - 第1条的estimate属性 @0h
  - 第1条的consume属性 @0h

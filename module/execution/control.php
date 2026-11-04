@@ -1219,6 +1219,9 @@ class execution extends control
             $oldPlans     = $this->dao->select('plan')->from(TABLE_PROJECTPRODUCT)->where('project')->eq($executionID)->andWhere('plan')->ne(0)->fetchPairs('plan');
             $oldExecution = $this->dao->findById($executionID)->from(TABLE_EXECUTION)->fetch();
 
+            /* 关闭后禁止修改时，详情页会隐藏编辑按钮，这里再校验一次，避免手改 URL 绕过。 */
+            if(!empty($oldExecution) && !common::canModify('execution', $oldExecution)) return $this->send(array('result' => 'fail', 'message' => $this->lang->execution->errorReadonly));
+
             /* Get the data from the post. */
             $formData = form::data(null, $executionID)
                 ->add('id', $executionID)
@@ -1391,8 +1394,16 @@ class execution extends control
 
         if($this->post->name)
         {
-            $postData   = fixer::input('post')->get();
-            $allChanges = $this->execution->batchUpdate($postData);
+            $fields = $this->config->execution->form->batchedit;
+            if(isset($project) && $project->model == 'scrum' && $project->hasProduct) $fields['project'] = array('type' => 'int', 'required' => false);
+
+            $executions = form::batchData($fields)->get();
+
+            /* 表单只渲染可编辑执行，这里再过滤一次，防止「打开批量编辑页后，管理员把关闭设置改成禁止修改」的竞态。 */
+            list($executions, $filteredIdList) = $this->executionZen->filterUnmodifiableExecutions($executions);
+            if(empty($executions) && !empty($filteredIdList)) return $this->send(array('result' => 'fail', 'message' => sprintf($this->lang->execution->batchEditFiltered, '#' . implode($this->lang->comma . '#', $filteredIdList))));
+
+            $allChanges = $this->execution->batchUpdate($executions);
             if(dao::isError()) return $this->send(array('result' => 'fail', 'message' => dao::getError()));
 
             $this->executeHooks(key($this->post->id));
@@ -1409,7 +1420,7 @@ class execution extends control
 
             if(in_array($this->config->edition, array('max', 'ipd')))
             {
-                $conflictExecutions = $this->execution->checkDateConflict($postData->id);
+                $conflictExecutions = $this->execution->checkDateConflict(array_keys($executions));
                 if(!empty($conflictExecutions))
                 {
                     $taskScheduleLink = $this->createLink('task', 'autoSchedule', 'executionID=' . current($conflictExecutions));
@@ -1435,6 +1446,13 @@ class execution extends control
         $relatedProjects = $this->dao->select('id,project')->from(TABLE_PROJECT)->where('id')->in($executionIDList)->fetchPairs(); /* 获取执行所属的项目列表。*/
         $projects        = $this->dao->select('*')->from(TABLE_PROJECT)->where('id')->in($relatedProjects)->fetchAll('id');        /* 获取执行所属的项目列表中每个项目的项目信息。*/
 
+        /* 关闭后禁止修改的执行不参与批量编辑，判定与编辑按钮的禁用规则保持一致。 */
+        list($executions, $filteredIdList) = $this->executionZen->filterUnmodifiableExecutions($executions);
+
+        /* 全部被过滤：弹提示后不进入批量编辑页。 */
+        $filteredTip = empty($filteredIdList) ? '' : sprintf($this->lang->execution->batchEditFiltered, '#' . implode($this->lang->comma . '#', $filteredIdList));
+        if(empty($executions) && $filteredTip) return $this->send(array('result' => 'fail', 'load' => array('alert' => $filteredTip, 'load' => true)));
+
         $frozenStages = '';
         $hasStage     = false;
         foreach($executions as $key => $execution)
@@ -1451,8 +1469,11 @@ class execution extends control
         list($pmUsers, $poUsers, $qdUsers, $rdUsers) = $this->executionZen->setUserMoreLink($executions);
 
         /* Set custom fields. */
+        $customFields = array();
+        $showFields   = $this->config->execution->custom->batchEditFields;
         foreach(explode(',', $this->config->execution->list->customBatchEditFields) as $field)
         {
+            if(strpos(",{$this->config->execution->edit->requiredFields},", ",{$field},") !== false) $showFields .= ",{$field}";
             $fieldTitle = $this->app->tab == 'execution' ? str_replace($this->lang->executionCommon, $this->lang->execution->common, $this->lang->execution->$field) : $this->lang->execution->$field;
             if($field == 'lifetime') $fieldTitle = $this->app->tab == 'execution' ? $this->lang->execution->execType : $this->lang->execution->type;
             if($field == 'team') $fieldTitle = $this->lang->execution->teamName;
@@ -1467,7 +1488,7 @@ class execution extends control
         }
 
         $this->view->customFields = $customFields;
-        $this->view->showFields   = $this->config->execution->custom->batchEditFields;
+        $this->view->showFields   = $showFields;
         $this->view->title        = $this->lang->execution->batchEdit;
         $this->view->executions   = $executions;
         $this->view->allProjects  = $allProjects;
@@ -1479,6 +1500,7 @@ class execution extends control
         $this->view->from         = $this->app->tab;
         $this->view->parents      = $this->execution->getByIdList($parentIdList);
         $this->view->frozenStages = $frozenStages;
+        $this->view->filteredTip  = $filteredTip;
         $this->view->hasStage     = $hasStage;
         $this->display();
     }

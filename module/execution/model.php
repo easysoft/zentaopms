@@ -546,19 +546,19 @@ class executionModel extends model
      * 批量编辑执行。
      * Batch update executions.
      *
-     * @param  object $postData
+     * @param  array  $data
      * @access public
      * @return array|false
      */
-    public function batchUpdate(object $postData): array|false
+    public function batchUpdate(array $data): array|false
     {
         $this->loadModel('user');
         $this->loadModel('project');
         $this->app->loadLang('programplan');
 
         $allChanges    = array();
-        $oldExecutions = $this->getByIdList($postData->id);
-        $executions    = $this->buildBatchUpdateExecutions($postData, $oldExecutions);
+        $oldExecutions = $this->getByIdList(array_keys($data));
+        $executions    = $this->buildBatchUpdateExecutions($data, $oldExecutions);
         if(dao::isError()) return false;
 
         /* Update burn before close execution. */
@@ -615,7 +615,7 @@ class executionModel extends model
             {
                 $execution->parent = $execution->project;
                 $execution->path   = ",{$execution->project},{$executionID},";
-                $this->changeProject((int)$execution->project, $oldExecution->project, $executionID, isset($postData->syncStories[$executionID]) ? $postData->syncStories[$executionID] : 'no');
+                $this->changeProject((int)$execution->project, $oldExecution->project, $executionID, isset($data[$executionID]->syncStories) ? $data[$executionID]->syncStories : 'no');
             }
 
             if(!empty($execution->attribute) && $oldExecution->attribute != $execution->attribute && $execution->attribute != 'mix')
@@ -1492,14 +1492,15 @@ class executionModel extends model
      * @param  string|int  $param      skipParent|hasParentName
      * @param  string      $orderBy
      * @param  object|null $pager
+     * @param  array       $excludeIdList 需要过滤掉的执行ID列表。Execution id list to be excluded.
      * @access public
      * @return array
      */
-    public function getStatData(int $projectID = 0, string $browseType = 'undone', int $productID = 0, int $branch = 0, bool $withTasks = false, string|int $param = '', string $orderBy = 'id_asc', ?object $pager = null): array
+    public function getStatData(int $projectID = 0, string $browseType = 'undone', int $productID = 0, int $branch = 0, bool $withTasks = false, string|int $param = '', string $orderBy = 'id_asc', ?object $pager = null, array $excludeIdList = array()): array
     {
         if(commonModel::isTutorialMode()) return $this->loadModel('tutorial')->getExecutionStats($browseType);
 
-        $executions = $this->fetchExecutionList($projectID, $browseType, $productID, (int) $param, $orderBy, $pager);
+        $executions = $this->fetchExecutionList($projectID, $browseType, $productID, (int) $param, $orderBy, $pager, $excludeIdList);
         $executions = $this->batchProcessExecution($executions, $projectID, $productID, $withTasks, $param);
 
         return array_values($executions);
@@ -1593,10 +1594,11 @@ class executionModel extends model
      * @param  string      $orderBy
      * @param  int         $param
      * @param  object|null $pager
+     * @param  array       $excludeIdList 需要过滤掉的执行ID列表。Execution id list to be excluded.
      * @access public
      * @return array
      */
-    public function fetchExecutionList(int $projectID = 0, string $browseType = 'undone', int $productID = 0, int $param = 0, string $orderBy = 'id_asc', ?object $pager = null): array
+    public function fetchExecutionList(int $projectID = 0, string $browseType = 'undone', int $productID = 0, int $param = 0, string $orderBy = 'id_asc', ?object $pager = null, array $excludeIdList = array()): array
     {
         if(strpos($orderBy, 'nameCol') !== false) $orderBy = str_replace('nameCol', 'name', $orderBy);
         /* Construct the query SQL at search executions. */
@@ -1625,6 +1627,7 @@ class executionModel extends model
             ->beginIF($browseType == 'reviewedby')
             ->andWhere("FIND_IN_SET('{$this->app->user->account}', t1.`reviewedBy`)")
             ->fi()
+            ->beginIF($excludeIdList)->andWhere('t1.id')->notin($excludeIdList)->fi()
             ->orderBy($orderBy)
             ->page($pager, 't1.id')
             ->fetchAll('id', false);
@@ -4173,6 +4176,10 @@ class executionModel extends model
     public static function isClickable(object $execution, string $action): bool
     {
         if(!empty($execution->frozen) && in_array($action, array('edit', 'createChildStage', 'delete', 'putoff'))) return false;
+
+        /* 执行关闭后禁止修改时，编辑按钮不可用：执行列表/项目执行列表置灰，详情页隐藏。 */
+        if($action == 'edit' && !commonModel::canModify('execution', $execution)) return false;
+
         if($action == 'createChildStage') return commonModel::hasPriv('programplan', 'create') && $execution->type == 'stage';
         if($action == 'createTask')  return commonModel::hasPriv('task', 'create') && commonModel::hasPriv('execution', 'create') && empty($execution->isParent);
         if($action == 'edit') return isset($execution->projectModel) && in_array($execution->projectModel, array('waterfall', 'waterfallplus', 'ipd')) ? commonModel::hasPriv('programplan', 'edit') : commonModel::hasPriv('execution', 'edit');
@@ -5314,7 +5321,8 @@ class executionModel extends model
      */
     public function buildExecutionAction(object $execution, string $actionKey, array $flowActionConditions, bool $canModify = false): array
     {
-        $isStage = in_array($execution->projectModel, array('waterfall', 'waterfallplus', 'ipd'));
+        $isStage         = in_array($execution->projectModel, array('waterfall', 'waterfallplus', 'ipd'));
+        $readonlyActions = array('edit', 'createTask', 'createChildStage');
 
         static $canCreateChildStage, $canCreateTask, $canEditStage, $canEditExecution;
         if($canCreateChildStage === null) $canCreateChildStage = commonModel::hasPriv('programplan', 'create');
@@ -5325,7 +5333,8 @@ class executionModel extends model
         $action = array();
         foreach(explode('|', $actionKey) as $actionName)
         {
-            if(!$canModify && !in_array($actionName, array('edit', 'delete', 'activate', 'gantt'))) continue;
+            $isReadonlyAction = !$canModify && in_array($actionName, $readonlyActions);
+            if(!$canModify && !$isReadonlyAction && !in_array($actionName, array('delete', 'activate', 'gantt'))) continue;
             if($actionName == 'createChildStage' && !$canCreateChildStage) continue;
             if($actionName == 'createTask' && !$canCreateTask)  continue;
             if($actionName == 'edit' && $isStage && !$canEditStage) continue;
@@ -5333,11 +5342,13 @@ class executionModel extends model
             if(!in_array($actionName, array('createTask', 'createChildStage', 'edit')) && !commonModel::hasPriv('execution', $actionName)) continue;
 
             $action = array('name' => $actionName, 'disabled' => $this->isClickable($execution, $actionName) ? false : true);
+            if($isReadonlyAction) $action['disabled'] = true;
 
             if($actionName == 'createChildStage' && $action['disabled'] && $execution->type != 'stage') $action['hint'] = $this->lang->programplan->error->notStage;
             if(!$action['disabled']) break;
             if($actionName == 'close' && $execution->status != 'closed') break;
             if(!empty($execution->frozen) && in_array($actionName, array('edit', 'createChildStage', 'delete', 'putoff'))) $action['hint'] = sprintf($this->lang->execution->stageFrozenTip, $this->lang->execution->$actionName);
+            if($isReadonlyAction) $action['hint'] = $this->lang->execution->errorReadonly;
         }
 
         if(empty($action)) return $action;

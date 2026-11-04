@@ -121,4 +121,21 @@ class kanbanZenTest extends baseTest
         }
     }
 
+    /**
+     * Test buildExecutionItems method.
+     *
+     * @access public
+     * @return mixed
+     */
+    public function buildExecutionItemsTest()
+    {
+        // 调用被测方法
+        $this->invokeArgs('buildExecutionItems', []);
+
+        if(dao::isError()) return dao::getError();
+
+        // 获取设置到view中的executionItems
+        $view = $this->getProperty('view');
+        return $view->executionItems;
+    }
 }

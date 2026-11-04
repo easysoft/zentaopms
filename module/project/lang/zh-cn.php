@@ -12,6 +12,7 @@ $lang->project->batchEdit           = "批量编辑{$lang->projectCommon}";
 $lang->project->view                = "{$lang->projectCommon}概况";
 $lang->project->batchEdit           = '批量编辑';
 $lang->project->browse              = "{$lang->projectCommon}列表";
+
 $lang->project->all                 = "所有{$lang->projectCommon}";
 $lang->project->involved            = "我参与的{$lang->projectCommon}";
 $lang->project->start               = "启动{$lang->projectCommon}";
@@ -289,6 +290,8 @@ $lang->project->allSummary             = "本页共 %s 个{$lang->projectCommon}
 $lang->project->checkedSummary         = "选中 %total% 个{$lang->projectCommon}。";
 $lang->project->checkedAllSummary      = "选中 %total% 个{$lang->projectCommon}，未开始 %wait%，进行中 %doing%，已挂起 %suspended%，已关闭 %closed% 。";
 $lang->project->selectProductTip       = "未选择{$lang->productCommon}时，系统会自动创建和{$lang->projectCommon}同名{$lang->productCommon}。";
+$lang->project->batchEditFiltered      = '“%s”项目关闭后禁止修改，已被过滤。';
+$lang->project->closedTip              = '项目关闭后禁止修改';
 
 $lang->project->error = new stdclass();
 $lang->project->error->existProductName = "{$lang->productCommon}名称已存在。";
@@ -298,6 +301,7 @@ $lang->project->error->budgetTooLarge   = '『预算』金额不能大于 %s。'
 $lang->project->error->productNotEmpty  = "请关联{$lang->productCommon}或创建{$lang->productCommon}。";
 $lang->project->error->emptyBranch      = '分支不能为空！';
 $lang->project->error->endLessBegin     = '计划结束日期不能小于计划开始日期！';
+$lang->project->error->readonly         = '项目关闭后禁止修改，请先激活项目。';
 
 $lang->project->tip = new stdclass();
 $lang->project->tip->closed     = '该项目已是关闭状态，无须关闭。';

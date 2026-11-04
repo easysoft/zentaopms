@@ -172,6 +172,8 @@ $lang->execution->stageFrozenTip     = 'After the stage are baselined, %s is not
 $lang->execution->createChildStage   = 'create child stage';
 $lang->execution->ganttDrag          = 'Drag';
 $lang->execution->frozenTip          = 'Stage %s has been frozen and will not be editable.';
+$lang->execution->batchEditFiltered  = '“%s” can not be modified because the execution is closed, and has been filtered out.';
+$lang->execution->errorReadonly      = 'The execution is closed and cannot be modified. Please activate it first.';
 $lang->execution->createTaskTip1     = 'Tasks cannot be created for a parent story.';
 $lang->execution->createTaskTip2     = 'Tasks can only be created for active development stories.';
 
