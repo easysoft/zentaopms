@@ -3292,6 +3292,45 @@ class kanbanModel extends model
     }
 
     /**
+     * 移动研发看板中的卡片单元格。
+     * Move the card cell in the RD kanban.
+     *
+     * @param  int    $executionID
+     * @param  int    $cardID
+     * @param  int    $fromColID
+     * @param  int    $toColID
+     * @param  int    $fromLaneID
+     * @param  int    $toLaneID
+     * @param  string $browseType
+     * @param  string $groupBy
+     * @access public
+     * @return bool
+     */
+    public function moveExecutionCard(int $executionID, int $cardID, int $fromColID, int $toColID, int $fromLaneID, int $toLaneID, string $browseType = 'all', string $groupBy = 'default'): bool
+    {
+        $fromCell = $this->dao->select('id, cards, lane')->from(TABLE_KANBANCELL)->where('kanban')->eq($executionID)
+            ->andWhere('`column`')->eq($fromColID)
+            ->beginIF(!$groupBy || $groupBy == 'default')->andWhere('lane')->eq($fromLaneID)->fi()
+            ->beginIF($groupBy && $groupBy != 'default')
+            ->andWhere('type')->eq($browseType)
+            ->andWhere('cards')->like("%,$cardID,%")
+            ->fi()
+            ->fetch();
+
+        if($groupBy && $groupBy != 'default') $fromLaneID = $toLaneID = $fromCell->lane;
+
+        $toCell    = $this->dao->select('id, cards')->from(TABLE_KANBANCELL)->where('kanban')->eq($executionID)->andWhere('lane')->eq($toLaneID)->andWhere('`column`')->eq($toColID)->fetch();
+        $fromCards = str_replace(",$cardID,", ',', $fromCell->cards);
+        $fromCards = $fromCards == ',' ? '' : $fromCards;
+        $toCards   = ',' . implode(',', array_unique(array_filter(explode(',', !empty($toCell->cards) ? $toCell->cards : '')))) . ",$cardID,";
+
+        $this->updateExecutionCell($executionID, $fromColID, $fromLaneID, $fromCards);
+        $this->updateExecutionCell($executionID, $toColID, $toLaneID, $toCards);
+
+        return !dao::isError();
+    }
+
+    /**
      * 更新卡片的颜色。
      * Update a card's color.
      *

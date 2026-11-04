@@ -226,14 +226,25 @@ $config->execution->actionList['delete']['url']       = helper::createLink('exec
 
 $config->execution->actionList['suspend']['icon']        = 'pause';
 $config->execution->actionList['suspend']['text']        = $lang->execution->suspend;
+$config->execution->actionList['suspend']['hint']        = $lang->execution->suspend;
 $config->execution->actionList['suspend']['url']         = helper::createLink('execution', 'suspend', "executionID={rawID}");
 $config->execution->actionList['suspend']['data-toggle'] = 'modal';
 
 $config->execution->actionList['putoff']['icon']        = 'calendar';
 $config->execution->actionList['putoff']['text']        = $lang->execution->putoff;
+$config->execution->actionList['putoff']['hint']        = $lang->execution->putoff;
 $config->execution->actionList['putoff']['url']         = helper::createLink('execution', 'putoff', "executionID={rawID}");
 $config->execution->actionList['putoff']['data-toggle'] = 'modal';
 $config->execution->actionList['putoff']['data-size']   = 'lg';
+
+$config->execution->actionList['team']['icon'] = 'team';
+$config->execution->actionList['team']['text'] = $lang->team->common;
+$config->execution->actionList['team']['hint'] = $lang->team->common;
+$config->execution->actionList['team']['url']  = helper::createLink('execution', 'team', "executionID={rawID}");
+
+$config->execution->actionList['more']['type']  = 'dropdown';
+$config->execution->actionList['more']['caret'] = true;
+$config->execution->actionList['more']['hint']  = $lang->more;
 
 $config->execution->actions = new stdclass();
 $config->execution->actions->view = array();

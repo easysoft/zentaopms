@@ -12,6 +12,28 @@ declare(strict_types=1);
 class executionTao extends executionModel
 {
     /**
+     * 处理团队列表排序字段。
+     * Process the order by field of the team list.
+     *
+     * @param  string $orderBy
+     * @access protected
+     * @return string
+     */
+    protected function processTeamOrderBy(string $orderBy): string
+    {
+        if(empty($orderBy)) return '';
+
+        $orders = explode(',', $orderBy);
+        return implode(',', array_map(function($order)
+        {
+            if(strpos($order, 'realname') === 0 || strpos($order, 'userID') === 0) return $order;
+            if(strpos($order, 'total') === 0) return str_replace('total', 'totalHours', $order);
+            return "t1.{$order}";
+
+        }, $orders));
+    }
+
+    /**
      * 根据给定条件构建执行键值对。
      * Build execution id:name pairs through the conditions.
      *

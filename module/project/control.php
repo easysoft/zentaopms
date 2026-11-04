@@ -198,6 +198,25 @@ class project extends control
     }
 
     /**
+     * 获取可复制团队的项目列表。
+     * Ajax: get projects that can be used to copy team.
+     *
+     * @param  int    $programID
+     * @param  int    $excludeProjectID
+     * @access public
+     * @return void
+     */
+    public function ajaxGetCopyTeams(int $programID = 0, int $excludeProjectID = 0)
+    {
+        $teams = $this->project->getPairsByProgram($programID, 'all', false, 'id_desc');
+        unset($teams[$excludeProjectID]);
+
+        $items = array();
+        foreach($teams as $id => $name) $items[] = array('text' => $name, 'value' => $id);
+        echo json_encode($items);
+    }
+
+    /**
      * 选中项目或项目集时，获取项目表单数据：创建或编辑。
      * Ajax: Get selected object's form information: create or edit.
      *
@@ -433,7 +452,17 @@ class project extends control
 
             $projectID = $this->project->create($project, $postData);
             if(dao::isError()) return $this->send(array('result' => 'fail', 'message' => dao::getError()));
-            if($project->model == 'kanban') $this->project->addTeamMembers($projectID, $project, (array)$this->post->teamMembers);
+
+            /* 不启用迭代的项目：保存团队成员，并同步影子迭代团队；看板项目保持原有行为。 */
+            if(empty($project->multiple))
+            {
+                $this->project->addTeamMembers($projectID, $project, (array)$this->post->teamMembers);
+                $this->loadModel('execution')->syncNoMultipleSprint($projectID);
+            }
+            elseif($project->model == 'kanban')
+            {
+                $this->project->addTeamMembers($projectID, $project, (array)$this->post->teamMembers);
+            }
             $actionID = $this->loadModel('action')->create('project', $projectID, 'opened');
 
             $project->id = $projectID;
@@ -626,6 +655,7 @@ class project extends control
             if(helper::isApiRequest()) return $this->send(array('status' => 'fail', 'code' => 404, 'message' => '404 Not found'));
             return $this->send(array('result' => 'success', 'load' => array('alert' => $this->lang->notFound, 'locate' => $this->createLink('project', 'browse'))));
         }
+        $project->desc = $this->loadModel('file')->setImgSize($project->desc); // 项目描述中的图片支持预览功能。
 
         $projectBranches     = $this->project->getBranchesByProject($projectID);
         $linkedProductIdList = empty($projectBranches) ? '' : array_keys($projectBranches);
@@ -1222,10 +1252,11 @@ class project extends control
      * Browse team of a project.
      *
      * @param  int    $projectID
+     * @param  string $orderBy
      * @access public
      * @return void
      */
-    public function team(int $projectID = 0)
+    public function team(int $projectID = 0, string $orderBy = '')
     {
         $this->app->loadLang('execution');
         $this->project->setMenu($projectID);
@@ -1235,7 +1266,8 @@ class project extends control
 
         $this->view->title        = $project->name . $this->lang->hyphen . $this->lang->project->team;
         $this->view->projectID    = $projectID;
-        $this->view->teamMembers  = $this->project->getTeamMembers($projectID);
+        $this->view->orderBy      = $orderBy;
+        $this->view->teamMembers  = $this->project->getTeamMembers($projectID, $orderBy);
         $this->view->deptUsers    = $this->loadModel('dept')->getDeptUserPairs($deptID, 'id');
         $this->view->canBeChanged = common::canModify('project', $project);
         $this->view->recTotal     = count($this->view->teamMembers);
@@ -1266,6 +1298,47 @@ class project extends control
         $this->loadModel('execution')->getLimitedExecution();
 
         return $this->send(array('result' => 'success', 'load' => $this->createLink($this->config->vision == 'or' ? 'marketresearch' : 'project', 'team', "projectID={$projectID}")));
+    }
+
+    #region
+    #
+    # 1. 输入：路由参数 $projectID(int)；POST accountList[] —— 勾选成员的账号
+    # 2. 处理流程
+    #        将要移除的成员传入projectModel::batchUnlinkMembers方法，以便进行批量移除。
+    #        刷新受限执行
+    #        返回
+    #region
+    /**
+     * 批量移除项目成员。
+     * Batch unlink members.
+     *
+     * @param  int    $projectID
+     * @access public
+     * @return void
+     */
+    public function batchUnlinkMember(int $projectID)
+    {
+        $accountList = $this->post->accountList;
+        if(!empty($accountList))
+        {
+            $this->project->batchUnlinkMembers($projectID, $accountList);
+
+            $users = $this->loadModel('user')->getPairs('noletter');
+            foreach($accountList as $account) $realnames[] = zget($users, $account);
+        }
+
+        if(dao::isError()) return $this->sendError(dao::getError());
+
+        $this->loadModel('execution')->getLimitedExecution();
+
+        /* 记录维护团队成员历史。 */
+        if(!empty($realnames))
+        {
+            $actionID = $this->loadModel('action')->create('project', $projectID, 'managedTeam');
+            $this->action->logHistory($actionID, array(array('field' => 'removeDiff', 'old' => '', 'new' => '', 'diff' => implode(',', $realnames))));
+        }
+
+        return $this->send(array('result' => 'success', 'message' => $this->lang->saveSuccess, 'load' => true));
     }
 
     /**

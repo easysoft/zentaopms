@@ -60,6 +60,7 @@ $items[] = array('name' => 'pri', 'label' => $lang->task->pri, 'control' => 'pri
 $items[] = array('name' => 'estimate', 'label' => $lang->task->estimateAB, 'width' => '64px', 'control' => array('type' => 'inputControl', 'suffix' => $lang->task->suffixHour, 'suffixWidth' => 20));
 $items[] = array('name' => 'consumed', 'label' => $lang->task->consumedThisTime, 'width' => '64px', 'control' => array('type' => 'inputControl', 'suffix' => $lang->task->suffixHour, 'suffixWidth' => 20));
 $items[] = array('name' => 'left', 'label' => $lang->task->leftAB, 'width' => '64px', 'control' => array('type' => 'inputControl', 'suffix' => $lang->task->suffixHour, 'suffixWidth' => 20));
+$items[] = array('name' => 'mailto', 'label' => $lang->task->mailto, 'width' => '180px', 'control' => array('control' => 'picker', 'multiple' => true, 'menu' => array('checkbox' => true), 'toolbar' => true), 'items' => $mailtoUsers);
 
 /* ====== Define the page structure with zin widgets ====== */
 formBatchPanel

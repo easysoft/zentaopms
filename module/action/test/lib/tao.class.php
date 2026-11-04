@@ -527,4 +527,22 @@ class actionTaoTest extends baseTest
 
         return $action->extra;
     }
+
+    /**
+     * Test processConfirmStoryChangeActionExtra method.
+     *
+     * @param  string $extra objectType|objectID
+     * @access public
+     * @return string
+     */
+    public function processConfirmStoryChangeActionExtraTest(string $extra): string
+    {
+        $action = new stdclass();
+        $action->extra = $extra;
+
+        $this->instance->processConfirmStoryChangeActionExtra($action);
+        if(dao::isError()) return dao::getError();
+
+        return $action->extra;
+    }
 }

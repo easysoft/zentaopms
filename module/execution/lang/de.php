@@ -217,7 +217,7 @@ $lang->execution->statusList['suspended'] = 'Ausgesetzt';
 $lang->execution->statusList['closed']    = 'Geschlossen';
 
 $lang->execution->aclList['open']    = "Inherited {$lang->projectCommon} ACL (for who can access the current {$lang->projectCommon})";
-$lang->execution->aclList['private'] = "Private (for team members and {$lang->projectCommon} stakeholders)";
+$lang->execution->aclList['private'] = "Private (for team members, {$lang->projectCommon} leaders, whitelist users and stakeholders)";
 
 $lang->execution->kanbanAclList['open']    = "Inherited {$lang->projectCommon}";
 $lang->execution->kanbanAclList['private'] = 'Private';
@@ -284,6 +284,7 @@ $lang->execution->batchChangeStatus         = "Batch Change Status";
 $lang->execution->manageMembers             = 'Teams verwalten';
 $lang->execution->manageTeamMember          = 'Members';
 $lang->execution->unlinkMember              = 'Mitgliefer entfernen';
+$lang->execution->batchUnlinkMember         = 'Mitglieder entfernen (Stapel)';
 $lang->execution->unlinkStory               = 'Story entfernen';
 $lang->execution->unlinkStoryAB             = 'Unlink';
 $lang->execution->batchUnlinkStory          = 'Mehere Storys entfernen';
@@ -356,9 +357,9 @@ $lang->execution->beginAndEnd          = 'Dauer';
 $lang->execution->lblStats             = 'Mannstunden Summe(h) : ';
 $lang->execution->DurationStats        = 'Duration information';
 $lang->execution->stats                = '<strong>%s</strong> Verfügbar, <strong>%s</strong> geplant, <strong>%s</strong> genutzt, <strong>%s</strong> Rest.';
-$lang->execution->taskSummary          = "Aufgaben auf dieser Seite: <strong>%s</strong> Total, <strong>%s</strong> Wartend, <strong>%s</strong> In Arbeit;  &nbsp;&nbsp;&nbsp;  Stunden : <strong>%s</strong> geplant., <strong>%s</strong> genutzt, <strong>%s</strong> Rest.";
-$lang->execution->pageSummary          = "Aufgaben auf dieser Seite:  <strong>%total%</strong>, <strong>%wait%</strong> Wartend, <strong>%doing%</strong> In Arbeit;    Stunden: <strong>%estimate%</strong>  geplant, <strong>%consumed%</strong> genutzt, <strong>%left%</strong> Rest.";
-$lang->execution->checkedSummary       = " <strong>%total%</strong> Geprüft, <strong>%wait%</strong> Wartend, <strong>%doing%</strong> In Arbeit;    Stunden: <strong>%estimate%</strong>  geplant, <strong>%consumed%</strong> genutzt, <strong>%left%</strong> Rest.";
+$lang->execution->taskSummary          = "Total: <strong>%s</strong> task(s). Waiting: <strong>%s</strong>. Doing: <strong>%s</strong>. Estimate: <strong>%s</strong>h. Cost: <strong>%s</strong>h. Left: <strong>%s</strong>h. <i class='icon icon-help mr-2' title ='In the summary data, estimated, consumed, and remaining hours of parent tasks are excluded; remaining hours of canceled and closed tasks are also excluded.'></i>";
+$lang->execution->pageSummary          = "Total tasks: <strong>%total%</strong>. Waiting: <strong>%wait%</strong>. Doing: <strong>%doing%</strong>.    Estimate: <strong>%estimate%</strong>h. Cost: <strong>%consumed%</strong>h. Left: <strong>%left%</strong>h. <i class='icon icon-help mr-2' title ='In the summary data, estimated, consumed, and remaining hours of parent tasks are excluded; remaining hours of canceled and closed tasks are also excluded.'></i>";
+$lang->execution->checkedSummary       = "Selected: <strong>%total%</strong>. Waiting: <strong>%wait%</strong>. Doing: <strong>%doing%</strong>. Estimate: <strong>%estimate%</strong>h. Cost: <strong>%consumed%</strong>h. Left: <strong>%left%</strong>h. <i class='icon icon-help mr-2' title ='In the summary data, estimated, consumed, and remaining hours of parent tasks are excluded; remaining hours of canceled and closed tasks are also excluded.'></i>";
 $lang->execution->executionSummary     = "Total executions: <strong>%s</strong>.";
 $lang->execution->pageExecSummary      = "Total executions: <strong>%total%</strong>. Waiting: <strong>%wait%</strong>. Doing: <strong>%doing%</strong>.";
 $lang->execution->checkedExecSummary   = "Ausgewählt: <strong>%total%</strong>. Geplant: <strong>%estimate%</strong> {$lang->execution->workHourUnit}. Genutzt: <strong>%consumed%</strong> {$lang->execution->workHourUnit}. Rest: <strong>%left%</strong> {$lang->execution->workHourUnit}.";
@@ -398,6 +399,7 @@ $lang->execution->copyTeamTitle        = "Choose a {$lang->project->common} or {
 /* Interactive prompts. */
 $lang->execution->confirmDelete                = "Möchten Sie {$lang->executionCommon}[%s] löschen?";
 $lang->execution->confirmUnlinkMember          = "Möchten Sie den Benutzer vom {$lang->executionCommon} entfernen?";
+$lang->execution->confirmBatchUnlinkMember     = "Möchten Sie %s vom {$lang->executionCommon} entfernen?";
 $lang->execution->confirmUnlinkStory           = "After Story is removed, cased linked to Story will be reomoved and tasks linked to Story will be cancelled. Do you want to continue?";
 $lang->execution->confirmBatchUnlinkStory      = "After Story is removed, cased linked to Story will be reomoved and tasks linked to Story will be cancelled.";
 $lang->execution->confirmSync                  = "After modifying the {$lang->projectCommon}, in order to maintain the consistency of data, the data of {$lang->productCommon}s, {$lang->SRCommon}s, teams and whitelist associated with the implementation will be synchronized to the new {$lang->projectCommon}. Please know.";

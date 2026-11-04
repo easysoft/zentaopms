@@ -475,7 +475,9 @@ class taskModel extends model
         if(!empty($oldTask->mode) && empty($task->mode)) $this->dao->delete()->from(TABLE_TASKTEAM)->where('task')->eq($task->id)->exec();
 
         if(!empty($task->story) && $this->post->syncChildren) $this->syncStoryToChildren($task);
-        if(!empty($task->mode) && $task->story != $oldTask->story && $task->storyVersion > $oldTask->storyVersion) $this->dao->update(TABLE_TASKTEAM)->set('`storyVersion`')->eq($task->storyVersion)->where('task')->eq($task->id)->exec();
+
+        /* The story version of the team is out of date when the story is changed, reset it with the version of the new story. */
+        if(!empty($task->mode) && $task->story != $oldTask->story && !empty($task->storyVersion)) $this->dao->update(TABLE_TASKTEAM)->set('`storyVersion`')->eq($task->storyVersion)->where('task')->eq($task->id)->exec();
     }
 
     /**
@@ -568,6 +570,11 @@ class taskModel extends model
         {
             $oldTask->comment = $this->post->comment;
             $this->loadModel('message')->sendMentionNotice('task', 'assign', $actionID, $oldTask);
+        }
+
+        if($oldTask->mode == 'linear' && !empty($oldTask->team))
+        {
+            $this->dao->update(TABLE_TASKTEAM)->set('`status`')->eq('doing')->set('`left`')->eq($task->left)->where('task')->eq($task->id)->andWhere('account')->eq($task->assignedTo)->exec();
         }
 
         return $changes;
@@ -1411,7 +1418,7 @@ class taskModel extends model
      *
      * @param  string|array $members
      * @param  object       $task
-     * @param  string       $type    current|next
+     * @param  string       $type    current|next|prev
      * @access public
      * @return string
      */
@@ -1425,11 +1432,17 @@ class taskModel extends model
         if(is_object($members[0])) $members = array_column($members, 'account');
 
         /* Get the member of the first unfinished task. */
-        $teamHours = array_values($task->team);
+        $teamHours   = array_values($task->team);
+        $prevAccount = '';
         foreach($members as $i => $account)
         {
-            if(isset($teamHours[$i]) && $teamHours[$i]->status == 'done') continue;
+            if(isset($teamHours[$i]) && $teamHours[$i]->status == 'done')
+            {
+                $prevAccount = $account;
+                continue;
+            }
             if($type == 'current') return $account;
+            if($type == 'prev') return $prevAccount;
             break;
         }
 
@@ -2561,7 +2574,6 @@ class taskModel extends model
             $myself = new self();
             if($task->mode == 'linear')
             {
-                if($action == 'assignto' && !in_array($task->status, array('done', 'cancel', 'closed'))) return false;
                 if($action == 'start' && in_array($task->status, array('wait', 'doing')))
                 {
                     if($task->assignedTo != $app->user->account) return false;
@@ -2620,6 +2632,9 @@ class taskModel extends model
      */
     public function manageTaskTeam(string $mode, object $task, object $teamData): array|false
     {
+        /* 已完成成员的选择框被禁用后不会随表单提交，先补全团队数据。*/
+        $this->appendTeamData($task->id, $teamData);
+
         /* Get old team member, and delete old task team. */
         $oldTeamData = $this->dao->select('*')->from(TABLE_TASKTEAM)->where('task')->eq($task->id)->fetchAll('account', false);
         $oldTeams    = array_values($oldTeamData);
@@ -2682,13 +2697,15 @@ class taskModel extends model
         {
             /* Set member information. */
             $member = new stdclass();
-            $member->task     = $task->id;
-            $member->order    = $order;
-            $member->account  = $account;
-            $member->estimate = isset($teamData->teamEstimate) ? (float)zget($teamData->teamEstimate, $index, 0.00) : 0.00;
-            $member->consumed = isset($teamData->teamConsumed) ? (float)zget($teamData->teamConsumed, $index, 0.00) : 0.00;
-            $member->left     = isset($teamData->teamLeft) ? (float)zget($teamData->teamLeft, $index, 0.00) : 0.00;
-            $member->status   = isset($oldTeamData[$account]->status) ? $oldTeamData[$account]->status : 'wait';
+            $member->task         = $task->id;
+            $member->order        = $order;
+            $member->account      = $account;
+            $member->estimate     = isset($teamData->teamEstimate) ? (float)zget($teamData->teamEstimate, $index, 0.00) : 0.00;
+            $member->consumed     = isset($teamData->teamConsumed) ? (float)zget($teamData->teamConsumed, $index, 0.00) : 0.00;
+            $member->left         = isset($teamData->teamLeft) ? (float)zget($teamData->teamLeft, $index, 0.00) : 0.00;
+            $member->status       = isset($oldTeamData[$account]->status) ? $oldTeamData[$account]->status : 'wait';
+            $member->storyVersion = isset($oldTeamData[$account]->storyVersion) ? (int)$oldTeamData[$account]->storyVersion : 1;
+
             if($task->status == 'wait' && $member->estimate > 0 && $member->left == 0) $member->left = $member->estimate;
             if($task->status == 'done') $member->left = 0;
             if($member->status == 'done' && !empty($member->left)) $member->status = 'doing';
@@ -3301,6 +3318,7 @@ class taskModel extends model
         }
 
         /* Compute hours and manage team for multi-task. */
+        if($teamData) $this->appendTeamData($taskID, $teamData);
         if($teamData && !empty($teamData->team) && count(array_filter($teamData->team)) > 1)
         {
             $teams = $this->manageTaskTeam($task->mode, $task, $teamData);
@@ -3975,7 +3993,7 @@ class taskModel extends model
         if($task->storyVersion == $task->latestStoryVersion) return true;
 
         $this->dao->update(TABLE_TASK)->set('`storyVersion`')->eq($task->latestStoryVersion)->where('id')->eq($taskID)->exec();
-        $this->dao->update(TABLE_TASKTEAM)->set('`storyVersion`')->eq($task->latestStoryVersion)->where('task')->eq($taskID)->andWhere('account')->eq($this->app->user->account)->exec();
+        $this->dao->update(TABLE_TASKTEAM)->set('`storyVersion`')->eq($task->latestStoryVersion)->where('task')->eq($taskID)->beginIF($task->mode == 'multi')->andWhere('account')->eq($this->app->user->account)->fi()->exec();
         if(dao::isError()) return false;
 
         $this->loadModel('action')->create('task', $taskID, 'confirmed', '', $task->latestStoryVersion);
@@ -3996,6 +4014,52 @@ class taskModel extends model
     }
 
     /**
+     * 批量获取需要确认需求变更的任务，已删除和不需要确认需求变更的任务会被过滤掉。
+     * Batch get the tasks that need to confirm the story change, the deleted tasks and the tasks that do not need to be confirmed are filtered out.
+     *
+     * @param  array  $taskIdList
+     * @access public
+     * @return array
+     */
+    public function getNeedConfirmList(array $taskIdList): array
+    {
+        if(empty($taskIdList)) return array();
+
+        $tasks = $this->dao->select('t1.id, t1.`assignedTo`, t1.mode, t1.status, t1.`storyVersion`, t2.status AS `storyStatus`, t2.version AS `latestStoryVersion`')
+            ->from(TABLE_TASK)->alias('t1')
+            ->leftJoin(TABLE_STORY)->alias('t2')->on('t1.story = t2.id')
+            ->where('t1.deleted')->eq(0)
+            ->andWhere('t1.id')->in($taskIdList)
+            ->andWhere('t1.vision')->eq($this->config->vision)
+            ->fetchAll('id', false);
+        if(empty($tasks)) return array();
+
+        /* Get the team members and the story version of the current user in the team tasks. */
+        $teamIdList        = array_keys(array_filter($tasks, function($task){return !empty($task->mode);}));
+        $teamGroups        = $teamIdList ? $this->dao->select('id,task,account,status')->from(TABLE_TASKTEAM)->where('task')->in($teamIdList)->fetchGroup('task', 'id') : array();
+        $storyVersionPairs = $teamIdList ? $this->getTeamStoryVersion($teamIdList) : array();
+
+        $needConfirmList = array();
+        foreach($taskIdList as $taskID)
+        {
+            if(empty($tasks[$taskID])) continue;
+            $task = $tasks[$taskID];
+
+            $task->team = empty($task->mode) ? false : zget($teamGroups, $taskID, array());
+            if(!empty($task->team)) $task->storyVersion = zget($storyVersionPairs, $taskID, $task->storyVersion);
+
+            /* Story changed or not. */
+            $task->needConfirm = false;
+            if(!empty($task->storyStatus) && $task->storyStatus == 'active' && !in_array($task->status, array('cancel', 'closed')) && $task->latestStoryVersion > $task->storyVersion) $task->needConfirm = true;
+            if(!$task->needConfirm) continue;
+
+            $needConfirmList[$taskID] = $task;
+        }
+
+        return $needConfirmList;
+    }
+
+    /**
      * 处理需求确认变更按钮。
      * Process confirm story change button.
      *
@@ -4006,9 +4070,9 @@ class taskModel extends model
     public function processConfirmStoryChange(object $task): object
     {
         if(empty($task->actions[0]['name']) || $task->actions[0]['name'] != 'confirmStoryChange') return $task;
-        if(empty($task->team) && (empty($task->assignedTo) || $task->assignedTo == $this->app->user->account)) return $task;
+        if($task->mode != 'multi' && (empty($task->assignedTo) || $task->assignedTo == $this->app->user->account)) return $task;
 
-        if(!empty($task->team))
+        if($task->mode == 'multi' && !empty($task->team))
         {
             $taskMembers = !empty($task->team) ? array_column($task->team, 'account') : array();
             $disabled    = !in_array($this->app->user->account, $taskMembers);
@@ -4257,5 +4321,35 @@ class taskModel extends model
             }
         }
         return true;
+    }
+
+    /**
+     * 追加团队数据。
+     * Append team data with the team source.
+     *
+     * 已完成成员的人员选择框被禁用后不会随表单提交，这里根据 teamSource 补回原有成员，保证按调整后的顺序保存团队成员。
+     *
+     * @param  int    $taskID
+     * @param  object $teamData
+     * @access public
+     * @return void
+     */
+    public function appendTeamData(int $taskID, object $teamData): void
+    {
+        if(empty($teamData->teamSource)) return;
+
+        $oldMembers = $this->dao->select('account')->from(TABLE_TASKTEAM)->where('task')->eq($taskID)->fetchPairs('account');
+        $teamList   = isset($teamData->team) ? $teamData->team : array();
+        $team       = array();
+        foreach($teamData->teamSource as $index => $source)
+        {
+            if(array_key_exists($index, $teamList))                   $team[$index] = $teamList[$index];
+            elseif(!empty($source) && in_array($source, $oldMembers)) $team[$index] = $source;
+        }
+        foreach($teamList as $index => $account)
+        {
+            if(!array_key_exists($index, $team)) $team[$index] = $account;
+        }
+        $teamData->team = $team;
     }
 }
