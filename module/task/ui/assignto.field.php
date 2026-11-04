@@ -17,7 +17,7 @@ $fields->field('left')
     ->label($lang->task->left)
     ->required(true)
     ->control('effortInput')
-    ->value((float)data('task.left'))
+    ->value(is_null(data('task.left')) ? null : (string)data('task.left'))
     ->hidden(!data('task') || data('task.status') == 'done' || data('task.status') == 'closed' || data('task.isParent') != '0');
 
 $fields->field('comment')
