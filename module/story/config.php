@@ -140,7 +140,7 @@ $config->story->actionList['createTask']['icon']        = 'plus';
 $config->story->actionList['createTask']['text']        = $lang->task->create;
 $config->story->actionList['createTask']['hint']        = $lang->task->create;
 $config->story->actionList['createTask']['key']         = 'createTask';
-$config->story->actionList['createTask']['url']         = array('module' => 'task', 'method' => 'create', 'params' => 'executionID={execution}&storyID={id}&moduleID={module}');
+$config->story->actionList['createTask']['url']         = array('module' => 'task', 'method' => 'create', 'params' => 'executionID={createTaskExecution}&storyID={id}&moduleID={module}');
 $config->story->actionList['createTask']['data-size']   = 'lg';
 $config->story->actionList['createTask']['data-toggle'] = 'modal';
 

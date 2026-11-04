@@ -1641,4 +1641,30 @@ class customModelTest extends baseTest
 
         return true;
     }
+
+    /**
+     * 同步「重复」关联对象。
+     * Test sync duplicate relation.
+     *
+     * @param  string $objectType
+     * @param  int    $objectID
+     * @param  int    $duplicateID
+     * @access public
+     * @return string
+     */
+    public function syncDuplicateRelationTest(string $objectType, int $objectID, int $duplicateID = 0): string
+    {
+        $this->instance->syncDuplicateRelation($objectType, $objectID, $duplicateID);
+        if(dao::isError()) return dao::getError(true);
+
+        $relations = $this->instance->dao->select('AID,BID,relation,`system`')->from(TABLE_RELATION)
+            ->where('AType')->eq($objectType)
+            ->andWhere('AID')->eq($objectID)
+            ->orderBy('BID')
+            ->fetchAll();
+
+        $result = array();
+        foreach($relations as $relation) $result[] = "{$relation->AID}-{$relation->BID}:{$relation->relation}:" . (int)$relation->system;
+        return implode(',', $result);
+    }
 }

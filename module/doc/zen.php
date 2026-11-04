@@ -684,11 +684,15 @@ class docZen extends doc
      */
     protected function setObjectsForCreate(string $linkType, object|null $lib, string $unclosed, int $objectID): void
     {
-        if(!empty($objectID))
+        $projectTemplate = false;
+        if(!empty($objectID) && in_array($linkType, array('project', 'execution'), true))
         {
-            $object = $this->loadModel('project')->fetchByID((int)$objectID);
-            if(!empty($object->isTpl)) dao::$filterTpl = 'never';
+            $this->dao->filterTpl('never');
+            $object = $this->loadModel($linkType)->fetchByID((int)$objectID);
+            $projectTemplate = $object && !empty($object->isTpl);
+            if(!$projectTemplate) $this->dao->filterTpl('always');
         }
+        $this->view->projectTemplate = $projectTemplate;
 
         $objects = array();
         if($linkType == 'project')
@@ -864,6 +868,16 @@ class docZen extends doc
      */
     protected function setObjectsForEdit(string $objectType, int $objectID): void
     {
+        $projectTemplate = false;
+        if(!empty($objectID) && in_array($objectType, array('project', 'execution'), true))
+        {
+            $this->dao->filterTpl('never');
+            $object = $this->loadModel($objectType)->fetchByID((int)$objectID);
+            $projectTemplate = $object && !empty($object->isTpl);
+            if(!$projectTemplate) $this->dao->filterTpl('always');
+        }
+        $this->view->projectTemplate = $projectTemplate;
+
         $objects = array();
         if($objectType == 'project')
         {
@@ -2141,14 +2155,31 @@ class docZen extends doc
      */
     protected function prepareDocViewData(string $spaceType, int|string $space, int &$libID, int $docID, object $doc): void
     {
-        $projects   = $this->loadModel('project')->getPairsByProgram(0, 'all', false, 'order_asc');
-        $products   = $this->loadModel('product')->getPairs();
-        $executions = $this->loadModel('execution')->getPairs(0, 'all', 'multiple,leaf');
+        $projects     = $this->loadModel('project')->getPairsByProgram(0, 'all', false, 'order_asc');
+        $products     = $this->loadModel('product')->getPairs();
+        $spaceProject = null;
+        if($spaceType == 'project' && (int)$space)
+        {
+            $this->dao->filterTpl('never');
+            $spaceProject = $this->loadModel('project')->fetchByID((int)$space);
+            if(!$spaceProject || empty($spaceProject->isTpl)) $this->dao->filterTpl('always');
+        }
+
+        if($spaceProject && !empty($spaceProject->isTpl))
+        {
+            $this->dao->filterTpl('never');
+            $executions = $this->loadModel('execution')->getPairs((int)$space, 'all', 'multiple,leaf');
+            $this->dao->filterTpl('always');
+        }
+        else
+        {
+            $executions = $this->loadModel('execution')->getPairs(0, 'all', 'multiple,leaf');
+        }
 
         $libPairs = $this->doc->getLibPairs($spaceType, 'withObject', (int)$space, '', $products, $projects, $executions);
         if($spaceType == 'project')
         {
-            $project = $this->loadModel('project')->getByID((int)$space, '');
+            $project = $spaceProject ?: $this->loadModel('project')->getByID((int)$space, '');
             if($project && $project->multiple) $libPairs += $this->doc->getExecutionLibPairsByProject((int)$space, 'withObject', $executions);
         }
 
@@ -2164,7 +2195,28 @@ class docZen extends doc
         $this->view->spaceType  = $spaceType;
         $this->view->space      = $space;
         $this->view->doc        = $doc;
-        $this->view->spaces     = $this->doc->getAllSubSpaces($this->app->tab != 'doc' ? $this->app->tab : 'all');
+
+        $spaces = $this->doc->getAllSubSpaces($this->app->tab != 'doc' ? $this->app->tab : 'all');
+
+        $this->dao->filterTpl('never');
+        $tplProjectID = (int)$doc->project;
+        if(!$tplProjectID && !empty($doc->execution))
+        {
+            $execution = $this->loadModel('execution')->fetchByID((int)$doc->execution);
+            $tplProjectID = $execution ? (int)$execution->project : 0;
+        }
+
+        $tplProject = $tplProjectID ? $this->loadModel('project')->fetchByID((int)$tplProjectID) : null;
+        $this->dao->filterTpl('always');
+
+        if($tplProject && !empty($tplProject->isTpl))
+        {
+            $spaceKey   = "project.{$tplProject->id}";
+            $spaceName  = isset($spaces[$spaceKey]) ? $spaces[$spaceKey] : ($this->lang->doc->spaceList['project'] . '/' . $tplProject->name);
+            $spaces     = array($spaceKey => $spaceName);
+        }
+
+        $this->view->spaces = $spaces;
         $this->view->libPairs   = $libPairs;
         $this->view->optionMenu = $chapterAndDocs;
         $this->view->groups     = $this->loadModel('group')->getPairs();

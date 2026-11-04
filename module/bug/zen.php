@@ -2382,7 +2382,15 @@ class bugZen extends bug
         /* If link from no head then reload. */
         if(isInModal()) return $this->send(array('result' => 'success', 'message' => $message, 'closeModal' => true));
 
-        return $this->send(array('result' => 'success', 'message' => $message, 'load' => $this->createLink('bug', 'browse', "productID={$productID}&branch={$branch}&browseType=unclosed&param=0&orderBy=id_desc")));
+        if($this->app->tab == 'execution' && $executionID)
+        {
+            $location = $this->createLink('execution', 'bug', "executionID=$executionID");
+        }
+        else
+        {
+            $location = $this->createLink('bug', 'browse', "productID={$productID}&branch={$branch}&browseType=unclosed&param=0&orderBy=id_desc");
+        }
+        return $this->send(array('result' => 'success', 'message' => $message, 'load' => $location));
     }
 
     /**

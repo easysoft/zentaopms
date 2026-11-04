@@ -36,14 +36,15 @@ class programplanModel extends model
      * @param  int    $productID
      * @param  string $browseType all|parent
      * @param  string $orderBy
+     * @param  bool   $skipTplFilter
      * @access public
      * @return array
      */
-    public function getStage(int $executionID = 0, int $productID = 0, string $browseType = 'all', string $orderBy = 'id_asc'): array
+    public function getStage(int $executionID = 0, int $productID = 0, string $browseType = 'all', string $orderBy = 'id_asc', bool $skipTplFilter = false): array
     {
         if(common::isTutorialMode()) return $this->loadModel('tutorial')->getExecutionStats();
 
-        $plans = $this->programplanTao->getStageList($executionID, $productID, $browseType, $orderBy);
+        $plans = $this->programplanTao->getStageList($executionID, $productID, $browseType, $orderBy, $skipTplFilter);
         return $this->processPlans($plans);
     }
 
@@ -379,11 +380,13 @@ class programplanModel extends model
      * @param  int    $productID
      * @param  int    $parentID
      * @param  int    $totalSyncData
+     * @param  array  $stageMap
      * @access public
      * @return bool
      */
-    public function create(array $plans, int $projectID = 0, int $productID = 0, int $parentID = 0, int $totalSyncData = 0): bool
+    public function create(array $plans, int $projectID = 0, int $productID = 0, int $parentID = 0, int $totalSyncData = 0, array &$stageMap = array()): bool
     {
+        $stageMap = array();
         if(empty($plans)) dao::$errors['message'][] = sprintf($this->lang->error->notempty, $this->lang->programplan->name);
         if(dao::isError()) return false;
 
@@ -411,7 +414,8 @@ class programplanModel extends model
 
             $level    = isset($plan->level) ? $plan->level : 0;
             $syncData = isset($plan->syncData) ? $plan->syncData : null;
-            unset($plan->level, $plan->syncData);
+            $sourceID = isset($plan->sourceID) ? (int)$plan->sourceID : 0;
+            unset($plan->level, $plan->syncData, $plan->sourceID);
 
             $parallel = isset($plan->parallel) ? $plan->parallel : 0;
             if(!empty($plan->point)) $enabledPoints = array_merge($enabledPoints, $plan->point);
@@ -444,6 +448,7 @@ class programplanModel extends model
                 $stageID = $this->programplanTao->insertStage($plan, $projectID, $productID, $level > 0 ? $plan->parent : $parentID);
                 if(dao::isError()) return false;
 
+                if(!empty($sourceID)) $stageMap[$sourceID] = $stageID;
                 $parents[$level] = $stageID;
                 $extra = ($project && $project->hasProduct and !empty($linkProducts['products'])) ? implode(',', $linkProducts['products']) : '';
                 $this->action->create('execution', $stageID, 'opened', '', $extra);

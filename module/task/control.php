@@ -65,6 +65,14 @@ class task extends control
             }
         }
 
+        if(empty($executionID) && $storyID > 0)
+        {
+            $executionID = $this->story->getLatestExecutionID($storyID);
+            $execution   = $this->execution->getByID($executionID);
+            $canModify   = !empty($execution) && common::canModify('execution', $execution);
+            if(!$canModify || !$this->execution->checkPriv($executionID) || $this->taskZen->isLimitedInExecution($executionID)) $executionID = 0;
+        }
+
         $this->session->set('executionStoryList', $this->app->getURI(true), 'execution');
 
         /* Set menu and get execution information. */

@@ -146,20 +146,51 @@ class programplan extends control
      * @param  string $executionType
      * @param  string $from
      * @param  int    $syncData
+     * @param  int    $copyProjectID
+     * @param  string $copyFrom
      * @access public
      * @return void
      */
-    public function create(int $projectID = 0, int $productID = 0, int $planID = 0, string $executionType = 'stage', string $from = '', int $syncData = 0)
+    public function create(int $projectID = 0, int $productID = 0, int $planID = 0, string $executionType = 'stage', string $from = '', int $syncData = 0, int $copyProjectID = 0, string $copyFrom = '')
     {
         $this->loadModel('review');
         $this->productID = $this->commonAction($projectID, $productID);
+        $copyProjectID   = $from == 'projectCopy' ? $copyProjectID : 0;
+        $copyFrom        = $from == 'projectCopy' ? $copyFrom : '';
+        $copyProject     = null;
+        if($from == 'projectCopy' && $copyProjectID)
+        {
+            $copyProject        = $this->project->getById($copyProjectID);
+            $accessibleProjects = $this->project->getPairsByProgram();
+            if(empty($copyProject) || (empty($copyProject->isTpl) && !isset($accessibleProjects[$copyProjectID]))) $copyProjectID = 0;
+            if($copyFrom == '' && !empty($copyProject->isTpl)) $copyFrom = 'template';
+        }
+
         if($_POST)
         {
             $plans = $this->programplanZen->buildPlansForCreate($projectID, $planID);
             if(dao::isError()) return $this->send(array('result' => 'fail', 'message' => dao::getError()));
 
-            $this->programplan->create($plans, $projectID, $this->productID, $planID, $syncData);
+            /* Keep the source stage mapping for copying related data later in this request. */
+            $stageMap = array();
+            $this->programplan->create($plans, $projectID, $this->productID, $planID, $syncData, $stageMap);
             if(dao::isError()) return $this->send(array('result' => 'fail', 'message' => dao::getError()));
+
+            if($from == 'projectCopy' && $copyProjectID && !empty($stageMap))
+            {
+                $projectModel = $this->loadModel('project');
+                if(method_exists($projectModel, 'copyProjectTasksByStageMap'))
+                {
+                    $taskMap = $projectModel->copyProjectTasksByStageMap($copyProjectID, $projectID, $stageMap, $copyFrom);
+                    if(dao::isError()) return $this->send(array('result' => 'fail', 'message' => dao::getError()));
+
+                    if(method_exists($projectModel, 'copyProjectStageDataByStageMap'))
+                    {
+                        $projectModel->copyProjectStageDataByStageMap($copyProjectID, $projectID, $stageMap, $taskMap);
+                        if(dao::isError()) return $this->send(array('result' => 'fail', 'message' => dao::getError()));
+                    }
+                }
+            }
 
             $locate = $this->session->projectPlanList ? $this->session->projectPlanList : $this->createLink('project', 'execution', "status=all&projectID={$projectID}&orderBy=order_asc&productID={$productID}");
             if(in_array($this->config->edition, array('max', 'ipd')))
@@ -179,7 +210,7 @@ class programplan extends control
                 }
             }
 
-            if($from == 'projectCreate') $locate = $this->createLink('project', 'create', "model=&programID=0&copyProjectID=0&extra=showTips=1,project=$projectID");
+            if(in_array($from, array('projectCreate', 'projectCopy'))) $locate = $this->createLink('project', 'create', "model=&programID=0&copyProjectID=0&extra=showTips=1,project=$projectID");
             $this->send(array('result' => 'success', 'message' => $this->lang->saveSuccess, 'load' => $locate));
         }
 
@@ -195,13 +226,49 @@ class programplan extends control
                 if($plan->path == $programPlan->path || strpos($plan->path, $programPlan->path) !== 0) unset($plans[$planID]);
             }
         }
-        $plans = $this->programplanZen->sortPlans($plans);
+        $plans          = $this->programplanZen->sortPlans($plans);
+        $copyPlans      = false;
+        $copyDateOffset = 0;
+
+        if($from == 'projectCopy' && empty($plans) && $copyProjectID)
+        {
+            /* Template stages have isTpl=1, so the copy source query needs to include them. */
+            $plans     = $this->programplan->getStage($copyProjectID, $this->productID, 'all', 'grade_asc,order_asc', true);
+            $plans     = $this->programplanZen->sortPlans($plans);
+            $copyPlans = true;
+
+            if($copyProject)
+            {
+                $copyBaseDate = (!empty($copyProject) && ($copyFrom == 'template' || !empty($copyProject->isTpl))) ? $copyProject->begin : '';
+                if(!empty($copyBaseDate) && helper::isZeroDate($copyBaseDate)) $copyBaseDate = '';
+                foreach($plans as $plan)
+                {
+                    if($copyBaseDate || empty($plan->begin) || helper::isZeroDate($plan->begin)) continue;
+                    $copyBaseDate = $plan->begin;
+                }
+                if(empty($copyBaseDate) && !empty($copyProject->begin) && !helper::isZeroDate($copyProject->begin)) $copyBaseDate = $copyProject->begin;
+                if(!empty($project->begin) && !empty($copyBaseDate)) $copyDateOffset = helper::diffDate($project->begin, $copyBaseDate);
+            }
+        }
 
         /* Set programplan typeList. */
         if($executionType != 'stage') unset($this->lang->execution->typeList[''], $this->lang->execution->typeList['stage']);
 
-        /* Unset percent for create IPD project.*/
-        if($project->model == 'ipd') $this->config->programplan->list->customCreateFields = str_replace(',percent', '', $this->config->programplan->list->customCreateFields);
+        /* Unset percent for create IPD project or copy project. */
+        if($project->model == 'ipd' || $from == 'projectCopy')
+        {
+            $fields = explode(',', $this->config->programplan->list->customCreateFields);
+            $fields = array_diff($fields, array('percent'));
+            $this->config->programplan->list->customCreateFields = implode(',', $fields);
+
+            $customKey = 'create' . ucfirst($project->model) . 'Fields';
+            if(isset($this->config->programplan->custom->$customKey))
+            {
+                $fields = explode(',', $this->config->programplan->custom->$customKey);
+                $fields = array_diff($fields, array('percent'));
+                $this->config->programplan->custom->$customKey = implode(',', $fields);
+            }
+        }
 
         $viewData = new stdclass();
         $viewData->productID     = $productID;
@@ -212,6 +279,11 @@ class programplan extends control
         $viewData->project       = $project;
         $viewData->plans         = $plans;
         $viewData->syncData      = $syncData;
+        $viewData->from          = $from;
+        $viewData->copyPlans     = $copyPlans;
+        $viewData->copyProjectID  = $copyProjectID;
+        $viewData->copyFrom       = $copyFrom;
+        $viewData->copyDateOffset = $copyDateOffset;
 
         $this->programplanZen->buildCreateView($viewData);
         $this->display();
