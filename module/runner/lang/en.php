@@ -1,13 +1,13 @@
 <?php
-$lang->runner->manageRunner = 'Runner Management';
-$lang->runner->browse       = 'Runner List';
-$lang->runner->create       = 'Add Runner';
-$lang->runner->createGuide  = 'Add Runner Guide';
-$lang->runner->edit         = 'Edit Runner';
+$lang->runner->manageRunner = 'Executor Management';
+$lang->runner->browse       = 'Executor List';
+$lang->runner->create       = 'Add Executor';
+$lang->runner->createGuide  = 'Add Executor Guide';
+$lang->runner->edit         = 'Edit Executor';
 $lang->runner->enable       = 'Enable';
 $lang->runner->disable      = 'Suspend';
-$lang->runner->delete       = 'Delete Runner';
-$lang->runner->changeState  = 'Enable/Suspend Runner';
+$lang->runner->delete       = 'Delete Executor';
+$lang->runner->changeState  = 'Enable/Suspend Executor';
 
 $lang->runner->name        = 'Name';
 $lang->runner->status      = 'Status';
@@ -45,7 +45,7 @@ $lang->runner->archList['arm64'] = 'arm64';
 $lang->runner->cmdList = array();
 $lang->runner->cmdList['windows'] = <<<EOF
 # Note: run PowerShell as Administrator and switch to the target install directory before running the following commands
-# 1. Download runner and dependency tools to specified path
+# 1. Download executor and dependency tools to specified path
 powershell -command "Invoke-WebRequest -Uri '%PACKAGE_URL%' -OutFile 'runner-plugin-installer.exe'"
 
 # 2. Grant execute permission and run the installer
@@ -55,7 +55,7 @@ Unblock-File .\\runner-plugin-installer.exe; .\\runner-plugin-installer.exe inst
 .\\install.bat %GITFOX_URL% %GITFOX_TOKEN% %RUNNER_RUNTIME% %RUNNER_LABELS%
 EOF;
 $lang->runner->cmdList['linux'] = <<<EOF
-# 1. Download runner and dependency tools to specified path
+# 1. Download executor and dependency tools to specified path
 sudo curl --output "runner-plugin-installer" "%PACKAGE_URL%"
 
 # 2. Grant execute permission and run the installer
@@ -82,9 +82,9 @@ helm install --namespace <NAMESPACE> --name gitfox-runner -f <CONFIG_VALUES_FILE
 EOF;
 
 $lang->runner->notice = new stdclass();
-$lang->runner->notice->confirmDelete    = 'Are you sure to delete this Runner?';
-$lang->runner->notice->confirmDisable   = 'Are you sure to suspend this Runner?';
-$lang->runner->notice->disableDelete    = 'Online status runner cannot be deleted';
+$lang->runner->notice->confirmDelete    = 'Are you sure to delete this executor?';
+$lang->runner->notice->confirmDisable   = 'Are you sure to suspend this executor?';
+$lang->runner->notice->disableDelete    = 'Online executors cannot be deleted';
 $lang->runner->notice->nameLength       = 'Name cannot exceed 200 characters';
 $lang->runner->notice->descLength       = 'Description cannot exceed 500 characters';
 $lang->runner->notice->newLabelsInvalid = 'Only letters, digits, underscores, dots, hyphens and Chinese characters are allowed.';
