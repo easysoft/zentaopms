@@ -194,20 +194,9 @@ class testreportModel extends model
      */
     public function getTaskCases(array $tasks, string $begin, string $end, string $idList = '', ?object $pager = null): array
     {
-        /*
-          TODO【测试报告-用例列表-按测试单版本取内容】任务#168994
-          现状：只 join zt_case，标题和 version 都是用例当前版，不是测试单关联版本。
-          设计（伪代码）：
-            leftJoin(TABLE_CASESPEC)->alias('t4')->on('t1.`case` = t4.`case` AND t1.version = t4.version')
-            select 在 t2.* 之后追加 t1.version、IF(t4.title IS NULL, t2.title, t4.title) AS title  // 参照 testtask::getRuns，后选出的列覆盖当前版
-            ...其余 where / 执行结果回填保持不变...
-          备注：
-            - 用 t1.version（测试单关联版本），不要用 t1.caseVersion（那是变更检测用的最新版）。
-            - 不要 select t1.*，否则 id 变成 run id，fetchGroup('task','id') 会错。
-            - version 为 0 或 casespec 无记录时标题回退 t2.title。
-        */
-        $cases = $this->dao->select('t2.*, t1.task, t1.`assignedTo`, t1.status, t1.`lastRunDate` AS `maxRunDate`')->from(TABLE_TESTRUN)->alias('t1')
+        $cases = $this->dao->select('t2.*, t1.task, t1.`assignedTo`, t1.status, t1.`lastRunDate` AS `maxRunDate`, t1.version, IF(t4.title IS NULL, t2.title, t4.title) AS title')->from(TABLE_TESTRUN)->alias('t1')
             ->leftJoin(TABLE_CASE)->alias('t2')->on('t1.case = t2.id')
+            ->leftJoin(TABLE_CASESPEC)->alias('t4')->on('t1.`case` = t4.`case` AND t1.version = t4.version')
             ->where('t1.task')->in(array_keys($tasks))
             ->andWhere('t2.deleted')->eq('0')
             ->beginIF($idList)->andWhere('t2.id')->in($idList)->fi()
