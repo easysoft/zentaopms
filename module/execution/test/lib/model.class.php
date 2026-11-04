@@ -1796,6 +1796,22 @@ class executionModelTest extends baseTest
     }
 
     /**
+     * Test batch unlink members.
+     *
+     * @param  int    $executionID
+     * @param  array  $accounts
+     * @access public
+     * @return array|bool
+     */
+    public function batchUnlinkMembersTest(int $executionID, array $accounts): array|bool
+    {
+        $result = $this->instance->batchUnlinkMembers($executionID, $accounts);
+        if(dao::isError()) return dao::getError();
+
+        return $result;
+    }
+
+    /**
      * function computeBurn test by execution
      *
      * @param  string $count
@@ -2332,6 +2348,29 @@ class executionModelTest extends baseTest
         {
             return $object;
         }
+    }
+
+    /**
+     * Test formatBurnChartData method.
+     *
+     * @param  array  $chartData
+     * @param  string $burnBy
+     * @param  string $effortUnit
+     * @param  float  $workhours
+     * @access public
+     * @return array
+     */
+    public function formatBurnChartDataTest(array $chartData, string $burnBy = 'left', string $effortUnit = 'hour', float $workhours = 8): array
+    {
+        global $config;
+        $config->execution->effortUnit        = $effortUnit;
+        $config->execution->defaultWorkhours = $workhours;
+        $this->instance->config->execution->effortUnit        = $effortUnit;
+        $this->instance->config->execution->defaultWorkhours = $workhours;
+
+        $result = $this->instance->formatBurnChartData($chartData, $burnBy);
+        if(dao::isError()) return dao::getError();
+        return $result;
     }
 
     /**
@@ -3295,8 +3334,35 @@ class executionModelTest extends baseTest
      */
     public function generateRowTest()
     {
+        $app = $this->instance->app;
+        $oldRawModule = $app->rawModule;
+        $oldRawMethod = $app->rawMethod;
+
+        $app->rawModule = 'execution';
+        $app->rawMethod = 'browse';
+
         $executions = $this->instance->getStatData();
-        return $this->instance->generateRow($executions, array(), array());
+        $rows       = $this->instance->generateRow($executions, array(), array());
+
+        $app->rawModule = $oldRawModule;
+        $app->rawMethod = $oldRawMethod;
+
+        return $rows;
+    }
+
+    /**
+     * Test buildExecutionAction method.
+     *
+     * @param  object $execution
+     * @param  string $actionKey
+     * @param  array  $flowActionConditions
+     * @param  bool   $canModify
+     * @access public
+     * @return array
+     */
+    public function buildExecutionActionTest(object $execution, string $actionKey, array $flowActionConditions = array(), bool $canModify = false): array
+    {
+        return $this->instance->buildExecutionAction($execution, $actionKey, $flowActionConditions, $canModify);
     }
 
     /**

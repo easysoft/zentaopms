@@ -9,33 +9,27 @@ $currentTeam = data('currentTeam');
 
 $buildConsumed = function()
 {
-    global $lang;
     $currentTeam = data('currentTeam');
     $task        = data('task');
-    $value       = !empty($currentTeam) ? helper::formatHours((float)$currentTeam->consumed) : helper::formatHours((float)$task->consumed);
+    $value       = !empty($currentTeam) ? (float)$currentTeam->consumed : (float)$task->consumed;
     $disabled    = (!empty($currentTeam) || $task->isParent) ? true : false;
-    return inputControl
+    return div
     (
-        input(set::name('consumed'), set::value($value), set::disabled($disabled)),
+        effortInput(set::name('consumed'), set::value($value), set::disabled($disabled)),
         !empty($currentTeam) ? formHidden('consumed', (float)$currentTeam->consumed) : null,
-        $task->isParent      ? formHidden('consumed', (float)$task->consumed)        : null,
-        to::suffix($lang->task->suffixHour),
-        set::suffixWidth(20)
+        $task->isParent      ? formHidden('consumed', (float)$task->consumed)        : null
     );
 };
 
 $buildLeft = function()
 {
-    global $lang;
     $currentTeam = data('currentTeam');
     $task        = data('task');
-    $value       = !empty($currentTeam) ? helper::formatHours((float)$currentTeam->left) : helper::formatHours((float)$task->left);
-    return inputControl
+    $value       = !empty($currentTeam) ? (float)$currentTeam->left : (float)$task->left;
+    return div
     (
-        input(set::name('left'), set::value($value), set::disabled($task->isParent ? true : false)),
-        $task->isParent ? formHidden('left', $task->left) : null,
-        to::suffix($lang->task->suffixHour),
-        set::suffixWidth(20)
+        effortInput(set::name('left'), set::value($value), set::disabled($task->isParent ? true : false)),
+        $task->isParent ? formHidden('left', $task->left) : null
     );
 };
 

@@ -15,6 +15,10 @@ require_once dirname(dirname(dirname(__DIR__))) . DS . 'lib' . DS . 'zin' . DS .
 $progress = ($execution->totalConsumed + $execution->totalLeft) ? floor($execution->totalConsumed / ($execution->totalConsumed + $execution->totalLeft) * 1000) / 1000 * 100 : 0;
 $isKanban = isset($execution->type) && $execution->type == 'kanban';
 $chartURL = createLink('execution', $isKanban ? 'ajaxGetCFD' : 'ajaxGetBurn', "executionID={$execution->id}");
+$isDay    = helper::isEffortDay();
+jsVar('workHour', $isDay ? $lang->execution->workDay : $lang->execution->workHour);
+jsVar('hourUnit', $isDay ? helper::getEffortUnit('short') : $config->hourUnit);
+jsVar('burnBy', 'left');
 
 $isEn       = $app->getClientLang() == 'en';
 $storyTitle = $isEn ? $lang->common->stories : $lang->common->story;
@@ -613,20 +617,20 @@ div
                                 div
                                 (
                                     setClass('w-1/3'),
-                                    span(setClass('text-gray'), $lang->execution->estimateHours),
-                                    span(setClass('ml-2'), helper::formatHours($execution->totalEstimate) . $lang->execution->workHourUnit)
+                                    span(setClass('text-gray'), $isDay ? $lang->execution->estimateDays : $lang->execution->estimateHours),
+                                    span(setClass('ml-2'), helper::formatEffort((float)$execution->totalEstimate))
                                 ),
                                 div
                                 (
                                     setClass('w-1/3'),
-                                    span(setClass('text-gray'), $lang->execution->consumedHours),
-                                    span(setClass('ml-2'), helper::formatHours($execution->totalConsumed) . $lang->execution->workHourUnit)
+                                    span(setClass('text-gray'), $isDay ? $lang->execution->consumedDays : $lang->execution->consumedHours),
+                                    span(setClass('ml-2'), helper::formatEffort((float)$execution->totalConsumed))
                                 ),
                                 div
                                 (
                                     setClass('w-1/3'),
-                                    span(setClass('text-gray'), $lang->execution->leftHours),
-                                    span(setClass('ml-2'), helper::formatHours($execution->totalLeft) . $lang->execution->workHourUnit)
+                                    span(setClass('text-gray'), $isDay ? $lang->execution->leftDays : $lang->execution->leftHours),
+                                    span(setClass('ml-2'), helper::formatEffort((float)$execution->totalLeft))
                                 ),
                                 div
                                 (
@@ -637,8 +641,8 @@ div
                                 div
                                 (
                                     setClass('w-1/3 mt-4'),
-                                    span(setClass('text-gray'), $lang->execution->totalHours),
-                                    span(setClass('ml-2'), $execution->totalHours . $lang->execution->workHourUnit)
+                                    span(setClass('text-gray'), $isDay ? $lang->execution->totalDays : $lang->execution->totalHours),
+                                    span(setClass('ml-2'), helper::formatEffort((float)$execution->totalHours))
                                 )
                             )
                         )

@@ -110,6 +110,7 @@ $config->task->form->batchedit['pri']            = array('type' => 'int',      '
 $config->task->form->batchedit['estimate']       = array('type' => 'float',    'required' => false, 'default' => 0);
 $config->task->form->batchedit['consumed']       = array('type' => 'float',    'required' => false, 'default' => 0);
 $config->task->form->batchedit['left']           = array('type' => 'float',    'required' => false, 'default' => 0);
+$config->task->form->batchedit['mailto']         = array('type' => 'array',    'required' => false, 'default' => '', 'filter' => 'join');
 $config->task->form->batchedit['lastEditedBy']   = array('type' => 'string',   'required' => false, 'default' => $account, 'layout' => false);
 $config->task->form->batchedit['lastEditedDate'] = array('type' => 'datetime', 'required' => false, 'default' => $now, 'layout' => false);
 
@@ -209,6 +210,12 @@ $config->task->form->recordWorkhour['date']     = array('type' => 'date',   'req
 $config->task->form->recordWorkhour['work']     = array('type' => 'string', 'required' => false, 'default' => array());
 $config->task->form->recordWorkhour['consumed'] = array('type' => 'float', 'required' => false, 'default' => array());
 $config->task->form->recordWorkhour['left']     = array('type' => 'string', 'required' => false, 'default' => array()); /* Set required to false as the required field can NOT be 0. */
+
+$config->task->form->batchRecordWorkhour = array();
+$config->task->form->batchRecordWorkhour['id']       = array('type' => 'int',    'required' => false, 'default' => 0, 'base' => true);
+$config->task->form->batchRecordWorkhour['work']     = array('type' => 'string', 'required' => false, 'default' => '');
+$config->task->form->batchRecordWorkhour['consumed'] = array('type' => 'float',  'required' => false, 'default' => 0);
+$config->task->form->batchRecordWorkhour['left']     = array('type' => 'string', 'required' => false, 'default' => '');
 
 $config->task->form->editEffort = array();
 $config->task->form->editEffort['date']     = array('type' => 'date',   'required' => true,  'default' => '');

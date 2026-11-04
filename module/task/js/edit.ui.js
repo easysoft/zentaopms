@@ -123,8 +123,8 @@ window.changeMode = function()
         }
 
         $('.team-group').removeClass('hidden');
-        $('#estimate').attr('readonly', 'readonly');
-        $('#left').attr('readonly', 'readonly');
+        $('#estimate').attr('readonly', 'readonly').closest('.effort-input').find('.effort-input-days, .effort-input-hours').attr('readonly', 'readonly');
+        $('#left').attr('readonly', 'readonly').closest('.effort-input').find('.effort-input-days, .effort-input-hours').attr('readonly', 'readonly');
         $('[name=parent]').zui('picker').$.setValue('');
         $('[name=parent]').zui('picker').render({disabled: true});
     }
@@ -133,8 +133,8 @@ window.changeMode = function()
         $('[name=parent]').zui('picker').render({disabled: false});
         $('#assignedTo').picker({disabled: false});
         $('.team-group').addClass('hidden');
-        $('#estimate').removeAttr('readonly');
-        $('#left').removeAttr('readonly');
+        $('#estimate').removeAttr('readonly').closest('.effort-input').find('.effort-input-days, .effort-input-hours').removeAttr('readonly');
+        $('#left').removeAttr('readonly').closest('.effort-input').find('.effort-input-days, .effort-input-hours').removeAttr('readonly');
     }
 }
 
@@ -209,9 +209,19 @@ window.saveTeam = function()
         }
     }
 
-    $('#estimate').val(totalEstimate);
-    $('#consumedSpan').html(totalConsumed);
-    $('#left').val(totalLeft);
+    if(typeof setEffortInputValue === 'function')
+    {
+        setEffortInputValue('#estimate', totalEstimate);
+        setEffortInputValue('#left', totalLeft);
+        const $effort = $('#estimate').closest('.effort-input');
+        $('#consumedSpan').html(typeof formatEffortSplit === 'function' ? formatEffortSplit(totalConsumed, $effort.data('mode'), $effort.data('workhours')) : totalConsumed);
+    }
+    else
+    {
+        $('#estimate').val(totalEstimate);
+        $('#consumedSpan').html(totalConsumed);
+        $('#left').val(totalLeft);
+    }
     updateAssignedTo();
 
     zui.Modal.hide();

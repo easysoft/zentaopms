@@ -334,6 +334,16 @@ class testreportZen extends testreport
         {
             foreach($casesList as $caseID => $case)
             {
+                /*
+                  TODO【测试报告-用例合并-取关联版本最新】任务#168994
+                  现状：同一用例出现在多个测试单时，后读到的记录直接覆盖，不比较版本。
+                  设计（伪代码）：
+                    if(!isset($caseList[$caseID]) || (int)$case->version > (int)$caseList[$caseID]->version) $caseList[$caseID] = $case;
+                    if($case->maxRunDate > $maxRunDate) $maxRunDate = $case->maxRunDate; // 每个测试单都参与，不随低版本记录丢弃
+                  备注：
+                    - 只改展示用的 $caseList；getTaskCases 的分组结果仍交给概况统计，不去重。
+                    - version 相等时保留先写入的记录。
+                */
                 $case->caseID = $caseID;
                 $caseList[$caseID] = $case;
                 if($case->maxRunDate > $maxRunDate) $maxRunDate = $case->maxRunDate;

@@ -119,7 +119,9 @@ function copyStoryTitle(event)
     if(endPosition < 0) endPosition = storyTitle.lastIndexOf('(');
 
     $currentRow.find('.form-batch-input[data-name="name"]').val(storyTitle.substr(startPosition, endPosition - startPosition));
-    $currentRow.find('.form-batch-input[data-name="estimate"]').val($storyEstimate.val());
+    const $estimateInput = $currentRow.find('[data-name="estimate"] input.effort-input-value');
+    if($estimateInput.length && typeof setEffortInputValue === 'function') setEffortInputValue($estimateInput, $storyEstimate.val());
+    else $currentRow.find('.form-batch-input[data-name="estimate"]').val($storyEstimate.val());
     $currentRow.find('input[name^="pri"]').zui('pripicker').$.setValue($storyPri.val() ? $storyPri.val() : 0);
     $currentRow.find('.form-batch-input[data-name="desc"]').val(($storyDesc.val()).replace(/<[^>]+>/g,'').replace(/(\n)+\n/g, "\n").replace(/^\n/g, '').replace(/\t/g, ''));
 }

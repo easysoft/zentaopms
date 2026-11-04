@@ -241,7 +241,7 @@ class my extends control
         }
         if(!empty($stories)) $stories = $this->story->mergeReviewer($stories);
 
-        foreach($stories as $story) $story->estimate = $story->estimate . $this->config->hourUnit;
+        foreach($stories as $story) $story->estimate = helper::formatHours((float)$story->estimate) . $this->config->hourUnit;
 
         /* 补充TBC、关联对象列数据。 */
         if(!empty($stories))
@@ -334,7 +334,7 @@ class my extends control
         }
         if(!empty($stories)) $stories = $this->story->mergeReviewer($stories);
 
-        foreach($stories as $story) $story->estimate = $story->estimate . $this->config->hourUnit;
+        foreach($stories as $story) $story->estimate = helper::formatHours((float)$story->estimate) . $this->config->hourUnit;
 
         /* 补充关联对象列数据。 */
         if(!empty($stories))
@@ -421,7 +421,7 @@ class my extends control
         }
         if(!empty($stories)) $stories = $this->story->mergeReviewer($stories);
 
-        foreach($stories as $story) $story->estimate = $story->estimate . $this->config->hourUnit;
+        foreach($stories as $story) $story->estimate = helper::formatHours((float)$story->estimate) . $this->config->hourUnit;
 
         /* 补充关联对象列数据。 */
         if(!empty($stories))

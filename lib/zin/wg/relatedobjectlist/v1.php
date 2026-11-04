@@ -73,7 +73,8 @@ class relatedObjectList extends relatedList
 
         if(hasPriv('custom', 'removeObjects'))
         {
-            $disabled        = $relationType == 'default' ? 'disabled' : '';
+            /* 系统根据关闭原因自动建立的重复关联（relation = repetition && system = 1）与内置关系一样不能解除。*/
+            $disabled        = ($relationType == 'default' || !empty($relatedObjectInfo['system'])) ? 'disabled' : '';
             $removeObjectUrl = createLink('custom', 'removeObjects', "objectID=$objectID&objectType=$objectType&relationName=$relationName&relatedObjectID=$relatedObjectID&relatedObjectType=$relatedObjectType");
 
             $btn = array
@@ -121,7 +122,7 @@ class relatedObjectList extends relatedList
 
         $browseType = $this->prop('browseType', data('browseType'));
 
-        global $config, $app;
+        global $config, $app, $lang;
         $data = array();
         if($browseType == 'byRelation')
         {
@@ -160,6 +161,7 @@ class relatedObjectList extends relatedList
 
                 $relatedObjectTypePairs = $config->custom->relateObjectList;
                 if(helper::hasFeature('devops')) $relatedObjectTypePairs['commit'] = $config->custom->relateObjectList['repocommit'];
+                if($relatedObjectType == 'external') $relatedObjectTypePairs['external'] = $lang->custom->relatedExternalData;
                 if(!isset($relatedObjectTypePairs[$relatedObjectType])) $relatedObjectTypePairs[$relatedObjectType] = $app->loadLang($relatedObjectType)->$relatedObjectType->common;
                 $data[$relatedObjectType] = array
                 (

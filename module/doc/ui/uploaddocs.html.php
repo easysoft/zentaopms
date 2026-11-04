@@ -32,7 +32,8 @@ formPanel
             set::items($objects),
             set::value($objectID),
             on::change('loadExecutions'),
-            set::required(true)
+            set::required(true),
+            set::disabled(!empty($projectTemplate))
         ),
         formGroup
         (

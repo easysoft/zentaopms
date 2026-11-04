@@ -63,6 +63,7 @@ formGridPanel
     set::title($lang->task->create),
     set::fields($fields),
     set::loadUrl($loadUrl),
+    set::formGrid(['$options' => jsRaw('window.setFormGridOptions')]),
     on::change('[name=module]', 'loadExecutionStories'),
     on::change('[name=story]', 'setStoryRelated'),
     on::change('[name=type]', 'typeChange'),
@@ -127,12 +128,7 @@ formGridPanel
                 set::width('135px'),
                 set::control('inputGroup'),
                 set::required(true),
-                inputControl
-                (
-                    input(set::name("teamEstimate")),
-                    to::suffix($lang->task->suffixHour),
-                    set::suffixWidth(20)
-                )
+                effortInput(set::name("teamEstimate"))
             ),
             set::actions(array(array('text' => $lang->save, 'class' => 'primary team-saveBtn')))
         )

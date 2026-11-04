@@ -37,12 +37,12 @@ $config->block->task->dtable->fieldList['deadline']['sort']  = 'date';
 
 $config->block->task->dtable->fieldList['estimate']['name']  = 'estimate';
 $config->block->task->dtable->fieldList['estimate']['title'] = $lang->task->estimateAB;
-$config->block->task->dtable->fieldList['estimate']['type']  = 'number';
+$config->block->task->dtable->fieldList['estimate']['type']  = 'string';
 $config->block->task->dtable->fieldList['estimate']['sort']  = 'number';
 
 $config->block->task->dtable->fieldList['left']['name']  = 'left';
 $config->block->task->dtable->fieldList['left']['title'] = $lang->task->leftAB;
-$config->block->task->dtable->fieldList['left']['type']  = 'number';
+$config->block->task->dtable->fieldList['left']['type']  = 'string';
 $config->block->task->dtable->fieldList['left']['sort']  = 'number';
 
 $config->block->task->dtable->fieldList['progress']['name']  = 'progress';

@@ -1,3 +1,18 @@
+window.formatEffort = function(hours, style)
+{
+    hours = parseFloat(hours);
+    if(isNaN(hours) || hours < 0) hours = 0;
+
+    const unit     = typeof effortUnit != 'undefined' ? effortUnit : 'hour';
+    const dayHours = typeof effortWorkhours != 'undefined' ? parseFloat(effortWorkhours) : 8;
+    let value      = hours;
+    if(unit === 'day' && dayHours > 0) value = hours / dayHours;
+
+    const text     = String(parseFloat(value.toFixed(2)));
+    const unitText = style === 'long' ? (typeof effortUnitLong != 'undefined' ? effortUnitLong : 'h') : (typeof effortUnitShort != 'undefined' ? effortUnitShort : 'h');
+    return text + unitText;
+};
+
 function getType()
 {
     return $('#zentaolist').data('type');
@@ -288,6 +303,11 @@ window.renderCell = function(result, info)
             {
                 result.shift();
                 result.push({html: info.row.data.name});
+            }
+            if(['estimate', 'consumed', 'left'].includes(info.col.name) && typeof window.formatEffort == 'function')
+            {
+                const raw = info.row.data[info.col.name];
+                if(raw !== undefined && raw !== null && raw !== '' && String(raw) === String(parseFloat(raw))) result[0] = {html: window.formatEffort(raw)};
             }
         }
     }

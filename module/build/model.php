@@ -77,8 +77,8 @@ class buildModel extends model
     public function getProjectBuilds(int $projectID = 0, string $type = 'all', string $param = '', string $orderBy = 't1.date_desc,t1.id_desc', ?object $pager = null): array
     {
         $shadows = $this->dao->select('shadow')->from(TABLE_RELEASE)->where("FIND_IN_SET({$projectID}, project)")->fetchPairs('shadow', 'shadow');
-        $builds  = $this->dao->select('t1.*, t2.name as `productName`')
-            ->from(TABLE_BUILD)->alias('t1')
+        $orderBy = $this->buildTao->processOrderBy($orderBy);
+        $builds  = $this->dao->select('t1.*, t2.name AS `productName`')->from(TABLE_BUILD)->alias('t1')
             ->leftJoin(TABLE_PRODUCT)->alias('t2')->on('t1.product = t2.id')
             ->where('t1.deleted')->eq(0)
             ->andWhere('t1.project')->ne(0)
@@ -175,8 +175,8 @@ class buildModel extends model
     {
         if(common::isTutorialMode()) return $this->loadModel('tutorial')->getBuilds();
 
-        return $this->dao->select('t1.*, t2.name as `executionName`, t3.name as `productName`')
-            ->from(TABLE_BUILD)->alias('t1')
+        $orderBy = $this->buildTao->processOrderBy($orderBy);
+        return $this->dao->select('t1.*, t2.name as `executionName`, t3.name as `productName`')->from(TABLE_BUILD)->alias('t1')
             ->leftJoin(TABLE_EXECUTION)->alias('t2')->on('t1.execution = t2.id')
             ->leftJoin(TABLE_PRODUCT)->alias('t3')->on('t1.product = t3.id')
             ->where('t1.deleted')->eq(0)
@@ -196,11 +196,12 @@ class buildModel extends model
      *
      * @param  int      $executionID
      * @param  int      $queryID
+     * @param  string   $orderBy
      * @param  object   $pager
      * @access public
      * @return object[]
      */
-    public function getExecutionBuildsBySearch(int $executionID, int $queryID, ?object $pager = null): array
+    public function getExecutionBuildsBySearch(int $executionID, int $queryID, string $orderBy = 't1.date_desc,t1.id_desc', ?object $pager = null): array
     {
         /* If there are saved query conditions, reset the session. */
         if($queryID)
@@ -226,7 +227,7 @@ class buildModel extends model
             }
         }
 
-        return $this->getExecutionBuilds($executionID, 'bysearch', (string)$buildQuery, 't1.date_desc,t1.id_desc', $pager);
+        return $this->getExecutionBuilds($executionID, 'bysearch', (string)$buildQuery, $orderBy, $pager);
     }
 
     /**
@@ -754,7 +755,21 @@ class buildModel extends model
         $this->dao->update(TABLE_BUILD)->set('bugs')->eq($build->bugs)->where('id')->eq((int)$buildID)->exec();
 
         $this->loadModel('action');
-        foreach($bugIdList as $bugID) $this->action->create('bug', (int)$bugID, 'linked2bug', '', $buildID);
+        foreach($bugIdList as $bugID)
+        {
+            $this->action->create('bug', (int)$bugID, 'linked2bug', '', $buildID);
+
+            /* 记录 Bug 与构建的内置关联关系。 */
+            /* Record the built-in relation between the bug and build. */
+            $relation = new stdClass();
+            $relation->product  = 0;
+            $relation->relation = 'interrated';
+            $relation->AType    = 'bug';
+            $relation->AID      = $bugID;
+            $relation->BType    = 'build';
+            $relation->BID      = $buildID;
+            $this->dao->replace(TABLE_RELATION)->data($relation)->autoCheck()->exec();
+        }
 
         return !dao::isError();
     }
@@ -777,6 +792,14 @@ class buildModel extends model
         if($build->bugs) $build->bugs = ',' . $build->bugs;
 
         $this->dao->update(TABLE_BUILD)->set('bugs')->eq($build->bugs)->where('id')->eq($buildID)->exec();
+
+        $this->dao->delete()->from(TABLE_RELATION)
+            ->where('relation')->eq('interrated')
+            ->andWhere('AType')->eq('bug')
+            ->andWhere('AID')->eq($bugID)
+            ->andWhere('BType')->eq('build')
+            ->andWhere('BID')->eq($buildID)
+            ->exec();
         $this->loadModel('action')->create('bug', $bugID, 'unlinkedfrombuild', '', $buildID, '', false);
     }
 
@@ -801,6 +824,14 @@ class buildModel extends model
         $build->bugs = trim($build->bugs, ',');
 
         $this->dao->update(TABLE_BUILD)->set('bugs')->eq($build->bugs)->where('id')->eq((int)$buildID)->exec();
+
+        $this->dao->delete()->from(TABLE_RELATION)
+            ->where('relation')->eq('interrated')
+            ->andWhere('AType')->eq('bug')
+            ->andWhere('AID')->in($bugIdList)
+            ->andWhere('BType')->eq('build')
+            ->andWhere('BID')->eq($buildID)
+            ->exec();
 
         $this->loadModel('action');
         foreach($bugIdList as $unlinkBugID) $this->action->create('bug', (int)$unlinkBugID, 'unlinkedfrombuild', '', $buildID);
@@ -948,7 +979,9 @@ class buildModel extends model
      */
     public function getStoryList(string $storyIdList, int $branch = 0, string $orderBy = '', ?object $pager = null): array
     {
-        $stories = $this->dao->select("*, IF(`pri` = 0, {$this->config->maxPriValue}, `pri`) as `priOrder`")->from(TABLE_STORY)
+        $storyTao = $this->loadModel('story')->storyTao;
+        $orderBy  = $storyTao->processStageOrder($orderBy);
+        $stories  = $this->dao->select("*, IF(`pri` = 0, {$this->config->maxPriValue}, `pri`) as `priOrder`, " . $storyTao->getStageOrderSQL() . " as `stageOrder`")->from(TABLE_STORY)
             ->where('id')->in($storyIdList)
             ->andWhere('deleted')->eq(0)
             ->beginIF($orderBy)->orderBy($orderBy)->fi()

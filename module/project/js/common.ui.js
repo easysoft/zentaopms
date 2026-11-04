@@ -357,3 +357,71 @@ window.confirmDeleteExecution = function(executionID, confirmDeleteTip)
         if(res) $.ajaxSubmit({url: $.createLink('execution', 'delete', 'executionID=' + executionID + '&comfirm=yes')});
     });
 }
+
+window.formatEffort = function(hours, style)
+{
+    hours = parseFloat(hours);
+    if(isNaN(hours) || hours < 0) hours = 0;
+
+    const unit     = typeof effortUnit != 'undefined' ? effortUnit : 'hour';
+    const dayHours = typeof effortWorkhours != 'undefined' ? parseFloat(effortWorkhours) : 8;
+    let value      = hours;
+    if(unit === 'day' && dayHours > 0) value = hours / dayHours;
+
+    const text     = String(parseFloat(value.toFixed(2)));
+    const unitText = style === 'long' ? effortUnitLong : effortUnitShort;
+    return text + unitText;
+};
+
+window.formatEffortNumber = function(hours)
+{
+    hours = parseFloat(hours);
+    if(isNaN(hours) || hours < 0) hours = 0;
+
+    const unit     = typeof effortUnit != 'undefined' ? effortUnit : 'hour';
+    const dayHours = typeof effortWorkhours != 'undefined' ? parseFloat(effortWorkhours) : 8;
+    let value      = hours;
+    if(unit === 'day' && dayHours > 0) value = hours / dayHours;
+    return String(parseFloat(value.toFixed(2)));
+};
+window.toggleCopyTeam = function(e)
+{
+    const $multiple  = $('input[type=checkbox][name=multiple]');
+    const noMultiple = $multiple.length ? !$multiple.prop('checked') : false;
+    const checked    = $(e.target).prop('checked');
+
+    $('[data-name=teams]').toggleClass('hidden', !(noMultiple && checked));
+}
+
+window.loadProjectTeamMembers = function()
+{
+    const projectID = $('[name=teams]').val();
+    if(!projectID || !$('[name^=teamMembers]').length) return;
+
+    $.getJSON($.createLink('execution', 'ajaxGetTeamMembers', 'objectID=' + projectID), function(accounts)
+    {
+        $('[name^=teamMembers]').zui('picker').$.setValue(accounts);
+    });
+}
+
+/**
+ * 切换所属项目集时，按新项目集刷新复制团队下拉的项目列表。
+ * Refresh the copy-team project list when the own program changed.
+ *
+ * @access public
+ * @return void
+ */
+window.loadCopyTeams = function()
+{
+    if(!$('[name=teams]').length) return;
+
+    const programID    = $('[name=parent]').val() || 0;
+    const excludeID    = window.copyTeamExcludeProjectID || 0;
+    const $teamsPicker = $('[name=teams]').zui('picker');
+
+    $.getJSON($.createLink('project', 'ajaxGetCopyTeams', 'programID=' + programID + '&excludeProjectID=' + excludeID), function(items)
+    {
+        $teamsPicker.render({items: items || {}});
+        $teamsPicker.$.setValue('');
+    });
+}

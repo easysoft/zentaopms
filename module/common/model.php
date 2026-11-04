@@ -2165,7 +2165,15 @@ eof;
             }
         }
 
-        curl_close($curl);
+        // 兼容性关闭逻辑
+        if (PHP_VERSION_ID < 80000)
+        {
+            curl_close($curl); // PHP 5.x 和 7.x：使用传统的 curl_close 释放资源
+        }
+        else
+        {
+            unset($curl); // PHP 8.0 及以上（含 8.5）：curl_close 已无效且弃用，使用 unset 释放资源
+        }
 
         if($log or $app->config->debug)
         {

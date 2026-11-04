@@ -564,6 +564,35 @@ class actionTao extends actionModel
     }
 
     /**
+     * 处理confirmchange action的extra字段。
+     * Process confirmchange action extra.
+     *
+     * @param  object $action
+     * @access public
+     * @return void
+     */
+    public function processConfirmStoryChangeActionExtra(object $action)
+    {
+        $params = explode('|', $action->extra);
+        if(count($params) < 2) return;
+
+        $objectType = $params[0];
+        $objectID   = (int)$params[1];
+        $table      = $this->config->objectTables[$objectType];
+        $object     = $this->fetchObjectInfoByID($table, $objectID, 'title');
+        if(empty($object) || empty($object->title)) return;
+
+        $objectLink = '';
+        if(common::hasPriv($objectType, 'view') && ($objectType != 'demand' || $this->config->vision == 'or'))
+        {
+            $objectLink = html::a(helper::createLink($objectType, 'view', "objectID={$objectID}"), $object->title);
+            $objectLink = "<strong>{$objectLink}</strong>";
+        }
+
+        $action->extra = !empty($objectLink) ? $objectLink : "<strong>{$object->title}</strong>";
+    }
+
+    /**
      * 处理需求层级。
      * Process story grade.
      *

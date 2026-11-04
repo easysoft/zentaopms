@@ -1078,13 +1078,17 @@ class projectTao extends projectModel
             include $this->app->getModulePath('', 'execution') . 'lang/' . $this->app->getClientLang() . '.php';
 
             $lang->execution->typeList['sprint'] = $executionCommonLang;
-
-            if($app->rawModule == 'project' && $app->rawMethod == 'executionreport') $lang->waterfall->menu->execution['subModule'] .= ',project';
         }
         elseif($projectModel == 'kanban')
         {
             $model = 'kanbanProject';
             $lang->executionCommon = $lang->project->kanban;
+        }
+
+        if($app->rawModule == 'project' && $app->rawMethod == 'executionreport' && isset($lang->{$model}->menu->execution))
+        {
+            $subModules = zget($lang->{$model}->menu->execution, 'subModule', '');
+            if(!str_contains(",{$subModules},", ',project,')) $lang->{$model}->menu->execution['subModule'] = trim("{$subModules},project", ',');
         }
 
         if(isset($lang->$model))

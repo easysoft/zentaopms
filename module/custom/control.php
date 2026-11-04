@@ -140,7 +140,11 @@ class custom extends control
     {
         if(strtolower($_SERVER['REQUEST_METHOD']) == "post")
         {
-            $this->loadModel('setting')->setItems('system.common', $_POST);
+            $timezone = isset($_POST['timezone']) && is_string($_POST['timezone']) ? trim($_POST['timezone']) : '';
+            if(!$this->customZen->isValidTimezone($timezone)) return $this->send(array('result' => 'fail', 'message' => array('timezone' => $this->lang->custom->notice->invalidTimezone)));
+
+            $this->loadModel('setting')->setItem('system.common.timezone', $timezone);
+            if(dao::isError()) return $this->send(array('result' => 'fail', 'message' => dao::getError()));
             return $this->sendSuccess(array('load' => true));
         }
 
@@ -355,15 +359,39 @@ class custom extends control
      */
     public function flow()
     {
+        $this->app->loadConfig('execution');
+
         if($_POST)
         {
+            $oldHourPoint = (string)zget($this->config->custom, 'hourPoint', '0');
+            $newHourPoint = (string)$this->post->hourPoint;
+            $scaleFactor  = $this->post->scaleFactor;
+
+            if($oldHourPoint !== $newHourPoint && (empty($scaleFactor) || !is_numeric($scaleFactor) || (float)$scaleFactor <= 0))
+            {
+                return $this->sendError(sprintf($this->lang->error->float, $this->lang->custom->convertFactor));
+            }
+
             $this->custom->setConcept($_POST['sprintConcept']);
-            $this->loadModel('setting')->setItem('system.custom.hourPoint', $this->post->hourPoint);
+            $this->loadModel('setting')->setItem('system.custom.hourPoint', $newHourPoint);
+
+            if($oldHourPoint !== $newHourPoint)
+            {
+                $this->setting->setItem('system.custom.scaleFactor', $scaleFactor);
+                if(!$this->custom->convertStoryEstimate((float)$scaleFactor)) return $this->sendError(dao::getError());
+                if(!$this->custom->convertWorkestimationScale((float)$scaleFactor)) return $this->sendError(dao::getError());
+            }
 
             return $this->sendSuccess(array('load' => true));
         }
 
-        $this->view->title = $this->lang->custom->flow;
+        $clientLang = $this->app->getClientLang();
+
+        $this->view->title            = $this->lang->custom->flow;
+        $this->view->hourPoint        = (string)zget($this->config->custom, 'hourPoint', '0');
+        $this->view->scaleFactor      = (string)zget($this->config->custom, 'scaleFactor', '');
+        $this->view->defaultWorkhours = !empty($this->config->execution->defaultWorkhours) ? (float)$this->config->execution->defaultWorkhours : 8.0;
+        $this->view->hourCommonList   = $this->config->hourPointCommonList[$clientLang] ?? $this->config->hourPointCommonList['en'];
 
         $this->display();
     }
@@ -558,19 +586,30 @@ class custom extends control
             if($data['weekend'] != 1) unset($data['restDay']);
 
             if($type == 'hours' && ($data['defaultWorkhours'] < 0 || $data['defaultWorkhours'] > 24)) $this->sendError($this->lang->custom->hoursError);
+            if($type == 'hours' && !empty($data['effortUnit']) && !in_array($data['effortUnit'], array('hour', 'day'), true)) $data['effortUnit'] = 'hour';
+
+            $this->app->loadConfig('execution');
+            $oldEffortUnit = zget($this->config->execution, 'effortUnit', 'hour');
 
             $this->loadModel('setting')->setItems('system.execution', $data);
+
+            if($type == 'hours' && isset($data['effortUnit']) && $data['effortUnit'] != $oldEffortUnit)
+            {
+                if(!$this->custom->convertWorkestimationEffort($oldEffortUnit, $data['effortUnit'])) return $this->sendError(dao::getError());
+            }
+
             return $this->sendSuccess(array('load' => inLink('hours', "type={$type}")));
         }
 
         $this->app->loadConfig('execution');
 
-        $this->view->title     = $this->lang->workingHour;
-        $this->view->type      = $type;
-        $this->view->weekend   = $this->config->execution->weekend;
-        $this->view->workhours = $this->config->execution->defaultWorkhours;
-        $this->view->restDay   = zget($this->config->execution, 'restDay', 0);
-        $this->view->module    = 'setDate';
+        $this->view->title      = $this->lang->workingHour;
+        $this->view->type       = $type;
+        $this->view->weekend    = $this->config->execution->weekend;
+        $this->view->workhours  = $this->config->execution->defaultWorkhours;
+        $this->view->effortUnit = zget($this->config->execution, 'effortUnit', 'hour');
+        $this->view->restDay    = zget($this->config->execution, 'restDay', 0);
+        $this->view->module     = 'setDate';
 
         $this->display();
     }

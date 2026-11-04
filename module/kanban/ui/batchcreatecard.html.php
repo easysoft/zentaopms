@@ -15,7 +15,7 @@ $items   = array();
 $items[] = array('name' => 'name',       'label' => $lang->kanbancard->name,       'control' => 'input',      'width' => '180px', 'required' => true);
 $items[] = array('name' => 'lane',       'label' => $lang->kanbancard->lane,       'control' => 'picker',     'width' => '160px', 'items' => $lanePairs, 'ditto' => true, 'required' => true);
 $items[] = array('name' => 'assignedTo', 'label' => $lang->kanbancard->assignedTo, 'control' => 'picker',     'width' => 'auto', 'multiple' => true, 'items' => $users, 'value' => $app->user->account);
-$items[] = array('name' => 'estimate',   'label' => $lang->kanbancard->estimate,   'control' => 'input',      'width' => '60px');
+$items[] = array('name' => 'estimate',   'label' => $lang->kanbancard->estimate,   'control' => 'effortInput', 'width' => '148px');
 $items[] = array('name' => 'begin',      'label' => $lang->kanbancard->begin,      'control' => 'datePicker', 'width' => '160px', 'ditto' => true);
 $items[] = array('name' => 'end',        'label' => $lang->kanbancard->end,        'control' => 'datePicker', 'width' => '160px', 'ditto' => true);
 $items[] = array('name' => 'pri',        'label' => $lang->kanbancard->pri,        'control' => 'priPicker',  'width' => '80px', 'items' => $lang->kanbancard->priList, 'value' => '3');

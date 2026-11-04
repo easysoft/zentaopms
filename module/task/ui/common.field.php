@@ -40,8 +40,8 @@ $fields->field('pri')
     ->value(data('task.pri'));
 
 $fields->field('estimate')
-    ->control('input')
-    ->label($lang->task->estimateLabel)
+    ->control('effortInput')
+    ->label($lang->task->estimateAB)
     ->width('1/4');
 
 $fields->field('desc')
