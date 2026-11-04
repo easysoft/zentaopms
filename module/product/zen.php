@@ -1527,6 +1527,12 @@ class productZen extends product
         foreach($projectList as $project)
         {
             $project = $this->project->formatDataForList($project, $userList);
+            if(helper::isEffortDay())
+            {
+                $project->estimate = helper::formatEffort((float)$project->estimate);
+                $project->consume  = helper::formatEffort((float)$project->consumed);
+                $project->left     = helper::formatEffort((float)$project->left);
+            }
 
             $projectStories = $this->story->getExecutionStories($project->id);
             $project->storyCount  = count($projectStories);

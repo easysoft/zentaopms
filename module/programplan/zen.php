@@ -486,6 +486,7 @@ class programplanZen extends programplan
         $selectCustom = $this->loadModel('setting')->getItem("owner={$owner}&module=programplan&section=browse&key=stageCustom");
         $dateDetails  = strpos($selectCustom, 'date') !== false ? false : true; // Gantt chart detail date display.
 
+        $this->programplan->applyGanttEffortLang();
         foreach(explode(',', $this->config->programplan->custom->customGanttFields) as $field) $customFields[$field] = $this->lang->programplan->ganttCustom[$field];
         $this->view->customFields = $customFields;
         $this->view->showFields   = $this->config->programplan->ganttCustom->ganttFields;

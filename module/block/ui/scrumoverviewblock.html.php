@@ -20,13 +20,26 @@ foreach($config->block->projectstatistic->items as $module => $items)
     $cellItems = array();
     foreach($items as $item)
     {
-        $field = $item['field'];
-        $unit  = $item['unit'];
+        $field    = $item['field'];
+        $unit     = $item['unit'];
+        $value    = (float)zget($project, $field, 0);
+        $name     = $lang->block->projectstatistic->{$field};
+        $unitText = zget($lang->block->projectstatistic, $unit, '');
+        if(in_array($field, array('consumed', 'remainder'), true))
+        {
+            if(helper::isEffortDay() && $field == 'consumed') $name = zget($lang->block->projectstatistic, 'consumedDay', $name);
+            $value    = helper::formatEffort($value, 'short', true);
+            $unitText = helper::getEffortUnit();
+        }
+        else
+        {
+            $value = round($value, 2);
+        }
         $cellItems[] = item
         (
             set::name
             (
-                $lang->block->projectstatistic->{$field},
+                $name,
                 !isset($lang->block->tooltips[$field]) ? ':' : null
             ),
             to::suffixName
@@ -51,12 +64,12 @@ foreach($config->block->projectstatistic->items as $module => $items)
             span
             (
                 setClass('font-bold text-black mr-0.5' . ($isEn ? ' pl-1' : '')),
-                round(zget($project, $field, 0), 2)
+                $value
             ),
             span
             (
                 setClass('text-gray'),
-                $lang->block->projectstatistic->{$unit}
+                $unitText
             )
         );
     }

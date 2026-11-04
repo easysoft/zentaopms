@@ -70,11 +70,21 @@ window.renderRowData = function($row, index, row)
 
     if(row.status == 'wait') $row.find('[data-name="status"]').find('.picker-box').on('inited', function(e, info) { info[0].render({items: noPauseStatusList}); });
 
+    if(typeof setEffortInputValue === 'function')
+    {
+        ['estimate', 'left'].forEach(function(field)
+        {
+            const $input = $row.find('[data-name="' + field + '"] input.effort-input-value');
+            if($input.length) setEffortInputValue($input, row[field]);
+        });
+    }
+
     if(teams[row.id] != undefined || row.isParent > 0)
     {
         $row.find('.form-batch-input[data-name="estimate"]').attr('disabled', 'disabled');
-        $row.find('.form-batch-input[data-name="consumed"]').attr('disabled', 'disabled');
         $row.find('.form-batch-input[data-name="left"]').attr('disabled', 'disabled');
+        $row.find('[data-name="estimate"] .effort-input-days, [data-name="estimate"] .effort-input-hours').attr('disabled', 'disabled');
+        $row.find('[data-name="left"] .effort-input-days, [data-name="left"] .effort-input-hours').attr('disabled', 'disabled');
     }
 
     if(moduleGroup[executionID] != undefined)

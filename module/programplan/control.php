@@ -381,6 +381,7 @@ class programplan extends control
         }
 
         /* Set Custom. */
+        $this->programplan->applyGanttEffortLang();
         foreach(explode(',', $this->config->programplan->custom->customGanttFields) as $field) $customFields[$field] = $this->lang->programplan->ganttCustom[$field];
         if(empty($this->config->setPercent)) unset($customFields['progress']);
 

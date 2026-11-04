@@ -37,7 +37,9 @@ if($canBatchUnlink) $footToolbar['items'][] = array('className' => 'btn secondar
 
 jsVar('confirmUnlinkMember', $lang->execution->confirmUnlinkMember);
 jsVar('confirmBatchUnlinkMember', $lang->execution->confirmBatchUnlinkMember);
-jsVar('pageSummary', $lang->team->totalHours . '：' .  "<strong>%totalHours%{$lang->execution->workHour}" . sprintf($lang->project->teamMembersCount, count($teamMembers)) . "</strong>");
+jsVar('effortUnit',      zget($config->execution, 'effortUnit', 'hour'));
+jsVar('effortWorkhours', !empty($config->execution->defaultWorkhours) ? (float)$config->execution->defaultWorkhours : 8);
+jsVar('pageSummary', $lang->team->totalHours . '：' .  "<strong>%totalHours%" . helper::getEffortUnit('short') . sprintf($lang->project->teamMembersCount, count($teamMembers)) . "</strong>");
 jsVar('deptUsers', $deptUsers);
 jsVar('noAccess', $lang->user->error->noAccess);
 

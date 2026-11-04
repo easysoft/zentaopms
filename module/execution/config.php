@@ -1,6 +1,7 @@
 <?php
 if(!isset($config->execution)) $config->execution = new stdclass();
-$config->execution->defaultWorkhours  = '7.0';
+$config->execution->defaultWorkhours  = '8.0';
+$config->execution->effortUnit        = 'hour';
 $config->execution->orderBy           = 'isDone,status,order_desc';
 $config->execution->maxBurnDay        = '31';
 $config->execution->weekend           = '2';
@@ -100,9 +101,9 @@ $config->execution->search['params']['pri']            = array('operator' => '='
 $config->execution->search['params']['project']        = array('operator' => '=',       'control' => 'select', 'values' => '');
 $config->execution->search['params']['execution']      = array('operator' => '=',       'control' => 'select', 'values' => '');
 $config->execution->search['params']['module']         = array('operator' => 'belong',  'control' => 'select', 'values' => '');
-$config->execution->search['params']['estimate']       = array('operator' => '=',       'control' => 'input',  'values' => '');
-$config->execution->search['params']['left']           = array('operator' => '=',       'control' => 'input',  'values' => '');
-$config->execution->search['params']['consumed']       = array('operator' => '=',       'control' => 'input',  'values' => '');
+$config->execution->search['params']['estimate']       = array('operator' => '=',       'control' => 'input',  'values' => '', 'unit' => 'effort');
+$config->execution->search['params']['left']           = array('operator' => '=',       'control' => 'input',  'values' => '', 'unit' => 'effort');
+$config->execution->search['params']['consumed']       = array('operator' => '=',       'control' => 'input',  'values' => '', 'unit' => 'effort');
 $config->execution->search['params']['type']           = array('operator' => '=',       'control' => 'select', 'values' => $lang->task->typeList);
 $config->execution->search['params']['story']          = array('operator' => '=',       'control' => 'select', 'values' => '');
 $config->execution->search['params']['fromBug']        = array('operator' => '=',       'control' => 'input',  'values' => $lang->task->typeList);

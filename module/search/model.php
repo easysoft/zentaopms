@@ -150,6 +150,7 @@ class searchModel extends model
             if(!preg_match('/^[a-zA-Z0-9]+$/', $field)) continue; // Fix sql injection.
 
             $fieldControl = $fieldParams[$field]['control'] ?? '';
+            $fieldParam   = $fieldParams[$field] ?? array();
             $value        = $this->post->$valueName;
 
             /* 如果是输入框，并且输入框的值为'0'，或者 id 的值为'0'，将值设置为zero。*/
@@ -164,7 +165,7 @@ class searchModel extends model
             $queryForm[$formIndex] = array('field' => $field, 'andOr' => strtolower($andOr), 'operator' => $operator, 'value' => $value);
 
             /* Set where. */
-            $where = $this->searchTao->setWhere($where, $field, $operator, $value, $andOr, $fieldControl);
+            $where = $this->searchTao->setWhere($where, $field, $operator, $value, $andOr, $fieldControl, $fieldParam);
 
             $scoreNum += 1;
         }

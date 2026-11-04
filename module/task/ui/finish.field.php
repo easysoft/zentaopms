@@ -7,10 +7,9 @@ $fields = defineFieldList('task.finish');
 
 $buildConsumed = function()
 {
-    global $lang;
     $task = data('task');
     if(empty($task) || empty($task->team)) return null;
-    return div(setClass('consumed'), $task->myConsumed . $lang->task->suffixHour);
+    return div(setClass('consumed'), helper::formatEffort((float)$task->myConsumed));
 };
 
 $buildAssignedTo = function()
@@ -54,7 +53,7 @@ $fields->field('consumed')
 $fields->field('currentConsumed')
     ->width('1/2')
     ->label($lang->task->currentConsumed)
-    ->control(array('control' => 'inputControl', 'suffix' => $lang->task->suffixHour, 'suffixWidth' => 20))
+    ->control('effortInput')
     ->value(0);
 
 $fields->field('assignedTo')

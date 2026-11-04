@@ -2351,6 +2351,29 @@ class executionModelTest extends baseTest
     }
 
     /**
+     * Test formatBurnChartData method.
+     *
+     * @param  array  $chartData
+     * @param  string $burnBy
+     * @param  string $effortUnit
+     * @param  float  $workhours
+     * @access public
+     * @return array
+     */
+    public function formatBurnChartDataTest(array $chartData, string $burnBy = 'left', string $effortUnit = 'hour', float $workhours = 8): array
+    {
+        global $config;
+        $config->execution->effortUnit        = $effortUnit;
+        $config->execution->defaultWorkhours = $workhours;
+        $this->instance->config->execution->effortUnit        = $effortUnit;
+        $this->instance->config->execution->defaultWorkhours = $workhours;
+
+        $result = $this->instance->formatBurnChartData($chartData, $burnBy);
+        if(dao::isError()) return dao::getError();
+        return $result;
+    }
+
+    /**
      * 通过产品的ID列表获取计划数据。
      * Get plan data from the ID list of the product.
      *

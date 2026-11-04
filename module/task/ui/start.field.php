@@ -28,14 +28,14 @@ $fields->field('realStarted')
 $fields->field('consumed')
     ->width('1/2')
     ->label($taskMode == 'linear' ? $lang->task->myConsumed : $lang->task->consumed)
-    ->control(array('control' => 'inputControl', 'suffix' => $lang->task->suffixHour, 'suffixWidth' => 20))
-    ->value(!empty($currentTeam) ? helper::formatHours((float)$currentTeam->consumed) : helper::formatHours((float)data('task.consumed')));
+    ->control('effortInput')
+    ->value(!empty($currentTeam) ? (float)$currentTeam->consumed : (float)data('task.consumed'));
 
 $fields->field('left')
     ->width('1/2')
     ->label($lang->task->left)
-    ->control(array('control' => 'inputControl', 'suffix' => $lang->task->suffixHour, 'suffixWidth' => 20))
-    ->value(!empty($currentTeam) ? helper::formatHours((float)$currentTeam->left) : helper::formatHours((float)data('task.left')));
+    ->control('effortInput')
+    ->value(!empty($currentTeam) ? (float)$currentTeam->left : (float)data('task.left'));
 
 $fields->field('comment')
     ->label($lang->comment)

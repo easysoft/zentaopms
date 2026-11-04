@@ -64,6 +64,7 @@ $data          = array();
 foreach($stories as $storyID => $story)
 {
     if(empty($story->pri)) $story->pri = $this->config->story->defaultPriority;
+    if(isset($story->estimate)) $story->estimate = helper::formatHours((float)$story->estimate);
     $data[$storyID] = $story;
     foreach($fieldNameList as $fieldName)
     {

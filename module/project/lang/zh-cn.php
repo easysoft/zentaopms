@@ -447,7 +447,7 @@ $lang->project->moreModelTitle     = '更多模型敬请期待...';
 
 $lang->project->empty                  = "暂时没有{$lang->projectCommon}";
 $lang->project->nextStep               = '下一步';
-$lang->project->hoursUnit              = '%s 工时';
+$lang->project->hoursUnit              = '%s 小时';
 $lang->project->workHourUnit           = 'h';
 $lang->project->membersUnit            = '%s人';
 $lang->project->lastIteration          = "近期{$lang->executionCommon}";

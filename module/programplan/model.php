@@ -1656,4 +1656,61 @@ class programplanModel extends model
         foreach($children as $id) $this->setTaskPath($id);
         return true;
     }
+
+    /**
+     * 把对象或列表上的工时字段格式化为当前单位下的纯数字，供甘特图等表头已带单位的单元格使用。
+     * Format effort fields to numbers in the current unit.
+     *
+     * @param  object|array $item
+     * @param  array        $fields
+     * @access public
+     * @return void
+     */
+    public function formatEffortFields(object|array $item, array $fields = array('estimate', 'consumed', 'left')): void
+    {
+        if(is_array($item))
+        {
+            foreach($item as $one)
+            {
+                if(is_object($one) || is_array($one)) $this->formatEffortFields($one, $fields);
+            }
+            return;
+        }
+
+        foreach($fields as $field)
+        {
+            if(!isset($item->$field) || !is_numeric($item->$field)) continue;
+            $item->$field = helper::formatEffort((float)$item->$field, 'short', true);
+        }
+    }
+
+    /**
+     * 按当前工时单位改写甘特图表头里的预计、消耗、剩余文案。
+     * Apply hour/man-day labels to gantt effort columns.
+     *
+     * @access public
+     * @return void
+     */
+    public function applyGanttEffortLang(): void
+    {
+        if(empty($this->lang->execution)) $this->app->loadLang('execution');
+
+        $isDay    = helper::isEffortDay();
+        $leftHour = isset($this->lang->execution->ganttCustom['left']) ? $this->lang->execution->ganttCustom['left'] : $this->lang->execution->leftHours;
+        $estimate = $isDay ? zget($this->lang->execution, 'estimateDays', $this->lang->execution->estimateHours) : $this->lang->execution->estimateHours;
+        $consumed = $isDay ? zget($this->lang->execution, 'consumedDays', $this->lang->execution->consumedHours) : $this->lang->execution->consumedHours;
+        $left     = $isDay ? zget($this->lang->execution, 'leftDays', $this->lang->execution->leftHours) : $leftHour;
+        if(isset($this->lang->execution->ganttCustom))
+        {
+            $this->lang->execution->ganttCustom['estimate'] = $estimate;
+            $this->lang->execution->ganttCustom['consumed'] = $consumed;
+            if($isDay) $this->lang->execution->ganttCustom['left'] = $left;
+        }
+        if(isset($this->lang->programplan->ganttCustom))
+        {
+            $this->lang->programplan->ganttCustom['estimate'] = $estimate;
+            $this->lang->programplan->ganttCustom['consumed'] = $consumed;
+            $this->lang->programplan->ganttCustom['left']     = $left;
+        }
+    }
 }

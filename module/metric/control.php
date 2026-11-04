@@ -58,6 +58,7 @@ class metric extends control
         {
             $metrics = $this->metric->getList($scope, 'released');
         }
+        $metrics      = $this->metric->processEffortUnitMetrics($metrics);
         $groupMetrics = $this->metric->groupMetricByObject($metrics);
 
         $current = $this->metric->getByID($metricID);
@@ -68,7 +69,7 @@ class metric extends control
         $allResultData = array();
         if(!empty($current))
         {
-            $current = $this->metric->getByID($current->id);
+            $current = $this->metric->processEffortUnitMetrics($this->metric->getByID($current->id));
 
             $result    = $this->metric->getResultByCode($current->code, array(), 'cron', $pager);
             $allResult = $this->metric->getResultByCode($current->code, array(), 'cron');
@@ -138,6 +139,8 @@ class metric extends control
         {
             $metrics = $this->metric->getList($scope, 'released');
         }
+
+        $metrics = $this->metric->processEffortUnitMetrics($metrics);
 
         echo(json_encode($metrics));
     }
@@ -314,6 +317,8 @@ class metric extends control
             $metrics = $this->metric->getList($scope, 'released');
         }
 
+        $metrics = $this->metric->processEffortUnitMetrics($metrics);
+
         $this->view->groupMetrics = $this->metric->groupMetricByObject($metrics);
         $this->view->checkedList  = $checkedList;
         $this->view->scope        = $scope;
@@ -325,7 +330,7 @@ class metric extends control
         $this->app->loadClass('pager', true);
         $pager = new pager($recTotal, $recPerPage, $pageID);
 
-        $metric    = $this->metric->getByID($metricID);
+        $metric    = $this->metric->processEffortUnitMetrics($this->metric->getByID($metricID));
         $result    = $this->metric->getResultByCode($metric->code, array(), 'cron', $pager);
         $allResult = $this->metric->getResultByCode($metric->code, array(), 'cron');
 

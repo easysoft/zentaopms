@@ -15,14 +15,10 @@ jsVar('delayInfo', $lang->project->delayInfo);
 
 foreach($executionStats as $scrum)
 {
-    $scrum->totalEstimate = zget($scrum, 'estimate', 0) . $lang->execution->workHourUnit;
-    $scrum->totalConsumed = zget($scrum, 'consumed', 0) . $lang->execution->workHourUnit;
-    $scrum->totalLeft     = zget($scrum, 'left', 0)     . $lang->execution->workHourUnit;
+    $scrum->totalEstimate = helper::formatEffort((float)zget($scrum, 'estimate', 0));
+    $scrum->totalConsumed = helper::formatEffort((float)zget($scrum, 'consumed', 0));
+    $scrum->totalLeft     = helper::formatEffort((float)zget($scrum, 'left', 0));
     $scrum->progress      = zget($scrum, 'progress', 0);
-
-    $scrum->totalEstimate = helper::formatHours($scrum->totalEstimate);
-    $scrum->totalConsumed = helper::formatHours($scrum->totalConsumed);
-    $scrum->totalLeft     = helper::formatHours($scrum->totalLeft);
 }
 
 if(!$longBlock)

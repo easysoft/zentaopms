@@ -11,6 +11,13 @@ declare(strict_types=1);
 
 namespace zin;
 
+$isDay         = helper::isEffortDay();
+$effortTitle   = $isDay ? $lang->block->estimate->workday : $lang->block->estimate->workhour;
+$effortUnit    = helper::getEffortUnit();
+$expectValue   = helper::formatEffort((float)zget($budget, 'duration', 0), 'short', true);
+$consumedValue = $isDay ? helper::formatEffort((float)$consumed, 'short', true) : ($consumed ? $consumed : 0);
+$leftValue     = $isDay ? helper::formatEffort((float)$totalLeft, 'short', true) : ($totalLeft ? $totalLeft : 0);
+
 blockPanel
 (
     div
@@ -44,24 +51,24 @@ blockPanel
         (
             set::width('1/2'),
             setClass('px-4'),
-            div($lang->block->estimate->workhour),
+            div($effortTitle),
             div
             (
                 setClass('flex py-4 text-gray'),
                 cell(set::width('1/2'), setClass('text-right'), $lang->block->estimate->expect . ' :'),
-                cell(setClass('ml-1'), zget($budget, 'duration', 0) . ' ' . $lang->block->estimate->hour)
+                cell(setClass('ml-1'), $expectValue . ' ' . $effortUnit)
             ),
             div
             (
                 setClass('flex py-4 text-gray'),
                 cell(set::width('1/2'), setClass('text-right'), $lang->block->estimate->consumed . ' :'),
-                cell(setClass('ml-1'), ($consumed ? $consumed : 0) . ' ' . $lang->block->estimate->hour)
+                cell(setClass('ml-1'), $consumedValue . ' ' . $effortUnit)
             ),
             div
             (
                 setClass('flex py-4 text-gray'),
                 cell(set::width('1/2'), setClass('text-right'), $lang->block->estimate->surplus . ' :'),
-                cell(setClass('ml-1'), ($totalLeft ? $totalLeft : 0)  . ' ' . $lang->block->estimate->hour)
+                cell(setClass('ml-1'), $leftValue . ' ' . $effortUnit)
             )
         )
     )

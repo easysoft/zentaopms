@@ -16,8 +16,8 @@ $fields->field('left')
     ->width('1/3')
     ->label($lang->task->left)
     ->required(true)
-    ->control(array('control' => 'inputControl', 'suffix' => $lang->task->suffixHour, 'suffixWidth' => 20))
-    ->value(data('task.left'))
+    ->control('effortInput')
+    ->value((float)data('task.left'))
     ->hidden(!data('task') || data('task.status') == 'done' || data('task.status') == 'closed' || data('task.isParent') != '0');
 
 $fields->field('comment')

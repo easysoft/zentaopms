@@ -36,6 +36,24 @@ foreach($executions as $executionItem)
     if($executionItem->id == $active) $execution = $executionItem;
 }
 
+$effortUnit    = helper::getEffortUnit();
+$isDay         = helper::isEffortDay();
+$estimateLabel = $isDay ? zget($lang->block->executionstatistic, 'totalEstimateDay', $lang->block->executionstatistic->totalEstimate) : $lang->block->executionstatistic->totalEstimate;
+$consumedLabel = $isDay ? zget($lang->block->executionstatistic, 'totalConsumedDay', $lang->block->executionstatistic->totalConsumed) : $lang->block->executionstatistic->totalConsumed;
+$leftLabel     = $isDay ? zget($lang->block->executionstatistic, 'totalLeftDay',     $lang->block->executionstatistic->totalLeft)     : $lang->block->executionstatistic->totalLeft;
+
+if($isDay && isset($chartData) && is_array($chartData))
+{
+    foreach(array('burnLine', 'baseLine', 'delayLine') as $line)
+    {
+        if(empty($chartData[$line]) || !is_array($chartData[$line])) continue;
+        foreach($chartData[$line] as $i => $value)
+        {
+            if(is_numeric($value)) $chartData[$line][$i] = (float)helper::formatEffort((float)$value, 'short', true);
+        }
+    }
+}
+
 $projectItems = array();
 $projectItems[] = array('value' => '0', 'text' => $lang->block->executionstatistic->allProject, 'data-url' => createLink('block', 'printBlock', "blockID={$block->id}&params=" . helper::safe64Encode("module={$block->module}")), 'data-on' => 'click', 'data-do' => "loadBlock('$block->id', options.url)");
 foreach($projects as $projectID => $projectName)
@@ -125,7 +143,7 @@ else
                 set::grid(array('left' => '2px', 'top' => '30px', 'right' => '10px', 'bottom' => '0',  'containLabel' => true)),
                 set::legend(array('show' => true, 'right' => '0')),
                 set::xAxis(array('type' => 'category', 'data' => $chartData['labels'], 'boundaryGap' => false, 'splitLine' => array('show' => false), 'axisTick' => array('alignWithLabel' => true, 'interval' => '0'), 'axisLabel' => array('rotate' => 45))),
-                set::yAxis(array('type' => 'value', 'name' => 'h', 'minInterval' => zget($chartData['baseLine'], 0), 'splitLine' => array('show' => false), 'axisLine' => array('show' => true, 'color' => '#DDD'))),
+                set::yAxis(array('type' => 'value', 'name' => $effortUnit, 'minInterval' => zget($chartData['baseLine'], 0), 'splitLine' => array('show' => false), 'axisLine' => array('show' => true, 'color' => '#DDD'))),
                 set::series
                 (
                     array
@@ -278,13 +296,13 @@ $hoursInfo = row
         setClass('flex-1 text-center'),
         div
         (
-            span(setClass('text-lg num font-bold'), !empty($execution->totalEstimate) ? $execution->totalEstimate : 0),
-            span(setClass('text-gray'), ' h')
+            span(setClass('text-lg num font-bold'), helper::formatEffort((float)zget($execution, 'totalEstimate', 0), 'short', true)),
+            span(setClass('text-gray'), ' ' . $effortUnit)
         ),
         div
         (
             setClass('text-sm text-gray'),
-            $lang->block->executionstatistic->totalEstimate
+            $estimateLabel
         )
     ),
     cell
@@ -292,13 +310,13 @@ $hoursInfo = row
         setClass('flex-1 text-center'),
         div
         (
-            span(setClass('text-lg num font-bold'), !empty($execution->totalConsumed) ? $execution->totalConsumed : 0),
-            span(setClass('text-gray'), ' h')
+            span(setClass('text-lg num font-bold'), helper::formatEffort((float)zget($execution, 'totalConsumed', 0), 'short', true)),
+            span(setClass('text-gray'), ' ' . $effortUnit)
         ),
         div
         (
             setClass('text-sm text-gray'),
-            $lang->block->executionstatistic->totalConsumed
+            $consumedLabel
         )
     ),
     cell
@@ -306,13 +324,13 @@ $hoursInfo = row
         setClass('flex-1 text-center'),
         div
         (
-            span(setClass('text-lg num font-bold'), !empty($execution->totalLeft) ? $execution->totalLeft : 0),
-            span(setClass('text-gray'), ' h')
+            span(setClass('text-lg num font-bold'), helper::formatEffort((float)zget($execution, 'totalLeft', 0), 'short', true)),
+            span(setClass('text-gray'), ' ' . $effortUnit)
         ),
         div
         (
             setClass('text-sm text-gray'),
-            $lang->block->executionstatistic->totalLeft
+            $leftLabel
         )
     )
 );

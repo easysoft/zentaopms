@@ -173,6 +173,41 @@ class searchTao extends searchModel
     }
 
     /**
+     * 人天模式下把工时字段的人天输入换算回库内小时，并按展示精度取范围命中。
+     * In day mode, convert the person-day effort value back to hours and build a fuzzy condition.
+     *
+     * 列表展示的人天是按每日工时换算后四舍五入保留2位小数的结果，直接按页面值等值搜索大概率命不中库内小时，
+     * 因此「=」「!=」按 ±(0.5 × 10^-precision × workhours) 的容差取范围，「>、>=、<、<=」按人天 × 每日工时精确换算后再套用原操作符。
+     * 单位不是人天、值不是数字、每日工时非法或操作符不在处理范围内时返回空串，由调用方走原有的精确匹配逻辑。
+     *
+     * @param  string     $operator
+     * @param  string|int $value
+     * @param  array      $params
+     * @access protected
+     * @return string
+     */
+    protected function setEffortCondition(string $operator, string|int $value, array $params = array()): string
+    {
+        if(zget($params, 'unit', '') != 'effort') return '';
+        if(!in_array($operator, array('=', '!=', '>', '>=', '<', '<='))) return '';
+        if(!is_numeric($value)) return '';
+        if(!helper::isEffortDay()) return '';
+
+        $workhours = !empty($this->config->execution->defaultWorkhours) ? (float)$this->config->execution->defaultWorkhours : 8.0;
+        $hours     = (float)$value * $workhours;     // 人天换算回小时。
+        $tolerance = 0.5 * pow(10, -2) * $workhours; // 精度带来的最大误差
+
+        if($operator == '=' or $operator == '!=')
+        {
+            $min = $this->dbh->quote(helper::formatHours($hours - $tolerance, 4));
+            $max = $this->dbh->quote(helper::formatHours($hours + $tolerance, 4));
+            return ($operator == '=' ? 'BETWEEN ' : 'NOT BETWEEN ') . $min . ' AND ' . $max . ' ';
+        }
+
+        return $operator . ' ' . $this->dbh->quote(helper::formatHours($hours, 4)) . ' ';
+    }
+
+    /**
      * 根据字段，操作符和值设置查询条件。
      * Set condition by field, operator and value.
      *
@@ -180,13 +215,19 @@ class searchTao extends searchModel
      * @param  string    $operator
      * @param  string    $value
      * @param  string    $control
+     * @param  array     $params
      * @access protected
      * @return string
      */
-    protected function setCondition(string $field, string $operator, string|int $value, string $control = ''): string
+    protected function setCondition(string $field, string $operator, string|int $value, string $control = '', array $params = array()): string
     {
         /* 替换特殊字符。 */
         if(is_string($value)) $value = htmlspecialchars($value, ENT_QUOTES);
+
+        /* 人天模式下，把页面上按人天输入的工时换算回库内小时，并按展示精度取范围命中。*/
+        /* In day mode, convert the person-day input back to hours and match by range according to the display precision. */
+        $condition = $this->setEffortCondition($operator, $value, $params);
+        if($condition) return $condition;
 
         $condition = '';
         if($operator == 'include')
@@ -267,10 +308,11 @@ class searchTao extends searchModel
      * @param  string $value
      * @param  string $andOr
      * @param  string $control
+     * @param  array  $params
      * @access public
      * @return string
      */
-    public function setWhere(string $where, string $field, string $operator, string $value, string $andOr, string $control = ''): string
+    public function setWhere(string $where, string $field, string $operator, string $value, string $andOr, string $control = '', array $params = array()): string
     {
         /* 下拉字段可以多选，拼接多个条件。*/
         if($control == 'select')
@@ -307,7 +349,7 @@ class searchTao extends searchModel
             return $where . " $andOr " . $this->getEmptySearchCondition($field, $operator);
         }
 
-        $condition = $this->setCondition($field, $operator, $value, $control);
+        $condition = $this->setCondition($field, $operator, $value, $control, $params);
         if($operator == '=' && preg_match('/^[0-9]{4}-[0-9]{1,2}-[0-9]{1,2}$/', $value))
         {
             $condition  = '`' . $field . "` >= '$value' AND `" . $field . "` <= '$value 23:59:59'";

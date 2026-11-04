@@ -214,7 +214,7 @@ detailBody
             item
             (
                 set::name($lang->story->estimate),
-                $story->parent >= 0 ? input(set::name('estimate'), set::value($story->estimate)) : $story->estimate
+                $story->parent >= 0 ? input(set::name('estimate'), set::value(helper::formatHours((float)$story->estimate))) : $story->estimate
             ),
             item
             (

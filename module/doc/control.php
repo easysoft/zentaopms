@@ -220,6 +220,7 @@ class doc extends control
             if($type == 'task')
             {
                 foreach($data as $task) $task->canView = $this->execution->checkPriv($task->execution);
+                $this->docZen->formatTaskListEffort($data);
             }
 
             $this->app->loadClass('pager', true);

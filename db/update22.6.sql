@@ -357,3 +357,4 @@ INSERT INTO `zt_ai_procedurestep` (`id`, `procedure`, `agent`, `name`, `inputs`,
 (76,	1,	116,	'需求价值评估',	NULL,	4);
 
 UPDATE `zt_cron` SET `command` = 'moduleName=execution&methodName=computeburn' WHERE `command` = 'moduleName=project&methodName=computeburn';
+INSERT INTO `zt_grouppriv` (`group`, `module`, `method`) SELECT `group`, 'task', 'batchRecordWorkhour' FROM `zt_grouppriv` WHERE `module` = 'task' AND `method` = 'recordWorkhour';

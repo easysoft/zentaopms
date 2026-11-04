@@ -13,6 +13,10 @@ include './featurebar.html.php';
 
 jsVar('todayLabel', $lang->today);
 jsVar('yesterdayLabel', $lang->yesterday);
+jsVar('effortUnit',      zget($config->execution, 'effortUnit', 'hour'));
+jsVar('effortWorkhours', !empty($config->execution->defaultWorkhours) ? (float)$config->execution->defaultWorkhours : 8);
+jsVar('effortUnitShort', helper::getEffortUnit('short'));
+jsVar('effortUnitLong',  helper::getEffortUnit('long'));
 jsVar('parentAB', $lang->task->parentAB);
 jsVar('childrenAB', $lang->task->childrenAB);
 jsVar('multipleAB', $lang->task->multipleAB);
@@ -45,9 +49,9 @@ $tasks = initTableData($tasks, $config->user->task->dtable->fieldList, $this->ta
 foreach($tasks as $task)
 {
     $task->rawStatus     = $task->status;
-    $task->estimateLabel = $task->estimate . $lang->execution->workHourUnit;
-    $task->consumedLabel = $task->consumed . $lang->execution->workHourUnit;
-    $task->leftLabel     = $task->left     . $lang->execution->workHourUnit;
+    $task->estimateLabel = helper::formatEffort((float)$task->estimate);
+    $task->consumedLabel = helper::formatEffort((float)$task->consumed);
+    $task->leftLabel     = helper::formatEffort((float)$task->left);
 }
 
 div
