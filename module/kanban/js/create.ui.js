@@ -9,7 +9,7 @@ window.setCopyKanban = function(kanbanID)
     const copyRegion = $('[name=copyRegionInfo]').prop('checked');
     const spaceType  = $('[name=type]:checked').val();
     const url = $.createLink('kanban', 'create', 'spaceID=' + spaceID + '&type=' + spaceType + '&copyKanbanID=' + kanbanID + '&exyra=copyRegion=' + (copyRegion ? '1' : '0'));
-    loadPartial(url, '#WIPCountBox, #spaceBox, #nameBox, #ownerBox, #teamBox, #fixedColBox, #autoColBox, #archiveBox, #manageProgressBox, #alignmentBox, #backgroundPatternBox, #descBox, #whitelistBox', {success: function()
+    loadPartial(url, '#WIPCountBox, #limitWIPCountBox, #spaceBox, #nameBox, #ownerBox, #teamBox, #fixedColBox, #autoColBox, #archiveBox, #manageProgressBox, #alignmentBox, #descBox, #whitelistBox', {success: function()
     {
         waitDom('#spaceBox [name=space]', function()
         {
@@ -38,3 +38,9 @@ window.waitDom('input[name=fluidBoard]', function()
 {
     handleKanbanWidthAttr();
 });
+
+window.toggleLimitWIPBox = function(e)
+{
+    let isLimitWIP = $(e.target).val() == '1';
+    $('#limitWIPCountBox').toggleClass('hidden', !isLimitWIP);
+}
