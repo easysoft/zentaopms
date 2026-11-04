@@ -115,26 +115,26 @@ window.changeMode = function()
     {
         if(mode != 'multi')
         {
-            $('[name=assignedTo]').picker({disabled: true});
+            $('#assignedTo').picker({disabled: true});
         }
         else
         {
-            $('[name=assignedTo]').picker({disabled: false});
+            $('#assignedTo').picker({disabled: false});
         }
 
         $('.team-group').removeClass('hidden');
-        $('[name=estimate]').attr('readonly', 'readonly');
-        $('[name=left]').attr('readonly', 'readonly');
+        $('#estimate').attr('readonly', 'readonly').closest('.effort-input').find('.effort-input-days, .effort-input-hours').attr('readonly', 'readonly');
+        $('#left').attr('readonly', 'readonly').closest('.effort-input').find('.effort-input-days, .effort-input-hours').attr('readonly', 'readonly');
         $('[name=parent]').zui('picker').$.setValue('');
         $('[name=parent]').zui('picker').render({disabled: true});
     }
     else
     {
         $('[name=parent]').zui('picker').render({disabled: false});
-        $('[name=assignedTo]').picker({disabled: false});
+        $('#assignedTo').picker({disabled: false});
         $('.team-group').addClass('hidden');
-        $('[name=estimate]').removeAttr('readonly');
-        $('[name=left]').removeAttr('readonly');
+        $('#estimate').removeAttr('readonly').closest('.effort-input').find('.effort-input-days, .effort-input-hours').removeAttr('readonly');
+        $('#left').removeAttr('readonly').closest('.effort-input').find('.effort-input-days, .effort-input-hours').removeAttr('readonly');
     }
 }
 
@@ -209,9 +209,19 @@ window.saveTeam = function()
         }
     }
 
-    $('[name=estimate]').val(totalEstimate);
-    $('#consumedSpan').html(totalConsumed);
-    $('[name=left]').val(totalLeft);
+    if(typeof setEffortInputValue === 'function')
+    {
+        setEffortInputValue('#estimate', totalEstimate);
+        setEffortInputValue('#left', totalLeft);
+        const $effort = $('#estimate').closest('.effort-input');
+        $('#consumedSpan').html(typeof formatEffortSplit === 'function' ? formatEffortSplit(totalConsumed, $effort.data('mode'), $effort.data('workhours')) : totalConsumed);
+    }
+    else
+    {
+        $('#estimate').val(totalEstimate);
+        $('#consumedSpan').html(totalConsumed);
+        $('#left').val(totalLeft);
+    }
     updateAssignedTo();
 
     zui.Modal.hide();
@@ -498,64 +508,4 @@ function checkEstStartedAndDeadline(event)
         if(parentEstStarted == '') $estStartedPicker.$.setValue('');
         if(parentDeadline == '') $deadlinePicker.$.setValue('');
     }
-}
-
-/**
- * 自动保存恢复后，重新应用页面表单联动
- * @param formData - 缓存的表单数据
- */
-window.afterFormRestore = function(formData)
-{
-    if(!formData) return;
-
-    const assignedTo = formData.assignedTo;
-    if(assignedTo)
-    {
-        const picker = $('[name=assignedTo]').zui('picker');
-        if(picker) picker.$.setValue(assignedTo);
-    }
-
-    restoreStoriesLinkage(formData);
-
-    const mode = formData.mode;
-    if(!mode) return;
-
-    let totalEstimate = 0;
-    let totalConsumed = 0;
-    let totalLeft     = 0;
-    $('#teamTable').find('.picker-box').each(function()
-    {
-        if(!$(this).find('[name^=team]').val()) return;
-
-        const row = $(this).closest('tr');
-        totalEstimate += parseFloat(row.find('[name^=teamEstimate]').val() || 0);
-        totalConsumed += parseFloat(row.find('[name^=teamConsumed]').val() || 0);
-        totalLeft     += parseFloat(row.find('[name^=teamLeft]').val() || 0);
-    });
-
-    if(totalEstimate > 0 && !$('[name=estimate]').val())  $('[name=estimate]').val(totalEstimate);
-    if(totalConsumed > 0 && $('#consumedSpan').length)    $('#consumedSpan').html(totalConsumed);
-    if(totalLeft > 0 && !$('[name=left]').val())          $('[name=left]').val(totalLeft);
-}
-
-/**
- * 自动保存恢复后，重载相关研发需求并回填
- * @param formData - 缓存的表单数据
- */
-function restoreStoriesLinkage(formData)
-{
-    const story = formData && formData.story ? formData.story : '';
-    if(!story) return;
-
-    const executionID = formData.execution ? formData.execution : $('[name=execution]').val();
-    const moduleID    = formData.module ? formData.module : $('[name=module]').val();
-    const link        = $.createLink('story', 'ajaxGetExecutionStories', `executionID=${executionID}&productID=0&branch=all&moduleID=${moduleID}&storyID=${story}&pageType=&type=full&status=active`);
-    $.getJSON(link, function(storyItems)
-    {
-        const picker = $('[name=story]').zui('picker');
-        if(!picker) return;
-
-        picker.render({items: storyItems});
-        picker.$.setValue(story);
-    });
 }
