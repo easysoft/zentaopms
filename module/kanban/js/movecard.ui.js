@@ -34,7 +34,7 @@ function changeLane(event)
         return;
     }
 
-    const columnLink = $.createLink('kanban', 'ajaxGetColumns', 'laneID=' + laneID);
+    const columnLink = $.createLink('kanban', 'ajaxGetColumns', `laneID=${laneID}&cardID=${cardID}`);
     $.getJSON(columnLink, function(data)
     {
         if(!data) return;

@@ -672,6 +672,14 @@ class metricZen extends metric
         $isOldMetric = $this->metric->isOldMetric($metric);
         $unit = $isOldMetric ? $metric->oldUnit : zget($this->lang->metric->unitList, $metric->unit);
 
+        /* 人天模式下，工时类度量项的名称、简称按人天展示。 */
+        $isEffortUnit = $this->metric->isEffortUnitMetric($metric);
+        if($isEffortUnit)
+        {
+            $this->metric->processEffortUnitText($metric);
+            $unit = $this->lang->metric->unitList['manday'];
+        }
+
         $legendBasic = array();
         if(strpos($fields, 'scope') !== false)      $legendBasic['scope']       = array('name' => $this->lang->metric->scope, 'text' => zget($this->lang->metric->scopeList, $metric->scope));
         if(strpos($fields, 'object') !== false)     $legendBasic['object']      = array('name' => $this->lang->metric->object, 'text' => zget($this->lang->metric->objectList, $metric->object));
@@ -826,7 +834,7 @@ class metricZen extends metric
         $this->app->loadLang('custom');
         $key = zget($this->config->custom, 'hourPoint', '0');
 
-        $this->lang->metric->unitList['measure'] = $this->lang->custom->conceptOptions->hourPoint[$key];
+        $this->lang->metric->unitList['measure'] = zget($this->lang->custom->conceptOptions->hourPoint, $key, $this->lang->custom->conceptOptions->hourPoint['0']);
     }
 
     /**

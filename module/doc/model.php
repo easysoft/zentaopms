@@ -1251,6 +1251,93 @@ class docModel extends model
     }
 
     /**
+     * Get accessible docs ordered for a story.
+     *
+     * @param  int    $productID
+     * @param  bool   $projectFirst
+     * @param  string $filterDocs
+     * @access public
+     * @return array
+     */
+    public function getStoryRelatedDocs(int $productID, bool $projectFirst = false, string $filterDocs = ''): array
+    {
+        $docs = $this->getMySpaceDocs('all', 'bykeyword', '', 'id_desc', null, '', $filterDocs);
+        if(empty($docs) || empty($productID)) return $docs;
+
+        $linkedObjects = $this->dao->select('t2.id,t2.project,t2.type')->from(TABLE_PROJECTPRODUCT)->alias('t1')
+            ->leftJoin(TABLE_PROJECT)->alias('t2')->on('t1.project=t2.id')
+            ->where('t1.product')->eq($productID)
+            ->andWhere('t2.deleted')->eq(0)
+            ->fetchAll('id');
+
+        $projectIDList   = array();
+        $executionIDList = array();
+        foreach($linkedObjects as $linkedObject)
+        {
+            if($linkedObject->type == 'project')
+            {
+                $projectIDList[$linkedObject->id] = $linkedObject->id;
+                continue;
+            }
+
+            $executionIDList[$linkedObject->id] = $linkedObject->id;
+            $projectID = $linkedObject->project ? $linkedObject->project : $linkedObject->id;
+            $projectIDList[$projectID] = $projectID;
+        }
+
+        if($projectIDList)
+        {
+            $executionIDList = arrayUnion(
+                $executionIDList,
+                $this->dao->select('id')->from(TABLE_PROJECT)
+                    ->where('project')->in(array_keys($projectIDList))
+                    ->andWhere('deleted')->eq(0)
+                    ->fetchPairs('id', 'id')
+            );
+        }
+        $projectObjectIDList = arrayUnion($projectIDList, $executionIDList);
+
+        $libIDList = array();
+        foreach($docs as $doc) $libIDList[$doc->lib] = $doc->lib;
+
+        $libs = $this->dao->select('id,product,project,execution')->from(TABLE_DOCLIB)
+            ->where('id')->in(array_keys($libIDList))
+            ->fetchAll('id');
+
+        $productDocs = array();
+        $projectDocs = array();
+        $otherDocs   = array();
+        foreach($docs as $docID => $doc)
+        {
+            $lib = zget($libs, $doc->lib, null);
+
+            $isProductDoc = $lib && (int)$lib->product == $productID;
+            $isProjectDoc = $lib && (isset($projectObjectIDList[$lib->project]) || isset($projectObjectIDList[$lib->execution]));
+
+            if($projectFirst && $isProjectDoc)
+            {
+                $projectDocs[$docID] = $doc;
+            }
+            elseif($isProductDoc)
+            {
+                $productDocs[$docID] = $doc;
+            }
+            elseif($isProjectDoc)
+            {
+                $projectDocs[$docID] = $doc;
+            }
+            else
+            {
+                $otherDocs[$docID] = $doc;
+            }
+        }
+
+        return $projectFirst
+            ? arrayUnion($projectDocs, $productDocs, $otherDocs)
+            : arrayUnion($productDocs, $projectDocs, $otherDocs);
+    }
+
+    /**
      * 获取有权限查看的文档ID列表。
      * Get grant doc id list.
      *
@@ -2910,6 +2997,7 @@ class docModel extends model
             ->orWhere("(`objectType` = 'task' and `objectID` in ($taskIdList))")
             ->orWhere("(`objectType` = 'build' and `objectID` in ($buildIdList))")
             ->orWhere("(`objectType` = 'testtask' and `objectID` in ($testtaskIdList))")
+            ->orWhere("(`objectType` = 'comment' and (`extra` like 'task-%' or `extra` like 'build-%' or `extra` like 'testtask-%'))")
             ->beginIF($storyIdList)->orWhere("(`objectType` = 'story' and `objectID` in ($storyIdList))")->fi()
             ->fi()
             ->markRight(1)
@@ -3108,6 +3196,15 @@ class docModel extends model
         $sourcePairs = array();
         foreach($files as $file)
         {
+            if($file->objectType == 'comment')
+            {
+                if(!empty($file->extra) && strpos($file->extra, '-') !== false)
+                {
+                    $fileExtra = explode('-', $file->extra);
+                    $file->objectType = $fileExtra[0];
+                    $file->objectID   = $fileExtra[1];
+                }
+            }
             if(!isset($sourceList[$file->objectType])) $sourceList[$file->objectType] = array();
             $sourceList[$file->objectType][$file->objectID] = $file->objectID;
         }

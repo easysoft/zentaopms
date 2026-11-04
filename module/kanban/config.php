@@ -57,11 +57,16 @@ $config->kanban->editor->editcard      = array('id' => 'desc', 'tools' => 'simpl
 $config->kanban->editor->viewcard      = array('id' => 'comment,lastComment', 'tools' => 'simpleTools');
 $config->kanban->editor->activatecard  = array('id' => 'comment', 'tools' => 'simpleTools');
 
-$config->kanban->fromType         = array('execution', 'productplan', 'release', 'build');
+$config->kanban->fromType         = array('execution', 'productplan', 'release', 'build', 'program', 'project', 'story', 'task', 'bug');
 $config->kanban->executionField   = array('name', 'status', 'end', 'PM', 'type', 'deleted');
 $config->kanban->productplanField = array('title', 'status', 'begin', 'end', 'deleted');
 $config->kanban->releaseField     = array('name', 'status', 'date', 'deleted');
 $config->kanban->buildField       = array('name', 'date', 'builder', 'deleted');
+$config->kanban->programField     = array('name', 'status', 'PM', 'budget', 'begin', 'end', 'deleted');
+$config->kanban->projectField     = array('name', 'status', 'PM', 'begin', 'end', 'deleted');
+$config->kanban->taskField        = array('name', 'status', 'pri', 'estStarted', 'deadline', 'assignedTo', 'deleted');
+$config->kanban->storyField       = array('title', 'type', 'pri', 'status', 'stage', 'assignedTo', 'estimate', 'product', 'module', 'openedBy', 'deleted');
+$config->kanban->bugField         = array('title', 'pri', 'severity', 'status', 'product', 'module', 'openedBy', 'assignedTo', 'deleted');
 
 $config->kanban->default = new stdclass();
 

@@ -258,7 +258,7 @@ foreach($bugInfo as $infoKey => $infoValue)
             $name  = $infoValue[$listKey]->name;
             $value = $infoValue[$listKey]->value;
         }
-        if(empty($name) && empty($value)) continue;
+        if(empty($value)) continue;
 
         $chartOption[] = array('name' => $name, 'value' => $value);
         $tableTR[]     = h::tr
@@ -319,7 +319,7 @@ foreach($bugInfo as $infoKey => $infoValue)
     );
 }
 
-
+foreach($stories as $story) $story->estimate = helper::formatHours((float)$story->estimate) . $config->hourUnit;
 panel
 (
     formPanel
@@ -503,7 +503,7 @@ panel
             formGroup
             (
                 set::label($lang->testreport->report),
-                set::control('editor'),
+                set::control(array('control' => 'editor', 'templateType' => 'testreport')),
                 set::name('report')
             )
         ),

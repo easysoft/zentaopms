@@ -241,7 +241,7 @@ class my extends control
         }
         if(!empty($stories)) $stories = $this->story->mergeReviewer($stories);
 
-        foreach($stories as $story) $story->estimate = $story->estimate . $this->config->hourUnit;
+        foreach($stories as $story) $story->estimate = helper::formatHours((float)$story->estimate) . $this->config->hourUnit;
 
         /* 补充TBC、关联对象列数据。 */
         if(!empty($stories))
@@ -334,7 +334,7 @@ class my extends control
         }
         if(!empty($stories)) $stories = $this->story->mergeReviewer($stories);
 
-        foreach($stories as $story) $story->estimate = $story->estimate . $this->config->hourUnit;
+        foreach($stories as $story) $story->estimate = helper::formatHours((float)$story->estimate) . $this->config->hourUnit;
 
         /* 补充关联对象列数据。 */
         if(!empty($stories))
@@ -421,7 +421,7 @@ class my extends control
         }
         if(!empty($stories)) $stories = $this->story->mergeReviewer($stories);
 
-        foreach($stories as $story) $story->estimate = $story->estimate . $this->config->hourUnit;
+        foreach($stories as $story) $story->estimate = helper::formatHours((float)$story->estimate) . $this->config->hourUnit;
 
         /* 补充关联对象列数据。 */
         if(!empty($stories))
@@ -1804,6 +1804,100 @@ class my extends control
     {
         if(isset($this->app->user->account)) $this->loadModel('setting')->setItem("{$this->app->user->account}.common.global.hideVisionTips", 1);
         return $this->send(array('result' => 'success', 'load' => helper::createLink('index', 'index')));
+    }
+
+    #region
+    #
+    # 地盘二级导航中的「回收站」菜单指向 my|trash，页面整体复用系统回收站 （action|trash），唯一差异是只展示当前登录人员删除的内容。
+    #
+    # 1. 参数与 action::trash() 完全一致，两个页面共用同一套数据构建逻辑（actionZen::buildTrashData）。
+    # 2. 先加载 action 模块的语言与 zen：$this->app->loadLang('action'); $this->loadZen('action');
+    #    baseControl::loadZen() 会把 zen 的 view 指向当前控制器，因此 zen 内对 $this->view 的赋值对本页面生效。
+    #    注意：zen 内取模型要用 $this->loadModel('action')，不能用 $this->action（跨模块加载时该属性属于当前模块）。
+    # 3. 复用系统回收站的 URL 记录：$this->actionZen->saveUrlIntoSession();
+    # 4. 搜索表单地址必须落在当前模块（否则搜索会跳到系统回收站）：
+    #    $actionURL = $this->createLink('my', 'trash', "browseType={$browseType}&type={$type}&byQuery=true&queryID=myQueryID");
+    # 5. 分页对象：$this->app->loadClass('pager', true); $pager = pager::init($recTotal, $recPerPage, $pageID);
+    # 6. 数据构建并传入本人账号，实现「只展示本人删除的内容」：
+    #    $this->actionZen->buildTrashData($browseType, $type, $byQuery, $queryID, $orderBy, $pager, $actionURL, $this->app->user->account);
+    # 7. 渲染复用系统回收站视图：$this->display('action', 'trash');
+    #endregion
+    /**
+     * 个人回收站。
+     * My trash.
+     *
+     * 整体复用系统回收站（action|trash）的数据与页面，差异点是只展示当前登录人员删除的内容。
+     * 权限：菜单与页面由权限点 my-trash 控制；列表行内「还原/隐藏」沿用 action-undelete、action-hideOne。
+     *
+     * @param  string $browseType
+     * @param  string $type all|hidden
+     * @param  bool   $byQuery
+     * @param  int    $queryID
+     * @param  string $orderBy
+     * @param  int    $recTotal
+     * @param  int    $recPerPage
+     * @param  int    $pageID
+     * @access public
+     * @return void
+     */
+    public function trash(string $browseType = 'all', string $type = 'all', bool $byQuery = false, int $queryID = 0, string $orderBy = 'date_desc', int $recTotal = 0, int $recPerPage = 20, int $pageID = 1)
+    {
+        $this->app->loadLang('action');
+
+        /* actionZen 继承自 action 控制器，跨模块复用前需先加载其控制器类。 */
+        /* actionZen extends the action controller, so load its control file before reusing it. */
+        helper::import($this->app->getModulePath('', 'action') . 'control.php');
+        $this->loadZen('action');
+
+        /* Url存入session。 */
+        /* Save url into session. */
+        $this->actionZen->saveUrlIntoSession();
+
+        /* 生成表单搜索数据。 */
+        /* Build the search form. */
+        $actionURL = $this->createLink('my', 'trash', "browseType=$browseType&type=$type&byQuery=true&queryID=myQueryID");
+
+        /* 分页初始化。 */
+        /* Load paper. */
+        $this->app->loadClass('pager', true);
+        $pager = pager::init($recTotal, $recPerPage, $pageID);
+
+        /* 构建回收站页面的数据，传入当前账号，只展示本人删除的内容。 */
+        /* Build the data of the trash page, pass the current account to show only the content deleted by the current user. */
+        $this->actionZen->buildTrashData($browseType, $type, $byQuery, $queryID, $orderBy, $pager, $actionURL, $this->app->user->account);
+
+        /* 复用系统回收站的页面。 */
+        /* Display the trash page of the action module. */
+        $this->display('action', 'trash');
+    }
+
+    /**
+     * 恢复一个回收站对象。
+     * Undelete an object.
+     *
+     * @param  int    $actionID
+     * @param  string $browseType
+     * @param  string $confirmChange
+     * @access public
+     * @return void
+     */
+    public function undelete(int $actionID, string $browseType = 'all', string $confirmChange = 'no')
+    {
+        return $this->fetch('action', 'undelete', array('actionID' => $actionID, 'browseType' => $browseType, 'confirmChange' => $confirmChange));
+    }
+
+    /**
+     * 隐藏一个已经被删除的对象。
+     * Hide an deleted object.
+     *
+     * @param  int    $actionID
+     * @param  string $browseType
+     * @access public
+     * @return void
+     */
+    public function hideOne(int $actionID, string $browseType = 'all')
+    {
+        return $this->fetch('action', 'hideOne', array('actionID' => $actionID, 'browseType' => $browseType));
     }
 
     /**

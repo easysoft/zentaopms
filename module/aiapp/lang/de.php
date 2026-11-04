@@ -88,7 +88,33 @@ $lang->aiapp->langData->notSupportPreview  = 'Vorschau für diesen Inhalt nicht 
 $lang->aiapp->langData->dataListSizeInfo   = 'Insgesamt %s Einträge';
 $lang->aiapp->langData->promptTestDataIntro= 'Hier ist das Beispiel {type} von {name}:';
 $lang->aiapp->langData->searchingKLibs     = 'Suche nach Wissensdatenbanken...';
+$lang->aiapp->langData->knowledgeLibsPrompt = 'Diese Unterhaltung verweist auf die Wissensdatenbanken `{knowledgeLibs}`. Rufen Sie bei Bedarf `{toolName}` auf und antworten Sie anhand der zurückgegebenen Titel, Inhalte und Quellen. Die gespeicherten Datenbanken und Objekttypen bestimmen den Suchbereich; Werkzeugparameter können ihn nicht ändern. Objekt-IDs können Suchbegriffe sein, sind aber keine ID-Filter. Fehlende Treffer beweisen nicht, dass keine passenden Inhalte vorhanden sind; ein Suchfehler ist kein leeres Ergebnis. Stellen Sie dies korrekt dar und erfinden Sie keine Inhalte.';
+$lang->aiapp->langData->searchZentaoKnowledges     = 'ZenTao-Wissen durchsuchen';
+$lang->aiapp->langData->searchZentaoKnowledgesDesc = 'Durchsucht die referenzierten ZenTao-Wissensdatenbanken mit semantischen Vektoren oder wörtlichen Schlüsselwörtern in Titel und Inhalt. Liefert Titel, Inhalte und Quellenattribute. Die Unterhaltung legt Datenbanken und Objekttypfilter fest.';
+$lang->aiapp->langData->knowledgeSearchStrategy   = 'Für bekannte Titelfragmente, Namen, Kennungen oder Fehlermeldungen verwenden Sie bevorzugt type=keyword mit keywords für wörtliche Teilzeichenfolgen. Für Konzepte, Synonyme oder natürlichsprachliche Fragen verwenden Sie type=chunk mit prompt zur semantischen Vektorsuche; für vollständige Inhalte type=content mit prompt. Standard ist chunk. Im Modus keyword eignet sich matchMode=any (Standard) für alternative Begriffe; all verlangt jeden Begriff im selben Wissenseintrag. Verschiedene Begriffe dürfen getrennt in dessen Titel und Text vorkommen; Treffer verschiedener Einträge dürfen nicht kombiniert und Titel und Text nicht zur Suche zusammengefügt werden. Bei leeren oder unpassenden Ergebnissen reduzieren Sie Begriffe, wechseln von all zu any, formulieren die Frage um oder wechseln den verfügbaren Modus. Beenden Sie die Suche bei ausreichenden Belegen; beide Modi sind nicht immer nötig. keyword liefert den vollständig gespeicherten Text mit similarity=null und absteigender Wissens-ID, ohne semantische Relevanzsortierung.';
+$lang->aiapp->langData->knowledgeSearchPrompt     = 'Nur für die Vektormodi chunk/content erforderlich: eine passende natürlichsprachliche Frage oder semantische Suchbeschreibung. keyword verwendet keywords und benötigt keinen prompt.';
+$lang->aiapp->langData->knowledgeSearchKeywords   = 'Nur für keyword erforderlich: durch Leerzeichen getrennte wörtliche Schlüsselwörter, z. B. "Anmeldung Passwort", kein Array. Höchstens 20 unterschiedliche Begriffe mit jeweils höchstens 200 Unicode-Zeichen. Leerzeichen trennen Begriffe; Prozentzeichen und Unterstriche sind keine Platzhalter.';
+$lang->aiapp->langData->knowledgeSearchType       = 'chunk: semantische Vektorsuche mit Auszügen (Standard); content: semantische Vektorsuche mit vollständigem Inhalt; keyword: wörtliche Suche in Titel und gespeichertem Text konkreter Wissensdatenbanken mit vollständigem Inhalt, ohne global.';
+$lang->aiapp->langData->knowledgeSearchMatchMode  = 'Nur für keyword. any (Standard): OR zwischen Begriffen, mindestens einer muss passen. all: AND zwischen Begriffen, jeder muss im selben Wissenseintrag passen. Titel und Text getrennt prüfen; weder Felder zusammenfügen noch Treffer verschiedener Einträge kombinieren.';
+$lang->aiapp->langData->knowledgeSearchLimit      = 'Maximale Ergebnisanzahl als ganze Zahl von 1 bis 100. Standard: 5.';
+$lang->aiapp->langData->knowledgeSearchInvalidArgs= 'type muss chunk, content oder keyword sein; limit eine ganze Zahl von 1 bis 100. chunk/content benötigen einen nicht leeren prompt. keyword benötigt nicht leere, durch Leerzeichen getrennte keywords mit höchstens 20 unterschiedlichen Begriffen zu je höchstens 200 Zeichen; matchMode muss any oder all sein (Standard any).';
+$lang->aiapp->langData->knowledgeSearchVectorOnly = 'Die aktuellen Referenzen enthalten global; keyword ist daher nicht verfügbar. Verwenden Sie type=chunk oder type=content mit prompt und behalten Sie den Suchbereich der Unterhaltung bei.';
+$lang->aiapp->langData->knowledgeSearchNoReferences = 'Diese Unterhaltung enthält keine Wissensreferenzen. Wählen Sie zuerst eine Wissensdatenbank aus.';
+$lang->aiapp->langData->knowledgeReferencesInvalid  = 'Die Wissensfilter dieser Unterhaltung konnten nicht erkannt werden. Wählen Sie die Wissensdatenbanken erneut aus und erstellen Sie eine neue Unterhaltung.';
+$lang->aiapp->langData->knowledgeSearchEmpty      = 'In den referenzierten Wissensdatenbanken wurden keine zugänglichen Treffer gefunden.';
+$lang->aiapp->langData->knowledgeSearchFailed     = 'Die Wissenssuche ist fehlgeschlagen. Bitte versuchen Sie es später erneut.';
+$lang->aiapp->langData->codingKnowledgeUnavailable = 'Die aktuelle Programmierkomponente kann Wissensreferenzen noch nicht speichern. Aktualisieren Sie die Komponente und versuchen Sie es erneut oder verwenden Sie eine normale Unterhaltung.';
 $lang->aiapp->langData->recentChats        = 'Letzte Chats';
+$lang->aiapp->langData->coding             = 'Programmieren';
+$lang->aiapp->langData->codingWorkspaceName        = 'ZenTao-Programmierung · {scope}';
+$lang->aiapp->langData->codingWorkspaceProduct     = 'Produkt #{id}';
+$lang->aiapp->langData->codingWorkspaceProject     = 'Projekt #{id}';
+$lang->aiapp->langData->codingWorkspaceExecution   = 'Execution #{id}';
+$lang->aiapp->langData->codingUnavailable          = 'Die Programmierfunktion ist nicht verfügbar. Bitte prüfen Sie die Version des ZAI-Dienstes und die Frontend-Komponenten.';
+$lang->aiapp->langData->codingAgentUnavailable     = 'Kein Programmieragent verfügbar. Bitte prüfen Sie die ZAI-Konfiguration.';
+$lang->aiapp->langData->codingContextChanged       = 'Der Programmierdienst oder der Benutzer wurde gewechselt. Bitte führen Sie den Agenten erneut aus.';
+$lang->aiapp->langData->codingWorkspaceUnavailable = 'Der Programmierarbeitsbereich ist nicht verfügbar. Bitte versuchen Sie es erneut oder prüfen Sie den Status des Arbeitsbereichs.';
+$lang->aiapp->langData->codingStartFailed          = 'Die Programmiersitzung konnte nicht gestartet werden. Bitte versuchen Sie es später erneut.';
 $lang->aiapp->langData->aiTeammateTasks    = 'Digitale Mitarbeiter-Aufgaben';
 
 $lang->aiapp->langData->searchTasks         = 'Suche nach digitalen Mitarbeiter-Aufgaben';
@@ -109,6 +135,13 @@ $lang->aiapp->langData->expectDescription   = 'Erwartetes Ergebnis';
 $lang->aiapp->langData->submitFormDisplayName = 'Formulardaten einreichen';
 $lang->aiapp->langData->submitFormDescription = 'Die ausgefüllten Formulardaten an den Benutzer zurückgeben';
 $lang->aiapp->langData->vectorizedData        = 'Vektorisierte Daten';
+
+$lang->aiapp->langData->processTextFailed     = 'Die KI-Textverarbeitung ist fehlgeschlagen. Bitte versuchen Sie es später erneut.';
+$lang->aiapp->langData->processTextCommands   = [];
+$lang->aiapp->langData->processTextCommands[] = ['key' => 'translate', 'text' => 'Übersetzen', 'edit' => 'replace'];
+$lang->aiapp->langData->processTextCommands[] = ['key' => 'polish', 'text' => 'Überarbeiten', 'edit' => 'replace'];
+$lang->aiapp->langData->processTextCommands[] = ['key' => 'continue', 'text' => 'Weiterschreiben', 'edit' => 'insertAfter'];
+$lang->aiapp->langData->processTextCommands[] = ['key' => 'extend', 'text' => 'Erweitern', 'edit' => 'replace'];
 
 $lang->aiapp->toolkitTitle = 'ZenTao Toolkit';
 $lang->aiapp->toolkitItems = array();

@@ -757,7 +757,16 @@ class webhookModel extends model
         $result   = curl_exec($ch);
         $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
         $error    = curl_error($ch);
-        curl_close($ch);
+
+        // 兼容性关闭逻辑
+        if (PHP_VERSION_ID < 80000)
+        {
+            curl_close($ch); // PHP 5.x 和 7.x：使用传统的 curl_close 释放资源
+        }
+        else
+        {
+            unset($ch); // PHP 8.0 及以上（含 8.5）：curl_close 已无效且弃用，使用 unset 释放资源
+        }
 
         if($error)  return $error;
         if($result) return $result;

@@ -76,6 +76,7 @@ $lang->custom->gradeRuleList['stepwise'] = '否';
 $lang->custom->unitList['efficiency'] = '工时/';
 $lang->custom->unitList['manhour']    = '人时/';
 $lang->custom->unitList['cost']       = '元/小时';
+$lang->custom->unitList['costDay']    = '元/天';
 $lang->custom->unitList['hours']      = '小时';
 $lang->custom->unitList['days']       = '天';
 $lang->custom->unitList['loc']        = 'KLOC';
@@ -208,6 +209,7 @@ $lang->custom->notice->forceNotReview      = "指定人提交的%s不需要评�
 $lang->custom->notice->longlife            = 'Bug列表页面的久未处理标签中，列出设置天数之前未处理的Bug。';
 $lang->custom->notice->invalidNumberKey    = '键值应为不大于255的数字';
 $lang->custom->notice->invalidStringKey    = '键值应当为大小写英文字母、数字或下划线的组合';
+$lang->custom->notice->invalidTimezone     = '请选择有效的时区。';
 $lang->custom->notice->cannotSetTimezone   = 'date_default_timezone_set方法不存在或禁用，不能设置时区。';
 $lang->custom->notice->noClosedBlock       = '没有永久关闭的区块';
 $lang->custom->notice->required            = '页面提交时，选中的字段必填';
@@ -266,11 +268,15 @@ $lang->custom->setHours       = '工时设置';
 $lang->custom->setWeekend     = '休息日设置';
 $lang->custom->setHoliday     = '节假日设置';
 $lang->custom->workingHours   = '每天可用工时';
+$lang->custom->effortUnit     = '工时单位';
 $lang->custom->weekendRole    = '规则设置';
 $lang->custom->weekendList[1] = '单休';
 $lang->custom->weekendList[2] = '双休';
 $lang->custom->restDayList[6] = '周六休息';
 $lang->custom->restDayList[0] = '周天休息';
+
+$lang->custom->effortUnitList['hour'] = '小时 (h)';
+$lang->custom->effortUnitList['day']  = '天 (d)';
 
 global $config;
 $lang->custom->sprintConceptList[0] = "项目 产品 迭代";
@@ -360,9 +366,10 @@ $lang->custom->conceptOptions->URAndSR['1'] = '是';
 $lang->custom->conceptOptions->URAndSR['0'] = '否';
 
 $lang->custom->conceptOptions->hourPoint      = array();
-$lang->custom->conceptOptions->hourPoint['0'] = '工时';
-$lang->custom->conceptOptions->hourPoint['1'] = '故事点';
-$lang->custom->conceptOptions->hourPoint['2'] = '功能点';
+$lang->custom->conceptOptions->hourPoint['3'] = '工时(天)';
+$lang->custom->conceptOptions->hourPoint['0'] = '工时(小时)';
+$lang->custom->conceptOptions->hourPoint['1'] = '故事点(SP)';
+$lang->custom->conceptOptions->hourPoint['2'] = '功能点(FP)';
 
 $lang->custom->scrum = new stdclass();
 $lang->custom->scrum->setConcept = "设置{$lang->projectCommon}概念";

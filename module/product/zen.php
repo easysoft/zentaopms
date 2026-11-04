@@ -979,8 +979,10 @@ class productZen extends product
         if($storyType == 'requirement,story' && !empty($this->config->enableER)) $parentIdList = $this->dao->select('id')->from(TABLE_STORY)->where('type')->eq('epic')->andWhere('`isParent`')->eq(1)->fetchPairs('id', 'id');
         if($storyType == 'story' && (!empty($this->config->URAndSR) || $this->config->edition == 'ipd')) $parentIdList = $this->dao->select('id')->from(TABLE_STORY)->where('type')->eq('requirement')->andWhere('`isParent`')->eq(1)->fetchPairs('id', 'id');
 
-        $productQuery = $this->loadModel('story')->buildProductsCondition($productID, $branch);
-        $stories = $this->dao->select("*,plan,path")->from(TABLE_STORY)
+        $storyTao     = $this->loadModel('story')->storyTao;
+        $orderBy      = $storyTao->processStageOrder($orderBy);
+        $productQuery = $storyTao->buildProductsCondition($productID, $branch);
+        $stories      = $this->dao->select("*,plan,path, " . $storyTao->getStageOrderSQL() . " as `stageOrder`")->from(TABLE_STORY)
             ->where('deleted')->eq(0)
             ->andWhere($productQuery)
             ->andWhere('parent', true)->eq(0)
@@ -1103,9 +1105,10 @@ class productZen extends product
 
                         if($columnKey == 'doingProject')
                         {
-                            if(!empty($latestExecutions[$card->id]))
+                            /* Only display the latest execution which belongs to the current product. */
+                            if(!empty($latestExecutions[$card->id][$laneKey]))
                             {
-                                $execution = $latestExecutions[$card->id];
+                                $execution = $latestExecutions[$card->id][$laneKey];
                                 $items[$laneKey]['doingExecution'][] = array('id' => $execution->id, 'name' => $execution->id, 'title' => $execution->name, 'status' => $execution->status, 'cardType' => 'doingExecution', 'delay' => !empty($execution->delay) ? $execution->delay : 0, 'progress' => $execution->progress, 'begin' => !helper::isZeroDate($execution->begin) ? $execution->begin : '', 'end' => !helper::isZeroDate($execution->end) ? $execution->end : '');
 
                                 if(!isset($columnCards['doingExecution'])) $columnCards['doingExecution'] = 0;
@@ -1525,6 +1528,12 @@ class productZen extends product
         foreach($projectList as $project)
         {
             $project = $this->project->formatDataForList($project, $userList);
+            if(helper::isEffortDay())
+            {
+                $project->estimate = helper::formatEffort((float)$project->estimate);
+                $project->consume  = helper::formatEffort((float)$project->consumed);
+                $project->left     = helper::formatEffort((float)$project->left);
+            }
 
             $projectStories = $this->story->getExecutionStories($project->id);
             $project->storyCount  = count($projectStories);

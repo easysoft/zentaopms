@@ -14,6 +14,8 @@ include(dirname(__FILE__) . '/common.php');
 
 global $config;
 
+$lang->appLoadFailed = '應用載入失敗，請重新整理頁面後重試。';
+
 $lang->arrow     = '&nbsp;<i class="icon-angle-right"></i>&nbsp;';
 $lang->colon     = '：';
 $lang->hyphen    = '-';
@@ -523,5 +525,14 @@ $lang->aiapp->zentaoAgent  = '禪道智能體';
 $lang->aiapp->generalAgent = '通用智能體';
 $lang->aiapp->models       = '模型列表';
 $lang->aiapp->config       = 'ZAI配置';
+
+$lang->formAutoSave = new stdclass();
+$lang->formAutoSave->indicatorText  = '已於 %s 自動保存';
+$lang->formAutoSave->restoreContent = '系統檢查到您之前有未正常保存的內容，是否恢復？';
+$lang->formAutoSave->restore        = '恢復';
+$lang->formAutoSave->ignore         = '忽略';
+$lang->formAutoSave->expiredContent = '系統檢查到 {x} 天前您有未正常保存的內容，是否恢復？';
+$lang->formAutoSave->lastSavedHint  = '已自動保存';
+$lang->formAutoSave->tips           = '為避免異常情況發生，系統已自動將表單數據保存到本地瀏覽器，如因異常情況未正常保存數據，下次進入當前表單系統可以幫助您恢復數據。';
 
 include(dirname(__FILE__) . '/menu.php');

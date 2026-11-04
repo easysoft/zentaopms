@@ -10,8 +10,24 @@ declare(strict_types=1);
  */
 namespace zin;
 
-jsVar('workHour', $lang->execution->workHour);
-jsVar('storyPoint', $lang->execution->storyPoint);
+$storyUnit      = $this->lang->hourCommon;
+$storyUnitShort = $config->hourUnit;
+$isDay          = helper::isEffortDay();
+if($isDay)
+{
+    $lang->execution->fixFirst                = $lang->execution->fixFirstDays;
+    $lang->execution->burnYUnit               = $lang->execution->burnYUnitDays;
+    $lang->execution->burnByList['left']      = $lang->execution->burnByListDays['left'];
+    $lang->execution->burnByList['estimate']  = $lang->execution->burnByListDays['estimate'];
+}
+
+$effortYUnit = $isDay ? $lang->execution->workDay : $lang->execution->workHour;
+$effortShort = $isDay ? helper::getEffortUnit('short') : $config->hourUnit;
+
+jsVar('workHour', $effortYUnit);
+jsVar('storyUnit', $storyUnit);
+jsVar('storyUnitShort', $storyUnitShort);
+jsVar('hourUnit', $effortShort);
 jsVar('burnBy', $burnBy);
 jsVar('+type', str_replace(',', '%2C', $type));
 jsVar('executionID', $executionID);
@@ -156,7 +172,7 @@ panel
             array
             (
                 'type'     => 'value',
-                'name'     => $burnBy == 'storyPoint' ?  "({$lang->execution->storyPoint})" : "({$lang->execution->workHour})",
+                'name'     => $burnBy == 'storyPoint' ? "({$storyUnit})" : "({$effortYUnit})",
                 'axisLine' => array('show' => true)
             )
         ),

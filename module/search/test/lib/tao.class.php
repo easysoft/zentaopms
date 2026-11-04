@@ -642,6 +642,23 @@ class searchTaoTest extends baseTest
     }
 
     /**
+     * 测试人天模式下工时条件的换算。
+     * Set effort condition test.
+     *
+     * @param  string     $operator
+     * @param  string|int $value
+     * @param  array      $params
+     * @access public
+     * @return string
+     */
+    public function setEffortConditionTest(string $operator, string|int $value, array $params = array()): string
+    {
+        $result = $this->invokeArgs('setEffortCondition', [$operator, $value, $params]);
+        if(dao::isError()) return '';
+        return $result;
+    }
+
+    /**
      * 测试设置搜索条件。
      * Set condition test.
      *
@@ -662,13 +679,19 @@ class searchTaoTest extends baseTest
      * 测试设置搜索条件。
      * Set where test.
      *
+     * @param  string $field
+     * @param  string $operator
+     * @param  string $value
+     * @param  string $andOr
+     * @param  string $control
+     * @param  array  $params
      * @access public
      * @return string
      */
-    public function setWhereTest(string $field, string $operator, string $value, string $andOr, string $control = ''): string
+    public function setWhereTest(string $field, string $operator, string $value, string $andOr, string $control = '', array $params = array()): string
     {
         $where = '';
-        return $this->instance->setWhere($where, $field, $operator, $value, $andOr, $control);
+        return $this->instance->setWhere($where, $field, $operator, $value, $andOr, $control, $params);
     }
 
     /**

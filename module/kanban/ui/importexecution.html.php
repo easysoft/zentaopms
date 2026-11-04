@@ -13,17 +13,28 @@ jsVar('kanbanID', $kanbanID);
 jsVar('regionID', $regionID);
 jsVar('groupID',  $groupID);
 jsVar('columnID', $columnID);
+jsVar('laneID',   $laneID);
 jsVar('methodName', $this->app->rawMethod);
 
 featureBar
 (
     inputGroup
     (
+        setClass('mb-2'),
         span(setClass('input-group-addon'), $lang->kanban->selectedProject),
         picker(set::name('project'), set::items($projects), set::value($selectedProjectID), set::style(array('width' => '200px')), set('data-on', 'change'), set('data-call', 'changeProject'), set::required(true)),
         span(setClass('input-group-addon'), $lang->kanban->selectedLane),
-        picker(set::name('lane'), set::items($lanePairs), set::style(array('width' => '200px')), set::required(true))
+        picker(set::name('lane'), set::items($lanePairs), set::value($laneID), set::style(array('width' => '200px')), set('data-on', 'change'), set('data-call', 'changeLane'), set::required(true))
     )
+);
+
+searchForm
+(
+    set::className('linkSearchForm'),
+    set::module('execution'),
+    set::simple(true),
+    set::show(true),
+    set::onSearch(jsRaw('window.onSearchExecutions'))
 );
 
 $config->execution->dtable->fieldList['rawID']['name'] = 'id';
@@ -52,19 +63,23 @@ foreach($cols as $key => $col)
     if($cols[$key]['name'] == 'deliverable') unset($cols[$key]);
 }
 
-formBase
+div
 (
-    setID('linkForm'),
-    set::actions(''),
-    setClass('mt-2'),
-    dtable
+    set::className('mb-2'),
+    setStyle('height', 'calc(100vh - 240px)'),
+    formBase
     (
-        set::fixedLeftWidth('0.33'),
-        set::checkable(true),
-        set::userMap($users),
-        set::cols(array_values($cols)),
-        set::data(array_values($executions2Imported)),
-        set::footToolbar(array('items' => array(array('text' => $lang->kanban->importAB, 'btnType' => 'primary', 'className' => 'size-sm batch-btn', 'data-url'  => inlink('importExecution', "kanbanID=$kanbanID&regionID=$regionID&groupID=$groupID&columnID=$columnID"))))),
-        set::footPager(usePager())
+        setID('linkForm'),
+        set::actions(''),
+        dtable
+        (
+            set::id('linkExecution'),
+            set::checkable(true),
+            set::userMap($users),
+            set::cols(array_values($cols)),
+            set::data(array_values($executions2Imported)),
+            set::footToolbar(array('items' => array(array('text' => $lang->kanban->importAB, 'btnType' => 'primary', 'className' => 'size-sm batch-btn', 'data-url'  => inlink('importExecution', "kanbanID=$kanbanID&regionID=$regionID&groupID=$groupID&columnID=$columnID"))))),
+            set::footPager(usePager())
+        )
     )
 );

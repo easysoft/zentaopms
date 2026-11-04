@@ -1417,6 +1417,31 @@ class kanbanModelTest extends baseTest
     }
 
     /**
+     * Test moveExecutionCard method.
+     *
+     * @param  int    $executionID
+     * @param  int    $cardID
+     * @param  int    $fromColID
+     * @param  int    $toColID
+     * @param  int    $fromLaneID
+     * @param  int    $toLaneID
+     * @param  string $browseType
+     * @param  string $groupBy
+     * @access public
+     * @return array
+     */
+    public function moveExecutionCardTest($executionID, $cardID, $fromColID, $toColID, $fromLaneID, $toLaneID, $browseType = 'all', $groupBy = 'default')
+    {
+        $this->instance->moveExecutionCard($executionID, $cardID, $fromColID, $toColID, $fromLaneID, $toLaneID, $browseType, $groupBy);
+        if(dao::isError()) return dao::getError();
+
+        $fromCell = $this->instance->dao->select('cards')->from(TABLE_KANBANCELL)->where('kanban')->eq($executionID)->andWhere('lane')->eq($fromLaneID)->andWhere('`column`')->eq($fromColID)->fetch();
+        $toCell   = $this->instance->dao->select('cards')->from(TABLE_KANBANCELL)->where('kanban')->eq($executionID)->andWhere('lane')->eq($toLaneID)->andWhere('`column`')->eq($toColID)->fetch();
+
+        return array('from' => $fromCell ? $fromCell->cards : '', 'to' => $toCell ? $toCell->cards : '');
+    }
+
+    /**
      * Test update a card's color.
      *
      * @param  int    $cardID
@@ -1747,6 +1772,119 @@ class kanbanModelTest extends baseTest
         if(dao::isError()) return dao::getError();
 
         return count($objects);
+    }
+
+    /**
+     * Test get imported object id list of a kanban.
+     *
+     * @param  int    $kanbanID
+     * @param  string $fromType
+     * @param  int    $regionID
+     * @param  int    $groupID
+     * @param  int    $laneID
+     * @access public
+     * @return array
+     */
+    public function getImportedObjectIDListTest($kanbanID, $fromType, $regionID = 0, $groupID = 0, $laneID = 0)
+    {
+        $idList = $this->invokeArgs('getImportedObjectIDList', [$kanbanID, $fromType, $regionID, $groupID, $laneID]);
+        return implode(',', $idList);
+    }
+
+    /**
+     * Test get task list that can be imported to kanban.
+     *
+     * @param  int    $executionID
+     * @param  int    $queryID
+     * @param  string $orderBy
+     * @param  object $pager
+     * @param  array  $excludeTaskIdList
+     * @access public
+     * @return array
+     */
+    public function getTasks2ImportedTest($executionID = 0, $queryID = 0, $orderBy = 'id_desc', $pager = null, $excludeTaskIdList = array())
+    {
+        $tasks = $this->invokeArgs('getTasks2Imported', [$executionID, $queryID, $orderBy, $pager, $excludeTaskIdList]);
+        return $tasks;
+    }
+
+    /**
+     * Test get story list that can be imported to kanban.
+     *
+     * @param  string $storyType
+     * @param  int    $queryID
+     * @param  string $orderBy
+     * @param  object $pager
+     * @param  array  $excludeStoryIdList
+     * @access public
+     * @return array
+     */
+    public function getStories2ImportedTest(string $storyType = 'story', int $queryID = 0, string $orderBy = 'id_desc', ?object $pager = null, array $excludeStoryIdList = array())
+    {
+        $stories = $this->invokeArgs('getStories2Imported', [$storyType, $queryID, $orderBy, $pager, $excludeStoryIdList]);
+
+        if(dao::isError()) return dao::getError();
+
+        return $stories;
+    }
+
+    /**
+     * Test get bug list that can be imported to kanban.
+     *
+     * @param  int    $queryID
+     * @param  string $orderBy
+     * @param  object $pager
+     * @param  array  $excludeBugIdList
+     * @access public
+     * @return array
+     */
+    public function getBugs2ImportedTest(int $queryID = 0, string $orderBy = 'id_desc', ?object $pager = null, array $excludeBugIdList = array())
+    {
+        $bugs = $this->invokeArgs('getBugs2Imported', [$queryID, $orderBy, $pager, $excludeBugIdList]);
+
+        if(dao::isError()) return dao::getError();
+
+        return $bugs;
+    }
+
+    /**
+     * Test build the search form for import release to kanban.
+     *
+     * @param  int         $queryID
+     * @param  string      $actionURL
+     * @param  object|null $product
+     * @param  string      $browseType
+     * @param  bool        $cacheSearchFunc
+     * @access public
+     * @return array
+     */
+    public function buildImportReleaseSearchFormTest(int $queryID = 0, string $actionURL = '', ?object $product = null, string $browseType = 'all', bool $cacheSearchFunc = false)
+    {
+        $searchConfig = $this->invokeArgs('buildImportReleaseSearchForm', [$queryID, $actionURL, $product, $browseType, $cacheSearchFunc]);
+
+        if(dao::isError()) return dao::getError();
+
+        return $searchConfig;
+    }
+
+    /**
+     * Test build the search form for import build to kanban.
+     *
+     * @param  int    $queryID
+     * @param  string $actionURL
+     * @param  int    $projectID
+     * @param  string $browseType
+     * @param  bool   $cacheSearchFunc
+     * @access public
+     * @return array
+     */
+    public function buildImportBuildSearchFormTest(int $queryID = 0, string $actionURL = '', int $projectID = 0, string $browseType = 'all', bool $cacheSearchFunc = false)
+    {
+        $searchConfig = $this->invokeArgs('buildImportBuildSearchForm', [$queryID, $actionURL, $projectID, $browseType, $cacheSearchFunc]);
+
+        if(dao::isError()) return dao::getError();
+
+        return $searchConfig;
     }
 
     /**
@@ -2920,6 +3058,97 @@ class kanbanModelTest extends baseTest
     public function getRegionActionsTest($kanbanID, $regionID, $regionCount)
     {
         $result = $this->instance->getRegionActions($kanbanID, $regionID, $regionCount);
+
+        if(dao::isError()) return dao::getError();
+
+        return $result;
+    }
+
+    /**
+     * Test getCardPreAndNext method.
+     *
+     * @param  int $cardID
+     * @access public
+     * @return array
+     */
+    public function getCardPreAndNextTest($cardID)
+    {
+        $result = $this->invokeArgs('getCardPreAndNext', [$cardID]);
+
+        if(dao::isError()) return dao::getError();
+
+        return array('pre' => !empty($result->pre) ? $result->pre->id : 0, 'next' => !empty($result->next) ? $result->next->id : 0);
+    }
+
+    /**
+     * Test get the available columns of the lane.
+     *
+     * @param  int $laneID
+     * @param  int $regionID
+     * @param  int $groupID
+     * @param  int $cardID
+     * @access public
+     * @return array
+     */
+    public function getLaneColumnsTest($laneID, $regionID, $groupID, $cardID = 0)
+    {
+        $lane = new stdclass();
+        $lane->id     = $laneID;
+        $lane->region = $regionID;
+        $lane->group  = $groupID;
+
+        $result = $this->invokeArgs('getLaneColumns', [$lane, $cardID]);
+
+        if(dao::isError()) return dao::getError();
+
+        return $result;
+    }
+
+    /**
+     * Test check whether the kanban card can be restored.
+     *
+     * @param  int $cardID
+     * @access public
+     * @return mixed
+     */
+    public function checkRestoreCardTest($cardID)
+    {
+        $result = $this->invokeArgs('checkRestoreCard', [$cardID]);
+
+        if(dao::isError()) return dao::getError();
+
+        return $result;
+    }
+
+    /**
+     * Test check the WIP limit of the kanban column.
+     *
+     * @param  int $kanbanID
+     * @param  int $columnID
+     * @param  int $addCount
+     * @access public
+     * @return mixed
+     */
+    public function checkWIPLimitTest($kanbanID, $columnID, $addCount = 1)
+    {
+        $result = $this->invokeArgs('checkWIPLimit', [$kanbanID, $columnID, $addCount]);
+
+        if(dao::isError()) return dao::getError();
+
+        return $result;
+    }
+
+    /**
+     * Test get the card count of the kanban column.
+     *
+     * @param  int $kanbanID
+     * @param  int $columnID
+     * @access public
+     * @return mixed
+     */
+    public function getColumnCardCountTest($kanbanID, $columnID)
+    {
+        $result = $this->invokeArgs('getColumnCardCount', [$kanbanID, $columnID]);
 
         if(dao::isError()) return dao::getError();
 

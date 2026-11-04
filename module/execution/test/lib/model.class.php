@@ -338,7 +338,11 @@ class executionModelTest extends baseTest
         foreach($createFields as $field => $defaultValue) $_POST[$field] = $defaultValue;
         foreach($param as $key => $value) $_POST[$key] = $value;
 
-        $object = $this->instance->batchUpdate((object)$_POST);
+        /* 批量更新按执行 id 索引的行数据传参。 */
+        $data = array($executionID => new stdclass());
+        foreach($_POST as $field => $values) $data[$executionID]->{$field} = is_array($values) ? current($values) : $values;
+
+        $object = $this->instance->batchUpdate($data);
 
         unset($_POST);
 
@@ -1796,6 +1800,22 @@ class executionModelTest extends baseTest
     }
 
     /**
+     * Test batch unlink members.
+     *
+     * @param  int    $executionID
+     * @param  array  $accounts
+     * @access public
+     * @return array|bool
+     */
+    public function batchUnlinkMembersTest(int $executionID, array $accounts): array|bool
+    {
+        $result = $this->instance->batchUnlinkMembers($executionID, $accounts);
+        if(dao::isError()) return dao::getError();
+
+        return $result;
+    }
+
+    /**
      * function computeBurn test by execution
      *
      * @param  string $count
@@ -2332,6 +2352,29 @@ class executionModelTest extends baseTest
         {
             return $object;
         }
+    }
+
+    /**
+     * Test formatBurnChartData method.
+     *
+     * @param  array  $chartData
+     * @param  string $burnBy
+     * @param  string $effortUnit
+     * @param  float  $workhours
+     * @access public
+     * @return array
+     */
+    public function formatBurnChartDataTest(array $chartData, string $burnBy = 'left', string $effortUnit = 'hour', float $workhours = 8): array
+    {
+        global $config;
+        $config->execution->effortUnit        = $effortUnit;
+        $config->execution->defaultWorkhours = $workhours;
+        $this->instance->config->execution->effortUnit        = $effortUnit;
+        $this->instance->config->execution->defaultWorkhours = $workhours;
+
+        $result = $this->instance->formatBurnChartData($chartData, $burnBy);
+        if(dao::isError()) return dao::getError();
+        return $result;
     }
 
     /**
@@ -3295,8 +3338,35 @@ class executionModelTest extends baseTest
      */
     public function generateRowTest()
     {
+        $app = $this->instance->app;
+        $oldRawModule = $app->rawModule;
+        $oldRawMethod = $app->rawMethod;
+
+        $app->rawModule = 'execution';
+        $app->rawMethod = 'browse';
+
         $executions = $this->instance->getStatData();
-        return $this->instance->generateRow($executions, array(), array());
+        $rows       = $this->instance->generateRow($executions, array(), array());
+
+        $app->rawModule = $oldRawModule;
+        $app->rawMethod = $oldRawMethod;
+
+        return $rows;
+    }
+
+    /**
+     * Test buildExecutionAction method.
+     *
+     * @param  object $execution
+     * @param  string $actionKey
+     * @param  array  $flowActionConditions
+     * @param  bool   $canModify
+     * @access public
+     * @return array
+     */
+    public function buildExecutionActionTest(object $execution, string $actionKey, array $flowActionConditions = array(), bool $canModify = false): array
+    {
+        return $this->instance->buildExecutionAction($execution, $actionKey, $flowActionConditions, $canModify);
     }
 
     /**
@@ -3519,17 +3589,24 @@ class executionModelTest extends baseTest
     /**
      * Test buildBatchUpdateExecutions method.
      *
-     * @param  object $postData
+     * @param  array  $data
      * @param  array  $oldExecutions
      * @access public
      * @return array
      */
-    public function buildBatchUpdateExecutionsTest($postData = null, $oldExecutions = array())
+    public function buildBatchUpdateExecutionsTest($data = null, $oldExecutions = array())
     {
         global $tester, $app, $config, $lang;
 
-        if(empty($postData) || empty($oldExecutions)) {
+        if(empty($data) || empty($oldExecutions)) {
             return array('error' => '参数不能为空');
+        }
+
+        /* 入参为「执行 id => 行数据」，转换为列数据后按原逻辑校验。 */
+        $postData = new stdclass();
+        foreach($data as $executionID => $row)
+        {
+            foreach(get_object_vars($row) as $field => $value) $postData->{$field}[$executionID] = $value;
         }
 
         // 模拟dao::$errors

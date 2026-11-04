@@ -148,7 +148,12 @@ blockPanel
             (
                 setClass('w-full font-bold'),
                 icon('card-archive mr-1 mb-2'),
-                span($lang->block->annualworkload->doneStoryEstimate)
+                span($lang->block->annualworkload->doneStoryEstimate),
+                span
+                (
+                    setClass('text-gray'),
+                    '(' . $config->block->storyUnitList[$config->custom->hourPoint] . ')'
+                )
             ),
             cell
             (

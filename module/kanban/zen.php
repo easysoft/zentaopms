@@ -119,4 +119,50 @@ class kanbanZen extends kanban
             $this->display();
         }
     }
+
+    /**
+     * 构建执行项。
+     * build execution items.
+     *
+     * @access public
+     * @return void
+     */
+    public function buildExecutionItems()
+    {
+        $projects        = $this->loadModel('program')->getProjectList(0, 'all', 0, 'order_asc', '', true);
+        $executionGroups = $this->dao->select('*')->from(TABLE_EXECUTION)->where('deleted')->eq('0')
+            ->andWhere('type')->in('sprint,stage,kanban')
+            ->beginIF(!$this->app->user->admin)->andWhere('id')->in($this->app->user->view->sprints)->fi()
+            ->andWhere('project')->in(array_keys($projects))
+            ->orderBy('order_asc')
+            ->fetchGroup('project', 'id');
+
+        $itemGroups   = array();
+        $closedGroups = array();
+        $projectPairs = array();
+        foreach($projects as $project)
+        {
+            $projectPairs[$project->id] = $project->name;
+            foreach(zget($executionGroups, $project->id, array()) as $execution)
+            {
+                $executionItem = array('text' => $execution->name, 'value' => $execution->id, 'keys' => $project->name);
+                if($execution->status == 'closed')
+                {
+                    $closedGroups[$project->id][] = $executionItem;
+                }
+                else
+                {
+                    $itemGroups[$project->id][] = $executionItem;
+                }
+            }
+        }
+
+        $executionItems = array(array('text' => $this->lang->kanban->allExecutions, 'value' => 0));
+        $closedItems    = array();
+        foreach($itemGroups as $projectID => $items)   $executionItems[] = array('text' => $projectPairs[$projectID], 'items' => $items);
+        foreach($closedGroups as $projectID => $items) $closedItems[]    = array('text' => $projectPairs[$projectID], 'items' => $items);
+        if($closedItems) $executionItems[] = array('text' => $this->lang->program->statusList['closed'], 'items' => $closedItems);
+
+        $this->view->executionItems = $executionItems;
+    }
 }

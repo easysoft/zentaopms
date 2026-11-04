@@ -165,6 +165,7 @@ $lang->noticeDrag      = 'Click to add or drag to upload, no more than %s';
 $lang->allProgress     = 'All Progress';
 $lang->hasReviewed     = 'The content has already been reviewed and does not need further review !';
 $lang->appNotFound     = 'Sie haben keine Berechtigung, um auf diese Anwendung zuzugreifen. Bitte überprüfen Sie die Berechtigungseinstellungen.';
+$lang->appLoadFailed   = 'Die Anwendung konnte nicht geladen werden. Bitte aktualisieren Sie die Seite und versuchen Sie es erneut.';
 
 $lang->fieldDisplaySetting = 'Field Display Setting';
 $lang->fieldSettingTip     = 'The following fields are collapsed by default, click on the "Show more fields" button to expand the view, if you want some fields not to be collapsed by default, you can fix it with a pin.';
@@ -743,5 +744,14 @@ $lang->aiapp->toolkit      = 'Toolkit';
 if(!helper::hasFeature('program')) unset($lang->searchObjects['program'], $lang->createObjects['program']);
 if(!helper::hasFeature('caselib')) unset($lang->searchObjects['caselib']);
 if(!helper::hasFeature('kanban') ) unset($lang->createObjects['kanban'], $lang->createObjects['kanbanspace']);
+
+$lang->formAutoSave = new stdclass();
+$lang->formAutoSave->indicatorText  = 'Automatisch gespeichert um %s';
+$lang->formAutoSave->restoreContent = 'Das System hat nicht gespeicherte Daten gefunden. Wiederherstellen?';
+$lang->formAutoSave->restore        = 'Wiederherstellen';
+$lang->formAutoSave->ignore         = 'Ignorieren';
+$lang->formAutoSave->expiredContent = 'Das System hat nicht gespeicherte Daten von vor {x} Tag(en) gefunden. Wiederherstellen?';
+$lang->formAutoSave->lastSavedHint  = 'Gespeichert um';
+$lang->formAutoSave->tips           = 'Um Datenverlust zu vermeiden, werden Formulardaten automatisch im lokalen Browser gespeichert. Falls Daten nicht normal übermittelt werden, hilft Ihnen das System beim nächsten Mal, diese wiederherzustellen.';
 
 include (dirname(__FILE__) . '/menu.php');

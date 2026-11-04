@@ -303,7 +303,11 @@ class executionTaoTest extends baseTest
         foreach($createFields as $field => $defaultValue) $_POST[$field] = $defaultValue;
         foreach($param as $key => $value) $_POST[$key] = $value;
 
-        $object = $this->instance->batchUpdate((object)$_POST);
+        /* 批量更新按执行 id 索引的行数据传参。 */
+        $data = array($executionID => new stdclass());
+        foreach($_POST as $field => $values) $data[$executionID]->{$field} = is_array($values) ? current($values) : $values;
+
+        $object = $this->instance->batchUpdate($data);
 
         unset($_POST);
 
@@ -3427,17 +3431,24 @@ class executionTaoTest extends baseTest
     /**
      * Test buildBatchUpdateExecutions method.
      *
-     * @param  object $postData
+     * @param  array  $data
      * @param  array  $oldExecutions
      * @access public
      * @return array
      */
-    public function buildBatchUpdateExecutionsTest($postData = null, $oldExecutions = array())
+    public function buildBatchUpdateExecutionsTest($data = null, $oldExecutions = array())
     {
         global $tester, $app, $config, $lang;
 
-        if(empty($postData) || empty($oldExecutions)) {
+        if(empty($data) || empty($oldExecutions)) {
             return array('error' => '参数不能为空');
+        }
+
+        /* 入参为「执行 id => 行数据」，转换为列数据后按原逻辑校验。 */
+        $postData = new stdclass();
+        foreach($data as $executionID => $row)
+        {
+            foreach(get_object_vars($row) as $field => $value) $postData->{$field}[$executionID] = $value;
         }
 
         // 模拟dao::$errors
@@ -3761,5 +3772,18 @@ class executionTaoTest extends baseTest
         if(dao::isError()) return dao::getError();
 
         return $result;
+    }
+
+    /**
+     * 测试处理团队列表排序字段。
+     * Test processTeamOrderBy method.
+     *
+     * @param  string $orderBy
+     * @access public
+     * @return string
+     */
+    public function processTeamOrderByTest(string $orderBy = ''): string
+    {
+        return $this->invokeArgs('processTeamOrderBy', array($orderBy));
     }
 }

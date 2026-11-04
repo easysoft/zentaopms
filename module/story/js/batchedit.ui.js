@@ -207,10 +207,10 @@ window.loadBranches = function(product, obj)
     let storyID         = $this.closest('tr').find('.form-batch-input[data-name="storyIdList"]').val();
     let $module         = $this.closest('tr').find('.form-batch-control[data-name="module"]');
     let currentModuleID = $module.find('input[name^=module]').val();
-    let moduleLink      = $.createLink('tree', 'ajaxGetOptionMenu', 'productID=' + product + '&viewtype=story&branch=' + branch + '&rootModuleID=0&returnType=items&fieldID=' + storyID + '&extra=nodeleted&currentModuleID=' + currentModuleID);
+    let moduleLink      = $.createLink('tree', 'ajaxGetOptionMenu', `productID=${product}&viewtype=story&branch=${branch}&rootModuleID=0&returnType=items&fieldID=${storyID}&extra=nodeleted&currentModuleID=${currentModuleID}`);
     if($module.find('input[name^=module]').length > 0)
     {
-        $.getJSON(moduleLink, function(items)
+        loadCachedRequest(moduleLink, function(items)
         {
             let $picker = $this.closest('tr').find('.picker-box[data-name="module"]').zui('picker');
             let options = $picker.options;
@@ -228,10 +228,10 @@ window.loadBranches = function(product, obj)
     }
 
     let $plan    = $this.closest('tr').find('.form-batch-control[data-name="plan"]');
-    let planLink = $.createLink('product', 'ajaxGetPlans', 'productID=' + product + '&branch=' + branch + '&params=&skipparent=true');
+    let planLink = $.createLink('product', 'ajaxGetPlans', `productID=${product}&branch=${branch}&params=&skipparent=true`);
     if($plan.find('input[name^=plan]').length > 0)
     {
-        $.getJSON(planLink, function(items)
+        loadCachedRequest(planLink, function(items)
         {
             let $picker = $this.closest('tr').find('.picker-box[data-name="plan"]').zui('picker');
             let options = $picker.options;

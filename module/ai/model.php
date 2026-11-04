@@ -2227,7 +2227,10 @@ class aiModel extends model
         $targetForm = $this->config->ai->targetForm[$module][$action] ?? null;
         if(!empty($targetForm))
         {
-            $schema = $this->lang->ai->formSchema[strtolower($targetForm->m)][strtolower($targetForm->f)] ?? null;
+            $schemaModule = strtolower($targetForm->m);
+            $schemaAction = strtolower($targetForm->f);
+            $schema       = $this->lang->ai->formSchema[$schemaModule][$schemaAction] ?? null;
+            if(empty($schema) && in_array($schemaModule, array('epic', 'requirement'), true)) $schema = $this->lang->ai->formSchema['story'][$schemaAction] ?? null;
             if(!empty($schema)) return $schema;
         }
 
@@ -2652,6 +2655,65 @@ class aiModel extends model
         }
 
         return array($objectData, $object);
+    }
+
+    /**
+     * Get one scope of a prompt object, prioritizing product, project, then execution.
+     *
+     * @param  string $module
+     * @param  int    $objectID
+     * @param  object $rawObject
+     * @access public
+     * @return array
+     */
+    public function getPromptObjectScope(string $module, int $objectID, object $rawObject): array
+    {
+        $sourceModule = $this->getPromptSampleModule($module);
+        $object       = $rawObject->$module ?? $rawObject->$sourceModule ?? null;
+        if($object === null)
+        {
+            /* The prompt may only include related lists in its data sources. */
+            $rawObject = $this->getObjectByModuleAndSourceGroups($module, array($sourceModule => array()), $objectID);
+            $object    = $rawObject->$module ?? $rawObject->$sourceModule ?? null;
+        }
+        if(!is_object($object)) return array();
+
+        foreach(array('product', 'project', 'execution') as $field)
+        {
+            $value = $field == $module ? $objectID : ($object->$field ?? null);
+            if($module == 'task' && $field == 'product' && empty($value) && !empty($object->story))
+            {
+                /* Tasks inherit their missing product from the linked story. */
+                $story = $this->loadModel('story')->fetchByID((int)$object->story);
+                $value = $story->product ?? null;
+            }
+            if(!is_int($value) && !is_string($value)) continue;
+
+            $id = filter_var($value, FILTER_VALIDATE_INT, array('options' => array('min_range' => 1)));
+            if($id !== false) return array($field => $id);
+        }
+
+        return array();
+    }
+
+    /**
+     * Get the name of the selected prompt object scope.
+     *
+     * @param  array  $scope
+     * @param  object $rawObject
+     * @access public
+     * @return string
+     */
+    public function getPromptObjectScopeName(array $scope, object $rawObject): string
+    {
+        if(!$scope) return '';
+
+        $scopeType = key($scope);
+        $scopeID   = $scope[$scopeType];
+        $object    = $rawObject->$scopeType ?? null;
+        if(!is_object($object) || ($object->id ?? 0) != $scopeID || !isset($object->name)) $object = $this->fetchByID($scopeID, $scopeType);
+
+        return $object->name ?? '';
     }
 
     /**

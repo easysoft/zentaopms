@@ -53,7 +53,7 @@ $fields->field('parent')
     ->id('parentBox')
     ->items(isset($createFields['parent']['options']) ? $createFields['parent']['options'] : array())
     ->value(isset($createFields['parent']['default']) ? $createFields['parent']['default'] : 0)
-    ->checkbox(array('text' => $lang->story->syncToChild, 'id' => 'syncToChild'));
+    ->checkbox(array('text' => $lang->story->syncToChild, 'id' => 'syncToChild', 'name' => 'syncToChild'));
 
 $fields->field('grade')
     ->disabled($gradeRule == 'stepwise')

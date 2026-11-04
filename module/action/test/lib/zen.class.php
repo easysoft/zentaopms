@@ -9,6 +9,21 @@ class actionZenTest extends baseTest
     protected $className  = 'zen';
 
     /**
+     * Test checkPrivForGetList method.
+     *
+     * @param  string $objectType
+     * @param  int    $objectID
+     * @access public
+     * @return bool
+     */
+    public function checkPrivForGetListTest(string $objectType, int $objectID): bool
+    {
+        $result = $this->invokeArgs('checkPrivForGetList', [$objectType, $objectID]);
+        if(dao::isError()) return false;
+        return $result;
+    }
+
+    /**
      * Test getTrashesHeaderNavigation method.
      *
      * @param  array $objectTypeList
@@ -242,5 +257,44 @@ class actionZenTest extends baseTest
         $result = $this->invokeArgs('restoreStages', [$action, $confirmChange]);
         if(dao::isError()) return dao::getError();
         return $result;
+    }
+
+    /**
+     * Test buildTrashData method.
+     *
+     * $actor 为空时等价于系统回收站（展示全部），传入账号时等价于个人回收站（只展示该账号删除的记录）。
+     *
+     * @param  string $browseType
+     * @param  string $type all|hidden
+     * @param  string $actor
+     * @param  string $orderBy
+     * @access public
+     * @return array
+     */
+    public function buildTrashDataTest(string $browseType = 'all', string $type = 'all', string $actor = '', string $orderBy = 'date_desc', ?object $pager = null): array
+    {
+        $this->invokeArgs('buildTrashData', [$browseType, $type, false, 0, $orderBy, $pager, '/action-trash.html', $actor]);
+        if(dao::isError()) return dao::getError();
+
+        $view   = $this->instance->view;
+        $actors = array_unique(array_column($view->trashes, 'actor'));
+        $types  = array_unique(array_column($view->trashes, 'objectType'));
+        sort($actors);
+        sort($types);
+
+        return array(
+            'title'             => $view->title,
+            'count'             => count($view->trashes),
+            'actors'            => implode('|', $actors),
+            'objectTypes'       => implode('|', $types),
+            'currentObjectType' => $view->currentObjectType,
+            'type'              => $view->type,
+            'orderBy'           => $view->orderBy,
+            'byQuery'           => (int)$view->byQuery,
+            'queryID'           => (int)$view->queryID,
+            'preferredTypes'    => implode('|', array_keys($view->preferredType)),
+            'hasPager'          => is_object($view->pager) ? 1 : 0,
+            'hasUsers'          => empty($view->users) ? 0 : 1,
+        );
     }
 }

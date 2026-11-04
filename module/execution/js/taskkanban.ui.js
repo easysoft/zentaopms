@@ -8,8 +8,9 @@ const kanbanDropRules =
     {
         backlog: ['ready', 'backlog'],
         ready: ['backlog', 'ready'],
+        developed: ['verified', 'rejected'],
         tested: ['verified', 'rejected'],
-        verified: ['tested', 'pending', 'released'],
+        verified: ['pending', 'released'],
         pending: ['verified', 'released'],
         released: ['verified', 'closed'],
         closed: ['released']
@@ -404,6 +405,8 @@ window.getItem = function(info)
           <div class='flex items-center'>
             <span class='text-gray mr-1'>#${info.item.id}</span>
             <span class='pri-${info.item.pri}'>${info.item.pri}</span>
+            ${info.laneInfo.type == 'task' && info.item.deadline ? `<span class='text-gray date ml-1'>${cardLang.deadlineAB} ${info.item.deadline.slice(5)}</span>` : ''}
+            ${info.laneInfo.type == 'task' && info.item.delay > 0 ? `<span class='label danger-pale rounded-full ml-1 flex-none nowrap'>${taskLang.delayWarning.replace('%s', info.item.delay)}</span>` : ''}
             <span class='date ml-1'>${beginAndEnd}</span>
             <div class='flex-1 flex justify-end items-center'>${delayLabel}${avatar}</div>
           </div>
@@ -579,6 +582,7 @@ window.onDrop = function(changes, dropInfo)
     if(laneType == 'story')
     {
         if(toColType == 'closed' && priv.canCloseStory) link = $.createLink('story', 'close', 'storyID=' + objectID + '&from=taskkanban');
+        if((toColType == 'verified' || toColType == 'rejected') && fromColType == 'developed') link = $.createLink('kanban', 'ajaxMoveCard', 'cardID=' + objectID + '&fromColID=' + fromColID + '&toColID=' + toColID + '&fromLaneID=' + laneID + '&toLaneID=' + laneID + '&execitionID=' + executionID + '&browseType=' + browseType + '&groupBy=' + groupBy);
         if(toColType == 'ready')
         {
             if(item.status == 'draft' || item.status == 'changing' || item.status == 'reviewing')

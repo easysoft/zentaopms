@@ -648,7 +648,7 @@ class productTao extends productModel
      */
     protected function getExecutionList(array $projectIdList, array $productIdList): array
     {
-        return $this->dao->select('t1.product as `productID`,t2.*')
+        $executions = $this->dao->select('t1.product as `productID`,t2.*')
             ->from(TABLE_PROJECTPRODUCT)->alias('t1')
             ->leftJoin(TABLE_EXECUTION)->alias('t2')->on('t1.project=t2.id')
             ->where('t2.type')->in('stage,sprint,kanban')
@@ -661,7 +661,14 @@ class productTao extends productModel
             ->andWhere('t2.multiple')->ne('0')
             ->andWhere('t2.deleted')->eq('0')
             ->orderBy('t2.id_desc')
-            ->fetchGroup('project', 'id');
+            ->fetchAll();
+
+        /* 执行按照所属项目、所属产品分组，保证产品泳道只展示与本产品关联的执行。 */
+        /* Group executions by project and product, so that a product only gets its own executions. */
+        $executionList = array();
+        foreach($executions as $execution) $executionList[$execution->project][$execution->productID][$execution->id] = $execution;
+
+        return $executionList;
     }
 
     /**

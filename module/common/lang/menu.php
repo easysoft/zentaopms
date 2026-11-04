@@ -97,6 +97,7 @@ $lang->my->menu->contribute = array('link' => "$lang->contribute|my|contribute|m
 $lang->my->menu->dynamic    = array('link' => "$lang->dynamic|my|dynamic|");
 $lang->my->menu->score      = array('link' => "{$lang->score->shortCommon}|my|score|", 'subModule' => 'score');
 $lang->my->menu->contacts   = array('link' => "{$lang->contact->common}|my|managecontacts|");
+$lang->my->menu->trash      = array('link' => "{$lang->action->trash}|my|trash|");
 $lang->my->menu->ssh        = array('link' => "{$lang->ssh->common}|my|ssh|");
 
 /* My menu order. */
@@ -110,6 +111,7 @@ $lang->my->menuOrder[35] = 'contribute';
 $lang->my->menuOrder[40] = 'dynamic';
 $lang->my->menuOrder[45] = 'score';
 $lang->my->menuOrder[50] = 'contacts';
+$lang->my->menuOrder[52] = 'trash';
 $lang->my->menuOrder[55] = 'ssh';
 
 if(!$config->systemScore) unset($lang->my->menu->score, $lang->my->menuOrder[45]);
@@ -561,7 +563,7 @@ $lang->devops->homeMenu->codescan['menuOrder'][25] = 'ruleset';
 $lang->devops->homeMenu->codescan['menuOrder'][30] = 'scanRule';
 
 $lang->devops->menu = new stdclass();
-$lang->devops->menu->code         = array('link' => "{$lang->repocode->common}|repo|browse|repoID=%s", 'alias' => 'view', 'subModule' => 'my', 'exclude' => 'repo-review,repo-browsetag,repo-browsebranch,repo-log,repo-diff,repo-revision,repo-setrules,repo-setbranchrule,repobranchType-browse,repo-browsewebhooks,repo-createwebhook,repo-editwebhook,repo-logwebhook');
+$lang->devops->menu->code         = array('link' => "{$lang->repocode->common}|repo|browse|repoID=%s", 'alias' => 'view,blame', 'subModule' => 'my', 'exclude' => 'repo-review,repo-browsetag,repo-browsebranch,repo-log,repo-diff,repo-revision,repo-setrules,repo-setbranchrule,repobranchType-browse,repo-browsewebhooks,repo-createwebhook,repo-editwebhook,repo-logwebhook');
 $lang->devops->menu->commit       = array('link' => "{$lang->repo->commit}|repo|log|repoID=%s", 'alias' => 'diff');
 $lang->devops->menu->branch       = array('link' => "{$lang->repo->branch}|repo|browsebranch|repoID=%s");
 $lang->devops->menu->tag          = array('link' => "{$lang->repo->tag}|repo|browsetag|repoID=%s");

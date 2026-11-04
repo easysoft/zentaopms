@@ -48,7 +48,7 @@ window.renderRowData = function($row, index, row)
     $row.find('.form-batch-control[data-name="resolution"]').find('.input-group').find('.duplicate-select').on('inited', function(e, info)
     {
         let $duplicateBug = info[0];
-        $.getJSON($.createLink('bug', 'ajaxGetDuplicateBugs', `bugID=${row.id}&duplicateBug=${row.duplicateBug}`), function(duplicateBugs)
+        loadCachedRequest($.createLink('bug', 'ajaxGetDuplicateBugs', `bugID=${row.id}&duplicateBug=${row.duplicateBug}`), function(duplicateBugs)
         {
             $duplicateBug.render({items: duplicateBugs});
             $duplicateBug.$.setValue(row.duplicateBug);
@@ -153,15 +153,15 @@ function projectChange(event)
     $row.find('input[name^="execution"]').zui('picker').render({disabled: typeof(noSprintProjects[projectID]) != 'undefined'});
     if(typeof(noProductProjects[projectID]) != 'undefined')
     {
-        const productIDLink = $.createLink('bug', 'ajaxGetProductIDByProject', 'projectID=' + projectID);
-        $.get(productIDLink, function(id)
+        const productIDLink = $.createLink('bug', 'ajaxGetProductIDByProject', `projectID=${projectID}`);
+        loadCachedRequest(productIDLink, function(id)
         {
             $row.find('[name^=product]').val(id);
             loadExecutions($row, id, projectID);
             loadProductModules($row, id)
             loadProductPlans($row, id);
             loadProductBugs($row, id);
-        });
+        }, true);
     }
     else
     {
@@ -175,10 +175,10 @@ function loadExecutions($row, productID, projectID)
     let branch = $row.find('[name^="branch"]').val();
     if(typeof(branch) == 'undefined') branch = 0;
 
-    const link              = $.createLink('product', 'ajaxGetExecutions', 'productID=' + productID + '&projectID=' + projectID + '&branch=' + branch + '&pageType=&executionID=&from=&mode=stagefilter');
+    const link              = $.createLink('product', 'ajaxGetExecutions', `productID=${productID}&projectID=${projectID}&branch=${branch}&pageType=&executionID=&from=&mode=stagefilter`);
     const isMultipleProject = typeof(projectExecutions[projectID]) != 'undefined';
     const executionID       = isMultipleProject ? projectExecutions[projectID] : $row.find('[name^=execution]').val();
-    $.getJSON(link, function(data)
+    loadCachedRequest(link, function(data)
     {
         let $executionPicker    = $row.find('[name^=execution]').zui('picker');
         $executionPicker.render({items: data});
@@ -196,8 +196,8 @@ function loadProjectBuilds($row, projectID)
 
     const productID      = $row.find('[name^=product]').val();
     const oldOpenedBuild = $row.find('[name^=openedBuild]').val() ? $row.find('[name^=openedBuild]').val().toString() : 0;
-    const openedLink     = $.createLink('build', 'ajaxGetProjectBuilds', 'projectID=' + projectID + '&productID=' + productID + '&varName=openedBuild&build=' + oldOpenedBuild + '&branch=' + branch);
-    $.getJSON(openedLink, function(data)
+    const openedLink     = $.createLink('build', 'ajaxGetProjectBuilds', `projectID=${projectID}&productID=${productID}&varName=openedBuild&build=${oldOpenedBuild}&branch=${branch}`);
+    loadCachedRequest(openedLink, function(data)
     {
         let $buildPicker = $row.find('[name^=openedBuild]').zui('picker');
         $buildPicker.render({items: data});
@@ -211,8 +211,8 @@ function loadProductBuilds($row, productID)
     if(typeof(branch) == 'undefined') branch = 0;
 
     const oldOpenedBuild = $row.find('[name^=openedBuild]').val() ? $row.find('[name^=openedBuild]').val().toString() : 0;
-    const openedLink     = $.createLink('build', 'ajaxGetProductBuilds', 'productID=' + productID + '&varName=openedBuild&build=' + oldOpenedBuild + '&branch=' + branch);
-    $.getJSON(openedLink, function(data)
+    const openedLink     = $.createLink('build', 'ajaxGetProductBuilds', `productID=${productID}&varName=openedBuild&build=${oldOpenedBuild}&branch=${branch}`);
+    loadCachedRequest(openedLink, function(data)
     {
         let $buildPicker = $row.find('[name^=openedBuild]').zui('picker');
         $buildPicker.render({items: data});
@@ -220,18 +220,18 @@ function loadProductBuilds($row, productID)
     });
 }
 
-function loadProductModules($row, productID)
+function loadProductModules(row, productID)
 {
-    let branch = $('[name^=branch]').val();
+    let branch = row.find('[name^=branch]').val();
     if(typeof(branch) == 'undefined') branch = 0;
 
-    const moduleID = $row.find('[name^=module]').val();
-    const link     = $.createLink('tree', 'ajaxGetOptionMenu', 'productID=' + productID + '&viewtype=bug&branch=' + branch + '&rootModuleID=0&returnType=items&fieldID=&extra=nodeleted&currentModuleID=' + moduleID);
-    $.getJSON(link, function(data)
+    const moduleID = row.find('[name^=module]').val();
+    const link     = $.createLink('tree', 'ajaxGetOptionMenu', `productID=${productID}&viewtype=bug&branch=${branch}&rootModuleID=0&returnType=items&fieldID=&extra=nodeleted&currentModuleID=${moduleID}`);
+    loadCachedRequest(link, function(data)
     {
-        const $modulePicker = $row.find('[name^=module]').zui('picker');
-        $modulePicker.render({items: data});
-        $modulePicker.$.setValue(moduleID);
+        const modulePicker = row.find('[name^=module]').zui('picker');
+        modulePicker.render({items: data});
+        modulePicker.$.setValue(moduleID);
     });
 }
 
@@ -240,8 +240,8 @@ function loadProductPlans($row, productID)
     let branch = $row.find('[name^=branch]').val();
     if(typeof(branch) == 'undefined') branch = 0;
 
-    const link = $.createLink('productplan', 'ajaxGetProductplans', 'productID=' + productID + '&branch=' + branch);
-    $.getJSON(link, function(data)
+    const link = $.createLink('productplan', 'ajaxGetProductplans', `productID=${productID}&branch=${branch}`);
+    loadCachedRequest(link, function(data)
     {
         const planID      = $row.find('[name^=plan]').val();
         const $planPicker = $row.find('[name^=plan]').zui('picker');
@@ -253,8 +253,8 @@ function loadProductPlans($row, productID)
 function loadProductBugs($row, productID)
 {
     const bugID = $row.find('[name^=id]').val();
-    const link  = $.createLink('bug', 'ajaxGetProductBugs', 'productID=' + productID + '&bugID=' + bugID);
-    $.getJSON(link, function(data)
+    const link  = $.createLink('bug', 'ajaxGetProductBugs', `productID=${productID}&bugID=${bugID}`);
+    loadCachedRequest(link, function(data)
     {
         const duplicateBugID = $row.find('[name^=duplicateBug]').val();
         const $bugPicker     = $row.find('[name^=duplicateBug]').zui('picker');
@@ -314,8 +314,8 @@ function loadExecutionBuilds($row, executionID)
 
     if(typeof(branch) == 'undefined') branch = 'all';
 
-    const openedLink = $.createLink('build', 'ajaxGetExecutionBuilds', 'executionID=' + executionID + '&productID=' + productID + '&varName=openedBuild&build=' + oldOpenedBuild + '&branch=' + branch + '&needCreate=false&type=normal');
-    $.getJSON(openedLink, function(data)
+    const openedLink = $.createLink('build', 'ajaxGetExecutionBuilds', `executionID=${executionID}&productID=${productID}&varName=openedBuild&build=${oldOpenedBuild}&branch=${branch}&needCreate=false&type=normal`);
+    loadCachedRequest(openedLink, function(data)
     {
         let $buildPicker = $row.find('[name^=openedBuild]').zui('picker');
         $buildPicker.render({items: data});

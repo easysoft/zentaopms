@@ -75,7 +75,8 @@ class docApp extends wg
         'viewModeUrl'           => '?string',              // 应用视图 URL 格式。
         'hasZentaoSlashMenu'    => '?boolean',             // 是否显示禅道数据。
         'fetcherWithPager'      => '?string|array',        // 服务端分页 fetcher。
-        'quickFetcher'          => '?string|array'         // 快捷访问视图 fetcher。
+        'quickFetcher'          => '?string|array',        // 快捷访问视图 fetcher。
+        'aiCommands'            => '?boolean',             // 是否启用 AI 编辑命令，默认自动启用。
     );
 
     public static function getPageJS(): ?string
@@ -368,6 +369,16 @@ class docApp extends wg
         if(!isset($privs['downloadFile'])) $privs['downloadFile'] = $canDownloadFile;
         if(!isset($privs['previewFile']))  $privs['previewFile']  = $canPreviewOffice;
 
+        /* 交付物从模板创建时先创建文档草稿，确保模板区块在打开编辑器前完成复制和 ID 替换。 */
+        $docAppProps          = $this->props;
+        $templateDocID        = data('docID');
+        $createFromTemplateID = $this->prop('mode') == 'create' && !empty($templateDocID) ? (int)$templateDocID : 0;
+        if($createFromTemplateID)
+        {
+            jsVar('window.createFromTemplateID', $createFromTemplateID);
+            $docAppProps = array_merge($this->props->toArray(), array('mode' => 'list', 'docID' => 0));
+        }
+
         return zui::docApp
         (
             set::_class('shadow rounded ring canvas'),
@@ -407,7 +418,7 @@ class docApp extends wg
             set::downloadUrl($downloadUrl),
             set::sessionStr($sessionStr),
             set('$options', jsRaw('window.setDocAppOptions')),
-            set($this->props),
+            set($docAppProps),
             set::privs($privs),
             set::fileUrl($fileUrl),
             set::viewModeUrl($viewModeUrl),
@@ -415,9 +426,9 @@ class docApp extends wg
             set::historyPanel($historyPanelProps),
             set::showToolbar(true),
             set::moreMenu($moreMenus),
-            set::moreMenuAction(jsRaw('window.moreMenuAction')),
             set::canPreviewOffice($canPreviewOffice),
             set::fileInfoUrl($fileInfoUrl),
+            set::aiCommands($this->prop('aiCommands')),
             $hasZentaoSlashMenu ? jsCall('setZentaoSlashMenu', $zentaoListMenu, $lang->doc->zentaoData, $config->doc->zentaoListMenuPosition) : jsCall('setZentaoSlashMenu', [])
         );
     }

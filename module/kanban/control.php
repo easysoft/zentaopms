@@ -34,7 +34,7 @@ class kanban extends control
         $this->view->title         = $this->lang->kanbanspace->common;
         $this->view->browseType    = $browseType;
         $this->view->pager         = $pager;
-        $this->view->spaceList     = $this->kanban->getSpaceList($browseType, $pager, $this->cookie->showClosed);
+        $this->view->spaceList     = $this->kanban->getSpaceList($browseType, $pager, $this->cookie->showClosed == '1');
         $this->view->unclosedSpace = $this->kanban->getCanViewObjects('kanbanspace', 'noclosed');
         $this->view->users         = $this->loadModel('user')->getPairs('noletter|nodeleted');
         $this->view->userIdPairs   = $this->user->getPairs('noletter|nodeleted|showid');
@@ -213,6 +213,7 @@ class kanban extends control
         {
             $kanban = form::data($this->config->kanban->form->create)
                 ->setDefault('createdBy', $this->app->user->account)
+                ->setIF(!$this->post->showWIP, 'limitWIP', 0)
                 ->get();
             $kanbanID = $this->kanban->create($kanban);
 
@@ -273,7 +274,9 @@ class kanban extends control
     {
         if(!empty($_POST))
         {
-            $kanban = form::data($this->config->kanban->form->setting)->get();
+            $kanban = form::data($this->config->kanban->form->setting)
+                ->setIF(!$this->post->showWIP, 'limitWIP', 0)
+                ->get();
             $this->kanban->setting($kanbanID, $kanban);
 
             if(dao::isError()) return $this->send(array('result' => 'fail', 'message' => dao::getError()));
@@ -544,7 +547,7 @@ class kanban extends control
         }
 
         $laneType = $from == 'kanban' ? 'all' : 'story';
-        if($this->config->vision == 'lite') $laneType = 'task';
+        if($from != 'kanban' && $this->config->vision == 'lite') $laneType = 'task';
 
         $this->view->lanes    = $this->kanban->getLanePairsByRegion($regionID, $laneType);
         $this->view->from     = $from;
@@ -1032,6 +1035,7 @@ class kanban extends control
         $this->view->space       = $space;
         $this->view->kanban      = $kanban;
         $this->view->usersAvatar = $this->user->getAvatarPairs();
+        $this->view->preAndNext  = $this->kanban->getCardPreAndNext($cardID);
 
         $this->display();
     }
@@ -1094,7 +1098,7 @@ class kanban extends control
         if($_POST)
         {
             $importedIDList = $this->kanban->importCard($kanbanID, $regionID, $groupID, $columnID);
-            if(dao::isError()) return $this->send(array('result' => 'fail', 'message' => dao::getError()));
+            if(dao::isError()) return $this->send(array('result' => 'fail', 'message' => dao::getError(true)));
 
             foreach($importedIDList as $cardID)
             {
@@ -1131,19 +1135,22 @@ class kanban extends control
      * @param  int    $regionID
      * @param  int    $groupID
      * @param  int    $columnID
+     * @param  int    $laneID
      * @param  int    $selectedProductID
+     * @param  string $browseType
+     * @param  int    $param
      * @param  int    $recTotal
      * @param  int    $recPerPage
      * @param  int    $pageID
      * @access public
      * @return void
      */
-    public function importPlan(int $kanbanID = 0, int $regionID = 0, int $groupID = 0, int $columnID = 0, int $selectedProductID = 0, int $recTotal = 0, int $recPerPage = 20, int $pageID = 1)
+    public function importPlan(int $kanbanID = 0, int $regionID = 0, int $groupID = 0, int $columnID = 0, int $laneID = 0, int $selectedProductID = 0, string $browseType = 'all', int $param = 0, int $recTotal = 0, int $recPerPage = 20, int $pageID = 1)
     {
         if($_POST)
         {
             $importedIDList = $this->kanban->importObject($kanbanID, $regionID, $groupID, $columnID, 'productplan');
-            if(dao::isError()) return $this->send(array('result' => 'fail', 'message' => dao::getError()));
+            if(dao::isError()) return $this->send(array('result' => 'fail', 'message' => dao::getError(true)));
 
             foreach($importedIDList as $cardID => $planID)
             {
@@ -1153,18 +1160,48 @@ class kanban extends control
             $callback = $this->kanban->getKanbanCallback($kanbanID, $regionID);
             return $this->send(array('result' => 'success', 'message' => $this->lang->saveSuccess, 'closeModal' => true, 'callback' => $callback));
         }
+        $this->loadModel('productplan');
 
         /* Load pager. */
         $this->app->loadClass('pager', true);
         $pager = new pager($recTotal, $recPerPage, $pageID);
 
+        $browseType = strtolower($browseType);
+        $queryID    = ($browseType == 'bysearch') ? $param : 0;
+
+        /* 复用计划列表的查询条件与搜索。Reuse the plan list query and search. */
+        if($browseType != 'bysearch') $this->session->set('productplanQuery', ' 1 = 1');
+
         $productPairs      = $this->kanban->getCanImportProducts('productplan');
         $selectedProductID = empty($selectedProductID) ? key($productPairs) : $selectedProductID;
+        $product           = $selectedProductID ? $this->loadModel('product')->fetchByID($selectedProductID) : null;
+
+        $lanePairs = $this->kanban->getLanePairsByGroup($groupID);
+        if(empty($laneID) || !isset($lanePairs[$laneID])) $laneID = (int)key($lanePairs);
+
+        /* Build the search form. 复用计划列表的搜索配置。*/
+        $actionURL = $this->createLink('kanban', 'importPlan', "kanbanID=$kanbanID&regionID=$regionID&groupID=$groupID&columnID=$columnID&laneID=$laneID&selectedProductID=$selectedProductID&browseType=bySearch&param=myQueryID&recTotal=$recTotal&recPerPage=$recPerPage&pageID=$pageID");
+        if(!empty($product))
+        {
+            $this->productplan->buildSearchForm($queryID, $actionURL, $product);
+        }
+        else
+        {
+            /* 全部产品模式下没有统一的产品上下文，隐藏分支字段。*/
+            $this->config->productplan->search['actionURL'] = $actionURL;
+            $this->config->productplan->search['queryID']   = $queryID;
+            unset($this->config->productplan->search['fields']['branch']);
+            $this->loadModel('search')->setSearchParams($this->config->productplan->search);
+        }
+
+        /* 过滤掉当前泳道中已经导入的计划，避免重复导入。Filter out the plans that have been imported into the current lane to avoid importing the same plan repeatedly. */
+        $importedPlanIdList = $this->kanban->getImportedObjectIdList($kanbanID, 'productplan', $regionID, $groupID, $laneID);
 
         $this->view->products          = $productPairs;
         $this->view->selectedProductID = $selectedProductID;
-        $this->view->lanePairs         = $this->kanban->getLanePairsByGroup($groupID);
-        $this->view->plans2Imported    = $this->loadModel('productplan')->getList($selectedProductID, '0', 'all', $pager, 'begin_desc', 'skipparent|noproduct');
+        $this->view->lanePairs         = $lanePairs;
+        $this->view->laneID            = $laneID;
+        $this->view->plans2Imported    = $this->productplan->getList($selectedProductID, '0', $browseType, $pager, 'begin_desc', 'skipparent|noproduct', $queryID, $importedPlanIdList);
         $this->view->pager             = $pager;
         $this->view->kanbanID          = $kanbanID;
         $this->view->regionID          = $regionID;
@@ -1182,19 +1219,22 @@ class kanban extends control
      * @param  int    $regionID
      * @param  int    $groupID
      * @param  int    $columnID
+     * @param  int    $laneID
      * @param  int    $selectedProductID
+     * @param  string $browseType
+     * @param  int    $param
      * @param  int    $recTotal
      * @param  int    $recPerPage
      * @param  int    $pageID
      * @access public
      * @return void
      */
-    public function importRelease(int $kanbanID = 0, int $regionID = 0, int $groupID = 0, int $columnID = 0, int $selectedProductID = 0, int $recTotal = 0, int $recPerPage = 20, int $pageID = 1)
+    public function importRelease(int $kanbanID = 0, int $regionID = 0, int $groupID = 0, int $columnID = 0, int $laneID = 0, int $selectedProductID = 0, string $browseType = 'all', int $param = 0, int $recTotal = 0, int $recPerPage = 20, int $pageID = 1)
     {
         if($_POST)
         {
             $importedIDList = $this->kanban->importObject($kanbanID, $regionID, $groupID, $columnID, 'release');
-            if(dao::isError()) return $this->send(array('result' => 'fail', 'message' => dao::getError()));
+            if(dao::isError()) return $this->send(array('result' => 'fail', 'message' => dao::getError(true)));
 
             foreach($importedIDList as $cardID => $releaseID)
             {
@@ -1205,14 +1245,35 @@ class kanban extends control
             return $this->send(array('result' => 'success', 'message' => $this->lang->saveSuccess, 'closeModal' => true, 'callback' => $callback));
         }
 
+        $this->loadModel('release');
+
         /* Load pager. */
         $this->app->loadClass('pager', true);
         $pager = new pager($recTotal, $recPerPage, $pageID);
 
-        $this->view->products          = $this->kanban->getCanImportProducts('release');
+        $browseType = strtolower($browseType);
+        $queryID    = ($browseType == 'bysearch') ? $param : 0;
+
+        /* 复用发布列表的查询条件与搜索。Reuse the release list query and search. */
+        $productPairs      = $this->kanban->getCanImportProducts('release');
+        $selectedProductID = empty($selectedProductID) ? key($productPairs) : $selectedProductID;
+        $product           = $selectedProductID ? $this->loadModel('product')->fetchByID($selectedProductID) : null;
+
+        $lanePairs = $this->kanban->getLanePairsByGroup($groupID);
+        if(empty($laneID) || !isset($lanePairs[$laneID])) $laneID = (int)key($lanePairs);
+
+        /* 构建搜索表单，复用发布列表的搜索配置。Build the search form, reusing the search config of the release list. */
+        $actionURL = $this->createLink('kanban', 'importRelease', "kanbanID=$kanbanID&regionID=$regionID&groupID=$groupID&columnID=$columnID&laneID=$laneID&selectedProductID=$selectedProductID&browseType=bySearch&param=myQueryID&recTotal=$recTotal&recPerPage=$recPerPage&pageID=$pageID");
+        $this->kanban->buildImportReleaseSearchForm($queryID, $actionURL, $product, $browseType);
+
+        /* 过滤掉当前泳道中已经导入的发布，避免重复导入。Filter out the releases that have been imported into the current lane to avoid importing the same release repeatedly. */
+        $importedReleaseIdList = $this->kanban->getImportedObjectIdList($kanbanID, 'release', $regionID, $groupID, $laneID);
+
+        $this->view->products          = $productPairs;
         $this->view->selectedProductID = $selectedProductID;
-        $this->view->lanePairs         = $this->kanban->getLanePairsByGroup($groupID);
-        $this->view->releases2Imported = $this->loadModel('release')->getList($selectedProductID, 'all', 'all', 't1.date_desc', '', $pager);
+        $this->view->lanePairs         = $lanePairs;
+        $this->view->laneID            = $laneID;
+        $this->view->releases2Imported = $browseType == 'bysearch' ? $this->release->getReleasesBySearch($selectedProductID, $queryID, 't1.date_desc', $pager, $importedReleaseIdList) : $this->release->getList($selectedProductID, 'all', $browseType, 't1.date_desc', '', $pager, $importedReleaseIdList);
         $this->view->pager             = $pager;
         $this->view->kanbanID          = $kanbanID;
         $this->view->regionID          = $regionID;
@@ -1231,19 +1292,22 @@ class kanban extends control
      * @param  int    $regionID
      * @param  int    $groupID
      * @param  int    $columnID
+     * @param  int    $laneID
      * @param  int    $selectedProjectID
+     * @param  string $browseType
+     * @param  int    $param
      * @param  int    $recTotal
      * @param  int    $recPerPage
      * @param  int    $pageID
      * @access public
      * @return void
      */
-    public function importBuild(int $kanbanID = 0, int $regionID = 0, int $groupID = 0, int $columnID = 0, int $selectedProjectID = 0, int $recTotal = 0, int $recPerPage = 20, int $pageID = 1)
+    public function importBuild(int $kanbanID = 0, int $regionID = 0, int $groupID = 0, int $columnID = 0, int $laneID = 0, int $selectedProjectID = 0, string $browseType = 'all', int $param = 0, int $recTotal = 0, int $recPerPage = 20, int $pageID = 1)
     {
         if($_POST)
         {
             $importedIDList = $this->kanban->importObject($kanbanID, $regionID, $groupID, $columnID, 'build');
-            if(dao::isError()) return $this->send(array('result' => 'fail', 'message' => dao::getError()));
+            if(dao::isError()) return $this->send(array('result' => 'fail', 'message' => dao::getError(true)));
 
             foreach($importedIDList as $cardID => $buildID)
             {
@@ -1253,20 +1317,33 @@ class kanban extends control
             $callback = $this->kanban->getKanbanCallback($kanbanID, $regionID);
             return $this->send(array('result' => 'success', 'message' => $this->lang->saveSuccess, 'closeModal' => true, 'callback' => $callback));
         }
+        $this->loadModel('build');
 
         /* Load pager. */
         $this->app->loadClass('pager', true);
         $pager = new pager($recTotal, $recPerPage, $pageID);
 
-        $builds2Imported = array();
-        $projects        = array($this->lang->kanban->allProjects);
-        $projects       += $this->loadModel('project')->getPairsByProgram(0, 'all', false, 'order_asc', 'kanban');
-        $builds2Imported = $this->loadModel('build')->getProjectBuilds($selectedProjectID, 'all', '0', 't1.date_desc,t1.id_desc', $pager);
+        $browseType = strtolower($browseType);
+        $queryID    = ($browseType == 'bysearch') ? $param : 0;
+
+        $projects  = array($this->lang->kanban->allProjects);
+        $projects += $this->loadModel('project')->getPairsByProgram(0, 'all', false, 'order_asc', 'kanban');
+
+        $lanePairs = $this->kanban->getLanePairsByGroup($groupID);
+        if(empty($laneID) || !isset($lanePairs[$laneID])) $laneID = (int)key($lanePairs);
+
+        /* 构建搜索表单，复用构建列表的搜索配置。Build the search form, reusing the search config of the build list. */
+        $actionURL = $this->createLink('kanban', 'importBuild', "kanbanID=$kanbanID&regionID=$regionID&groupID=$groupID&columnID=$columnID&laneID=$laneID&selectedProjectID=$selectedProjectID&browseType=bySearch&param=myQueryID&recTotal=$recTotal&recPerPage=$recPerPage&pageID=$pageID");
+        $this->kanban->buildImportBuildSearchForm($queryID, $actionURL, $selectedProjectID, $browseType);
+
+        /* 过滤掉当前泳道中已经导入的版本，避免重复导入。Filter out the builds that have been imported into the current lane to avoid importing the same build repeatedly. */
+        $importedBuildIdList = $this->kanban->getImportedObjectIdList($kanbanID, 'build', $regionID, $groupID, $laneID);
 
         $this->view->projects          = $projects;
         $this->view->selectedProjectID = $selectedProjectID;
-        $this->view->builds2Imported   = $builds2Imported;
-        $this->view->lanePairs         = $this->kanban->getLanePairsByGroup($groupID);
+        $this->view->builds2Imported   = $browseType == 'bysearch' ? $this->build->getProjectBuildsBySearch($selectedProjectID, $queryID, 't1.date_desc,t1.id_desc', $pager, $importedBuildIdList) : $this->build->getProjectBuilds($selectedProjectID, $browseType, '', 't1.date_desc,t1.id_desc', $pager, $importedBuildIdList);
+        $this->view->lanePairs         = $lanePairs;
+        $this->view->laneID            = $laneID;
         $this->view->users             = $this->loadModel('user')->getPairs('noletter|nodeleted');
         $this->view->pager             = $pager;
         $this->view->kanbanID          = $kanbanID;
@@ -1282,23 +1359,26 @@ class kanban extends control
      * 导入执行。
      * Import execution.
      *
-     * @param  int $kanbanID
-     * @param  int $regionID
-     * @param  int $groupID
-     * @param  int $columnID
-     * @param  int $selectedProjectID
-     * @param  int $recTotal
-     * @param  int $recPerPage
-     * @param  int $pageID
+     * @param  int    $kanbanID
+     * @param  int    $regionID
+     * @param  int    $groupID
+     * @param  int    $columnID
+     * @param  int    $laneID
+     * @param  int    $selectedProjectID
+     * @param  string $browseType
+     * @param  int    $param
+     * @param  int    $recTotal
+     * @param  int    $recPerPage
+     * @param  int    $pageID
      * @access public
      * @return void
      */
-    public function importExecution(int $kanbanID = 0, int $regionID = 0, int $groupID = 0, int $columnID = 0, int $selectedProjectID = 0, int $recTotal = 0, int $recPerPage = 20, int $pageID = 1)
+    public function importExecution(int $kanbanID = 0, int $regionID = 0, int $groupID = 0, int $columnID = 0, int $laneID = 0, int $selectedProjectID = 0, string $browseType = 'undone', int $param = 0, int $recTotal = 0, int $recPerPage = 20, int $pageID = 1)
     {
         if($_POST)
         {
             $importedIDList = $this->kanban->importObject($kanbanID, $regionID, $groupID, $columnID, 'execution');
-            if(dao::isError()) return $this->send(array('result' => 'fail', 'message' => dao::getError()));
+            if(dao::isError()) return $this->send(array('result' => 'fail', 'message' => dao::getError(true)));
 
             foreach($importedIDList as $cardID => $executionID)
             {
@@ -1313,16 +1393,433 @@ class kanban extends control
         $this->app->loadClass('pager', true);
         $pager = new pager($recTotal, $recPerPage, $pageID);
 
+        $browseType = strtolower($browseType);
+        $queryID    = ($browseType == 'bysearch') ? $param : 0;
+
+        $this->loadModel('execution');
+
+        $lanePairs = $this->kanban->getLanePairsByGroup($groupID);
+        if(empty($laneID) || !isset($lanePairs[$laneID])) $laneID = (int)key($lanePairs);
+
+        /* 复用执行列表的查询条件与搜索，去掉所属项目检索项。Reuse the execution list query and search, remove the project search item. */
+        $actionURL = $this->createLink('kanban', 'importExecution', "kanbanID=$kanbanID&regionID=$regionID&groupID=$groupID&columnID=$columnID&laneID=$laneID&selectedProjectID=$selectedProjectID&browseType=bySearch&param=myQueryID&recTotal=$recTotal&recPerPage=$recPerPage&pageID=$pageID");
+        $this->config->execution->all->search['actionURL'] = $actionURL;
+        $this->config->execution->all->search['queryID']   = $queryID;
+        unset($this->config->execution->all->search['fields']['project']);
+        unset($this->config->execution->all->search['params']['project']);
+        $this->loadModel('search')->setSearchParams($this->config->execution->all->search);
+
+        /* 过滤掉当前泳道中已经导入的执行，避免重复导入。Filter out the executions that have been imported into the current lane to avoid importing the same execution repeatedly. */
+        $importedExecutionIdList = $this->kanban->getImportedObjectIdList($kanbanID, 'execution', $regionID, $groupID, $laneID);
+
         $this->view->projects            = array($this->lang->kanban->allProjects) + $this->loadModel('project')->getPairsByProgram(0, 'all', false, '', '', '', 'multiple');
         $this->view->selectedProjectID   = $selectedProjectID;
-        $this->view->lanePairs           = $this->kanban->getLanePairsByGroup($groupID);
-        $this->view->executions2Imported = $this->loadModel('execution')->getStatData($selectedProjectID, 'undone', 0, 0, false, 'hasParentName', 'id_asc', $pager);
+        $this->view->lanePairs           = $lanePairs;
+        $this->view->laneID              = $laneID;
+        $this->view->executions2Imported = $this->loadModel('execution')->getStatData($selectedProjectID, $browseType, 0, 0, false, $browseType == 'bysearch' ? $queryID : 'hasParentName', 'id_asc', $pager, $importedExecutionIdList);
         $this->view->users               = $this->loadModel('user')->getPairs('noletter|nodeleted');
         $this->view->pager               = $pager;
         $this->view->kanbanID            = $kanbanID;
         $this->view->regionID            = $regionID;
         $this->view->groupID             = $groupID;
         $this->view->columnID            = $columnID;
+
+        $this->display();
+    }
+
+    /**
+     * 导入任务。
+     * Import task.
+     *
+     * @param  int    $kanbanID
+     * @param  int    $regionID
+     * @param  int    $groupID
+     * @param  int    $columnID
+     * @param  int    $laneID
+     * @param  int    $selectedExecutionID
+     * @param  string $browseType
+     * @param  int    $param
+     * @param  int    $recTotal
+     * @param  int    $recPerPage
+     * @param  int    $pageID
+     * @access public
+     * @return void
+     */
+    public function importTask(int $kanbanID = 0, int $regionID = 0, int $groupID = 0, int $columnID = 0, int $laneID = 0, int $selectedExecutionID = 0, string $browseType = 'all', int $param = 0, int $recTotal = 0, int $recPerPage = 20, int $pageID = 1)
+    {
+        if($_POST)
+        {
+            $importedIDList = $this->kanban->importObject($kanbanID, $regionID, $groupID, $columnID, 'task');
+            if(dao::isError()) return $this->send(array('result' => 'fail', 'message' => dao::getError(true)));
+
+            $this->loadModel('action');
+            foreach($importedIDList as $cardID => $taskID) $this->action->create('kanbancard', $cardID, 'importedTask', '', $taskID);
+
+            $callback = $this->kanban->getKanbanCallback($kanbanID, $regionID);
+            return $this->send(array('result' => 'success', 'message' => $this->lang->saveSuccess, 'closeModal' => true, 'callback' => $callback));
+        }
+
+        /* Load pager. */
+        $this->app->loadClass('pager', true);
+        $pager = new pager($recTotal, $recPerPage, $pageID);
+
+        $this->loadModel('my');
+        $this->loadModel('task');
+
+        $browseType = strtolower($browseType);
+        $queryID    = ($browseType == 'bysearch') ? $param : 0;
+
+        $lanePairs = $this->kanban->getLanePairsByGroup($groupID);
+        if(empty($laneID) || !isset($lanePairs[$laneID])) $laneID = (int)key($lanePairs);
+
+        /* Reuse the workbench task list query and search. */
+        if($browseType != 'bysearch') $this->session->set('workTaskQuery', ' 1 = 1');
+        $importedTaskIdList = $this->kanban->getImportedObjectIdList($kanbanID, 'task', $regionID, $groupID, $laneID);
+        $tasks2Imported     = $this->kanban->getTasks2Imported($selectedExecutionID, $queryID, 'id_desc', $pager, $importedTaskIdList);
+
+        /* Build the search form. */
+        $actionURL = $this->createLink('kanban', 'importTask', "kanbanID=$kanbanID&regionID=$regionID&groupID=$groupID&columnID=$columnID&laneID=$laneID&selectedExecutionID=$selectedExecutionID&browseType=bySearch&param=myQueryID&recTotal=$recTotal&recPerPage=$recPerPage&pageID=$pageID");
+        $this->my->buildTaskSearchForm($queryID, $actionURL, 'workTask');
+        $this->kanbanZen->buildExecutionItems();
+
+        $this->view->lanePairs           = $lanePairs;
+        $this->view->laneID              = $laneID;
+        $this->view->tasks2Imported      = $tasks2Imported;
+        $this->view->selectedExecutionID = $selectedExecutionID;
+        $this->view->users               = $this->loadModel('user')->getPairs('noletter|nodeleted');
+        $this->view->pager               = $pager;
+        $this->view->kanbanID            = $kanbanID;
+        $this->view->regionID            = $regionID;
+        $this->view->groupID             = $groupID;
+        $this->view->columnID            = $columnID;
+        $this->view->browseType          = $browseType;
+        $this->view->param               = $param;
+
+        $this->display();
+    }
+
+    /**
+     * 导入需求。
+     * Import story.
+     *
+     * @param  int    $kanbanID
+     * @param  int    $regionID
+     * @param  int    $groupID
+     * @param  int    $columnID
+     * @param  int    $laneID
+     * @param  string $storyType
+     * @param  string $browseType
+     * @param  int    $param
+     * @param  int    $recTotal
+     * @param  int    $recPerPage
+     * @param  int    $pageID
+     * @access public
+     * @return void
+     */
+    public function importStory(int $kanbanID = 0, int $regionID = 0, int $groupID = 0, int $columnID = 0, int $laneID = 0, string $storyType = 'story', string $browseType = 'all', int $param = 0, int $recTotal = 0, int $recPerPage = 20, int $pageID = 1)
+    {
+        if($_POST)
+        {
+            $importedIDList = $this->kanban->importObject($kanbanID, $regionID, $groupID, $columnID, 'story');
+            if(dao::isError()) return $this->send(array('result' => 'fail', 'message' => dao::getError(true)));
+
+            $this->loadModel('action');
+            foreach($importedIDList as $cardID => $storyID) $this->action->create('kanbancard', $cardID, 'importedStory', '', $storyID);
+
+            $callback = $this->kanban->getKanbanCallback($kanbanID, $regionID);
+            return $this->send(array('result' => 'success', 'message' => $this->lang->saveSuccess, 'closeModal' => true, 'callback' => $callback));
+        }
+
+        /* Load pager. */
+        $this->app->loadClass('pager', true);
+        $pager = new pager($recTotal, $recPerPage, $pageID);
+
+        $this->loadModel('my');
+        $this->loadModel('story');
+
+        $browseType = strtolower($browseType);
+        $queryID    = ($browseType == 'bysearch') ? $param : 0;
+
+        $lanePairs = $this->kanban->getLanePairsByGroup($groupID);
+        if(empty($laneID) || !isset($lanePairs[$laneID])) $laneID = (int)key($lanePairs);
+
+        /* Reuse the workbench list query and search of the selected story type. */
+        $searchModule = 'workStory';
+        $queryName    = 'workStoryQuery';
+        if($storyType == 'requirement')
+        {
+            $searchModule = 'workRequirement';
+            $queryName    = 'workRequirementQuery';
+        }
+        elseif($storyType == 'epic')
+        {
+            $searchModule = 'workEpic';
+            $queryName    = 'workEpicQuery';
+        }
+
+        if($browseType != 'bysearch') $this->session->set($queryName, ' 1 = 1');
+        $importedStoryIdList = $this->kanban->getImportedObjectIdList($kanbanID, 'story', $regionID, $groupID, $laneID);
+        $stories2Imported    = $this->kanban->getStories2Imported($storyType, $queryID, 'id_desc', $pager, $importedStoryIdList);
+
+        /* Build the search form. */
+        $actionURL = $this->createLink('kanban', 'importStory', "kanbanID=$kanbanID&regionID=$regionID&groupID=$groupID&columnID=$columnID&laneID=$laneID&storyType=$storyType&browseType=bySearch&param=myQueryID&recTotal=$recTotal&recPerPage=$recPerPage&pageID=$pageID");
+
+        $rawMethod = $this->app->rawMethod;
+        $this->app->rawMethod = 'work';
+        if($storyType == 'epic') $this->my->buildEpicSearchForm($queryID, $actionURL);
+        if($storyType == 'requirement') $this->my->buildRequirementSearchForm($queryID, $actionURL);
+        if($storyType == 'story') $this->my->buildStorySearchForm($queryID, $actionURL, 'work');
+        $this->app->rawMethod = $rawMethod;
+
+        $storyTypeList = array();
+        foreach(array('story', 'requirement', 'epic') as $type)
+        {
+            if(isset($this->lang->story->typeList[$type])) $storyTypeList[$type] = $this->lang->story->typeList[$type];
+        }
+
+        $this->view->lanePairs        = $lanePairs;
+        $this->view->laneID           = $laneID;
+        $this->view->stories2Imported = $stories2Imported;
+        $this->view->searchModule     = $searchModule;
+        $this->view->storyType        = $storyType;
+        $this->view->storyTypeList    = $storyTypeList;
+        $this->view->users            = $this->loadModel('user')->getPairs('noletter|nodeleted');
+        $this->view->pager            = $pager;
+        $this->view->kanbanID         = $kanbanID;
+        $this->view->regionID         = $regionID;
+        $this->view->groupID          = $groupID;
+        $this->view->columnID         = $columnID;
+        $this->view->browseType       = $browseType;
+        $this->view->param            = $param;
+
+        $this->display();
+    }
+
+    /**
+     * 导入Bug。
+     * Import bug.
+     *
+     * @param  int    $kanbanID
+     * @param  int    $regionID
+     * @param  int    $groupID
+     * @param  int    $columnID
+     * @param  int    $laneID
+     * @param  string $browseType
+     * @param  int    $param
+     * @param  int    $recTotal
+     * @param  int    $recPerPage
+     * @param  int    $pageID
+     * @access public
+     * @return void
+     */
+    public function importBug(int $kanbanID = 0, int $regionID = 0, int $groupID = 0, int $columnID = 0, int $laneID = 0, string $browseType = 'all', int $param = 0, int $recTotal = 0, int $recPerPage = 20, int $pageID = 1)
+    {
+        if($_POST)
+        {
+            $importedIDList = $this->kanban->importObject($kanbanID, $regionID, $groupID, $columnID, 'bug');
+            if(dao::isError()) return $this->send(array('result' => 'fail', 'message' => dao::getError(true)));
+
+            $this->loadModel('action');
+            foreach($importedIDList as $cardID => $bugID) $this->action->create('kanbancard', $cardID, 'importedBug', '', $bugID);
+
+            $callback = $this->kanban->getKanbanCallback($kanbanID, $regionID);
+            return $this->send(array('result' => 'success', 'message' => $this->lang->saveSuccess, 'closeModal' => true, 'callback' => $callback));
+        }
+
+        /* Load pager. */
+        $this->app->loadClass('pager', true);
+        $pager = new pager($recTotal, $recPerPage, $pageID);
+
+        $this->loadModel('my');
+        $this->loadModel('bug');
+
+        $browseType = strtolower($browseType);
+        $queryID    = ($browseType == 'bysearch') ? $param : 0;
+
+        $lanePairs = $this->kanban->getLanePairsByGroup($groupID);
+        if(empty($laneID) || !isset($lanePairs[$laneID])) $laneID = (int)key($lanePairs);
+
+        /* Reuse the workbench bug list query and search. */
+        if($browseType != 'bysearch') $this->session->set('workBugQuery', ' 1 = 1');
+        $importedBugIdList = $this->kanban->getImportedObjectIdList($kanbanID, 'bug', $regionID, $groupID, $laneID);
+        $bugs2Imported     = $this->kanban->getBugs2Imported($queryID, 'id_desc', $pager, $importedBugIdList);
+
+        /* Build the search form. */
+        $actionURL = $this->createLink('kanban', 'importBug', "kanbanID=$kanbanID&regionID=$regionID&groupID=$groupID&columnID=$columnID&laneID=$laneID&browseType=bySearch&param=myQueryID&recTotal=$recTotal&recPerPage=$recPerPage&pageID=$pageID");
+        $rawMethod = $this->app->rawMethod;
+        $this->app->rawMethod = 'work';
+        $this->my->buildBugSearchForm($queryID, $actionURL);
+        $this->app->rawMethod = $rawMethod;
+
+        $this->view->lanePairs     = $lanePairs;
+        $this->view->laneID        = $laneID;
+        $this->view->bugs2Imported = $bugs2Imported;
+        $this->view->users         = $this->loadModel('user')->getPairs('noletter|nodeleted');
+        $this->view->pager         = $pager;
+        $this->view->kanbanID      = $kanbanID;
+        $this->view->regionID      = $regionID;
+        $this->view->groupID       = $groupID;
+        $this->view->columnID      = $columnID;
+        $this->view->browseType    = $browseType;
+        $this->view->param         = $param;
+
+        $this->display();
+    }
+
+    /**
+     * 导入项目集。
+     * Import program.
+     *
+     * @param  int    $kanbanID
+     * @param  int    $regionID
+     * @param  int    $groupID
+     * @param  int    $columnID
+     * @param  int    $laneID
+     * @param  string $browseType
+     * @param  int    $param
+     * @param  int    $recTotal
+     * @param  int    $recPerPage
+     * @param  int    $pageID
+     * @access public
+     * @return void
+     */
+    public function importProgram(int $kanbanID = 0, int $regionID = 0, int $groupID = 0, int $columnID = 0, int $laneID = 0, string $browseType = 'all', int $param = 0, int $recTotal = 0, int $recPerPage = 20, int $pageID = 1)
+    {
+        if($_POST)
+        {
+            $importedIdList = $this->kanban->importObject($kanbanID, $regionID, $groupID, $columnID, 'program');
+            if(dao::isError()) return $this->send(array('result' => 'fail', 'message' => dao::getError(true)));
+
+            $this->loadModel('action');
+            foreach($importedIdList as $cardID => $programID) $this->action->create('kanbancard', $cardID, 'importedProgram', '', $programID);
+
+            $callback = $this->kanban->getKanbanCallback($kanbanID, $regionID);
+            return $this->send(array('result' => 'success', 'message' => $this->lang->saveSuccess, 'closeModal' => true, 'callback' => $callback));
+        }
+
+        /* Load pager. */
+        $this->app->loadClass('pager', true);
+        $pager = new pager($recTotal, $recPerPage, $pageID);
+
+        $browseType = strtolower($browseType);
+        $queryID    = ($browseType == 'bysearch') ? $param : 0;
+
+        $lanePairs = $this->kanban->getLanePairsByGroup($groupID);
+        if(empty($laneID) || !isset($lanePairs[$laneID])) $laneID = (int)key($lanePairs);
+
+        /* Reuse the program list query and search. */
+        if($browseType != 'bysearch') $this->session->set('programQuery', ' 1 = 1');
+        $importedProgramIdList = $this->kanban->getImportedObjectIdList($kanbanID, 'program', $regionID, $groupID, $laneID);
+        $programs2Imported     = $this->loadModel('program')->getListBySearch('id_desc', $queryID, false, $pager, $importedProgramIdList);
+
+        /* Build the search form. */
+        $actionURL = $this->createLink('kanban', 'importProgram', "kanbanID=$kanbanID&regionID=$regionID&groupID=$groupID&columnID=$columnID&laneID=$laneID&browseType=bySearch&param=myQueryID&recTotal=$recTotal&recPerPage=$recPerPage&pageID=$pageID");
+        $this->config->program->search['actionURL'] = $actionURL;
+        $this->config->program->search['queryID']   = $queryID;
+        $this->loadModel('search')->setSearchParams($this->config->program->search);
+
+        $this->view->lanePairs         = $lanePairs;
+        $this->view->laneID            = $laneID;
+        $this->view->programs2Imported = $programs2Imported;
+        $this->view->users             = $this->loadModel('user')->getPairs('noletter|nodeleted');
+        $this->view->pager             = $pager;
+        $this->view->kanbanID          = $kanbanID;
+        $this->view->regionID          = $regionID;
+        $this->view->groupID           = $groupID;
+        $this->view->columnID          = $columnID;
+        $this->view->browseType        = $browseType;
+        $this->view->param             = $param;
+
+        $this->display();
+    }
+
+    /**
+     * 导入项目。
+     * Import project.
+     *
+     * @param  int    $kanbanID
+     * @param  int    $regionID
+     * @param  int    $groupID
+     * @param  int    $columnID
+     * @param  int    $laneID
+     * @param  string $browseType
+     * @param  int    $param
+     * @param  int    $recTotal
+     * @param  int    $recPerPage
+     * @param  int    $pageID
+     * @access public
+     * @return void
+     */
+    public function importProject(int $kanbanID = 0, int $regionID = 0, int $groupID = 0, int $columnID = 0, int $laneID = 0, string $browseType = 'all', int $param = 0, int $recTotal = 0, int $recPerPage = 20, int $pageID = 1)
+    {
+        if($_POST)
+        {
+            $importedIdList = $this->kanban->importObject($kanbanID, $regionID, $groupID, $columnID, 'project');
+            if(dao::isError()) return $this->send(array('result' => 'fail', 'message' => dao::getError(true)));
+
+            $this->loadModel('action');
+            foreach($importedIdList as $cardID => $projectID) $this->action->create('kanbancard', $cardID, 'importedProject', '', $projectID);
+
+            $callback = $this->kanban->getKanbanCallback($kanbanID, $regionID);
+            return $this->send(array('result' => 'success', 'message' => $this->lang->saveSuccess, 'closeModal' => true, 'callback' => $callback));
+        }
+
+        /* Load pager. */
+        $this->app->loadClass('pager', true);
+        $pager = new pager($recTotal, $recPerPage, $pageID);
+
+        $this->app->loadLang('project');
+
+        $browseType = strtolower($browseType);
+        $queryID    = ($browseType == 'bysearch') ? $param : 0;
+
+        $lanePairs = $this->kanban->getLanePairsByGroup($groupID);
+        if(empty($laneID) || !isset($lanePairs[$laneID])) $laneID = (int)key($lanePairs);
+
+        /* Reuse the project list query and search. */
+        if($browseType != 'bysearch') $this->session->set('projectQuery', ' 1 = 1');
+        $importedProjectIdList = $this->kanban->getImportedObjectIdList($kanbanID, 'project', $regionID, $groupID, $laneID);
+        $projects2Imported     = $this->loadModel('program')->getProjectStats(0, $browseType, $queryID, 'id_desc', '', false, $pager, $importedProjectIdList);
+
+        /* Prepare project list data, same as the project list page. */
+        if($projects2Imported)
+        {
+            $storyGroup     = $this->loadModel('story')->fetchStoriesByProjectIdList(array_keys($projects2Imported));
+            $executionGroup = $this->loadModel('execution')->fetchExecutionsByProjectIdList(array_keys($projects2Imported));
+            foreach($projects2Imported as $project)
+            {
+                $projectStories    = zget($storyGroup, $project->id, array());
+                $project->storyCount  = count($projectStories);
+                $project->storyPoints = 0;
+                foreach($projectStories as $story)
+                {
+                    if($story->isParent) continue;
+                    $project->storyPoints += $story->estimate;
+                }
+                $project->storyPoints    = helper::formatHours($project->storyPoints) . ' ' . $this->config->hourUnit;
+                $project->executionCount = count(zget($executionGroup, $project->id, array()));
+                $project->invested       = !empty($this->config->execution->defaultWorkhours) ? round($project->consumed / $this->config->execution->defaultWorkhours, 2) : 0;
+                $project->end            = $project->end == LONG_TIME ? $this->lang->project->longTime : $project->end;
+                $project->estimate       = helper::formatHours($project->estimate);
+                $project->consume        = helper::formatHours($project->consumed);
+            }
+        }
+
+        /* Build the search form. */
+        $actionURL = $this->createLink('kanban', 'importProject', "kanbanID=$kanbanID&regionID=$regionID&groupID=$groupID&columnID=$columnID&laneID=$laneID&browseType=bySearch&param=myQueryID&recTotal=$recTotal&recPerPage=$recPerPage&pageID=$pageID");
+        $this->loadModel('project')->buildSearchForm($queryID, $actionURL);
+
+        $this->view->lanePairs         = $lanePairs;
+        $this->view->laneID            = $laneID;
+        $this->view->projects2Imported = $projects2Imported;
+        $this->view->users             = $this->loadModel('user')->getPairs('noletter|nodeleted');
+        $this->view->pager             = $pager;
+        $this->view->kanbanID          = $kanbanID;
+        $this->view->regionID          = $regionID;
+        $this->view->groupID           = $groupID;
+        $this->view->columnID          = $columnID;
+        $this->view->browseType        = $browseType;
+        $this->view->param             = $param;
 
         $this->display();
     }
@@ -1335,19 +1832,22 @@ class kanban extends control
      * @param  int    $regionID
      * @param  int    $groupID
      * @param  int    $columnID
+     * @param  int    $laneID
      * @param  int    $selectedProductID
+     * @param  string $browseType
+     * @param  int    $param
      * @param  int    $recTotal
      * @param  int    $recPerPage
      * @param  int    $pageID
      * @access public
      * @return void
      */
-    public function importTicket(int $kanbanID = 0, int $regionID = 0, int $groupID = 0, int $columnID = 0, int $selectedProductID = 0, int $recTotal = 0, int $recPerPage = 20, int $pageID = 1)
+    public function importTicket(int $kanbanID = 0, int $regionID = 0, int $groupID = 0, int $columnID = 0, int $laneID = 0, int $selectedProductID = 0, string $browseType = 'all', int $param = 0, int $recTotal = 0, int $recPerPage = 20, int $pageID = 1)
     {
         if($_POST)
         {
             $importedIDList = $this->kanban->importObject($kanbanID, $regionID, $groupID, $columnID, 'ticket');
-            if(dao::isError()) return $this->send(array('result' => 'fail', 'message' => dao::getError()));
+            if(dao::isError()) return $this->send(array('result' => 'fail', 'message' => dao::getError(true)));
 
             foreach($importedIDList as $cardID => $ticketID)
             {
@@ -1362,10 +1862,37 @@ class kanban extends control
         $this->app->loadClass('pager', true);
         $pager = new pager($recTotal, $recPerPage, $pageID);
 
+        $this->loadModel('ticket');
+
+        $browseType = strtolower($browseType);
+        $queryID    = ($browseType == 'bysearch') ? $param : 0;
+        $productID  = $selectedProductID ? $selectedProductID : 'all';
+
+        /* 看板导入弹窗使用专属搜索模块，避免与工单列表的搜索会话互相影响。Use a dedicated search module for the import modal to isolate the search session from the ticket list. */
+        $this->config->ticket->search['module'] = 'kanbanTicket';
+
+        /* 搜索参数由 ticket 模块直接构造，无需方法缓存；清理会话中残留的旧构造方法缓存，避免调用已被移除的方法。The search params are built by the ticket module directly, clear the stale search func cache in session to avoid calling a removed method. */
+        $this->session->set('kanbanTicketSearchFunc', array());
+
+        /* 导入弹窗顶部已有产品选择器，搜索表单中移除产品检索项。The product picker above the table filters tickets by product, so remove the product search item from the search form. */
+        unset($this->config->ticket->search['fields']['product']);
+        unset($this->config->ticket->search['params']['product']);
+
+        $lanePairs = $this->kanban->getLanePairsByGroup($groupID);
+        if(empty($laneID) || !isset($lanePairs[$laneID])) $laneID = (int)key($lanePairs);
+
+        /* 构建工单搜索表单，复用反馈下工单列表的搜索配置。Build the search form, reusing the search config of the ticket list. */
+        $actionURL = $this->createLink('kanban', 'importTicket', "kanbanID=$kanbanID&regionID=$regionID&groupID=$groupID&columnID=$columnID&laneID=$laneID&selectedProductID=$selectedProductID&browseType=bySearch&param=myQueryID&recTotal=$recTotal&recPerPage=$recPerPage&pageID=$pageID");
+        $this->ticket->buildSearchForm($queryID, $actionURL, $productID);
+
+        /* 过滤掉当前泳道中已经导入的工单，避免重复导入。Filter out the tickets that have been imported into the current lane to avoid importing the same ticket repeatedly. */
+        $importedTicketIdList = $this->kanban->getImportedObjectIdList($kanbanID, 'ticket', $regionID, $groupID, $laneID);
+
         $this->view->products          = array('all' => $this->lang->kanban->allProducts) + $this->loadModel('feedback')->getGrantProducts();
         $this->view->selectedProductID = $selectedProductID;
-        $this->view->lanePairs         = $this->kanban->getLanePairsByGroup($groupID);
-        $this->view->tickets2Imported  = $this->loadModel('ticket')->getTicketByProduct($selectedProductID, 'noclosed|nodone', 'id_desc', $pager);
+        $this->view->lanePairs         = $lanePairs;
+        $this->view->laneID            = $laneID;
+        $this->view->tickets2Imported  = $browseType == 'bysearch' ? $this->ticket->getBySearch($queryID, 'id_desc', $pager, $productID, 'noclosed|nodone', $importedTicketIdList) : $this->ticket->getTicketByProduct($productID, 'noclosed|nodone', 'id_desc', $pager, $importedTicketIdList);
         $this->view->users             = $this->loadModel('user')->getPairs('noletter');
         $this->view->pager             = $pager;
         $this->view->kanbanID          = $kanbanID;
@@ -1473,7 +2000,7 @@ class kanban extends control
     public function restoreCard(int $cardID)
     {
         $this->kanban->restoreCard($cardID);
-        if(dao::isError()) return $this->send(array('result' => 'fail', 'message' => dao::getError()));
+        if(dao::isError()) return $this->send(array('result' => 'fail', 'message' => dao::getError(true)));
 
         return $this->send(array('result' => 'success', 'load' => true, 'closeModal' => true));
     }
@@ -1490,7 +2017,13 @@ class kanban extends control
     {
         $card = $this->kanban->getCardByID($cardID);
         if($card->fromType == '') $this->kanban->delete(TABLE_KANBANCARD, $cardID);
-        if($card->fromType != '') $this->dao->delete()->from(TABLE_KANBANCARD)->where('id')->eq($cardID)->exec();
+        if($card->fromType != '')
+        {
+            $this->dao->delete()->from(TABLE_KANBANCARD)->where('id')->eq($cardID)->exec();
+
+            /* 卡片删除后，需要同步从看板格子中移除，避免格子中残留不存在的卡片 ID。 */
+            if(!dao::isError()) $this->kanban->removeKanbanCell('common', $cardID, array($cardID => $card->kanban));
+        }
 
         return $this->send(array('result' => 'success', 'message' => $this->lang->saveSuccess, 'closeModal' => true, 'load' => true, 'callback' => array('name' => 'updateKanbanRegion', 'params' => array('region' . $card->region, array('items' => array(array('key' => 'group' . $card->group, 'data' => array('items' => array(array('id' => $cardID, 'name' => $cardID, 'deleted' => true))))))))));
     }
@@ -1769,35 +2302,20 @@ class kanban extends control
      */
     public function ajaxMoveCard(int $cardID = 0, int $fromColID = 0, int $toColID = 0, int $fromLaneID = 0, int $toLaneID = 0, int $executionID = 0, string $browseType = 'all', string $groupBy = '', int $regionID = 0, string $orderBy = '')
     {
-        $fromCell = $this->dao->select('id, cards, lane')->from(TABLE_KANBANCELL)
-            ->where('kanban')->eq($executionID)
-            ->andWhere('`column`')->eq($fromColID)
-            ->beginIF(!$groupBy or $groupBy == 'default')->andWhere('lane')->eq($fromLaneID)->fi()
-            ->beginIF($groupBy and $groupBy != 'default')
-            ->andWhere('type')->eq($browseType)
-            ->andWhere('cards')->like("%,$cardID,%")
-            ->fi()
-            ->fetch();
-
-        if($groupBy and $groupBy != 'default') $fromLaneID = $toLaneID = $fromCell->lane;
-
-        $toCell = $this->dao->select('id, cards')->from(TABLE_KANBANCELL)
-            ->where('kanban')->eq($executionID)
-            ->andWhere('lane')->eq($toLaneID)
-            ->andWhere('`column`')->eq($toColID)
-            ->fetch();
-
-        $fromCards = str_replace(",$cardID,", ',', $fromCell->cards);
-        $fromCards = $fromCards == ',' ? '' : $fromCards;
-        $toCards   = ',' . implode(',', array_unique(array_filter(explode(',', !empty($toCell->cards) ? $toCell->cards : '')))) . ",$cardID,";
-
-        $this->kanban->updateExecutionCell($executionID, $fromColID, $fromLaneID, $fromCards);
-        $this->kanban->updateExecutionCell($executionID, $toColID, $toLaneID, $toCards);
-
-        $toColumn = $this->kanban->getColumnByID($toColID);
-        if($toColumn->laneType == 'story' and in_array($toColumn->type, array('tested', 'verified', 'released', 'closed')))
+        $fromColumn = $this->kanban->getColumnByID($fromColID);
+        $toColumn   = $this->kanban->getColumnByID($toColID);
+        /* 如果将需求卡片移动到已验证、验证失败列，可以弹窗填入备注。 */
+        if($toColumn->laneType == 'story' && $fromColumn->type == 'developed' && in_array($toColumn->type, array('verified', 'rejected')) && empty($_POST))
         {
-            $data = new stdclass();
+            $this->view->story = $this->loadModel('story')->fetchByID($cardID);
+            return $this->display('story', 'verify');
+        }
+
+        $this->kanban->moveExecutionCard($executionID, $cardID, $fromColID, $toColID, $fromLaneID, $toLaneID, $browseType, $groupBy);
+
+        if($toColumn->laneType == 'story' and in_array($toColumn->type, array('tested', 'verified', 'rejected', 'released', 'closed')))
+        {
+            $data        = new stdclass();
             $data->stage = $toColumn->type;
             if($toColumn->type == 'released')
             {
@@ -1806,6 +2324,10 @@ class kanban extends control
             }
             $this->dao->update(TABLE_STORY)->data($data)->where('id')->eq($cardID)->exec();
             $this->dao->update(TABLE_STORYSTAGE)->set('stage')->eq($toColumn->type)->where('story')->eq($cardID)->exec();
+
+            $comment = isset($_POST['comment']) ? $this->post->comment : '';
+            $this->loadModel('action')->create('story', $cardID, 'changedstorystage', $comment, "editStory|{$cardID}|{$data->stage}");
+            if(isset($_POST['comment'])) return $this->send(array('result' => 'success', 'message' => $this->lang->saveSuccess, 'callback' => "refreshKanban()", 'closeModal' => true));
         }
 
         $taskSearchValue = $this->session->taskSearchValue ? $this->session->taskSearchValue : '';
@@ -1879,21 +2401,17 @@ class kanban extends control
      * Ajax get columns by lane id.
      *
      * @param  int    $laneID
+     * @param  int    $cardID
      * @access public
      * @return string
      */
-    public function ajaxGetColumns(int $laneID)
+    public function ajaxGetColumns(int $laneID, int $cardID = 0)
     {
         $lane    = $this->kanban->getLaneByID($laneID);
-        $columns = $this->dao->select('id,name')->from(TABLE_KANBANCOLUMN)
-              ->where('deleted')->eq(0)
-              ->andWhere('`group`')->eq($lane->group)
-              ->andWhere('parent')->ne('-1')
-              ->orderBy('id_asc')
-              ->fetchPairs();
+        $columns = $this->kanban->getLaneColumns($lane, $cardID);
 
         $columnList = array();
-        foreach($columns as $columnID => $columnName) $columnList[] = array('value' => $columnID, 'text' => $columnName);
+        foreach($columns as $columnID => $column) $columnList[] = array('value' => $columnID, 'text' => $column->name);
 
         return print(json_encode($columnList));
     }

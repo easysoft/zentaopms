@@ -165,6 +165,7 @@ $lang->noticeDrag      = 'Click to add or drag to upload, no more than %s';
 $lang->allProgress     = 'All Progress';
 $lang->hasReviewed     = 'The content has already been reviewed and does not need further review !';
 $lang->appNotFound     = 'Vous n\'avez pas les permissions pour accéder à cette application. Veuillez vérifier les paramètres de permissions.';
+$lang->appLoadFailed   = 'Échec du chargement de l\'application. Veuillez actualiser la page et réessayer.';
 
 $lang->fieldDisplaySetting = 'Field Display Setting';
 $lang->fieldSettingTip     = 'The following fields are collapsed by default, click on the "Show more fields" button to expand the view, if you want some fields not to be collapsed by default, you can fix it with a pin.';
@@ -743,5 +744,14 @@ $lang->aiapp->toolkit      = 'Toolkit';
 if(!helper::hasFeature('program')) unset($lang->searchObjects['program'], $lang->createObjects['program']);
 if(!helper::hasFeature('caselib')) unset($lang->searchObjects['caselib']);
 if(!helper::hasFeature('kanban') ) unset($lang->createObjects['kanban'], $lang->createObjects['kanbanspace']);
+
+$lang->formAutoSave = new stdclass();
+$lang->formAutoSave->indicatorText  = 'Enregistré automatiquement à %s';
+$lang->formAutoSave->restoreContent = 'Le système a détecté des données non enregistrées. Restaurer ?';
+$lang->formAutoSave->restore        = 'Restaurer';
+$lang->formAutoSave->ignore         = 'Ignorer';
+$lang->formAutoSave->expiredContent = 'Le système a détecté des données non enregistrées datant de {x} jour(s). Restaurer ?';
+$lang->formAutoSave->lastSavedHint  = 'Dernier enregistrement';
+$lang->formAutoSave->tips           = 'Pour éviter la perte de données, les données du formulaire sont automatiquement sauvegardées dans le navigateur local. Si les données ne sont pas soumises normalement, le système peut vous aider à les restaurer la prochaine fois.';
 
 include (dirname(__FILE__) . '/menu.php');

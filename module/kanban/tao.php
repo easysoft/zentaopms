@@ -502,9 +502,54 @@ class kanbanTao extends kanbanModel
             $objectCard->children = !empty($children) ? $children : 0;
         }
 
-        $objectCard->originDesc   = str_replace(array('<p>', '</p>'), "\n", $object->desc);
-        $objectCard->originDesc   = strip_tags($objectCard->originDesc);
-        $objectCard->desc         = strip_tags(htmlspecialchars_decode($object->desc));
+        if($fromType == 'program')
+        {
+            if($object->status != 'closed' and $object->status != 'suspended')
+            {
+                $delay = helper::diffDate(helper::today(), $object->end);
+                if($delay > 0) $objectCard->delay = $delay;
+            }
+        }
+
+        if($fromType == 'project')
+        {
+            if($object->status != 'closed' and $object->status != 'suspended' and $object->status != 'done')
+            {
+                $delay = helper::diffDate(helper::today(), $object->end);
+                if($delay > 0) $objectCard->delay = $delay;
+            }
+        }
+
+        if($fromType == 'story') $objectCard->storyType = $object->type;
+
+        if($fromType == 'task')
+        {
+            if($object->status != 'done' and $object->status != 'cancel' and $object->status != 'closed' and !helper::isZeroDate($object->deadline))
+            {
+                $delay = helper::diffDate(helper::today(), $object->deadline);
+                if($delay > 0) $objectCard->delay = $delay;
+            }
+
+            if($object->consumed == 0 && $object->left == 0)
+            {
+                $objectCard->progress = 0;
+            }
+            elseif($object->consumed != 0 && $object->left == 0)
+            {
+                $objectCard->progress = 100;
+            }
+            else
+            {
+                $objectCard->progress = round($object->consumed / ((float)$object->consumed + (float)$object->left), 2) * 100;
+            }
+
+            $objectCard->begin = $object->estStarted;
+            $objectCard->end   = $object->deadline;
+        }
+
+        $originDesc = zget($object, 'desc', '');
+        $objectCard->originDesc   = strip_tags(str_replace(array('<p>', '</p>'), "\n", $originDesc));
+        $objectCard->desc         = strip_tags(htmlspecialchars_decode($originDesc));
         $objectCard->objectStatus = $objectCard->status;
         $objectCard->status       = $objectCard->progress == 100 ? 'done' : 'doing';
 
@@ -701,6 +746,9 @@ class kanbanTao extends kanbanModel
         $item['estimate']     = !empty($card->estimate) ? $card->estimate : 0;
         $item['deadline']     = !empty($card->deadline) ? $card->deadline : '';
         $item['severity']     = !empty($card->severity) ? $card->severity : '';
+        $item['stage']        = !empty($card->stage) ? $card->stage : '';
+        $item['storyType']    = !empty($card->storyType) ? $card->storyType : '';
+        $item['PM']           = !empty($card->PM) ? $card->PM : '';
         $item['cardType']     = $cell->type;
         $item['avatarList']   = array();
         $item['realnames']    = '';
@@ -758,7 +806,7 @@ class kanbanTao extends kanbanModel
             $item['module']     = $card->module;
 
             $dbPrivs = array();
-            $actions = array('edit', 'restart', 'pause', 'recordworkhour', 'activate', 'delete', 'cancel', 'assignto');
+            $actions = array('edit', 'start', 'restart', 'pause', 'finish', 'recordworkhour', 'activate', 'delete', 'cancel', 'assignto');
             foreach($actions as $action)
             {
                 $dbPrivs[$action] = common::hasDBPriv($card, 'task', $action);

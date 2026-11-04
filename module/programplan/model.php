@@ -36,14 +36,15 @@ class programplanModel extends model
      * @param  int    $productID
      * @param  string $browseType all|parent
      * @param  string $orderBy
+     * @param  bool   $skipTplFilter
      * @access public
      * @return array
      */
-    public function getStage(int $executionID = 0, int $productID = 0, string $browseType = 'all', string $orderBy = 'id_asc'): array
+    public function getStage(int $executionID = 0, int $productID = 0, string $browseType = 'all', string $orderBy = 'id_asc', bool $skipTplFilter = false): array
     {
         if(common::isTutorialMode()) return $this->loadModel('tutorial')->getExecutionStats();
 
-        $plans = $this->programplanTao->getStageList($executionID, $productID, $browseType, $orderBy);
+        $plans = $this->programplanTao->getStageList($executionID, $productID, $browseType, $orderBy, $skipTplFilter);
         return $this->processPlans($plans);
     }
 
@@ -379,11 +380,13 @@ class programplanModel extends model
      * @param  int    $productID
      * @param  int    $parentID
      * @param  int    $totalSyncData
+     * @param  array  $stageMap
      * @access public
      * @return bool
      */
-    public function create(array $plans, int $projectID = 0, int $productID = 0, int $parentID = 0, int $totalSyncData = 0): bool
+    public function create(array $plans, int $projectID = 0, int $productID = 0, int $parentID = 0, int $totalSyncData = 0, array &$stageMap = array()): bool
     {
+        $stageMap = array();
         if(empty($plans)) dao::$errors['message'][] = sprintf($this->lang->error->notempty, $this->lang->programplan->name);
         if(dao::isError()) return false;
 
@@ -411,7 +414,8 @@ class programplanModel extends model
 
             $level    = isset($plan->level) ? $plan->level : 0;
             $syncData = isset($plan->syncData) ? $plan->syncData : null;
-            unset($plan->level, $plan->syncData);
+            $sourceID = isset($plan->sourceID) ? (int)$plan->sourceID : 0;
+            unset($plan->level, $plan->syncData, $plan->sourceID);
 
             $parallel = isset($plan->parallel) ? $plan->parallel : 0;
             if(!empty($plan->point)) $enabledPoints = array_merge($enabledPoints, $plan->point);
@@ -424,6 +428,8 @@ class programplanModel extends model
                 $changes = $this->programplanTao->updateRow($stageID, $projectID, $plan);
                 if(dao::isError()) return false;
 
+                /* 新建子阶段时，已有阶段的排序会自动重算，排序变化不应生成编辑动作和通知。 */
+                if(is_array($changes)) $changes = array_filter($changes, function($change){return $change['field'] != 'order';});
                 if(!empty($changes))
                 {
                     $actionID = $this->action->create('execution', $stageID, 'edited');
@@ -442,6 +448,7 @@ class programplanModel extends model
                 $stageID = $this->programplanTao->insertStage($plan, $projectID, $productID, $level > 0 ? $plan->parent : $parentID);
                 if(dao::isError()) return false;
 
+                if(!empty($sourceID)) $stageMap[$sourceID] = $stageID;
                 $parents[$level] = $stageID;
                 $extra = ($project && $project->hasProduct and !empty($linkProducts['products'])) ? implode(',', $linkProducts['products']) : '';
                 $this->action->create('execution', $stageID, 'opened', '', $extra);
@@ -932,7 +939,7 @@ class programplanModel extends model
             $this->session->set('projectTaskQueryCondition', $projectTaskQuery, $this->app->tab);
             $this->session->set('projectTaskOnlyCondition', true, $this->app->tab);
 
-            $tasks = $this->loadModel('execution')->getSearchTasks($projectTaskQuery, "{$type}_asc,beginDate_asc,id_asc", $pager, 'projectTask');
+            $tasks = $this->loadModel('execution')->getSearchTasks($projectTaskQuery, "`order`_asc,{$type}_asc,beginDate_asc,id_asc", $pager, 'projectTask');
         }
         elseif(!empty($planIdList))
         {
@@ -946,7 +953,7 @@ class programplanModel extends model
                 ->beginIF($browseType != 'nowait')->andWhere('t1.status')->ne('cancel')->fi()
                 ->beginIF($browseType != 'nowait')->andWhere('t1.`closedReason`')->ne('cancel')->fi()
                 ->filterTpl('skip')
-                ->orderBy("{$type}_asc,`beginDate`_asc,id_asc")
+                ->orderBy("`order`_asc,{$type}_asc,`beginDate`_asc,id_asc")
                 ->fetchAll('id', false);
         }
 
@@ -1648,5 +1655,62 @@ class programplanModel extends model
 
         foreach($children as $id) $this->setTaskPath($id);
         return true;
+    }
+
+    /**
+     * 把对象或列表上的工时字段格式化为当前单位下的纯数字，供甘特图等表头已带单位的单元格使用。
+     * Format effort fields to numbers in the current unit.
+     *
+     * @param  object|array $item
+     * @param  array        $fields
+     * @access public
+     * @return void
+     */
+    public function formatEffortFields(object|array $item, array $fields = array('estimate', 'consumed', 'left')): void
+    {
+        if(is_array($item))
+        {
+            foreach($item as $one)
+            {
+                if(is_object($one) || is_array($one)) $this->formatEffortFields($one, $fields);
+            }
+            return;
+        }
+
+        foreach($fields as $field)
+        {
+            if(!isset($item->$field) || !is_numeric($item->$field)) continue;
+            $item->$field = helper::formatEffort((float)$item->$field, 'short', true);
+        }
+    }
+
+    /**
+     * 按当前工时单位改写甘特图表头里的预计、消耗、剩余文案。
+     * Apply hour/man-day labels to gantt effort columns.
+     *
+     * @access public
+     * @return void
+     */
+    public function applyGanttEffortLang(): void
+    {
+        if(empty($this->lang->execution)) $this->app->loadLang('execution');
+
+        $isDay    = helper::isEffortDay();
+        $leftHour = isset($this->lang->execution->ganttCustom['left']) ? $this->lang->execution->ganttCustom['left'] : $this->lang->execution->leftHours;
+        $estimate = $isDay ? zget($this->lang->execution, 'estimateDays', $this->lang->execution->estimateHours) : $this->lang->execution->estimateHours;
+        $consumed = $isDay ? zget($this->lang->execution, 'consumedDays', $this->lang->execution->consumedHours) : $this->lang->execution->consumedHours;
+        $left     = $isDay ? zget($this->lang->execution, 'leftDays', $this->lang->execution->leftHours) : $leftHour;
+        if(isset($this->lang->execution->ganttCustom))
+        {
+            $this->lang->execution->ganttCustom['estimate'] = $estimate;
+            $this->lang->execution->ganttCustom['consumed'] = $consumed;
+            if($isDay) $this->lang->execution->ganttCustom['left'] = $left;
+        }
+        if(isset($this->lang->programplan->ganttCustom))
+        {
+            $this->lang->programplan->ganttCustom['estimate'] = $estimate;
+            $this->lang->programplan->ganttCustom['consumed'] = $consumed;
+            $this->lang->programplan->ganttCustom['left']     = $left;
+        }
     }
 }

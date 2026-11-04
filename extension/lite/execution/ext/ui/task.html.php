@@ -123,19 +123,19 @@ $canBatchClose        = common::hasPriv('task', 'batchClose', !empty($firstTask)
 $canBatchCancel       = common::hasPriv('task', 'batchCancel', !empty($firstTask) ? $firstTask : null) && strtolower($browseType) != 'cancel';
 $canBatchAssignTo     = common::hasPriv('task', 'batchAssignTo', !empty($firstTask) ? $firstTask : null);
 $canBatchChangeModule = common::hasPriv('task', 'batchChangeModule', !empty($firstTask) ? $firstTask : null);
-$canBatchAction       = in_array(true, array($canBatchEdit, $canBatchClose, $canBatchCancel, $canBatchChangeModule, $canBatchAssignTo));
+$canBatchRecordHour   = common::hasPriv('task', 'batchRecordWorkhour', !empty($firstTask) ? $firstTask : null);
+$canBatchAction       = in_array(true, array($canBatchEdit, $canBatchClose, $canBatchCancel, $canBatchChangeModule, $canBatchAssignTo, $canBatchRecordHour));
 
 $footToolbar = array();
 if($canBatchAction)
 {
+    $batchItems = array();
     if($canBatchClose || $canBatchCancel)
     {
-        $batchItems = array
-        (
-            array('text' => $lang->close,        'innerClass' => 'batch-btn ajax-btn not-open-url' . ($canBatchClose  ? '' : 'hidden'), 'data-url' => createLink('task', 'batchClose')),
-            array('text' => $lang->task->cancel, 'innerClass' => 'batch-btn ajax-btn not-open-url' . ($canBatchCancel ? '' : 'hidden'), 'data-url' => createLink('task', 'batchCancel')),
-        );
+        $batchItems[] = array('text' => $lang->close,        'innerClass' => 'batch-btn ajax-btn not-open-url' . ($canBatchClose  ? '' : 'hidden'), 'data-url' => createLink('task', 'batchClose'));
+        $batchItems[] = array('text' => $lang->task->cancel, 'innerClass' => 'batch-btn ajax-btn not-open-url' . ($canBatchCancel ? '' : 'hidden'), 'data-url' => createLink('task', 'batchCancel'));
     }
+    if($canBatchRecordHour) $batchItems[] = array('text' => $lang->task->recordWorkhour, 'innerClass' => 'batchRecordHourBtn not-open-url', 'data-url' => createLink('task', 'batchRecordWorkhour', "executionID={$execution->id}"));
 
     if($canBatchChangeModule)
     {
@@ -155,7 +155,7 @@ if($canBatchAction)
         }
     }
 
-    if($canBatchClose || $canBatchCancel || $canBatchEdit)
+    if($canBatchClose || $canBatchCancel || $canBatchEdit || $canBatchRecordHour)
     {
         $editClass = $canBatchEdit ? 'batch-btn' : 'disabled';
         $footToolbar['items'][] = array(
@@ -173,6 +173,10 @@ if($canBatchAction)
 
 jsVar('+pageSummary',   $lang->execution->pageSummary);
 jsVar('checkedSummary', $lang->execution->checkedSummary);
+jsVar('effortUnit',      zget($config->execution, 'effortUnit', 'hour'));
+jsVar('effortWorkhours', !empty($config->execution->defaultWorkhours) ? (float)$config->execution->defaultWorkhours : 8);
+jsVar('effortUnitShort', helper::getEffortUnit('short'));
+jsVar('effortUnitLong',  helper::getEffortUnit('long'));
 jsVar('multipleAB',     $lang->task->multipleAB);
 jsVar('childrenAB',     $lang->task->childrenAB);
 jsVar('parentAB',       $lang->task->parentAB);

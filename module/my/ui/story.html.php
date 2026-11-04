@@ -132,7 +132,7 @@ foreach($stories as $id => $story)
             if(!empty($story->frozen) && in_array($action['name'], array('edit', 'change'))) $stories[$id]->actions[$key]['hint'] = sprintf($lang->story->frozenTip, $lang->story->{$action['name']});
         }
     }
-    $story->estimate = helper::formatHours($story->estimate);
+    $story->estimate = helper::formatHours($story->estimate) . $config->hourUnit;
 }
 
 $data = array_values($stories);

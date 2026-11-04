@@ -194,6 +194,9 @@ class projectModel extends model
         global $config;
         $action = strtolower($action);
 
+        /* 后台关闭设置为「禁止修改」时，已关闭项目的编辑按钮不可用：列表/卡片/项目集列表置灰，详情页隐藏。 */
+        if($action == 'edit' && !commonModel::canModify('project', $project)) return false;
+
         if($action == 'publishtemplate')   return $project->status == 'wait' || $project->status == 'closed';
         if($action == 'disabletemplate')   return $project->status == 'doing';
         if($action == 'deletedeliverable') return !$project->review && empty($project->systemList) && $project->status == 'draft';
@@ -1476,13 +1479,15 @@ class projectModel extends model
         $projectID  = (int)$oldProject->id;
         $oldMembers = $this->loadModel('user')->getTeamMemberPairs($projectID, 'project');
 
-        if(empty($newMembers)) $newMembers = array_keys($oldMembers);
+        /* 未提交 teamMembers 的入口（API、批处理等）沿用旧成员；无迭代项目编辑页会带 syncTeamMembers 标记，此时按提交结果处理。 */
+        $hasPostMembers = !empty($_POST['teamMembers']) || !empty($_POST['syncTeamMembers']);
+        if(empty($newMembers) && !$hasPostMembers) $newMembers = array_keys($oldMembers);
         array_push($newMembers, $project->PM);
         $newMembers = array_unique($newMembers);
         $roles      = $this->loadModel('user')->getUserRoles(array_values($newMembers));
 
-        /* Delete members while old model is kanban. */
-        if($oldProject->model == 'kanban')
+        /* 看板项目与无迭代项目按提交结果删除成员（deleteMembers 内部保留 openedBy）。 */
+        if($oldProject->model == 'kanban' || empty($oldProject->multiple))
         {
             $deleteMembers = array_diff(array_keys($oldMembers), array_values($newMembers));
             $this->projectTao->deleteMembers($projectID, $oldProject->openedBy, $deleteMembers);
@@ -2032,6 +2037,37 @@ class projectModel extends model
         return !dao::isError();
     }
 
+    #region
+    #
+    # 1. 职责：批量移除项目团队成员。
+    # 2. 处理流程: 参考单行移除逻辑，实现批量移除成员。并更新移除成员项目访问权限。
+    #    基本逻辑：1. 在zt_team表中删除传入项目团队成员(accounts为用户名数组)。 2. 更新移除成员项目访问权限。
+    # 3. 参数：$accounts 账号集合；（不联动移除执行成员，与单行移除默认一致）。
+    #
+    #region
+    /**
+     * 批量移除项目成员。
+     * Batch unlink members.
+     *
+     * @param  int    $projectID
+     * @param  array  $accounts
+     * @access public
+     * @return bool
+     */
+    public function batchUnlinkMembers(int $projectID, array $accounts): bool
+    {
+        if(empty($accounts)) return true;
+
+        $this->dao->delete()->from(TABLE_TEAM)->where('root')->eq($projectID)->andWhere('type')->eq('project')->andWhere('account')->in($accounts)->exec();
+
+        $this->loadModel('user')->updateUserView(array($projectID), 'project', $accounts);
+
+        $linkedProducts = $this->loadModel('product')->getProductPairsByProject($projectID);
+        if(!empty($linkedProducts)) $this->user->updateUserView(array_keys($linkedProducts), 'product', $accounts);
+
+        return !dao::isError();
+    }
+
     /**
      * 维护项目团队成员。
      * Manage team members.
@@ -2316,22 +2352,25 @@ class projectModel extends model
      * Get team members.
      *
      * @param  int    $projectID
+     * @param  string $orderBy
      * @access public
      * @return array
      */
-    public function getTeamMembers(int $projectID): array
+    public function getTeamMembers(int $projectID, string $orderBy = ''): array
     {
         if(commonModel::isTutorialMode()) return $this->loadModel('tutorial')->getTeamMembers();
 
         $project = $this->projectTao->fetchProjectInfo($projectID);
         if(empty($project)) return array();
 
-        return $this->dao->select("t1.*, t1.hours * t1.days AS `totalHours`, t2.id as `userID`, if(t2.deleted='0', t2.realname, t1.account) as realname")->from(TABLE_TEAM)->alias('t1')
+        $orderBy = $this->loadModel('execution')->processTeamOrderBy($orderBy);
+        return $this->dao->select("t1.*, t1.hours * t1.days AS `totalHours`, t2.id AS `userID`, if(t2.deleted='0', t2.realname, t1.account) AS realname")->from(TABLE_TEAM)->alias('t1')
             ->leftJoin(TABLE_USER)->alias('t2')->on('t1.account = t2.account')
             ->where('t1.root')->eq((int)$projectID)
             ->andWhere('t1.type')->eq($project->type)
             ->andWhere('t2.deleted')->eq('0')
             ->beginIF($this->config->vision)->andWhere("CONCAT(',', t2.visions, ',')")->like("%,{$this->config->vision},%")->fi()
+            ->beginIF($orderBy)->orderBy($orderBy)->fi()
             ->fetchAll('account');
     }
 
@@ -2877,6 +2916,14 @@ class projectModel extends model
             $project->PMName   = !empty($realname) ? $realname : $project->PM;
             $project->PMAvatar = zget($user, 'avatar', '');
             $project->PMUserID = (int)zget($user, 'id', 0);
+        }
+
+        if(!empty($project->actions))
+        {
+            foreach($project->actions as $key => $action)
+            {
+                if(is_array($action) && $action['name'] == 'edit' && !empty($action['disabled']) && $project->status == 'closed') $project->actions[$key]['hint'] = $this->lang->project->closedTip;
+            }
         }
 
         return $project;

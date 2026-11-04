@@ -15,7 +15,7 @@ window.onRenderExecutionCell = function(result, info)
 
         return result;
     }
-    if(['estimate', 'consumed','left'].includes(info.col.name) && result) result[0] = {html: result[0] + ' h'};
+    if(['estimate', 'consumed', 'left', 'totalEstimate', 'totalConsumed', 'totalLeft'].includes(info.col.name) && result) result[0] = {html: window.formatEffort(result[0])};
 
     return result;
 }

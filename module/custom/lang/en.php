@@ -77,6 +77,7 @@ $lang->custom->gradeRuleList['stepwise'] = 'No';
 $lang->custom->unitList['efficiency'] = 'Working Hours/';
 $lang->custom->unitList['manhour']    = 'Man Hours/';
 $lang->custom->unitList['cost']       = 'USD/Hour';
+$lang->custom->unitList['costDay']    = 'USD/Day';
 $lang->custom->unitList['hours']      = 'Hours';
 $lang->custom->unitList['days']       = 'Days';
 $lang->custom->unitList['loc']        = 'KLOC';
@@ -209,6 +210,7 @@ $lang->custom->notice->forceNotReview      = "%s submitted by specified users do
 $lang->custom->notice->longlife            = 'The Stalled tab on the Bug List page displays bugs that have been unresolved for longer than the configured number of days.';
 $lang->custom->notice->invalidNumberKey    = 'The key value must be a number no greater than 255.';
 $lang->custom->notice->invalidStringKey    = 'The key value must be a combination of uppercase/lowercase letters, numbers, or underscores.';
+$lang->custom->notice->invalidTimezone     = 'Please select a valid timezone.';
 $lang->custom->notice->cannotSetTimezone   = 'The function \'date_default_timezone_set\' is missing or disabled; the timezone cannot be set.';
 $lang->custom->notice->noClosedBlock       = 'No permanently closed blocks.';
 $lang->custom->notice->required            = 'Selected fields are mandatory upon form submission.';
@@ -267,11 +269,15 @@ $lang->custom->setHours       = 'Work Hour Settings';
 $lang->custom->setWeekend     = 'Rest Day Settings';
 $lang->custom->setHoliday     = 'Holiday Settings';
 $lang->custom->workingHours   = 'Available Work Hours per Day';
+$lang->custom->effortUnit     = 'Effort Unit';
 $lang->custom->weekendRole    = 'Rule Settings';
 $lang->custom->weekendList[1] = '1-Day Off';
 $lang->custom->weekendList[2] = '2-Days Off';
 $lang->custom->restDayList[6] = 'Saturday Off';
 $lang->custom->restDayList[0] = 'Sunday Off';
+
+$lang->custom->effortUnitList['hour'] = 'Hour (h)';
+$lang->custom->effortUnitList['day']  = 'Day (d)';
 
 global $config;
 $lang->custom->sprintConceptList[0] = 'Project Product Iteration';
@@ -361,9 +367,10 @@ $lang->custom->conceptOptions->URAndSR['1'] = 'Yes';
 $lang->custom->conceptOptions->URAndSR['0'] = 'No';
 
 $lang->custom->conceptOptions->hourPoint      = array();
-$lang->custom->conceptOptions->hourPoint['0'] = 'Work Hours';
-$lang->custom->conceptOptions->hourPoint['1'] = 'Story Points';
-$lang->custom->conceptOptions->hourPoint['2'] = 'Function Points';
+$lang->custom->conceptOptions->hourPoint['3'] = 'Work Hours (Days)';
+$lang->custom->conceptOptions->hourPoint['0'] = 'Work Hours (Hours)';
+$lang->custom->conceptOptions->hourPoint['1'] = 'Story Points (SP)';
+$lang->custom->conceptOptions->hourPoint['2'] = 'Function Points (FP)';
 
 $lang->custom->scrum = new stdclass();
 $lang->custom->scrum->setConcept = "Set {$lang->projectCommon} Concept";

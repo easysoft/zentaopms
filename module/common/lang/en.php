@@ -165,6 +165,7 @@ $lang->noticeDrag      = 'Click or drag files here to upload. Maximum size: %s.'
 $lang->allProgress     = 'Progress';
 $lang->hasReviewed     = 'This content has already been reviewed. No further action is required.';
 $lang->appNotFound     = 'You do not have permission to access this application. Please check your permission settings.';
+$lang->appLoadFailed   = 'Failed to load the application. Please refresh the page and try again.';
 $lang->uploadFiles     = 'Upload Files';
 
 $lang->fieldDisplaySetting = 'Field display settings';
@@ -745,5 +746,14 @@ $lang->aiapp->toolkit      = 'Toolkit';
 if(!helper::hasFeature('program')) unset($lang->searchObjects['program'], $lang->createObjects['program']);
 if(!helper::hasFeature('caselib')) unset($lang->searchObjects['caselib']);
 if(!helper::hasFeature('kanban') ) unset($lang->createObjects['kanban'], $lang->createObjects['kanbanspace']);
+
+$lang->formAutoSave = new stdclass();
+$lang->formAutoSave->indicatorText  = 'Auto-saved at %s';
+$lang->formAutoSave->restoreContent = 'The system detected unsaved content. Restore?';
+$lang->formAutoSave->restore        = 'Restore';
+$lang->formAutoSave->ignore         = 'Ignore';
+$lang->formAutoSave->expiredContent = 'The system detected unsaved content from {x} day(s) ago. Restore?';
+$lang->formAutoSave->lastSavedHint  = 'Last saved';
+$lang->formAutoSave->tips           = 'To prevent data loss, form data is automatically saved to local browser. If data is not submitted normally, the system can help you restore it next time.';
 
 include (dirname(__FILE__) . '/menu.php');

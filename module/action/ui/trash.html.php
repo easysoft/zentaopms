@@ -30,6 +30,8 @@ if(!empty($moreType))
     $lang->action->featureBar['trash']['more'] = $lang->more;
     foreach($moreType as $objectType) $lang->action->moreSelects['trash']['more'][$objectType] = zget($lang->action->objectTypes, $objectType, '');
 }
+
+if($app->getModuleName() == 'my') $lang->my->featureBar['trash'] = $lang->action->featureBar['trash'];
 featureBar
 (
     set::current($currentObjectType),
@@ -90,7 +92,7 @@ dtable
     set::cols(array_values($config->action->dtable->fieldList)),
     set::data(array_values($trashes)),
     set::orderBy($orderBy),
-    set::sortLink(createLink('action', 'trash', "browseType={$currentObjectType}&type={$type}&byQuery={$byQuery}&queryID={$queryID}&orderBy={name}_{sortType}&recTotal={$pager->recTotal}&recPerPage={$pager->recPerPage}&pageID={$pager->pageID}")),
+    set::sortLink(inlink('trash', "browseType={$currentObjectType}&type={$type}&byQuery={$byQuery}&queryID={$queryID}&orderBy={name}_{sortType}&recTotal={$pager->recTotal}&recPerPage={$pager->recPerPage}&pageID={$pager->pageID}")),
     set::fixedLeftWidth('0.44'),
     set::userMap($users),
     set::footPager(usePager())

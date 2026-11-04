@@ -168,7 +168,7 @@ window.loadGrade = function(e)
             {
                 const $grade = $('[name=grade]').zui('picker');
                 $grade.render({items: options.items});
-                $grade.$.setValue(options.default);
+                $grade.$.setValue(options.default, true);
             }
             else
             {
@@ -180,17 +180,17 @@ window.loadGrade = function(e)
                 $.getJSON(link, function(options){
                     const $grade = $('[name=grade]').zui('picker');
                     $grade.render({items: options.items});
-                    $grade.$.setValue(oldGrade);
+                    $grade.$.setValue(oldGrade, true);
                 });
             }
         });
     })
 
     const $productPicker = $('[name=product]').zui('picker');
-    $productPicker.render({disabled: parent > 0});
+    if($productPicker) $productPicker.render({disabled: parent > 0});
 
     const $branchPicker = $('[name=branch]').zui('picker');
-    $branchPicker.render({disabled: parent > 0});
+    if($branchPicker) $branchPicker.render({disabled: parent > 0});
 }
 
 window.checkGrade = function(e)
@@ -252,6 +252,7 @@ window.locateChange = function(obj)
         if(!result) return inModal ? loadModal(changeUrl) : loadPage(changeUrl);
 
         formData.append('locate', 'change');
+        if(inModal) formData.append('inModal', 1);
         $.ajaxSubmit({url: $form.attr('action'), data: formData, onFail: (error) =>
         {
             if(error?.message) showValidateMessage(error.message);
@@ -267,7 +268,10 @@ window.toggleFeedback = function(event)
     const $this  = $(event.target);
     const source = $this.val();
     if(!source) return;
-    $('.feedbackBox').toggleClass('hidden', !feedbackSource.includes(source));
+
+    const show = feedbackSource.includes(source);
+    $('.feedbackBox').toggleClass('hidden', !show);
+    $('[data-name="feedbackBy"], [data-name="notifyEmail"]').toggleClass('hidden', !show);
 }
 
 window.setStory = function(event)
@@ -275,3 +279,57 @@ window.setStory = function(event)
     var reason = $(event.target).val();
     $('[name=duplicateStory]').closest('.form-row').toggleClass('hidden', reason != 'duplicate');
 }
+
+/**
+ * 自动保存恢复前，禁用表单联动加载并拦截恢复期变更事件
+ */
+window.beforeFormRestore = function()
+{
+    const formGrid = $('.form-grid').zui('FormGrid');
+    if(formGrid) formGrid.disableAutoLoad();
+
+    const formEl = document.querySelector('[data-zui-zentaoajaxform]');
+    if(formEl) formEl.addEventListener('change', blockFormChange, true);
+};
+
+/**
+ * 拦截恢复过程中程序回填触发的变更事件
+ * @param event - 变更事件
+ */
+function blockFormChange(event)
+{
+    if(event.isTrusted) return;
+    event.stopPropagation();
+}
+
+/**
+ * 自动保存恢复后，启用联动加载并恢复来源联动
+ * @param formData - 缓存的表单数据
+ */
+window.afterFormRestore = function(formData)
+{
+    setTimeout(function()
+    {
+        const formGrid = $('.form-grid').zui('FormGrid');
+        if(formGrid) formGrid.enableAutoLoad();
+
+        const formEl = document.querySelector('[data-zui-zentaoajaxform]');
+        if(formEl) formEl.removeEventListener('change', blockFormChange, true);
+    }, 2000);
+
+    window.restoreSourceLinkage(formData);
+    window.restoreGradeLinkage(formData);
+};
+
+/**
+ * 按缓存的来源恢复反馈者、通知邮箱的显隐
+ * @param formData - 缓存的表单数据
+ */
+window.restoreSourceLinkage = function(formData)
+{
+    if(!formData || formData.source === undefined) return;
+
+    const show = feedbackSource.includes(formData.source);
+    $('.feedbackBox').toggleClass('hidden', !show);
+    $('[data-name="feedbackBy"], [data-name="notifyEmail"]').toggleClass('hidden', !show);
+};

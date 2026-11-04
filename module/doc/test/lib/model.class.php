@@ -782,6 +782,24 @@ class docModelTest extends baseTest
     }
 
     /**
+     * 获取需求关联文档列表。
+     * Get related docs for a story.
+     *
+     * @param  int    $productID
+     * @param  bool   $projectFirst
+     * @param  string $filterDocs
+     * @access public
+     * @return array
+     */
+    public function getStoryRelatedDocsTest(int $productID, bool $projectFirst = false, string $filterDocs = ''): array
+    {
+        $docs = $this->instance->getStoryRelatedDocs($productID, $projectFirst, $filterDocs);
+
+        if(dao::isError()) return dao::getError();
+        return $docs;
+    }
+
+    /**
      * 获取我的空间下的文档列表数据。
      * Get doc list under the my space.
      *

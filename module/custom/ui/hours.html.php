@@ -32,6 +32,18 @@ div
             set::name('defaultWorkhours'),
             set::value($workhours)
         ),
+        $type == 'hours' ? formGroup
+        (
+            set::label($lang->custom->effortUnit),
+            set::width('1/3'),
+            radioList
+            (
+                set::name('effortUnit'),
+                set::items($lang->custom->effortUnitList),
+                set::value($effortUnit),
+                set::inline(true)
+            )
+        ) : null,
         formGroup
         (
             setClass($type == 'weekend' ? '' : 'hidden'),

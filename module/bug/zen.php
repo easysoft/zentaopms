@@ -2112,10 +2112,26 @@ class bugZen extends bug
     {
         /* 解除旧的版本关联关系，关联新的版本。*/
         /* Unlink old resolved build and link new resolved build. */
-        if(!empty($bug->resolvedBuild) && $bug->resolvedBuild != $oldBug->resolvedBuild)
+        if($bug->resolvedBuild != $oldBug->resolvedBuild)
         {
-            if(!empty($oldBug->resolvedBuild)) $this->loadModel('build')->unlinkBug((int)$oldBug->resolvedBuild, $bug->id);
-            $this->bug->linkBugToBuild($bug->id, $bug->resolvedBuild);
+            if(!empty($oldBug->resolvedBuild) && $oldBug->resolvedBuild != 'trunk')
+            {
+                $oldBuildID   = (int)$oldBug->resolvedBuild;
+                $oldReleaseID = $this->dao->select('id')->from(TABLE_RELEASE)
+                    ->where('product')->eq($oldBug->product)
+                    ->andWhere("(FIND_IN_SET('{$oldBuildID}', build) or shadow = {$oldBuildID})")
+                    ->andWhere('deleted')->eq('0')
+                    ->fetch('id');
+                if($oldReleaseID)
+                {
+                    $this->loadModel('release')->unlinkBug((int)$oldReleaseID, (int)$bug->id);
+                }
+                else
+                {
+                    $this->loadModel('build')->unlinkBug($oldBuildID, $bug->id);
+                }
+            }
+            if(!empty($bug->resolvedBuild) && $bug->resolvedBuild != 'trunk') $this->bug->linkBugToBuild($bug->id, $bug->resolvedBuild);
         }
 
         /* 记录解除旧的计划关联关系和关联新的计划的历史。*/
@@ -2366,7 +2382,15 @@ class bugZen extends bug
         /* If link from no head then reload. */
         if(isInModal()) return $this->send(array('result' => 'success', 'message' => $message, 'closeModal' => true));
 
-        return $this->send(array('result' => 'success', 'message' => $message, 'load' => $this->createLink('bug', 'browse', "productID={$productID}&branch={$branch}&browseType=unclosed&param=0&orderBy=id_desc")));
+        if($this->app->tab == 'execution' && $executionID)
+        {
+            $location = $this->createLink('execution', 'bug', "executionID=$executionID");
+        }
+        else
+        {
+            $location = $this->createLink('bug', 'browse', "productID={$productID}&branch={$branch}&browseType=unclosed&param=0&orderBy=id_desc");
+        }
+        return $this->send(array('result' => 'success', 'message' => $message, 'load' => $location));
     }
 
     /**

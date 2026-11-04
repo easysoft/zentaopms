@@ -636,6 +636,9 @@ class kanbanModel extends model
 
         if(!$importIDList || !$targetLaneID) return false;
 
+        /* 校验目标列的在制品数量限制。 */
+        if(!$this->checkWIPLimit($kanbanID, $columnID, count($importIDList), 'import')) return false;
+
         $updateData = new stdclass();
         $updateData->kanban = $kanbanID;
         $updateData->region = $regionID;
@@ -682,8 +685,13 @@ class kanbanModel extends model
      */
     public function importObject(int $kanbanID, int $regionID, int $groupID, int $columnID, string $objectType): array|false
     {
-        $objectIDList = $this->post->{$objectType . 's'};
+        $listKey = "{$objectType}s";
+        if($objectType == 'story') $listKey = 'stories';
+        $objectIDList = $this->post->{$listKey} ? $this->post->{$listKey} : array();
         $targetLaneID = $this->post->targetLane;
+
+        /* 校验目标列的在制品数量限制。 */
+        if(!$this->checkWIPLimit($kanbanID, $columnID, count((array)$objectIDList), 'import')) return false;
 
         $objectCards = array();
         $now         = helper::now();
@@ -743,6 +751,9 @@ class kanbanModel extends model
             }
         }
 
+        /* 校验目标列的在制品数量限制。 */
+        if(!$this->checkWIPLimit($kanbanID, $columnID, count($cards), 'create')) return false;
+
         foreach($cards as $card)
         {
             $card->kanban       = $kanbanID;
@@ -771,16 +782,16 @@ class kanbanModel extends model
      * 获取看板数据。
      * Get kanban by id.
      *
-     * @param  int    $kanbanID
+     * @param  int        $kanbanID
      * @access public
-     * @return object
+     * @return object|bool
      */
-    public function getByID(int $kanbanID): object
+    public function getByID(int $kanbanID): object|bool
     {
         $kanban = $this->dao->findByID($kanbanID)->from(TABLE_KANBAN)->fetch();
-        $kanban = $this->loadModel('file')->replaceImgURL($kanban, 'desc');
+        if(!$kanban) return $kanban;
 
-        return $kanban;
+        return $this->loadModel('file')->replaceImgURL($kanban, 'desc');
     }
 
     /**
@@ -1632,6 +1643,32 @@ class kanbanModel extends model
             ->andWhere('`fromID`')->eq(0)
             ->fetchAll('id', false);
 
+        /* 为所有卡片添加延期天数，未完成且已过截止日期的卡片按任务延期逻辑计算延期天数。Add delay key to all cards, compute delay days for unfinished overdue cards by task delay logic. */
+        $today      = helper::today();
+        $delayCards = array();
+        foreach($cards as $cardID => $card)
+        {
+            $card->delay = 0;
+            if(helper::isZeroDate($card->end) || $card->progress == 100 || $card->end >= $today) continue;
+            $delayCards[$cardID] = $card->end;
+        }
+
+        if(!empty($delayCards))
+        {
+            $workingDays = $this->loadModel('holiday')->getActualWorkingDays(min($delayCards), $today);
+            if(!empty($workingDays))
+            {
+                foreach($delayCards as $cardID => $end)
+                {
+                    $betweenDays = $this->loadModel('holiday')->getDaysBetween($end, $today);
+                    $delayDays   = array_intersect($betweenDays, $workingDays);
+                    $delay       = 0;
+                    if(!empty($delayDays)) $delay = count($delayDays) - 1;
+                    if($delay > 0) $cards[$cardID]->delay = $delay;
+                }
+            }
+        }
+
         foreach($this->config->kanban->fromType as $fromType) $cards = $this->getImportedCards($kanbanID, $cards, $fromType);
 
         $cellList = $this->dao->select('*')->from(TABLE_KANBANCELL)
@@ -1669,7 +1706,7 @@ class kanbanModel extends model
                         }
                         else
                         {
-                            if(common::hasPriv($fromType, 'view')) $item['actionList'][] = $action;
+                            if(common::hasPriv($card->fromType, 'view')) $item['actionList'][] = $action;
                         }
                         continue;
                     }
@@ -1684,12 +1721,295 @@ class kanbanModel extends model
     }
 
     /**
+     * 获取看板中已经导入的对象ID列表。
+     * Get imported object id list of a kanban.
+     *
+     * @param  int    $kanbanID
+     * @param  string $fromType
+     * @param  int    $regionID
+     * @param  int    $groupID
+     * @param  int    $laneID
+     * @access public
+     * @return array
+     */
+    public function getImportedObjectIdList(int $kanbanID, string $fromType, int $regionID = 0, int $groupID = 0, int $laneID = 0): array
+    {
+        /* 指定泳道时，只过滤该泳道中已经导入的对象，同一个对象仍可导入到其他泳道。When the lane is specified, only filter the objects imported in the lane, so that the same object can still be imported into other lanes. */
+        $cardIdList = array();
+        if($laneID)
+        {
+            $cellList = $this->dao->select('cards')->from(TABLE_KANBANCELL)->where('kanban')->eq($kanbanID)->andWhere('lane')->eq($laneID)->fetchAll();
+
+            foreach($cellList as $cell) $cardIdList = array_merge($cardIdList, explode(',', (string)$cell->cards));
+            $cardIdList = array_filter($cardIdList);
+            if(empty($cardIdList)) return array();
+        }
+
+        return $this->dao->select('fromID')->from(TABLE_KANBANCARD)
+            ->where('kanban')->eq($kanbanID)
+            ->andWhere('fromType')->eq($fromType)
+            ->andWhere('deleted')->eq(0)
+            ->beginIF($regionID)->andWhere('region')->eq($regionID)->fi()
+            ->beginIF($groupID)->andWhere('`group`')->eq($groupID)->fi()
+            ->beginIF(!empty($cardIdList))->andWhere('id')->in($cardIdList)->fi()
+            ->fetchPairs('fromID', 'fromID');
+    }
+
+    /**
+     * 获取看板中可导入的任务列表，复用地盘待处理任务列表的查询。
+     * Get the task list that can be imported to the kanban, reuse the query of the workbench task list.
+     *
+     * @param  int    $executionID
+     * @param  int    $queryID
+     * @param  string $orderBy
+     * @param  object $pager
+     * @param  array  $excludeTaskIdList
+     * @access public
+     * @return array
+     */
+    public function getTasks2Imported(int $executionID = 0, int $queryID = 0, string $orderBy = 'id_desc', ?object $pager = null, array $excludeTaskIdList = array()): array
+    {
+        $query = ' 1 = 1';
+        if($queryID)
+        {
+            $searchQuery = $this->loadModel('search')->getQuery($queryID);
+            $query       = $searchQuery ? $searchQuery->sql : ' 1 = 1';
+        }
+        elseif($this->session->workTaskQuery)
+        {
+            $query = $this->session->workTaskQuery;
+        }
+
+        $query = preg_replace('/`(\w+)`/', 't1.`$1`', $query);
+        $query = str_replace('t1.`project`', 't2.`project`', $query);
+        if(strpos($query, "t2.`project` = 'all'") !== false)   $query = str_replace("t2.`project` = 'all'", "t2.`project` != '0'", $query);
+        if(strpos($query, "t2.`project` != 'all'") !== false)  $query = str_replace("t2.`project` != 'all'", "t2.`project` = '0'", $query);
+        if(strpos($query, "t1.`execution` = 'all'") !== false) $query = str_replace("t1.`execution` = 'all'", "t1.`execution` != '0'", $query);
+
+        $orderBy = str_replace('pri_', 'priOrder_', $orderBy);
+        $tasks = $this->dao->select("t1.*, t2.id AS `executionID`, t2.name AS `executionName`, t2.multiple AS `executionMultiple`, t2.type AS `executionType`, t4.id AS `project`, t4.name AS `projectName`, t3.id AS `storyID`, t3.title AS `storyTitle`, t3.status AS `storyStatus`, t3.version AS `latestStoryVersion`, IF(t1.`pri` = 0, {$this->config->maxPriValue}, t1.`pri`) AS `priOrder`")
+            ->from(TABLE_TASK)->alias('t1')
+            ->leftJoin(TABLE_EXECUTION)->alias('t2')->on('t1.execution = t2.id')
+            ->leftJoin(TABLE_STORY)->alias('t3')->on('t1.story = t3.id')
+            ->leftJoin(TABLE_PROJECT)->alias('t4')->on('t2.project = t4.id')
+            ->where($query)
+            ->andWhere('t1.deleted')->eq(0)
+            ->andWhere('t2.deleted')->eq(0)
+            ->andWhere('(t2.status')->ne('suspended')->orWhere('t4.status')->ne('suspended')->markRight(1)
+            ->beginIF($executionID)->andWhere('t1.execution')->eq($executionID)->fi()
+            ->beginIF(!empty($excludeTaskIdList))->andWhere('t1.id')->notin($excludeTaskIdList)->fi()
+            ->beginIF($this->config->vision)->andWhere('t1.vision')->eq($this->config->vision)->fi()
+            ->beginIF($this->config->vision)->andWhere('t2.vision')->eq($this->config->vision)->fi()
+            ->beginIF(!$this->app->user->admin)->andWhere('t1.execution')->in($this->app->user->view->sprints)->fi()
+            ->orderBy($orderBy)
+            ->page($pager, 't1.id')
+            ->fetchAll('id');
+
+        if(empty($tasks)) return array();
+        return $this->loadModel('task')->processTasks($tasks);
+    }
+
+    /**
+     * 获取看板中可导入的需求列表，复用地盘待处理需求列表的查询。
+     * Get the story list that can be imported to the kanban, reuse the query of the workbench story list.
+     *
+     * @param  string $storyType
+     * @param  int    $queryID
+     * @param  string $orderBy
+     * @param  object $pager
+     * @param  array  $excludeStoryIdList
+     * @access public
+     * @return array
+     */
+    public function getStories2Imported(string $storyType = 'story', int $queryID = 0, string $orderBy = 'id_desc', ?object $pager = null, array $excludeStoryIdList = array()): array
+    {
+        $queryName = 'workStoryQuery';
+        if($storyType == 'requirement') $queryName = 'workRequirementQuery';
+        if($storyType == 'epic')        $queryName = 'workEpicQuery';
+
+        $query = ' 1 = 1';
+        if($queryID)
+        {
+            $searchQuery = $this->loadModel('search')->getQuery($queryID);
+            $query       = $searchQuery ? $searchQuery->sql : ' 1 = 1';
+        }
+        elseif($this->session->{$queryName})
+        {
+            $query = $this->session->{$queryName};
+        }
+
+        $query = preg_replace('/`(\w+)`/', 't1.`$1`', $query);
+        if(strpos($query, "t1.`product` = 'all'") !== false) $query = str_replace("t1.`product` = 'all'", "1 = 1", $query);
+        if(strpos($query, "t1.`result`") !== false)          $query = str_replace('t1.`result`', 't5.`result`', $query);
+        $query = preg_replace_callback("/t1\.`release`\s*(=|!=)\s*'(\d+)'/i", function($matches){$op = $matches[1] == '!=' ? 'NOT ' : ''; return "{$op}EXISTS (SELECT 1 FROM " . TABLE_RELEASE . " WHERE " . TABLE_RELEASE . ".id = '{$matches[2]}' AND " . TABLE_RELEASE . ".deleted = '0' AND FIND_IN_SET(t1.`id`, " . TABLE_RELEASE . ".stories))";}, $query);
+
+        $orderBy = str_replace('pri_', 'priOrder_', $orderBy);
+        $stories = $this->dao->select("DISTINCT t1.*, IF(t1.`pri` = 0, {$this->config->maxPriValue}, t1.`pri`) AS `priOrder`, t2.name AS `productTitle`, t3.name AS `moduleTitle`")->from(TABLE_STORY)->alias('t1')
+            ->leftJoin(TABLE_PRODUCT)->alias('t2')->on('t1.product = t2.id')
+            ->leftJoin(TABLE_MODULE)->alias('t3')->on('t1.module = t3.id')
+            ->beginIF(strpos($query, 't5.') !== false)->leftJoin(TABLE_STORYREVIEW)->alias('t5')->on('t1.id = t5.story AND t1.version = t5.version')->fi()
+            ->where($query)
+            ->andWhere('t1.deleted')->eq(0)
+            ->andWhere('t1.product')->ne(0)
+            ->andWhere('t1.vision')->eq($this->config->vision)
+            ->beginIF($storyType != 'all')->andWhere('t1.type')->eq($storyType)->fi()
+            ->beginIF(!empty($excludeStoryIdList))->andWhere('t1.id')->notin($excludeStoryIdList)->fi()
+            ->beginIF(!$this->app->user->admin)->andWhere('t1.product')->in($this->app->user->view->products)->fi()
+            ->orderBy($orderBy)
+            ->page($pager, 't1.id')
+            ->fetchAll('id');
+
+        return $stories;
+    }
+
+    /**
+     * 获取看板中可导入的 Bug 列表，复用地盘待处理 Bug 列表的查询。
+     * Get the bug list that can be imported to the kanban, reuse the query of the workbench bug list.
+     *
+     * @param  int    $queryID
+     * @param  string $orderBy
+     * @param  object $pager
+     * @param  array  $excludeBugIdList
+     * @access public
+     * @return array
+     */
+    public function getBugs2Imported(int $queryID = 0, string $orderBy = 'id_desc', ?object $pager = null, array $excludeBugIdList = array()): array
+    {
+        $query = ' 1 = 1';
+        if($queryID)
+        {
+            $searchQuery = $this->loadModel('search')->getQuery($queryID);
+            $query       = $searchQuery ? $searchQuery->sql : ' 1 = 1';
+        }
+        elseif($this->session->workBugQuery)
+        {
+            $query = $this->session->workBugQuery;
+        }
+
+        $query = preg_replace('/`(\w+)`/', 't1.`$1`', $query);
+        if(strpos($query, "t1.`product` = 'all'") !== false)   $query = str_replace("t1.`product` = 'all'", '1 = 1', $query);
+        if(strpos($query, "t1.`project` = 'all'") !== false)   $query = str_replace("t1.`project` = 'all'", '1 = 1', $query);
+        if(strpos($query, "t1.`execution` = 'all'") !== false) $query = str_replace("t1.`execution` = 'all'", '1 = 1', $query);
+
+        $orderBy = str_replace('pri_', 'priOrder_', $orderBy);
+        $orderBy = str_replace('severity_', 'severityOrder_', $orderBy);
+        $bugs = $this->dao->select("t1.*, IF(t1.`pri` = 0, {$this->config->maxPriValue}, t1.`pri`) AS `priOrder`, IF(t1.`severity` = 0, {$this->config->maxPriValue}, t1.`severity`) AS `severityOrder`, t2.name AS `productTitle`, t3.name AS `moduleTitle`")->from(TABLE_BUG)->alias('t1')
+            ->leftJoin(TABLE_PRODUCT)->alias('t2')->on('t1.product = t2.id')
+            ->leftJoin(TABLE_MODULE)->alias('t3')->on('t1.module = t3.id')
+            ->where($query)
+            ->andWhere('t1.deleted')->eq(0)
+            ->andWhere('t2.deleted')->eq(0)
+            ->beginIF(!empty($excludeBugIdList))->andWhere('t1.id')->notin($excludeBugIdList)->fi()
+            ->beginIF(!$this->app->user->admin)->andWhere('t1.product')->in($this->app->user->view->products)->fi()
+            ->orderBy($orderBy)
+            ->page($pager, 't1.id')
+            ->fetchAll('id');
+
+        return $bugs;
+    }
+
+    /**
+     * 构建看板导入发布的搜索表单，复用发布列表的搜索配置。
+     * Build the search form for import release to kanban, reuse the search config of release list.
+     *
+     * @param  int    $queryID
+     * @param  string $actionURL
+     * @param  object $product
+     * @param  string $browseType
+     * @param  bool   $cacheSearchFunc
+     * @access public
+     * @return array
+     */
+    public function buildImportReleaseSearchForm(int $queryID, string $actionURL, ?object $product = null, string $browseType = 'all', bool $cacheSearchFunc = true): array
+    {
+        $this->loadModel('release');
+        $searchConfig = $this->config->release->search;
+        if($cacheSearchFunc)
+        {
+            $this->cacheSearchFunc('kanbanRelease', __METHOD__, func_get_args());
+            return $searchConfig;
+        }
+
+        $this->loadModel('branch');
+        $this->loadModel('build');
+
+        /* 构建搜索表单，复用发布列表的搜索配置。Build the search form, reusing the search config of the release list. */
+        $searchConfig['module']    = 'kanbanRelease';
+        $searchConfig['actionURL'] = $actionURL;
+        $searchConfig['queryID']   = $queryID;
+        if(!empty($product))
+        {
+            if($product->type == 'normal')
+            {
+                /* 普通产品没有分支，隐藏分支检索项。Hide branch search item when product is normal. */
+                unset($searchConfig['fields']['branch']);
+                unset($searchConfig['params']['branch']);
+            }
+            else
+            {
+                $searchConfig['params']['branch']['values'] = $this->branch->getPairs($product->id, 'all');
+            }
+            $searchConfig['params']['build']['values'] = $this->build->getBuildPairs(array($product->id), 'all', 'notrunk|withbranch|hasproject', 0, 'execution', '', false);
+        }
+        else
+        {
+            /* 全部产品模式下没有统一的产品上下文，隐藏分支检索项。Hide branch search item when no product is selected. */
+            unset($searchConfig['fields']['branch']);
+            unset($searchConfig['params']['branch']);
+
+            /* 全部产品模式下构建检索项展示所有产品下符合条件的构建。Show builds of all products when no product is selected. */
+            $searchConfig['params']['build']['values'] = $this->build->getBuildPairs(0, 'all', 'notrunk|withbranch|hasproject', 0, 'execution', '', false);
+        }
+        $this->loadModel('search')->setSearchParams($searchConfig);
+        return $searchConfig;
+    }
+
+    /**
+     * 构建看板导入构建的搜索表单与检索SQL，复用构建列表的搜索配置。
+     * Build the search form and search SQL for import build to kanban, reuse the search config of build list.
+     *
+     * @param  int    $queryID
+     * @param  string $actionURL
+     * @param  int    $projectID
+     * @param  string $browseType
+     * @param  bool   $cacheSearchFunc
+     * @access public
+     * @return array
+     */
+    public function buildImportBuildSearchForm(int $queryID, string $actionURL, int $projectID = 0, string $browseType = 'all', bool $cacheSearchFunc = true): array
+    {
+        $this->loadModel('build');
+        $searchConfig = $this->config->build->search;
+        $searchConfig['params']['product']['values'] = array();
+        if($cacheSearchFunc)
+        {
+            $this->cacheSearchFunc('kanbanBuild', __METHOD__, func_get_args());
+            return $searchConfig;
+        }
+
+        /* 构建搜索表单，复用构建列表的搜索配置。Build the search form, reusing the search config of the build list. */
+        $searchConfig['module']    = 'kanbanBuild';
+        $searchConfig['actionURL'] = $actionURL;
+        $searchConfig['queryID']   = $queryID;
+
+        /* 产品检索项展示所选项目关联的产品，未选择项目时展示全部产品。Show the products linked to the selected project, or all products when no project is selected. */
+        $this->loadModel('product');
+        $productPairs = $projectID ? $this->product->getProductPairsByProject($projectID) : $this->product->getPairs();
+        $searchConfig['params']['product']['values'] = $productPairs;
+
+        /* 应用检索项仅展示产品检索项范围内产品下的应用。Show the apps under the products of the product search item. */
+        $searchConfig['params']['system']['values'] = $this->loadModel('system')->getPairsByProducts(array_keys($productPairs));
+        $this->loadModel('search')->setSearchParams($searchConfig);
+        return $searchConfig;
+    }
+
+    /**
      * 获取已经导入的卡片。
      * Get imported cards.
      *
      * @param  int    $kanbanID
      * @param  array  $cards
-     * @param  array  $fromType
+     * @param  string $fromType
      * @param  int    $archived
      * @param  int    $regionID
      * @access public
@@ -2137,6 +2457,7 @@ class kanbanModel extends model
         $cardData['estimate']    = zget($object, 'estimate', 0);
         $cardData['assignedTo']  = $object->assignedTo;
         $cardData['deadline']    = zget($object, 'deadline', '');
+        $cardData['delay']       = zget($object, 'delay', 0);
         $cardData['severity']    = zget($object, 'severity', 0);
         $cardData['actionList']  = zget(zget($menus, $laneType, array()), $object->id, array());
         $cardData['canAssignTo'] = true;
@@ -2323,10 +2644,11 @@ class kanbanModel extends model
      *
      * @param  string $browseType private|cooperation|public|involved
      * @param  object $pager
+     * @param  bool   $showClosed
      * @access public
      * @return array
      */
-    public function getSpaceList(string $browseType, ?object $pager = null): array
+    public function getSpaceList(string $browseType, ?object $pager = null, bool $showClosed = false): array
     {
         $account     = $this->app->user->account;
         $spaceIdList = $this->getCanViewObjects('kanbanspace', $browseType);
@@ -2334,7 +2656,7 @@ class kanbanModel extends model
             ->where('deleted')->eq(0)
             ->beginIF(in_array($browseType, array('private', 'cooperation', 'public')))->andWhere('type')->eq($browseType)->fi()
             ->beginIF($browseType == 'private' && !$this->app->user->admin)->andWhere('owner')->eq($account)->fi()
-            ->beginIF($this->cookie->showClosed == 0)->andWhere('status')->ne('closed')->fi()
+            ->beginIF(!$showClosed)->andWhere('status')->ne('closed')->fi()
             ->andWhere('id')->in($spaceIdList)
             ->orderBy('id_desc')
             ->page($pager)
@@ -2342,9 +2664,17 @@ class kanbanModel extends model
 
         $kanbanIdList = $this->getCanViewObjects('kanban', $browseType);
         $kanbanGroup  = $this->getGroupBySpaceList(array_keys($spaceList), $kanbanIdList);
+
         foreach($spaceList as $spaceID => $space)
         {
-            if(isset($kanbanGroup[$spaceID])) $space->kanbans = $kanbanGroup[$spaceID];
+            if(!isset($kanbanGroup[$spaceID])) continue;
+
+            $space->kanbans = $kanbanGroup[$spaceID];
+
+            /* 空间设置为不显示已关闭的看板时，过滤掉该空间下已关闭的看板。 */
+            /* If the space is set to hide closed kanbans, filter out the closed kanbans. */
+            if(!$showClosed) $space->kanbans = array_filter($space->kanbans, function($kanban){return $kanban->status != 'closed';});
+
         }
 
         return $spaceList;
@@ -2483,6 +2813,13 @@ class kanbanModel extends model
 
         if($space->type == 'cooperation' || $space->type == 'public') $space->whitelist = '';
         if($space->type != 'private') $this->config->kanban->editspace->requiredFields .= ',owner';
+
+        /* 公共空间编辑为协作空间时,如果团队中没有当前用户,则将当前用户追加到团队,避免操作者失去访问权限。 */
+        if($oldSpace->type == 'public' && $space->type == 'cooperation')
+        {
+            $account = $this->app->user->account;
+            if(strpos(",{$space->team},", ",$account,") === false) $space->team .= ",$account";
+        }
 
         $this->dao->update(TABLE_KANBANSPACE)->data($space)
             ->autoCheck()
@@ -3505,7 +3842,7 @@ class kanbanModel extends model
 
         $card = $this->loadModel('file')->processImgURL($card, $this->config->kanban->editor->editcard['id'], $this->post->uid);
 
-        $this->dao->update(TABLE_KANBANCARD)->data($card)
+        $this->dao->update(TABLE_KANBANCARD)->data($card, 'deleteFiles,renameFiles,files')
             ->autoCheck()
             ->checkIF($card->estimate != '', 'estimate', 'float')
             ->batchcheck($this->config->kanban->editcard->requiredFields, 'notempty')
@@ -3514,8 +3851,7 @@ class kanbanModel extends model
 
         if(dao::isError()) return false;
 
-        $this->file->saveUpload('kanbancard', $cardID);
-        $this->file->updateObjectID($this->post->uid, $cardID, 'kanbancard');
+        $this->file->processFileDiffsForObject('kanbancard', $oldCard, $card);
 
         $changes = common::createChanges($oldCard, $card);
 
@@ -3581,6 +3917,13 @@ class kanbanModel extends model
             }
         }
 
+        if($WIP->limit != -1)
+        {
+            $region    = $this->getRegionByID($oldColumn->region);
+            $cardCount = $this->getColumnCardCount($region->kanban, $columnID);
+            if($cardCount > $WIP->limit) dao::$errors['limit'] = sprintf($this->lang->kanban->error->limitLtCardCount, $cardCount, $cardCount, $cardCount - $WIP->limit);
+        }
+
         if(dao::isError()) return false;
 
         $this->dao->update(TABLE_KANBANCOLUMN)->data($WIP, 'noLimit')
@@ -3590,6 +3933,135 @@ class kanbanModel extends model
             ->exec();
 
         return !dao::isError();
+    }
+
+    /**
+     * 获取泳道可选的看板列，过滤掉在制品数量已达上限的列。
+     * Get the available columns of the lane, excluding the ones of which the WIP count has reached the limit.
+     *
+     * @param  object $lane
+     * @param  int    $cardID
+     * @access public
+     * @return array
+     */
+    public function getLaneColumns(object $lane, int $cardID = 0): array
+    {
+        $columns = $this->dao->select('id,name,`limit`')->from(TABLE_KANBANCOLUMN)
+            ->where('deleted')->eq(0)
+            ->andWhere('`group`')->eq($lane->group)
+            ->andWhere('parent')->ne('-1')
+            ->orderBy('id_asc')
+            ->fetchAll('id');
+
+        $region = $this->getRegionByID((int)$lane->region);
+        $kanban = empty($region) ? null : $this->getByID((int)$region->kanban);
+
+        /* 查询泳道各列上的卡片数量。 */
+        $columnGroup = $this->dao->select('id,`column`,cards')->from(TABLE_KANBANCELL)
+            ->where('kanban')->eq($kanban->id)
+            ->andWhere('column')->in(array_keys($columns))
+            ->andWhere('type')->eq('common')
+            ->fetchGroup('column', 'id');
+
+        foreach($columnGroup as $columnID => $cells)
+        {
+            $cardIdList = '';
+            foreach($cells as $cell) $cardIdList = $cardIdList . ',' . trim($cell->cards, ',');
+
+            $cards = $this->dao->select('id')->from(TABLE_KANBANCARD)
+                ->where('id')->in($cardIdList)
+                ->andWhere('deleted')->eq('0')
+                ->andWhere('archived')->eq('0')
+                ->fetchPairs('id');
+
+            if(isset($cards[$cardID]))
+            {
+                unset($columns[$columnID]);
+                continue;
+            }
+            $cardCounts[$columnID] = count($cards);
+        }
+
+        /* 未开启在制品数量限制时，所有列均可选。 */
+        if(empty($kanban) || $kanban->limitWIP == '0') return $columns;
+
+        /* 过滤掉在制品数量已达上限的列。 */
+        foreach($columns as $columnID => $column)
+        {
+            if($column->limit == -1) continue;
+            if(zget($cardCounts, $columnID, 0) >= $column->limit) unset($columns[$columnID]);
+        }
+
+        return $columns;
+    }
+
+    /**
+     * 获取看板列所有泳道上的卡片数量，已删除和已归档的卡片不计入。
+     * Get the card count of the kanban column on all lanes, excluding the deleted and archived cards.
+     *
+     * @param  int    $kanbanID
+     * @param  int    $columnID
+     * @access public
+     * @return int
+     */
+    public function getColumnCardCount(int $kanbanID, int $columnID): int
+    {
+        /* 获取该列所有泳道上的单元格中的卡片 ID。 */
+        $cells = $this->dao->select('cards')->from(TABLE_KANBANCELL)
+            ->where('kanban')->eq($kanbanID)
+            ->andWhere('`column`')->eq($columnID)
+            ->andWhere('type')->eq('common')
+            ->fetchAll();
+
+        $cardIDList = array();
+        foreach($cells as $cell) $cardIDList = array_merge($cardIDList, explode(',', (string)$cell->cards));
+        $cardIDList = array_unique(array_filter($cardIDList));
+        if(empty($cardIDList)) return 0;
+
+        return (int)$this->dao->select('id')->from(TABLE_KANBANCARD)
+            ->where('id')->in($cardIDList)
+            ->andWhere('kanban')->eq($kanbanID)
+            ->andWhere('deleted')->eq('0')
+            ->andWhere('archived')->eq('0')
+            ->count();
+    }
+
+    /**
+     * 校验看板列的在制品数量是否超出限制。
+     * Check whether the WIP count of the kanban column exceeds the limit.
+     *
+     * @param  int    $kanbanID
+     * @param  int    $columnID
+     * @param  int    $addCount
+     * @param  string $from
+     * @access public
+     * @return bool
+     */
+    public function checkWIPLimit(int $kanbanID, int $columnID, int $addCount = 1, string $from = 'create'): bool
+    {
+        if($addCount <= 0) return true;
+
+        /* 未开启在制品数量限制时，不做限制。 */
+        $kanban = $this->getByID($kanbanID);
+        if(empty($kanban) || $kanban->limitWIP != '1') return true;
+
+        $column = $this->dao->select('id,`limit`')->from(TABLE_KANBANCOLUMN)
+            ->where('id')->eq($columnID)
+            ->andWhere('deleted')->eq(0)
+            ->fetch();
+
+        if(empty($column) || $column->limit == -1) return true;
+
+        /* 查询该列所有泳道上的卡片数量，已删除和已归档的卡片不计入。 */
+        $cardCount = $this->getColumnCardCount($kanbanID, $columnID);
+
+        if($cardCount + $addCount <= $column->limit) return true;
+
+        $remainCount = $column->limit - $cardCount;
+        $errorVar    = $from == 'create' ? 'ajustCreateCardCount' : 'ajustImportCardCount';
+        dao::$errors[] = sprintf($this->lang->kanban->error->{$errorVar}, $column->limit, $remainCount);
+
+        return false;
     }
 
     /**
@@ -3660,7 +4132,7 @@ class kanbanModel extends model
 
         if(common::hasPriv('kanban', 'setting'))
         {
-            $actions .= html::a(helper::createLink('kanban', 'setting', "kanbanID=$kanban->id", '', true), '<i class="icon icon-cog-outline"></i> ' . $this->lang->kanban->setting, '', "class='toolbar-item ghost btn btn-default' data-toggle='modal'");
+            $actions .= html::a(helper::createLink('kanban', 'setting', "kanbanID=$kanban->id"), '<i class="icon icon-cog-outline"></i> ' . $this->lang->kanban->setting, '', "class='toolbar-item ghost btn btn-default' data-toggle='modal'");
         }
 
         return $actions;
@@ -3758,6 +4230,45 @@ class kanbanModel extends model
         if(dao::isError()) return false;
 
         $this->loadModel('action')->create('kanbanCard', $cardID, 'moved', '', "{$fromLaneID}|{$fromColID}|{$toLaneID}|{$toColID}");
+        return !dao::isError();
+    }
+
+    /**
+     * 移动研发看板中的卡片单元格。
+     * Move the card cell in the RD kanban.
+     *
+     * @param  int    $executionID
+     * @param  int    $cardID
+     * @param  int    $fromColID
+     * @param  int    $toColID
+     * @param  int    $fromLaneID
+     * @param  int    $toLaneID
+     * @param  string $browseType
+     * @param  string $groupBy
+     * @access public
+     * @return bool
+     */
+    public function moveExecutionCard(int $executionID, int $cardID, int $fromColID, int $toColID, int $fromLaneID, int $toLaneID, string $browseType = 'all', string $groupBy = 'default'): bool
+    {
+        $fromCell = $this->dao->select('id, cards, lane')->from(TABLE_KANBANCELL)->where('kanban')->eq($executionID)
+            ->andWhere('`column`')->eq($fromColID)
+            ->beginIF(!$groupBy || $groupBy == 'default')->andWhere('lane')->eq($fromLaneID)->fi()
+            ->beginIF($groupBy && $groupBy != 'default')
+            ->andWhere('type')->eq($browseType)
+            ->andWhere('cards')->like("%,$cardID,%")
+            ->fi()
+            ->fetch();
+
+        if($groupBy && $groupBy != 'default') $fromLaneID = $toLaneID = $fromCell->lane;
+
+        $toCell    = $this->dao->select('id, cards')->from(TABLE_KANBANCELL)->where('kanban')->eq($executionID)->andWhere('lane')->eq($toLaneID)->andWhere('`column`')->eq($toColID)->fetch();
+        $fromCards = str_replace(",$cardID,", ',', $fromCell->cards);
+        $fromCards = $fromCards == ',' ? '' : $fromCards;
+        $toCards   = ',' . implode(',', array_unique(array_filter(explode(',', !empty($toCell->cards) ? $toCell->cards : '')))) . ",$cardID,";
+
+        $this->updateExecutionCell($executionID, $fromColID, $fromLaneID, $fromCards);
+        $this->updateExecutionCell($executionID, $toColID, $toLaneID, $toCards);
+
         return !dao::isError();
     }
 
@@ -3886,6 +4397,41 @@ class kanbanModel extends model
     }
 
     /**
+     * 校验看板卡片是否可以还原。
+     * Check whether the kanban card can be restored.
+     *
+     * @param  int    $cardID
+     * @access public
+     * @return bool
+     */
+    public function checkRestoreCard(int $cardID): bool
+    {
+        $card = $this->getCardByID($cardID);
+        if(empty($card)) return true;
+
+        /* 卡片所在列的在制品已达上限时，不允许还原。 */
+        $kanban = $this->getByID((int)$card->kanban);
+        if(!empty($kanban) && $kanban->limitWIP == '1')
+        {
+            $cell = $this->getCellByCard($cardID, (int)$card->kanban);
+            if(empty($cell)) return true;
+
+            $column = $this->getColumnByID((int)$cell->column);
+            if(!empty($column) && $column->limit != -1)
+            {
+                $cardCount = $this->getColumnCardCount($kanban->id, $column->id);
+                if($cardCount >= $column->limit)
+                {
+                    dao::$errors[] = sprintf($this->lang->kanban->error->limitRestoreCard, $column->limit);
+                    return false;
+                }
+            }
+        }
+
+        return true;
+    }
+
+    /**
      * 还原看板卡片。
      * Restore a card.
      *
@@ -3896,6 +4442,8 @@ class kanbanModel extends model
     public function restoreCard(int $cardID): bool
     {
         $oldCard = $this->getCardByID($cardID);
+        if(empty($oldCard)) return false;
+        if(!$this->checkRestoreCard($cardID)) return false;
 
         $this->dao->update(TABLE_KANBANCARD)
             ->set('archived')->eq(0)
@@ -3994,6 +4542,7 @@ class kanbanModel extends model
             ->where('deleted')->eq(0)
             ->andWhere('space')->in($spaceIdList)
             ->beginIF($kanbanIdList)->andWhere('id')->in($kanbanIdList)->fi()
+            ->orderBy('id_desc')
             ->fetchGroup('space', 'id');
 
         $kanbanIDList = array();
@@ -4121,8 +4670,68 @@ class kanbanModel extends model
         if(!$card) return false;
 
         $card = $this->loadModel('file')->replaceImgURL($card, 'desc');
+        $card->files = $this->file->getByObject('kanbancard', $cardID);
 
         return $card;
+    }
+
+    /**
+     * 获取同一单元格内卡片的上一张和下一张。
+     * Get previous and next card in the same cell.
+     *
+     * @param  int    $cardID
+     * @access public
+     * @return object
+     */
+    public function getCardPreAndNext(int $cardID): object
+    {
+        $preAndNext       = new stdClass();
+        $preAndNext->pre  = false;
+        $preAndNext->next = false;
+
+        /* 只查询判断所需的字段，避免读取卡片描述与附件。Only fetch the fields needed for the check. */
+        $card = $this->dao->select('id,kanban,fromID')->from(TABLE_KANBANCARD)->where('id')->eq($cardID)->fetch();
+        if(!$card || $card->fromID != 0) return $preAndNext;    /* 导入卡片不参与切换。Imported cards are not supported. */
+
+        /* 卡片顺序保存在单元格的 cards 字段中，格式为 ,1,2,3,。Card order is stored in the cards field of the cell. */
+        $cell = $this->getCellByCard($cardID, (int)$card->kanban);
+        if(empty($cell)) return $preAndNext;
+
+        /* 只保留同一单元格内的通用看板卡片，顺序即列内从上到下的显示顺序。Keep native cards only, the order is the display order in the cell. */
+        $cardIdList = array_filter(explode(',', $cell->cards));
+        $validCards = $this->dao->select('id,name')->from(TABLE_KANBANCARD)
+            ->where('id')->in($cardIdList)
+            ->andWhere('deleted')->eq(0)
+            ->andWhere('archived')->eq(0)
+            ->andWhere('fromID')->eq(0)
+            ->fetchPairs('id', 'name');
+
+        /* 按显示顺序遍历一次，同时取出目标卡片前后的第一张可切换卡片。Walk the card order once to get the switchable cards around the target. */
+        $preID    = false;
+        $isTarget = false;
+        foreach($cardIdList as $id)
+        {
+            /* 导入卡片、已删除卡片和已归档卡片不可切换，目标卡片自身也不例外。Imported, deleted and archived cards are not switchable, the target itself included. */
+            if(!isset($validCards[$id])) continue;
+
+            if($id == $cardID)
+            {
+                if($preID !== false) $preAndNext->pre = (object)array('id' => (int)$preID, 'name' => $validCards[$preID]);
+                $isTarget = true;
+                continue;
+            }
+
+            /* 目标卡片之后的第一张可切换卡片即为下一张。The first switchable card after the target is the next one. */
+            if($isTarget)
+            {
+                $preAndNext->next = (object)array('id' => (int)$id, 'name' => $validCards[$id]);
+                break;
+            }
+
+            $preID = $id;
+        }
+
+        return $preAndNext;
     }
 
     /**

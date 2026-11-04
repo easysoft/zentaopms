@@ -165,6 +165,7 @@ $lang->noticeDrag      = '可点击添加或拖拽上传, 不超过 %s';
 $lang->allProgress     = '总进度';
 $lang->hasReviewed     = '该内容已经评审过，无需重复评审！';
 $lang->appNotFound     = '无权访问该应用，请检查权限设置。';
+$lang->appLoadFailed   = '应用加载失败，请刷新页面后重试。';
 
 $lang->fieldDisplaySetting = '字段显示设置';
 $lang->fieldSettingTip     = '以下字段默认收起，点击「显示更多字段」按钮展开查看，若您希望某些字段默认不收起，通过图钉固定即可。';
@@ -744,5 +745,14 @@ $lang->aiapp->toolkit      = '智能工具';
 if(!helper::hasFeature('program')) unset($lang->searchObjects['program'], $lang->createObjects['program']);
 if(!helper::hasFeature('caselib')) unset($lang->searchObjects['caselib']);
 if(!helper::hasFeature('kanban') ) unset($lang->createObjects['kanban'], $lang->createObjects['kanbanspace']);
+
+$lang->formAutoSave = new stdclass();
+$lang->formAutoSave->indicatorText  = '已于 %s 自动保存';
+$lang->formAutoSave->restoreContent = '系统检查到您之前有未正常保存的内容，是否恢复？';
+$lang->formAutoSave->restore        = '恢复';
+$lang->formAutoSave->ignore         = '忽略';
+$lang->formAutoSave->expiredContent = '系统检查到 {x} 天前您有未正常保存的内容，是否恢复？';
+$lang->formAutoSave->lastSavedHint  = '已自动保存';
+$lang->formAutoSave->tips           = '为避免异常情况发生，系统已自动将表单数据保存到本地浏览器，如因异常情况未正常保存数据，下次进入当前表单系统可以帮助您恢复数据。';
 
 include(dirname(__FILE__) . '/menu.php');

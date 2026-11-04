@@ -185,3 +185,46 @@ window.confirmDeleteExecution = function(executionID, confirmDeleteTip)
         if(res) $.ajaxSubmit({url: $.createLink('execution', 'delete', 'executionID=' + executionID + '&comfirm=yes')});
     });
 }
+
+window.formatEffort = function(hours, style)
+{
+    hours = parseFloat(hours);
+    if(isNaN(hours) || hours < 0) hours = 0;
+
+    const unit     = typeof effortUnit != 'undefined' ? effortUnit : 'hour';
+    const dayHours = typeof effortWorkhours != 'undefined' ? parseFloat(effortWorkhours) : 8;
+    let value      = hours;
+    if(unit === 'day' && dayHours > 0) value = hours / dayHours;
+
+    const text     = String(parseFloat(value.toFixed(2)));
+    const unitText = style === 'long' ? (typeof effortUnitLong !== 'undefined' ? effortUnitLong : '') : (typeof effortUnitShort !== 'undefined' ? effortUnitShort : 'h');
+    return text + unitText;
+};
+
+window.formatEffortNumber = function(hours)
+{
+    hours = parseFloat(hours);
+    if(isNaN(hours) || hours < 0) hours = 0;
+
+    const unit     = typeof effortUnit != 'undefined' ? effortUnit : 'hour';
+    const dayHours = typeof effortWorkhours != 'undefined' ? parseFloat(effortWorkhours) : 8;
+    let value      = hours;
+    if(unit === 'day' && dayHours > 0) value = hours / dayHours;
+    return String(parseFloat(value.toFixed(2)));
+};
+
+window.randTipInfo = function(rowDatas)
+{
+    if(!rowDatas || !rowDatas.length) return '';
+    const storyUnitShortText = typeof storyUnitShort != 'undefined' ? storyUnitShort : hourUnit;
+    const unitLabel = (typeof burnBy != 'undefined' && burnBy == 'storyPoint')
+        ? `${storyUnit} /${storyUnitShortText}`
+        : `${typeof workHour != 'undefined' ? workHour : ''} /${typeof hourUnit != 'undefined' ? hourUnit : 'h'}`;
+    let tipHtml = `<p>${rowDatas[0].name} ${unitLabel}</p>`;
+    rowDatas.forEach(rowData =>
+    {
+        if(rowData.data == 'null') return;
+        tipHtml += `<div><span style="background: ${rowData.color}; height: 10px; width: 10px; display: inline-block; margin-right: 10px;"></span>${rowData.seriesName} ${rowData.data}</div>`;
+    });
+    return tipHtml;
+};

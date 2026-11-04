@@ -3,6 +3,146 @@ declare(strict_types=1);
 class actionZen extends action
 {
     /**
+     * 检查是否可以获取对象的操作历史。
+     * Check whether the action history of an object can be viewed.
+     *
+     * @param  string $objectType
+     * @param  int    $objectID
+     * @access public
+     * @return bool
+     */
+    public function checkPrivForGetList(string $objectType, int $objectID): bool
+    {
+        $objectType = strtolower(trim($objectType));
+        $objectID   = (int)$objectID;
+        if(empty($objectType) || empty($objectID) || !preg_match('/^[a-z][a-z0-9_]*$/', $objectType)) return false;
+        if(!empty($this->app->user->admin)) return true;
+
+        if($objectType == 'user')
+        {
+            $user = $this->loadModel('user')->getById($objectID, 'id');
+            if(empty($user) || !empty($user->deleted)) return false;
+            return $user->account == $this->app->user->account;
+        }
+
+        if($objectType == 'doc' || $objectType == 'doctemplate')
+        {
+            $doc = $this->loadModel('doc')->getByID($objectID);
+            return !empty($doc) && empty($doc->deleted) && $this->doc->checkPrivDoc($doc);
+        }
+
+        if($objectType == 'doclib' || $objectType == 'docspace')
+        {
+            $lib = $this->loadModel('doc')->getLibByID($objectID);
+            return !empty($lib) && empty($lib->deleted) && $this->doc->checkPrivLib($lib);
+        }
+
+        if($objectType == 'product')
+        {
+            $product = $this->loadModel('product')->getByID($objectID);
+            return !empty($product) && empty($product->deleted) && $this->product->checkPriv($objectID);
+        }
+
+        if($objectType == 'program')
+        {
+            $program = $this->loadModel('program')->getByID($objectID);
+            return !empty($program) && empty($program->deleted) && $this->program->checkPriv($objectID);
+        }
+
+        if($objectType == 'project')
+        {
+            $project = $this->loadModel('project')->getByID($objectID);
+            return !empty($project) && empty($project->deleted) && $this->project->checkPriv($objectID);
+        }
+
+        if($objectType == 'execution')
+        {
+            $execution = $this->loadModel('execution')->getByID($objectID);
+            return !empty($execution) && empty($execution->deleted) && $this->execution->checkPriv($objectID);
+        }
+
+        if($objectType == 'task')
+        {
+            $task = $this->loadModel('task')->getByID($objectID);
+            if(empty($task) || !empty($task->deleted)) return false;
+            if(!empty($task->execution) && !$this->loadModel('execution')->checkPriv((int)$task->execution)) return false;
+            return common::hasPriv('task', 'view', $task);
+        }
+
+        if($objectType == 'bug')
+        {
+            $bug = $this->loadModel('bug')->getByID($objectID);
+            if(empty($bug) || !empty($bug->deleted)) return false;
+            if(!empty($bug->product) && !$this->loadModel('product')->checkPriv((int)$bug->product)) return false;
+            return common::hasPriv('bug', 'view', $bug);
+        }
+
+        if(in_array($objectType, array('story', 'requirement', 'epic'), true))
+        {
+            $story = $this->loadModel('story')->getByID($objectID);
+            if(empty($story) || !empty($story->deleted)) return false;
+            if(!empty($story->product) && !$this->loadModel('product')->checkPriv((int)$story->product)) return false;
+            if(!empty($story->project) && !$this->loadModel('project')->checkPriv((int)$story->project)) return false;
+            return common::hasPriv($objectType, 'view', $story);
+        }
+
+        if($objectType == 'case' || $objectType == 'testcase')
+        {
+            $case = $this->dao->select('*')->from(TABLE_CASE)->where('id')->eq($objectID)->fetch();
+            if(empty($case) || !empty($case->deleted)) return false;
+            if(!empty($case->product) && !$this->loadModel('product')->checkPriv((int)$case->product)) return false;
+            return common::hasPriv('testcase', 'view', $case);
+        }
+
+        if($objectType == 'kanbancard')
+        {
+            $card = $this->dao->select('*')->from(TABLE_KANBANCARD)->where('id')->eq($objectID)->fetch();
+            if(empty($card) || !empty($card->deleted)) return false;
+            $kanban = $this->loadModel('kanban')->getByID((int)zget($card, 'kanban', 0));
+            return !empty($kanban) && common::hasPriv('kanban', 'view', $kanban) && common::hasPriv('kanban', 'viewCard', $card);
+        }
+
+        if($objectType == 'module')
+        {
+            $product = $this->loadModel('product')->getByID($objectID);
+            return !empty($product) && empty($product->deleted) && $this->product->checkPriv($objectID) && common::hasPriv('tree', 'viewHistory');
+        }
+
+        /*
+         * 通用对象兜底：未配置专用适配器时，依据历史页面的动作对象映射和对象表映射判断。
+         * Fallback for objects without a dedicated adapter, using the action object mapping
+         * maintained by history pages and the object table mapping.
+         *
+         * 页面动作映射中的类型直接放行，没有对象表时可正常返回历史或空列表；有对象表时，
+         * 已有历史可直接放行，否则校验目标记录存在且未删除。两张映射都未命中的类型拒绝。
+         * Types in the page action mapping are allowed directly. If no object table exists,
+         * history or an empty list can be returned normally. With an object table, existing
+         * history is sufficient; otherwise the target must exist and not be deleted. Types
+         * absent from both mappings are rejected.
+         */
+        $table = '';
+        foreach($this->config->objectTables as $type => $objectTable)
+        {
+            if(strtolower($type) != $objectType) continue;
+            $table = $objectTable;
+            break;
+        }
+        $knownObject = isset($this->lang->action->objectTypes[$objectType]) || isset($this->config->action->objectNameFields[$objectType]);
+        if(!$knownObject && empty($table)) return false;
+        if(empty($table)) return true;
+
+        $hasHistory = (bool)$this->dao->select('id')->from(TABLE_ACTION)
+            ->where('objectType')->eq($objectType)
+            ->andWhere('objectID')->eq($objectID)
+            ->limit(1)
+            ->fetch();
+        if($hasHistory) return true;
+
+        $object = $this->dao->select('*')->from($table)->where('id')->eq($objectID)->fetch();
+        return !empty($object) && empty($object->deleted);
+    }
+
+    /**
      * 获取回收站的导航栏。
      * Get the navigation bar of the trashes.
      *
@@ -71,6 +211,109 @@ class actionZen extends action
         $this->session->set('opportunityLibList', $uri, 'assetlib');
         $this->session->set('practiceLibList',    $uri, 'assetlib');
         $this->session->set('componentLibList',   $uri, 'assetlib');
+    }
+
+    #region
+    # 把 action::trash() 中「取数 + 赋值视图」的逻辑平移到本方法，系统回收站行为不变，
+    # 新增 $actor 参数用于个人回收站「只展示当前人员删除的内容」。
+    #
+    # 1. $action = $this->loadModel('action');（跨模块调用时不要依赖 $this->action 属性）
+    # 2. $this->session->set('objectName', zget($this->lang->action->objectTypes, $browseType, ''), 'admin');
+    # 3. $action->buildTrashSearchForm($queryID, $actionURL);
+    # 4. $sort = common::appendOrder($orderBy);
+    #    $trashes = $byQuery ? $action->getTrashesBySearch($browseType, $type, $queryID, $sort, $pager, $actor)
+    #                        : $action->getTrashes($browseType, $type, $sort, $pager, $actor);
+    # 5. $objectTypeList = array_keys($action->getTrashObjectTypes($type, $actor));  // featureBar 只列本人有数据的类型
+    # 6. $preferredType = $this->getTrashesHeaderNavigation($objectTypeList);       // 同时写入 view->moreType / view->preferredTypeConfig
+    # 7. 项目/产品/执行名称（保持原实现的分支与赋值方式不变）：
+    # 8. foreach($trashes as $trash) $this->processTrash($trash, $projectList, $productList, $executionList);
+    # 9. 视图变量（两个页面完全一致）：
+    #endregion
+    /**
+     * 构建回收站页面的数据。
+     * Build the data of the trash page.
+     *
+     * @param  string $browseType
+     * @param  string $type all|hidden
+     * @param  bool   $byQuery
+     * @param  int    $queryID
+     * @param  string $orderBy
+     * @param  object $pager
+     * @param  string $actionURL
+     * @param  string $actor 为空时展示全部（系统回收站）；传入账号时只展示该账号删除的记录（个人回收站）
+     * @access public
+     * @return void
+     */
+    public function buildTrashData(string $browseType, string $type, bool $byQuery, int $queryID, string $orderBy, ?object $pager = null, string $actionURL = '', string $actor = ''): void
+    {
+        $action = $this->loadModel('action');
+
+        /* 保存用于替换搜索语言项的对象名称。 */
+        /* Save the object name used to replace the search language item. */
+        $this->session->set('objectName', zget($this->lang->action->objectTypes, $browseType, ''), 'admin');
+
+        /* 生成表单搜索数据。 */
+        /* Build the search form. */
+        $action->buildTrashSearchForm($queryID, $actionURL);
+
+        /* 生成排序规则。 */
+        /* Generate the sort rules.  */
+        $sort = common::appendOrder($orderBy);
+
+        $trashes = $byQuery ? $action->getTrashesBySearch($browseType, $type, $queryID, $sort, $pager, $actor) : $action->getTrashes($browseType, $type, $sort, $pager, $actor);
+
+        $objectTypeList = array_keys($action->getTrashObjectTypes($type, $actor));
+
+        /* 获取头部模块标题导航。 */
+        /* Build the header navigation title. */
+        $preferredType = $this->getTrashesHeaderNavigation($objectTypeList);
+
+        /* 初始化项目、产品、执行列表。 */
+        /* Initialize the project, product, execution list. */
+        $projectList   = array();
+        $productList   = array();
+        $executionList = array();
+
+        /* 获取执行所属的项目名称。 */
+        /* Get the projects name of executions. */
+        if($browseType == 'execution') $this->view->projectList = $projectList = $this->loadModel('project')->getByIdList(array_column($trashes, 'project'), 'all');
+
+        /* 获取用户故事所属的产品名称。 */
+        /* Get the products name of story. */
+        if(in_array($browseType, array('story', 'requirement')))
+        {
+            $storyIdList = array();
+            foreach($trashes as $trash) $storyIdList[] = $trash->objectID;
+            $this->view->productList = $this->loadModel('story')->getByList($storyIdList, 'all');
+        }
+
+        /* 获取任务的执行名称。 */
+        /* Get the executions name of task. */
+        $executionIdList = array();
+        if($browseType == 'task' || $browseType == 'all')
+        {
+            foreach($trashes as $trash)
+            {
+                if($trash->objectType != 'task' || isset($executionIdList[$trash->execution])) continue;
+                $executionIdList[$trash->execution] = $trash->execution;
+            }
+        }
+        if($browseType == 'task' || $browseType == 'all') $this->view->executionList = $executionList = $this->loadModel('execution')->getByIdList($executionIdList, 'all');
+
+        /* 补充操作记录的信息。 */
+        /* Supplement the information recorded by the operation. */
+        foreach($trashes as $trash) $this->processTrash($trash, $projectList, $productList, $executionList);
+
+        $this->view->title             = $this->lang->action->trash;
+        $this->view->trashes           = $trashes;
+        $this->view->type              = $type;
+        $this->view->currentObjectType = $browseType;
+        $this->view->orderBy           = $orderBy;
+        $this->view->pager             = $pager;
+        $this->view->users             = $this->loadModel('user')->getPairs('noletter');
+        $this->view->preferredType     = $preferredType;
+        $this->view->byQuery           = $byQuery;
+        $this->view->queryID           = $queryID;
     }
 
     /*
@@ -186,15 +429,24 @@ class actionZen extends action
      * Check if the action record exists.
      *
      * @param  int    $actionID
+     * @param  string $operate
      * @access public
      * @return array|object
      */
-    public function checkActionExist(int $actionID): array|object
+    public function checkActionExist(int $actionID, string $operate = ''): array|object
     {
         if($actionID <= 0) return ['result' => 'fail', 'message' => $this->lang->notFound];
 
         $action = $this->action->getById($actionID);
         if(!$action) return ['result' => 'fail', 'message' => $this->lang->notFound];
+
+        /* 系统回收站与个人回收站两个列表可能同时操作，检查记录的最新状态，给后操作者提示。 */
+        /* The system trash and the personal trash may be operated at the same time, so check the latest state of the record and give a prompt to the later operator. */
+        if($operate && $action->action == 'deleted')
+        {
+            if($action->extra == actionModel::BE_UNDELETED) return array('result' => 'fail', 'message' => $this->lang->action->beUndeleted);
+            if($operate == 'hide' && $action->extra == actionModel::BE_HIDDEN) return array('result' => 'fail', 'message' => $this->lang->action->beHidden);
+        }
 
         return $action;
     }
@@ -296,7 +548,7 @@ class actionZen extends action
 
         if(!empty($deletedParents))
         {
-            foreach($deletedParents as $deletedParent) $deletedTitle .= "'{$deletedParent->name}',";
+            foreach($deletedParents as $deletedParent) $deletedTitle .= "『{$deletedParent->name}』,";
 
             /* 如果父阶段的状态已经被改变，子阶段的的状态也要改变。 */
             /* If parent stage's attribute has changed, sub-stage's attribute need change. */
