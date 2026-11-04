@@ -14,12 +14,6 @@ $config->contactUs['phone']  = '4006-8899-23';
 $config->contactUs['email']  = 'co@zentao.net';
 $config->contactUs['qq']     = '1492153927';
 $config->contactUs['wechat'] = '13730922971';
-if(!empty($config->edition) && $config->edition == 'gitfox')
-{
-    $config->contactUs['email']  = 'wangzhaoning@chandao.com';
-    $config->contactUs['qq']     = '3684528290';
-    $config->contactUs['wechat'] = '17669512663';
-}
 
 /* Product common list. */
 $config->productCommonList['zh-cn'][0] = '产品';
@@ -145,45 +139,55 @@ $config->storyCommonList['fr']['epic']        = 'Epic';
 $config->storyCommonList['fr']['requirement'] = 'Requirement';
 $config->storyCommonList['fr']['story']       = 'Story';
 
-$config->hourPointCommonList['zh-cn'][0] = '工时';
+$config->hourPointCommonList['zh-cn'][0] = '小时';
 $config->hourPointCommonList['zh-cn'][1] = '故事点';
 $config->hourPointCommonList['zh-cn'][2] = '功能点';
+$config->hourPointCommonList['zh-cn'][3] = '人天';
 
-$config->hourPointCommonList['zh-tw'][0] = '工时';
+$config->hourPointCommonList['zh-tw'][0] = '小时';
 $config->hourPointCommonList['zh-tw'][1] = '故事点';
 $config->hourPointCommonList['zh-tw'][2] = '功能点';
+$config->hourPointCommonList['zh-tw'][3] = '人天';
 
 $config->hourPointCommonList['en'][0] = 'Hours';
 $config->hourPointCommonList['en'][1] = 'story point';
 $config->hourPointCommonList['en'][2] = 'function point';
+$config->hourPointCommonList['en'][3] = 'person-day';
 
 $config->hourPointCommonList['de'][0] = 'Stunde';
 $config->hourPointCommonList['de'][1] = 'story point';
 $config->hourPointCommonList['de'][2] = 'function point';
+$config->hourPointCommonList['de'][3] = 'Personentag';
 
 $config->hourPointCommonList['fr'][0] = 'Heures';
 $config->hourPointCommonList['fr'][1] = 'story point';
 $config->hourPointCommonList['fr'][2] = 'function point';
+$config->hourPointCommonList['fr'][3] = 'jour-homme';
 
 $config->hourPointCommonList['vi'][0] = 'giờ';
 $config->hourPointCommonList['vi'][1] = 'điểm';
 $config->hourPointCommonList['vi'][2] = 'function point';
+$config->hourPointCommonList['vi'][3] = 'ngày công';
 
 $config->hourPointCommonList['ru'][0] = 'продолжительность рабочего времени';
 $config->hourPointCommonList['ru'][1] = 'точка повести';
 $config->hourPointCommonList['ru'][2] = 'функциональная точка';
+$config->hourPointCommonList['ru'][3] = 'человеко-день';
 
 $config->hourPointCommonList['ja'][0] = '工数';
 $config->hourPointCommonList['ja'][1] = 'ストーリーポイント';
 $config->hourPointCommonList['ja'][2] = 'きのうてん';
+$config->hourPointCommonList['ja'][3] = '人日';
 
 $config->hourPointCommonList['es'][0] = 'Horas de trabajo';
 $config->hourPointCommonList['es'][1] = 'Punto de historia';
 $config->hourPointCommonList['es'][2] = 'Punto de función';
+$config->hourPointCommonList['es'][3] = 'día-persona';
 
 $config->hourPointCommonList['pt'][0] = 'horas de trabalho';
 $config->hourPointCommonList['pt'][1] = 'Ponto da história';
 $config->hourPointCommonList['pt'][2] = 'Ponto de função';
+$config->hourPointCommonList['pt'][3] = 'dia-pessoa';
 
 $config->manualUrl['home'] = 'https://www.zentao.net/book/zentaopms/38.html?fullScreen=zentao';
 $config->manualUrl['int']  = 'https://www.zentao.pm/book/zentaomanual/zentao-installation-11.html?fullScreen=zentao';
@@ -325,20 +329,21 @@ define('TABLE_OAUTH',         '`' . $config->db->prefix . 'oauth`');
 define('TABLE_COMPILE',       '`' . $config->db->prefix . 'compile`');
 define('TABLE_MARK',          '`' . $config->db->prefix . 'mark`');
 
-define('TABLE_SERVERROOM',   '`' . $config->db->prefix . 'serverroom`');
-define('TABLE_HOST',         '`' . $config->db->prefix . 'host`');
-define('TABLE_RELATION',     '`' . $config->db->prefix . 'relation`');
-define('TABLE_KANBAN',       '`' . $config->db->prefix . 'kanban`');
-define('TABLE_KANBANSPACE',  '`' . $config->db->prefix . 'kanbanspace`');
-define('TABLE_KANBANREGION', '`' . $config->db->prefix . 'kanbanregion`');
-define('TABLE_KANBANLANE',   '`' . $config->db->prefix . 'kanbanlane`');
-define('TABLE_KANBANCOLUMN', '`' . $config->db->prefix . 'kanbancolumn`');
-define('TABLE_KANBANORDER',  '`' . $config->db->prefix . 'kanbanorder`');
-define('TABLE_KANBANGROUP',  '`' . $config->db->prefix . 'kanbangroup`');
-define('TABLE_KANBANGROUPORDER', '`' . $config->db->prefix . 'kanbangrouporder`');
-define('TABLE_KANBANLANEORDER',  '`' . $config->db->prefix . 'kanbanlaneorder`');
-define('TABLE_KANBANCARD',   '`' . $config->db->prefix . 'kanbancard`');
-define('TABLE_KANBANCELL',   '`' . $config->db->prefix . 'kanbancell`');
+define('TABLE_SERVERROOM',           '`' . $config->db->prefix . 'serverroom`');
+define('TABLE_HOST',                 '`' . $config->db->prefix . 'host`');
+define('TABLE_RELATION',             '`' . $config->db->prefix . 'relation`');
+define('TABLE_RELATIONEXTERNALDATA', '`' . $config->db->prefix . 'relationexternaldata`');
+define('TABLE_KANBAN',               '`' . $config->db->prefix . 'kanban`');
+define('TABLE_KANBANSPACE',          '`' . $config->db->prefix . 'kanbanspace`');
+define('TABLE_KANBANREGION',         '`' . $config->db->prefix . 'kanbanregion`');
+define('TABLE_KANBANLANE',           '`' . $config->db->prefix . 'kanbanlane`');
+define('TABLE_KANBANCOLUMN',         '`' . $config->db->prefix . 'kanbancolumn`');
+define('TABLE_KANBANORDER',          '`' . $config->db->prefix . 'kanbanorder`');
+define('TABLE_KANBANGROUP',          '`' . $config->db->prefix . 'kanbangroup`');
+define('TABLE_KANBANGROUPORDER',     '`' . $config->db->prefix . 'kanbangrouporder`');
+define('TABLE_KANBANLANEORDER',      '`' . $config->db->prefix . 'kanbanlaneorder`');
+define('TABLE_KANBANCARD',           '`' . $config->db->prefix . 'kanbancard`');
+define('TABLE_KANBANCELL',           '`' . $config->db->prefix . 'kanbancell`');
 if(!defined('TABLE_LANG'))        define('TABLE_LANG', '`' . $config->db->prefix . 'lang`');
 if(!defined('TABLE_PROJECTSPEC')) define('TABLE_PROJECTSPEC', '`' . $config->db->prefix . 'projectspec`');
 
