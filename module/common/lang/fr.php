@@ -389,7 +389,7 @@ $lang->artifact->common         = 'Artifact Repository';
 $lang->ssh->common              = 'SSH Key';
 $lang->codeReview->common       = 'Code Review';
 $lang->ppm->common              = 'Review Requests';
-$lang->runner->common           = 'Runner';
+$lang->runner->common           = 'Executor';
 $lang->repobranchrule->common   = 'Branch Rule';
 
 $lang->dashboard       = 'Dashboard';
