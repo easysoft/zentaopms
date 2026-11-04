@@ -327,7 +327,7 @@ $fields->field('estimate')
     ->required(strpos(",{$config->task->edit->requiredFields},", ",estimate,") !== false)
     ->control('effortInput')
     ->readonly($estimateReadonly)
-    ->value((float)data('task.estimate'));
+    ->value(is_null(data('task.estimate')) ? null : (string)data('task.estimate'));
 
 $fields->field('consumed')
     ->position('basic')
@@ -339,7 +339,7 @@ $fields->field('left')
     ->group($lang->task->legendEffort)
     ->control('effortInput')
     ->readonly($leftReadonly)
-    ->value((float)data('task.left'));
+    ->value(is_null(data('task.left')) ? null : (string)data('task.left'));
 
 /* ====== Sidebar: legendLife ====== */
 

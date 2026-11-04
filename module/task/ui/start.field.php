@@ -29,13 +29,13 @@ $fields->field('consumed')
     ->width('1/2')
     ->label($taskMode == 'linear' ? $lang->task->myConsumed : $lang->task->consumed)
     ->control('effortInput')
-    ->value(!empty($currentTeam) ? (float)$currentTeam->consumed : (float)data('task.consumed'));
+    ->value((string)(!empty($currentTeam) ? $currentTeam->consumed : data('task.consumed')));
 
 $fields->field('left')
     ->width('1/2')
     ->label($lang->task->left)
     ->control('effortInput')
-    ->value(!empty($currentTeam) ? (float)$currentTeam->left : (float)data('task.left'));
+    ->value((string)(!empty($currentTeam) ? $currentTeam->left : data('task.left')));
 
 $fields->field('comment')
     ->label($lang->comment)

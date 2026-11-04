@@ -21,14 +21,14 @@ $fields->field('consumed')
     ->label($lang->task->currentConsumed)
     ->required(true)
     ->control('effortInput')
-    ->value((float)$effort->consumed);
+    ->value((string)$effort->consumed);
 
 $fields->field('left')
     ->width('1/4')
     ->label($lang->task->left)
     ->control('effortInput')
     ->readonly($readonly)
-    ->value((float)$effort->left);
+    ->value((string)$effort->left);
 
 $fields->field('work')
     ->label($lang->task->work)
