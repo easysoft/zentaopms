@@ -194,6 +194,9 @@ class projectModel extends model
         global $config;
         $action = strtolower($action);
 
+        /* 后台关闭设置为「禁止修改」时，已关闭项目的编辑按钮不可用：列表/卡片/项目集列表置灰，详情页隐藏。 */
+        if($action == 'edit' && !commonModel::canModify('project', $project)) return false;
+
         if($action == 'publishtemplate')   return $project->status == 'wait' || $project->status == 'closed';
         if($action == 'disabletemplate')   return $project->status == 'doing';
         if($action == 'deletedeliverable') return !$project->review && empty($project->systemList) && $project->status == 'draft';
@@ -2913,6 +2916,14 @@ class projectModel extends model
             $project->PMName   = !empty($realname) ? $realname : $project->PM;
             $project->PMAvatar = zget($user, 'avatar', '');
             $project->PMUserID = (int)zget($user, 'id', 0);
+        }
+
+        if(!empty($project->actions))
+        {
+            foreach($project->actions as $key => $action)
+            {
+                if(is_array($action) && $action['name'] == 'edit' && !empty($action['disabled']) && $project->status == 'closed') $project->actions[$key]['hint'] = $this->lang->project->closedTip;
+            }
         }
 
         return $project;

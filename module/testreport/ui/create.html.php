@@ -503,7 +503,7 @@ panel
             formGroup
             (
                 set::label($lang->testreport->report),
-                set::control('editor'),
+                set::control(array('control' => 'editor', 'templateType' => 'testreport')),
                 set::name('report')
             )
         ),

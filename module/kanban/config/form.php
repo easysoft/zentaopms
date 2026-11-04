@@ -27,6 +27,7 @@ $config->kanban->form->closeSpace['lastEditedDate'] = array('type' => 'datetime'
 
 $config->kanban->form->create['name']         = array('type' => 'string',   'required' => true,  'default' => '');
 $config->kanban->form->create['showWIP']      = array('type' => 'string',   'required' => false, 'default' => '');
+$config->kanban->form->create['limitWIP']     = array('type' => 'int',      'required' => false, 'default' => 0);
 $config->kanban->form->create['space']        = array('type' => 'int',      'required' => true,  'default' => '');
 $config->kanban->form->create['owner']        = array('type' => 'string',   'required' => false, 'default' => '');
 $config->kanban->form->create['team']         = array('type' => 'array',    'required' => false, 'default' => '', 'filter'  => 'join');
@@ -54,6 +55,7 @@ $config->kanban->form->edit['lastEditedBy']   = array('type' => 'string',   'req
 $config->kanban->form->edit['lastEditedDate'] = array('type' => 'datetime', 'required' => false, 'default' => $now);
 
 $config->kanban->form->setting['showWIP']     = array('type' => 'string',   'required' => false, 'default' => '');
+$config->kanban->form->setting['limitWIP']    = array('type' => 'int',      'required' => false, 'default' => 0);
 $config->kanban->form->setting['fluidBoard']  = array('type' => 'string',   'required' => false, 'default' => '');
 $config->kanban->form->setting['colWidth']    = array('type' => 'int',      'required' => false, 'default' => '');
 $config->kanban->form->setting['minColWidth'] = array('type' => 'int',      'required' => false, 'default' => '');
@@ -115,6 +117,8 @@ $config->kanban->form->editCard['end']            = array('type' => 'date',     
 $config->kanban->form->editCard['desc']           = array('type' => 'string',   'required' => false, 'default' => '', 'control' => 'editor');
 $config->kanban->form->editCard['lastEditedBy']   = array('type' => 'string',   'required' => false, 'default' => '');
 $config->kanban->form->editCard['lastEditedDate'] = array('type' => 'datetime', 'required' => false, 'default' => $now);
+$config->kanban->form->editCard['deleteFiles']    = array('type' => 'array',    'required' => false, 'default' => array());
+$config->kanban->form->editCard['renameFiles']    = array('type' => 'array',    'required' => false, 'default' => array());
 
 $config->kanban->form->activateCard['comment'] = array('type' => 'string', 'required' => false, 'default' => '', 'control' => 'editor');
 

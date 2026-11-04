@@ -651,6 +651,13 @@ $config->group->package->my->privs['my-audit']      = array('edition' => 'open,b
 $config->group->package->my->privs['my-doc']        = array('edition' => 'open,biz,max,ipd', 'vision' => 'rnd,or', 'order' => 7, 'depend' => array('my-index'), 'recommend' => array());
 $config->group->package->my->privs['my-meeting']    = array('edition' => 'max,ipd', 'vision' => 'rnd', 'order' => 8, 'depend' => array(), 'recommend' => array());
 
+$config->group->package->myTrash = new stdclass();
+$config->group->package->myTrash->order  = 10;
+$config->group->package->myTrash->subset = 'my';
+$config->group->package->myTrash->privs['my-trash']    = array('edition' => 'open,biz,max,ipd', 'vision' => 'rnd', 'order' => 1, 'depend' => array('my-index'), 'recommend' => array());
+$config->group->package->myTrash->privs['my-undelete'] = array('edition' => 'open,biz,max,ipd', 'vision' => 'rnd', 'order' => 3, 'depend' => array('my-trash'), 'recommend' => array());
+$config->group->package->myTrash->privs['my-hideOne']  = array('edition' => 'open,biz,max,ipd', 'vision' => 'rnd', 'order' => 5, 'depend' => array('my-trash'), 'recommend' => array());
+
 $config->group->package->browseProduct = new stdclass();
 $config->group->package->browseProduct->order  = 5;
 $config->group->package->browseProduct->subset = 'product';

@@ -1,0 +1,97 @@
+title: action表buildTrashData方法测试数据
+desc: "用于测试 actionZen::buildTrashData 的回收站数据，按行控制删除人（actor）与状态（extra）"
+author: automated
+version: "1.0"
+fields:
+  - field: id
+    note: "操作ID"
+    range: "1-6"
+    prefix: ""
+    postfix: ""
+    loop: 0
+    format: ""
+  - field: objectType
+    note: "对象类型"
+    range: "product"
+    prefix: ""
+    postfix: ""
+    loop: 0
+    format: ""
+  - field: objectID
+    note: "对象ID"
+    range: "1,2,3,1,2,3"
+    prefix: ""
+    postfix: ""
+    loop: 0
+    format: ""
+  - field: product
+    note: "产品"
+    range: ''
+    prefix: ""
+    postfix: ""
+    loop: 0
+    format: ""
+  - field: project
+    note: "项目"
+    range: 0
+    prefix: ""
+    postfix: ""
+    loop: 0
+    format: ""
+  - field: execution
+    note: "执行"
+    range: 0
+    prefix: ""
+    postfix: ""
+    loop: 0
+    format: ""
+  - field: actor
+    note: "删除人：第1~3条为admin（2条可还原、1条已隐藏），第4~5条为user1（1条可还原、1条已隐藏），第6条为test"
+    range: "admin,admin,admin,user1,user1,test"
+    prefix: ""
+    postfix: ""
+    loop: 0
+    format: ""
+  - field: action
+    note: "动作"
+    range: "deleted"
+    prefix: ""
+    postfix: ""
+    loop: 0
+    format: ""
+  - field: date
+    note: "删除时间"
+    range: (-1D)-0
+    type: timestamp
+    prefix: ""
+    postfix: ""
+    loop: 0
+    format: "YYYY-MM-DD hh:mm:ss"
+  - field: comment
+    note: "备注"
+    range: ''
+    prefix: ""
+    postfix: ""
+    loop: 0
+    format: ""
+  - field: extra
+    note: "状态：1=可还原，2=已隐藏"
+    range: "1,1,2,1,2,1"
+    prefix: ""
+    postfix: ""
+    loop: 0
+    format: ""
+  - field: read
+    note: "是否已读"
+    range: 0
+    prefix: ""
+    postfix: ""
+    loop: 0
+    format: ""
+  - field: vision
+    note: "视图模式"
+    range: rnd
+    prefix: ""
+    postfix: ""
+    loop: 0
+    format: ""
