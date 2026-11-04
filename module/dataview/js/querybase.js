@@ -470,7 +470,7 @@ window.applyLegacyNaturalLanguageSQL = function(sql)
 
 $(document).ready(function()
 {
-    if(window.biNaturalLanguageQuery && typeof naturalLanguageQueryConfig !== 'undefined' && naturalLanguageQueryConfig.enabled && naturalLanguageQueryConfig.mode === 'text')
+    if(window.biNaturalLanguageQuery && typeof naturalLanguageQueryConfig !== 'undefined' && naturalLanguageQueryConfig.enabled)
     {
         const $root = $('#queryPanel');
         Object.keys(naturalLanguageQueryConfig).forEach(function(key)

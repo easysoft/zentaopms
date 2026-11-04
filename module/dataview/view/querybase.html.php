@@ -15,8 +15,11 @@ $validMaxLength = is_int($configuredMaxLength) || (is_string($configuredMaxLengt
 $naturalLanguageMaxLength = $validMaxLength && (int)$configuredMaxLength > 0 ? (int)$configuredMaxLength : 1000;
 $naturalLanguageConfig['applyCallback'] = isset($naturalLanguageConfig['applyCallback']) && is_string($naturalLanguageConfig['applyCallback']) ? $naturalLanguageConfig['applyCallback'] : 'applyLegacyNaturalLanguageSQL';
 $naturalLanguageConfig['queryCallback'] = isset($naturalLanguageConfig['queryCallback']) && is_string($naturalLanguageConfig['queryCallback']) ? $naturalLanguageConfig['queryCallback'] : 'query';
-$naturalLanguageEnabled = isset($naturalLanguageConfig['enabled']) && in_array($naturalLanguageConfig['enabled'], array(true, 1, '1'), true) && is_string($naturalLanguageMode);
-$naturalLanguageEnabled = $naturalLanguageEnabled && $naturalLanguageMode === 'text' && preg_match('/^[A-Z_$][0-9A-Z_$]*$/i', $naturalLanguageConfig['applyCallback']) && preg_match('/^[A-Z_$][0-9A-Z_$]*$/i', $naturalLanguageConfig['queryCallback']);
+$naturalLanguageEnabled = isset($naturalLanguageConfig['enabled']) && in_array($naturalLanguageConfig['enabled'], array(true, 1, '1'), true);
+/* 图表在前端切换模式，需要预先准备面板，再按当前模式控制显隐。 */
+/* Prepare the panel for client-side chart mode changes. */
+if($naturalLanguageEnabled) $naturalLanguageEnabled = in_array($naturalLanguageMode, array('text', 'builder'), true);
+if($naturalLanguageEnabled) $naturalLanguageEnabled = preg_match('/^[A-Z_$][0-9A-Z_$]*$/i', $naturalLanguageConfig['applyCallback']) && preg_match('/^[A-Z_$][0-9A-Z_$]*$/i', $naturalLanguageConfig['queryCallback']);
 if($naturalLanguageEnabled) $naturalLanguageEnabled = is_file($naturalLanguageJS) && is_readable($naturalLanguageJS) && is_file($naturalLanguageCSS) && is_readable($naturalLanguageCSS);
 if($naturalLanguageEnabled)
 {
@@ -81,7 +84,7 @@ if($naturalLanguageEnabled):?>
         <tr>
           <td></td>
           <td>
-            <button type="button" class="btn query btn-primary <?php echo $naturalLanguageEnabled ? 'natural-language-query-button' : '';?>"><?php echo $naturalLanguageEnabled ? $lang->dataview->translateAndQuery : $lang->dataview->query;?></button>
+            <button type="button" class="btn query btn-primary <?php echo $naturalLanguageEnabled ? 'natural-language-query-button' : '';?>"><?php echo $naturalLanguageEnabled && $naturalLanguageMode === 'text' ? $lang->dataview->translateAndQuery : $lang->dataview->query;?></button>
             <span id='querying' class='hidden query-padding'><?php echo $lang->dataview->querying;?></span>
           </td>
         </tr>
