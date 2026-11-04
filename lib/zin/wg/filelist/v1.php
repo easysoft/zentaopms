@@ -42,6 +42,7 @@ class fileList extends wg
         $object       = (object)$this->prop('object');
         $fileListView = h::ul(setClass('files-list col relative'));
 
+        if(!is_array($files)) $files = array();
         foreach($files as $file)
         {
             if($extra && $file->extra != $extra) continue;
