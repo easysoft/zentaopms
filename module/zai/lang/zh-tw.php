@@ -5,6 +5,7 @@ $lang->zai->host       = '主機';
 $lang->zai->port       = '端口';
 $lang->zai->token      = '應用密鑰';
 $lang->zai->adminToken = '管理密鑰';
+$lang->zai->apiKey     = 'API Key';
 $lang->zai->addSetting = '添加 ZAI 設定';
 
 $lang->zai->testConnection           = '測試連接';

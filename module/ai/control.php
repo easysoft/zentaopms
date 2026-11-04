@@ -775,12 +775,20 @@ class ai extends control
             $response['formConfig']['submitBtnText'] = $this->lang->ai->prompts->formSubmitBtnText;
         }
 
+        $response['type']         = !empty($prompt->type) ? $prompt->type : 'normal';
         $response['objectID']     = $objectId;
         $response['objectType']   = $prompt->module;
         $response['knowledgeLib'] = $prompt->knowledgeLib;
         $response['object']       = $objectData;
         $response['formLocation'] = $location;
         $response['model']        = $prompt->model;
+
+        $scope = $this->ai->getPromptObjectScope($prompt->module, $objectId, $rawObject);
+        if($scope)
+        {
+            $response['scope']     = $scope;
+            $response['scopeName'] = $this->ai->getPromptObjectScopeName($scope, $rawObject);
+        }
 
         $skills = ($this->config->edition != 'open' && method_exists($this->ai, 'getPromptSkillIDs')) ? $this->ai->getPromptSkillIDs($prompt) : [];
         if($skills) $response['skills'] = $skills;
