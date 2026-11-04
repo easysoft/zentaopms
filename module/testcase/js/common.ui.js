@@ -1,3 +1,36 @@
+/**
+ * 按请求地址缓存并去重批量表单联动请求
+ * @param url - 请求地址
+ * @param render - 渲染回调
+ * @param useGet - 是否用 $.get 获取文本，否则用 $.getJSON
+ */
+window.loadCachedRequest = function(url, render, useGet)
+{
+    if(!window._batchRequestCache) window._batchRequestCache = new Map();
+
+    const entry = window._batchRequestCache.get(url);
+    if(entry !== undefined)
+    {
+        if(entry.data !== undefined) render(entry.data);
+        else entry.pending.push(render);
+        return;
+    }
+
+    const newEntry = {url: url, data: undefined, pending: [render]};
+    window._batchRequestCache.set(url, newEntry);
+    const xhr = (useGet ? $.get : $.getJSON)(url, function(data)
+    {
+        newEntry.data = data;
+        const callbacks = newEntry.pending;
+        newEntry.pending = [];
+        for(let i = 0; i < callbacks.length; i++) callbacks[i](data);
+    });
+    xhr.fail(function()
+    {
+        window._batchRequestCache.delete(url);
+    });
+};
+
 window.loadProductStories = function(productID)
 {
     let branch   = $('[name=branch]').val();
@@ -69,104 +102,167 @@ window.loadScenes = function(productID, sceneName = 'scene')
 }
 
 /**
- * Set modules.
- *
- * @param  int     $branchID
- * @param  int     $productID
- * @param  int     $num
- * @access public
- * @return void
+ * 批量切换分支后加载模块、场景和需求
+ * @param event - 事件对象
  */
 window.onBranchChangedForBatch = function(event)
 {
-    const $target     = $(event.target);
-    const $currentRow = $target.closest('tr');
-    const branchID    = $target.val();
-    const moduleID    = $currentRow.find('.form-batch-control[data-name="module"] .pick-value').val();
-    const product     = productID == 0 ? $currentRow.find('.form-batch-control[data-name="product"] input').val() : productID;
+    const target     = $(event.target);
+    const currentRow = target.closest('tr');
+    const branchID   = target.val();
+    const moduleID   = currentRow.find('.form-batch-control[data-name="module"] .pick-value').val();
+    let   product    = productID;
+    if(productID == 0) product = currentRow.find('.form-batch-control[data-name="product"] input').val();
 
-    $.getJSON($.createLink('tree', 'ajaxGetModules', 'productID=' + product + '&viewType=case&branch=' + branchID + '&number=0&currentModuleID=' + moduleID), function(data)
+    const moduleParams = `productID=${product}&viewType=case&branch=${branchID}&number=0&currentModuleID=${moduleID}`;
+    const moduleLink   = $.createLink('tree', 'ajaxGetModules', moduleParams);
+    loadCachedRequest(moduleLink, function(data)
     {
         if(!data || !data.modules) return;
 
-        let $row = $currentRow;
-        while($row.length)
+        let row = currentRow;
+        while(row.length)
         {
-            const $module = $row.find('.form-batch-control[data-name="module"] .picker').zui('picker');
-            $module.render({items: data.modules});
-            $module.$.setValue(data.currentModuleID);
+            const modulePicker = row.find('.form-batch-control[data-name="module"] .picker').zui('picker');
+            modulePicker.render({items: data.modules});
+            modulePicker.$.setValue(data.currentModuleID);
 
-            $row = $row.next('tr');
-            if(!$row.find('td[data-name="module"][data-ditto="on"]').length || !$row.find('td[data-name="branch"][data-ditto="on"]').length) break;
+            row = row.next('tr');
+            const moduleDitto = row.find('td[data-name="module"][data-ditto="on"]').length;
+            const branchDitto = row.find('td[data-name="branch"][data-ditto="on"]').length;
+            if(!moduleDitto || !branchDitto) break;
         }
     });
 
-    loadScenesForBatch(product, moduleID, $currentRow);
-    loadStoriesForBatch(product, moduleID, 0, $currentRow);
+    loadScenesForBatch(product, moduleID, currentRow);
+    loadStoriesForBatch(product, moduleID, 0, currentRow);
 }
 
 window.onModuleChangedForBatch = function(event)
 {
-    const $target     = $(event.target);
-    const $currentRow = $target.closest('tr');
-    const moduleID    = $target.val();
+    const target     = $(event.target);
+    const currentRow = target.closest('tr');
+    const moduleID   = target.val();
+    let   product    = productID;
+    if(productID == 0) product = currentRow.find('.form-batch-control[data-name="product"] input').val();
 
-    loadScenesForBatch(productID, moduleID, $currentRow);
-    loadStoriesForBatch(productID, moduleID, 0, $currentRow);
+    loadScenesForBatch(product, moduleID, currentRow);
+    loadStoriesForBatch(product, moduleID, 0, currentRow);
 }
 
-window.loadScenesForBatch = function(productID, moduleID, $currentRow)
+window.loadScenesForBatch = function(productID, moduleID, currentRow)
 {
-    let branchID = $currentRow.find('.form-batch-control[data-name="branch"] .pick-value').val();
+    let branchID = currentRow.find('.form-batch-control[data-name="branch"] .pick-value').val();
     if(!branchID) branchID = 0;
 
-    const sceneLink = $.createLink('testcase', 'ajaxGetScenes', 'productID=' + productID + '&branch=' + branchID + '&moduleID=' + moduleID);
-    $.getJSON(sceneLink, function(scenes)
+    const renderScenes = function(scenes)
     {
-        let $row = $currentRow;
-        while($row.length)
+        let row = currentRow;
+        while(row.length)
         {
-            const $scene = $row.find('.form-batch-control[data-name="scene"] .picker').zui('picker');
-            $scene.render({items: scenes});
-            $scene.$.setValue($scene.$.value);
+            const scenePicker = row.find('.form-batch-control[data-name="scene"] .picker').zui('picker');
+            scenePicker.render({items: scenes});
+            scenePicker.$.setValue(scenePicker.$.value);
 
-            $row = $row.next('tr');
-            if(!$row.find('td[data-name="module"][data-ditto="on"]').length) break;
+            row = row.next('tr');
+            if(!row.find('td[data-name="module"][data-ditto="on"]').length) break;
         }
+    };
+
+    const cacheKey = `${productID}_${moduleID}_${branchID}`;
+    if(!window._testcaseSceneCache) window._testcaseSceneCache = new Map();
+    const entry = window._testcaseSceneCache.get(cacheKey);
+    if(entry !== undefined)
+    {
+        if(entry.data !== undefined) renderScenes(entry.data);
+        else entry.pending.push(renderScenes);
+        return;
+    }
+
+    const sceneParams = `productID=${productID}&branch=${branchID}&moduleID=${moduleID}`;
+    const sceneLink   = $.createLink('testcase', 'ajaxGetScenes', sceneParams);
+    const newEntry    = {url: sceneLink, data: undefined, pending: [renderScenes]};
+    window._testcaseSceneCache.set(cacheKey, newEntry);
+    const xhr = $.getJSON(sceneLink, function(scenes)
+    {
+        newEntry.data = scenes;
+        const callbacks = newEntry.pending;
+        newEntry.pending = [];
+        for(let i = 0; i < callbacks.length; i++) callbacks[i](scenes);
+    });
+    xhr.fail(function()
+    {
+        window._testcaseSceneCache.delete(cacheKey);
     });
 }
 
 /**
- * Set stories.
- *
- * @param  int     productID
- * @param  int     moduleID
- * @param  int     num
- * @access public
- * @return void
+ * 批量加载需求
+ * @param productID - 产品 ID
+ * @param moduleID - 模块 ID
+ * @param num - 数量
+ * @param currentRow - 当前行
  */
-window.loadStoriesForBatch = function(productID, moduleID, num, $currentRow = null)
+window.loadStoriesForBatch = function(productID, moduleID, num, currentRow = null)
 {
-    let branchID = $currentRow.find('.form-batch-control[data-name="branch"]').length ? $currentRow.find('.form-batch-control[data-name="branch"] .pick-value').val() : 0;
+    let branchID = 0;
+    const branchBox = currentRow.find('.form-batch-control[data-name="branch"]');
+    if(branchBox.length) branchID = branchBox.find('.pick-value').val();
     if(!branchID) branchID = 0;
 
     let objectID = 0;
     if(typeof(projectID) !== 'undefined') objectID = projectID;
     if(typeof(executionID) !== 'undefined') objectID = executionID;
 
-    const storyLink = $.createLink('story', 'ajaxGetProductStories', 'productID=' + productID + '&branch=' + branchID + '&moduleID=' + moduleID + '&storyID=0&onlyOption=false&status=active&limit=0&type=&hasParent=0&objectID=' + objectID + '&number=' + num);
-    $.getJSON(storyLink, function(stories)
+    const renderStories = function(stories)
     {
-        let $row = $currentRow;
-        while($row.length)
+        let row = currentRow;
+        while(row.length)
         {
-            const $story = $row.find('.form-batch-control[data-name="story"] .picker').zui('picker');
-            $story.render({items: stories});
-            $story.$.setValue($story.$.value);
+            const storyPicker = row.find('.form-batch-control[data-name="story"] .picker').zui('picker');
+            storyPicker.render({items: stories});
+            storyPicker.$.setValue(storyPicker.$.value);
 
-            $row = $row.next('tr');
+            row = row.next('tr');
 
-            if(($row.find('td[data-name="branch"]').length && !$row.find('td[data-name="branch"][data-ditto="on"]').length) || !$row.find('td[data-name="module"][data-ditto="on"]').length) break;
+            const branchNotDitto = row.find('td[data-name="branch"]').length
+                && !row.find('td[data-name="branch"][data-ditto="on"]').length;
+            if(branchNotDitto || !row.find('td[data-name="module"][data-ditto="on"]').length) break;
         }
+    };
+
+    const cacheKey = `${productID}_${moduleID}_${branchID}_${objectID}`;
+    if(!window._testcaseStoryCache) window._testcaseStoryCache = new Map();
+    const entry = window._testcaseStoryCache.get(cacheKey);
+    if(entry !== undefined)
+    {
+        if(entry.data !== undefined) renderStories(entry.data);
+        else entry.pending.push(renderStories);
+        return;
+    }
+
+    const storyParams = [
+        `productID=${productID}`,
+        `branch=${branchID}`,
+        `moduleID=${moduleID}`,
+        'storyID=0&onlyOption=false',
+        'status=active&limit=0',
+        'type=&hasParent=0',
+        `objectID=${objectID}`,
+        `number=${num}`
+    ].join('&');
+    const storyLink   = $.createLink('story', 'ajaxGetProductStories', storyParams);
+    const newEntry    = {url: storyLink, data: undefined, pending: [renderStories]};
+    window._testcaseStoryCache.set(cacheKey, newEntry);
+    const xhr = $.getJSON(storyLink, function(stories)
+    {
+        newEntry.data = stories;
+        const callbacks = newEntry.pending;
+        newEntry.pending = [];
+        for(let i = 0; i < callbacks.length; i++) callbacks[i](stories);
+    });
+    xhr.fail(function()
+    {
+        window._testcaseStoryCache.delete(cacheKey);
     });
 }

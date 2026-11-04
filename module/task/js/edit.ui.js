@@ -101,13 +101,6 @@ window.loadAllModule = function()
     });
 }
 
-/**
- * Change mode event.
- *
- * @param  string $mode
- * @access public
- * @return void
- */
 window.changeMode = function()
 {
     const mode = $('[name=mode]').val();
@@ -115,26 +108,38 @@ window.changeMode = function()
     {
         if(mode != 'multi')
         {
-            $('#assignedTo').picker({disabled: true});
+            $('[name=assignedTo]').picker({disabled: true});
         }
         else
         {
-            $('#assignedTo').picker({disabled: false});
+            $('[name=assignedTo]').picker({disabled: false});
         }
 
         $('.team-group').removeClass('hidden');
-        $('#estimate').attr('readonly', 'readonly').closest('.effort-input').find('.effort-input-days, .effort-input-hours').attr('readonly', 'readonly');
-        $('#left').attr('readonly', 'readonly').closest('.effort-input').find('.effort-input-days, .effort-input-hours').attr('readonly', 'readonly');
+        $('[name=estimate]').attr('readonly', 'readonly')
+            .closest('.effort-input')
+            .find('.effort-input-days, .effort-input-hours')
+            .attr('readonly', 'readonly');
+        $('[name=left]').attr('readonly', 'readonly')
+            .closest('.effort-input')
+            .find('.effort-input-days, .effort-input-hours')
+            .attr('readonly', 'readonly');
         $('[name=parent]').zui('picker').$.setValue('');
         $('[name=parent]').zui('picker').render({disabled: true});
     }
     else
     {
         $('[name=parent]').zui('picker').render({disabled: false});
-        $('#assignedTo').picker({disabled: false});
+        $('[name=assignedTo]').picker({disabled: false});
         $('.team-group').addClass('hidden');
-        $('#estimate').removeAttr('readonly').closest('.effort-input').find('.effort-input-days, .effort-input-hours').removeAttr('readonly');
-        $('#left').removeAttr('readonly').closest('.effort-input').find('.effort-input-days, .effort-input-hours').removeAttr('readonly');
+        $('[name=estimate]').removeAttr('readonly')
+            .closest('.effort-input')
+            .find('.effort-input-days, .effort-input-hours')
+            .removeAttr('readonly');
+        $('[name=left]').removeAttr('readonly')
+            .closest('.effort-input')
+            .find('.effort-input-days, .effort-input-hours')
+            .removeAttr('readonly');
     }
 }
 
@@ -209,18 +214,31 @@ window.saveTeam = function()
         }
     }
 
-    if(typeof setEffortInputValue === 'function')
+    const estimateInput = $('[name=estimate]');
+    const leftInput     = $('[name=left]');
+    const estimateBox   = estimateInput.closest('.effort-input');
+    const estimateValue = estimateBox.find('input.effort-input-value');
+    if(typeof setEffortInputValue === 'function' && estimateValue.length)
     {
-        setEffortInputValue('#estimate', totalEstimate);
-        setEffortInputValue('#left', totalLeft);
-        const $effort = $('#estimate').closest('.effort-input');
-        $('#consumedSpan').html(typeof formatEffortSplit === 'function' ? formatEffortSplit(totalConsumed, $effort.data('mode'), $effort.data('workhours')) : totalConsumed);
+        setEffortInputValue(estimateValue[0], totalEstimate);
+        const leftValue = leftInput.closest('.effort-input').find('input.effort-input-value');
+        if(leftValue.length) setEffortInputValue(leftValue[0], totalLeft);
+        else leftInput.val(totalLeft);
+
+        const effortMode = estimateBox.data('mode');
+        const workhours  = estimateBox.data('workhours');
+        let consumedText = totalConsumed;
+        if(typeof formatEffortSplit === 'function')
+        {
+            consumedText = formatEffortSplit(totalConsumed, effortMode, workhours);
+        }
+        $('#consumedSpan').html(consumedText);
     }
     else
     {
-        $('#estimate').val(totalEstimate);
+        estimateInput.val(totalEstimate);
+        leftInput.val(totalLeft);
         $('#consumedSpan').html(totalConsumed);
-        $('#left').val(totalLeft);
     }
     updateAssignedTo();
 
@@ -508,4 +526,74 @@ function checkEstStartedAndDeadline(event)
         if(parentEstStarted == '') $estStartedPicker.$.setValue('');
         if(parentDeadline == '') $deadlinePicker.$.setValue('');
     }
+}
+
+/**
+ * 自动保存恢复后重新应用页面表单联动
+ * @param formData - 缓存的表单数据
+ */
+window.afterFormRestore = function(formData)
+{
+    if(!formData) return;
+
+    const assignedTo = formData.assignedTo;
+    if(assignedTo)
+    {
+        const picker = $('[name=assignedTo]').closest('.picker-box').zui('picker');
+        if(picker) picker.$.setValue(assignedTo);
+    }
+
+    restoreStoriesLinkage(formData);
+
+    const mode = formData.mode;
+    if(!mode) return;
+
+    let totalEstimate = 0;
+    let totalConsumed = 0;
+    let totalLeft     = 0;
+    $('#teamTable').find('.picker-box').each(function()
+    {
+        if(!$(this).find('[name^=team]').val()) return;
+
+        const row = $(this).closest('tr');
+        totalEstimate += parseFloat(row.find('[name^=teamEstimate]').val() || 0);
+        totalConsumed += parseFloat(row.find('[name^=teamConsumed]').val() || 0);
+        totalLeft     += parseFloat(row.find('[name^=teamLeft]').val() || 0);
+    });
+
+    if(totalEstimate > 0 && !$('[name=estimate]').val()) $('[name=estimate]').val(totalEstimate);
+    if(totalConsumed > 0 && $('#consumedSpan').length)   $('#consumedSpan').html(totalConsumed);
+    if(totalLeft > 0 && !$('[name=left]').val())         $('[name=left]').val(totalLeft);
+}
+
+/**
+ * 自动保存恢复后重新加载研发需求并回填
+ * @param formData - 缓存的表单数据
+ */
+function restoreStoriesLinkage(formData)
+{
+    const story = formData && formData.story ? formData.story : '';
+    if(!story) return;
+
+    const executionID = formData.execution ? formData.execution : $('[name=execution]').val();
+    const moduleID    = formData.module ? formData.module : $('[name=module]').val();
+    const params      = [
+        `executionID=${executionID}`,
+        'productID=0',
+        'branch=all',
+        `moduleID=${moduleID}`,
+        `storyID=${story}`,
+        'pageType=',
+        'type=full',
+        'status=active'
+    ].join('&');
+    const link = $.createLink('story', 'ajaxGetExecutionStories', params);
+    $.getJSON(link, function(storyItems)
+    {
+        const picker = $('[name=story]').closest('.picker-box').zui('picker');
+        if(!picker) return;
+
+        picker.render({items: storyItems});
+        picker.$.setValue(story);
+    });
 }
