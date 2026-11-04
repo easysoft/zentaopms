@@ -26,17 +26,18 @@ foreach($kanbanList as $current => $region)
         }
 
         $kanbanList[$current]['items'][$index] = $group;
-        $kanbanList[$current]['kanbanProps']['getLane']       = jsRaw('window.getLane');
-        $kanbanList[$current]['kanbanProps']['getCol']        = jsRaw('window.getCol');
-        $kanbanList[$current]['kanbanProps']['getItem']       = jsRaw('window.getItem');
-        $kanbanList[$current]['kanbanProps']['colWidth']      = 'auto';
-        $kanbanList[$current]['kanbanProps']['laneHeight']    = 'auto';
-        $kanbanList[$current]['kanbanProps']['minColWidth']   = $kanban->fluidBoard == '0' ? $kanban->colWidth : $kanban->minColWidth;
-        $kanbanList[$current]['kanbanProps']['maxColWidth']   = $kanban->fluidBoard == '0' ? $kanban->colWidth : $kanban->maxColWidth;
-        $kanbanList[$current]['kanbanProps']['maxLaneHeight'] = '500';
-        $kanbanList[$current]['kanbanProps']['colProps']      = array('actions' => jsRaw('window.getColActions'), 'titleAlign' => $kanban->alignment, 'showWIP' => $kanban->showWIP, 'limitWIP' => $kanban->limitWIP);
-        $kanbanList[$current]['kanbanProps']['laneProps']     = array('actions' => jsRaw('window.getLaneActions'));
-        $kanbanList[$current]['kanbanProps']['itemProps']     = array('actions' => jsRaw('window.getItemActions'));
+        $kanbanList[$current]['kanbanProps']['getLane']           = jsRaw('window.getLane');
+        $kanbanList[$current]['kanbanProps']['getCol']            = jsRaw('window.getCol');
+        $kanbanList[$current]['kanbanProps']['getItem']           = jsRaw('window.getItem');
+        $kanbanList[$current]['kanbanProps']['colWidth']          = 'auto';
+        $kanbanList[$current]['kanbanProps']['laneHeight']        = 'auto';
+        $kanbanList[$current]['kanbanProps']['minColWidth']       = $kanban->fluidBoard == '0' ? $kanban->colWidth : $kanban->minColWidth;
+        $kanbanList[$current]['kanbanProps']['maxColWidth']       = $kanban->fluidBoard == '0' ? $kanban->colWidth : $kanban->maxColWidth;
+        $kanbanList[$current]['kanbanProps']['maxLaneHeight']     = '500';
+        $kanbanList[$current]['kanbanProps']['colProps']          = array('actions' => jsRaw('window.getColActions'), 'titleAlign' => $kanban->alignment, 'showWIP' => $kanban->showWIP, 'limitWIP' => $kanban->limitWIP);
+        $kanbanList[$current]['kanbanProps']['laneProps']         = array('actions' => jsRaw('window.getLaneActions'));
+        $kanbanList[$current]['kanbanProps']['itemProps']         = array('actions' => jsRaw('window.getItemActions'));
+        $kanbanList[$current]['kanbanProps']['backgroundPattern'] = (int)$kanban->backgroundPattern === 1 ? 'horizontal' : 'vertical';
 
         if($canModify)
         {

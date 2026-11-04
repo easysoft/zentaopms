@@ -1,7 +1,15 @@
 window.updateKanbanRegion = function(regionID, kanbanData)
 {
     if(!regionID || !kanbanData) return;
-    $('.kanban-list').zui('kanbanlist').$.getKanban(regionID).update(kanbanData);
+
+    const kanbanList = $('.kanban-list').zui('kanbanlist');
+    if(!kanbanList) return;
+
+    const items = kanbanList.options.items || [];
+    const index = items.findIndex(item => String(item.key) === String(regionID) || String(item.id) === String(regionID));
+    if(index !== -1) items[index] = $.extend({}, items[index], kanbanData);
+
+    kanbanList.render(kanbanList.options);
 }
 
 window.changeSpaceType = function()
@@ -47,7 +55,7 @@ window.changeKanbanType = function()
 {
     const type = $('[name=type]:checked').val();
     const url  = $.createLink('kanban', 'create', 'spaceID=' + spaceID + '&type=' + type);
-    loadPartial(url, '#WIPCountBox, #limitWIPCountBox, #spaceBox, #nameBox, #ownerBox, #teamBox, #fixedColBox, #autoColBox, #archiveBox, #manageProgressBox, #alignmentBox, #descBox, #whitelistBox', {success: function()
+    loadPartial(url, '#WIPCountBox, #limitWIPCountBox, #spaceBox, #nameBox, #ownerBox, #teamBox, #fixedColBox, #autoColBox, #archiveBox, #manageProgressBox, #alignmentBox, #backgroundPatternBox, #descBox, #whitelistBox', {success: function()
     {
         setTimeout(function()
         {
