@@ -6,13 +6,13 @@
     },
     "zentaoext": {
       "gitRepo": "zentao/zentaoext",
-      "gitVersion": "feature/three-in-one"
+      "gitVersion": "release/14.0"
     },
     "zentaomax": {
-      "gitVersion": "feature/three-in-one"
+      "gitVersion": "release/9.0"
     },
     "zentaoipd": {
-      "gitVersion": "feature/three-in-one"
+      "gitVersion": "release/6.0"
     },
     "devops": {
       "gitRepo": "zentao/devops"
