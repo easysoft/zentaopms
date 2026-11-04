@@ -803,6 +803,11 @@ class searchModel extends model
         {
             $query = $this->dao->select('DISTINCT t1.*, t2.content, t2.digest')->from($table)->alias('t1')->leftJoin(TABLE_DOCCONTENT)->alias('t2')->on('t1.id=t2.doc')->where('t1.deleted')->eq('0')->andWhere('t1.version=t2.version');
         }
+        elseif($type == 'file')
+        {
+            $query = $this->dao->select('t1.*')->from(TABLE_FILE)->alias('t1')
+                ->where('t1.deleted')->eq('0');
+        }
         else
         {
             $data = '';

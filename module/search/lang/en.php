@@ -103,6 +103,10 @@ $lang->search->modules['story']       = $lang->SRCommon;
 $lang->search->modules['requirement'] = $lang->URCommon;
 $lang->search->modules['epic']        = $lang->ERCommon;
 $lang->search->modules['aiapp']       = 'AI';
+$lang->search->modules['file']        = 'File';
+
+$lang->searchObjects['file'] = 'File';
+$lang->search->fileSummary   = 'Belongs to %s: #%d %s';
 
 $lang->search->objectTypeList['story']            = $lang->SRCommon;
 $lang->search->objectTypeList['requirement']      = $lang->URCommon;
