@@ -1,7 +1,7 @@
 @font-face {
     font-family: ZentaoIcon;
-    src: url("/exts/zentao/icons/public/ZentaoIcon.eot?v=1.74");
-    src: url("/exts/zentao/icons/public/ZentaoIcon.woff?v=1.74") format("woff"), url("/exts/zentao/icons/public/ZentaoIcon.ttf?v=1.74") format("truetype"), url("/exts/zentao/icons/public/ZentaoIcon.svg?v=1.74#regular") format("svg");
+    src: url("../icons/ZentaoIcon.eot?v=1.74");
+    src: url("../icons/ZentaoIcon.woff?v=1.74") format("woff"), url("../icons/ZentaoIcon.ttf?v=1.74") format("truetype"), url("../icons/ZentaoIcon.svg?v=1.74#regular") format("svg");
     font-weight: normal;font-style: normal;
 }
 
