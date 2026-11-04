@@ -3065,6 +3065,170 @@ class kanbanModelTest extends baseTest
     }
 
     /**
+     * Test get region group orders.
+     *
+     * @param  array  $regionIDs
+     * @param  string $account
+     * @access public
+     * @return array
+     */
+    public function getRegionGroupOrdersTest(array $regionIDs, string $account): array
+    {
+        return $this->invokeArgs('getRegionGroupOrders', [$regionIDs, $account]);
+    }
+
+    /**
+     * Test get region group order.
+     *
+     * @param  int    $regionID
+     * @param  string $account
+     * @access public
+     * @return array
+     */
+    public function getRegionGroupOrderTest(int $regionID, string $account): array
+    {
+        return $this->invokeArgs('getRegionGroupOrder', [$regionID, $account]);
+    }
+
+    /**
+     * Test parse group order.
+     *
+     * @param  string $orders
+     * @access public
+     * @return array
+     */
+    public function parseGroupOrderTest(string $orders): array
+    {
+        return $this->invokeArgs('parseGroupOrder', [$orders]);
+    }
+
+    /**
+     * Test sort groups by order.
+     *
+     * @param  array $groups
+     * @param  array $groupIDs
+     * @access public
+     * @return array
+     */
+    public function sortGroupsByOrderTest(array $groups, array $groupIDs): array
+    {
+        return $this->invokeArgs('sortGroupsByOrder', [$groups, $groupIDs]);
+    }
+
+    /**
+     * Test sort group IDs by order.
+     *
+     * @param  array $groupIDs
+     * @param  array $orderedGroupIDs
+     * @access public
+     * @return array
+     */
+    public function sortGroupIDsByOrderTest(array $groupIDs, array $orderedGroupIDs): array
+    {
+        return $this->invokeArgs('sortGroupIDsByOrder', [$groupIDs, $orderedGroupIDs]);
+    }
+
+    /**
+     * Test get execution group sort items.
+     *
+     * @param  int    $executionID
+     * @param  int    $regionID
+     * @param  string $browseType
+     * @param  string $account
+     * @access public
+     * @return array
+     */
+    public function getExecutionGroupSortItemsTest(int $executionID, int $regionID, string $browseType, string $account): array
+    {
+        return $this->invokeArgs('getExecutionGroupSortItems', [$executionID, $regionID, $browseType, $account]);
+    }
+
+    /**
+     * Test remove lane sort actions.
+     *
+     * @param  array $laneGroup
+     * @access public
+     * @return array
+     */
+    public function removeLaneSortActionsTest(array $laneGroup): array
+    {
+        $args = array(&$laneGroup);
+        $this->invokeArgs('removeLaneSortActions', $args);
+
+        return $laneGroup;
+    }
+
+    /**
+     * Test count visible groups.
+     *
+     * @param  array $groups
+     * @param  array $laneGroup
+     * @access public
+     * @return int
+     */
+    public function countVisibleGroupsTest(array $groups, array $laneGroup): int
+    {
+        return $this->invokeArgs('countVisibleGroups', [$groups, $laneGroup]);
+    }
+
+    /**
+     * Test add lane sort actions.
+     *
+     * @param  array $laneGroup
+     * @param  array $groups
+     * @access public
+     * @return array
+     */
+    public function addLaneSortActionsTest(array $laneGroup, array $groups): array
+    {
+        $args = array(&$laneGroup, $groups);
+        $this->invokeArgs('addLaneSortActions', $args);
+
+        return $laneGroup;
+    }
+
+    /**
+     * Test get execution lane order.
+     *
+     * @param  int    $executionID
+     * @param  string $account
+     * @access public
+     * @return array
+     */
+    public function getExecutionLaneOrderTest(int $executionID, string $account): array
+    {
+        return $this->invokeArgs('getExecutionLaneOrder', [$executionID, $account]);
+    }
+
+    /**
+     * Test get task kanban lane map.
+     *
+     * @param  object $execution
+     * @param  string $browseType
+     * @access public
+     * @return array
+     */
+    public function getTaskKanbanLaneMapTest(object $execution, string $browseType): array
+    {
+        return $this->invokeArgs('getTaskKanbanLaneMap', [$execution, $browseType]);
+    }
+
+    /**
+     * Test get execution lane sort items.
+     *
+     * @param  object $execution
+     * @param  string $browseType
+     * @param  string $account
+     * @access public
+     * @return array
+     */
+    public function getExecutionLaneSortItemsTest(object $execution, string $browseType, string $account): array
+    {
+        return $this->invokeArgs('getExecutionLaneSortItems', [$execution, $browseType, $account]);
+    }
+
+
+    /**
      * Test getCardPreAndNext method.
      *
      * @param  int $cardID
