@@ -1101,6 +1101,47 @@ class repoModelTest extends baseTest
         return $objects;
     }
 
+    /**
+     * Test createViewLink method.
+     *
+     * @param  int    $repoID
+     * @param  string $path
+     * @param  string $branch
+     * @param  int    $objectID
+     * @param  array  $extraParams
+     * @access public
+     * @return array
+     */
+    public function createViewLinkTest(int $repoID = 0, string $path = '', string $branch = '', int $objectID = 0, array $extraParams = array())
+    {
+        $this->instance->config->webRoot     = '';
+        $this->instance->config->requestType = 'PATH_INFO';
+        $link = $this->instance->createViewLink($repoID, $path, $branch, $objectID, $extraParams);
+
+        parse_str((string)parse_url($link, PHP_URL_QUERY), $query);
+        return array(
+            'path'    => isset($query['path']) ? helper::safe64Decode($query['path']) : '',
+            'branch'  => isset($query['branch']) ? helper::safe64Decode($query['branch']) : '',
+            'showBug' => isset($query['showBug']) ? (int)$query['showBug'] : 0,
+            'legacy'  => strpos($link, 'repoPath=') !== false || strpos($link, 'entry=') !== false || strpos($link, 'revision=') !== false ? 1 : 0
+        );
+    }
+
+    /**
+     * Test isCommitRevision method.
+     *
+     * @param  string $revision
+     * @access public
+     * @return string
+     */
+    public function isCommitRevisionTest(string $revision): string
+    {
+        $result = $this->instance->isCommitRevision($revision);
+        if(dao::isError()) return dao::getError();
+
+        return $result ? '1' : '0';
+    }
+
     public function markSyncedTest($repoID)
     {
         $objects = $this->instance->markSynced($repoID);
