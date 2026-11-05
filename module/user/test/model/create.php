@@ -4,12 +4,16 @@
 /**
 
 title=测试 userModel->create();
+timeout=0
 cid=19596
 
 - 使用系统预留用户名，返回 false。属性result @0
 - 使用系统预留用户名，提示错误信息。第errors条的account属性 @用户名已被系统预留
 - 密码为空，返回 false。属性result @0
 - 密码为空，提示错误信息。第errors条的password1属性 @『密码』不能为空。
+- 强明文配弱密码哈希，返回 false。属性result @0
+- 强明文配弱密码哈希，提示错误信息。第errors条的password1属性 @密码校验失败，请刷新页面后重试。
+- 校验失败时不能创建用户。 @0
 - 密码长度不够，返回 false。属性result @0
 - 密码长度不够，提示错误信息。第errors条的password1属性 @密码须6位及以上。
 - 两次密码不同，返回 false。属性result @0
@@ -23,7 +27,6 @@ cid=19596
 - 必填项为空，返回 false。属性result @0
 - 用户名为空，提示错误信息。第errors条的account属性 @『用户名』不能为空。
 - 姓名为空，提示错误信息。第errors条的realname属性 @『姓名』不能为空。
-- 密码为空，提示错误信息。第errors条的password属性 @『密码』不能为空。
 - 界面类型为空，提示错误信息。第errors条的visions属性 @『界面类型』不能为空。
 - 用户名重复，返回 false。属性result @0
 - 用户名重复，提示错误信息。第errors条的account属性 @『用户名』已经有『user1』这条记录了。如果您确定该记录已删除，请到后台-系统设置-回收站还原。
@@ -134,9 +137,28 @@ $result = $userTest->createTest($user2);
 r($result) && p('result')           && e(0);                    // 密码为空，返回 false。
 r($result) && p('errors:password1') && e('『密码』不能为空。'); // 密码为空，提示错误信息。
 
+/* 检测强明文不能为弱密码哈希通过校验。 */
+$user2 = clone $template;
+$user2->account          = 'userPasswordMismatch';
+$user2->realname         = 'userPasswordMismatch';
+$user2->password         = md5('ab3');
+$user2->password1        = md5('ab3');
+$user2->password2        = md5('ab3');
+$user2->passwordPlain    = 'Abcd1234!';
+$user2->passwordLength   = 32;
+$user2->passwordStrength = 3;
+$result = $userTest->createTest($user2);
+r($result) && p('result')           && e(0);                     // 强明文配弱密码哈希，返回 false。
+r($result) && p('errors:password1') && e('密码校验失败，请刷新页面后重试。'); // 强明文配弱密码哈希，提示错误信息。
+$createdUser = $tester->dao->select('id')->from(TABLE_USER)->where('account')->eq('userPasswordMismatch')->fetch();
+r($createdUser) && p() && e(0);                                  // 校验失败时不能创建用户。
+
 /* 检测密码长度。*/
 $user3 = clone $template;
-$user3->password1      = $password;
+$shortPassword         = md5('12345');
+$user3->password       = $shortPassword;
+$user3->password1      = $shortPassword;
+$user3->password2      = $shortPassword;
 $user3->passwordLength = 5;
 $user3->passwordPlain  = '12345';
 $result = $userTest->createTest($user3);
@@ -175,13 +197,11 @@ r($result) && p('errors:newCompany') && e('~~'); // 创建外部公司，公司�
 $user7 = clone $template;
 $user7->account  = '';
 $user7->realname = '';
-$user7->password = '';
 $user7->visions  = '';
 $result = $userTest->createTest($user7);
 r($result) && p('result')          && e(0);                        // 必填项为空，返回 false。
 r($result) && p('errors:account')  && e('『用户名』不能为空。');   // 用户名为空，提示错误信息。
 r($result) && p('errors:realname') && e('『姓名』不能为空。');     // 姓名为空，提示错误信息。
-r($result) && p('errors:password') && e('『密码』不能为空。');     // 密码为空，提示错误信息。
 r($result) && p('errors:visions')  && e('『界面类型』不能为空。'); // 界面类型为空，提示错误信息。
 
 /* 检测用户名唯一性。*/

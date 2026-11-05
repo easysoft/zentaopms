@@ -16,6 +16,9 @@ cid=18401
 - 执行ssoTest模块的bindTest方法 @该用户名已经存在，请更换用户名，或直接绑定到该用户。
 - 执行ssoTest模块的bindTest方法第account条的0属性 @『用户名』只能是字母、数字或下划线的组合三位以上。
 - 执行ssoTest模块的bindTest方法 @0
+- 特殊字符密码生成正确入库哈希。 @1
+- 特殊字符原密码可正常绑定。属性account,ranzhi @user2,ranzhi9
+- 密码首尾空白归一化后可正常绑定。属性account,ranzhi @user2,ranzhi10
 
 */
 
@@ -134,3 +137,50 @@ $ssoData->account    = 'ranzhi7';
 $_SESSION['ssoData'] = $ssoData;
 
 r($ssoTest->bindTest()) && p() && e('0');
+
+// 测试步骤8：添加用户时密码包含 HTML 特殊字符
+$specialPassword = "Admin123&\"!xyz";
+$_POST = array();
+$_POST['account']          = 'specialpwd';
+$_POST['password1']        = $specialPassword;
+$_POST['password2']        = $specialPassword;
+$_POST['realname']         = '特殊密码用户';
+$_POST['gender']           = 'm';
+$_POST['email']            = 'specialpwd@test.com';
+$_POST['role']             = 'dev';
+$_POST['bindType']         = 'add';
+$_POST['passwordStrength'] = '3';
+$_POST['passwordLength']   = strlen($specialPassword);
+
+$ssoData = new stdclass();
+$ssoData->account    = 'ranzhi8';
+$_SESSION['ssoData'] = $ssoData;
+
+$result = $ssoTest->bindTest();
+r($result && $result->password === md5($specialPassword)) && p() && e(1);
+
+// 测试步骤9：使用特殊字符原密码绑定已有用户
+$specialBindPassword = "Admin123&\"!xyz";
+$tester->dao->update(TABLE_USER)->set('password')->eq(md5($specialBindPassword))->where('account')->eq('user2')->exec();
+$_POST = array();
+$_POST['bindUser']     = 'user2';
+$_POST['bindPassword'] = $specialBindPassword;
+$_POST['bindType']     = 'bind';
+
+$ssoData = new stdclass();
+$ssoData->account    = 'ranzhi9';
+$_SESSION['ssoData'] = $ssoData;
+
+r($ssoTest->bindTest()) && p('account,ranzhi') && e('user2,ranzhi9');
+
+// 测试步骤10：绑定时密码首尾空白归一化
+$_POST = array();
+$_POST['bindUser']     = 'user2';
+$_POST['bindPassword'] = ' ' . $specialBindPassword . ' ';
+$_POST['bindType']     = 'bind';
+
+$ssoData = new stdclass();
+$ssoData->account    = 'ranzhi10';
+$_SESSION['ssoData'] = $ssoData;
+
+r($ssoTest->bindTest()) && p('account,ranzhi') && e('user2,ranzhi10');

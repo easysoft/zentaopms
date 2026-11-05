@@ -244,17 +244,17 @@ $lang->user->placeholder->passwordStrengthCheck[1] = 'Le mot de passe doit ≥ 6
 $lang->user->placeholder->passwordStrengthCheck[2] = 'Le mot de passe doit ≥ 10 caractères, combinaison de lettres majuscules, minuscules, de chiffres et de symboles spéciaux.';
 
 $lang->user->error = new stdclass();
-$lang->user->error->account        = 'compte doit être >= 3 lettres, souligné ou chiffres';
-$lang->user->error->accountDupl    = 'compte déjà utilisé par quelqu\'un d\'autre.';
-$lang->user->error->realname       = 'doit être votre véritable nom';
-$lang->user->error->visions        = 'must be version type';
-$lang->user->error->password       = 'Mot de passe doit être >= 6 caractères.';
-$lang->user->error->mail           = 'entrez une adresse mail valide';
-$lang->user->error->reserved       = 'compte réservé. Vous ne pouvez pas l\'utiliser.';
-$lang->user->error->weakPassword   = 'la force du mot de passe est inférieure au paramètrage système.';
-$lang->user->error->dangerPassword = "Les mots de passe ne peuvent pas utiliser ces [%s] mots de passe faibles couramment utilisés.";
-$lang->user->errorEmptyAccount     = "Le nom d'utilisateur ne peut pas être vide, veuillez saisir avant d'enregistrer.";
-
+$lang->user->error->account          = 'compte doit être >= 3 lettres, souligné ou chiffres';
+$lang->user->error->accountDupl      = 'compte déjà utilisé par quelqu\'un d\'autre.';
+$lang->user->error->realname         = 'doit être votre véritable nom';
+$lang->user->error->visions          = 'must be version type';
+$lang->user->error->password         = 'Mot de passe doit être >= 6 caractères.';
+$lang->user->error->passwordMismatch = 'La vérification du mot de passe a échoué. Veuillez actualiser la page et réessayer.';
+$lang->user->error->mail             = 'entrez une adresse mail valide';
+$lang->user->error->reserved         = 'compte réservé. Vous ne pouvez pas l\'utiliser.';
+$lang->user->error->weakPassword     = 'la force du mot de passe est inférieure au paramètrage système.';
+$lang->user->error->dangerPassword   = "Les mots de passe ne peuvent pas utiliser ces [%s] mots de passe faibles couramment utilisés.";
+$lang->user->errorEmptyAccount       = "Le nom d'utilisateur ne peut pas être vide, veuillez saisir avant d'enregistrer.";
 $lang->user->error->url              = "Invalid address. Please contact your ZenTao Admin.";
 $lang->user->error->verify           = "Wrong account or password.";
 $lang->user->error->verifyPassword   = "Vérification en échec. Entrez votre Mot de Passe de Connexion.";

@@ -179,7 +179,10 @@ r($result) && p('errors:account') && e('用户名已被系统预留'); // 使用
  *检测密码长度。
  */
 $user2 = clone $template;
-$user2->password1      = $password;
+$shortPassword         = md5('12345');
+$user2->password       = $shortPassword;
+$user2->password1      = $shortPassword;
+$user2->password2      = $shortPassword;
 $user2->passwordLength = 5;
 $user2->passwordPlain  = '12345';
 $result = $userTest->updateTest($user2);
