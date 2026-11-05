@@ -13,12 +13,26 @@
         loadBlame: (ref, path) => zui.loadBlame(window.editorHubRepoID, ref, path),
         resolveFileUrl: (ref, path, options) =>
         {
-            if(options && options.download) return $.createLink('repo', 'download', 'repoID=' + window.editorHubRepoID + '&path=' + zui.encodeSafe64(encodeURIComponent(path)) + '&fromRevision=' + zui.encodeSafe64(ref || 'HEAD'));
+            if(options && options.download)
+            {
+                const url = $.createLink('repo', 'download', 'repoID=' + window.editorHubRepoID + '&path=' + zui.encodeSafe64(encodeURIComponent(path)) + '&fromRevision=' + zui.encodeSafe64(ref || 'HEAD'));
+                window.open(url, '_self');
+                return '';
+            }
 
             return $.createLink('repo', 'ajaxGetFilePreview', 'repoID=' + window.editorHubRepoID, null, null, {
                 branch: encodeURIComponent(ref || 'HEAD'),
                 path: encodeURIComponent(zui.encodeSafe64(path))
             });
-        }
+        },
+        resolveHistoryUrl: (ref, path) => $.createLink(
+            'repo',
+            'blame',
+            'repoID=' + window.editorHubRepoID
+                + '&objectID=' + window.editorHubObjectID
+                + '&entry=' + zui.encodeSafe64(encodeURIComponent(path))
+                + '&revision=' + encodeURIComponent(ref || 'HEAD')
+                + '&encoding=' + encodeURIComponent(window.editorHubEncoding || '')
+        )
     };
 })();
