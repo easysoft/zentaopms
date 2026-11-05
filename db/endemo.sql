@@ -396,12 +396,12 @@ REPLACE INTO `zt_kanbancolumn` (`id`, `parent`, `type`, `region`, `group`, `name
 (53, 0, 'canceled', 0, 0, '已取消', '#333', -1, 0, '0', '0'),
 (54, 0, 'closed', 0, 0, '已关闭', '#333', -1, 0, '0', '0');
 REPLACE INTO `zt_kanbanlane` (`id`, `execution`, `type`, `region`, `group`, `groupby`, `extra`, `name`, `color`, `order`, `lastEditedTime`, `deleted`) VALUES
-(1, 3, 'story', 0, 0, '', '', '研发需求', '#7ec5ff', 5, '2024-04-02 15:49:22', '0'),
-(2, 3, 'bug', 0, 0, '', '', 'Bug', '#ba55d3', 10, '2024-04-02 16:17:49', '0'),
-(3, 3, 'task', 0, 0, '', '', '任务', '#4169e1', 15, '2024-04-02 16:01:05', '0'),
-(4, 4, 'story', 0, 0, '', '', '研发需求', '#7ec5ff', 5, NULL, '0'),
-(5, 4, 'bug', 0, 0, '', '', 'Bug', '#ba55d3', 10, NULL, '0'),
-(6, 4, 'task', 0, 0, '', '', '任务', '#4169e1', 15, NULL, '0');
+(1, 3, 'story', 0, 0, '', '', '研发需求', '#ecf6ff', 5, '2024-04-02 15:49:22', '0'),
+(2, 3, 'bug', 0, 0, '', '', 'Bug', '#f5e6f8', 10, '2024-04-02 16:17:49', '0'),
+(3, 3, 'task', 0, 0, '', '', '任务', '#e3e9fb', 15, '2024-04-02 16:01:05', '0'),
+(4, 4, 'story', 0, 0, '', '', '研发需求', '#ecf6ff', 5, NULL, '0'),
+(5, 4, 'bug', 0, 0, '', '', 'Bug', '#f5e6f8', 10, NULL, '0'),
+(6, 4, 'task', 0, 0, '', '', '任务', '#e3e9fb', 15, NULL, '0');
 REPLACE INTO `zt_module` (`id`, `root`, `branch`, `name`, `parent`, `path`, `grade`, `order`, `type`, `from`, `owner`, `collector`, `short`, `deleted`) VALUES
 (2, 1, 0, '首页', 0, ',2,', 1, 10, 'story', 0, '', '', '', '0'),
 (3, 1, 0, '新闻中心', 0, ',3,', 1, 20, 'story', 0, '', '', '', '0'),
