@@ -476,13 +476,14 @@ class user extends control
         {
             if($this->app->apiVersion == 'v2')
             {
-                $_POST['password1']        = md5($_POST['password']);
-                $_POST['password2']        = md5($_POST['password']);
-                $_POST['passwordLength']   = strlen($_POST['password']);
+                $password                  = isset($_POST['password']) ? trim((string)$_POST['password']) : '';
+                $_POST['password1']        = md5($password);
+                $_POST['password2']        = md5($password);
+                $_POST['passwordLength']   = strlen($password);
                 $_POST['passwordStrength'] = 2;
-                $_POST['passwordPlain']    = $_POST['password'];
+                $_POST['passwordPlain']    = $password;
                 $_POST['verifyPassword']   = 'PASSWORD';
-                $this->post->passwordPlain = $_POST['password'];
+                $this->post->passwordPlain = $password;
             }
 
             $user = form::data($this->config->user->form->create)
@@ -566,11 +567,13 @@ class user extends control
         {
             if($this->app->apiVersion == 'v2')
             {
-                $_POST['password1']        = isset($_POST['password']) ? md5($_POST['password']) : '';
-                $_POST['password2']        = isset($_POST['password']) ? md5($_POST['password']) : '';
-                $_POST['passwordLength']   = isset($_POST['password']) ? strlen($_POST['password']) : 0;
+                $hasPassword               = isset($_POST['password']);
+                $password                  = $hasPassword ? trim((string)$_POST['password']) : '';
+                $_POST['password1']        = $hasPassword ? md5($password) : '';
+                $_POST['password2']        = $hasPassword ? md5($password) : '';
+                $_POST['passwordLength']   = strlen($password);
                 $_POST['passwordStrength'] = 2;
-                $_POST['passwordPlain']    = isset($_POST['password']) ? $_POST['password'] : '';
+                $_POST['passwordPlain']    = $password;
                 $this->post->passwordPlain = $_POST['passwordPlain'];
             }
 

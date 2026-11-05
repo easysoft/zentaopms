@@ -4,6 +4,7 @@
 /**
 
 title=测试 userModel->updatePassword();
+timeout=0
 cid=19660
 
 - 密码为空，返回 false。属性result @0
@@ -12,6 +13,9 @@ cid=19660
 - 密码长度不够，提示错误信息。第errors条的password1属性 @密码须6位及以上。
 - 两次密码不相同，返回 false。属性result @0
 - 两次密码不相同，提示错误信息。第errors条的password1属性 @两次密码应该相同。
+- 强明文配弱密码哈希，返回 false。属性result @0
+- 强明文配弱密码哈希，提示错误信息。第errors条的password1属性 @密码校验失败，请刷新页面后重试。
+- 校验失败时不能修改用户密码。 @1
 - 原密码不正确，返回 false。属性result @0
 - 原密码不正确，提示错误信息。第errors条的originalPassword属性 @原密码不正确
 - 密码符合要求，返回 true。属性result @1
@@ -41,13 +45,15 @@ unset($config->safe->weak);
 
 $random   = updateSessionRandom();
 $password = md5(654321);
+$shortPassword = md5('65432');
 $original = md5($app->user->password  . $random);
 
 $user1 = (object)array('originalPassword' => $original, 'password' => $password, 'password1' => '',        'password2' => $password, 'passwordStrength' => 0, 'passwordLength' => 6, 'passwordPlain' => '654321');
-$user2 = (object)array('originalPassword' => $original, 'password' => $password, 'password1' => $password, 'password2' => $password, 'passwordStrength' => 0, 'passwordLength' => 5, 'passwordPlain' => '65432');
+$user2 = (object)array('originalPassword' => $original, 'password' => $shortPassword, 'password1' => $shortPassword, 'password2' => $shortPassword, 'passwordStrength' => 0, 'passwordLength' => 5, 'passwordPlain' => '65432');
 $user3 = (object)array('originalPassword' => $original, 'password' => $password, 'password1' => $password, 'password2' => '',        'passwordStrength' => 0, 'passwordLength' => 6, 'passwordPlain' => '654321');
 $user4 = (object)array('originalPassword' => '',        'password' => $password, 'password1' => $password, 'password2' => $password, 'passwordStrength' => 0, 'passwordLength' => 6, 'passwordPlain' => '654321');
 $user5 = (object)array('originalPassword' => $original, 'password' => $password, 'password1' => $password, 'password2' => $password, 'passwordStrength' => 0, 'passwordLength' => 6, 'passwordPlain' => '654321');
+$user6 = (object)array('originalPassword' => $original, 'password' => md5('ab3'), 'password1' => md5('ab3'), 'password2' => md5('ab3'), 'passwordStrength' => 3, 'passwordLength' => 32, 'passwordPlain' => 'Abcd1234!');
 
 $result = $userTest->updatePasswordTest($user1);
 r($result) && p('result')           && e(0);                    // 密码为空，返回 false。
@@ -60,6 +66,13 @@ r($result) && p('errors:password1') && e('密码须6位及以上。'); // 密码
 $result = $userTest->updatePasswordTest($user3);
 r($result) && p('result')           && e(0);                    // 两次密码不相同，返回 false。
 r($result) && p('errors:password1') && e('两次密码应该相同。'); // 两次密码不相同，提示错误信息。
+
+$oldPassword = $userTest->getByIdTest($app->user->account)->password;
+$result = $userTest->updatePasswordTest($user6);
+r($result) && p('result')           && e(0);                     // 强明文配弱密码哈希，返回 false。
+r($result) && p('errors:password1') && e('密码校验失败，请刷新页面后重试。'); // 强明文配弱密码哈希，提示错误信息。
+$newPassword = $userTest->getByIdTest($app->user->account)->password;
+r($oldPassword == $newPassword) && p() && e(1); // 校验失败时不能修改用户密码。
 
 $result = $userTest->updatePasswordTest($user4);
 r($result) && p('result')                  && e(0);              // 原密码不正确，返回 false。
