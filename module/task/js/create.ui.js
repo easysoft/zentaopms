@@ -259,11 +259,7 @@ function toggleTeam()
         $assignedTo.find('.add-team').removeClass('hidden');
         $assignedTo.find('.picker-box').addClass('hidden');
         $assignedTo.find('.assignedToList').removeClass('hidden');
-        $('input[name=estimate]').attr('disabled', true)
-            .closest('.effort-input, .effort-input-plain')
-            .addClass('disabled')
-            .find('.effort-input-days, .effort-input-hours')
-            .attr('disabled', true);
+        $('input[name=estimate]').attr('disabled', true).closest('.effort-input').find('.effort-input-days, .effort-input-hours').attr('disabled', true);
         $('[name=parent]').zui('picker').$.setValue('');
         $('[name=parent]').zui('picker').render({disabled: true});
     }
@@ -272,11 +268,7 @@ function toggleTeam()
         $assignedTo.find('.add-team').addClass('hidden');
         $assignedTo.find('.picker-box').removeClass('hidden');
         $assignedTo.find('.assignedToList').addClass('hidden');
-        $('input[name=estimate]').removeAttr('disabled')
-            .closest('.effort-input, .effort-input-plain')
-            .removeClass('disabled')
-            .find('.effort-input-days, .effort-input-hours')
-            .removeAttr('disabled');
+        $('input[name=estimate]').removeAttr('disabled').closest('.effort-input').find('.effort-input-days, .effort-input-hours').removeAttr('disabled');
         $('[name=parent]').zui('picker').render({disabled: false});
     }
 }

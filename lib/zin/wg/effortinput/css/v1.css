@@ -42,6 +42,14 @@
 .effort-input-days-only .effort-input-hours-cell {
   display: none;
 }
+.effort-input:has(input[readonly]),
+.effort-input-plain:has(input[readonly]) {
+  background-color: var(--form-control-readonly, #eff1f3);
+}
+.effort-input:has(input[disabled]),
+.effort-input-plain:has(input[disabled]) {
+  background-color: var(--form-control-disabled, #eff1f3);
+}
 .effort-input.disabled,
 .effort-input-plain.disabled {
   opacity: 0.6;
