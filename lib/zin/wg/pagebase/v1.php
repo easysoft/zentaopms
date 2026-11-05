@@ -106,7 +106,7 @@ class pageBase extends wg
             $headImports[] = h::js('window.zin = {};');
         }
 
-        if($setXuanClass) $headImports[] = h::importCss($config->webRoot . 'zentaoclient.css', setID('zentaoclient'));
+        if($setXuanClass) $headImports[] = h::importCss($webRoot . 'zentaoclient.css', setID('zentaoclient'));
         if($zui)
         {
             $extraJS = isset($config->zin->extraJS) ? $config->zin->extraJS : 'zin.js';

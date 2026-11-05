@@ -1553,16 +1553,16 @@ class api extends router
         if(!isset($_GET['dataID']) || !is_numeric($_GET['dataID'])) return;
         if($this->config->edition == 'open') return;
 
-        $flow = $this->loadModel('workflow', 'flow')->getByModule($this->rawModule);
+        $flow = $this->loadModel('workflow')->getByModule($this->rawModule);
         if(empty($flow) || empty($flow->table)) return;
 
-        $action = $this->loadModel('workflowaction', 'flow')->getByModuleAndAction($flow->module, $this->rawMethod);
+        $action = $this->loadModel('workflowaction')->getByModuleAndAction($flow->module, $this->rawMethod);
         if(empty($action) || $action->extensionType != 'override') return;
 
-        $fieldControls = $this->loadModel('workflowfield', 'flow')->getControlPairs($flow->module);
+        $fieldControls = $this->loadModel('workflowfield')->getControlPairs($flow->module);
         if(empty($fieldControls)) return;
 
-        $currentData = $this->loadModel('flow', 'flow')->getDataByID($flow, (int)$_GET['dataID']);
+        $currentData = $this->loadModel('flow')->getDataByID($flow, (int)$_GET['dataID']);
         if(empty($currentData)) return;
 
         $_POST = $this->mergeWorkflowMissingFields($_POST, $currentData, $fieldControls);

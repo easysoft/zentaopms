@@ -66,7 +66,7 @@ h::table
             zui::width('200px'),
             img
             (
-                set('src', $config->webRoot . 'theme/default/images/main/' . $lang->logoImg)
+                set('src', $app->getWebRoot() . 'theme/default/images/main/' . $lang->logoImg)
             ),
             h4
             (

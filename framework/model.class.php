@@ -254,7 +254,7 @@ class model extends baseModel
         $approvalProgressMenu = '';
         if($type == 'view' && !empty($this->config->openedApproval) && commonModel::hasPriv('approval', 'progress'))
         {
-            $flow = $this->loadModel('workflow', 'flow')->getByModule($moduleName);
+            $flow = $this->loadModel('workflow')->getByModule($moduleName);
             if(!$flow) return '';
             if($flow->approval == 'enabled' && !empty($data->approval))
             {

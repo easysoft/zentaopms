@@ -7234,7 +7234,7 @@ class upgradeModel extends model
         $sender = new stdclass();
         $sender->id = 0;
         $sender->displayName = $this->lang->im->bot->commonName;
-        $sender->avatar = commonModel::getSysURL() . $this->config->webRoot . 'data/image/xuanbot.png';
+        $sender->avatar = commonModel::getSysURL() . $this->app->getWebRoot() . 'data/image/xuanbot.png';
         $this->im->messageCreateNotify($super, '', '', $this->lang->upgrade->jitsiConferenceNotice->super, 'text',  $this->lang->upgrade->jitsiConferenceNotice->setupLink, array(), $sender);
         $this->im->messageCreateNotify($users, '', '', $this->lang->upgrade->jitsiConferenceNotice->user, 'text', $this->lang->upgrade->jitsiConferenceNotice->manualLink, array(), $sender);
         return !dao::isError();

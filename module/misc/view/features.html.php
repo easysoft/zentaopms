@@ -35,17 +35,17 @@
         <?php elseif($feature == 'tutorial'):?>
         <div class='text-center'>
           <?php echo $lang->misc->feature->tutorialDesc;?>
-          <img class='text-center' src='<?php echo $config->webRoot . $lang->misc->feature->tutorialImage;?>' />
+          <img class='text-center' src='<?php echo $app->getWebRoot() . $lang->misc->feature->tutorialImage;?>' />
         </div>
         <?php elseif($feature == 'youngBlueTheme'):?>
         <div class='text-center'>
           <?php echo $lang->misc->feature->themeDesc;?>
-          <img class='text-center' src='<?php echo $config->webRoot . $lang->misc->feature->youngBlueImage;?>' />
+          <img class='text-center' src='<?php echo $app->getWebRoot() . $lang->misc->feature->youngBlueImage;?>' />
         </div>
         <?php elseif($feature == 'visions'):?>
         <div class='text-center'>
           <?php echo $lang->misc->feature->visionsDesc;?>
-          <img class='text-center' src='<?php echo $config->webRoot . $lang->misc->feature->visionsImage;?>' />
+          <img class='text-center' src='<?php echo $app->getWebRoot() . $lang->misc->feature->visionsImage;?>' />
         </div>
         <?php endif;?>
       </div>
