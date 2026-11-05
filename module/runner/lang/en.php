@@ -44,13 +44,13 @@ $lang->runner->archList['amd64'] = 'amd64';
 $lang->runner->archList['arm64'] = 'arm64';
 
 $lang->runner->cmdList = array();
-$lang->runner->cmdList['windows'] = <<<EOF
-# Run PowerShell as Administrator, then execute the following single command to download and configure the executor.
-powershell -command "Invoke-WebRequest -Uri '%PACKAGE_URL%' -OutFile 'runner-plugin-installer.exe'; Unblock-File .\\runner-plugin-installer.exe; .\\runner-plugin-installer.exe install; .\\install.bat %GITFOX_URL% %GITFOX_TOKEN% %RUNNER_RUNTIME% %RUNNER_HOST_ID_ARGS% %RUNNER_CODE_ARGS% %RUNNER_LABELS%"
+$lang->runner->cmdList['windows'] = <<<'EOF'
+# Run PowerShell as Administrator, cd to the target install directory, then execute the following single command to download and configure the executor.
+$ErrorActionPreference = 'Stop'; Invoke-WebRequest -Uri '%PACKAGE_URL%' -OutFile 'runner-plugin-installer.exe' -ErrorAction Stop; Unblock-File .\runner-plugin-installer.exe -ErrorAction Stop; & .\runner-plugin-installer.exe install; if ($LASTEXITCODE -ne 0) { throw ('Runner installer failed with exit code ' + $LASTEXITCODE) }; & .\install.bat %GITFOX_URL% %GITFOX_TOKEN% %RUNNER_RUNTIME% %RUNNER_LABELS% %RUNNER_CODE_ARGS% %RUNNER_PLUGIN_ARGS%; if ($LASTEXITCODE -ne 0) { throw ('Runner setup failed with exit code ' + $LASTEXITCODE) }
 EOF;
 $lang->runner->cmdList['linux'] = <<<EOF
 # Run the following single command as a user with sudo privileges to download, install, and start the executor.
-sudo curl --output "runner-plugin-installer" "%PACKAGE_URL%" && sudo chmod +x runner-plugin-installer && sudo ./runner-plugin-installer install && sudo gitfox-runner install --url=%GITFOX_URL% --token=%GITFOX_TOKEN% --runtime=%RUNNER_RUNTIME% %RUNNER_HOST_ID_ARGS% %RUNNER_CODE_ARGS% %RUNNER_LABELS% && sudo gitfox-runner start
+sudo curl --output "runner-plugin-installer" "%PACKAGE_URL%" && sudo chmod +x runner-plugin-installer && sudo ./runner-plugin-installer install && sudo gitfox-runner install --url=%GITFOX_URL% --token=%GITFOX_TOKEN% --runtime=%RUNNER_RUNTIME% %RUNNER_LABELS% %RUNNER_CODE_ARGS% %RUNNER_PLUGIN_ARGS% && sudo gitfox-runner start
 EOF;
 $lang->runner->cmdList['docker'] = <<<EOF
 docker run -d --name gitfox-runner --restart always \

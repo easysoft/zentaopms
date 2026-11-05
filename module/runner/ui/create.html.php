@@ -28,7 +28,6 @@ form
     on::change('#arch')->call('initCmd'),
     on::change('#plat')->call('initCmd'),
     on::change('#code')->call('initCmd'),
-    on::change('#hostID')->call('initCmd'),
     on::change('[name^="labels"]')->call('initCmd'),
     on::init('#arch')->do('$(function() {setTimeout(initCmd, 50); });'),
     formGroup

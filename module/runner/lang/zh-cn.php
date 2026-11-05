@@ -44,13 +44,13 @@ $lang->runner->archList['amd64'] = 'amd64';
 $lang->runner->archList['arm64'] = 'arm64';
 
 $lang->runner->cmdList = array();
-$lang->runner->cmdList['windows'] = <<<EOF
-# 请以管理员身份运行 PowerShell，执行以下单条命令完成执行器下载和配置。
-powershell -command "Invoke-WebRequest -Uri '%PACKAGE_URL%' -OutFile 'runner-plugin-installer.exe'; Unblock-File .\\runner-plugin-installer.exe; .\\runner-plugin-installer.exe install; .\\install.bat %GITFOX_URL% %GITFOX_TOKEN% %RUNNER_RUNTIME% %RUNNER_HOST_ID_ARGS% %RUNNER_CODE_ARGS% %RUNNER_LABELS%"
+$lang->runner->cmdList['windows'] = <<<'EOF'
+# 请以管理员身份运行 PowerShell，先切换到目标安装目录，再执行以下单条命令完成执行器下载和配置。
+$ErrorActionPreference = 'Stop'; Invoke-WebRequest -Uri '%PACKAGE_URL%' -OutFile 'runner-plugin-installer.exe' -ErrorAction Stop; Unblock-File .\runner-plugin-installer.exe -ErrorAction Stop; & .\runner-plugin-installer.exe install; if ($LASTEXITCODE -ne 0) { throw ('Runner installer failed with exit code ' + $LASTEXITCODE) }; & .\install.bat %GITFOX_URL% %GITFOX_TOKEN% %RUNNER_RUNTIME% %RUNNER_LABELS% %RUNNER_CODE_ARGS% %RUNNER_PLUGIN_ARGS%; if ($LASTEXITCODE -ne 0) { throw ('Runner setup failed with exit code ' + $LASTEXITCODE) }
 EOF;
 $lang->runner->cmdList['linux'] = <<<EOF
 # 请以具备 sudo 权限的用户执行以下单条命令，依次下载、安装并启动执行器。
-sudo curl --output "runner-plugin-installer" "%PACKAGE_URL%" && sudo chmod +x runner-plugin-installer && sudo ./runner-plugin-installer install && sudo gitfox-runner install --url=%GITFOX_URL% --token=%GITFOX_TOKEN% --runtime=%RUNNER_RUNTIME% %RUNNER_HOST_ID_ARGS% %RUNNER_CODE_ARGS% %RUNNER_LABELS% && sudo gitfox-runner start
+sudo curl --output "runner-plugin-installer" "%PACKAGE_URL%" && sudo chmod +x runner-plugin-installer && sudo ./runner-plugin-installer install && sudo gitfox-runner install --url=%GITFOX_URL% --token=%GITFOX_TOKEN% --runtime=%RUNNER_RUNTIME% %RUNNER_LABELS% %RUNNER_CODE_ARGS% %RUNNER_PLUGIN_ARGS% && sudo gitfox-runner start
 EOF;
 $lang->runner->cmdList['docker'] = <<<'EOF'
 docker run -d --name gitfox-runner --restart always
