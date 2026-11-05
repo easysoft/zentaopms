@@ -381,14 +381,20 @@ class dtable extends wg
         if($zaiConfigured === null) $zaiConfigured = (bool)$app->control->loadModel('zai')->getSetting();
         if(!$zaiConfigured) return null;
 
-        $aiModel   = $app->control->loadModel('ai');
-        $promptIDs = array();
+        $aiModel             = $app->control->loadModel('ai');
+        $promptIDs           = array();
+        $promptObjectTypeMap = array();
         foreach($this->getAITeammateBatchObjectTypes($objectType) as $currentObjectType)
         {
             $prompts = $aiModel->getPromptsForEntryPage($currentObjectType, 'view', 'detail');
             foreach($prompts as $prompt)
             {
-                if(empty($prompt->unauthorized)) $promptIDs[(int)$prompt->id] = (int)$prompt->id;
+                if(!empty($prompt->unauthorized)) continue;
+
+                $promptID = (int)$prompt->id;
+                $promptIDs[$promptID] = $promptID;
+                $promptObjectTypeMap[(string)$promptID][$currentObjectType] = $currentObjectType;
+                if(!empty($prompt->code)) $promptObjectTypeMap[$prompt->code][$currentObjectType] = $currentObjectType;
             }
         }
         if(empty($promptIDs)) return null;
@@ -406,6 +412,13 @@ class dtable extends wg
         $menuItems     = array();
         foreach($teammates as $teammate)
         {
+            $teammateObjectTypes = array();
+            foreach(explode(',', $teammate->agents) as $agent)
+            {
+                $agent = trim($agent);
+                if(isset($promptObjectTypeMap[$agent])) $teammateObjectTypes = arrayUnion($teammateObjectTypes, $promptObjectTypeMap[$agent]);
+            }
+
             $avatar = html::avatar(array(
                 'avatar'  => $teammate->avatar,
                 'account' => $teammate->name
@@ -414,22 +427,25 @@ class dtable extends wg
             $url  = helper::createLink('aiteammate', 'assignagent', "teammateID={$teammate->id}&objectType={$objectType}&objectID=0&pageInfo={$objectType},view&from=batch");
 
             $menuItems[] = array(
-                'text'             => array('html' => $avatar . $name, 'class' => 'flex items-center gap-1'),
-                'innerClass'       => 'ai-teammate-batch-btn',
-                'data-url'         => $url,
-                'data-table'       => $tableSelector,
-                'data-object-type' => $objectType
+                'text'              => array('html' => $avatar . $name, 'class' => 'flex items-center gap-1'),
+                'innerClass'        => 'ai-teammate-batch-btn',
+                'data-url'          => $url,
+                'data-table'        => $tableSelector,
+                'data-object-type'  => $objectType,
+                'data-object-types' => implode(',', $teammateObjectTypes)
             );
         }
 
         return array(
-            'caret'          => 'up',
-            'text'           => sprintf($lang->ai->promptMenu->assignedTo, $lang->aiteammate->common),
-            'type'           => 'dropdown',
-            'className'      => 'secondary ai-teammate-batch-toggle',
-            'items'          => $menuItems,
-            'data-placement' => 'top-start',
-            'data-menu'      => array('searchBox' => true, 'class' => 'ai-teammate-menu')
+            'caret'            => 'up',
+            'text'             => sprintf($lang->ai->promptMenu->assignedTo, $lang->aiteammate->common),
+            'type'             => 'dropdown',
+            'className'        => 'secondary ai-teammate-batch-toggle',
+            'items'            => $menuItems,
+            'data-table'       => $tableSelector,
+            'data-object-type' => $objectType,
+            'data-placement'   => 'top-start',
+            'data-menu'        => array('searchBox' => true, 'class' => 'ai-teammate-menu')
         );
     }
 
