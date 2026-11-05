@@ -111,7 +111,7 @@ class gitfoxRepo
         $file->comment   = $file->latest_commit->title;
         $file->date      = date('Y-m-d H:i:s', strtotime($file->latest_commit->author->when));
         $file->committer = $file->latest_commit->author->identity->name;
-        $file->size      = $this->formatBytes($file->content->size);
+        $file->size      = isset($file->content->size) ? $this->formatBytes($file->content->size) : '';
 
         return $file;
     }
