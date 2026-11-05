@@ -335,7 +335,7 @@ class testreportZen extends testreport
             foreach($casesList as $caseID => $case)
             {
                 $case->caseID = $caseID;
-                $caseList[$caseID] = $case;
+                if(!isset($caseList[$caseID]) || (int)$case->version > (int)$caseList[$caseID]->version) $caseList[$caseID] = $case;
                 if($case->maxRunDate > $maxRunDate) $maxRunDate = $case->maxRunDate;
             }
         }

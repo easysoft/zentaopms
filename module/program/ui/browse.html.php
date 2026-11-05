@@ -50,7 +50,7 @@ foreach($programs as $program)
         $showCheckbox = true;
         foreach($projectOptions as $field => $options)
         {
-            if(isset($program->$field)) $program->$field = zget($options, $program->$field);
+            if($field != 'status' && isset($program->$field)) $program->$field = zget($options, $program->$field);
         }
     }
 
@@ -77,8 +77,8 @@ foreach($programs as $program)
     if(!empty($program->PM))
     {
         $userName = zget($users, $program->PM, '');
-        $program->PMAvatar = $usersAvatar[$program->PM];
-        $program->PMUserID = $PMList[$program->PM]->id;
+        $program->PMAvatar = zget($usersAvatar, $program->PM, '');
+        $program->PMUserID = zget(zget($PMList, $program->PM, array()), 'id', 0);
         $program->PM       = $userName;
     }
     else

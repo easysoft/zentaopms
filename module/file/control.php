@@ -334,6 +334,7 @@ class file extends control
             }
             if(!$canDelete) return $this->send(array('result' => 'fail',  'message' => $this->lang->file->accessDenied));
 
+            $this->loadModel('search')->deleteIndex('file', $fileID);
             $this->dao->delete()->from(TABLE_FILE)->where('id')->eq($fileID)->exec();
             $this->loadModel('action')->create($file->objectType, $file->objectID, 'deletedFile', '', $extra=$file->title);
 

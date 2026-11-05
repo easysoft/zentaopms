@@ -26,7 +26,7 @@ function loadExecutionBuilds(event)
 
 function setOpenedBuilds(link, $currentRow)
 {
-    $.getJSON(link, function(builds)
+    loadCachedRequest(link, function(builds)
     {
         if(!builds) return;
 
@@ -51,8 +51,8 @@ function setLane(event)
     const $currentRow = $target.closest('tr');
     const regionID    = $target.val();
 
-    laneLink = $.createLink('kanban', 'ajaxGetLanes', 'regionID=' + regionID + '&type=bug&field&pageType=batch');
-    $.getJSON(laneLink, function(lanes)
+    const laneLink = $.createLink('kanban', 'ajaxGetLanes', `regionID=${regionID}&type=bug&field&pageType=batch`);
+    loadCachedRequest(laneLink, function(lanes)
     {
         if(!lanes) return;
 
@@ -85,7 +85,8 @@ function loadProductExecutionsByProject(event)
     const branch      = $currentRow.find('.form-batch-control[data-name="branch"] input').val() || '0'; // Branch ID (from same row).
 
     /* Get executions with ajax request. */
-    $.getJSON($.createLink('product', 'ajaxGetExecutionsByProject', 'productID=' + productID + '&projectID=' + projectID + '&branch=' + branch), function(data)
+    const executionLink = $.createLink('product', 'ajaxGetExecutionsByProject', `productID=${productID}&projectID=${projectID}&branch=${branch}`);
+    loadCachedRequest(executionLink, function(data)
     {
         /* Return if server do not return any data. */
         if(!data || !data.executions) return;

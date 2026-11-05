@@ -51,15 +51,16 @@ $items[] = array('name' => 'module', 'label' => $lang->task->module, 'control' =
 
 if(!$executionID || $execution->lifetime != 'ops') $items[] = array('name' => 'story', 'label' => $lang->task->story, 'control' => 'picker', 'items' => array(), 'width' => '300px', 'ditto' => true, 'defaultDitto' => 'off');
 
-$items[] = array('name' => 'assignedTo', 'label' => $lang->task->assignedTo, 'control' => array('control' => 'taskAssignedTo'), 'items' => array(), 'width' => '128px', 'ditto' => true, 'defaultDitto' => 'off');
+$items[] = array('name' => 'assignedTo', 'label' => $lang->task->assignedTo, 'control' => array('control' => 'taskAssignedTo'), 'items' => array(), 'width' => '200px', 'ditto' => true, 'defaultDitto' => 'off');
 $items[] = array('name' => 'type', 'label' => $lang->task->type, 'control' => 'picker', 'items' => $lang->task->typeList, 'width' => '128px', 'ditto' => true, 'defaultDitto' => 'off');
 $items[] = array('name' => 'status', 'label' => $lang->task->status, 'control' => 'picker', 'items' => $lang->task->statusList, 'width' => '128px', 'ditto' => true, 'defaultDitto' => 'off');
 $items[] = array('name' => 'estStarted', 'label' => $lang->task->estStarted, 'control' => 'date', 'width' => '128px');
 $items[] = array('name' => 'deadline', 'label' => $lang->task->deadline, 'control' => 'date', 'width' => '128px');
 $items[] = array('name' => 'pri', 'label' => $lang->task->pri, 'control' => 'priPicker', 'ditto' => true, 'items' => $lang->task->priList, 'width' => '110px', 'defaultDitto' => 'off');
-$items[] = array('name' => 'estimate', 'label' => $lang->task->estimateAB, 'width' => '64px', 'control' => array('type' => 'inputControl', 'suffix' => $lang->task->suffixHour, 'suffixWidth' => 20));
-$items[] = array('name' => 'consumed', 'label' => $lang->task->consumedThisTime, 'width' => '64px', 'control' => array('type' => 'inputControl', 'suffix' => $lang->task->suffixHour, 'suffixWidth' => 20));
-$items[] = array('name' => 'left', 'label' => $lang->task->leftAB, 'width' => '64px', 'control' => array('type' => 'inputControl', 'suffix' => $lang->task->suffixHour, 'suffixWidth' => 20));
+$items[] = array('name' => 'estimate', 'label' => $lang->task->estimateAB, 'width' => '140px', 'control' => 'effortInput');
+$items[] = array('name' => 'consumed', 'label' => $lang->task->consumedThisTime, 'width' => '140px', 'control' => 'effortInput');
+$items[] = array('name' => 'left', 'label' => $lang->task->leftAB, 'width' => '140px', 'control' => 'effortInput');
+$items[] = array('name' => 'mailto', 'label' => $lang->task->mailto, 'width' => '180px', 'control' => array('control' => 'picker', 'multiple' => true, 'menu' => array('checkbox' => true), 'toolbar' => true), 'items' => $mailtoUsers);
 
 /* ====== Define the page structure with zin widgets ====== */
 formBatchPanel
@@ -75,7 +76,7 @@ formBatchPanel
     on::change('[data-name="estStarted"], [data-name="deadline"]', 'checkBatchEstStartedAndDeadline'),
     on::change('[data-name="module"]', 'setStories'),
     on::change('input[name^=story]', 'setStoryRelated'),
-    on::change('[data-name="estimate"],[data-name="consumed"]', 'computeForParent'),
+    on::change('[data-name="estimate"]', 'computeForParent'),
     on::click('[data-name=story] [data-type=ditto]', 'setStoryRelated'),
     set::formID('taskBatchEditForm' . $executionID),
     set::items($items),

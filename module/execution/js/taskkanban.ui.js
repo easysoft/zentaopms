@@ -8,8 +8,9 @@ const kanbanDropRules =
     {
         backlog: ['ready', 'backlog'],
         ready: ['backlog', 'ready'],
+        developed: ['verified', 'rejected'],
         tested: ['verified', 'rejected'],
-        verified: ['tested', 'pending', 'released'],
+        verified: ['pending', 'released'],
         pending: ['verified', 'released'],
         released: ['verified', 'closed'],
         closed: ['released']
@@ -113,11 +114,133 @@ window.getLane = function(lane)
  */
 window.getLaneActions = function(lane)
 {
+    if(!lane.actionList) return false;
+
+    const items = [];
+    if(lane.actionList.includes('editLaneColor'))
+    {
+        items.push({
+            text: kanbanLang.editLaneColor,
+            icon: 'color',
+            url: $.createLink(
+                'kanban',
+                'editLaneColor',
+                `laneID=${lane.id}&executionID=${executionID}&from=taskkanban`
+            ),
+            'data-toggle': 'modal'
+        });
+    }
+    if(laneCount > 1 && lane.actionList.includes('sortLane'))
+    {
+        items.push({
+            text: kanbanLang.sortLane,
+            key: 'sortLane',
+            icon: 'move',
+            url: 'javascript:;',
+            'data-on': 'click',
+            'data-call': 'sortLaneItems',
+            'data-params': 'event',
+            'data-id': executionID,
+            'data-browse': browseType
+        });
+    }
+    if(!items.length) return false;
+
     return [{
         type: 'dropdown',
         icon: 'ellipsis-v',
         caret: false,
+        items: items
     }];
+};
+
+/**
+ * 打开任务看板泳道排序弹窗
+ * @param event - 点击事件
+ */
+window.sortLaneItems = function(event)
+{
+    const link      = $(event.target).closest('a');
+    const execution = link.data('id');
+    const browse    = link.data('browse');
+    const title     = link.text();
+    if(!browse) return;
+
+    const showError = function(message, fallback)
+    {
+        if(Array.isArray(message)) message = message.join('；');
+        zui.Messager.show(message || fallback || '');
+    };
+
+    const itemsUrl = $.createLink(
+        'kanban',
+        'ajaxGetSortItems',
+        `objectType=taskKanbanLane&objectID=${execution}&regionID=0&browseType=${browse}`
+    );
+
+    $.getJSON(itemsUrl, function(items)
+    {
+        if(!Array.isArray(items))
+        {
+            showError(items && items.message ? items.message : '', kanbanLang.error.invalidGroupOrder);
+            return;
+        }
+        if(!items.length) return;
+
+        zui.Modal.sortView({title, items}).then(function(orders)
+        {
+            if(!orders) return;
+
+            const saveUrl = $.createLink(
+                'kanban',
+                'sortTaskKanbanLaneOrder',
+                `executionID=${execution}&groups=${orders}&browseType=${browse}&groupBy=default`
+            );
+
+            $.getJSON(saveUrl, function(response)
+            {
+                if(response.result !== 'success')
+                {
+                    showError(response.message);
+                    return;
+                }
+
+                loadCurrentPage();
+            }).fail(function(xhr)
+            {
+                showError(xhr.responseJSON ? xhr.responseJSON.message : '', xhr.statusText);
+            });
+        });
+    }).fail(function(xhr)
+    {
+        showError(xhr.responseJSON ? xhr.responseJSON.message : '', xhr.statusText);
+    });
+};
+
+/**
+ * 更新指定泳道的背景色
+ * Update the background color of the specified lane
+ * @param laneID - 泳道 ID
+ * @param color - 泳道颜色
+ */
+window.updateKanbanLaneColor = function(laneID, color)
+{
+    const kanbanList = $('#kanbanList .kanban-list').zui('kanbanlist');
+    if(!kanbanList) return;
+
+    const keys = $('#kanbanList .kanban-list .kanban').map(function()
+    {
+        return this.getAttribute('z-key');
+    }).get();
+    for(const key of keys)
+    {
+        const kanban = kanbanList.$.getKanban(key);
+        if(!kanban || typeof kanban.getLane !== 'function') continue;
+        if(!kanban.getLane(String(laneID))) continue;
+
+        kanban.updateLane({name: String(laneID), color: color});
+        break;
+    }
 }
 
 window.getCol = function(col)
@@ -282,6 +405,8 @@ window.getItem = function(info)
           <div class='flex items-center'>
             <span class='text-gray mr-1'>#${info.item.id}</span>
             <span class='pri-${info.item.pri}'>${info.item.pri}</span>
+            ${info.laneInfo.type == 'task' && info.item.deadline ? `<span class='text-gray date ml-1'>${cardLang.deadlineAB} ${info.item.deadline.slice(5)}</span>` : ''}
+            ${info.laneInfo.type == 'task' && info.item.delay > 0 ? `<span class='label danger-pale rounded-full ml-1 flex-none nowrap'>${taskLang.delayWarning.replace('%s', info.item.delay)}</span>` : ''}
             <span class='date ml-1'>${beginAndEnd}</span>
             <div class='flex-1 flex justify-end items-center'>${delayLabel}${avatar}</div>
           </div>
@@ -457,6 +582,7 @@ window.onDrop = function(changes, dropInfo)
     if(laneType == 'story')
     {
         if(toColType == 'closed' && priv.canCloseStory) link = $.createLink('story', 'close', 'storyID=' + objectID + '&from=taskkanban');
+        if((toColType == 'verified' || toColType == 'rejected') && fromColType == 'developed') link = $.createLink('kanban', 'ajaxMoveCard', 'cardID=' + objectID + '&fromColID=' + fromColID + '&toColID=' + toColID + '&fromLaneID=' + laneID + '&toLaneID=' + laneID + '&execitionID=' + executionID + '&browseType=' + browseType + '&groupBy=' + groupBy);
         if(toColType == 'ready')
         {
             if(item.status == 'draft' || item.status == 'changing' || item.status == 'reviewing')
@@ -649,6 +775,8 @@ window.refreshKanban = function(url)
     let   options     = $kanbanList.options;
     $.getJSON(url, function(data)
     {
+        laneCount = data.length;
+
         for(const group of data)
         {
             group.getLane     = window.getLane;
@@ -660,6 +788,9 @@ window.refreshKanban = function(url)
             group.maxColWidth = maxColWidth;
             group.colProps    = {'actions': window.getColActions};
             group.itemProps   = {'actions': window.getItemActions};
+            group.laneProps   = {'actions': window.getLaneActions};
+
+            group.backgroundPattern = 'horizontal';
         }
         options.items = data;
         $kanbanList.render(options);

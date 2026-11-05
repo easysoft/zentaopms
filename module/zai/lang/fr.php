@@ -5,6 +5,7 @@ $lang->zai->host       = 'Hôte';
 $lang->zai->port       = 'Port';
 $lang->zai->token      = 'Clé Application';
 $lang->zai->adminToken = 'Clé Admin';
+$lang->zai->apiKey     = 'Clé API';
 $lang->zai->addSetting = 'Ajouter Configuration ZAI';
 
 $lang->zai->testConnection           = 'Tester la connexion';

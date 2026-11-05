@@ -169,6 +169,13 @@ $config->search->fields->board->content    = 'lib,status,createdBy,owner,collabo
 $config->search->fields->board->addedDate  = 'createdDate';
 $config->search->fields->board->editedDate = 'editedDate';
 
+$config->search->fields->file = new stdclass();
+$config->search->fields->file->id         = 'id';
+$config->search->fields->file->title      = 'title';
+$config->search->fields->file->content    = '';
+$config->search->fields->file->addedDate  = 'addedDate';
+$config->search->fields->file->editedDate = 'addedDate';
+
 /* Set the recPerPage of search. */
 $config->search->recPerPage = 10;
 

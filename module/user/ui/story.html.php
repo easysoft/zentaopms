@@ -39,7 +39,10 @@ $cols = array_map(function($col)
     return $col;
 }, $cols);
 
-foreach($stories as $story) $story->estimate .= $config->hourUnit;
+foreach($stories as $story)
+{
+    if(isset($story->estimate)) $story->estimate = helper::formatHours((float)$story->estimate) . $config->hourUnit;
+}
 
 div
 (

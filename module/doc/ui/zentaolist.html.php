@@ -21,6 +21,14 @@ if($type == 'gantt' && !empty($ganttData))
 if(!$isTemplate)
 {
     jsVar('blockType', $type);
+    if($type == 'task')
+    {
+        $this->app->loadLang('execution');
+        jsVar('effortUnit',      zget($config->execution, 'effortUnit', 'hour'));
+        jsVar('effortWorkhours', !empty($config->execution->defaultWorkhours) ? (float)$config->execution->defaultWorkhours : 8);
+        jsVar('effortUnitShort', helper::getEffortUnit('short'));
+        jsVar('effortUnitLong',  helper::getEffortUnit('long'));
+    }
     if(strpos(',productStory,ER,UR,planStory,projectStory,',",{$type},") !== false)
     {
         jsVar('gradeGroup', $gradeGroup);

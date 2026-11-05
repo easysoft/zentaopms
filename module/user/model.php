@@ -132,15 +132,24 @@ class userModel extends model
         /* 服务端根据明文重新计算密码强度与长度，避免信任客户端提交的 passwordStrength/passwordLength 字段。*/
         /* Recompute the password strength and length on the server, never trust the client submitted fields. */
         $passwordPlain = isset($user->passwordPlain) ? trim((string)$user->passwordPlain) : '';
-        if($passwordPlain === '' && isset($this->post->passwordPlain)) $passwordPlain = trim((string)$this->post->passwordPlain);
+        unset($user->passwordPlain);
         if($passwordPlain === '')
         {
             dao::$errors['password1'][] = $this->lang->user->error->password;
             return !dao::isError();
         }
+
+        /* 明文必须是最终入库密码哈希的来源，避免用强明文为弱密码通过强度校验。*/
+        /* The plaintext must match the password hash that will be stored. */
+        $passwordHash = isset($user->password) ? strtolower((string)$user->password) : '';
+        if(!hash_equals($passwordHash, md5($passwordPlain)))
+        {
+            dao::$errors['password1'][] = $this->lang->user->error->passwordMismatch;
+            return !dao::isError();
+        }
+
         $user->passwordLength   = strlen($passwordPlain);
         $user->passwordStrength = $this->computePasswordStrength($passwordPlain);
-        unset($user->passwordPlain);
 
         /* 检查密码强度是否符合安全设置。*/
         /* Check if the password strength meets the security settings. */
@@ -509,7 +518,7 @@ class userModel extends model
      */
     public function create(object $user): bool|int
     {
-        $this->checkBeforeCreateOrEdit($user);
+        if(!$this->checkBeforeCreateOrEdit($user)) return false;
 
         $this->dao->begin();
 
@@ -661,7 +670,7 @@ class userModel extends model
     {
         $oldUser = $this->getById($user->id, 'id');
 
-        $this->checkBeforeCreateOrEdit($user, true);
+        if(!$this->checkBeforeCreateOrEdit($user, true)) return false;
 
         $this->dao->begin();
 
@@ -850,7 +859,7 @@ class userModel extends model
      */
     public function updatePassword(object $user): bool
     {
-        $this->checkPassword($user);
+        if(!$this->checkPassword($user)) return false;
 
         if($user->originalPassword != md5($this->app->user->password . $this->session->rand)) dao::$errors['originalPassword'][] = $this->lang->user->error->originalPassword;
         if(dao::isError()) return false;
@@ -887,7 +896,7 @@ class userModel extends model
             return false;
         }
 
-        $this->checkPassword($user);
+        if(!$this->checkPassword($user)) return false;
 
         $this->dao->update(TABLE_USER)->set('password')->eq($user->password)->where('account')->eq($user->account)->exec();
 
@@ -1383,7 +1392,7 @@ class userModel extends model
             }
 
             $projectStory = zget($projectStoryCountAndEstimate, $project->id, '');
-            $project->storyPoints    = $projectStory ? round($projectStory->estimate, 1) : 0;
+            $project->storyPoints    = ($projectStory ? round($projectStory->estimate, 1) : 0) . $this->config->hourUnit;
             $project->storyCount     = $projectStory ? $projectStory->count : 0;
             $project->executionCount = zget($projectExecutionCount, $project->id, 0);
         }

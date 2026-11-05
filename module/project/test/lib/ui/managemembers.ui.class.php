@@ -24,7 +24,7 @@ class manageMembersTester extends tester
         if($teamPage->dom->browseSecAccount->getText() != $members['account'])      return $this->failed('姓名错误');
         if($teamPage->dom->browseSecRole->getText()    != $members['role'])         return $this->failed('角色错误');
         if($teamPage->dom->browseSecDay->getText()     != $members['day'].'天')     return $this->failed('可用工日错误');
-        if($teamPage->dom->browseSecHours->getText()   != $members['hours'].'工时') return $this->failed('可用工时错误');
+        if($teamPage->dom->browseSecHours->getText()   != $members['hours'].'小时') return $this->failed('可用工时错误');
 
         return $this->success('项目团队成员添加成功');
     }

@@ -144,6 +144,8 @@ class fileZen extends file
             ->where('id')->eq($fileID)
             ->exec();
 
+        $this->file->updateSearchIndex($fileID, $fileName);
+
         if($file->objectType) $actionID = $this->loadModel('action')->create($file->objectType, $file->objectID, 'editfile', '', $fileName);
         $changes[] = array('field' => 'fileName', 'old' => $file->title, 'new' => $fileName, 'diff' => '');
         $this->action->logHistory($actionID, $changes);

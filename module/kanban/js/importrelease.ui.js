@@ -13,3 +13,23 @@ $(document).off('click', '.batch-btn').on('click', '.batch-btn', function()
     return false;
 });
 
+window.changeProduct = function()
+{
+    const targetID = $('[name=product]').val();
+    const url      = $.createLink('kanban', methodName, `kanbanID=${kanbanID}&regionID=${regionID}&groupID=${groupID}&columnID=${columnID}&laneID=${$('[name=lane]').val()}&targetID=${targetID}`);
+    loadModal(url);
+}
+
+window.changeLane = function()
+{
+    const laneID   = $('[name=lane]').val();
+    const targetID = $('[name=product]').val();
+    const url      = $.createLink('kanban', methodName, `kanbanID=${kanbanID}&regionID=${regionID}&groupID=${groupID}&columnID=${columnID}&laneID=${laneID}&targetID=${targetID}`);
+    loadModal(url);
+}
+
+window.onSearchReleases = function(result)
+{
+    loadComponent('#linkRelease', {url: result.load, component: 'dtable', partial: true});
+    return false;
+};

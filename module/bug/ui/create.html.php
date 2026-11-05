@@ -45,5 +45,6 @@ formGridPanel
     on::change('[name=execution]', 'changeExecutionBuilds'),
     set::title($lang->bug->create),
     set::fields($fields),
+    set::autoSave($copyBugID ? array('objectID' => $copyBugID) : null),
     set::loadUrl($loadUrl)
 );

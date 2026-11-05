@@ -1,28 +1,56 @@
-/**
- * Get select of stories.
- *
- * @access public
- * @return void
- */
+/** 设置模块对应的需求列表 */
 function setStories(event)
 {
-    const $module      = $(event.target);
-    const $currentRow  = $module.closest('tr');
-    const moduleID     = $module.val();
-    const getStoryLink = $.createLink('task', 'ajaxGetStories', 'executionID=' + executionID + '&moduleID=' + moduleID + '&zeroTaskStory=' + $('#zeroTaskStory').hasClass('checked'));
+    const moduleInput   = $(event.target);
+    const currentRow    = moduleInput.closest('tr');
+    const moduleID      = moduleInput.val();
+    const zeroTaskStory = $('#zeroTaskStory').hasClass('checked');
 
-    let $row = $currentRow;
-    if($row.length == 0) return;
+    if(currentRow.length == 0) return;
 
-    $.getJSON(getStoryLink, function(stories)
+    const renderStories = function(stories)
     {
-        const $storyPicker = $row.find('[name^=story]').zui('picker');
-        const storyID      = $row.find('[name^=story]').val();
+        const storyPicker = currentRow.find('[name^=story]').zui('picker');
+        const storyID     = currentRow.find('[name^=story]').val();
 
-        $storyPicker.render({items: stories})
-        $storyPicker.$.setValue(storyID);
-    });
+        storyPicker.render({items: stories});
+        storyPicker.$.setValue(storyID);
+    };
+
+    loadCreateStories(moduleID, zeroTaskStory, renderStories);
 }
+
+/**
+ * 加载模块对应的需求列表
+ * @param moduleID - 模块 ID
+ * @param zeroTaskStory - 是否过滤已有任务的需求
+ * @param renderStories - 渲染回调
+ */
+window.loadCreateStories = function(moduleID, zeroTaskStory, renderStories)
+{
+    if(!window._taskStoryLinkCache) window._taskStoryLinkCache = new Map();
+
+    const cacheKey = `${moduleID}|${zeroTaskStory}`;
+    const entry    = window._taskStoryLinkCache.get(cacheKey);
+    if(entry !== undefined)
+    {
+        if(entry.data !== undefined) renderStories(entry.data);
+        else entry.pending.push(renderStories);
+        return;
+    }
+
+    const link     = $.createLink('task', 'ajaxGetStories', `executionID=${executionID}&moduleID=${moduleID}&zeroTaskStory=${zeroTaskStory}`);
+    const newEntry = {url: link, data: undefined, pending: [renderStories]};
+    window._taskStoryLinkCache.set(cacheKey, newEntry);
+    const xhr = $.getJSON(link, function(stories)
+    {
+        newEntry.data = stories;
+        const callbacks = newEntry.pending;
+        newEntry.pending = [];
+        for(let i = 0; i < callbacks.length; i++) callbacks[i](stories);
+    });
+    xhr.fail(function() { window._taskStoryLinkCache.delete(cacheKey); });
+};
 
 /**
  * Toggle zero task story.
@@ -41,7 +69,7 @@ function toggleZeroTaskStory()
         const moduleID     = $(this).closest('tr').find('input[name^=module]').val();
         const getStoryLink = $.createLink('task', 'ajaxGetStories', 'executionID=' + executionID + '&moduleID=' + moduleID + '&zeroTaskStory=' + zeroTask);
         const $storyTd     = $(this);
-        $.getJSON(getStoryLink, function(stories)
+        loadCachedRequest(getStoryLink, function(stories)
         {
             const $storyPicker = $storyTd.find('[name^=story]').zui('picker');
             $storyPicker.render({items: stories});
@@ -50,53 +78,68 @@ function toggleZeroTaskStory()
     });
 }
 
-/**
- * Set preview.
- *
- * @access public
- * @return void
- */
+/** 设置需求关联的模块与预览信息 */
 function setStoryRelated(event)
 {
-    let $story      = $(event.target).closest('td').find('input[name^=story]');
-    let $currentRow = $(event.target).closest('tr');
-    let storyID     = $story.val();
-    let link        = $.createLink('story', 'ajaxGetInfo', 'storyID=' + storyID + '&pageType=batch');
+    const storyInput = $(event.target).closest('td').find('input[name^=story]');
+    const currentRow = $(event.target).closest('tr');
+    const storyID    = storyInput.val();
 
-    let $storyEstimate = $currentRow.find('.form-batch-input[data-name="storyEstimate"]');
-    let $storyPri      = $currentRow.find('.form-batch-input[data-name="storyPri"]');
-    let $storyDesc     = $currentRow.find('.form-batch-input[data-name="storyDesc"]');
-    let $module        = $currentRow.find('input[name^="module"]');
-    let $preview       = $currentRow.find('td[data-name="preview"] button');
+    const storyEstimate = currentRow.find('.form-batch-input[data-name="storyEstimate"]');
+    const storyPri      = currentRow.find('.form-batch-input[data-name="storyPri"]');
+    const storyDesc     = currentRow.find('.form-batch-input[data-name="storyDesc"]');
+    const moduleInput   = currentRow.find('input[name^="module"]');
+    const previewBtn    = currentRow.find('td[data-name="preview"] button');
 
-    if(storyID > 0)
+    if(!(storyID > 0))
     {
-        $.getJSON(link, function(data)
-        {
-            const storyInfo = data['storyInfo'];
+        storyEstimate.val('');
+        storyPri.val(3);
+        storyDesc.val('');
 
-            $module.zui('picker').$.setValue(parseInt(storyInfo.moduleID), true);
-            $storyEstimate.val(storyInfo.estimate);
-            $storyPri.val(storyInfo.pri);
-            $storyDesc.val(storyInfo.spec);
-
-            $preview.removeClass('disabled');
-            $preview.prop('disabled', false);
-            $preview.css('pointer-events', 'auto');
-            $preview.attr('data-url', $.createLink('story', 'view', "storyID=" + storyID));
-        });
+        previewBtn.addClass('disabled');
+        previewBtn.prop('disabled', true);
+        previewBtn.css('pointer-events', 'none');
+        previewBtn.attr('data-url', '#');
+        return;
     }
-    else
+
+    const renderInfo = function(data)
     {
-        $storyEstimate.val('');
-        $storyPri.val(3);
-        $storyDesc.val('');
+        const storyInfo = data['storyInfo'];
 
-        $preview.addClass('disabled');
-        $preview.prop('disabled', true);
-        $preview.css('pointer-events', 'none');
-        $preview.attr('data-url', '#');
+        moduleInput.zui('picker').$.setValue(parseInt(storyInfo.moduleID), true);
+        storyEstimate.val(storyInfo.estimate);
+        storyPri.val(storyInfo.pri);
+        storyDesc.val(storyInfo.spec);
+
+        previewBtn.removeClass('disabled');
+        previewBtn.prop('disabled', false);
+        previewBtn.css('pointer-events', 'auto');
+        previewBtn.attr('data-url', $.createLink('story', 'view', `storyID=${storyID}`));
+    };
+
+    if(!window._taskStoryInfoCache) window._taskStoryInfoCache = new Map();
+
+    const entry = window._taskStoryInfoCache.get(storyID);
+    if(entry !== undefined)
+    {
+        if(entry.data !== undefined) renderInfo(entry.data);
+        else entry.pending.push(renderInfo);
+        return;
     }
+
+    const link     = $.createLink('story', 'ajaxGetInfo', `storyID=${storyID}&pageType=batch`);
+    const newEntry = {url: link, data: undefined, pending: [renderInfo]};
+    window._taskStoryInfoCache.set(storyID, newEntry);
+    const xhr = $.getJSON(link, function(data)
+    {
+        newEntry.data = data;
+        const callbacks = newEntry.pending;
+        newEntry.pending = [];
+        for(let i = 0; i < callbacks.length; i++) callbacks[i](data);
+    });
+    xhr.fail(function() { window._taskStoryInfoCache.delete(storyID); });
 }
 
 /**
@@ -119,7 +162,9 @@ function copyStoryTitle(event)
     if(endPosition < 0) endPosition = storyTitle.lastIndexOf('(');
 
     $currentRow.find('.form-batch-input[data-name="name"]').val(storyTitle.substr(startPosition, endPosition - startPosition));
-    $currentRow.find('.form-batch-input[data-name="estimate"]').val($storyEstimate.val());
+    const $estimateInput = $currentRow.find('[data-name="estimate"] input.effort-input-value');
+    if($estimateInput.length && typeof setEffortInputValue === 'function') setEffortInputValue($estimateInput, $storyEstimate.val());
+    else $currentRow.find('.form-batch-input[data-name="estimate"]').val($storyEstimate.val());
     $currentRow.find('input[name^="pri"]').zui('pripicker').$.setValue($storyPri.val() ? $storyPri.val() : 0);
     $currentRow.find('.form-batch-input[data-name="desc"]').val(($storyDesc.val()).replace(/<[^>]+>/g,'').replace(/(\n)+\n/g, "\n").replace(/^\n/g, '').replace(/\t/g, ''));
 }
@@ -139,7 +184,7 @@ function loadLanes(event)
     while($row.length)
     {
         const $lanePicker = $row.find('[name^=lane]').zui('picker');
-        $.getJSON(laneLink, function(lanes)
+        loadCachedRequest(laneLink, function(lanes)
         {
             $lanePicker.render({items: lanes})
             $lanePicker.$.setValue(lanes[0].value);
@@ -229,6 +274,8 @@ window.handleClickBatchFormAction = function(action, $row, rowIndex)
 
 window.handleRenderRow = function($row, index)
 {
+    window._taskBatchForm = this;
+
     if(!this.nestedLevelMap) this.nestedLevelMap = {};
 
     /* 上一行： */
@@ -318,6 +365,43 @@ window.handleRenderRow = function($row, index)
         $row.find('td[data-name=estStarted]').find('[id^=estStarted]').on('inited', function(e, info) { info[0].render({disabled: disabledStarted}); })
         $row.find('td[data-name=deadline]').find('[id^=deadline]').on('inited', function(e, info) { info[0].render({disabled: disabledDeadline}); })
     }
+};
+
+/**
+ * 自动缓存恢复后重建任务层级
+ * @param formData - 缓存的表单数据
+ */
+window.afterFormRestore = function(formData)
+{
+    const batchForm = window._taskBatchForm;
+    if(!batchForm || !Array.isArray(formData)) return;
+
+    if(!batchForm.nestedLevelMap) batchForm.nestedLevelMap = {};
+
+    const rows = batchForm.$element.find('.form-batch-table tbody tr');
+    rows.each(function()
+    {
+        const row   = $(this);
+        const level = parseInt(row.find('input[data-name="level"]').val(), 10);
+        if(!isNaN(level)) batchForm.nestedLevelMap[row.attr('data-gid')] = level;
+    });
+
+    rows.each(function(index)
+    {
+        window.handleRenderRow.call(batchForm, $(this), index);
+    });
+
+    rows.each(function()
+    {
+        const row       = $(this);
+        const level     = +row.attr('data-level') || 0;
+        const nextRow   = row.next('tr');
+        const nextLevel = nextRow.length ? +nextRow.attr('data-level') || 0 : -1;
+        const isParent  = nextLevel > level;
+
+        row.find('input[data-name="estimate"]').prop('readonly', isParent);
+        row.find('input[data-name="isParent"]').val(isParent ? '1' : '0');
+    });
 };
 
 $(function()

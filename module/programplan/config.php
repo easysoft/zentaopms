@@ -6,6 +6,9 @@ $config->programplan->edit   = new stdclass();
 $config->programplan->create->requiredFields = 'name,begin,end';
 $config->programplan->edit->requiredFields   = 'name,begin,end';
 
+/* 执行关闭设置为「禁止修改」时，设置阶段页面需要置灰并保留原值的字段。 */
+$config->programplan->readonlyFields = 'name,attribute,PM,acl,begin,end,realBegan,realEnd,milestone';
+
 $config->programplan->datatable = new stdclass();
 if(isset($config->setPercent) and $config->setPercent == 1)
 {

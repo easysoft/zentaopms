@@ -33,6 +33,7 @@ formPanel
             editor
             (
                 set::name('desc'),
+                set::templateType('testsuite'),
                 set::rows('5')
             )
         )

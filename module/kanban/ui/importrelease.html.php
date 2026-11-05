@@ -13,33 +13,43 @@ jsVar('kanbanID', $kanbanID);
 jsVar('regionID', $regionID);
 jsVar('groupID',  $groupID);
 jsVar('columnID', $columnID);
+jsVar('laneID',   $laneID);
 jsVar('methodName', $this->app->rawMethod);
 
 foreach($releases2Imported as $release)
 {
-    $projects = '';
-    $builds   = '';
+    $builds = '';
     if($release->builds)
     {
         foreach($release->builds as $build)
         {
-            $builds   .= $build->name . ' ';
-            $projects .= $build->projectName . ' ';
+            $builds .= $build->name . ' ';
         }
     }
     $release->build   = $builds;
-    $release->project = $projects;
+    $release->project = $release->projectName;
+    $release->desc    = strip_tags($release->desc);
 }
 
 featureBar
 (
     inputGroup
     (
+        setClass('mb-2'),
         span(setClass('input-group-addon'), $lang->kanban->selectedProduct),
         picker(set::name('product'), set::items($products), set::value($selectedProductID), set::style(array('width' => '200px')), set('data-on', 'change'), set('data-call', 'changeProduct'), set::required(true)),
         span(setClass('input-group-addon'), $lang->kanban->selectedLane),
-        picker(set::name('lane'), set::items($lanePairs), set::style(array('width' => '200px')), set::required(true))
+        picker(set::name('lane'), set::items($lanePairs), set::value($laneID), set::style(array('width' => '200px')), set('data-on', 'change'), set('data-call', 'changeLane'), set::required(true))
     )
+);
+
+searchForm
+(
+    set::className('linkSearchForm'),
+    set::module('kanbanRelease'),
+    set::simple(true),
+    set::show(true),
+    set::onSearch(jsRaw('window.onSearchReleases'))
 );
 
 $config->release->dtable->fieldList['id']['type'] = 'checkID';
@@ -56,18 +66,21 @@ $config->release->dtable->fieldList['system']['map']          = array(0 => '') +
 
 foreach($config->release->dtable->fieldList as $id => $field) $config->release->dtable->fieldList[$id]['sortType'] = false;
 
-formBase
+div
 (
-    setID('linkForm'),
-    set::actions(''),
-    setClass('mt-2'),
-    dtable
+    set::className('mb-2'),
+    setStyle('height', 'calc(100vh - 240px)'),
+    formBase
     (
-        set::fixedLeftWidth('0.33'),
-        set::checkable(true),
-        set::cols(array_values($config->release->dtable->fieldList)),
-        set::data(array_values($releases2Imported)),
-        set::footToolbar(array('items' => array(array('text' => $lang->kanban->importAB, 'btnType' => 'primary', 'className' => 'size-sm batch-btn', 'data-url'  => inlink('importrelease', "kanbanID=$kanbanID&regionID=$regionID&groupID=$groupID&columnID=$columnID"))))),
-        set::footPager(usePager())
+        setID('linkForm'),
+        set::actions(''),
+        dtable
+        (
+            set::id('linkRelease'),
+            set::cols(array_values($config->release->dtable->fieldList)),
+            set::data(array_values($releases2Imported)),
+            set::footToolbar(array('items' => array(array('text' => $lang->kanban->importAB, 'btnType' => 'primary', 'className' => 'size-sm batch-btn', 'data-url'  => inlink('importrelease', "kanbanID=$kanbanID&regionID=$regionID&groupID=$groupID&columnID=$columnID"))))),
+            set::footPager(usePager())
+        )
     )
 );

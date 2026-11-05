@@ -12,6 +12,10 @@ declare(strict_types=1);
 
 namespace zin;
 
+jsVar('effortUnit',      zget($config->execution, 'effortUnit', 'hour'));
+jsVar('effortWorkhours', !empty($config->execution->defaultWorkhours) ? (float)$config->execution->defaultWorkhours : 8);
+jsVar('effortUnitShort', helper::getEffortUnit('short'));
+jsVar('effortUnitLong',  helper::getEffortUnit('long'));
 jsVar('browseType', $browseType);
 jsVar('projectID', $projectID);
 jsVar('orderBy',   $orderBy);
@@ -21,6 +25,7 @@ jsVar('delayed', $lang->execution->delayed);
 jsVar('delayWarning', $lang->task->delayWarning);
 jsVar('pageExecSummary', $lang->execution->pageExecSummary);
 jsVar('checkedExecSummary', $lang->execution->checkedExecSummary);
+// TODO【项目执行-改期文案】任务#168997 现状：无任务勾选统计和“编辑/状态过滤任务”提示；改为：额外 jsVar checkedTaskSummary、batchTaskFilteredTip（文案见 project/lang）。
 jsVar('confirmCreateStage', $lang->project->confirmCreateStage);
 
 $searchTask = strtolower($browseType) == 'bysearch';
@@ -29,6 +34,17 @@ $footToolbar = array();
 $canModify            = common::canModify('project', $project);
 $canBatchEdit         = hasPriv('execution', 'batchEdit');
 $canBatchChangeStatus = hasPriv('execution', 'batchChangeStatus');
+/*
+  TODO【项目执行-批量改期-工具栏】任务#168997
+  现状：底部只有编辑、状态；可勾选仅这两项权限。计划冻结时编辑按钮不渲染。
+  设计（伪代码）：
+    $canBatchChangePlanDate = hasPriv('project', 'batchChangePlanDate'); // 单独权限，不复用编辑权限
+    $canBatchAction = $canModify && ($canBatchEdit || $canBatchChangeStatus || $canBatchChangePlanDate);
+    if($canBatchChangePlanDate) 工具栏追加【修改计划日期】，class=batch-change-plan-date；
+    if(!empty($hasFrozenExecutions)) 该按钮 disabled 置灰，仍渲染。
+  备注：
+    - 计划冻结只禁用本按钮；编辑按钮继续按现有逻辑不渲染。
+*/
 $canBatchAction       = $canModify && ($canBatchEdit || $canBatchChangeStatus);
 if($canBatchAction)
 {
@@ -199,6 +215,17 @@ dtable
     set::customCols(true),
     set::checkable($canBatchAction),
     set::onRenderCell(jsRaw('window.onRenderCell')),
+    /*
+      TODO【项目执行-勾选范围】任务#168997
+      现状：canRowCheckable 只放行 id 含 pid 的行，展示任务后任务不能勾选。
+      设计（伪代码）：
+        canRowCheckable(rowID):
+          data = getRowInfo(rowID).data
+          if(data.type == 'point') return false;   // 评审点不可勾选，仍按原逻辑展示
+          return data.id 含 'pid' 或 'tid';
+      备注：
+        - 评审点 id 也是 tid 前缀，不能只按前缀放行。
+    */
     set::canRowCheckable(jsRaw("function(rowID){return this.getRowInfo(rowID).data.id.indexOf('pid') > -1;}")),
     set::checkInfo(jsRaw("function(checkedIDList){ return window.footerSummary(this, checkedIDList);}")),
     set::footToolbar($footToolbar),
@@ -210,5 +237,20 @@ dtable
     set::createLink($canCreateExecution && !$searchTask && !$hasFrozenExecutions ? $createLink : ''),
     set::createAttr($isStage ? 'data-app="project"' : 'data-app="execution"')
 );
+
+/*
+  TODO【项目执行-修改计划日期-弹窗】任务#168997
+  现状：列表页没有改期弹窗。截图标题为“批量修改计划日期”。
+  设计（伪代码）：
+    modal#batchChangePlanDateModal:
+      计划开始：radio 提前|延后（默认延后）+ days>=0 整数 + “天”
+      计划完成：同上，与开始独立
+      调整单位：radio 自然天（默认）|工作日
+      提示：仅修改本次选中项的计划日期。依赖关系保持不变，也不会根据依赖关系自动顺延上下游任务；如后续任务需同步调整，请手动处理。
+      取消关闭；保存走 window.submitBatchChangePlanDate
+  备注：
+    - 文案用截图的“提前/延后”；需求里的前移=提前、后移=延后。
+    - 弹窗不回传选中行，保存时再从 dtable 读勾选。
+*/
 
 render();

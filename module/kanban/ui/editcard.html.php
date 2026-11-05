@@ -9,6 +9,14 @@ declare(strict_types=1);
  * @link        https://www.zentao.net
  */
 namespace zin;
+
+$cardFiles = array();
+foreach((array)$card->files as $file)
+{
+    if($file->extra != '') continue;
+    $cardFiles[] = $file;
+}
+
 modalHeader(set::title($lang->kanbancard->edit), set::entityText($card->name), set::entityID($card->id));
 
 formPanel
@@ -41,7 +49,7 @@ formPanel
         ),
         formGroup
         (
-            set::width('120px'),
+            set::width('148px'),
             inputGroup
             (
                 span
@@ -49,7 +57,7 @@ formPanel
                     set('class', 'input-group-addon'),
                     $lang->kanbancard->estimate
                 ),
-                input(set::name('estimate'), set::placeholder($lang->kanbancard->lblHour), set::value($card->estimate))
+                effortInput(set::name('estimate'), set::value((float)$card->estimate))
             )
         ),
         formGroup
@@ -101,6 +109,11 @@ formPanel
             set::label($lang->kanbancard->desc),
             editor(set::name('desc'), html($card->desc))
         )
+    ),
+    formGroup
+    (
+        set::label($lang->files),
+        fileSelector($cardFiles ? set::defaultFiles($cardFiles) : null)
     )
 );
 

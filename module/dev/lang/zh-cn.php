@@ -4,7 +4,7 @@ $lang->dev->api          = '接口文档';
 $lang->dev->db           = '数据字典';
 $lang->dev->dbTables     = '数据库表清单接口';
 $lang->dev->dbTable      = '数据库表详情接口';
-$lang->dev->dbQuery      = '数据库查询接口';
+$lang->dev->dbQuery      = '禅道数据分析';
 $lang->dev->tableNotFound = '数据表 %s 不存在。';
 
 $lang->dev->sqlEmpty           = '请传入 sql 参数。';

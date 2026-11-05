@@ -172,6 +172,65 @@ class kanbanModelTest extends baseTest
     }
 
     /**
+     * Test create default kanban columns with background color.
+     *
+     * @param  int    $regionID
+     * @param  int    $groupID
+     * @access public
+     * @return array
+     */
+    public function createDefaultColumnsWithBackgroundTest($regionID, $groupID)
+    {
+        $lastID = (int)$this->instance->dao->select('MAX(`id`) AS `maxID`')->from(TABLE_KANBANCOLUMN)->fetch('maxID');
+        $this->invokeArgs('createDefaultColumns', [$regionID, $groupID, true]);
+
+        if(dao::isError()) return dao::getError();
+
+        return $this->instance->dao->select('id,`order`,name,backgroundColor')->from(TABLE_KANBANCOLUMN)
+            ->where('`id`')->gt($lastID)
+            ->andWhere('`region`')->eq($regionID)
+            ->andWhere('`group`')->eq($groupID)
+            ->orderBy('`order`_asc')
+            ->fetchAll();
+    }
+
+    /**
+     * Test get default background color.
+     *
+     * @param  int    $index
+     * @access public
+     * @return string
+     */
+    public function getDefaultBackgroundColorTest($index)
+    {
+        return $this->invokeArgs('getDefaultBackgroundColor', [$index]);
+    }
+
+    /**
+     * Test get column count by group.
+     *
+     * @param  int    $groupID
+     * @access public
+     * @return int
+     */
+    public function getColumnCountByGroupTest($groupID)
+    {
+        return $this->invokeArgs('getColumnCountByGroup', [$groupID]);
+    }
+
+    /**
+     * Test lighten color.
+     *
+     * @param  string $color
+     * @access public
+     * @return string
+     */
+    public function lightenColorTest($color)
+    {
+        return $this->invokeArgs('lightenColor', [$color]);
+    }
+
+    /**
      * Test create a column.
      *
      * @param  int    $regionID
@@ -182,6 +241,23 @@ class kanbanModelTest extends baseTest
     public function createColumnTest($regionID, $column)
     {
         $objectID = $this->instance->createColumn($regionID, $column);
+
+        if(dao::isError()) return dao::getError();
+
+        return $this->invokeArgs('getColumnByID', [$objectID]);
+    }
+
+    /**
+     * Test create a column with background color.
+     *
+     * @param  int    $regionID
+     * @param  object $column
+     * @access public
+     * @return object
+     */
+    public function createColumnWithBackgroundTest($regionID, $column)
+    {
+        $objectID = $this->instance->createColumn($regionID, $column, 'kanban', 'new', true);
 
         if(dao::isError()) return dao::getError();
 
@@ -618,6 +694,27 @@ class kanbanModelTest extends baseTest
             }
         }
         return 'columns:' . $columnCount . ', lanes:' . $laneCount . ', cards:' . $cardCount;
+    }
+
+    /**
+     * Test get kanban group keys by execution id.
+     *
+     * @param  int    $executionID
+     * @param  string $browseType
+     * @access public
+     * @return string
+     */
+    public function getExecutionKanbanGroupKeysTest(int $executionID, string $browseType = 'all'): string
+    {
+        $result = $this->invokeArgs('getExecutionKanban', [$executionID, $browseType, 'default']);
+        if(empty($result)) return '';
+
+        list($objects, $links) = $result;
+
+        $keys = array();
+        foreach($objects as $object) $keys[] = $object['key'];
+
+        return implode(',', $keys);
     }
 
     /**
@@ -1320,6 +1417,31 @@ class kanbanModelTest extends baseTest
     }
 
     /**
+     * Test moveExecutionCard method.
+     *
+     * @param  int    $executionID
+     * @param  int    $cardID
+     * @param  int    $fromColID
+     * @param  int    $toColID
+     * @param  int    $fromLaneID
+     * @param  int    $toLaneID
+     * @param  string $browseType
+     * @param  string $groupBy
+     * @access public
+     * @return array
+     */
+    public function moveExecutionCardTest($executionID, $cardID, $fromColID, $toColID, $fromLaneID, $toLaneID, $browseType = 'all', $groupBy = 'default')
+    {
+        $this->instance->moveExecutionCard($executionID, $cardID, $fromColID, $toColID, $fromLaneID, $toLaneID, $browseType, $groupBy);
+        if(dao::isError()) return dao::getError();
+
+        $fromCell = $this->instance->dao->select('cards')->from(TABLE_KANBANCELL)->where('kanban')->eq($executionID)->andWhere('lane')->eq($fromLaneID)->andWhere('`column`')->eq($fromColID)->fetch();
+        $toCell   = $this->instance->dao->select('cards')->from(TABLE_KANBANCELL)->where('kanban')->eq($executionID)->andWhere('lane')->eq($toLaneID)->andWhere('`column`')->eq($toColID)->fetch();
+
+        return array('from' => $fromCell ? $fromCell->cards : '', 'to' => $toCell ? $toCell->cards : '');
+    }
+
+    /**
      * Test update a card's color.
      *
      * @param  int    $cardID
@@ -1650,6 +1772,119 @@ class kanbanModelTest extends baseTest
         if(dao::isError()) return dao::getError();
 
         return count($objects);
+    }
+
+    /**
+     * Test get imported object id list of a kanban.
+     *
+     * @param  int    $kanbanID
+     * @param  string $fromType
+     * @param  int    $regionID
+     * @param  int    $groupID
+     * @param  int    $laneID
+     * @access public
+     * @return array
+     */
+    public function getImportedObjectIDListTest($kanbanID, $fromType, $regionID = 0, $groupID = 0, $laneID = 0)
+    {
+        $idList = $this->invokeArgs('getImportedObjectIDList', [$kanbanID, $fromType, $regionID, $groupID, $laneID]);
+        return implode(',', $idList);
+    }
+
+    /**
+     * Test get task list that can be imported to kanban.
+     *
+     * @param  int    $executionID
+     * @param  int    $queryID
+     * @param  string $orderBy
+     * @param  object $pager
+     * @param  array  $excludeTaskIdList
+     * @access public
+     * @return array
+     */
+    public function getTasks2ImportedTest($executionID = 0, $queryID = 0, $orderBy = 'id_desc', $pager = null, $excludeTaskIdList = array())
+    {
+        $tasks = $this->invokeArgs('getTasks2Imported', [$executionID, $queryID, $orderBy, $pager, $excludeTaskIdList]);
+        return $tasks;
+    }
+
+    /**
+     * Test get story list that can be imported to kanban.
+     *
+     * @param  string $storyType
+     * @param  int    $queryID
+     * @param  string $orderBy
+     * @param  object $pager
+     * @param  array  $excludeStoryIdList
+     * @access public
+     * @return array
+     */
+    public function getStories2ImportedTest(string $storyType = 'story', int $queryID = 0, string $orderBy = 'id_desc', ?object $pager = null, array $excludeStoryIdList = array())
+    {
+        $stories = $this->invokeArgs('getStories2Imported', [$storyType, $queryID, $orderBy, $pager, $excludeStoryIdList]);
+
+        if(dao::isError()) return dao::getError();
+
+        return $stories;
+    }
+
+    /**
+     * Test get bug list that can be imported to kanban.
+     *
+     * @param  int    $queryID
+     * @param  string $orderBy
+     * @param  object $pager
+     * @param  array  $excludeBugIdList
+     * @access public
+     * @return array
+     */
+    public function getBugs2ImportedTest(int $queryID = 0, string $orderBy = 'id_desc', ?object $pager = null, array $excludeBugIdList = array())
+    {
+        $bugs = $this->invokeArgs('getBugs2Imported', [$queryID, $orderBy, $pager, $excludeBugIdList]);
+
+        if(dao::isError()) return dao::getError();
+
+        return $bugs;
+    }
+
+    /**
+     * Test build the search form for import release to kanban.
+     *
+     * @param  int         $queryID
+     * @param  string      $actionURL
+     * @param  object|null $product
+     * @param  string      $browseType
+     * @param  bool        $cacheSearchFunc
+     * @access public
+     * @return array
+     */
+    public function buildImportReleaseSearchFormTest(int $queryID = 0, string $actionURL = '', ?object $product = null, string $browseType = 'all', bool $cacheSearchFunc = false)
+    {
+        $searchConfig = $this->invokeArgs('buildImportReleaseSearchForm', [$queryID, $actionURL, $product, $browseType, $cacheSearchFunc]);
+
+        if(dao::isError()) return dao::getError();
+
+        return $searchConfig;
+    }
+
+    /**
+     * Test build the search form for import build to kanban.
+     *
+     * @param  int    $queryID
+     * @param  string $actionURL
+     * @param  int    $projectID
+     * @param  string $browseType
+     * @param  bool   $cacheSearchFunc
+     * @access public
+     * @return array
+     */
+    public function buildImportBuildSearchFormTest(int $queryID = 0, string $actionURL = '', int $projectID = 0, string $browseType = 'all', bool $cacheSearchFunc = false)
+    {
+        $searchConfig = $this->invokeArgs('buildImportBuildSearchForm', [$queryID, $actionURL, $projectID, $browseType, $cacheSearchFunc]);
+
+        if(dao::isError()) return dao::getError();
+
+        return $searchConfig;
     }
 
     /**
@@ -2823,6 +3058,261 @@ class kanbanModelTest extends baseTest
     public function getRegionActionsTest($kanbanID, $regionID, $regionCount)
     {
         $result = $this->instance->getRegionActions($kanbanID, $regionID, $regionCount);
+
+        if(dao::isError()) return dao::getError();
+
+        return $result;
+    }
+
+    /**
+     * Test get region group orders.
+     *
+     * @param  array  $regionIDs
+     * @param  string $account
+     * @access public
+     * @return array
+     */
+    public function getRegionGroupOrdersTest(array $regionIDs, string $account): array
+    {
+        return $this->invokeArgs('getRegionGroupOrders', [$regionIDs, $account]);
+    }
+
+    /**
+     * Test get region group order.
+     *
+     * @param  int    $regionID
+     * @param  string $account
+     * @access public
+     * @return array
+     */
+    public function getRegionGroupOrderTest(int $regionID, string $account): array
+    {
+        return $this->invokeArgs('getRegionGroupOrder', [$regionID, $account]);
+    }
+
+    /**
+     * Test parse group order.
+     *
+     * @param  string $orders
+     * @access public
+     * @return array
+     */
+    public function parseGroupOrderTest(string $orders): array
+    {
+        return $this->invokeArgs('parseGroupOrder', [$orders]);
+    }
+
+    /**
+     * Test sort groups by order.
+     *
+     * @param  array $groups
+     * @param  array $groupIDs
+     * @access public
+     * @return array
+     */
+    public function sortGroupsByOrderTest(array $groups, array $groupIDs): array
+    {
+        return $this->invokeArgs('sortGroupsByOrder', [$groups, $groupIDs]);
+    }
+
+    /**
+     * Test sort group IDs by order.
+     *
+     * @param  array $groupIDs
+     * @param  array $orderedGroupIDs
+     * @access public
+     * @return array
+     */
+    public function sortGroupIDsByOrderTest(array $groupIDs, array $orderedGroupIDs): array
+    {
+        return $this->invokeArgs('sortGroupIDsByOrder', [$groupIDs, $orderedGroupIDs]);
+    }
+
+    /**
+     * Test get execution group sort items.
+     *
+     * @param  int    $executionID
+     * @param  int    $regionID
+     * @param  string $browseType
+     * @param  string $account
+     * @access public
+     * @return array
+     */
+    public function getExecutionGroupSortItemsTest(int $executionID, int $regionID, string $browseType, string $account): array
+    {
+        return $this->invokeArgs('getExecutionGroupSortItems', [$executionID, $regionID, $browseType, $account]);
+    }
+
+    /**
+     * Test remove lane sort actions.
+     *
+     * @param  array $laneGroup
+     * @access public
+     * @return array
+     */
+    public function removeLaneSortActionsTest(array $laneGroup): array
+    {
+        $args = array(&$laneGroup);
+        $this->invokeArgs('removeLaneSortActions', $args);
+
+        return $laneGroup;
+    }
+
+    /**
+     * Test count visible groups.
+     *
+     * @param  array $groups
+     * @param  array $laneGroup
+     * @access public
+     * @return int
+     */
+    public function countVisibleGroupsTest(array $groups, array $laneGroup): int
+    {
+        return $this->invokeArgs('countVisibleGroups', [$groups, $laneGroup]);
+    }
+
+    /**
+     * Test add lane sort actions.
+     *
+     * @param  array $laneGroup
+     * @param  array $groups
+     * @access public
+     * @return array
+     */
+    public function addLaneSortActionsTest(array $laneGroup, array $groups): array
+    {
+        $args = array(&$laneGroup, $groups);
+        $this->invokeArgs('addLaneSortActions', $args);
+
+        return $laneGroup;
+    }
+
+    /**
+     * Test get execution lane order.
+     *
+     * @param  int    $executionID
+     * @param  string $account
+     * @access public
+     * @return array
+     */
+    public function getExecutionLaneOrderTest(int $executionID, string $account): array
+    {
+        return $this->invokeArgs('getExecutionLaneOrder', [$executionID, $account]);
+    }
+
+    /**
+     * Test get task kanban lane map.
+     *
+     * @param  object $execution
+     * @param  string $browseType
+     * @access public
+     * @return array
+     */
+    public function getTaskKanbanLaneMapTest(object $execution, string $browseType): array
+    {
+        return $this->invokeArgs('getTaskKanbanLaneMap', [$execution, $browseType]);
+    }
+
+    /**
+     * Test get execution lane sort items.
+     *
+     * @param  object $execution
+     * @param  string $browseType
+     * @param  string $account
+     * @access public
+     * @return array
+     */
+    public function getExecutionLaneSortItemsTest(object $execution, string $browseType, string $account): array
+    {
+        return $this->invokeArgs('getExecutionLaneSortItems', [$execution, $browseType, $account]);
+    }
+
+
+    /**
+     * Test getCardPreAndNext method.
+     *
+     * @param  int $cardID
+     * @access public
+     * @return array
+     */
+    public function getCardPreAndNextTest($cardID)
+    {
+        $result = $this->invokeArgs('getCardPreAndNext', [$cardID]);
+
+        if(dao::isError()) return dao::getError();
+
+        return array('pre' => !empty($result->pre) ? $result->pre->id : 0, 'next' => !empty($result->next) ? $result->next->id : 0);
+    }
+
+    /**
+     * Test get the available columns of the lane.
+     *
+     * @param  int $laneID
+     * @param  int $regionID
+     * @param  int $groupID
+     * @param  int $cardID
+     * @access public
+     * @return array
+     */
+    public function getLaneColumnsTest($laneID, $regionID, $groupID, $cardID = 0)
+    {
+        $lane = new stdclass();
+        $lane->id     = $laneID;
+        $lane->region = $regionID;
+        $lane->group  = $groupID;
+
+        $result = $this->invokeArgs('getLaneColumns', [$lane, $cardID]);
+
+        if(dao::isError()) return dao::getError();
+
+        return $result;
+    }
+
+    /**
+     * Test check whether the kanban card can be restored.
+     *
+     * @param  int $cardID
+     * @access public
+     * @return mixed
+     */
+    public function checkRestoreCardTest($cardID)
+    {
+        $result = $this->invokeArgs('checkRestoreCard', [$cardID]);
+
+        if(dao::isError()) return dao::getError();
+
+        return $result;
+    }
+
+    /**
+     * Test check the WIP limit of the kanban column.
+     *
+     * @param  int $kanbanID
+     * @param  int $columnID
+     * @param  int $addCount
+     * @access public
+     * @return mixed
+     */
+    public function checkWIPLimitTest($kanbanID, $columnID, $addCount = 1)
+    {
+        $result = $this->invokeArgs('checkWIPLimit', [$kanbanID, $columnID, $addCount]);
+
+        if(dao::isError()) return dao::getError();
+
+        return $result;
+    }
+
+    /**
+     * Test get the card count of the kanban column.
+     *
+     * @param  int $kanbanID
+     * @param  int $columnID
+     * @access public
+     * @return mixed
+     */
+    public function getColumnCardCountTest($kanbanID, $columnID)
+    {
+        $result = $this->invokeArgs('getColumnCardCount', [$kanbanID, $columnID]);
 
         if(dao::isError()) return dao::getError();
 

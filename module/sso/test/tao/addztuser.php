@@ -4,6 +4,7 @@
 /**
 
 title=ssoModel->addZTUser();
+timeout=0
 cid=18406
 
 - 低密码强度。第password1条的0属性 @密码必须10位及以上，且包含大小写字母、数字、特殊符号。

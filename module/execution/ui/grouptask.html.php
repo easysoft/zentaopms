@@ -262,6 +262,27 @@ $tbody = function() use($tasks, $lang, $groupBy, $users, $groupByList, $executio
         if($groupBy == 'story') $groupName = empty($groupName) ? $lang->task->noStory : zget($groupByList, $groupKey);
         if($groupBy == 'assignedTo' and $groupName == '') $groupName = $this->lang->task->noAssigned;
 
+        /* 需求分组：需求名称点击弹窗查看详情，展开/收起由单独的按钮负责，两者解耦。 */
+        $storyID    = $groupBy == 'story' ? (int)$groupKey : 0;
+        $groupTitle = function($className) use ($storyID, $groupName)
+        {
+            $icon = $className == 'summaryBtn' ? 'caret-right' : 'caret-down';
+            if($storyID && common::hasPriv('story', 'view'))
+            {
+                return array(a(setClass($className), set::href('###'), icon($icon)),
+                a(
+                    setClass('group-name'),
+                    set::href(createLink('story', 'view', "storyID={$storyID}")),
+                    set('data-toggle', 'modal'),
+                    set('data-size', 'lg'),
+                    set::title($groupName),
+                    $groupName
+                ));
+            }
+
+            return a(setClass($className), set::href('###'), icon($icon), span(setClass('group-name'), $groupName));
+        };
+
         $groupSum = 0;
         foreach($groupTasks as $taskKey => $task)
         {
@@ -308,18 +329,16 @@ $tbody = function() use($tasks, $lang, $groupBy, $users, $groupByList, $executio
                     div
                     (
                         setClass('group-header'),
-                        a
+                        span
                         (
-                            setClass('groupBtn'),
-                            set::href('###'),
-                            icon('caret-down'),
-                            $groupName
+                            setClass('group-title'),
+                            $groupTitle('groupBtn')
                         ),
                         div
                         (
                             setClass('groupSummary small'),
                             ($groupBy == 'assignedTo' and isset($members[$task->assignedTo])) ? html(sprintf($lang->execution->memberHoursAB, zget($users, $task->assignedTo), $members[$task->assignedTo]->totalHours)) : null,
-                            html(sprintf($lang->execution->groupSummaryAB, $groupSum, $groupWait, $groupDoing, $groupEstimate . $lang->execution->workHourUnit, $groupConsumed . $lang->execution->workHourUnit, $groupLeft . $lang->execution->workHourUnit))
+                            html(sprintf($lang->execution->groupSummaryAB, $groupSum, $groupWait, $groupDoing, helper::formatEffort((float)$groupEstimate), helper::formatEffort((float)$groupConsumed), helper::formatEffort((float)$groupLeft)))
                         )
                     )
                 ) : null,
@@ -367,17 +386,17 @@ $tbody = function() use($tasks, $lang, $groupBy, $users, $groupByList, $executio
                 h::td
                 (
                     setClass('text-right'),
-                    helper::formatHours($task->estimate) . $lang->execution->workHourUnit
+                    helper::formatEffort((float)$task->estimate)
                 ),
                 h::td
                 (
                     setClass('text-right'),
-                    helper::formatHours($task->consumed) . $lang->execution->workHourUnit
+                    helper::formatEffort((float)$task->consumed)
                 ),
                 h::td
                 (
                     setClass('text-right'),
-                    helper::formatHours($task->left) . $lang->execution->workHourUnit
+                    helper::formatEffort((float)$task->left)
                 ),
                 h::td
                 (
@@ -457,12 +476,10 @@ $tbody = function() use($tasks, $lang, $groupBy, $users, $groupByList, $executio
                     div
                     (
                         setClass('summary-header'),
-                        a
+                        span
                         (
-                            setClass('summaryBtn'),
-                            set::href('###'),
-                            icon('caret-right'),
-                            $groupName
+                            setClass('group-title'),
+                            $groupTitle('summaryBtn')
                         )
                     )
                 ),
@@ -492,7 +509,7 @@ $tbody = function() use($tasks, $lang, $groupBy, $users, $groupByList, $executio
                             )
                         ) : null,
                         html(sprintf($lang->execution->countSummary, $groupSum, $groupDoing, $groupWait)),
-                        html(sprintf($lang->execution->timeSummary, $groupEstimate . $lang->execution->workHourUnit, $groupConsumed . $lang->execution->workHourUnit, $groupLeft . $lang->execution->workHourUnit))
+                        html(sprintf($lang->execution->timeSummary, helper::formatEffort((float)$groupEstimate, 'long'), helper::formatEffort((float)$groupConsumed, 'long'), helper::formatEffort((float)$groupLeft, 'long')))
                     )
                 )
             );

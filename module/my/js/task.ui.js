@@ -46,7 +46,7 @@ window.setStatistics = function(element, checks)
         left     += parseFloat(task.left);
     })
 
-    if(checks.length) return {html: element.options.checkedSummary.replaceAll('%total%', `${checks.length}`).replaceAll('%wait%', waitCount).replaceAll('%doing%', doingCount).replaceAll('%estimate%', estimate).replaceAll('%consumed%', consumed).replaceAll('%left%', left)};
+    if(checks.length) return {html: element.options.checkedSummary.replaceAll('%total%', `${checks.length}`).replaceAll('%wait%', waitCount).replaceAll('%doing%', doingCount).replaceAll('%estimate%', window.formatEffortNumber(estimate)).replaceAll('%consumed%', window.formatEffortNumber(consumed)).replaceAll('%left%', window.formatEffortNumber(left)).replaceAll('%unit%', typeof effortUnitLong != 'undefined' ? effortUnitLong : '')};
     return zui.formatString(element.options.defaultSummary);
 }
 
@@ -109,6 +109,7 @@ window.renderCell = function(result, info)
     {
         result[0] = {html: `<span class='status-${info.row.data.rawStatus}'>` + info.row.data.status + "</span>"};
     }
+    if(['estimate', 'consumed', 'left'].includes(info.col.name) && result) result[0] = {html: window.formatEffort(result[0])};
     return result;
 }
 

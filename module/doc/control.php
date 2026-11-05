@@ -220,6 +220,7 @@ class doc extends control
             if($type == 'task')
             {
                 foreach($data as $task) $task->canView = $this->execution->checkPriv($task->execution);
+                $this->docZen->formatTaskListEffort($data);
             }
 
             $this->app->loadClass('pager', true);
@@ -1910,6 +1911,24 @@ class doc extends control
             {
                 $_POST['module'] = str_replace('m_', '', $_POST['parent']);
                 $_POST['parent'] = 0;
+            }
+
+            $tplProjectID = (int)$doc->project;
+            $this->dao->filterTpl('never');
+            if(!$tplProjectID && !empty($doc->execution))
+            {
+                $execution = $this->loadModel('execution')->fetchByID((int)$doc->execution);
+                $tplProjectID = $execution ? (int)$execution->project : 0;
+            }
+
+            $tplProject = $tplProjectID ? $this->loadModel('project')->fetchByID((int)$tplProjectID) : null;
+
+            $this->dao->filterTpl('always');
+            if($tplProject && !empty($tplProject->isTpl))
+            {
+                $postedSpace = (string)$this->post->space;
+                if($postedSpace === '') $postedSpace = $spaceType . '.' . $space;
+                if($postedSpace != "project.{$tplProject->id}") return $this->send(array('result' => 'fail', 'message' => $this->lang->doc->accessDenied));
             }
 
             $data = $this->docZen->prepareDocFormData($spaceType, (string)$space);

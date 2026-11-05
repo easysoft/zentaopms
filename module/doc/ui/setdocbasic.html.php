@@ -68,7 +68,7 @@ formPanel(
            set::items(createLink('project', 'ajaxGetDropMenu', "objectID=$objectID&module=&method=&extra=selectmode&useLink=0")),
            set::value(isset($execution) ? $execution->project : $objectID),
            set::required(true),
-           set::disabled($this->app->tab != 'doc')
+           set::disabled($this->app->tab != 'doc' || !empty($projectTemplate))
         ),
         ($mode == 'create' and $config->vision == 'rnd') ? formGroup
         (

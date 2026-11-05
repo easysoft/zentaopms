@@ -78,6 +78,11 @@ $lang->kanban->import              = 'Import';
 $lang->kanban->importAB            = 'Import ';
 $lang->kanban->showClosed          = 'Show Closed';
 $lang->kanban->importCard          = 'Shift Cards';
+$lang->kanban->importProgram       = 'Program';
+$lang->kanban->importProject       = $lang->projectCommon;
+$lang->kanban->importTask          = 'Task';
+$lang->kanban->importStory         = 'Story';
+$lang->kanban->importBug           = 'Bug';
 $lang->kanban->importPlan          = 'Plan';
 $lang->kanban->importRelease       = 'Release';
 $lang->kanban->importExecution     = $lang->execution->common;
@@ -86,8 +91,10 @@ $lang->kanban->importTicket        = 'Ticket';
 $lang->kanban->allKanban           = 'All Boards';
 $lang->kanban->allProjects         = "All {$lang->projectCommon}s";
 $lang->kanban->allProducts         = "All {$lang->productCommon}s";
+$lang->kanban->allExecutions       = "All {$lang->execution->common}s";
 $lang->kanban->mine                = 'Managed by Me';
 $lang->kanban->alignment           = 'Alignment';
+$lang->kanban->backgroundPattern   = 'Lane Background Rule';
 $lang->kanban->allUsers            = 'Load All Users';
 $lang->kanban->colWidth            = 'Column Width';
 $lang->kanban->minColWidth         = 'Min Column Width';
@@ -134,11 +141,15 @@ $lang->kanban->accessDenied        = "You have no permission to access to this K
 $lang->kanban->confirmDeleteSpace  = 'Are you sure you want to delete the Space?';
 $lang->kanban->confirmDeleteKanban = 'Are you sure you want to delete the Kanban?';
 $lang->kanban->cardCountTip        = 'Please enter the number of cards.';
+$lang->kanban->limitWIPTip         = 'No Limit: a warning appears when the card count exceeds the set value. Limit: new cards cannot be dragged in when the card count exceeds the set value.';
+$lang->kanban->limitWIPCountTip    = 'Set a maximum number of cards that can be dragged into the current column, with an alert when exceeded.';
 
-$lang->kanban->selectedKanban  = 'Please select Kanban.';
-$lang->kanban->selectedProduct = "Please select {$lang->productCommon}";
-$lang->kanban->selectedProject = 'Please select ' . $lang->projectCommon;
-$lang->kanban->selectedLane    = 'Target Lane';
+$lang->kanban->selectedKanban    = 'Please select Kanban';
+$lang->kanban->selectedProduct   = "Please select {$lang->productCommon}";
+$lang->kanban->selectedProject   = 'Please select ' . $lang->projectCommon;
+$lang->kanban->selectedExecution = 'Please select ' . $lang->execution->common;
+$lang->kanban->selectedLane      = 'Target Lane';
+$lang->kanban->selectedStoryType = 'Story Type';
 
 $lang->kanban->aclGroup['open']    = 'Public';
 $lang->kanban->aclGroup['private'] = 'Private';
@@ -155,6 +166,9 @@ $lang->kanban->enableList['0'] = 'Disable';
 
 $lang->kanban->alignmentList['center'] = 'Center';
 $lang->kanban->alignmentList['left']   = 'Left';
+
+$lang->kanban->backgroundPatternList[0] = 'Keep Consistent Vertically';
+$lang->kanban->backgroundPatternList[1] = 'Keep Consistent Horizontally';
 
 $lang->kanban->type = array();
 $lang->kanban->type['all']         = "All KanBan Boards";
@@ -202,6 +216,7 @@ $lang->kanban->WIPStatus          = 'WIP Status';
 $lang->kanban->WIPStage           = 'WIP Phase';
 $lang->kanban->WIPType            = 'WIP Type';
 $lang->kanban->WIPCount           = 'WIP Counts';
+$lang->kanban->limitWIPCount      = 'Limit WIP Count';
 $lang->kanban->noLimit            = 'No Limit ∞';
 $lang->kanban->setLane            = 'Lane Settings';
 $lang->kanban->editLaneName       = 'Edit Lane Name';
@@ -219,6 +234,7 @@ $lang->kanban->more               = 'More';
 $lang->kanban->moreAction         = 'More Actions';
 $lang->kanban->noGroup            = 'None';
 $lang->kanban->limitExceeded      = 'WIP Limit Exceeded';
+$lang->kanban->limitExceededTip   = 'The WIP in this column exceeds the limit, max %s.';
 $lang->kanban->fullScreen         = 'Full Screen';
 $lang->kanban->my                 = 'My Kanban';
 $lang->kanban->other              = 'Others';
@@ -229,11 +245,16 @@ $lang->kanban->cancelCopy         = 'Cancel Copy';
 $lang->kanban->copyContent        = 'Copy Content';
 
 $lang->kanban->error = new stdclass();
-$lang->kanban->error->mustBeInt         = 'The WIP limit must be a positive integer.';
-$lang->kanban->error->parentLimitNote   = 'The parent column WIP limit cannot be less than the total WIP limit of its sub-columns.';
-$lang->kanban->error->childLimitNote    = 'The total WIP limit of sub-columns cannot exceed the parent column WIP limit.';
-$lang->kanban->error->importObjNotEmpty = 'Please select at least one item to import.';
-$lang->kanban->error->childLimitEmpty   = 'Please set the sub-column WIP limits before proceeding.';
+$lang->kanban->error->mustBeInt            = 'The WIPs must be positive integer.';
+$lang->kanban->error->parentLimitNote      = 'The WIPs in the parent column cannot be < the sum of the WIPs in the child column.';
+$lang->kanban->error->childLimitNote       = 'The sum of products in the child column cannot be > the number of products in the parent column.';
+$lang->kanban->error->importObjNotEmpty    = 'Please select at least one import object.';
+$lang->kanban->error->childLimitEmpty      = 'Please set the WIP quantity of the sub column before operation.';
+$lang->kanban->error->ajustCreateCardCount = 'The WIP limit for this column is %s. You can add at most %s more card(s).';
+$lang->kanban->error->ajustImportCardCount = 'The WIP limit for this column is %s. You can import at most %s more card(s).';
+$lang->kanban->error->limitLtCardCount     = 'This column already has %s WIP. The WIP count cannot be less than %s.';
+$lang->kanban->error->limitRestoreCard     = 'This column has reached its WIP limit of %s. Please remove some cards or adjust the WIP limit and try again.';
+$lang->kanban->error->invalidGroupOrder    = 'Invalid lane group order';
 
 $lang->kanban->orderList['id_asc']          = 'Story ID Ascending';
 $lang->kanban->orderList['id_desc']         = 'Story ID Descending';
@@ -248,15 +269,23 @@ $lang->kanban->importList['on']  = 'Enable Import (Import items you have access 
 $lang->kanban->importList['off'] = 'Disable Import';
 
 $lang->kanban->importObjectList = array();
-$lang->kanban->importObjectList['plans']      = 'Plan';
+$lang->kanban->importObjectList['programs']   = 'Program';
+$lang->kanban->importObjectList['projects']   = $lang->projectCommon;
+$lang->kanban->importObjectList['executions'] = $lang->execution->common;
+$lang->kanban->importObjectList['tasks']      = 'Task';
+$lang->kanban->importObjectList['stories']    = 'Story';
+$lang->kanban->importObjectList['bugs']       = 'Bug';
+$lang->kanban->importObjectList['plans']      = 'Product Plan';
 $lang->kanban->importObjectList['releases']   = 'Release';
 $lang->kanban->importObjectList['builds']     = 'Build';
-$lang->kanban->importObjectList['executions'] = 'Execution';
 if($this->config->edition != 'open') $lang->kanban->importObjectList['tickets'] = 'Ticket';
 $lang->kanban->importObjectList['cards']      = 'Cards from other Kanban';
 
 $lang->kanban->showWIPList[1] = 'Show';
 $lang->kanban->showWIPList[0] = 'Hide';
+
+$lang->kanban->limitWIPList[0] = 'No Limit';
+$lang->kanban->limitWIPList[1] = 'Limit';
 
 $lang->kanban->defaultColumn = array();
 $lang->kanban->defaultColumn['wait']   = 'Waiting';
@@ -354,13 +383,16 @@ $lang->kanbanspace->typeList['public']      = 'Public Space';
 $lang->kanbanspace->typeList['private']     = 'Private Space';
 
 $lang->kanbancolumn = new stdclass();
-$lang->kanbancolumn->name       = $lang->kanban->columnName;
-$lang->kanbancolumn->limit      = $lang->kanban->WIPCount;
-$lang->kanbancolumn->color      = 'Column Color';
-$lang->kanbancolumn->childName  = 'Sub-column Name';
-$lang->kanbancolumn->childColor = 'Sub-column Color';
-$lang->kanbancolumn->empty      = 'No columns yet.';
-$lang->kanbancolumn->common     = 'Column';
+$lang->kanbancolumn->name            = $lang->kanban->columnName;
+$lang->kanbancolumn->limit           = $lang->kanban->WIPCount;
+$lang->kanbancolumn->color           = 'Column Color';
+$lang->kanbancolumn->backgroundColor = 'Background Color';
+$lang->kanbancolumn->presetColor     = 'Built-in Background Color';
+$lang->kanbancolumn->customColor     = 'Custom Background Color';
+$lang->kanbancolumn->childName       = 'Sub-column Name';
+$lang->kanbancolumn->childColor      = 'Sub-column Color';
+$lang->kanbancolumn->empty           = 'No columns yet.';
+$lang->kanbancolumn->common          = 'Column';
 
 $lang->kanbancolumn->confirmArchive     = 'Are you sure you want to archive this column? Once archived, the column and its cards will be hidden. You can view archived columns in Area - Archived.';
 $lang->kanbancolumn->confirmDelete      = 'Are you sure you want to delete this column? This action cannot be undone, and all cards in this column will be lost.';
@@ -376,6 +408,8 @@ $lang->kanbanlane->default      = 'Default Lane';
 $lang->kanbanlane->column       = 'Columns in Lane';
 $lang->kanbanlane->otherlane    = 'Select lanes that share columns';
 $lang->kanbanlane->color        = 'Lane Color';
+$lang->kanbanlane->presetColor  = 'Built-in Background Color';
+$lang->kanbanlane->customColor  = 'Custom Background Color';
 $lang->kanbanlane->WIPType      = 'Lane WIP Type';
 $lang->kanbanlane->heightByCard = 'Adaptive (Adjusts based on card height.)';
 
@@ -440,6 +474,7 @@ $lang->kanbancard->archivedDate    = 'Archived on';
 $lang->kanbancard->lblHour         = 'h';
 $lang->kanbancard->noAssigned      = 'No Assigned';
 $lang->kanbancard->deadlineAB      = 'Due';
+$lang->kanbancard->delayWarning    = 'Delayed by %s day(s)';
 $lang->kanbancard->beginAB         = 'Start';
 $lang->kanbancard->to              = '~';
 $lang->kanbancard->archived        = 'Archived';

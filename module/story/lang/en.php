@@ -452,6 +452,7 @@ $lang->story->action->linked2roadmap        = array('main' => '$date, linked to 
 $lang->story->action->unlinkedfromroadmap   = array('main' => '$date, unlinked from Roadmap <strong>$extra</strong> by <strong>$actor</strong>.');
 $lang->story->action->changedbycharter      = array('main' => '$date, charter proposal <strong>$extra</strong> was approved by <strong>$actor</strong>. The story phase was automatically updated to Charter.');
 $lang->story->action->changedstorystage     = array('main' => '$date, by <strong>$actor</strong> $extra.');
+$lang->story->action->confirmstorychange    = array('main' => '$date, by <strong>$actor</strong> confirmed story change $extra.');
 
 /* Statistical statement. */
 $lang->story->report = new stdclass();

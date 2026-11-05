@@ -50,6 +50,14 @@ function checkScript()
     if(!$('#auto').prop('checked')) $('[name=script]').val('');
 }
 
+/**
+ * 自动保存恢复后，同步自动化脚本字段显示状态
+ */
+window.afterFormRestore = function()
+{
+    checkScript();
+};
+
 window.showUploadScriptBtn = function()
 {
     $('[name=scriptFile]').siblings().first().show();
