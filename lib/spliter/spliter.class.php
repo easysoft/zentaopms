@@ -29,6 +29,7 @@ class spliter
         $words  = '';
         $offset = 0;
 
+        // TODO【分词-utf8Split-外层边界】 现状：while($i <= $length) 在 $i==$length 时 substr 得到空串，第 35 行 ord('') 触发 PHP 8 弃用，且 ord 返回 0 会再走进 isLetter；改为：while($i < $length)；理由：有效下标是 0..$length-1，越界这一轮没有可分字符。
         while($i <= $length)
         {
             $letter = substr($string, $i, 1);
@@ -43,6 +44,7 @@ class spliter
                 if($this->isLetter($letter))
                 {
                     $word = $letter;
+                    // TODO【分词-utf8Split-内层边界】 现状：拼词内层同样 while($i <= $length)，串尾再取一位得到空串并调用 isLetter，对应第 130 行 ord('')；改为：while($i < $length)；理由：与外层同一处越界，空串应直接结束拼词。
                     while($i <= $length)
                     {
                         $letter = substr($string, $i, 1);
@@ -127,6 +129,7 @@ class spliter
      */
     public function isLetter($letter)
     {
+        // TODO【分词-isLetter-空串】 现状：ord($letter) 对空串触发弃用；改为：空串先 return false 再 ord；理由：空字符不是字母，串尾调用会传入空串。
         $ord = ord($letter);
         if($ord >= ord('a') and $ord <= ord('z')) return true;
         if($ord >= ord('A') and $ord <= ord('Z')) return true;
