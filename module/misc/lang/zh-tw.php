@@ -50,12 +50,14 @@ $lang->misc->zentao->service['idc']        = '禪道在綫託管';
 $lang->misc->zentao->service['custom']     = '禪道定製開發';
 $lang->misc->zentao->service['servicemore']= '更多服務...';
 
-global $config;
-$lang->misc->zentao->others['chanzhi']  = "<img src='{$config->webRoot}theme/default/images/main/chanzhi.ico' /> 蟬知門戶";
-$lang->misc->zentao->others['zdoo']     = "<img src='{$config->webRoot}theme/default/images/main/zdoo.ico' /> ZDOO協同";
-$lang->misc->zentao->others['xuanxuan'] = "<img src='{$config->webRoot}theme/default/images/main/xuanxuan.ico' /> 喧喧聊天";
-$lang->misc->zentao->others['ydisk']    = "<img src='{$config->webRoot}theme/default/images/main/ydisk.ico' /> 悅庫網盤";
-$lang->misc->zentao->others['meshiot' ] = "<img src='{$config->webRoot}theme/default/images/main/meshiot.ico' /> 易天物聯";
+global $app, $config;
+$webRoot = (isset($app) && method_exists($app, 'getWebRoot')) ? $app->getWebRoot() : $config->webRoot;
+
+$lang->misc->zentao->others['chanzhi']  = "<img src='{$webRoot}theme/default/images/main/chanzhi.ico' /> 蟬知門戶";
+$lang->misc->zentao->others['zdoo']     = "<img src='{$webRoot}theme/default/images/main/zdoo.ico' /> ZDOO協同";
+$lang->misc->zentao->others['xuanxuan'] = "<img src='{$webRoot}theme/default/images/main/xuanxuan.ico' /> 喧喧聊天";
+$lang->misc->zentao->others['ydisk']    = "<img src='{$webRoot}theme/default/images/main/ydisk.ico' /> 悅庫網盤";
+$lang->misc->zentao->others['meshiot' ] = "<img src='{$webRoot}theme/default/images/main/meshiot.ico' /> 易天物聯";
 
 $lang->misc->mobile      = "手機訪問";
 $lang->misc->noGDLib     = "請用手機瀏覽器訪問：<strong>%s</strong>";

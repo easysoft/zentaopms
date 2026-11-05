@@ -22,7 +22,7 @@ function printThemeSwitch()
     $themes = array();
     foreach($lang->block->themes as $themeKey => $themeName)
     {
-        $image = $config->webRoot . "theme/default/images/guide/theme_{$themeKey}.png";
+        $image = $app->getWebRoot() . "theme/default/images/guide/theme_{$themeKey}.png";
         $themes[] = cell
         (
             set::width($app->getClientLang() == 'en' ? '168px' : '172px'),

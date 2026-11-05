@@ -264,6 +264,55 @@ class zaiModel extends model
     }
 
     /**
+     * 取 ZAI 请求日志文件，未开启日志时返回空串。
+     * Get the ZAI request log file, empty when the logging is off.
+     *
+     * @access public
+     * @return string
+     */
+    public function getZaiLogFile(): string
+    {
+        if(empty($this->config->zai->log) && empty($this->config->debug)) return '';
+
+        $runMode = PHP_SAPI == 'cli' ? '_cli' : '';
+        return $this->app->getLogRoot() . "zai{$runMode}." . date('Ymd') . '.log.php';
+    }
+
+    /**
+     * 取 ZAI 请求日志记录器，未开启日志或日志类不可用时返回 null。
+     * Get the logger of the ZAI requests, null when the logging is off or the logger class is unavailable.
+     *
+     * @access public
+     * @return zaiLogger|null
+     */
+    public function getZaiLogger(): ?zaiLogger
+    {
+        $logFile = $this->getZaiLogFile();
+        if($logFile === '' || !$this->loadZaiLogger()) return null;
+
+        $bodyLimit = isset($this->config->zai->logBodyLimit) ? (int)$this->config->zai->logBodyLimit : zaiLogger::DEFAULT_BODY_LIMIT;
+        return new zaiLogger($logFile, $bodyLimit, (string)$this->app->getURI());
+    }
+
+    /**
+     * 按需加载 SDK 里的日志类。
+     * Load the logger class of the SDK on demand.
+     *
+     * @access protected
+     * @return bool
+     */
+    protected function loadZaiLogger(): bool
+    {
+        if(class_exists('zaiLogger')) return true;
+
+        $library = $this->app->coreLibRoot . 'zaisdk' . DS . 'zailogger.class.php';
+        if(!is_file($library)) return false;
+
+        helper::import($library);
+        return class_exists('zaiLogger');
+    }
+
+    /**
      * 调用 ZAI API。
      * Call ZAI API.
      *
@@ -336,6 +385,11 @@ class zaiModel extends model
         if(!$hasFile) $headers[] = 'Content-Type: application/json';
         curl_setopt($curl, CURLOPT_HTTPHEADER, $headers);
 
+        /* 与 SDK 侧同一份日志：请求、响应与错误都记原始内容，便于排查 ZAI 交互问题。 */
+        /* The same log as the SDK side: raw request, response and error, for troubleshooting the ZAI interactions. */
+        $logger  = $this->getZaiLogger();
+        $started = microtime(true);
+
         $response = curl_exec($curl);
         $error    = '';
         $data     = null;
@@ -353,6 +407,18 @@ class zaiModel extends model
         }
 
         if(PHP_VERSION_ID < 80000) curl_close($curl);
+
+        if($logger)
+        {
+            $logRequest = array('headers' => $headers, 'body' => '');
+            if($postData !== null)
+            {
+                if($hasFile) $logRequest = array('headers' => $headers, 'multipart' => true, 'formData' => $postData);
+                else $logRequest['body'] = (string)json_encode($postData, JSON_UNESCAPED_UNICODE);
+            }
+
+            $logger->log($method, $url, $logRequest, array('status' => (int)$code, 'body' => $data !== null ? (string)$data : (string)$response), (string)$error, microtime(true) - $started);
+        }
 
         if($code == 404) return array('result' => 'fail', 'data' => null, 'message' => $this->lang->notFound, 'code' => $code);
         if($code == 401) return array('result' => 'fail', 'data' => null, 'message' => $this->lang->zai->authenticationFailed, 'code' => $code);

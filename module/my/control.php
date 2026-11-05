@@ -1380,7 +1380,7 @@ class my extends control
         $searchURL = $this->createLink('my', 'work', "mode={$module}&type=bysearch&param=myQueryID&orderBy={$orderBy}&recTotal={$recTotal}&recPerPage={$recPerPage}&pageID={$pageID}");
         $this->flow->setSearchParams($flow, null, $searchURL);
 
-        $labels = $this->loadModel('workflowlabel', 'flow')->getList($module);
+        $labels = $this->loadModel('workflowlabel')->getList($module);
         if(!$label && $mode != 'bysearch')
         {
             $currentLabel = reset($labels);
@@ -1392,7 +1392,7 @@ class my extends control
 
         $dataList = $this->flow->getUserDataList($flow, $mode, $orderBy, $pager);
 
-        $fields = $this->loadModel('workflowaction', 'flow')->getPageFields($flow->module, 'browse', true, null, 0, $flow->group);
+        $fields = $this->loadModel('workflowaction')->getPageFields($flow->module, 'browse', true, null, 0, $flow->group);
 
         $this->app->rawModule = $flow->module; // 获取数据表格列的自定义项
 

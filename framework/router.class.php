@@ -593,6 +593,9 @@ class router extends baseRouter
         if(!$flow) return parent::setControlFile($exitIfNone);
         if($flow->status != 'normal') helper::end("<html><head><meta charset='utf-8'></head><body>{$this->lang->flowNotRelease}</body></html>");
 
+        /* 自定义流程存在手写控制器时，直接路由到该控制器，其余情况仍改写为flow引擎。 */
+        if($flow->buildin == 0 && $flow->type == 'flow' && $this->hasCustomControl($this->moduleName, $this->methodName)) return parent::setControlFile($exitIfNone);
+
         /**
          * 工作流中配置的标签应该请求browse方法，而某些内置流程本身包含browse方法。在这里处理请求的时候会无法区分是内置的browse方法还是工作
          * 流标签的browse方法，为了避免此类冲突，在工作流中配置出的标签请求的方法改为browseLabel，在设置控制器文件时需要将其重设为browse。
@@ -642,6 +645,38 @@ class router extends baseRouter
 
         /* Call method of parent. */
         return parent::setControlFile($exitIfNone);
+    }
+
+    /**
+     * 检查自定义流程是否配置了手写控制器。
+     * Check if the custom flow has a handwritten control.
+     *
+     * @param  string $module
+     * @param  string $method
+     * @access protected
+     * @return bool
+     */
+    protected function hasCustomControl(string $module, string $method): bool
+    {
+        if(!$this->checkModuleName($module) || !$this->checkMethodName($method, false)) return false;
+
+        /* 按方法拆文件的扩展动作存在时，路由到手写控制器，加载与优先级由框架原生机制处理。 */
+        if($this->setActionExtFile())
+        {
+            /* 手写控制类可能继承flow控制类，先确保flow类已加载。 */
+            helper::importControl('flow');
+            return true;
+        }
+
+        $controlFile = $this->getModulePath('', $module) . 'control.php';
+        if(!file_exists($controlFile)) return false;
+
+        /* 手写控制类可能继承flow控制类，先确保flow类已加载，再导入手写控制文件判断方法是否存在。 */
+        helper::importControl('flow');
+        helper::import($controlFile);
+
+        $className = class_exists("my{$module}") ? "my{$module}" : $module;
+        return class_exists($className) && method_exists($className, $method);
     }
 
     /**

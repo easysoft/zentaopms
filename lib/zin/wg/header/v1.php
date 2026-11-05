@@ -254,7 +254,7 @@ class header extends wg
             $items[] = array('text' => $lang->clientName, 'icon' => 'desktop', 'items' => $clientSubMenu);
         }
 
-        $mobileSubMenu[] = array('content' => array('html' => "<img src='{$config->webRoot}static/images/app-qrcode.png' />", 'style' => 'width: 100px; heigth: 100px;'));
+        $mobileSubMenu[] = array('content' => array('html' => "<img src='" . $app->getWebRoot() . "static/images/app-qrcode.png' />", 'style' => 'width: 100px; height: 100px;'));
 
         /* 禅道国际版隐藏该内容。 */
         if(empty($config->sanplexVersion) && $app->config->vision != 'gitfox')

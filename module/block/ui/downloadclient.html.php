@@ -17,7 +17,7 @@ namespace zin;
  */
 function printDownloadClient()
 {
-    global $lang, $config;
+    global $app, $lang, $config;
 
     $downloads = array();
     foreach($lang->block->zentaoclient->edition as $edition => $editionName)
@@ -33,7 +33,7 @@ function printDownloadClient()
                 span
                 (
                     set('class', 'avatar rounded-full flex-none size-sm has-img mr-2'),
-                    img(set('src', $config->webRoot . "theme/default/images/guide/edition_{$edition}.png"), set('class', 'inline p-1.5'))
+                    img(set('src', $app->getWebRoot() . "theme/default/images/guide/edition_{$edition}.png"), set('class', 'inline p-1.5'))
                 ),
                 span($editionName)
             )
@@ -63,7 +63,7 @@ function printDownloadClient()
                 (
                     set('class', 'ml-4'),
                     set('width', '75%'),
-                    img(set('src', $config->webRoot . 'theme/default/images/guide/' . (common::checkNotCN() ? 'client_en.png' : 'client_cn.png')), set('class', 'h-56'))
+                    img(set('src', $app->getWebRoot() . 'theme/default/images/guide/' . (common::checkNotCN() ? 'client_en.png' : 'client_cn.png')), set('class', 'h-56'))
                 )
             )
         )
