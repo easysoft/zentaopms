@@ -251,7 +251,7 @@ class repoZen extends repo
             }
             else
             {
-                $info->link = $this->repo->createLink('view', "repoID={$repo->id}&objectID=$objectID&entry=" . $this->repo->encodePath($infoPath));
+                $info->link = $this->repo->createViewLink($repo->id, $infoPath, $branchID, $objectID);
             }
         }
 
@@ -1076,6 +1076,111 @@ class repoZen extends repo
             substr_count($blk, "^ -~")/512 > 0.3 ||
             substr_count($blk, "\x00") > 0
         );
+    }
+
+    /**
+     * 解析代码库文件查看参数。
+     * Resolve repo view parameters.
+     *
+     * @param  int    $repoID
+     * @param  int    $objectID
+     * @param  string $entry
+     * @param  string $revision
+     * @param  int    $showBug
+     * @param  string $encoding
+     * @access public
+     * @return array
+     */
+    public function resolveViewParams(int $repoID, int $objectID, string $entry, string $revision, int $showBug = 0, string $encoding = ''): array
+    {
+        $get        = $this->app->get;
+        $legacyPath = $get->repoPath ? (string)$get->repoPath : $entry;
+        $path       = '';
+        if($get->path)
+        {
+            $decodedPath = helper::safe64Decode((string)$get->path);
+            if($decodedPath !== false) $path = $decodedPath;
+        }
+        elseif($legacyPath)
+        {
+            $path = urldecode($this->repo->decodePath($legacyPath));
+        }
+
+        $branch = '';
+        if($get->branch)
+        {
+            $decodedBranch = helper::safe64Decode((string)$get->branch);
+            if($decodedBranch !== false) $branch = urldecode($decodedBranch);
+        }
+        elseif($revision != 'HEAD')
+        {
+            $branch = urldecode(helper::safe64Decode($revision));
+        }
+
+        if(strpos($path, '#')) $path = explode('#', $path)[0];
+
+        $redirect = '';
+        if($get->repoPath || $entry || $revision != 'HEAD')
+        {
+            $extraParams = array();
+            if($showBug)       $extraParams['showBug']  = $showBug;
+            if($encoding)      $extraParams['encoding'] = $encoding;
+            if($get->onlybody) $extraParams['onlybody'] = $get->onlybody;
+
+            $redirect = $this->repo->createViewLink($repoID, $path, $branch, $objectID, $extraParams);
+        }
+
+        return array(
+            'path'     => $path,
+            'branch'   => $branch,
+            'redirect' => $redirect
+        );
+    }
+
+    /**
+     * 生成 editor-hub 文件内容数据。
+     * Build editor hub file data.
+     *
+     * @param  string $content
+     * @param  string $suffix
+     * @param  string $encoding
+     * @access public
+     * @return array
+     */
+    public function buildEditorFileData(string $content, string $suffix = '', string $encoding = 'utf-8'): array
+    {
+        $suffix = strtolower($suffix);
+        if($suffix && strpos($this->config->repo->images, "|{$suffix}|") !== false) return array('type' => 'image');
+        if(in_array($suffix, array('mp3', 'wav', 'flac', 'ogg', 'm4a', 'wma', 'aac'), true)) return array('type' => 'audio');
+        if(in_array($suffix, array('mp4', 'avi', 'mkv', 'mov', 'flv', 'wmv', 'webm'), true)) return array('type' => 'video');
+        if($this->isBinary($content, $suffix)) return array('type' => 'other');
+
+        $encoding = strtolower(str_replace('_', '-', $encoding));
+        if($encoding && $encoding !== 'utf-8') $content = helper::convertEncoding($content, $encoding);
+
+        return array('type' => 'text', 'contents' => $content);
+    }
+
+    /**
+     * 获取 editor-hub 文件的 MIME 类型。
+     * Get editor hub file MIME type.
+     *
+     * @param  string $suffix
+     * @access public
+     * @return string
+     */
+    public function getEditorFileMimeType(string $suffix): string
+    {
+        $mimeTypes = array(
+            'png'  => 'image/png',
+            'jpg'  => 'image/jpeg',
+            'jpeg' => 'image/jpeg',
+            'gif'  => 'image/gif',
+            'ico'  => 'image/x-icon',
+            'bmp'  => 'image/bmp'
+        );
+
+        return zget($mimeTypes, strtolower(trim($suffix, '.')), 'application/octet-stream');
     }
 
     /**
