@@ -6,6 +6,18 @@
         window.history.replaceState(state, '', window.editorHubUrl);
     }
 
+    window.editorHubResolveCommitLink = revision =>
+    {
+        const url = $.createLink(
+            'repo',
+            'revision',
+            'repoID=' + window.editorHubRepoID
+                + '&objectID=' + window.editorHubObjectID
+                + '&revision=' + encodeURIComponent(revision)
+        );
+        return new URL(url, window.location.href).href;
+    };
+
     window.editorHubApi = {
         loadRefs: () => zui.loadRefs(window.editorHubRepoID),
         loadDirectory: (ref, path) => zui.loadDirectory(window.editorHubRepoID, ref, path),
