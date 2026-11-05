@@ -248,10 +248,10 @@ window.encodeParam = function(value)
  */
 window.resolveFileLink = function(fileDiff)
 {
-    var file      = encodeParam(fileDiff.name);
-    var sourceSHA = encodeParam(ppm.mergeBaseSHA ? ppm.mergeBaseSHA : ppm.targetBranch);
+    var file      = zui.encodeSafe64(fileDiff.name);
+    var sourceSHA = zui.encodeSafe64(ppm.mergeBaseSHA ? ppm.mergeBaseSHA : ppm.targetBranch);
 
-    return $.createLink('repo', 'view', 'repoID=' + ppm.repoID + '&objectID=0&entry=' + file + '&revision=' + sourceSHA);
+    return $.createLink('repo', 'view', 'repoID=' + ppm.repoID + '&objectID=0', null, null, {path: file, branch: sourceSHA});
 }
 
 /**
