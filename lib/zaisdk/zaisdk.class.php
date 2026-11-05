@@ -14,14 +14,17 @@ require_once __DIR__ . '/zaiclienterror.class.php';
 require_once __DIR__ . '/zailogger.class.php';
 require_once __DIR__ . '/zaitransport.class.php';
 require_once __DIR__ . '/zaitokenprovider.class.php';
+require_once __DIR__ . '/zaiapiprofile.class.php';
+require_once __DIR__ . '/zainormalizer.class.php';
 require_once __DIR__ . '/zairesource.class.php';
-require_once __DIR__ . '/zairesources.class.php';
+require_once __DIR__ . '/zairesources13.class.php';
+require_once __DIR__ . '/zairesources14.class.php';
 require_once __DIR__ . '/zaiclient.class.php';
 
 class zaiSdk
 {
     /** SDK 版本。 */
-    public const VERSION = '1.0.0';
+    public const VERSION = '1.1.0';
     /** 令牌默认有效期（秒）。 */
     public const DEFAULT_EXPIRES_IN_SECONDS = 1000;
     /** 默认提前续期窗口（秒）。 */
@@ -42,7 +45,7 @@ class zaiSdk
     /**
      * 由禅道的 ZAI 设置构造客户端（禅道适配工厂）。
      *
-     * @param  object|null $setting ZAI 设置：host / port / appID / token / adminToken / zaiTokenTTL / baseUrl / scheme
+     * @param  object|null $setting ZAI 设置：host / port / appID / apiKey / token / adminToken / zaiTokenTTL / baseUrl / scheme
      * @param  string      $userID  外部用户 ID（共享身份或账号）
      * @param  bool        $admin   是否默认使用管理密钥（ak-）
      * @param  array       $options 附加客户端配置：headers / timeout / handler / transport
@@ -51,43 +54,74 @@ class zaiSdk
      */
     public static function fromSetting($setting, string $userID, bool $admin = false, array $options = array()): zaiClient
     {
-        if(!is_object($setting) || empty($setting->appID) || empty($setting->token))
+        if(!is_object($setting) || empty($setting->appID))
         {
-            throw new zaiClientError(zaiClientError::INVALID_INPUT, 'ZAI 配置不可用：缺少 appID 或应用密钥（token）');
+            throw new zaiClientError(zaiClientError::INVALID_INPUT, 'ZAI 配置不可用：缺少 appID');
         }
         if($userID === '') throw new zaiClientError(zaiClientError::INVALID_INPUT, 'userID 不能为空');
 
-        $provider = zaiTokenProvider::fromCredentials(
-            (string)$setting->appID,
-            (string)$setting->token,
-            $userID,
-            isset($setting->zaiTokenTTL) ? (int)$setting->zaiTokenTTL : self::DEFAULT_EXPIRES_IN_SECONDS,
-            self::DEFAULT_REFRESH_BEFORE_SECONDS,
-            (string)($setting->adminToken ?? '')
-        );
+        $apiKey  = trim((string)($setting->apiKey ?? ''));
+        $profile = $apiKey !== '' ? zaiApiProfile::v1Zai() : zaiApiProfile::legacyV8();
+        $ttl     = isset($setting->zaiTokenTTL) ? (int)$setting->zaiTokenTTL : self::DEFAULT_EXPIRES_IN_SECONDS;
+
+        $client = null;
+        if($apiKey !== '')
+        {
+            $appID = (string)$setting->appID;
+            $provider = zaiTokenProvider::fromApiKey(
+                $appID,
+                $apiKey,
+                $userID,
+                function() use (&$client): array {
+                    return $client->settings->signingSecret->get();
+                },
+                $ttl,
+                self::DEFAULT_REFRESH_BEFORE_SECONDS
+            );
+        }
+        else
+        {
+            if(empty($setting->token)) throw new zaiClientError(zaiClientError::INVALID_INPUT, 'ZAI 配置不可用：缺少应用密钥（token）');
+            $provider = zaiTokenProvider::fromCredentials(
+                (string)$setting->appID,
+                (string)$setting->token,
+                $userID,
+                $ttl,
+                self::DEFAULT_REFRESH_BEFORE_SECONDS,
+                (string)($setting->adminToken ?? '')
+            );
+        }
 
         $config = array(
-            'baseUrl'       => self::baseUrlFromSetting($setting),
+            'baseUrl'       => self::baseUrlFromSetting($setting, $profile),
+            'profile'       => $profile,
             'tokenProvider' => $provider,
             'admin'         => $admin,
         );
 
-        return new zaiClient(array_merge($options, $config));
+        $client = new zaiClient(array_merge($options, $config));
+        return $client;
     }
 
     /**
-     * 由设置推导 API 根地址（含 /v8）。
+     * 由设置推导 API 根地址。
      *
-     * @param  object $setting
+     * @param  object             $setting
+     * @param  zaiApiProfile|null $profile
      * @access public
      * @return string
      */
-    public static function baseUrlFromSetting($setting): string
+    public static function baseUrlFromSetting($setting, ?zaiApiProfile $profile = null): string
     {
+        if($profile === null) $profile = !empty($setting->apiKey) ? zaiApiProfile::v1Zai() : zaiApiProfile::legacyV8();
+        $basePath = $profile->getBasePath();
+
         if(!empty($setting->baseUrl))
         {
             $baseUrl = rtrim((string)$setting->baseUrl, '/');
-            return substr($baseUrl, -3) === '/v8' ? $baseUrl : $baseUrl . '/v8';
+            $otherPath = $profile->isV1() ? '/v8' : '/v1/zai';
+            if(substr($baseUrl, -strlen($otherPath)) === $otherPath) throw new zaiClientError(zaiClientError::INVALID_INPUT, "显式 baseUrl 与协议档案 {$profile->getName()} 不一致");
+            return substr($baseUrl, -strlen($basePath)) === $basePath ? $baseUrl : $baseUrl . $basePath;
         }
 
         $host = trim((string)($setting->host ?? ''));
@@ -99,7 +133,7 @@ class zaiSdk
             $host   = $scheme . '://' . $host . (!empty($setting->port) ? ':' . (int)$setting->port : '');
         }
 
-        return rtrim($host, '/') . '/v8';
+        return rtrim($host, '/') . $basePath;
     }
 
     /**

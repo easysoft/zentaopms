@@ -128,3 +128,29 @@ function zaiTestClient(array $options = array()): zaiClient
         'handler'       => zaiFakeTransport::handler(),
     ), $options));
 }
+
+/**
+ * 构造 1.4 `/v1/zai` 假传输客户端。
+ *
+ * @param  array $options
+ * @access public
+ * @return zaiClient
+ */
+function zaiTestV1Client(array $options = array()): zaiClient
+{
+    $provider = zaiTokenProvider::fromApiKey(
+        'app-id',
+        'api-key',
+        'user-id',
+        function(): array {
+            return array('app_id' => 'app-id', 'signing_secret' => 'signing-secret', 'token_prefix' => 'ek-');
+        }
+    );
+
+    return zaiSdk::client(array_merge(array(
+        'baseUrl'       => 'https://zai.test/v1/zai',
+        'profile'       => zaiApiProfile::V1_ZAI,
+        'tokenProvider' => $provider,
+        'handler'       => zaiFakeTransport::handler(),
+    ), $options));
+}

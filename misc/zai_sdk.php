@@ -1,563 +1,803 @@
 <?php
 declare(strict_types=1);
 /**
- * ZAI PHP SDK 生成器。
- * ZAI PHP SDK generator.
+ * ZAI PHP SDK 双协议生成器。
  *
- * 从 zai-openapi.json 生成：
- *   1) lib/zaisdk/zairesources.class.php  资源类（10 个资源 / 72 个方法 / zaiResources::MAP）
- *   2) lib/zaisdk/doc/{index,guide,api}.html + lib/zaisdk/doc/assets/{style.css,app.js}  静态文档站
+ * 从 1.3.8 与 1.4.0 OpenAPI 生成资源类、协议元数据和离线文档站：
+ *   lib/zaisdk/zairesources13.class.php
+ *   lib/zaisdk/zairesources14.class.php
+ *   lib/zaisdk/doc/{index,guide,api}.html
+ *   lib/zaisdk/doc/assets/{style.css,app.js}
  *
- * 用法 / Usage:
- *   php misc/zai_sdk.php [--openapi=<path>] [--root=<path>] [--check] [--docs] [--quiet]
- *   --openapi  规范文件，默认 misc/zai/openapi.json
- *   --root     仓库根目录，默认脚本上级目录
- *   --check    只校验磁盘内容是否与生成结果一致（不写文件），不一致时退出码 1
- *   --docs     只重新生成文档站
- *   --quiet    静默模式
- *
- * 设计约束：PHP 8.0+、零第三方依赖、不引导禅道框架。
+ * 用法：
+ *   php misc/zai_sdk.php [--profile=1.3|1.4|all] [--check] [--docs] [--quiet]
  *
  * @package misc
  */
 final class zaiSdkGenerator
 {
-    /**
-     * 资源与方法映射：资源 => 方法 => [HTTP 方法, 路径模板]。
-     * 这是 SDK 的公开 API 定义，openapi 用于校验与补充字段信息。
-     */
-    private const ENDPOINTS = array(
-        'agents' => array(
-            'list'   => array('GET',    '/agents'),
-            'create' => array('POST',   '/agents'),
-            'get'    => array('GET',    '/agents/{agent_id}'),
-            'update' => array('PUT',    '/agents/{agent_id}'),
-            'delete' => array('DELETE', '/agents/{agent_id}'),
-        ),
-        'executor' => array(
-            'getPublicKey'         => array('GET', '/agents/{agent_id}/executor/public-key'),
-            'rotatePublicKey'      => array('POST', '/agents/{agent_id}/executor/rotate'),
-            'getAgentsMarkdown'    => array('GET', '/agents/{agent_id}/workspaces/{workspace_id}/executor/AGENTS.md'),
-            'updateAgentsMarkdown' => array('PUT', '/agents/{agent_id}/workspaces/{workspace_id}/executor/AGENTS.md'),
-        ),
-        'workspaces' => array(
-            'list'   => array('GET',    '/agents/{agent_id}/workspaces'),
-            'create' => array('POST',   '/agents/{agent_id}/workspaces'),
-            'get'    => array('GET',    '/agents/{agent_id}/workspaces/{workspace_id}'),
-            'update' => array('PATCH',  '/agents/{agent_id}/workspaces/{workspace_id}'),
-            'delete' => array('DELETE', '/agents/{agent_id}/workspaces/{workspace_id}'),
-        ),
-        'repositories' => array(
-            'list'         => array('GET',    '/agents/{agent_id}/workspaces/{workspace_id}/repos'),
-            'create'       => array('POST',   '/agents/{agent_id}/workspaces/{workspace_id}/repos'),
-            'get'          => array('GET',    '/agents/{agent_id}/workspaces/{workspace_id}/repos/{repository_id}'),
-            'update'       => array('PATCH',  '/agents/{agent_id}/workspaces/{workspace_id}/repos/{repository_id}'),
-            'delete'       => array('DELETE', '/agents/{agent_id}/workspaces/{workspace_id}/repos/{repository_id}'),
-            'listFiles'    => array('GET',    '/agents/{agent_id}/workspaces/{workspace_id}/repos/{repository_id}/files'),
-            'readFile'     => array('GET',    '/agents/{agent_id}/workspaces/{workspace_id}/repos/{repository_id}/files/content'),
-            'downloadFile' => array('GET',    '/agents/{agent_id}/workspaces/{workspace_id}/repos/{repository_id}/files/download'),
-        ),
-        'sessions' => array(
-            'list'           => array('GET',    '/sessions'),
-            'listForAgent'   => array('GET',    '/agents/{agent_id}/sessions'),
-            'create'         => array('POST',   '/agents/{agent_id}/sessions'),
-            'get'            => array('GET',    '/sessions/{session_id}'),
-            'update'         => array('PUT',    '/sessions/{session_id}'),
-            'delete'         => array('DELETE', '/sessions/{session_id}'),
-            'resetContext'   => array('POST',   '/sessions/{session_id}/context/reset'),
-            'generateTitle'  => array('POST',   '/sessions/{session_id}/generate-title'),
-            'listFiles'      => array('GET',    '/sessions/{session_id}/files'),
-            'readFile'       => array('GET',    '/sessions/{session_id}/files/content'),
-            'downloadFile'   => array('GET',    '/sessions/{session_id}/files/download'),
-            'uploadFile'     => array('POST',   '/sessions/{session_id}/files/upload'),
-            'generateImages' => array('POST',   '/sessions/{session_id}/images/generations'),
-        ),
-        'messages' => array(
-            'send'      => array('POST',   '/sessions/{session_id}/messages'),
-            'stream'    => array('POST',   '/sessions/{session_id}/messages'),
-            'list'      => array('GET',    '/sessions/{session_id}/messages'),
-            'get'       => array('GET',    '/messages/{message_id}'),
-            'delete'    => array('DELETE', '/messages/{message_id}'),
-            'deleteAll' => array('DELETE', '/sessions/{session_id}/messages'),
-        ),
-        'agentSkills' => array(
-            'list'    => array('GET',    '/agents/{agent_id}/skills'),
-            'mount'   => array('POST',   '/agents/{agent_id}/skills'),
-            'update'  => array('PATCH',  '/agents/{agent_id}/skills/{skill_id}'),
-            'unmount' => array('DELETE', '/agents/{agent_id}/skills/{skill_id}'),
-        ),
-        'skills' => array(
-            'list'                 => array('GET',    '/skills'),
-            'create'               => array('POST',   '/skills'),
-            'get'                  => array('GET',    '/skills/{skill_id}'),
-            'update'               => array('PATCH',  '/skills/{skill_id}'),
-            'delete'               => array('DELETE', '/skills/{skill_id}'),
-            'restore'              => array('POST',   '/skills/{skill_id}/undelete'),
-            'validateBundle'       => array('POST',   '/skills/validate-bundle'),
-            'publishRevision'      => array('POST',   '/skills/{skill_id}/revisions'),
-            'listRevisions'        => array('GET',    '/skills/{skill_id}/revisions'),
-            'listRevisionContents' => array('GET',    '/skills/{skill_id}/revisions/{version}/contents'),
-        ),
-        'models' => array(
-            'list' => array('GET', '/models'),
-        ),
-        'memories' => array(
-            'list'                       => array('GET',    '/memories'),
-            'create'                     => array('POST',   '/memories'),
-            'get'                        => array('GET',    '/memories/{id}'),
-            'update'                     => array('PUT',    '/memories/{id}'),
-            'delete'                     => array('DELETE', '/memories/{id}'),
-            'listContents'               => array('GET',    '/memories/{id}/contents'),
-            'upsertContent'              => array('POST',   '/memories/{id}/contents'),
-            'createContentsBatch'        => array('POST',   '/memories/{id}/contents/batch'),
-            'getContent'                 => array('GET',    '/memories/{id}/contents/{content_id}'),
-            'updateContent'              => array('PUT',    '/memories/{id}/contents/{content_id}'),
-            'deleteContent'              => array('DELETE', '/memories/{id}/contents/{content_id}'),
-            'listContentChunks'          => array('GET',    '/memories/{id}/contents/{content_id}/chunks'),
-            'searchChunksByEmbedding'    => array('POST',   '/memories/{id}/embeddings-search-chunks'),
-            'searchContentsByEmbedding'  => array('POST',   '/memories/{id}/embeddings-search-contents'),
-            'getEmbeddingQueueStats'     => array('GET',    '/memories/queue/stats'),
-            'listContentEmbeddingJobs'   => array('GET',    '/memories/{id}/contents/{content_id}/jobs'),
-        ),
+    private const LEGACY_ENDPOINTS = array(
+        'agents.list' => array('GET', '/agents'),
+        'agents.create' => array('POST', '/agents'),
+        'agents.get' => array('GET', '/agents/{agent_id}'),
+        'agents.update' => array('PUT', '/agents/{agent_id}'),
+        'agents.delete' => array('DELETE', '/agents/{agent_id}'),
+        'executor.getPublicKey' => array('GET', '/agents/{agent_id}/executor/public-key'),
+        'executor.rotatePublicKey' => array('POST', '/agents/{agent_id}/executor/rotate'),
+        'executor.getAgentsMarkdown' => array('GET', '/agents/{agent_id}/workspaces/{workspace_id}/executor/AGENTS.md'),
+        'executor.updateAgentsMarkdown' => array('PUT', '/agents/{agent_id}/workspaces/{workspace_id}/executor/AGENTS.md'),
+        'workspaces.list' => array('GET', '/agents/{agent_id}/workspaces'),
+        'workspaces.create' => array('POST', '/agents/{agent_id}/workspaces'),
+        'workspaces.get' => array('GET', '/agents/{agent_id}/workspaces/{workspace_id}'),
+        'workspaces.update' => array('PATCH', '/agents/{agent_id}/workspaces/{workspace_id}'),
+        'workspaces.delete' => array('DELETE', '/agents/{agent_id}/workspaces/{workspace_id}'),
+        'repositories.list' => array('GET', '/agents/{agent_id}/workspaces/{workspace_id}/repos'),
+        'repositories.create' => array('POST', '/agents/{agent_id}/workspaces/{workspace_id}/repos'),
+        'repositories.get' => array('GET', '/agents/{agent_id}/workspaces/{workspace_id}/repos/{repository_id}'),
+        'repositories.update' => array('PATCH', '/agents/{agent_id}/workspaces/{workspace_id}/repos/{repository_id}'),
+        'repositories.delete' => array('DELETE', '/agents/{agent_id}/workspaces/{workspace_id}/repos/{repository_id}'),
+        'repositories.listFiles' => array('GET', '/agents/{agent_id}/workspaces/{workspace_id}/repos/{repository_id}/files'),
+        'repositories.readFile' => array('GET', '/agents/{agent_id}/workspaces/{workspace_id}/repos/{repository_id}/files/content'),
+        'repositories.downloadFile' => array('GET', '/agents/{agent_id}/workspaces/{workspace_id}/repos/{repository_id}/files/download'),
+        'sessions.list' => array('GET', '/sessions'),
+        'sessions.listForAgent' => array('GET', '/agents/{agent_id}/sessions'),
+        'sessions.create' => array('POST', '/agents/{agent_id}/sessions'),
+        'sessions.get' => array('GET', '/sessions/{session_id}'),
+        'sessions.update' => array('PUT', '/sessions/{session_id}'),
+        'sessions.delete' => array('DELETE', '/sessions/{session_id}'),
+        'sessions.resetContext' => array('POST', '/sessions/{session_id}/context/reset'),
+        'sessions.generateTitle' => array('POST', '/sessions/{session_id}/generate-title'),
+        'sessions.listFiles' => array('GET', '/sessions/{session_id}/files'),
+        'sessions.readFile' => array('GET', '/sessions/{session_id}/files/content'),
+        'sessions.downloadFile' => array('GET', '/sessions/{session_id}/files/download'),
+        'sessions.uploadFile' => array('POST', '/sessions/{session_id}/files/upload'),
+        'sessions.generateImages' => array('POST', '/sessions/{session_id}/images/generations'),
+        'messages.send' => array('POST', '/sessions/{session_id}/messages'),
+        'messages.stream' => array('POST', '/sessions/{session_id}/messages'),
+        'messages.list' => array('GET', '/sessions/{session_id}/messages'),
+        'messages.get' => array('GET', '/messages/{message_id}'),
+        'messages.delete' => array('DELETE', '/messages/{message_id}'),
+        'messages.deleteAll' => array('DELETE', '/sessions/{session_id}/messages'),
+        'agentSkills.list' => array('GET', '/agents/{agent_id}/skills'),
+        'agentSkills.mount' => array('POST', '/agents/{agent_id}/skills'),
+        'agentSkills.update' => array('PATCH', '/agents/{agent_id}/skills/{skill_id}'),
+        'agentSkills.unmount' => array('DELETE', '/agents/{agent_id}/skills/{skill_id}'),
+        'skills.list' => array('GET', '/skills'),
+        'skills.create' => array('POST', '/skills'),
+        'skills.get' => array('GET', '/skills/{skill_id}'),
+        'skills.update' => array('PATCH', '/skills/{skill_id}'),
+        'skills.delete' => array('DELETE', '/skills/{skill_id}'),
+        'skills.restore' => array('POST', '/skills/{skill_id}/undelete'),
+        'skills.validateBundle' => array('POST', '/skills/validate-bundle'),
+        'skills.publishRevision' => array('POST', '/skills/{skill_id}/revisions'),
+        'skills.listRevisions' => array('GET', '/skills/{skill_id}/revisions'),
+        'skills.listRevisionContents' => array('GET', '/skills/{skill_id}/revisions/{version}/contents'),
+        'models.list' => array('GET', '/models'),
+        'memories.list' => array('GET', '/memories'),
+        'memories.create' => array('POST', '/memories'),
+        'memories.get' => array('GET', '/memories/{id}'),
+        'memories.update' => array('PUT', '/memories/{id}'),
+        'memories.delete' => array('DELETE', '/memories/{id}'),
+        'memories.listContents' => array('GET', '/memories/{id}/contents'),
+        'memories.upsertContent' => array('POST', '/memories/{id}/contents'),
+        'memories.createContentsBatch' => array('POST', '/memories/{id}/contents/batch'),
+        'memories.getContent' => array('GET', '/memories/{id}/contents/{content_id}'),
+        'memories.updateContent' => array('PUT', '/memories/{id}/contents/{content_id}'),
+        'memories.deleteContent' => array('DELETE', '/memories/{id}/contents/{content_id}'),
+        'memories.listContentChunks' => array('GET', '/memories/{id}/contents/{content_id}/chunks'),
+        'memories.searchChunksByEmbedding' => array('POST', '/memories/{id}/embeddings-search-chunks'),
+        'memories.searchContentsByEmbedding' => array('POST', '/memories/{id}/embeddings-search-contents'),
+        'memories.getEmbeddingQueueStats' => array('GET', '/memories/queue/stats'),
+        'memories.listContentEmbeddingJobs' => array('GET', '/memories/{id}/contents/{content_id}/jobs'),
     );
 
-    /** 资源类名（资源 => 类名）。 */
-    private const RESOURCE_CLASS = array(
-        'agents'      => 'zaiAgentsResource',
-        'executor'    => 'zaiExecutorResource',
-        'workspaces'  => 'zaiWorkspacesResource',
+    /**
+     * 1.4 资源方法名取自参考前端 SDK 0.4.0，HTTP 方法取自对应 OpenAPI operation。
+     * `send` / `stream` 共用同一个 operation，这是方法数比 HTTP 操作数多 3 的唯一原因。
+     */
+    private const V14_ENDPOINTS = array(
+        'me.getQuota' => array('GET', '/me/quota'),
+        'agents.list' => array('GET', '/agents'),
+        'agents.create' => array('POST', '/agents'),
+        'agents.get' => array('GET', '/agents/{agent_id}'),
+        'agents.update' => array('PUT', '/agents/{agent_id}'),
+        'agents.delete' => array('DELETE', '/agents/{agent_id}'),
+        'sessions.list' => array('GET', '/sessions'),
+        'sessions.listForAgent' => array('GET', '/agents/{agent_id}/sessions'),
+        'sessions.create' => array('POST', '/agents/{agent_id}/sessions'),
+        'sessions.get' => array('GET', '/sessions/{session_id}'),
+        'sessions.update' => array('PUT', '/sessions/{session_id}'),
+        'sessions.delete' => array('DELETE', '/sessions/{session_id}'),
+        'sessions.resetContext' => array('POST', '/sessions/{session_id}/context/reset'),
+        'sessions.generateTitle' => array('POST', '/sessions/{session_id}/generate-title'),
+        'sessions.listCommands' => array('GET', '/sessions/{session_id}/commands'),
+        'sessions.listFiles' => array('GET', '/sessions/{session_id}/files'),
+        'sessions.readFile' => array('GET', '/sessions/{session_id}/files/content'),
+        'sessions.downloadFile' => array('GET', '/sessions/{session_id}/files/download'),
+        'sessions.uploadFile' => array('POST', '/sessions/{session_id}/files/upload'),
+        'sessions.generateImages' => array('POST', '/sessions/{session_id}/images/generations'),
+        'messages.send' => array('POST', '/sessions/{session_id}/messages'),
+        'messages.stream' => array('POST', '/sessions/{session_id}/messages'),
+        'messages.list' => array('GET', '/sessions/{session_id}/messages'),
+        'messages.get' => array('GET', '/messages/{message_id}'),
+        'messages.delete' => array('DELETE', '/messages/{message_id}'),
+        'messages.deleteAll' => array('DELETE', '/sessions/{session_id}/messages'),
+        'chat.conversations.list' => array('GET', '/chat/conversations'),
+        'chat.conversations.create' => array('POST', '/chat/conversations'),
+        'chat.conversations.get' => array('GET', '/chat/conversations/{id}'),
+        'chat.conversations.update' => array('PUT', '/chat/conversations/{id}'),
+        'chat.conversations.delete' => array('DELETE', '/chat/conversations/{id}'),
+        'chat.conversations.generateTitle' => array('POST', '/chat/conversations/{id}/generate-title'),
+        'chat.messages.send' => array('POST', '/chat/conversations/{id}/messages'),
+        'chat.messages.stream' => array('POST', '/chat/conversations/{id}/messages'),
+        'chat.messages.list' => array('GET', '/chat/conversations/{id}/messages'),
+        'chat.messages.get' => array('GET', '/chat/conversations/{id}/messages/{message_id}'),
+        'chat.messages.delete' => array('DELETE', '/chat/conversations/{id}/messages/{message_id}'),
+        'chat.messages.deleteAll' => array('DELETE', '/chat/conversations/{id}/messages'),
+        'chat.send' => array('POST', '/chat/conversation'),
+        'chat.stream' => array('POST', '/chat/conversation'),
+        'coding.workspaces.getAgentsMarkdown' => array('GET', '/coding/agents/{agent_id}/workspaces/{workspace_id}/AGENTS.md'),
+        'coding.workspaces.updateAgentsMarkdown' => array('PUT', '/coding/agents/{agent_id}/workspaces/{workspace_id}/AGENTS.md'),
+        'coding.workspaces.list' => array('GET', '/coding/agents/{agent_id}/workspaces'),
+        'coding.workspaces.create' => array('POST', '/coding/agents/{agent_id}/workspaces'),
+        'coding.workspaces.get' => array('GET', '/coding/agents/{agent_id}/workspaces/{workspace_id}'),
+        'coding.workspaces.update' => array('PUT', '/coding/agents/{agent_id}/workspaces/{workspace_id}'),
+        'coding.workspaces.delete' => array('DELETE', '/coding/agents/{agent_id}/workspaces/{workspace_id}'),
+        'coding.repositories.list' => array('GET', '/coding/agents/{agent_id}/workspaces/{workspace_id}/repos'),
+        'coding.repositories.create' => array('POST', '/coding/agents/{agent_id}/workspaces/{workspace_id}/repos'),
+        'coding.repositories.get' => array('GET', '/coding/agents/{agent_id}/workspaces/{workspace_id}/repos/{repository_id}'),
+        'coding.repositories.update' => array('PUT', '/coding/agents/{agent_id}/workspaces/{workspace_id}/repos/{repository_id}'),
+        'coding.repositories.delete' => array('DELETE', '/coding/agents/{agent_id}/workspaces/{workspace_id}/repos/{repository_id}'),
+        'coding.repositories.listFiles' => array('GET', '/coding/agents/{agent_id}/workspaces/{workspace_id}/repos/{repository_id}/files'),
+        'coding.repositories.readFile' => array('GET', '/coding/agents/{agent_id}/workspaces/{workspace_id}/repos/{repository_id}/files/content'),
+        'coding.repositories.downloadFile' => array('GET', '/coding/agents/{agent_id}/workspaces/{workspace_id}/repos/{repository_id}/files/download'),
+        'coding.repositories.sync' => array('POST', '/coding/agents/{agent_id}/workspaces/{workspace_id}/repos/{repository_id}/sync'),
+        'coding.keys.getPublic' => array('GET', '/coding/agents/{agent_id}/keys/public'),
+        'coding.keys.rotate' => array('POST', '/coding/agents/{agent_id}/keys/rotate'),
+        'coding.keys.ensure' => array('POST', '/coding/agents/{agent_id}/keys'),
+        'coding.runners.list' => array('GET', '/coding/runners'),
+        'coding.runners.create' => array('POST', '/coding/runners'),
+        'coding.runners.get' => array('GET', '/coding/runners/{profile_id}'),
+        'coding.runners.update' => array('PATCH', '/coding/runners/{profile_id}'),
+        'coding.runners.delete' => array('DELETE', '/coding/runners/{profile_id}'),
+        'coding.runners.listImagePolicies' => array('GET', '/coding/runner-image-policies'),
+        'coding.runners.instances.list' => array('GET', '/coding/runners/{profile_id}/instances'),
+        'coding.runners.instances.create' => array('POST', '/coding/runners/{profile_id}/instances'),
+        'coding.runners.instances.get' => array('GET', '/coding/runners/{profile_id}/instances/{instance_id}'),
+        'coding.runners.instances.update' => array('PATCH', '/coding/runners/{profile_id}/instances/{instance_id}'),
+        'coding.runners.instances.delete' => array('DELETE', '/coding/runners/{profile_id}/instances/{instance_id}'),
+        'coding.agents.list' => array('GET', '/coding/agents'),
+        'coding.agents.create' => array('POST', '/coding/agents'),
+        'coding.agents.get' => array('GET', '/coding/agents/{agent_id}'),
+        'coding.agents.update' => array('PATCH', '/coding/agents/{agent_id}'),
+        'coding.agents.delete' => array('DELETE', '/coding/agents/{agent_id}'),
+        'coding.agents.getStatus' => array('GET', '/coding/agents/{agent_id}/status'),
+        'coding.agents.ensureRunnerInstance' => array('POST', '/coding/agents/{agent_id}/runner-instance'),
+        'coding.agents.streamStatus' => array('GET', '/coding/agents/{agent_id}/status/stream'),
+        'coding.sessions.create' => array('POST', '/coding/agents/{agent_id}/sessions'),
+        'coding.sessions.list' => array('GET', '/coding/sessions'),
+        'coding.sessions.get' => array('GET', '/coding/sessions/{session_id}'),
+        'coding.sessions.update' => array('PUT', '/coding/sessions/{session_id}'),
+        'coding.sessions.archive' => array('DELETE', '/coding/sessions/{session_id}'),
+        'coding.sessions.getTools' => array('GET', '/coding/sessions/{session_id}/tools'),
+        'coding.sessions.listCommands' => array('GET', '/coding/sessions/{session_id}/commands'),
+        'coding.sessions.controlGoal' => array('POST', '/coding/sessions/{session_id}/goal'),
+        'coding.sessions.getForkHistory' => array('GET', '/coding/sessions/{session_id}/fork-history'),
+        'coding.sessions.ensureRunnerInstance' => array('POST', '/coding/sessions/{session_id}/runner-instance'),
+        'coding.sessions.generateTitle' => array('POST', '/coding/sessions/{session_id}/generate-title'),
+        'coding.sessions.listFiles' => array('GET', '/coding/sessions/{session_id}/files'),
+        'coding.sessions.uploadFile' => array('POST', '/coding/sessions/{session_id}/files'),
+        'coding.sessions.writeRepositoryFile' => array('POST', '/coding/sessions/{session_id}/repository-files'),
+        'coding.sessions.readFile' => array('GET', '/coding/sessions/{session_id}/files/content'),
+        'coding.sessions.downloadFile' => array('GET', '/coding/sessions/{session_id}/files/download'),
+        'coding.sessions.createDownloadLink' => array('POST', '/coding/sessions/{session_id}/files/download-link'),
+        'coding.toolCalls.resolve' => array('POST', '/coding/sessions/{session_id}/tool-calls/{tool_call_id}/result'),
+        'coding.turns.start' => array('POST', '/coding/sessions/{session_id}/turns'),
+        'coding.turns.get' => array('GET', '/coding/sessions/{session_id}/turns/{turn_id}'),
+        'coding.turns.cancel' => array('POST', '/coding/sessions/{session_id}/turns/{turn_id}/cancel'),
+        'coding.turns.steer' => array('POST', '/coding/sessions/{session_id}/turns/{turn_id}/steer'),
+        'coding.turns.rewind' => array('POST', '/coding/sessions/{session_id}/turns/{turn_id}/rewind'),
+        'coding.events.list' => array('GET', '/coding/sessions/{session_id}/events'),
+        'coding.events.stream' => array('GET', '/coding/sessions/{session_id}/stream'),
+        'coding.interactions.list' => array('GET', '/coding/sessions/{session_id}/interactions'),
+        'coding.interactions.resolve' => array('POST', '/coding/sessions/{session_id}/interactions/{interaction_id}/resolve'),
+        'coding.git.diff' => array('GET', '/coding/sessions/{session_id}/diff'),
+        'coding.git.commit' => array('POST', '/coding/sessions/{session_id}/commit'),
+        'coding.git.push' => array('POST', '/coding/sessions/{session_id}/push'),
+        'coding.git.createPullRequest' => array('POST', '/coding/sessions/{session_id}/pull-request'),
+        'coding.git.getIdentity' => array('GET', '/coding/agents/{agent_id}/git/identity'),
+        'coding.git.updateIdentity' => array('PUT', '/coding/agents/{agent_id}/git/identity'),
+        'coding.models.list' => array('GET', '/coding/models'),
+        'coding.modes.list' => array('GET', '/coding/modes'),
+        'agentSkills.list' => array('GET', '/agents/{agent_id}/skills'),
+        'agentSkills.mount' => array('POST', '/agents/{agent_id}/skills'),
+        'agentSkills.update' => array('PATCH', '/agents/{agent_id}/skills/{skill_id}'),
+        'agentSkills.unmount' => array('DELETE', '/agents/{agent_id}/skills/{skill_id}'),
+        'skills.list' => array('GET', '/skills'),
+        'skills.create' => array('POST', '/skills'),
+        'skills.get' => array('GET', '/skills/{skill_id}'),
+        'skills.update' => array('PATCH', '/skills/{skill_id}'),
+        'skills.delete' => array('DELETE', '/skills/{skill_id}'),
+        'skills.restore' => array('POST', '/skills/{skill_id}/undelete'),
+        'skills.validateBundle' => array('POST', '/skills/validate-bundle'),
+        'skills.publishRevision' => array('POST', '/skills/{skill_id}/revisions'),
+        'skills.listRevisions' => array('GET', '/skills/{skill_id}/revisions'),
+        'skills.listRevisionContents' => array('GET', '/skills/{skill_id}/revisions/{version}/contents'),
+        'memories.list' => array('GET', '/memories'),
+        'memories.create' => array('POST', '/memories'),
+        'memories.get' => array('GET', '/memories/{id}'),
+        'memories.update' => array('PUT', '/memories/{id}'),
+        'memories.delete' => array('DELETE', '/memories/{id}'),
+        'memories.listContents' => array('GET', '/memories/{id}/contents'),
+        'memories.upsertContent' => array('POST', '/memories/{id}/contents'),
+        'memories.createContentsBatch' => array('POST', '/memories/{id}/contents/batch'),
+        'memories.getContent' => array('GET', '/memories/{id}/contents/{content_id}'),
+        'memories.updateContent' => array('PUT', '/memories/{id}/contents/{content_id}'),
+        'memories.deleteContent' => array('DELETE', '/memories/{id}/contents/{content_id}'),
+        'memories.listContentChunks' => array('GET', '/memories/{id}/contents/{content_id}/chunks'),
+        'memories.searchChunksByEmbedding' => array('POST', '/memories/{id}/embeddings-search-chunks'),
+        'memories.searchContentsByEmbedding' => array('POST', '/memories/{id}/embeddings-search-contents'),
+        'memories.getEmbeddingQueueStats' => array('GET', '/memories/queue/stats'),
+        'memories.listContentEmbeddingJobs' => array('GET', '/memories/{id}/contents/{content_id}/jobs'),
+        'memories.rebuild' => array('POST', '/memories/{id}/rebuild'),
+        'memories.listFailures' => array('GET', '/memories/{id}/failures'),
+        'memories.retryFailed' => array('POST', '/memories/{id}/retry-failed'),
+        'memories.filterContents' => array('POST', '/memories/{id}/contents-filter'),
+        'qa.list' => array('GET', '/qa/pairs'),
+        'qa.create' => array('POST', '/qa/pairs'),
+        'qa.get' => array('GET', '/qa/pairs/{id}'),
+        'qa.update' => array('PUT', '/qa/pairs/{id}'),
+        'qa.delete' => array('DELETE', '/qa/pairs/{id}'),
+        'qa.batchDelete' => array('POST', '/qa/batch/delete'),
+        'qa.search' => array('POST', '/qa/search'),
+        'qa.match' => array('GET', '/qa/match'),
+        'files.extract' => array('POST', '/files/extract'),
+        'settings.models.list' => array('GET', '/models'),
+        'settings.models.test' => array('POST', '/models/test'),
+        'settings.models.create' => array('POST', '/models'),
+        'settings.models.get' => array('GET', '/models/{id}'),
+        'settings.models.update' => array('PATCH', '/models/{id}'),
+        'settings.models.delete' => array('DELETE', '/models/{id}'),
+        'settings.channels.list' => array('GET', '/channels'),
+        'settings.channels.update' => array('PUT', '/channels/{id}'),
+        'settings.signingSecret.get' => array('GET', '/signing_secret'),
+        'settings.signingSecret.regenerate' => array('POST', '/signing_secret/generate'),
+    );
+
+    private const LEGACY_CLASSES = array(
+        'agents' => 'zaiAgentsResource',
+        'executor' => 'zaiExecutorResource',
+        'workspaces' => 'zaiWorkspacesResource',
         'repositories' => 'zaiRepositoriesResource',
-        'sessions'    => 'zaiSessionsResource',
-        'messages'    => 'zaiMessagesResource',
+        'sessions' => 'zaiSessionsResource',
+        'messages' => 'zaiMessagesResource',
         'agentSkills' => 'zaiAgentSkillsResource',
-        'skills'      => 'zaiSkillsResource',
-        'models'      => 'zaiModelsResource',
-        'memories'    => 'zaiMemoriesResource',
+        'skills' => 'zaiSkillsResource',
+        'models' => 'zaiModelsResource',
+        'memories' => 'zaiMemoriesResource',
     );
 
-    /** 资源中文名（文档站导航用）。 */
-    private const RESOURCE_TITLE = array(
-        'agents'       => 'Agent',
-        'executor'     => '执行器',
-        'workspaces'   => '工作区',
+    private const LEGACY_RESPONSE_NORMALIZE = array(
+        'GET /agents' => 'agents',
+        'POST /agents' => 'agent',
+        'GET /agents/{agent_id}' => 'agent',
+        'PUT /agents/{agent_id}' => 'agent',
+        'GET /agents/{agent_id}/workspaces' => 'workspaces',
+        'GET /agents/{agent_id}/sessions' => 'sessions',
+        'POST /agents/{agent_id}/sessions' => 'session',
+        'GET /agents/{agent_id}/skills' => 'skills',
+        'POST /agents/{agent_id}/skills' => 'skill',
+        'PATCH /agents/{agent_id}/skills/{skill_id}' => 'skill',
+        'GET /agents/{agent_id}/workspaces/{workspace_id}/repos' => 'repositories',
+        'POST /agents/{agent_id}/workspaces/{workspace_id}/repos' => 'repository',
+        'PATCH /agents/{agent_id}/workspaces/{workspace_id}/repos/{repository_id}' => 'repository',
+        'GET /agents/{agent_id}/workspaces/{workspace_id}/repos/{repository_id}' => 'repository',
+        'GET /sessions' => 'sessions',
+        'GET /sessions/{session_id}' => 'session',
+        'GET /sessions/{session_id}/messages' => 'messages',
+        'GET /sessions/{session_id}/files' => 'root',
+        'GET /messages/{message_id}' => 'message',
+        'GET /models' => 'models',
+        'POST /skills' => 'skill',
+        'PATCH /skills/{skill_id}' => 'skill',
+        'DELETE /skills/{skill_id}' => 'skill',
+        'POST /skills/{skill_id}/undelete' => 'skill',
+    );
+
+    private const TITLES = array(
+        'me' => '当前用户',
+        'agents' => 'Agent',
+        'sessions' => '普通会话',
+        'messages' => '普通消息',
+        'chat' => 'Chat',
+        'chat.conversations' => 'Chat 会话',
+        'chat.messages' => 'Chat 消息',
+        'coding' => 'Coding',
+        'coding.workspaces' => 'Coding 工作区',
+        'coding.repositories' => 'Coding 仓库',
+        'coding.keys' => 'Coding 密钥',
+        'coding.runners' => 'Runner 配置',
+        'coding.runners.instances' => 'Runner 实例',
+        'coding.agents' => 'Coding Agent',
+        'coding.sessions' => 'Coding 会话',
+        'coding.toolCalls' => 'Coding 客户端工具',
+        'coding.turns' => 'Coding Turn',
+        'coding.events' => 'Coding 事件',
+        'coding.interactions' => 'Coding 交互',
+        'coding.git' => 'Coding Git',
+        'coding.models' => 'Coding 模型',
+        'coding.modes' => 'Coding 执行模式',
+        'agentSkills' => 'Agent 技能挂载',
+        'skills' => '技能',
+        'memories' => '记忆',
+        'qa' => '问答 QA',
+        'files' => '文件提取',
+        'settings' => '应用设置',
+        'settings.models' => '模型目录与管理',
+        'settings.channels' => '渠道管理',
+        'settings.signingSecret' => '签名密钥管理',
+        'executor' => '执行器',
+        'workspaces' => '工作区',
         'repositories' => '代码仓库',
-        'sessions'     => '会话',
-        'messages'     => '消息',
-        'agentSkills'  => 'Agent 技能挂载',
-        'skills'       => '技能',
-        'models'       => '模型',
-        'memories'     => '记忆',
+        'models' => '模型',
     );
 
-    /** 同一端点对应多个 SDK 方法时的语义覆盖。 */
-    private const KIND_OVERRIDE = array('messages.stream' => 'stream');
-
-    /** 方法级说明（生成到文档站）。 */
-    private const API_NOTES = array(
-        'models.list' => '规范声明响应为 {models: [...]}，真实服务返回裸数组；本 SDK 统一为 {models}（与参考实现一致）。all 为查询参数（"true" / "1"，服务端实现：额外返回历史模型并带 status），本 SDK 额外容忍布尔/整数并规范化。',
-    );
-
-    /**
-     * 方法级中文文案：标题 + 说明（文档站、生成代码的 docblock 与 zaiResources::MAP 均取这里）。
-     * openapi 的英文 summary / description 作为兜底并进入搜索关键字，不直接展示。
-     * 标题口径与参考实现（f.sh.oop.cc/zai-sdk）的中文命名保持一致。
-     */
-    private const METHOD_TEXT = array(
-        'agents.list'   => array('列出 Agent', '返回当前集成下全部可用 Agent。'),
-        'agents.create' => array('创建 Agent', '新建 Agent，可配置名称、类型、默认标记、提示词、上下文长度与技能；集成下唯一的 Agent 会自动成为默认 Agent。'),
-        'agents.get'    => array('获取 Agent', '按 ID 获取单个 Agent。'),
-        'agents.update' => array('更新 Agent', '按 ID 更新已有 Agent。'),
-        'agents.delete' => array('删除 Agent', '删除 Agent；必要时在请求体中指定替代的默认 Agent。'),
-
-        'executor.getPublicKey'         => array('获取当前用户公钥', '返回当前用户在 Agent 执行机上的公钥（同一用户在该机器的所有工作区与仓库共用一把）。'),
-        'executor.rotatePublicKey'      => array('轮换当前用户公钥', '为当前用户重新生成密钥对并返回新公钥，仅影响该用户名下的仓库。'),
-        'executor.getAgentsMarkdown'    => array('读取工作区 AGENTS.md', '读取工作区的 AGENTS.md；工作区尚未初始化时返回 null。'),
-        'executor.updateAgentsMarkdown' => array('更新工作区 AGENTS.md', '写入工作区的 AGENTS.md；工作区会按需惰性初始化。'),
-
-        'workspaces.list'   => array('列出工作区', '列出当前用户可见的工作区；首次访问时会惰性创建默认工作区。'),
-        'workspaces.create' => array('创建工作区', '在执行器 Agent 下创建开发工作区，同一 Agent 可按用户拥有多个工作区。'),
-        'workspaces.get'    => array('获取工作区', '按 ID 获取工作区。'),
-        'workspaces.update' => array('更新工作区', '更新工作区配置。'),
-        'workspaces.delete' => array('删除工作区', '删除工作区；仍有会话绑定时会被拒绝。'),
-
-        'repositories.list'         => array('列出仓库', '列出工作区下的仓库。'),
-        'repositories.create'       => array('创建仓库', '在工作区内创建代码仓库。'),
-        'repositories.get'          => array('获取仓库', '按仓库 ID 获取详情。'),
-        'repositories.update'       => array('更新仓库', '更新仓库 custom_data，新值会与现有内容合并。'),
-        'repositories.delete'       => array('删除仓库', '按 ID 删除仓库，同时移除本地工作副本。'),
-        'repositories.listFiles'    => array('列出仓库文件', '递归列出仓库内全部文件与目录。'),
-        'repositories.readFile'     => array('读取仓库文件', '读取仓库中的文本文件。'),
-        'repositories.downloadFile' => array('下载仓库文件', '下载仓库中的文件（二进制）。'),
-
-        'sessions.list'           => array('列出会话', '列出当前外部用户的全部会话，可按 Agent、分类或模型过滤。'),
-        'sessions.listForAgent'   => array('列出 Agent 的会话', '列出当前外部用户在指定 Agent 下的会话，可按分类或模型过滤。'),
-        'sessions.create'         => array('创建会话', '在指定 Agent 下新建会话；可选 skills 为会话级技能选择，不传表示继承 Agent 的全部技能。'),
-        'sessions.get'            => array('获取会话', '按 ID 获取单个会话。'),
-        'sessions.update'         => array('更新会话', '更新标题、custom_data、模型与会话级技能；不传 skills 表示保持当前选择。'),
-        'sessions.delete'         => array('删除会话', '删除会话及其对话数据。'),
-        'sessions.resetContext'   => array('重置会话上下文', '重置 Agent 的上下文边界，不删除已存储的消息。'),
-        'sessions.generateTitle'  => array('生成会话标题', '依据会话历史生成标题并保存回会话。'),
-        'sessions.listFiles'      => array('列出会话文件', '递归列出会话工作目录下的文件与目录。'),
-        'sessions.readFile'       => array('读取会话文件', '读取会话工作目录中的文本文件。'),
-        'sessions.downloadFile'   => array('下载会话文件', '下载会话工作目录中的文件。'),
-        'sessions.uploadFile'     => array('上传会话文件', '用必填的相对目标路径把文件上传到会话工作目录。'),
-        'sessions.generateImages' => array('生成会话图片', '用图像模型生成图片，结果存放在会话工作目录的 output/images/ 下。'),
-
-        'messages.send'      => array('发送消息（同步 JSON）', '在既有会话中发送消息并执行一轮 Agent，本方法固定同步返回 JSON。'),
-        'messages.stream'    => array('流式发送消息（SSE）', '同一端点的流式形式：以 OpenAI 风格 SSE 分块返回，SDK 暴露 data 与 done 事件。'),
-        'messages.list'      => array('列出会话消息', '列出会话内存储的全部消息。'),
-        'messages.get'       => array('获取消息', '按 ID 获取单条消息。'),
-        'messages.delete'    => array('删除消息', '按 ID 删除单条消息。'),
-        'messages.deleteAll' => array('删除会话全部消息', '删除会话内全部消息，保留会话记录本身。'),
-
-        'agentSkills.list'    => array('列出已挂载技能', '列出指定 Agent 已挂载的全部技能。'),
-        'agentSkills.mount'   => array('挂载技能', '给 Agent 挂载技能，默认 enabled=true、priority=100。'),
-        'agentSkills.update'  => array('更新技能挂载', '更新已挂载技能的挂载配置。'),
-        'agentSkills.unmount' => array('卸载技能', '移除 Agent 上的技能挂载。'),
-
-        'skills.list'                 => array('列出技能', '列出当前集成下的全部技能。'),
-        'skills.create'               => array('创建技能', '在当前集成下创建技能记录。'),
-        'skills.get'                  => array('获取技能', '按 ID 获取单个技能。'),
-        'skills.update'               => array('更新技能', '更新技能的可变元数据与状态。'),
-        'skills.delete'               => array('删除技能', '软删除技能。'),
-        'skills.restore'              => array('恢复技能', '恢复被软删除的技能。'),
-        'skills.validateBundle'       => array('校验技能包', '发布前校验技能包：JSON 直接提交文本文件，multipart 用于上传文件。'),
-        'skills.publishRevision'      => array('发布技能版本', '发布新的技能版本：JSON 传文本内容，multipart 用 bundle 字段上传。'),
-        'skills.listRevisions'        => array('列出技能版本', '列出技能的全部版本。'),
-        'skills.listRevisionContents' => array('列出版本文件内容', '列出某个已发布版本内的全部文件。'),
-
-        'models.list' => array('列出模型', '列出当前集成与外部用户可用的模型，创建或更新会话指定模型前应先调用。'),
-
-        'memories.list'                     => array('列出记忆集合', '列出记忆集合。'),
-        'memories.create'                   => array('创建记忆集合', '新建记忆集合。'),
-        'memories.get'                      => array('获取记忆集合', '按 ID 获取记忆集合。'),
-        'memories.update'                   => array('更新记忆集合', '更新记忆集合。'),
-        'memories.delete'                   => array('删除记忆集合', '删除记忆集合。'),
-        'memories.listContents'             => array('列出记忆内容', '列出集合内的记忆内容。'),
-        'memories.upsertContent'            => array('创建或更新记忆内容', '按 key 写入记忆内容，已存在则更新。'),
-        'memories.createContentsBatch'      => array('批量创建记忆内容', '单事务创建（最多 500 条）记忆内容并加入向量化队列。'),
-        'memories.getContent'               => array('获取记忆内容', '获取单条记忆内容。'),
-        'memories.updateContent'            => array('更新记忆内容', '更新单条记忆内容。'),
-        'memories.deleteContent'            => array('删除记忆内容', '删除单条记忆内容。'),
-        'memories.listContentChunks'        => array('列出内容分块', '列出某条记忆内容的分块。'),
-        'memories.searchChunksByEmbedding'  => array('检索记忆分块', '按向量相似度检索记忆分块。'),
-        'memories.searchContentsByEmbedding' => array('检索记忆内容', '按向量相似度检索记忆内容。'),
-        'memories.getEmbeddingQueueStats'   => array('获取向量队列状态', '查看向量化队列统计。'),
-        'memories.listContentEmbeddingJobs' => array('列出内容的向量任务', '列出某条内容的向量化任务。'),
-    );
-
-    /** 文档站字段表的最大展开深度。 */
-    private const MAX_FIELD_DEPTH = 4;
-
-    /**
-     * 字段级中文说明：键为 openapi 的英文原文，值为中文译文。
-     * 以英文原文为键，规范更新导致文案变化时会自动回退英文（不会出现错译），
-     * 生成结束时会提示未翻译条数，便于维护。
-     */
-    private const FIELD_TEXT = array(
-        'system is platform-reserved (provisioned by the platform, not user-creatable); custom and executor are user-selectable.' => '`system` 由平台保留（平台预置，用户不可创建）；`custom` 与 `executor` 可由用户选择。',
-        'Agent display name.' => 'Agent 显示名称。',
-        'Agent type. Defaults to custom when omitted.' => 'Agent 类型，省略时默认 `custom`。',
-        'Whether to set this agent as the default agent. Defaults to false. If this is the only agent under the integration, it will still become the default agent.' => '是否将该 Agent 设为默认 Agent，默认 false；若它是集成下唯一的 Agent，仍会成为默认 Agent。',
-        'Optional business description.' => '可选的业务描述。',
-        'Optional system prompt.' => '可选的系统提示词。',
-        'Optional developer prompt.' => '可选的开发者提示词。',
-        'Optional context window target for the selected runtime. Leave null to use the runtime default.' => '所选运行时的上下文窗口目标值，可选；传 null 使用运行时默认值。',
-        'Optional skill_id list to mount during agent creation.' => '创建 Agent 时可选挂载的 skill_id 列表。',
-        'Agent type.' => 'Agent 类型。',
-        'Whether this agent should become the default agent.' => '是否将该 Agent 设为默认 Agent。',
-        'Workspace name (label only; duplicates allowed).' => '工作区名称（仅作标签，允许重复）。',
-        'Arbitrary caller-defined metadata stored and returned as-is.' => '调用方自定义的元数据，原样存储与返回。',
-        'Initial repository set for the workspace; can be modified later via the repos API.' => '工作区的初始仓库集合，后续可通过仓库接口修改。',
-        'Git remote URL to clone into the workspace.' => '要克隆到工作区的 Git 远端地址。',
-        'Branch to clone; defaults to main.' => '克隆的分支，默认 main。',
-        'Merged into the existing custom_data; pass null to clear it.' => '与现有 custom_data 合并；传 null 表示清空。',
-        'Git remote URL. When provided the repository is created as `git_remote` and cloned into the ZAI executor workspace. For `git_remote` repositories `initialize_git` and `initial_commit` are ignored; cloning and git setup are handled by the ZAI Executor Service.' => 'Git 远端地址。提供后仓库按 `git_remote` 创建并克隆到 ZAI 执行器工作区；此类仓库忽略 `initialize_git` 与 `initial_commit`，克隆与 git 初始化由 ZAI 执行器服务负责。',
-        'Whether to run `git init` inside the repository directory. Defaults to true; set to false to create a plain directory without git. Ignored for `git_remote` repositories, which are always managed as git working copies.' => '是否在仓库目录内执行 `git init`，默认 true；设为 false 则只创建普通目录。对 `git_remote` 仓库无效（此类仓库始终作为 git 工作副本管理）。',
-        "Whether to stage template files and create the first commit (`Initial commit`) after git initialization. Defaults to false; requires initialize_git=true, otherwise the request fails with 'Initial commit requires git initialization'. Ignored for `git_remote` repositories." => '是否在 git 初始化后暂存模板文件并创建首个提交（`Initial commit`），默认 false；需 `initialize_git=true`，否则请求失败。对 `git_remote` 仓库无效。',
-        'Optional session category filter.' => '可选的会话分类过滤。',
-        'Optional agent id filter. Only applies to GET /sessions.' => '可选的 Agent ID 过滤，仅对 `GET /sessions` 生效。',
-        "Optional exact model id filter. Matches the session's currently configured model." => '可选的模型 ID 精确过滤，匹配会话当前配置的模型。',
-        'Page number starting from 1.' => '页码，从 1 开始。',
-        'Number of sessions returned per page. Defaults to 20 and cannot exceed 100.' => '每页返回的会话数，默认 20，最大 100。',
-        'Sessions returned for the current page.' => '当前页返回的会话列表。',
-        'Effective coding provider resolved for this session (explicit session value or global default).' => '该会话最终生效的编码执行器（会话显式设置值或全局默认值）。',
-        'Session-level skill_id selection. Null means the session inherits all skills mounted on its agent.' => '会话级 skill_id 选择；为 null 表示继承 Agent 上挂载的全部技能。',
-        'Latest message at the current agent context boundary.' => '当前 Agent 上下文边界处的最新消息。',
-        'Current page number.' => '当前页码。',
-        'Requested page size.' => '请求的每页条数。',
-        'Total number of matching sessions across all pages.' => '符合条件的会话总数（跨全部页）。',
-        'Whether another page exists after the current one.' => '当前页之后是否还有下一页。',
-        'Optional user-facing session title. When omitted, Dathor creates a default title.' => '可选的会话标题；省略时由服务端生成默认标题。',
-        'Executor agents only: bind the session to a development workspace by its uuid id (workspaces.id). The workspace must belong to this agent and be visible to the current user, otherwise the request is rejected. The binding is persisted as custom_data.workspace_id and all subsequent turns run inside that workspace. When omitted, the session falls back to the (agent, user) default workspace (lazily created). PI custom agents ignore this field (they do not participate in coding).' => '仅执行器 Agent 适用：用工作区 uuid（workspaces.id）把会话绑定到某个开发工作区。工作区必须属于该 Agent 且对当前用户可见，否则请求被拒绝；绑定持久化到 custom_data.workspace_id，之后的每一轮都在该工作区内运行。省略时回退到 (Agent, 用户) 的默认工作区（按需惰性创建）。PI 自定义 Agent 忽略该字段（不参与编码）。',
-        'Session-level coding provider for executor agents. When omitted, Dathor resolves the provider from the global ZAI_EXECUTOR_PROVIDER default and persists it on the session, so a coding session always has a provider.' => '执行器 Agent 的会话级编码执行器；省略时由服务端按全局默认解析并写入会话，保证编码会话始终有执行器。',
-        'Optional model id for this session. It overrides the integration default chat model and is persisted as the session model.' => '该会话使用的模型 ID（可选），会覆盖集成的默认对话模型并持久化为会话模型。',
-        'Optional session-level system prompt persisted as settings.prompt. It is appended after the agent system_prompt and developer_prompt when building the runtime system prompt. Set null to use no session-level prompt.' => '会话级系统提示词（可选），持久化为 settings.prompt；构建运行时提示词时追加在 Agent 的 system_prompt 与 developer_prompt 之后；传 null 表示不使用会话级提示词。',
-        'Optional retrieval settings for this session. Use reference_settings.memories.collections to pass memory collection_id values.' => '该会话的检索设置（可选）；用 reference_settings.memories.collections 传入记忆集合 ID。',
-        'Memory retrieval settings for this session.' => '该会话的记忆检索设置。',
-        'Memory collection_id list enabled for retrieval in this session. Leave empty or omit it to disable memory retrieval.' => '该会话启用检索的记忆集合 ID 列表；留空或省略表示关闭记忆检索。',
-        'Optional metadata filter applied when searching memory contents, such as product, locale, or business category constraints.' => '检索记忆内容时应用的元数据过滤（可选），例如产品、语言或业务分类约束。',
-        'Minimum similarity score required for a memory chunk to be used. Higher values make retrieval stricter.' => '记忆分块被采用所需的最低相似度；值越高检索越严格。',
-        'Maximum number of memory chunks returned for each retrieval step.' => '每次检索返回的记忆分块上限。',
-        'Optional fallback message used when memory retrieval has no match. Use null to let the agent continue without a fallback message.' => '记忆检索无命中时使用的兜底提示（可选）；传 null 表示不追加兜底提示继续执行。',
-        'Optional session-scoped business metadata stored and returned with the session. Dathor only gives special meaning to documented keys, such as custom_data.repository_id for the default repository used by future turns.' => '会话级业务元数据（可选），随会话存储与返回；服务端只对文档约定的键赋予特殊含义，例如 custom_data.repository_id 表示后续轮次默认使用的仓库。',
-        'Optional session-level skill_id list. Omit or set null to inherit all skills mounted on the agent. Set [] to disable all skills for this session. Set [skill_id...] to use exactly those active skills, which may include any active skill under the integration.' => '会话级 skill_id 列表（可选）。省略或传 null 表示继承 Agent 上挂载的全部技能；传 [] 表示该会话禁用全部技能；传 [skill_id...] 表示仅使用这些启用中的技能（可含集成下任意启用技能）。',
-        'Optional session category used for list filtering and business grouping. Defaults to chat when omitted.' => '会话分类（可选），用于列表过滤与业务分组；省略时默认 chat。',
-        'Optional session title.' => '会话标题（可选）。',
-        'Optional model id override. Persisted as settings.model.' => '模型 ID 覆盖（可选），持久化为 settings.model。',
-        'Optional session-level system prompt override. Omit to keep the current prompt unchanged; set null to clear settings.prompt.' => '会话级系统提示词覆盖（可选）；省略表示保持当前值不变，传 null 表示清空 settings.prompt。',
-        'Optional session-scoped business metadata. Set custom_data.repository_id to make future turns use a specific repository by default.' => '会话级业务元数据（可选）；设置 custom_data.repository_id 可让后续轮次默认使用指定仓库。',
-        'Change the session-level coding provider. The next turn runs with the new provider; the previous provider\'s native session is preserved and resumed if you switch back. When omitted the current provider is kept.' => '切换会话级编码执行器；下一轮使用新执行器，原执行器的原生会话会保留，切回时可继续。省略表示保持当前执行器。',
-        'Optional session-level skill_id list. Omit to keep the current selection unchanged. Set null to inherit all skills mounted on the agent. Set [] to disable all skills for this session. Set [skill_id...] to use exactly those active skills, which may include any active skill under the integration.' => '会话级 skill_id 列表（可选）。省略表示保持当前选择不变；传 null 表示继承 Agent 上挂载的全部技能；传 [] 表示禁用全部技能；传 [skill_id...] 表示仅使用这些启用中的技能。',
-        'Reset operation result.' => '重置操作结果。',
-        'Message ID marking the new context boundary, or null for an empty session.' => '标记新上下文边界的消息 ID；空会话时为 null。',
-        'File to upload into the session working directory.' => '要上传到会话工作目录的文件。',
-        'Required relative target file path inside the session working directory, including the final file name.' => '会话工作目录内的相对目标路径（必填），需包含最终文件名。',
-        'Image generation model id.' => '图像生成模型 ID。',
-        'Text prompt used to generate images.' => '用于生成图片的文本提示词。',
-        'Requested image size, for example 1024x1024.' => '期望的图片尺寸，例如 1024x1024。',
-        'Number of images to generate.' => '生成图片的数量。',
-        'Preferred output format such as png, webp, or jpeg.' => '期望的输出格式，例如 png、webp 或 jpeg。',
-        'Whether to stream the response. Defaults to true. When false, the response is a single JSON object.' => '是否流式返回，默认 true；为 false 时返回单个 JSON 对象。',
-        'Optional mounted skill id to explicitly target for this turn.' => '本轮显式指定的已挂载技能 ID（可选）。',
-        'Optional message-scoped metadata. Set custom_data.repository_id to force this turn to run inside a specific repository.' => '消息级元数据（可选）；设置 custom_data.repository_id 可强制本轮在指定仓库内运行。',
-        'Version policy for mounted skills. `pinned` locks to pinned_revision_id, `latest_active` always follows the latest active revision.' => '已挂载技能的版本策略：`pinned` 锁定到 pinned_revision_id，`latest_active` 始终跟随最新启用版本。',
-        'Unique skill key. Lowercase letters, numbers, underscore and dash only.' => '技能唯一代号，只允许小写字母、数字、下划线与连字符。',
-        'Skill display name.' => '技能显示名称。',
-        'Relative file path inside the skill bundle. Exactly one file must be named SKILL.md.' => '技能包内的相对文件路径；必须且只有一个文件名为 SKILL.md。',
-        'MIME type of the file. Use text/* for direct JSON content uploads.' => '文件的 MIME 类型；直接用 JSON 提交内容时使用 text/*。',
-        'Text content of the file. Direct JSON uploads support text files; use ZIP for binary files.' => '文件的文本内容；JSON 直传仅支持文本文件，二进制文件请用 ZIP。',
-        'Description of the changes included in this revision.' => '本版本包含的变更说明。',
-        'Include models used historically by this user, including disabled and deleted models, with a status field.' => '一并返回该用户历史使用过的模型，含停用与已删除，并带 status 字段。',
-        'Model identifier.' => '模型标识。',
-        'OpenAI-compatible object type.' => 'OpenAI 兼容的对象类型。',
-        'Creation timestamp when provided by the upstream model registry.' => '创建时间戳（上游模型注册表提供时返回）。',
-        'Owning provider or account when available.' => '归属的提供方或账号（可用时返回）。',
-        'Availability status. Included when requesting historical models with all=true.' => '可用状态；以 all=true 请求历史模型时返回。',
-        'Memory collection ID.' => '记忆集合 ID。',
-        'Memory content ID or a key prefixed with _.' => '记忆内容 ID，或以 _ 前缀表示的 key。',
+    /** 1.4 接口中文标题（与参考前端 SDK 0.4.0 保持一致）。 */
+    private const V14_METHOD_TITLES = array(
+        'me.getQuota' => '查询当前用户额度',
+        'agents.list' => '列出 Agent',
+        'agents.create' => '创建 Agent',
+        'agents.get' => '获取 Agent',
+        'agents.update' => '更新 Agent',
+        'agents.delete' => '删除 Agent',
+        'sessions.list' => '列出会话',
+        'sessions.listForAgent' => '列出 Agent 的会话',
+        'sessions.create' => '创建会话',
+        'sessions.get' => '获取会话',
+        'sessions.update' => '更新会话',
+        'sessions.delete' => '删除会话',
+        'sessions.resetContext' => '重置会话上下文',
+        'sessions.generateTitle' => '生成会话标题',
+        'sessions.listCommands' => '列出会话技能命令',
+        'sessions.listFiles' => '列出会话文件',
+        'sessions.readFile' => '读取会话文件',
+        'sessions.downloadFile' => '下载会话文件',
+        'sessions.uploadFile' => '上传会话文件',
+        'sessions.generateImages' => '生成图片',
+        'messages.send' => '发送消息并返回 JSON',
+        'messages.stream' => '流式发送消息',
+        'messages.list' => '列出会话消息',
+        'messages.get' => '获取消息',
+        'messages.delete' => '删除消息',
+        'messages.deleteAll' => '删除会话全部消息',
+        'chat.conversations.list' => '列出 Chat 会话',
+        'chat.conversations.create' => '创建 Chat 会话',
+        'chat.conversations.get' => '获取 Chat 会话',
+        'chat.conversations.update' => '更新 Chat 会话',
+        'chat.conversations.delete' => '删除 Chat 会话',
+        'chat.conversations.generateTitle' => '生成 Chat 会话标题',
+        'chat.messages.send' => '发送 Chat 消息并返回 JSON',
+        'chat.messages.stream' => '流式发送 Chat 消息',
+        'chat.messages.list' => '列出 Chat 消息',
+        'chat.messages.get' => '获取 Chat 消息',
+        'chat.messages.delete' => '删除 Chat 消息',
+        'chat.messages.deleteAll' => '删除 Chat 会话全部消息',
+        'chat.send' => '创建或续接会话并返回 JSON',
+        'chat.stream' => '创建或续接会话并流式发送',
+        'coding.workspaces.getAgentsMarkdown' => '读取工作区 AGENTS.md',
+        'coding.workspaces.updateAgentsMarkdown' => '更新工作区 AGENTS.md',
+        'coding.workspaces.list' => '列出工作区',
+        'coding.workspaces.create' => '创建工作区',
+        'coding.workspaces.get' => '获取工作区',
+        'coding.workspaces.update' => '更新工作区',
+        'coding.workspaces.delete' => '删除工作区',
+        'coding.repositories.list' => '列出仓库',
+        'coding.repositories.create' => '创建仓库',
+        'coding.repositories.get' => '获取仓库',
+        'coding.repositories.update' => '更新仓库',
+        'coding.repositories.delete' => '删除仓库',
+        'coding.repositories.listFiles' => '列出仓库文件',
+        'coding.repositories.readFile' => '读取仓库文件',
+        'coding.repositories.downloadFile' => '下载仓库文件',
+        'coding.repositories.sync' => '重试仓库准备',
+        'coding.keys.getPublic' => '获取当前用户的公钥',
+        'coding.keys.rotate' => '轮换当前用户的公钥',
+        'coding.keys.ensure' => '确保当前用户的 SSH 密钥',
+        'coding.runners.list' => '列出 Runner 配置',
+        'coding.runners.create' => '创建 Runner 配置',
+        'coding.runners.get' => '获取 Runner 配置',
+        'coding.runners.update' => '更新 Runner 配置',
+        'coding.runners.delete' => '删除 Runner 配置',
+        'coding.runners.listImagePolicies' => '列出 Runner 镜像策略',
+        'coding.runners.instances.list' => '列出 Runner 实例',
+        'coding.runners.instances.create' => '创建 Runner 实例',
+        'coding.runners.instances.get' => '获取 Runner 实例',
+        'coding.runners.instances.update' => '更新 Runner 实例',
+        'coding.runners.instances.delete' => '删除 Runner 实例',
+        'coding.agents.list' => '列出 Coding Agent',
+        'coding.agents.create' => '创建 Coding Agent',
+        'coding.agents.get' => '获取 Coding Agent',
+        'coding.agents.update' => '更新 Coding Agent',
+        'coding.agents.delete' => '删除 Coding Agent',
+        'coding.agents.getStatus' => '查询用户 Runner 状态',
+        'coding.agents.ensureRunnerInstance' => '确保当前用户的 Runner 实例',
+        'coding.agents.streamStatus' => '订阅用户 Runner 状态',
+        'coding.sessions.create' => '创建编码会话',
+        'coding.sessions.list' => '列出编码会话',
+        'coding.sessions.get' => '获取编码会话',
+        'coding.sessions.update' => '更新编码会话',
+        'coding.sessions.archive' => '归档编码会话',
+        'coding.sessions.getTools' => '获取编码会话工具',
+        'coding.sessions.listCommands' => '列出 Coding 命令',
+        'coding.sessions.controlGoal' => '查询、暂停或清除目标',
+        'coding.sessions.getForkHistory' => '读取分叉继承历史',
+        'coding.sessions.ensureRunnerInstance' => '恢复会话绑定实例',
+        'coding.sessions.generateTitle' => '生成编码会话标题',
+        'coding.sessions.listFiles' => '列出编码会话文件',
+        'coding.sessions.uploadFile' => '上传编码附件',
+        'coding.sessions.writeRepositoryFile' => '写入仓库文件',
+        'coding.sessions.readFile' => '读取编码会话文件',
+        'coding.sessions.downloadFile' => '下载编码文件原件',
+        'coding.sessions.createDownloadLink' => '创建单次下载链接',
+        'coding.toolCalls.resolve' => '回填客户端工具结果',
+        'coding.turns.start' => '发送指令或启动 Turn',
+        'coding.turns.get' => '读取 Turn',
+        'coding.turns.cancel' => '取消 Turn',
+        'coding.turns.steer' => '向 Turn 插话',
+        'coding.turns.rewind' => '回退会话上下文',
+        'coding.events.list' => '读取历史事件',
+        'coding.events.stream' => '持续订阅编码事件',
+        'coding.interactions.list' => '列出交互',
+        'coding.interactions.resolve' => '处理交互',
+        'coding.git.diff' => '查看代码差异',
+        'coding.git.commit' => '提交代码',
+        'coding.git.push' => '推送代码',
+        'coding.git.createPullRequest' => '创建 Pull Request',
+        'coding.git.getIdentity' => '获取当前用户的 Git 身份',
+        'coding.git.updateIdentity' => '更新当前用户的 Git 身份',
+        'coding.models.list' => '列出 Coding 模型',
+        'coding.modes.list' => '列出 Coding 执行模式',
+        'agentSkills.list' => '列出已挂载技能',
+        'agentSkills.mount' => '挂载技能',
+        'agentSkills.update' => '更新技能挂载',
+        'agentSkills.unmount' => '卸载技能',
+        'skills.list' => '列出技能',
+        'skills.create' => '创建技能',
+        'skills.get' => '获取技能',
+        'skills.update' => '更新技能',
+        'skills.delete' => '删除技能',
+        'skills.restore' => '恢复技能',
+        'skills.validateBundle' => '校验技能包',
+        'skills.publishRevision' => '发布技能版本',
+        'skills.listRevisions' => '列出技能版本',
+        'skills.listRevisionContents' => '列出版本文件内容',
+        'memories.list' => '列出记忆集合',
+        'memories.create' => '创建记忆集合',
+        'memories.get' => '获取记忆集合',
+        'memories.update' => '更新记忆集合',
+        'memories.delete' => '删除记忆集合',
+        'memories.listContents' => '列出记忆内容',
+        'memories.upsertContent' => '创建或更新记忆内容',
+        'memories.createContentsBatch' => '批量创建记忆内容',
+        'memories.getContent' => '获取记忆内容',
+        'memories.updateContent' => '更新记忆内容',
+        'memories.deleteContent' => '删除记忆内容',
+        'memories.listContentChunks' => '列出内容分块',
+        'memories.searchChunksByEmbedding' => '检索记忆分块',
+        'memories.searchContentsByEmbedding' => '检索记忆内容',
+        'memories.getEmbeddingQueueStats' => '获取向量队列状态',
+        'memories.listContentEmbeddingJobs' => '列出内容的向量任务',
+        'memories.rebuild' => '重建记忆嵌入',
+        'memories.listFailures' => '查询记忆处理失败内容',
+        'memories.retryFailed' => '重试失败的记忆内容',
+        'memories.filterContents' => '高级过滤记忆内容',
+        'qa.list' => '列出问答对',
+        'qa.create' => '创建或更新问答对',
+        'qa.get' => '获取问答对',
+        'qa.update' => '更新问答对',
+        'qa.delete' => '删除问答对',
+        'qa.batchDelete' => '批量删除问答对',
+        'qa.search' => '搜索问答对',
+        'qa.match' => '匹配问答对',
+        'files.extract' => '提取文件文本',
+        'settings.models.list' => '列出可用或自有模型',
+        'settings.models.test' => '测试模型连接与响应',
+        'settings.models.create' => '创建模型配置',
+        'settings.models.get' => '读取模型配置',
+        'settings.models.update' => '更新模型配置',
+        'settings.models.delete' => '删除模型配置',
+        'settings.channels.list' => '列出渠道',
+        'settings.channels.update' => '更新渠道',
+        'settings.signingSecret.get' => '读取用户令牌签名密钥',
+        'settings.signingSecret.regenerate' => '重新生成用户令牌签名密钥',
     );
 
     private string $root;
-    private string $openapiPath;
-    private bool   $quiet;
-    private array  $spec = array();
-    private string $specHash = '';
-    private string $specVersion = '';
-    private string $specSource = '';
-    private array  $warnings = array();
-    /** @var array 未翻译的字段说明（英文原文） */
-    private array $untranslated = array();
+    private array $specPaths;
+    private bool $quiet;
+    private array $profiles = array();
+    private array $warnings = array();
 
-    public function __construct(string $root, string $openapiPath, bool $quiet = false)
+    /**
+     * @param string $root
+     * @param array  $specPaths profile => path
+     * @param bool   $quiet
+     */
+    public function __construct(string $root, array $specPaths, bool $quiet = false)
     {
-        $this->root        = rtrim($root, '/');
-        $this->openapiPath = $openapiPath;
-        $this->quiet       = $quiet;
+        $this->root      = rtrim($root, '/');
+        $this->specPaths = $specPaths;
+        $this->quiet     = $quiet;
     }
 
     /**
-     * 执行生成或校验。
+     * 运行生成或校验。
      *
-     * @param  bool $check
-     * @param  bool $docsOnly
+     * @param  array $selected
+     * @param  bool  $check
+     * @param  bool  $docsOnly
      * @access public
-     * @return int 退出码
+     * @return int
      */
-    public function run(bool $check, bool $docsOnly): int
+    public function run(array $selected, bool $check, bool $docsOnly): int
     {
-        if(!is_file($this->openapiPath))
+        foreach($selected as $profile)
         {
-            fwrite(STDERR, "规范文件不存在：{$this->openapiPath}\n");
-            return 2;
+            $state = $this->loadProfile($profile);
+            if($state !== 0) return $state;
+            $errors = $this->validate($profile);
+            if($errors)
+            {
+                foreach($errors as $error) fwrite(STDERR, "校验失败：{$error}\n");
+                return 2;
+            }
+            $this->profiles[$profile] = $this->buildModel($profile);
         }
-
-        $raw = (string)file_get_contents($this->openapiPath);
-        $this->spec = json_decode($raw, true);
-        if(!is_array($this->spec) || empty($this->spec['paths']))
-        {
-            fwrite(STDERR, "规范文件不是有效的 OpenAPI JSON：{$this->openapiPath}\n");
-            return 2;
-        }
-
-        $this->specHash    = hash('sha256', $raw);
-        $this->specVersion = (string)($this->spec['info']['version'] ?? '');
-        $this->specSource  = $this->relativePath($this->openapiPath);
-
-        $errors = $this->validate();
-        if($errors)
-        {
-            foreach($errors as $error) fwrite(STDERR, "校验失败：{$error}\n");
-            return 2;
-        }
-
-        $model = $this->buildModel();
 
         $files = array();
-        if(!$docsOnly) $files['lib/zaisdk/zairesources.class.php'] = $this->renderResources($model);
-        $files['lib/zaisdk/doc/assets/style.css'] = $this->renderCss();
-        $files['lib/zaisdk/doc/assets/app.js']    = $this->renderJs($model);
-        $files['lib/zaisdk/doc/index.html']       = $this->renderIndex($model);
-        $files['lib/zaisdk/doc/guide.html']       = $this->renderGuide($model);
-        $files['lib/zaisdk/doc/api.html']         = $this->renderApi($model);
-
-        if($check) return $this->check($files);
-
-        $code = $this->write($files);
-        if(!$this->quiet && $this->untranslated)
+        if(!$docsOnly)
         {
-            echo '提示：' . count($this->untranslated) . " 条字段说明尚无中文译文（已回退英文，可在 FIELD_TEXT 补充）：\n";
-            foreach(array_slice(array_keys($this->untranslated), 0, 5) as $english) echo '  · ' . mb_substr($english, 0, 80) . "\n";
-            if(count($this->untranslated) > 5) echo "  · …\n";
+            foreach($selected as $profile) $files[$this->resourcesFile($profile)] = $this->renderResources($profile);
         }
-        return $code;
+        if($docsOnly || (in_array('1.3', $selected, true) && in_array('1.4', $selected, true)))
+        {
+            if(!isset($this->profiles['1.3']) || !isset($this->profiles['1.4'])) return 2;
+            $files['lib/zaisdk/doc/assets/style.css'] = $this->renderCss();
+            $files['lib/zaisdk/doc/assets/app.js']    = $this->renderJs();
+            $files['lib/zaisdk/doc/index.html']       = $this->renderIndex();
+            $files['lib/zaisdk/doc/guide.html']       = $this->renderGuide();
+            $files['lib/zaisdk/doc/api.html']         = $this->renderApi();
+        }
+
+        return $check ? $this->check($files) : $this->write($files);
     }
 
     /**
-     * 取字段级中文说明；缺失时回退英文并记录，便于后续补充译文。
-     *
-     * @param  string $english
+     * @param string $profile
+     * @access private
+     * @return int
+     */
+    private function loadProfile(string $profile): int
+    {
+        $path = $this->specPaths[$profile] ?? '';
+        if($path === '' || !is_file($path))
+        {
+            fwrite(STDERR, "规范文件不存在：{$path}\n");
+            return 2;
+        }
+        $raw = (string)file_get_contents($path);
+        $spec = json_decode($raw, true);
+        if(!is_array($spec) || empty($spec['paths']))
+        {
+            fwrite(STDERR, "规范文件不是有效的 OpenAPI JSON：{$path}\n");
+            return 2;
+        }
+        $this->profiles[$profile] = array(
+            'spec'    => $spec,
+            'hash'    => hash('sha256', $raw),
+            'source'  => $this->relativePath($path),
+            'version' => (string)($spec['info']['version'] ?? ''),
+            'methods' => array(),
+            'groups'  => array(),
+            'responseNormalize' => array(),
+        );
+        return 0;
+    }
+
+    /**
+     * @param string $profile
+     * @access private
+     * @return array
+     */
+    private function mappings(string $profile): array
+    {
+        return $profile === '1.3' ? self::LEGACY_ENDPOINTS : self::V14_ENDPOINTS;
+    }
+
+    /**
+     * @param string $profile
      * @access private
      * @return string
      */
-    private function text(string $english): string
+    private function resourcesFile(string $profile): string
     {
-        $english = trim($english);
-        if($english === '') return '';
-        if(isset(self::FIELD_TEXT[$english])) return self::FIELD_TEXT[$english];
-
-        $this->untranslated[$english] = true;
-        return $english;
+        return $profile === '1.3' ? 'lib/zaisdk/zairesources13.class.php' : 'lib/zaisdk/zairesources14.class.php';
     }
 
-    // ---------------------------------------------------------------------
-    // 模型构建 / model
-    // ---------------------------------------------------------------------
-
     /**
-     * 校验映射表与 openapi 是否一致。
-     *
+     * @param string $profile
      * @access private
-     * @return array 错误列表
+     * @return array
      */
-    private function validate(): array
+    private function validate(string $profile): array
     {
-        $errors = array();
-        $paths  = $this->spec['paths'];
+        $state    = $this->profiles[$profile];
+        $paths    = $state['spec']['paths'];
+        $mappings = $this->mappings($profile);
+        $errors   = array();
+        $mapped   = array();
+        $operationCounts = array();
 
-        $mapped = array();
-        foreach(self::ENDPOINTS as $resource => $methods)
+        foreach($mappings as $label => $endpoint)
         {
-            foreach($methods as $method => $endpoint)
+            list($http, $path) = $endpoint;
+            if(!isset($paths[$path][strtolower($http)]))
             {
-                list($http, $path) = $endpoint;
-                $key = "{$resource}.{$method}";
-                if(!isset(self::METHOD_TEXT[$key])) $errors[] = "{$key} 缺少中文文案（METHOD_TEXT）";
-
-                if(!isset($paths[$path][strtolower($http)]))
-                {
-                    $errors[] = "{$resource}.{$method} 对应的 {$http} {$path} 在规范中不存在";
-                    continue;
-                }
-                $mapped[$http . ' ' . $path] = true;
-
-                foreach($this->pathParamsFor($path, $paths[$path], strtolower($http)) as $param)
-                {
-                    $type = $param['schema']['type'] ?? '';
-                    if($type !== '' && $type !== 'string') $errors[] = "{$http} {$path} 的路径参数 {$param['name']} 类型不是 string（生成器暂不支持）";
-                }
+                $errors[] = "{$label} 对应的 {$http} {$path} 在规范中不存在";
+                continue;
             }
+            $mapped[$http . ' ' . $path] = true;
+            $operationCounts[$http . ' ' . $path] = ($operationCounts[$http . ' ' . $path] ?? 0) + 1;
         }
 
-        foreach(array_keys(self::METHOD_TEXT) as $key)
-        {
-            list($resource, $method) = array_pad(explode('.', $key, 2), 2, '');
-            if(!isset(self::ENDPOINTS[$resource][$method])) $errors[] = "METHOD_TEXT 中的 {$key} 在 SDK 映射表中不存在";
-        }
-
+        $operations = 0;
         foreach($paths as $path => $item)
         {
-            foreach($item as $http => $op)
+            foreach($item as $http => $operation)
             {
                 if(!in_array(strtoupper((string)$http), array('GET', 'POST', 'PUT', 'PATCH', 'DELETE'), true)) continue;
-                if(!isset($mapped[strtoupper((string)$http) . ' ' . $path])) $errors[] = "规范中的 " . strtoupper((string)$http) . " {$path} 未在 SDK 映射表中定义";
+                $operations++;
+                if(!isset($mapped[strtoupper((string)$http) . ' ' . $path])) $errors[] = '规范中的 ' . strtoupper((string)$http) . " {$path} 未在 SDK 映射表中定义";
             }
         }
 
+        $expectedMethods = $profile === '1.3' ? 72 : 166;
+        $expectedDuplicate = $profile === '1.3' ? 1 : 3;
+        $expectedPaths = $profile === '1.3' ? 43 : 110;
+        $expectedOperations = $profile === '1.3' ? 71 : 163;
+        if(count($mappings) !== $expectedMethods) $errors[] = "{$profile} 映射方法数应为 {$expectedMethods}，实际 " . count($mappings);
+        if(count($mappings) - count($mapped) !== $expectedDuplicate) $errors[] = "{$profile} 共享 operation 数应为 {$expectedDuplicate}";
+        if(count($paths) !== $expectedPaths) $errors[] = "{$profile} 路径数应为 {$expectedPaths}，实际 " . count($paths);
+        if($operations !== $expectedOperations) $errors[] = "{$profile} HTTP 操作数应为 {$expectedOperations}，实际 {$operations}";
+        $expectedShared = $profile === '1.3'
+            ? array('POST /sessions/{session_id}/messages' => 2)
+            : array(
+                'POST /sessions/{session_id}/messages' => 2,
+                'POST /chat/conversations/{id}/messages' => 2,
+                'POST /chat/conversation' => 2,
+            );
+        foreach($expectedShared as $operation => $count)
+        {
+            if(($operationCounts[$operation] ?? 0) !== $count) $errors[] = "{$profile} 的 {$operation} 应由 {$count} 个 SDK 方法共享";
+        }
         return $errors;
     }
 
     /**
-     * 构建资源 / 方法模型。
-     *
+     * @param string $profile
      * @access private
      * @return array
      */
-    private function buildModel(): array
+    private function buildModel(string $profile): array
     {
-        $model = array();
-        foreach(self::ENDPOINTS as $resource => $methods)
+        $state    = $this->profiles[$profile];
+        $spec     = $state['spec'];
+        $methods  = array();
+        $groups   = array();
+        $normalize = $profile === '1.3' ? self::LEGACY_RESPONSE_NORMALIZE : array();
+
+        foreach($this->mappings($profile) as $label => $endpoint)
         {
-            $model[$resource] = array();
-            foreach($methods as $name => $endpoint)
+            list($http, $path) = $endpoint;
+            $dot          = strrpos($label, '.');
+            $group        = substr($label, 0, $dot);
+            $name         = substr($label, $dot + 1);
+            $pathDef      = $spec['paths'][$path];
+            $op           = $pathDef[strtolower($http)];
+            $success      = $this->successCode($op);
+            $response     = $op['responses'][$success]['content']['application/json']['schema'] ?? array();
+            $kind         = $this->detectKind($op, $name);
+            $bodySchema   = $kind === 'download' ? array() : $this->bodySchema($op);
+            $pathParams   = $this->parametersFor($pathDef, $op, 'path');
+            $queryParams  = $this->parametersFor($pathDef, $op, 'query');
+            if($profile === '1.4')
             {
-                list($http, $path) = $endpoint;
-                $op        = $this->spec['paths'][$path][strtolower($http)];
-                $pathDef   = $this->spec['paths'][$path];
-                $kind      = self::KIND_OVERRIDE["{$resource}.{$name}"] ?? $this->detectKind($op);
-                $success   = $this->successCode($op);
-                $responseSchema = $op['responses'][$success]['content']['application/json']['schema'] ?? array();
-                $bodySchema     = $this->bodySchema($op, $kind);
-                $queryParams    = $this->parametersFor($pathDef, $op, 'query');
-                $pathParams     = $this->pathParamsFor($path, $pathDef, strtolower($http));
-
-                $text            = self::METHOD_TEXT["{$resource}.{$name}"] ?? array();
-                $specSummary     = trim((string)($op['summary'] ?? ''));
-                $specDescription = trim((string)($op['description'] ?? ''));
-
-                $model[$resource][$name] = array(
-                    'resource'     => $resource,
-                    'name'         => $name,
-                    'http'         => $http,
-                    'path'         => $path,
-                    'kind'         => $kind,
-                    'summary'      => $text[0] ?? ($specSummary !== '' ? $specSummary : $name),
-                    'description'  => $text[1] ?? ($specDescription !== '' ? $specDescription : ''),
-                    'specSummary'  => $specSummary,
-                    'specDescription' => $specDescription,
-                    'pathParams'   => $pathParams,
-                    'queryParams'  => $queryParams,
-                    'bodySchema'   => $bodySchema,
-                    'responseSchema' => $responseSchema,
-                    'successCode'  => $success,
-                    'tags'         => $op['tags'] ?? array(),
-                );
+                $wrapper = $this->responseWrapper($response, $spec);
+                if($wrapper !== '' && !isset($normalize[$http . ' ' . $path])) $normalize[$http . ' ' . $path] = $wrapper;
             }
+
+            $methods[$group][$name] = array(
+                'group'        => $group,
+                'name'         => $name,
+                'http'         => $http,
+                'path'         => $path,
+                'kind'         => $kind,
+                'auth'         => $profile === '1.3' ? 'any' : $this->authPolicy($op),
+                'requireDone'  => !($profile === '1.4' && in_array($label, array('coding.events.stream', 'coding.agents.streamStatus'), true)),
+                'summary'      => trim((string)($op['summary'] ?? $name)),
+                'description'  => trim((string)($op['description'] ?? '')),
+                'pathParams'   => $pathParams,
+                'queryParams'  => $queryParams,
+                'bodySchema'   => $bodySchema,
+                'responseSchema' => $response,
+                'successCode'  => $success,
+            );
+            $groups[$group] = true;
         }
-        return $model;
+
+        if($profile === '1.4')
+        {
+            foreach(array('chat', 'coding', 'settings') as $container) $groups[$container] = true;
+        }
+        ksort($groups);
+
+        $groupMeta = array();
+        foreach(array_keys($groups) as $group)
+        {
+            $children = array();
+            foreach(array_keys($groups) as $candidate)
+            {
+                if(strpos($candidate, $group . '.') !== 0) continue;
+                if(strpos(substr($candidate, strlen($group) + 1), '.') === false) $children[] = $candidate;
+            }
+            $groupMeta[$group] = array(
+                'class'     => $this->resourceClass($profile, $group),
+                'children'  => $children,
+                'container' => empty($methods[$group]),
+            );
+        }
+
+        $this->profiles[$profile]['methods']           = $methods;
+        $this->profiles[$profile]['groups']            = $groupMeta;
+        $this->profiles[$profile]['responseNormalize'] = $normalize;
+        return $this->profiles[$profile];
     }
 
     /**
-     * 根据 openapi 推断方法语义：json / upload / download。
-     *
-     * @param  array $op
+     * @param array  $op
+     * @param string $name
      * @access private
      * @return string
      */
-    private function detectKind(array $op): string
+    private function detectKind(array $op, string $name): string
     {
+        if(substr($name, -6) === 'stream') return 'stream';
         $success = $this->successCode($op);
-        $responseContent = $op['responses'][$success]['content'] ?? array();
-        if(isset($responseContent['application/octet-stream'])) return 'download';
-        if(isset($op['requestBody']['content']['application/json'])) return 'json';
+        $content = $op['responses'][$success]['content'] ?? array();
+        if(isset($content['text/event-stream']) && !isset($content['application/json'])) return 'stream';
+        if(isset($content['application/octet-stream'])) return 'download';
+        if(isset($op['requestBody']['content']['application/octet-stream'])) return 'binary-upload';
         if(isset($op['requestBody']['content']['multipart/form-data'])) return 'upload';
         return 'json';
     }
 
     /**
-     * 取成功状态码（200 / 201 / 202 / 204 中第一个存在的）。
-     *
-     * @param  array $op
+     * @param array $op
+     * @access private
+     * @return string
+     */
+    private function authPolicy(array $op): string
+    {
+        $security = $op['security'] ?? null;
+        if(!is_array($security) || !$security) return 'any';
+        $scheme = (string)array_key_first($security[0]);
+        if($scheme === 'appAdminAuth') return 'admin';
+        if($scheme === 'externalUserAuth') return 'user';
+        return 'any';
+    }
+
+    /**
+     * @param array $op
      * @access private
      * @return string
      */
@@ -571,49 +811,23 @@ final class zaiSdkGenerator
     }
 
     /**
-     * 取请求体 schema。
-     *
-     * @param  array  $op
-     * @param  string $kind
+     * @param array $op
      * @access private
      * @return array
      */
-    private function bodySchema(array $op, string $kind): array
+    private function bodySchema(array $op): array
     {
-        if($kind === 'download') return array();
         $content = $op['requestBody']['content'] ?? array();
-        if(isset($content['application/json']))      return $content['application/json']['schema'] ?? array();
-        if(isset($content['multipart/form-data']))    return $content['multipart/form-data']['schema'] ?? array();
+        if(isset($content['application/json'])) return $content['application/json']['schema'] ?? array();
+        if(isset($content['multipart/form-data'])) return $content['multipart/form-data']['schema'] ?? array();
         if(isset($content['application/x-www-form-urlencoded'])) return $content['application/x-www-form-urlencoded']['schema'] ?? array();
         return array();
     }
 
     /**
-     * 取路径参数（按路径中出现顺序）。
-     *
-     * @param  string $path    路径模板
-     * @param  array  $pathDef
-     * @param  string $http
-     * @access private
-     * @return array
-     */
-    private function pathParamsFor(string $path, array $pathDef, string $http): array
-    {
-        $params = $this->parametersFor($pathDef, $pathDef[$http] ?? array(), 'path');
-        usort($params, function(array $a, array $b) use ($path): int {
-            $left  = strpos($path, '{' . $a['name'] . '}');
-            $right = strpos($path, '{' . $b['name'] . '}');
-            return ($left === false ? PHP_INT_MAX : $left) <=> ($right === false ? PHP_INT_MAX : $right);
-        });
-        return $params;
-    }
-
-    /**
-     * 合并 path 级与 operation 级的 parameters，按 in 过滤。
-     *
-     * @param  array  $pathDef
-     * @param  array  $op
-     * @param  string $in
+     * @param array  $pathDef
+     * @param array  $op
+     * @param string $in
      * @access private
      * @return array
      */
@@ -629,237 +843,294 @@ final class zaiSdkGenerator
         return array_values($out);
     }
 
-    // ---------------------------------------------------------------------
-    // 资源类代码生成 / code
-    // ---------------------------------------------------------------------
-
     /**
-     * 生成 lib/zaisdk/zairesources.class.php。
+     * 从成功响应 schema 推导“裸数组/裸对象需要补哪一层”。
      *
-     * @param  array $model
+     * @param array $schema
      * @access private
      * @return string
      */
-    private function renderResources(array $model): string
+    private function responseWrapper(array $schema, array $spec): string
     {
-        $out  = "<?php\ndeclare(strict_types=1);\n";
-        $out .= $this->generatedDocblock('资源类（10 个资源 / 72 个方法）');
-        $out .= "\n";
+        $schema = $this->effectiveSchema($schema, $spec);
+        $props  = $schema['properties'] ?? array();
+        if(!$props) return '';
 
-        foreach(self::RESOURCE_CLASS as $resource => $class)
+        $candidates = array();
+        foreach($props as $name => $prop)
         {
-            $out .= $this->renderResourceClass($resource, $class, $model[$resource]);
+            $prop = $this->effectiveSchema($prop, $spec);
+            $type = $prop['type'] ?? '';
+            $types = is_array($type) ? $type : array($type);
+            if(in_array('array', $types, true) || in_array('object', $types, true) || isset($prop['properties']) || isset($prop['items'])) $candidates[] = (string)$name;
+        }
+        if(count($candidates) === 1) return $candidates[0];
+        return '';
+    }
+
+    /**
+     * @param string $profile
+     * @param string $group
+     * @access private
+     * @return string
+     */
+    private function resourceClass(string $profile, string $group): string
+    {
+        if($profile === '1.3') return self::LEGACY_CLASSES[$group];
+        return 'zai14' . str_replace(' ', '', ucwords(str_replace('.', ' ', $group))) . 'Resource';
+    }
+
+    /**
+     * @param string $profile
+     * @access private
+     * @return string
+     */
+    private function renderResources(string $profile): string
+    {
+        $state  = $this->profiles[$profile];
+        $out    = "<?php\ndeclare(strict_types=1);\n";
+        $out   .= $this->generatedHeader($profile, ($profile === '1.3' ? '1.3.x' : '1.4.0') . ' 资源类');
+
+        foreach($state['groups'] as $group => $meta)
+        {
+            $title = self::TITLES[$group] ?? $group;
+            $count = count($state['methods'][$group] ?? array());
+            $out .= "\n/**\n * {$title} 资源（{$group}，{$count} 个方法）。\n *\n * @package zaisdk\n */\n";
+            $out .= "class {$meta['class']} extends zaiResource\n{\n";
+            foreach($meta['children'] as $child)
+            {
+                $childClass = $state['groups'][$child]['class'];
+                $prop       = substr($child, strrpos($child, '.') === false ? 0 : strrpos($child, '.') + 1);
+                $out .= "    /** @var {$childClass} */\n    public \${$prop};\n";
+            }
+            if($meta['children']) $out .= "\n";
+            $out .= "    public function __construct(zaiClient \$client)\n    {\n        parent::__construct(\$client);\n";
+            foreach($meta['children'] as $child)
+            {
+                $prop       = substr($child, strrpos($child, '.') === false ? 0 : strrpos($child, '.') + 1);
+                $childClass = $state['groups'][$child]['class'];
+                $out .= "        \$this->{$prop} = new {$childClass}(\$client);\n";
+            }
+            $out .= "    }\n";
+            foreach($state['methods'][$group] ?? array() as $method)
+            {
+                $out .= "\n" . $this->renderMethod($method);
+            }
+            $out .= "}\n";
         }
 
-        $out .= $this->renderMapClass($model);
+        $out .= $this->renderMapClass($profile);
         return $out;
     }
 
     /**
-     * 生成单个资源类。
-     *
-     * @param  string $resource
-     * @param  string $class
-     * @param  array  $methods
-     * @access private
-     * @return string
-     */
-    private function renderResourceClass(string $resource, string $class, array $methods): string
-    {
-        $title = self::RESOURCE_TITLE[$resource] ?? $resource;
-        $out   = "\n/**\n * {$title} 资源（{$resource}，共 " . count($methods) . " 个方法）。\n *\n * @package zaisdk\n */\n";
-        $out  .= "class {$class} extends zaiResource\n{\n";
-
-        $first = true;
-        foreach($methods as $method => $meta)
-        {
-            if(!$first) $out .= "\n";
-            $first = false;
-            $out  .= $this->renderMethod($meta);
-        }
-
-        $out .= "}\n";
-        return $out;
-    }
-
-    /**
-     * 生成一个资源方法。
-     *
-     * @param  array $meta
+     * @param array $meta
      * @access private
      * @return string
      */
     private function renderMethod(array $meta): string
     {
-        $params    = array();
-        $args      = array();
-        $pathArgs  = array();
+        $params = array();
+        $pathArgs = array();
         foreach($meta['pathParams'] as $param)
         {
-            $var         = '$' . $this->phpName($param['name']);
-            $params[]    = 'string ' . $var;
-            $pathArgs[]  = "'" . $param['name'] . "' => " . $var;
+            list($phpName, $original) = $this->parameterName($param['name']);
+            $params[]   = 'string $' . $phpName;
+            $pathArgs[] = "'{$original}' => \$" . $phpName;
         }
-
         $hasQuery = !empty($meta['queryParams']);
-        $hasBody  = !empty($meta['bodySchema']) && $meta['kind'] !== 'download';
-
+        $hasBody  = (!empty($meta['bodySchema']) || $meta['kind'] === 'binary-upload') && $meta['kind'] !== 'download';
         if($hasQuery) $params[] = 'array $query = array()';
         if($hasBody)  $params[] = 'array $body = array()';
         $params[] = 'array $options = array()';
 
-        $call = array();
-        $call[] = "'{$meta['http']}'";
-        $call[] = "'{$meta['path']}'";
-        $call[] = 'array(' . implode(', ', $pathArgs) . ')';
-
-        if($meta['kind'] === 'stream')
+        $args = array("'{$meta['http']}'", "'{$meta['path']}'", 'array(' . implode(', ', $pathArgs) . ')', $hasQuery ? '$query' : 'array()');
+        if($meta['kind'] === 'download')
         {
-            $call[] = 'array()';
-            $call[] = $hasBody ? '$body' : 'array()';
-            $call[] = '$options';
-            $body   = 'return $this->callStream(' . implode(', ', $call) . ');';
-        }
-        elseif($meta['kind'] === 'download')
-        {
-            $call[] = $hasQuery ? '$query' : 'array()';
-            $call[] = '$options';
-            $body   = 'return $this->callDownload(' . implode(', ', $call) . ');';
-        }
-        elseif($meta['kind'] === 'upload')
-        {
-            $call[] = 'array()';
-            $call[] = $hasBody ? '$body' : 'array()';
-            $call[] = '$options';
-            $body   = 'return $this->callUpload(' . implode(', ', $call) . ');';
+            $call = '$this->callDownload(' . implode(', ', $args) . ', $this->auth(' . var_export($meta['auth'], true) . ', $options));';
+            $return = 'string';
         }
         else
         {
-            $call[] = $hasQuery ? '$query' : 'array()';
-            $call[] = $hasBody ? '$body' : 'array()';
-            $call[] = '$options';
-            $body   = 'return $this->call(' . implode(', ', $call) . ');';
-        }
-
-        $doc  = "    /**\n";
-        $doc .= "     * " . ($meta['summary'] !== '' ? $meta['summary'] : $meta['name']) . "\n";
-        $doc .= "     *\n";
-        $doc .= "     * {$meta['http']} {$meta['path']}\n";
-        if($meta['description'] !== '') $doc .= "     * " . str_replace("\n", ' ', $meta['description']) . "\n";
-        $doc .= "     *\n";
-        foreach($meta['pathParams'] as $param)
-        {
-            $doc .= "     * @param  string \${$this->phpName($param['name'])}";
-            $desc = trim((string)($param['schema']['description'] ?? ''));
-            $doc .= str_repeat(' ', max(1, 24 - strlen($this->phpName($param['name'])))) . ($desc !== '' ? $desc : $param['name']) . "\n";
-        }
-        if($hasQuery) $doc .= "     * @param  array  \$query   查询参数\n";
-        if($hasBody)  $doc .= "     * @param  array  \$body    请求体\n";
-        $doc .= "     * @param  array  \$options 请求选项：headers / timeout / cancel\n";
-        $doc .= "     * @access public\n";
-        $doc .= "     * @return " . $this->returnType($meta) . "\n";
-        $doc .= "     */\n";
-
-        $signature = "    public function {$meta['name']}(" . implode(', ', $params) . ")";
-        if($meta['kind'] === 'stream')      $signature .= ": \\Generator";
-        elseif($meta['kind'] === 'download') $signature .= ": string";
-        else                                 $signature .= ": array";
-
-        return $doc . $signature . "\n    {\n        " . $body . "\n    }\n";
-    }
-
-    /**
-     * 方法返回类型注释。
-     *
-     * @param  array $meta
-     * @access private
-     * @return string
-     */
-    private function returnType(array $meta): string
-    {
-        if($meta['kind'] === 'stream')   return 'Generator<array> 事件流（data / done）';
-        if($meta['kind'] === 'download') return 'string 二进制内容';
-        $fields = $this->topLevelFields($meta['responseSchema']);
-        if(!$fields) return 'array';
-        return 'array {' . implode(', ', $fields) . '}';
-    }
-
-    /**
-     * 生成 zaiResources 映射类（供测试与文档使用）。
-     *
-     * @param  array $model
-     * @access private
-     * @return string
-     */
-    private function renderMapClass(array $model): string
-    {
-        $out  = "\n/**\n * SDK 资源与方法映射表（生成；供测试与文档使用）。\n *\n * @package zaisdk\n */\n";
-        $out .= "final class zaiResources\n{\n    /** @var array<string, array<string, array>> */\n    public const MAP = array(\n";
-        foreach($model as $resource => $methods)
-        {
-            $out .= "        '{$resource}' => array(\n";
-            foreach($methods as $name => $meta)
+            $args[] = $hasBody ? '$body' : 'array()';
+            $args[] = '$this->auth(' . var_export($meta['auth'], true) . ', $options)';
+            if($meta['kind'] === 'stream')
             {
-                $out .= "            '{$name}' => array(\n";
-                $out .= "                'http'    => '{$meta['http']}',\n";
-                $out .= "                'path'    => '{$meta['path']}',\n";
-                $out .= "                'kind'    => '{$meta['kind']}',\n";
-                $out .= "                'params'  => array(" . implode(', ', array_map(function(array $p): string { return "'{$p['name']}'"; }, $meta['pathParams'])) . "),\n";
-                $out .= "                'query'   => " . (!empty($meta['queryParams']) ? 'true' : 'false') . ",\n";
-                $out .= "                'body'    => " . (!empty($meta['bodySchema']) && $meta['kind'] !== 'download' ? 'true' : 'false') . ",\n";
-                $out .= "                'summary' => '" . $this->escapeForCode($meta['summary']) . "',\n";
-                $out .= "            ),\n";
+                $args[] = $meta['requireDone'] ? 'true' : 'false';
+                $call = '$this->callStream(' . implode(', ', $args) . ');';
+                $return = '\\Generator';
             }
-            $out .= "        ),\n";
+            elseif($meta['kind'] === 'upload')
+            {
+                $call = '$this->callUpload(' . implode(', ', $args) . ');';
+                $return = 'array';
+            }
+            elseif($meta['kind'] === 'binary-upload')
+            {
+                $call = '$this->callBinaryUpload(' . implode(', ', $args) . ');';
+                $return = 'array';
+            }
+            else
+            {
+                $call = '$this->call(' . implode(', ', $args) . ');';
+                $return = 'array';
+            }
         }
-        $out .= "    );\n\n";
-        $out .= "    /**\n     * 取全部资源名。\n     *\n     * @access public\n     * @return array\n     */\n";
+
+        $doc  = "    /**\n     * " . $this->cleanDoc($meta['summary']) . "\n     *\n";
+        $doc .= "     * {$meta['http']} {$meta['path']}\n";
+        if($meta['description'] !== '') $doc .= "     * " . $this->cleanDoc($meta['description']) . "\n";
+        $doc .= "     *\n     * @access public\n     * @return {$return}\n     */\n";
+        $signature = "    public function {$meta['name']}(" . implode(', ', $params) . ')';
+        if($meta['kind'] === 'stream')      $signature .= ': \\Generator';
+        elseif($meta['kind'] === 'download') $signature .= ': string';
+        else                                 $signature .= ': array';
+        return $doc . $signature . "\n    {\n        return {$call}\n    }\n";
+    }
+
+    /**
+     * @param string $profile
+     * @access private
+     * @return string
+     */
+    private function renderMapClass(string $profile): string
+    {
+        $state      = $this->profiles[$profile];
+        $className  = $profile === '1.3' ? 'zaiResources' : 'zaiResources14';
+        $roots      = array();
+        foreach($state['groups'] as $group => $meta)
+        {
+            if(strpos($group, '.') === false) $roots[] = $group;
+        }
+
+        $out  = "\n/**\n * SDK 资源、方法、认证与响应形状映射（生成；供测试与文档使用）。\n *\n * @package zaisdk\n */\n";
+        $out .= "final class {$className}\n{\n";
+        $out .= "    public const MAP = " . $this->exportArray($this->mapModel($state['methods'])) . ";\n\n";
+        $out .= "    public const GROUPS = " . $this->exportArray($state['groups']) . ";\n\n";
+        $out .= "    public const ROOT_GROUPS = " . $this->exportArray($roots) . ";\n\n";
+        $out .= "    public const RESPONSE_NORMALIZE = " . $this->exportArray($state['responseNormalize']) . ";\n\n";
+        $out .= "    public static function attach(zaiClient \$client): void\n    {\n";
+        foreach($roots as $group)
+        {
+            $class = $state['groups'][$group]['class'];
+            $out .= "        \$client->{$group} = new {$class}(\$client);\n";
+        }
+        $out .= "    }\n\n";
         $out .= "    public static function resources(): array\n    {\n        return array_keys(self::MAP);\n    }\n\n";
-        $out .= "    /**\n     * 统计方法总数。\n     *\n     * @access public\n     * @return int\n     */\n";
-        $out .= "    public static function methodCount(): int\n    {\n        \$count = 0;\n        foreach(self::MAP as \$methods) \$count += count(\$methods);\n        return \$count;\n    }\n}\n";
+        $out .= "    public static function methodCount(): int\n    {\n        \$count = 0;\n        foreach(self::MAP as \$methods) \$count += count(\$methods);\n        return \$count;\n    }\n";
+        $out .= "}\n";
         return $out;
     }
 
     /**
-     * 生成文件头部注释。
+     * 生成稳定的公开映射格式，兼容 1.3 既有测试与调用方。
      *
-     * @param  string $title
+     * @param  array $methods
+     * @access private
+     * @return array
+     */
+    private function mapModel(array $methods): array
+    {
+        $map = array();
+        foreach($methods as $group => $items)
+        {
+            foreach($items as $name => $meta)
+            {
+                $map[$group][$name] = array(
+                    'http'        => $meta['http'],
+                    'path'        => $meta['path'],
+                    'kind'        => $meta['kind'],
+                    'params'      => array_map(function(array $param): string { return (string)$param['name']; }, $meta['pathParams']),
+                    'query'       => !empty($meta['queryParams']),
+                    'body'        => !empty($meta['bodySchema']) || $meta['kind'] === 'binary-upload',
+                    'summary'     => $this->cleanDoc($meta['summary']),
+                    'auth'        => $meta['auth'],
+                    'requireDone' => $meta['requireDone'],
+                );
+            }
+        }
+        return $map;
+    }
+
+    /**
+     * @param array $value
      * @access private
      * @return string
      */
-    private function generatedDocblock(string $title): string
+    private function exportArray(array $value): string
     {
+        return $this->lintArray($value, 1);
+    }
+
+    /**
+     * @param mixed $value
+     * @param int   $depth
+     * @access private
+     * @return string
+     */
+    private function lintArray($value, int $depth): string
+    {
+        if(!is_array($value)) return is_bool($value) ? ($value ? 'true' : 'false') : (is_int($value) ? (string)$value : ($value === null ? 'null' : "'" . $this->escapeForCode((string)$value) . "'"));
+        if(!$value) return 'array()';
+        $isList = array_keys($value) === range(0, count($value) - 1);
+        $pad = str_repeat('    ', $depth + 1);
+        $out = "array(\n";
+        foreach($value as $key => $item)
+        {
+            $out .= $pad . ($isList ? '' : "'" . $this->escapeForCode((string)$key) . "' => ");
+            $out .= str_replace("\n", "\n" . $pad, $this->lintArray($item, $depth + 1)) . ",\n";
+        }
+        return $out . str_repeat('    ', $depth) . ')';
+    }
+
+    /**
+     * @param string $profile
+     * @param string $title
+     * @access private
+     * @return string
+     */
+    private function generatedHeader(string $profile, string $title): string
+    {
+        $state = $this->profiles[$profile];
         return "/**\n * ZAI PHP SDK - {$title}。\n *\n * 本文件由 misc/zai_sdk.php 生成，请勿手工修改。\n"
-             . " * @generated-from {$this->specSource}\n * @openapi-version {$this->specVersion}\n * @spec-sha256 {$this->specHash}\n"
+             . " * @generated-from {$state['source']}\n * @openapi-version {$state['version']}\n * @spec-sha256 {$state['hash']}\n"
              . " *\n * @package zaisdk\n */\n";
     }
 
-    // ---------------------------------------------------------------------
-    // 文档站 / docs
-    // ---------------------------------------------------------------------
-
     /**
-     * 生成 index.html。
-     *
-     * @param  array $model
+     * @param string $profile
      * @access private
      * @return string
      */
-    private function renderIndex(array $model): string
+    private function pageFooter(string $profile): string
     {
-        $total = 0;
-        foreach($model as $methods) $total += count($methods);
+        $state = $this->profiles[$profile];
+        return 'OpenAPI ' . $this->escape($state['version']) . ' · <code>' . $this->escape(substr($state['hash'], 0, 12)) . '</code> · ' . $this->escape($state['source']);
+    }
 
-        $body  = $this->hero('禅道 ZAI PHP SDK', '把 ZAI v8 接入禅道应用：' . count($model) . ' 类资源 / ' . $total . ' 个方法，令牌自动续期、SSE 流式、文件上传下载与统一错误模型。');
+    /**
+     * @access private
+     * @return string
+     */
+    private function renderIndex(): string
+    {
+        $body  = $this->hero('禅道 ZAI PHP SDK', '同一门面支持 ZAI 1.3.x <code>/v8</code> 与 1.4.0 <code>/v1/zai</code>：1.3 保留 10 类资源 / 72 个方法，1.4 覆盖 29 类逻辑资源 / 166 个方法。');
         $body .= "<section id=\"quickstart\">\n<h2>快速开始</h2>\n";
-        $body .= "<p>SDK 位于 <code>lib/zaisdk/</code>，随禅道发布包一起提供，无需安装依赖。</p>\n";
-        $body .= "<h3>在禅道内部使用</h3>\n" . $this->code('php', <<<'PHP'
-$app->loadClass('zaisdk');                 // 或 $app->loadClass('zaisdk', true) 仅导入
+        $body .= "<p>SDK 位于 <code>lib/zaisdk/</code>，随禅道和 KodeFlex 发布包一起提供，无需安装第三方依赖。</p>\n";
+        $body .= "<h3>由禅道 ZAI 设置构造</h3>\n" . $this->code('php', <<<'PHP'
+$app->loadClass('zaisdk');
 
-$client = zaiSdk::fromSetting($setting, $userID);   // 由 ZAI 设置构造（host / port / appID / token / adminToken）
+// apiKey 非空选择 1.4 /v1/zai；apiKey 为空选择 1.3 /v8。
+$client = zaiSdk::fromSetting($setting, $userID);
+
+// 1.3
 $models = $client->models->list();
+
+// 1.4
+$models = $client->settings->models->list();
+$turns  = $client->coding->turns->start($sessionID, array('input' => '继续完善这个应用'));
 PHP) . "\n";
-        $body .= "<h3>独立使用（不依赖禅道运行时）</h3>\n" . $this->code('php', <<<'PHP'
+        $body .= "<h3>独立使用</h3>\n" . $this->code('php', <<<'PHP'
 require_once '/path/to/lib/zaisdk/zaisdk.class.php';
 
 $client = zaiSdk::client(array(
@@ -867,123 +1138,120 @@ $client = zaiSdk::client(array(
     'tokenProvider' => zaiTokenProvider::fromCredentials($appID, $appKey, $userID),
 ));
 
-$agents  = $client->agents->list();
-$agentID = $agents['agents'][0]['id'];
-
+$agents    = $client->agents->list();
+$agentID   = $agents['agents'][0]['id'];
 $session   = $client->sessions->create($agentID, array('title' => '文档助手'));
 $sessionID = $session['session']['id'];
-
-$content = array(array('type' => 'input_text', 'text' => '用一句话介绍自己'));
-$reply   = $client->messages->send($sessionID, array('content' => $content));
-PHP) . "\n";
-        $body .= "<h3>一条完整的生成链路</h3>\n" . $this->code('php', <<<'PHP'
-$content = array(array('type' => 'input_text', 'text' => '解释这段代码'));
-foreach($client->messages->stream($sessionID, array('content' => $content)) as $event)
-{
-    if($event['type'] === 'done') break;
-    echo $event['event'] . ': ' . $event['rawData'] . "\n";
-}
+$reply     = $client->messages->send($sessionID, array(
+    'content' => array(array('type' => 'input_text', 'text' => '用一句话介绍自己')),
+));
 PHP) . "\n";
         $body .= "</section>\n";
 
-        $body .= "<section id=\"capability\">\n<h2>能力对照</h2>\n";
-        $body .= '<p>与参考实现 <a href="https://f.sh.oop.cc/zai-sdk" target="_blank" rel="noreferrer">zai-sdk</a>（TypeScript 前端 SDK，非官方，同样基于 openapi 实现）保持一致的能力面，差异仅限语言能力：</p>' . "\n";
-        $body .= $this->table(array('能力', '参考实现', '本 SDK'), array(
-            array('接口面', '10 类资源 / 71 个 HTTP 操作 / 72 个方法', '完全一致（见<a href="api.html">接口参考</a>）'),
-            array('Token', 'credentials 本地签发或 fetchToken 回调；默认 1000 / 60 秒', '一致，并额外支持管理密钥（ak-）'),
-            array('流式', '异步迭代器事件流（data / done）', 'Generator 事件流，事件结构一致'),
-            array('文件', 'Blob / FormData，下载返回 Blob', 'CURLFile / 内容字符串，下载返回二进制字符串'),
-            array('错误', 'ZAIClientError：6 个稳定 code', 'zaiClientError：同 6 个 code 与附加字段'),
-            array('类型', '完整 TypeScript 类型', '请求体与响应顶层 array-shape docblock'),
-            array('重试', '不自动重试、不自动执行工具', '一致'),
+        $body .= "<section id=\"protocols\">\n<h2>双协议对照</h2>\n";
+        $body .= $this->table(array('项目', 'ZAI 1.3.x', 'ZAI 1.4.0'), array(
+            array('选档条件', '<code>apiKey</code> 为空', '<code>apiKey</code> 非空'),
+            array('根路径', '<code>/v8</code>', '<code>/v1/zai</code>'),
+            array('覆盖范围', '10 类资源 / 71 个 HTTP 操作 / 72 个方法', '29 类逻辑资源 / 163 个 HTTP 操作 / 166 个方法'),
+            array('管理员令牌', '<code>adminToken</code> 本地签 <code>ak-</code>', '<code>apiKey</code> 本地签 <code>ak-</code>'),
+            array('普通令牌', '<code>token</code> 本地签 <code>ek-</code>', '读取 <code>signing_secret</code> 后本地签 <code>ek-</code>'),
+            array('模型入口', '<code>client->models</code>', '<code>client->settings->models</code>；顶层 <code>models</code> 为兼容别名'),
+            array('Coding', '<code>executor</code> / <code>workspaces</code> / <code>repositories</code>', '<code>coding->workspaces</code> / <code>sessions</code> / <code>turns</code> 等嵌套资源'),
         )) . "\n</section>\n";
 
         $body .= "<section id=\"next\">\n<h2>下一步</h2>\n<ul>\n";
-        $body .= "<li><a href=\"guide.html\">使用指南</a>：Token 与续期、请求选项、流式、上传下载、错误处理、禅道集成。</li>\n";
-        $body .= "<li><a href=\"api.html\">接口参考</a>：{$total} 个方法的签名、参数、返回字段与 PHP 示例。</li>\n";
+        $body .= "<li><a href=\"guide.html\">使用指南</a>：双协议认证、请求选项、SSE、上传下载、错误处理与禅道集成。</li>\n";
+        $body .= "<li><a href=\"api.html\">接口参考</a>：238 个方法的完整签名、参数表、字段说明、返回结构与 PHP 示例。</li>\n";
         $body .= "</ul>\n</section>\n";
-
-        return $this->page('index', '禅道 ZAI PHP SDK', $model, $body);
+        return $this->page('index', '禅道 ZAI PHP SDK', $body);
     }
 
     /**
-     * 生成 guide.html。
-     *
-     * @param  array $model
      * @access private
      * @return string
      */
-    private function renderGuide(array $model): string
+    private function renderGuide(): string
     {
-        $body  = $this->hero('使用指南', 'Token 与自动续期、请求配置、流式响应、文件上传下载、错误处理与禅道集成。');
+        $body  = $this->hero('使用指南', '双协议认证、Token 自动续期、请求配置、SSE、文件上传下载、错误处理与禅道集成。');
 
-        $body .= "<section id=\"token\">\n<h2>Token 与自动续期</h2>\n";
-        $body .= '<p>两种来源互斥：<code>credentials</code> 本地签发，或 <code>fetchToken</code> 从业务后端取 Token。</p>' . "\n";
+        $body .= "<section id=\"authentication\">\n<h2>协议与认证</h2>\n";
         $body .= $this->code('php', <<<'PHP'
-// 服务端本地签发
-$provider = zaiTokenProvider::fromCredentials($appID, $appKey, $userID);        // expiresInSeconds 默认 1000
+// 1.3：双密钥本地签发
+$provider = zaiTokenProvider::fromCredentials($appID, $appKey, $userID, 1000, 60, $adminKey);
 
-// 浏览器/前端场景：由业务后端下发 Token
-$provider = zaiTokenProvider::fromCallback(function(): array {
-    return array('token' => $token, 'expiresAt' => $expiresAt);
-}, 60);
+// 1.4：API Key 签 ak-，首次普通请求读取 signing secret 后签 ek-
+$provider = zaiTokenProvider::fromApiKey($appID, $apiKey, $userID, function(): array {
+    return $client->settings->signingSecret->get();
+});
 
-// 手动签发
-$token  = zaiSdk::createToken($appID, $appKey, $userID, time() + 1000);
-$admin  = zaiSdk::createAdminToken($appID, $adminKey, $userID, time() + 1000);
+// 请求级令牌策略
+$client->settings->models->list(array('tokenType' => 'admin'));
 PHP) . "\n";
         $body .= "<ul>\n";
-        $body .= "<li>首次请求取 Token；剩余有效期 ≤ <code>refreshBeforeSeconds</code>（默认 60 秒）时，在下一次请求前刷新。</li>\n";
-        $body .= "<li>并发请求共享一次刷新，没有后台定时器；刷新失败后下次调用可再次尝试。</li>\n";
-        $body .= "<li>新 Token 仍有效但已进入窗口时，本次调用直接使用，不会循环刷新。</li>\n";
-        $body .= "<li><code>expiresAt</code> / <code>expiredTime</code> 都是 Unix <strong>秒</strong>；切换登录用户时重建提供者与客户端。</li>\n";
+        $body .= "<li><code>appAdminAuth</code> 仅接受 <code>ak-</code>；<code>externalUserAuth</code> 仅接受 <code>ek-</code>。</li>\n";
+        $body .= "<li><code>bearerAuth</code> 或未声明权限时默认使用 <code>ek-</code>，可通过 <code>tokenType</code> / <code>admin</code> 请求选项切换。</li>\n";
+        $body .= "<li>固定权限接口收到冲突令牌类型时，在发请求前抛 <code>invalid-input</code>。</li>\n";
+        $body .= "<li>1.4 普通令牌使用 <code>GET /v1/zai/signing_secret</code> 返回的 <code>signing_secret</code>；<code>invalidate()</code> 清令牌缓存，<code>invalidate(array('signingSecret' =&gt; true))</code> 同时清签名密钥缓存。</li>\n";
         $body .= "</ul>\n</section>\n";
 
         $body .= "<section id=\"options\">\n<h2>客户端与请求配置</h2>\n";
         $body .= $this->code('php', <<<'PHP'
 $client = zaiSdk::client(array(
-    'baseUrl'       => 'https://zai.example.com/v8',   // 或以 /v8 结尾的同源路径
+    'baseUrl'       => 'https://zai.example.com/v1/zai',
+    'profile'       => zaiApiProfile::V1_ZAI,
     'tokenProvider' => $provider,
     'timeout'       => 30,
     'headers'       => array('X-Request-ID' => 'req-123'),
 ));
 
-// 每个方法最后都可传请求选项
-$client->models->list(array(), array('timeout' => 10, 'headers' => array('X-Trace' => '1')));
+$client->coding->sessions->list(array('page' => 1), array('timeout' => 10));
 PHP) . "\n";
         $body .= $this->table(array('选项', '类型', '说明'), array(
             array('<code>headers</code>', 'array', '追加请求头'),
             array('<code>timeout</code>', 'int', '秒；触发后按 <code>aborted</code> 处理'),
             array('<code>cancel</code>', 'callable', '返回 true 视为取消，按 <code>aborted</code> 处理'),
+            array('<code>tokenType</code>', 'string', '<code>admin</code> / <code>ak</code> 或 <code>user</code> / <code>ek</code>'),
         )) . "\n</section>\n";
 
         $body .= "<section id=\"stream\">\n<h2>流式响应（SSE）</h2>\n";
-        $body .= "<p><code>messages->send()</code> 固定 JSON，<code>messages->stream()</code> 固定 SSE（请求头 <code>Accept: text/event-stream</code>），调用方不需要传 stream 开关。</p>\n";
         $body .= $this->code('php', <<<'PHP'
-foreach($client->messages->stream($sessionID, array('content' => array(array('type' => 'input_text', 'text' => '解释一下这段代码')))) as $event)
+foreach($client->messages->stream($sessionID, $body) as $event)
 {
-    if($event['type'] === 'done') break;     // 服务端 [DONE] 已到达
-    // $event = array('type' => 'data', 'event' => 'message', 'id' => null, 'rawData' => '...', 'data' => array(...))
+    if($event['type'] === 'done') break;
     echo $event['event'] . ': ' . $event['rawData'] . "\n";
 }
+
+// Coding 状态流与事件流允许正常 EOF
+foreach($client->coding->events->stream($codingSessionID) as $event)
+{
+    echo $event['id'] . ' ' . $event['event'] . "\n";
+}
 PHP) . "\n";
-        $body .= "<ul>\n";
-        $body .= "<li>事件结构：<code>{type:'data', event, id?, rawData, data}</code> 与 <code>{type:'done'}</code>；<code>event</code> 默认为 <code>message</code>。</li>\n";
-        $body .= "<li>SDK 保留完整 chunk（所有 choice、工具调用增量、usage 与新字段），不自动抽取文本、不自动执行工具。</li>\n";
-        $body .= "<li>异常 JSON、错误事件、无效 UTF-8、超过 1 MiB 解析缓冲、未收到 <code>[DONE]</code> 就结束都会抛 <code>invalid-response</code>；网络读取失败 <code>network</code>；超时与取消 <code>aborted</code>。</li>\n";
-        $body .= "<li>流不自动重试或重连；提前结束迭代即释放连接。</li>\n</ul>\n</section>\n";
+        $body .= "<p>流式请求使用 <code>Accept: text/event-stream</code>。</p>\n<ul>\n";
+        $body .= "<li><code>messages.stream()</code> 与 <code>chat.*.stream()</code> 要求收到 <code>[DONE]</code>。</li>\n";
+        $body .= "<li><code>coding.events.stream()</code> 与 <code>coding.agents.streamStatus()</code> 允许正常 EOF。</li>\n";
+        $body .= "<li>事件结构：<code>{type:'data', event, id?, rawData, data}</code> 与 <code>{type:'done'}</code>。</li>\n";
+        $body .= "<li>异常 JSON、超 1 MiB 缓冲或应结束时缺少 <code>[DONE]</code> 抛 <code>invalid-response</code>；流不自动重试或重连。</li>\n";
+        $body .= "</ul>\n</section>\n";
 
         $body .= "<section id=\"files\">\n<h2>文件上传与下载</h2>\n";
         $body .= $this->code('php', <<<'PHP'
-// 上传：内容或本地文件路径
-$client->sessions->uploadFile($sessionID, array('path' => 'input/report.txt', 'filename' => 'report.txt', 'content' => $text));
-$client->sessions->uploadFile($sessionID, array('path' => 'input/report.txt', 'file' => '/tmp/report.txt'));
+// 1.3 / 1.4 普通会话文件
+$client->sessions->uploadFile($sessionID, array(
+    'path'     => 'input/report.txt',
+    'filename' => 'report.txt',
+    'content'  => $text,
+));
 
-// 读取（JSON 规范结构）与下载（二进制）
+// 1.4 Coding 附件使用 application/octet-stream
+$client->coding->sessions->uploadFile($codingSessionID, array('name' => 'report.txt'), array(
+    'content' => $binary,
+));
+
 $file   = $client->sessions->readFile($sessionID, array('path' => 'input/report.txt'));
 $binary = $client->sessions->downloadFile($sessionID, array('path' => 'input/report.txt'));
 PHP) . "\n";
-        $body .= "<p>上传自动构造 multipart，调用方不要设置 <code>Content-Type</code>；仓库文件同样提供 readFile / downloadFile，需额外传 Agent、工作区与仓库 ID。</p>\n</section>\n";
+        $body .= "<p>普通 multipart 上传会自动组装文件字段；Coding 二进制上传以原始请求体发送。下载接口固定返回二进制字符串。</p>\n</section>\n";
 
         $body .= "<section id=\"errors\">\n<h2>错误处理</h2>\n";
         $body .= $this->code('php', <<<'PHP'
@@ -993,7 +1261,7 @@ try
 }
 catch(zaiClientError $e)
 {
-    if($e->getCode() === 'authentication') { /* 检查凭据、有效期与权限 */ }
+    if($e->getCode() === 'authentication') { /* 凭据、有效期或权限 */ }
     elseif($e->getCode() === 'aborted')    { /* 取消或超时 */ }
     else                                   { error_log($e->getCode() . ' ' . $e->status . ' ' . $e->method . ' ' . $e->path); }
 }
@@ -1001,109 +1269,149 @@ PHP) . "\n";
         $body .= $this->table(array('code', '含义', '建议'), array(
             array('<code>authentication</code>', 'Token 获取失败、无效 Token，或 HTTP 401 / 403', '检查凭据、有效期、用户身份与权限'),
             array('<code>http</code>', '除 401 / 403 外的非成功 HTTP 响应', '检查 status、body 与接口参数'),
-            array('<code>network</code>', '连接或响应读取失败', '检查网络与代理；重试前确认操作可重复'),
+            array('<code>network</code>', '连接或响应读取失败', '检查网络与代理；重试前确认操作是否可重复'),
             array('<code>aborted</code>', '主动取消或超时', '按应用的取消或超时流程处理'),
             array('<code>invalid-input</code>', '无法构造请求、无效路径 ID、上传格式或配置错误', '修正调用参数'),
-            array('<code>invalid-response</code>', '意外成功状态、错误媒体类型、无效 JSON / SSE', '核对 API 版本与服务端响应'),
-        )) . "\n";
-        $body .= "<p>正常 HTTP 内的业务结果（如 <code>ok: false</code>）原样返回，不抛异常；SDK 不自动重试、不重连、不执行工具。</p>\n</section>\n";
+            array('<code>invalid-response</code>', '错误媒体类型、非法 JSON / SSE 或缺少结束标记', '核对 API 版本与服务端响应'),
+        )) . "\n</section>\n";
 
-        $body .= "<section id=\"zentao\">\n<h2>禅道集成</h2>\n";
-        $body .= "<ul>\n";
-        $body .= '<li><code>zaiSdk::fromSetting($setting, $userID)</code> 由 ZAI 设置构造客户端：host / port 拼 baseUrl，<code>token</code> 用于 <code>ek-</code>、<code>adminToken</code> 用于 <code>ak-</code>。</li>' . "\n";
-        $body .= '<li>调用方显式传 <code>$userID</code>：工作流 AI 用共享身份，普通能力用当前账号。</li>' . "\n";
-        $body .= "<li><code>bin/kx</code> 在单实例模式下注入公司第一个超管以通过 <code>isLogon()</code> 校验，令牌 <code>user_id</code> 仍为共享身份。</li>\n";
-        $body .= "<li>调试建议：<code>zaiClientError</code> 的 <code>status</code> / <code>body</code> / <code>path</code> 足够定位；需要完整会话轨迹时按 session id 查询服务端。</li>\n";
+        $body .= "<section id=\"zentao\">\n<h2>禅道集成</h2>\n<ul>\n";
+        $body .= '<li><code>zaiSdk::fromSetting($setting, $userID, $admin, $options)</code> 自动按 <code>apiKey</code> 选择协议并创建 Token Provider。</li>' . "\n";
+        $body .= "<li>选档纯本地完成，构造客户端不会请求版本接口或模型列表。</li>\n";
+        $body .= "<li>1.4 模型保留 <code>model_id</code>，同时附加兼容字段 <code>id = model_id</code>，现有工作流模型下拉可直接使用。</li>\n";
+        $body .= "<li>请求日志通过 <code>logger</code> 或 <code>logFile</code> 注入，请求头中的令牌只保留认证类型和前缀。</li>\n";
         $body .= "</ul>\n</section>\n";
-
-        return $this->page('guide', '使用指南 · 禅道 ZAI PHP SDK', $model, $body);
+        return $this->page('guide', '使用指南 · 禅道 ZAI PHP SDK', $body);
     }
 
     /**
-     * 生成 api.html。
-     *
-     * @param  array $model
      * @access private
      * @return string
      */
-    private function renderApi(array $model): string
+    private function renderApi(): string
     {
-        $total = 0;
-        foreach($model as $methods) $total += count($methods);
-
-        $body = $this->hero('接口参考', $total . ' 个方法，按资源分组；路径相对 baseUrl（通常以 /v8 结尾）。');
-
-        $body .= "<section id=\"api-index\">\n<h2>资源索引</h2>\n<ul class=\"resource-index\">\n";
-        foreach($model as $resource => $methods)
+        $body = $this->hero('接口参考', '238 个 SDK 方法。每个接口包含调用签名、PHP 示例、路径/查询参数、请求体、返回结构与字段约束。');
+        $body .= '<p class="note">1.4 模型保留 <code>model_id</code> 并附加兼容字段 <code>id=model_id</code>。响应归一化按各协议自己的 OpenAPI 表处理。1.3 的 <code>all</code> 查询参数由服务端实现；1.4 不发送该参数。</p>';
+        foreach(array('1.3', '1.4') as $profile)
         {
-            $body .= '<li data-resource="' . $this->escape($resource) . '"><a href="#' . $this->anchor($resource) . '">' . $this->escape(self::RESOURCE_TITLE[$resource] ?? $resource) . '</a> <span class="muted">' . $resource . ' · ' . count($methods) . ' 个方法</span></li>' . "\n";
-        }
-        $body .= "</ul>\n</section>\n";
-
-        foreach($model as $resource => $methods)
-        {
-            $body .= '<section id="' . $this->anchor($resource) . '" class="resource">' . "\n";
-            $body .= '<h2>' . $this->escape(self::RESOURCE_TITLE[$resource] ?? $resource) . ' <span class="muted">' . $resource . ' · ' . count($methods) . ' 个方法</span></h2>' . "\n";
-
-            foreach($methods as $name => $meta)
+            $state = $this->profiles[$profile];
+            $methodCount = 0;
+            foreach($state['methods'] as $methods) $methodCount += count($methods);
+            $profileLabel = $profile === '1.3' ? 'ZAI 1.3.x' : 'ZAI 1.4.0';
+            $body .= '<section class="profile" data-profile="' . $profile . '" id="profile-' . $profile . '">';
+            $body .= '<div class="profile-heading"><h2>' . $profileLabel . ' · ' . $methodCount . ' 个方法</h2><p class="muted">' . $this->pageFooter($profile) . '</p></div>';
+            $body .= '<section id="' . $this->anchor($profile . '-api-index') . '"><h3>资源索引</h3><ul class="resource-index">';
+            foreach($state['methods'] as $group => $methods)
             {
-                $body .= $this->renderMethodDoc($meta);
+                if(!$methods) continue;
+                $body .= '<li data-resource="' . $this->escape($group) . '" data-profile="' . $profile . '"><a href="#' . $this->anchor($profile . '-' . $group) . '">' . $this->escape(self::TITLES[$group] ?? $group) . '</a> <span class="muted"><code>' . $this->escape($group) . '</code> · ' . count($methods) . ' 个方法</span></li>';
             }
-            $body .= "</section>\n";
+            $body .= '</ul></section>';
+            foreach($state['methods'] as $group => $methods)
+            {
+                if(!$methods) continue;
+                $id = $this->anchor($profile . '-' . $group);
+                $body .= '<section class="resource" data-resource="' . $this->escape($group) . '" data-profile="' . $profile . '" id="' . $id . '">';
+                $body .= '<h2>' . $this->escape(self::TITLES[$group] ?? $group) . ' <span class="muted"><code>' . $this->escape($group) . '</code> · ' . count($methods) . ' 个方法</span></h2>';
+                foreach($methods as $method)
+                {
+                    $body .= $this->renderMethodDoc($profile, $method);
+                }
+                $body .= "</section>\n";
+            }
+            $body .= '</section>';
         }
-
-        return $this->page('api', '接口参考 · 禅道 ZAI PHP SDK', $model, $body);
+        return $this->page('api', '接口参考 · 禅道 ZAI PHP SDK', $body);
     }
 
     /**
-     * 渲染单个方法的文档卡片。
-     *
-     * @param  array $meta
+     * @param string $profile
+     * @param array  $meta
      * @access private
      * @return string
      */
-    private function renderMethodDoc(array $meta): string
+    private function renderMethodDoc(string $profile, array $meta): string
     {
-        $anchor = $this->anchor($meta['resource'] . '-' . $meta['name']);
-        $title  = $meta['summary'] !== '' ? $meta['summary'] : $meta['name'];
+        $label  = $meta['group'] . '.' . $meta['name'];
+        $anchor = $this->anchor($profile . '-' . $label);
+        list($title, $description) = $this->methodCopy($profile, $meta);
+        $search = $label . ' ' . $meta['summary'] . ' ' . $meta['description'] . ' ' . $meta['http'] . ' ' . $meta['path'];
+        $search .= ' ' . json_encode($meta['bodySchema'], JSON_UNESCAPED_UNICODE) . ' ' . json_encode($meta['responseSchema'], JSON_UNESCAPED_UNICODE);
 
-        $searchText = $meta['resource'] . ' ' . $meta['name'] . ' ' . $title . ' ' . $meta['http'] . ' ' . $meta['path'];
-        if(!empty($meta['specSummary']))     $searchText .= ' ' . $meta['specSummary'];
-        if(!empty($meta['specDescription'])) $searchText .= ' ' . $meta['specDescription'];
-        $out  = '<article class="method" id="' . $anchor . '" data-search="' . $this->escape($searchText) . '">' . "\n";
+        $out  = '<article class="method" data-http="' . strtolower($meta['http']) . '" data-profile="' . $profile . '" id="' . $anchor . '" data-search="' . $this->escape($search) . '">' . "\n";
         $out .= '<h3><span class="badge http-' . strtolower($meta['http']) . '">' . $meta['http'] . '</span> ' . $this->escape($title) . '<a class="anchor" href="#' . $anchor . '" title="该接口的锚点链接">#</a></h3>' . "\n";
+        $out .= '<p class="method-name"><code>' . $this->escape($label) . '</code> <span class="muted">认证：' . $this->escape($meta['auth']) . '</span></p>' . "\n";
         $out .= '<p class="endpoint"><code>' . $this->escape($meta['http'] . ' ' . $meta['path']) . '</code> <span class="muted">→ ' . $this->escape($meta['successCode']) . '</span></p>' . "\n";
-        if($meta['description'] !== '') $out .= '<p>' . $this->escape($meta['description']) . '</p>' . "\n";
-        $note = self::API_NOTES[$meta['resource'] . '.' . $meta['name']] ?? '';
-        if($note !== '') $out .= '<p class="note">' . $this->escape($note) . '</p>' . "\n";
+        $out .= '<p class="method-description">' . $this->escape($description) . "</p>\n";
 
-        $out .= '<h4>调用签名</h4>' . "\n" . $this->code('php', $this->signatureFor($meta), true) . "\n";
-        $out .= '<h4>调用示例</h4>' . "\n" . $this->code('php', $this->exampleFor($meta)) . "\n";
+        if($meta['group'] === 'models' && $meta['name'] === 'list' && $profile === '1.3')
+        {
+            $out .= '<p class="note">1.3 的 <code>all</code> 查询参数支持 <code>"true"</code> / <code>"1"</code>；响应可能是裸数组，SDK 统一为 <code>{models:[...]}</code>。</p>' . "\n";
+        }
+        if($meta['group'] === 'settings.models' && $meta['name'] === 'list' && $profile === '1.4')
+        {
+            $out .= '<p class="note">默认使用 <code>ek-</code> 查询应用可用目录；传 <code>array("tokenType" =&gt; "admin")</code> 查询应用自有管理目录。模型保留 <code>model_id</code> 并提供兼容字段 <code>id</code>。</p>' . "\n";
+        }
+
+        $out .= '<h4>调用签名</h4>' . "\n" . $this->code('php', $this->signatureFor($profile, $meta), true) . "\n";
+        $out .= '<h4>调用示例</h4>' . "\n" . $this->code('php', $this->exampleFor($profile, $meta)) . "\n";
 
         if($meta['pathParams'])
         {
             $rows = array();
-            foreach($meta['pathParams'] as $param) $rows[] = array('<code>' . $this->escape($param['name']) . '</code>', 'string', '必填', $this->escape($this->text((string)($param['schema']['description'] ?? ''))));
+            foreach($meta['pathParams'] as $param)
+            {
+                $rows[] = array(
+                    '<code>' . $this->escape($param['name']) . '</code>',
+                    $this->escape($this->typeLabel($profile, $param['schema'] ?? array())),
+                    '必填',
+                    $this->escape((string)($param['schema']['description'] ?? '')),
+                );
+            }
             $out .= '<h4>路径参数</h4>' . "\n" . $this->table(array('名称', '类型', '必填', '说明'), $rows) . "\n";
         }
         if($meta['queryParams'])
         {
             $rows = array();
-            foreach($meta['queryParams'] as $param) $rows[] = array('<code>' . $this->escape($param['name']) . '</code>', $this->typeLabel($param['schema'] ?? array()), !empty($param['required']) ? '必填' : '可选', $this->escape($this->text((string)($param['schema']['description'] ?? ''))));
+            foreach($meta['queryParams'] as $param)
+            {
+                $rows[] = array(
+                    '<code>' . $this->escape($param['name']) . '</code>',
+                    $this->escape($this->typeLabel($profile, $param['schema'] ?? array())),
+                    !empty($param['required']) ? '必填' : '可选',
+                    $this->escape((string)($param['schema']['description'] ?? '')),
+                );
+            }
             $out .= '<h4>查询参数</h4>' . "\n" . $this->table(array('名称', '类型', '必填', '说明'), $rows) . "\n";
         }
-        if(!empty($meta['bodySchema']))
+        if(!empty($meta['bodySchema']) || $meta['kind'] === 'binary-upload')
         {
-            $out .= '<h4>请求体</h4>' . "\n" . $this->fieldsHtml($meta['bodySchema'], 0) . "\n";
-            if($meta['kind'] === 'upload') $out .= '<p class="muted">上传接口：<code>file</code> 可传本地路径、<code>CURLFile</code>，或 <code>array(\'content\' => string, \'filename\' => string)</code>。</p>' . "\n";
+            $out .= '<h4>请求体</h4>' . "\n";
+            if($meta['kind'] === 'binary-upload')
+            {
+                $out .= '<p><code>application/octet-stream</code>：PHP SDK 接受 <code>array("content" =&gt; $binary)</code>，原始内容作为请求体发送。</p>' . "\n";
+            }
+            else
+            {
+                $out .= $this->fieldsHtml($profile, $meta['bodySchema'], 0) . "\n";
+            }
+            if($meta['kind'] === 'upload') $out .= '<p class="muted">上传字段可传本地路径、<code>CURLFile</code>，或 <code>array("content" =&gt; string, "filename" =&gt; string)</code>。</p>' . "\n";
         }
         if(!empty($meta['responseSchema']))
         {
-            $out .= '<h4>返回结构（' . $this->escape($meta['successCode']) . '）</h4>' . "\n" . $this->fieldsHtml($meta['responseSchema'], 0) . "\n";
+            $out .= '<h4>返回结构（' . $this->escape($meta['successCode']) . '）</h4>' . "\n" . $this->fieldsHtml($profile, $meta['responseSchema'], 0) . "\n";
+        }
+        elseif($meta['kind'] === 'stream')
+        {
+            $out .= '<h4>返回结构</h4><p>SSE 事件流：<code>data</code> 事件与可选的 <code>done</code> 事件。</p>' . "\n";
         }
         elseif($meta['kind'] === 'download')
         {
-            $out .= '<h4>返回结构</h4>' . "\n" . '<p>二进制内容（<code>application/octet-stream</code>），以字符串返回。</p>' . "\n";
+            $out .= '<h4>返回结构</h4><p>二进制内容（<code>application/octet-stream</code>），以字符串返回。</p>' . "\n";
+        }
+        else
+        {
+            $out .= '<h4>返回结构</h4><p>空响应或规范未声明 JSON 结构；SDK 返回空数组。</p>' . "\n";
         }
 
         $out .= "</article>\n";
@@ -1111,62 +1419,147 @@ PHP) . "\n";
     }
 
     /**
-     * 生成调用签名代码块内容。
+     * 取接口中文标题与说明。
      *
-     * @param  array $meta
+     * @param  string $profile
+     * @param  array  $meta
+     * @access private
+     * @return array
+     */
+    private function methodCopy(string $profile, array $meta): array
+    {
+        $label = $meta['group'] . '.' . $meta['name'];
+        $title = self::V14_METHOD_TITLES[$label] ?? '';
+
+        if($profile === '1.3')
+        {
+            $aliases = array(
+                'models.list' => '列出模型',
+                'executor.getPublicKey' => '获取当前用户公钥',
+                'executor.rotatePublicKey' => '轮换当前用户公钥',
+                'executor.getAgentsMarkdown' => '读取工作区 AGENTS.md',
+                'executor.updateAgentsMarkdown' => '更新工作区 AGENTS.md',
+            );
+            if(isset($aliases[$label]))
+            {
+                $title = $aliases[$label];
+            }
+            elseif($title === '')
+            {
+                $aliasGroup = $meta['group'];
+                if($aliasGroup === 'workspaces') $aliasGroup = 'coding.workspaces';
+                if($aliasGroup === 'repositories') $aliasGroup = 'coding.repositories';
+                $title = self::V14_METHOD_TITLES[$aliasGroup . '.' . $meta['name']] ?? '';
+            }
+        }
+
+        if($title === '') $title = (self::TITLES[$meta['group']] ?? $meta['group']) . '：' . $meta['name'];
+        return array($title, $this->methodDescription($meta, $title));
+    }
+
+    /**
+     * 生成中文接口说明。标题来自参考 SDK，说明按接口动作补齐调用语义。
+     *
+     * @param  array  $meta
+     * @param  string $title
      * @access private
      * @return string
      */
-    private function signatureFor(array $meta): string
+    private function methodDescription(array $meta, string $title): string
+    {
+        $name = strtolower($meta['name']);
+        if($meta['kind'] === 'stream')
+        {
+            $ending = $meta['requireDone'] ? '服务端发送 [DONE] 后结束' : '允许服务端正常关闭连接';
+            return $title . '。接口通过 SSE 持续返回事件，' . $ending . '；SDK 保留事件 id、event、rawData 和解析后的 data。';
+        }
+        if($meta['kind'] === 'download') return $title . '。接口返回二进制内容；SDK 不解析响应体，直接返回字符串。';
+        if($meta['kind'] === 'upload') return $title . '。接口使用 multipart/form-data 上传文件，并返回服务端处理结果。';
+        if($meta['kind'] === 'binary-upload') return $title . '。接口以 application/octet-stream 发送原始内容，文件名等元数据通过查询参数传递。';
+        if(strpos($name, 'list') === 0) return $title . '。接口返回资源列表，可通过查询参数筛选或分页。';
+        if(strpos($name, 'get') === 0 || strpos($name, 'read') === 0) return $title . '。接口按资源标识读取单个对象或文件内容。';
+        if(strpos($name, 'create') === 0) return $title . '。接口创建新资源并返回服务端生成的对象或标识。';
+        if(strpos($name, 'update') === 0) return $title . '。接口更新指定资源；只需提交需要修改的字段。';
+        if(strpos($name, 'delete') === 0 || strpos($name, 'archive') === 0 || strpos($name, 'unmount') === 0) return $title . '。接口删除、归档或解除指定资源，并返回操作结果。';
+        if(strpos($name, 'generate') === 0) return $title . '。接口调用模型生成结果并保存到对应资源。';
+        if(strpos($name, 'search') === 0 || strpos($name, 'match') === 0) return $title . '。接口按查询条件检索并返回命中结果。';
+        if(strpos($name, 'resolve') === 0) return $title . '。接口提交处理结果，继续推进对应的异步流程。';
+        if(strpos($name, 'ensure') === 0) return $title . '。接口检查目标资源状态，并在需要时创建或恢复实例。';
+        if(strpos($name, 'start') === 0) return $title . '。接口启动异步任务并返回任务对象或控制结果。';
+        if(strpos($name, 'send') === 0) return $title . '。接口发送消息并同步返回模型响应。';
+        return $title . '。接口执行对应业务操作，完整请求参数与响应字段见下方。';
+    }
+
+    /**
+     * 生成调用签名。
+     *
+     * @param  string $profile
+     * @param  array  $meta
+     * @access private
+     * @return string
+     */
+    private function signatureFor(string $profile, array $meta): string
     {
         $params = array();
-        foreach($meta['pathParams'] as $param) $params[] = 'string $' . $this->phpName($param['name']);
+        foreach($meta['pathParams'] as $param) $params[] = 'string $' . $this->parameterName($param['name'])[0];
         if($meta['queryParams']) $params[] = 'array $query = array()';
-        if(!empty($meta['bodySchema']) && $meta['kind'] !== 'download') $params[] = 'array $body = array()';
+        if((!empty($meta['bodySchema']) || $meta['kind'] === 'binary-upload') && $meta['kind'] !== 'download') $params[] = 'array $body = array()';
         $params[] = 'array $options = array()';
 
         $return = $meta['kind'] === 'stream' ? 'Generator' : ($meta['kind'] === 'download' ? 'string' : 'array');
-        return '$client->' . $meta['resource'] . '->' . $meta['name'] . '(' . implode(', ', $params) . '): ' . $return;
+        return '$client->' . str_replace('.', '->', $meta['group']) . '->' . $meta['name'] . '(' . implode(', ', $params) . '): ' . $return;
     }
 
     /**
      * 生成调用示例。
      *
-     * @param  array $meta
+     * @param  string $profile
+     * @param  array  $meta
      * @access private
      * @return string
      */
-    private function exampleFor(array $meta): string
+    private function exampleFor(string $profile, array $meta): string
     {
-        /* 上传接口给出可直接照抄的写法（SDK 支持 content 便捷写法，会组装成规范要求的 file 字段）。 */
-        if($meta['kind'] === 'upload')
-        {
-            $pathArgs = array();
-            foreach($meta['pathParams'] as $param)
-            {
-                $value    = $param['name'] === 'version' ? 'v1' : 'your-' . str_replace('_', '-', $param['name']);
-                $pathArgs[] = "'" . $value . "'";
-            }
-            return '$client->' . $meta['resource'] . '->' . $meta['name'] . '(' . implode(', ', $pathArgs) . ', array('
-                 . "\n    'path'     => 'input/report.txt',"
-                 . "\n    'filename' => 'report.txt',"
-                 . "\n    'content'  => \$binary,   // 也可用 'file' => '/tmp/report.txt' 传本地文件"
-                 . "\n));";
-        }
-
         $args = array();
         foreach($meta['pathParams'] as $param)
         {
             $name   = $param['name'];
             $args[] = "'" . ($name === 'version' ? 'v1' : 'your-' . str_replace('_', '-', $name)) . "'";
         }
-        if(!empty($meta['bodySchema']))
+        if($meta['queryParams'])
         {
-            $sample = $this->sampleBody($meta['bodySchema']);
-            $args[] = $this->phpArray($sample, 1);
+            $query = array();
+            foreach(array_slice($meta['queryParams'], 0, 3) as $param) $query[$param['name']] = $this->sampleValue($profile, $param['schema'] ?? array());
+            $args[] = $this->phpArray($query, 1);
         }
-        $call = '$client->' . $meta['resource'] . '->' . $meta['name'] . '(' . implode(', ', $args) . ');';
-        if($meta['kind'] === 'stream') $call = 'foreach(' . rtrim($call, ';') . ' as $event) { /* $event[\'type\'] === \'done\' 结束 */ }';
+        $hasBody = (!empty($meta['bodySchema']) || $meta['kind'] === 'binary-upload') && $meta['kind'] !== 'download';
+        if($hasBody)
+        {
+            if($meta['kind'] === 'binary-upload')
+            {
+                $args[] = "array(\n    'content' => \$binary,\n)";
+            }
+            elseif($meta['kind'] === 'upload')
+            {
+                $sample = $this->sampleBody($profile, $meta['bodySchema']);
+                if(isset($sample['file'])) $sample['file'] = '@php:array(\'filename\' => \'report.txt\', \'content\' => $binary)';
+                elseif(isset($sample['bundle'])) $sample['bundle'] = '@php:array(\'filename\' => \'skill.zip\', \'content\' => $binary)';
+                else $sample['file'] = '@php:array(\'filename\' => \'report.txt\', \'content\' => $binary)';
+                $args[] = $this->phpArrayMixed($sample, 1);
+            }
+            else
+            {
+                $args[] = $this->phpArray($this->sampleBody($profile, $meta['bodySchema']), 1);
+            }
+        }
+        $args[] = 'array()';
+
+        $call = '$client->' . str_replace('.', '->', $meta['group']) . '->' . $meta['name'] . '(' . implode(', ', $args) . ');';
+        if($meta['kind'] === 'stream')
+        {
+            $ending = $meta['requireDone'] ? "if(\$event['type'] === 'done') break" : "/* Coding 流允许正常 EOF */";
+            $call = "foreach(" . rtrim($call, ';') . " as \$event)\n{\n    $ending;\n}";
+        }
         if($meta['kind'] === 'download') $call = '$binary = ' . $call;
         return $call;
     }
@@ -1174,13 +1567,15 @@ PHP) . "\n";
     /**
      * 构造请求体示例。
      *
-     * @param  array $schema
+     * @param  string $profile
+     * @param  array  $schema
      * @access private
      * @return array
      */
-    private function sampleBody(array $schema): array
+    private function sampleBody(string $profile, array $schema): array
     {
-        $props = $schema['properties'] ?? array();
+        $schema = $this->effectiveSchema($schema, $this->profiles[$profile]['spec']);
+        $props  = $schema['properties'] ?? array();
         if(!$props && ($schema['type'] ?? '') === 'array') $props = $schema['items']['properties'] ?? array();
 
         $sample = array();
@@ -1188,7 +1583,7 @@ PHP) . "\n";
         foreach($props as $name => $prop)
         {
             if($count++ >= 5) break;
-            $sample[$name] = $this->sampleValue($prop);
+            $sample[$name] = $this->sampleValue($profile, $prop);
         }
         return $sample;
     }
@@ -1196,19 +1591,22 @@ PHP) . "\n";
     /**
      * 依据 schema 生成示例值。
      *
-     * @param  array $schema
+     * @param  string $profile
+     * @param  array  $schema
      * @access private
      * @return mixed
      */
-    private function sampleValue(array $schema)
+    private function sampleValue(string $profile, array $schema)
     {
+        $schema = $this->effectiveSchema($schema, $this->profiles[$profile]['spec']);
         if(isset($schema['enum']) && $schema['enum']) return $schema['enum'][0];
-        $type = $schema['type'] ?? (isset($schema['oneOf']) ? 'object' : 'string');
+        if(isset($schema['example'])) return $schema['example'];
+        $type = $schema['type'] ?? (isset($schema['properties']) ? 'object' : 'string');
         if(is_array($type)) $type = $type[0];
         if($type === 'boolean') return true;
         if($type === 'integer' || $type === 'number') return 1;
-        if($type === 'array') return array($this->sampleValue($schema['items'] ?? array()));
-        if($type === 'object') return $this->sampleBody($schema);
+        if($type === 'array') return array($this->sampleValue($profile, $schema['items'] ?? array()));
+        if($type === 'object') return $this->sampleBody($profile, $schema);
         return 'string';
     }
 
@@ -1223,15 +1621,43 @@ PHP) . "\n";
     private function phpArray(array $data, int $depth = 0): string
     {
         if(!$data) return 'array()';
-        $pad  = str_repeat('    ', $depth + 1);
-        $out  = "array(\n";
+        $pad = str_repeat('    ', $depth + 1);
+        $out = "array(\n";
         foreach($data as $key => $value)
         {
-            $out .= $pad . "'" . $this->escape((string)$key) . "' => ";
+            $out .= $pad . "'" . $this->escapeForCode((string)$key) . "' => ";
             if(is_array($value)) $out .= str_replace("\n", "\n" . $pad, $this->phpArray($value, $depth + 1));
-            elseif(is_bool($value))   $out .= $value ? 'true' : 'false';
-            elseif(is_int($value))    $out .= (string)$value;
-            else                      $out .= "'" . $this->escape((string)$value) . "'";
+            elseif(is_bool($value)) $out .= $value ? 'true' : 'false';
+            elseif(is_int($value)) $out .= (string)$value;
+            elseif($value === null) $out .= 'null';
+            else $out .= (string)json_encode((string)$value, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+            $out .= ",\n";
+        }
+        return $out . str_repeat('    ', $depth) . ')';
+    }
+
+    /**
+     * 示例数组允许预渲染 PHP 表达式。
+     *
+     * @param  array $data
+     * @param  int   $depth
+     * @access private
+     * @return string
+     */
+    private function phpArrayMixed(array $data, int $depth = 0): string
+    {
+        if(!$data) return 'array()';
+        $pad = str_repeat('    ', $depth + 1);
+        $out = "array(\n";
+        foreach($data as $key => $value)
+        {
+            $out .= $pad . "'" . $this->escapeForCode((string)$key) . "' => ";
+            if(is_array($value)) $out .= str_replace("\n", "\n" . $pad, $this->phpArrayMixed($value, $depth + 1));
+            elseif(is_string($value) && strpos($value, '@php:') === 0) $out .= substr($value, 5);
+            elseif(is_bool($value)) $out .= $value ? 'true' : 'false';
+            elseif(is_int($value)) $out .= (string)$value;
+            elseif($value === null) $out .= 'null';
+            else $out .= (string)json_encode((string)$value, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
             $out .= ",\n";
         }
         return $out . str_repeat('    ', $depth) . ')';
@@ -1240,170 +1666,99 @@ PHP) . "\n";
     /**
      * 递归渲染字段表。
      *
-     * @param  array $schema
-     * @param  int   $depth
+     * @param  string $profile
+     * @param  array  $schema
+     * @param  int    $depth
      * @access private
      * @return string
      */
-    private function fieldsHtml(array $schema, int $depth): string
+    private function fieldsHtml(string $profile, array $schema, int $depth): string
     {
-        $schema = $this->effectiveSchema($schema);
+        $schema = $this->effectiveSchema($schema, $this->profiles[$profile]['spec']);
         $props  = $schema['properties'] ?? array();
-        if(!$props && ($schema['type'] ?? '') === 'array') return $this->fieldsHtml($schema['items'] ?? array(), $depth);
-        if(!$props) return '<p class="muted">' . $this->escape($this->typeLabel($schema)) . '</p>';
-        if($depth >= self::MAX_FIELD_DEPTH) return '<p class="muted">嵌套层级已截断，完整定义见规范。</p>';
+        if(!$props && ($schema['type'] ?? '') === 'array') return $this->fieldsHtml($profile, $schema['items'] ?? array(), $depth);
+        if(!$props) return '<p class="muted">' . $this->escape($this->typeLabel($profile, $schema)) . '</p>';
+        if($depth >= 4) return '<p class="muted">嵌套层级已截断，完整定义见规范。</p>';
 
         $required = array_flip($schema['required'] ?? array());
         $rows     = array();
         foreach($props as $name => $prop)
         {
-            $prop = $this->effectiveSchema($prop);
+            $prop  = $this->effectiveSchema($prop, $this->profiles[$profile]['spec']);
             $rows[] = array(
                 '<code>' . $this->escape((string)$name) . '</code>',
-                $this->escape($this->typeLabel($prop)),
+                $this->escape($this->typeLabel($profile, $prop)),
                 isset($required[$name]) ? '必填' : '可选',
-                $this->escape($this->text((string)($prop['description'] ?? ''))),
-                $this->nestedFieldHtml($prop, $depth),
+                nl2br($this->escape((string)($prop['description'] ?? ''))),
+                $this->nestedFieldHtml($profile, $prop, $depth),
             );
         }
         return $this->table(array('字段', '类型', '必填', '说明', '嵌套'), $rows);
     }
 
     /**
-     * 嵌套字段渲染（折叠）。
+     * 嵌套字段折叠内容。
      *
-     * @param  array $schema
-     * @param  int   $depth
+     * @param  string $profile
+     * @param  array  $schema
+     * @param  int    $depth
      * @access private
      * @return string
      */
-    private function nestedFieldHtml(array $schema, int $depth): string
+    private function nestedFieldHtml(string $profile, array $schema, int $depth): string
     {
-        $schema = $this->effectiveSchema($schema);
+        $schema = $this->effectiveSchema($schema, $this->profiles[$profile]['spec']);
         $type   = $schema['type'] ?? '';
         if($type === 'array')
         {
-            $items = $this->effectiveSchema($schema['items'] ?? array());
+            $items = $this->effectiveSchema($schema['items'] ?? array(), $this->profiles[$profile]['spec']);
             if(empty($items['properties'])) return '<span class="muted">—</span>';
-            return '<details><summary>展开</summary>' . $this->fieldsHtml($items, $depth + 1) . '</details>';
+            return '<details><summary>展开</summary>' . $this->fieldsHtml($profile, $items, $depth + 1) . '</details>';
         }
         if($type === 'object' && !empty($schema['properties']))
         {
-            return '<details><summary>展开</summary>' . $this->fieldsHtml($schema, $depth + 1) . '</details>';
+            return '<details><summary>展开</summary>' . $this->fieldsHtml($profile, $schema, $depth + 1) . '</details>';
         }
         return '<span class="muted">—</span>';
     }
 
     /**
-     * 解析 anyOf / oneOf / allOf / \$ref。
-     *
-     * @param  array $schema
-     * @access private
-     * @return array
-     */
-    private function effectiveSchema(array $schema): array
-    {
-        if(isset($schema['$ref']))
-        {
-            $ref = str_replace('#/', '', (string)$schema['$ref']);
-            $parts = explode('/', $ref);
-            $node = $this->spec;
-            foreach($parts as $part) $node = $node[$part] ?? array();
-            return is_array($node) ? $node : array();
-        }
-        foreach(array('oneOf', 'anyOf') as $key)
-        {
-            if(!empty($schema[$key]) && is_array($schema[$key]))
-            {
-                $first = $schema[$key][0];
-                if(count($schema[$key]) === 1) return $this->effectiveSchema($first);
-                $merged = array('type' => 'object', 'properties' => array(), 'description' => $schema['description'] ?? '');
-                $types  = array();
-                foreach($schema[$key] as $variant)
-                {
-                    $variant = $this->effectiveSchema($variant);
-                    if(isset($variant['type']) && is_string($variant['type'])) $types[] = $variant['type'];
-                    foreach(($variant['properties'] ?? array()) as $name => $prop) $merged['properties'][$name] = $prop;
-                }
-                if($types) $merged['type'] = implode(' | ', array_unique($types));
-                return $merged['properties'] ? $merged : array('type' => implode(' | ', array_unique($types)));
-            }
-        }
-        if(!empty($schema['allOf']) && is_array($schema['allOf']))
-        {
-            $merged = array('type' => 'object', 'properties' => array());
-            foreach($schema['allOf'] as $part)
-            {
-                $part = $this->effectiveSchema($part);
-                foreach(($part['properties'] ?? array()) as $name => $prop) $merged['properties'][$name] = $prop;
-                if(!empty($part['required'])) $merged['required'] = array_merge($merged['required'] ?? array(), $part['required']);
-            }
-            return $merged;
-        }
-        return $schema;
-    }
-
-    /**
      * 类型标签。
      *
-     * @param  array $schema
+     * @param  string $profile
+     * @param  array  $schema
      * @access private
      * @return string
      */
-    private function typeLabel(array $schema): string
+    private function typeLabel(string $profile, array $schema): string
     {
-        $schema = $this->effectiveSchema($schema);
-        if(!empty($schema['enum'])) return implode(' | ', array_map(function($v): string { return '"' . $v . '"'; }, $schema['enum']));
+        $schema = $this->effectiveSchema($schema, $this->profiles[$profile]['spec']);
+        if(!empty($schema['enum'])) return implode(' | ', array_map(function($value): string { return '"' . $value . '"'; }, $schema['enum']));
         $type = $schema['type'] ?? '';
         if(is_array($type)) $type = implode(' | ', $type);
         if($type === 'array')
         {
-            $items = $this->effectiveSchema($schema['items'] ?? array());
-            return $this->typeLabel($items) . '[]';
+            $items = $this->effectiveSchema($schema['items'] ?? array(), $this->profiles[$profile]['spec']);
+            return $this->typeLabel($profile, $items) . '[]';
         }
-        if($type === '' && !empty($schema['properties'])) return 'object';
+        if($type === '' && !empty($schema['properties'])) $type = 'object';
         $extra = array();
-        if(isset($schema['default']))  $extra[] = '默认 ' . json_encode($schema['default'], JSON_UNESCAPED_UNICODE);
-        if(isset($schema['minimum']))  $extra[] = '≥ ' . $schema['minimum'];
-        if(isset($schema['maximum']))  $extra[] = '≤ ' . $schema['maximum'];
-        if(isset($schema['minLength'])) $extra[] = '长度 ≥ ' . $schema['minLength'];
-        return $type . ($extra ? '（' . implode('，', $extra) . '）' : '');
+        if(isset($schema['default'])) $extra[] = '默认 ' . json_encode($schema['default'], JSON_UNESCAPED_UNICODE);
+        if(isset($schema['minimum'])) $extra[] = '≥ ' . $schema['minimum'];
+        if(isset($schema['maximum'])) $extra[] = '≤ ' . $schema['maximum'];
+        if(isset($schema['minLength'])) $extra[] = '最小长度 ' . $schema['minLength'];
+        if(isset($schema['maxLength'])) $extra[] = '最大长度 ' . $schema['maxLength'];
+        return ($type === '' ? 'mixed' : $type) . ($extra ? '（' . implode('，', $extra) . '）' : '');
     }
 
     /**
-     * 取 schema 顶层字段名（用于返回类型注释）。
-     *
-     * @param  array $schema
-     * @access private
-     * @return array
-     */
-    private function topLevelFields(array $schema): array
-    {
-        $schema = $this->effectiveSchema($schema);
-        $fields = array();
-        foreach(($schema['properties'] ?? array()) as $name => $prop)
-        {
-            $prop     = $this->effectiveSchema($prop);
-            $fields[] = $name . ': ' . $this->typeLabel($prop);
-        }
-        return $fields;
-    }
-
-    // ---------------------------------------------------------------------
-    // 页面骨架 / layout
-    // ---------------------------------------------------------------------
-
-    /**
-     * 生成页面。
-     *
-     * @param  string $current
-     * @param  string $title
-     * @param  array  $model
-     * @param  string $body
+     * @param string $current
+     * @param string $title
+     * @param string $body
      * @access private
      * @return string
      */
-    private function page(string $current, string $title, array $model, string $body): string
+    private function page(string $current, string $title, string $body): string
     {
         $nav = '';
         foreach(array('index' => '概览', 'guide' => '使用指南', 'api' => '接口参考') as $file => $label)
@@ -1411,68 +1766,48 @@ PHP) . "\n";
             $active = $file === $current ? ' class="active"' : '';
             $nav .= '<a href="' . $file . '.html"' . $active . '>' . $label . '</a>' . "\n";
         }
-
-        $footer = '本页由 <code>misc/zai_sdk.php</code> 生成 · OpenAPI ' . $this->escape($this->specVersion)
-                . ' · <code>' . $this->escape(substr($this->specHash, 0, 12)) . '</code> · 来源 ' . $this->escape($this->specSource);
-
-        return '<!doctype html>' . "\n"
-             . '<html lang="zh-cn">' . "\n"
-             . '<head>' . "\n" . '<meta charset="utf-8">' . "\n" . '<meta name="viewport" content="width=device-width, initial-scale=1">' . "\n"
-             . '<title>' . $this->escape($title) . '</title>' . "\n"
-             . '<meta name="color-scheme" content="light dark">' . "\n"
-             . '<script>/* 在样式表之前恢复主题，避免深色主题下切换页面时先闪浅色。 */(function(){try{var t=localStorage.getItem("zai-doc-theme");var d=document.documentElement;if(t==="dark"||t==="light")d.setAttribute("data-theme",t);d.style.backgroundColor=d.getAttribute("data-theme")==="dark"?"#0f1116":"#ffffff";}catch(e){}})();</script>' . "\n"
-             . '<link rel="stylesheet" href="assets/style.css">' . "\n"
-             . "</head>\n<body>\n"
-             . '<header class="topbar">' . "\n"
-             . '  <div class="brand"><a href="index.html">禅道 ZAI PHP SDK</a> <span class="ver">OpenAPI ' . $this->escape($this->specVersion) . '</span></div>' . "\n"
-             . '  <nav class="pages">' . $nav . '</nav>' . "\n"
-             . '  <div class="tools">' . "\n"
-             . '    <div class="search-box">' . "\n"
-             . '      <input id="search" type="search" placeholder="搜索资源或方法…" autocomplete="off">' . "\n"
-             . '      <div id="search-results" class="search-results" hidden></div>' . "\n"
-             . '    </div>' . "\n"
-             . '    <button id="theme" type="button" title="切换主题">◐</button>' . "\n"
-             . '  </div>' . "\n"
-             . "</header>\n"
-             . '<div class="layout">' . "\n"
-             . $this->sidebar($model, $current)
-             . '<main id="content">' . "\n" . $body . "</main>\n"
-             . "</div>\n"
-             . '<footer class="pagefooter">' . $footer . "</footer>\n"
-             . '<script src="assets/app.js"></script>' . "\n"
-             . "</body>\n</html>\n";
+        $footer = '本页由 <code>misc/zai_sdk.php</code> 生成 · 1.3：' . $this->pageFooter('1.3') . ' · 1.4：' . $this->pageFooter('1.4');
+        return '<!doctype html>' . "\n<html lang=\"zh-cn\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n"
+             . '<title>' . $this->escape($title) . '</title><meta name="color-scheme" content="light dark">'
+             . '<script>/* 在样式表之前恢复主题，避免深色主题切换页面时闪浅色。 */(function(){try{var t=localStorage.getItem("zai-doc-theme");var d=document.documentElement;if(t==="dark"||t==="light")d.setAttribute("data-theme",t);d.style.backgroundColor=d.getAttribute("data-theme")==="dark"?"#0f1116":"#ffffff";}catch(e){}})();</script>'
+             . '<link rel="stylesheet" href="assets/style.css"></head><body>'
+             . '<header class="topbar"><div class="brand"><a href="index.html">禅道 ZAI PHP SDK</a> <span class="ver">1.3 / 1.4</span></div>'
+             . '<nav class="pages">' . $nav . '</nav><div class="tools"><div class="search-box"><input id="search" type="search" placeholder="搜索资源、方法或字段…" autocomplete="off"><div id="search-results" class="search-results" hidden></div></div>'
+             . '<select id="profile" title="切换协议"><option value="all">全部协议</option><option value="1.3">ZAI 1.3.x</option><option value="1.4">ZAI 1.4.0</option></select>'
+             . '<button id="theme" type="button" title="切换主题">◐</button></div></header>'
+             . '<div class="layout">' . $this->sidebar($current) . '<main id="content">' . $body . '</main></div>'
+             . '<footer class="pagefooter">' . $footer . '</footer><script src="assets/app.js"></script></body></html>' . "\n";
     }
 
     /**
      * 侧边导航。
      *
-     * @param  array $model
+     * @param  string $current
      * @access private
      * @return string
      */
-    private function sidebar(array $model, string $current = ''): string
+    private function sidebar(string $current = ''): string
     {
-        $out  = '<details class="sidebar" id="doc-nav" open>' . "\n";
-        $out .= '<summary>目录与资源</summary>' . "\n";
-        $out .= '<div class="sidebar-body">' . "\n";
-        $out .= '<div class="group"><div class="group-title">页面</div>' . "\n";
+        $out  = '<details class="sidebar" id="doc-nav" open><summary>目录与资源</summary><div class="sidebar-body">';
+        $out .= '<div class="group"><div class="group-title">页面</div>';
         foreach(array('index' => '概览与快速开始', 'guide' => '使用指南', 'api' => '接口参考') as $file => $label)
         {
             $active = $file === $current ? ' class="active"' : '';
-            $out .= '<a href="' . $file . '.html"' . $active . '>' . $label . '</a>' . "\n";
+            $out .= '<a href="' . $file . '.html"' . $active . '>' . $label . '</a>';
         }
-        $out .= "</div>\n";
-        $out .= '<div class="group"><div class="group-title">资源</div>' . "\n";
-        foreach($model as $resource => $methods)
+        $out .= '</div>';
+        foreach(array('1.3' => 'ZAI 1.3.x', '1.4' => 'ZAI 1.4.0') as $profile => $label)
         {
-            $out .= '<a href="api.html#' . $this->anchor($resource) . '" data-resource="' . $this->escape($resource) . '">'
-                  . '<span class="label">' . $this->escape(self::RESOURCE_TITLE[$resource] ?? $resource) . '</span>'
-                  . '<span class="count">' . count($methods) . '</span></a>' . "\n";
+            $out .= '<div class="group" data-profile="' . $profile . '"><div class="group-title">' . $label . '</div>';
+            foreach($this->profiles[$profile]['methods'] as $group => $methods)
+            {
+                if(!$methods) continue;
+                $out .= '<a href="api.html#' . $this->anchor($profile . '-' . $group) . '" data-profile="' . $profile . '" data-resource="' . $this->escape($group) . '">'
+                      . '<span class="label">' . $this->escape(self::TITLES[$group] ?? $group) . '</span><span class="count">' . count($methods) . '</span></a>';
+            }
+            $out .= '</div>';
         }
-        $out .= "</div>\n";
-        $out .= "</div>\n";
-        $out .= "</details>\n";
-        return $out;
+        return $out . '</div></details>';
     }
 
     /**
@@ -1485,7 +1820,7 @@ PHP) . "\n";
      */
     private function hero(string $title, string $desc): string
     {
-        return '<section class="hero">' . "\n" . '<h1>' . $this->escape($title) . '</h1>' . "\n" . '<p>' . $desc . '</p>' . "\n" . "</section>\n";
+        return '<section class="hero"><h1>' . $this->escape($title) . '</h1><p>' . $desc . '</p></section>' . "\n";
     }
 
     /**
@@ -1493,7 +1828,7 @@ PHP) . "\n";
      *
      * @param  string $lang
      * @param  string $code
-     * @param  bool   $inline 是否单行展示
+     * @param  bool   $inline
      * @access private
      * @return string
      */
@@ -1527,187 +1862,65 @@ PHP) . "\n";
     }
 
     /**
-     * 生成 assets/style.css。
-     *
      * @access private
      * @return string
      */
-    private function renderCss(): string
-    {
-        return <<<'CSS'
-/* 禅道 ZAI PHP SDK 文档站样式（生成物，请勿手工修改） */
-:root {
-  color-scheme: light dark;
-  --bg: #ffffff; --fg: #1f2328; --muted: #68707d; --line: #e4e7ec; --line-strong: #d3d8e0;
-  --panel: #f7f8fa; --panel-strong: #eef1f5; --code-bg: #ffffff; --accent: #2563eb; --accent-soft: #e8f0fe;
-  --content-max: 960px; --nav-w: 250px; --shadow: 0 8px 24px rgba(16, 24, 40, .08);
-  --tok-comment: #6b7280; --tok-string: #0a7f4b; --tok-var: #8250df; --tok-keyword: #cf222e; --tok-number: #0550ae; --tok-func: #6639ba; --tok-punct: #4b5563;
-}
-html[data-theme="dark"] {
-  --bg: #0f1116; --fg: #e6e6e6; --muted: #98a2b3; --line: #262b36; --line-strong: #333a48;
-  --panel: #151922; --panel-strong: #1b2130; --code-bg: #0b0e14; --accent: #7aa2ff; --accent-soft: #1b2433;
-  --shadow: 0 8px 24px rgba(0, 0, 0, .5);
-  --tok-comment: #8b949e; --tok-string: #7ee787; --tok-var: #d2a8ff; --tok-keyword: #ff7b72; --tok-number: #79c0ff; --tok-func: #d2a8ff; --tok-punct: #c9d1d9;
-}
-* { box-sizing: border-box; }
-body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.65 -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; }
-a { color: var(--accent); text-decoration: none; }
-a:hover { text-decoration: underline; }
-code { background: var(--code-bg); border: 1px solid var(--line); border-radius: 4px; padding: 1px 4px; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 13px; }
-pre { position: relative; background: var(--code-bg); border: 1px solid var(--line-strong); border-radius: 8px; padding: 12px 14px; overflow-x: auto; }
-pre code { background: none; border: 0; padding: 0; font-size: 13px; }
-pre[data-lang]:not(.inline) { padding-top: 26px; }
-pre[data-lang]:not(.inline)::after { content: attr(data-lang); position: absolute; top: 0; right: 0; padding: 2px 8px; font-size: 11px; color: var(--muted); background: var(--panel-strong); border-left: 1px solid var(--line); border-bottom: 1px solid var(--line); border-radius: 0 8px 0 6px; text-transform: uppercase; letter-spacing: .04em; }
-pre.inline { padding: 8px 10px; }
-.tok-comment { color: var(--tok-comment); font-style: italic; }
-.tok-string { color: var(--tok-string); }
-.tok-var { color: var(--tok-var); }
-.tok-keyword { color: var(--tok-keyword); }
-.tok-number { color: var(--tok-number); }
-.tok-func { color: var(--tok-func); }
-.tok-punct { color: var(--tok-punct); }
-.hidden { display: none !important; }
-.topbar { position: sticky; top: 0; z-index: 20; display: flex; gap: 16px; align-items: center; padding: 8px 20px; background: var(--bg); border-bottom: 1px solid var(--line); }
-.brand { font-weight: 600; white-space: nowrap; }
-.brand a { color: var(--fg); }
-.brand .ver { color: var(--muted); font-size: 12px; margin-left: 6px; font-weight: 400; }
-.pages { display: flex; gap: 14px; }
-.pages a { color: var(--fg); padding: 2px 0; border-bottom: 2px solid transparent; }
-.pages a:hover { text-decoration: none; border-bottom-color: var(--line-strong); }
-.pages a.active { font-weight: 600; color: var(--accent); border-bottom-color: var(--accent); }
-.tools { display: flex; gap: 8px; align-items: center; margin-left: auto; }
-#search { width: 240px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--fg); }
-#search:focus { outline: 2px solid var(--accent-soft); border-color: var(--accent); }
-.search-box { position: relative; }
-.search-results { position: absolute; top: calc(100% + 6px); right: 0; width: min(460px, calc(100vw - 24px)); max-height: 60vh; overflow: auto; background: var(--bg); border: 1px solid var(--line-strong); border-radius: 8px; box-shadow: var(--shadow); z-index: 30; padding: 4px; }
-.search-results a { display: block; padding: 6px 8px; border-radius: 6px; color: var(--fg); }
-.search-results a:hover, .search-results a.active { background: var(--panel); text-decoration: none; }
-.search-empty { padding: 6px 8px; color: var(--muted); font-size: 12px; }
-#theme { cursor: pointer; border: 1px solid var(--line); background: var(--panel); color: var(--fg); border-radius: 6px; padding: 5px 9px; }
-#theme:hover { border-color: var(--accent); color: var(--accent); }
-.layout { display: grid; grid-template-columns: var(--nav-w) minmax(0, 1fr); gap: 28px; max-width: 1280px; margin: 0 auto; padding: 20px; }
-.sidebar { position: sticky; top: 68px; align-self: start; max-height: calc(100vh - 92px); overflow: auto; font-size: 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 6px; }
-.sidebar > summary { display: none; }
-.sidebar .group { margin-bottom: 16px; }
-.sidebar .group:last-child { margin-bottom: 4px; }
-.sidebar .group-title { color: var(--muted); font-size: 12px; letter-spacing: .04em; margin: 0 0 6px; padding: 0 8px; }
-.sidebar a { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 8px; border-radius: 6px; color: var(--fg); }
-.sidebar a:hover { background: var(--bg); text-decoration: none; }
-.sidebar a.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
-.sidebar .count { color: var(--muted); font-size: 12px; }
-.muted { color: var(--muted); font-size: 12px; }
-.hero { padding: 8px 0 16px; border-bottom: 1px solid var(--line); margin-bottom: 20px; }
-.hero h1 { margin: 0 0 8px; font-size: 26px; }
-.hero p { margin: 0; color: var(--muted); }
-#content { min-width: 0; max-width: var(--content-max); }
-section { margin-bottom: 32px; }
-h2 { font-size: 20px; border-bottom: 1px solid var(--line); padding-bottom: 6px; }
-h3 { font-size: 16px; margin-bottom: 6px; display: flex; align-items: center; flex-wrap: wrap; gap: 2px; }
-.anchor { margin-left: 8px; color: var(--muted); opacity: 0; transition: opacity .15s; }
-article.method:hover .anchor, .anchor:focus { opacity: 1; }
-h4 { font-size: 13px; font-weight: 600; margin: 16px 0 6px; color: var(--fg); padding-left: 8px; border-left: 3px solid var(--accent); }
-article.method { border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; margin: 0 0 18px; background: var(--panel); scroll-margin-top: 76px; }
-section.resource, section.resource > h2 { scroll-margin-top: 76px; }
-article.method.hidden { display: none; }
-.badge { display: inline-block; font-size: 11px; font-weight: 600; padding: 2px 6px; border-radius: 4px; background: var(--accent-soft); color: var(--accent); margin-right: 6px; white-space: nowrap; }
-.badge.http-delete { background: #fde8e8; color: #b42318; }
-html[data-theme="dark"] .badge.http-delete { background: #3a1b1b; color: #ff9b9b; }
-.endpoint { margin: 4px 0 10px; }
-.table-wrap { overflow-x: auto; margin: 6px 0 10px; }
-table.fields { width: 100%; border-collapse: collapse; font-size: 13px; }
-table.fields th, table.fields td { border: 1px solid var(--line); padding: 6px 8px; text-align: left; vertical-align: top; }
-table.fields th { background: var(--panel-strong); font-weight: 600; white-space: nowrap; }
-details summary { cursor: pointer; color: var(--accent); }
-.resource-index { columns: 2; }
-.pagefooter { border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; padding: 14px 20px; max-width: 1280px; margin: 0 auto; }
-.no-result { color: var(--muted); }
-.note { background: var(--accent-soft); border-left: 3px solid var(--accent); border-radius: 4px; padding: 8px 10px; margin: 8px 0; }
-@media (max-width: 900px) {
-  .topbar { flex-wrap: wrap; gap: 8px 12px; padding: 8px 12px; }
-  .brand { font-size: 15px; }
-  .brand .ver { display: none; }
-  .pages { order: 3; width: 100%; gap: 16px; font-size: 14px; overflow-x: auto; }
-  .tools { margin-left: auto; }
-  #search { width: 150px; }
-  .layout { grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 12px; }
-  #content { max-width: none; }
-  details.sidebar { order: 2; position: static; max-height: none; padding: 4px; }
-  details.sidebar > summary { display: block; padding: 8px 10px; font-weight: 600; color: var(--fg); list-style: none; }
-  details.sidebar > summary::-webkit-details-marker { display: none; }
-  details.sidebar > summary::before { content: "▸ "; color: var(--muted); }
-  details.sidebar[open] > summary::before { content: "▾ "; }
-  details.sidebar > summary:hover { color: var(--accent); }
-  .resource-index { columns: 1; }
-  article.method { padding: 14px; }
-  .hero h1 { font-size: 22px; }
-}
-CSS;
-    }
-
-    /**
-     * 生成 assets/app.js（含内联搜索索引）。
-     *
-     * @param  array $model
-     * @access private
-     * @return string
-     */
-    private function renderJs(array $model): string
+    private function renderJs(): string
     {
         $index = array();
-        foreach($model as $resource => $methods)
+        foreach(array('1.3', '1.4') as $profile)
         {
-            foreach($methods as $name => $meta)
+            foreach($this->profiles[$profile]['methods'] as $group => $methods)
             {
-                $index[] = array(
-                    't' => ($meta['summary'] !== '' ? $meta['summary'] : $name) . '（' . $resource . '->' . $name . '）',
-                    'u' => 'api.html#' . $this->anchor($resource . '-' . $name),
-                    's' => $meta['summary'] !== '' ? $meta['summary'] : $name,
-                    'm' => $resource . '->' . $name,
-                    'h' => $meta['http'],
-                    'p' => $meta['path'],
-                    'k' => trim($resource . ' ' . $name . ' ' . $meta['http'] . ' ' . $meta['path'] . ' ' . $meta['summary'] . ' ' . ($meta['specSummary'] ?? '') . ' ' . ($meta['specDescription'] ?? '')),
-                );
+                foreach($methods as $meta)
+                {
+                    $label = $group . '.' . $meta['name'];
+                    $index[] = array(
+                        's' => $meta['summary'],
+                        'm' => $label,
+                        'h' => $meta['http'],
+                        'p' => $meta['path'],
+                        'v' => $profile,
+                        'u' => 'api.html#' . $this->anchor($profile . '-' . $label),
+                        'k' => strtolower($label . ' ' . $meta['summary'] . ' ' . $meta['description'] . ' ' . $meta['http'] . ' ' . $meta['path'] . ' ' . json_encode($meta['bodySchema'], JSON_UNESCAPED_UNICODE) . ' ' . json_encode($meta['responseSchema'], JSON_UNESCAPED_UNICODE)),
+                    );
+                }
             }
         }
-
         $json = json_encode($index, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
-
-        /* 使用 nowdoc，避免 PHP 把 JS 正则里的 \n、\\ 等转义吃掉；索引通过占位符注入。 */
-        $script = <<<'JS'
-/* 禅道 ZAI PHP SDK 文档站脚本（生成物，请勿手工修改） */
-/* 搜索索引内联在脚本里，保证 file:// 直接打开时也能搜索（file:// 下 fetch 本地 JSON 会被拦截）。 */
+        return str_replace('__ZAI_DOC_INDEX__', $json, <<<'JS'
+/* 禅道 ZAI PHP SDK 文档站脚本（生成物，请勿手工修改）。 */
 var ZAI_DOC_INDEX = __ZAI_DOC_INDEX__;
-
-(function () {
+(function(){
   var root = document.documentElement;
+  var search = document.getElementById('search');
+  var results = document.getElementById('search-results');
+  var profileSelect = document.getElementById('profile');
+  var themeBtn = document.getElementById('theme');
+
   var stored = null;
   try { stored = localStorage.getItem('zai-doc-theme'); } catch (e) { stored = null; }
   if (stored === 'dark' || stored === 'light') root.setAttribute('data-theme', stored);
 
-  var themeBtn = document.getElementById('theme');
   if (themeBtn) themeBtn.addEventListener('click', function () {
     var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
     root.setAttribute('data-theme', next);
     try { localStorage.setItem('zai-doc-theme', next); } catch (e) {}
   });
 
-  /* 窄屏默认折叠目录；桌面保持展开。 */
   var nav = document.getElementById('doc-nav');
   if (nav && window.innerWidth <= 900) nav.removeAttribute('open');
 
-  /* 转义（高亮与搜索结果共用）。 */
   function escapeHtml(text) {
     return String(text).replace(/[&<>"]/g, function (character) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[character];
     });
   }
 
-  /* PHP 语法高亮：零依赖内联分词器，只处理 pre[data-lang="php"]。 */
   function highlightPhp() {
     var TOKEN = /(\/\*[\s\S]*?\*\/|\/\/[^\n]*|#[^\n]*)|('(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*")|(\$[A-Za-z_]\w*)|(\b\d+(?:\.\d+)?\b)|(\b(?:require_once|include_once|function|return|foreach|instanceof|elseif|continue|else|if|as|array|new|class|public|private|protected|static|null|true|false|break|echo|use|try|catch|finally|throw|const|global|require|include)\b)|([A-Za-z_]\w*(?=\s*\())|(->|=>|::|[{}()\[\];,.:=+\-*\/<>!&|?@])/g;
     var TYPES = ['comment', 'string', 'var', 'number', 'keyword', 'func', 'punct'];
     var blocks = document.querySelectorAll('pre[data-lang="php"] > code');
-
     for (var i = 0; i < blocks.length; i++) {
       var source = blocks[i].textContent;
       var html = '';
@@ -1727,70 +1940,78 @@ var ZAI_DOC_INDEX = __ZAI_DOC_INDEX__;
   }
   highlightPhp();
 
-  var search = document.getElementById('search');
-  if (!search) return;
-  var results = document.getElementById('search-results');
   var onApiPage = /api\.html$/.test(window.location.pathname);
-
+  function activeProfile() { return profileSelect ? profileSelect.value : 'all'; }
   function normalize(text) { return (text || '').toLowerCase(); }
-  /* 查询按空格拆分，多个关键词为 AND 关系（全部出现才算命中）；单个关键词即子串匹配。 */
-  function termsOf(keyword) {
-    return normalize(keyword).split(/\s+/).filter(function (term) { return term !== ''; });
-  }
+  function termsOf(keyword) { return normalize(keyword).split(/\s+/).filter(function (term) { return term !== ''; }); }
   function matchTerms(haystack, terms) {
     for (var i = 0; i < terms.length; i++) { if (haystack.indexOf(terms[i]) === -1) return false; }
     return true;
   }
+  function profileMatches(node, profile) { return profile === 'all' || node.getAttribute('data-profile') === profile; }
 
-  /* 侧栏资源与「资源索引」跟随搜索联动：无命中的资源一并隐藏。 */
-  function filterResourceNav(terms, matches) {
-    var items = document.querySelectorAll('[data-resource]');
-    if (!items.length) return;
-
-    var hit = {};
-    if (onApiPage)
-    {
-      /* 接口参考页按区块里实际可见的方法卡片判定，与卡片过滤保持同一判据。 */
-      var sections = document.querySelectorAll('section.resource');
-      for (var s = 0; s < sections.length; s++) {
-        if (sections[s].querySelectorAll('article.method:not(.hidden)').length > 0) hit[normalize(sections[s].id)] = true;
-      }
-    }
-    else
-    {
-      for (var i = 0; i < matches.length; i++) hit[normalize(matches[i].m.split('->')[0])] = true;
-    }
-
-    for (var j = 0; j < items.length; j++) {
-      var resource = items[j].getAttribute('data-resource');
-      items[j].classList.toggle('hidden', terms.length > 0 && !hit[normalize(resource)]);
-    }
-  }
-
-  /* 接口参考页：过滤方法卡片并隐藏无命中的资源分组；其余页面：只做索引跳转。 */
-  function filterCards(terms) {
-    var methods = document.querySelectorAll('article.method');
-    if (!methods.length) return 0;
-
+  function filterApi(terms) {
+    var cards = document.querySelectorAll('article.method');
+    var profile = activeProfile();
     var hits = 0;
-    for (var i = 0; i < methods.length; i++) {
-      var haystack = normalize(methods[i].getAttribute('data-search') + ' ' + methods[i].textContent);
-      var matched = terms.length === 0 || matchTerms(haystack, terms);
-      methods[i].classList.toggle('hidden', !matched);
-      if (matched) hits++;
+    for (var i = 0; i < cards.length; i++) {
+      var matchedProfile = profileMatches(cards[i], profile);
+      var matchedSearch = terms.length === 0 || matchTerms(normalize(cards[i].getAttribute('data-search') + ' ' + cards[i].textContent), terms);
+      var visible = matchedProfile && matchedSearch;
+      cards[i].classList.toggle('hidden', !visible);
+      if (visible && matchedSearch) hits++;
     }
+
     var sections = document.querySelectorAll('section.resource');
+    var sectionHits = {};
     for (var s = 0; s < sections.length; s++) {
-      var visible = sections[s].querySelectorAll('article.method:not(.hidden)').length;
-      sections[s].classList.toggle('hidden', terms.length > 0 && visible === 0);
+      var visibleMethods = sections[s].querySelectorAll('article.method:not(.hidden)').length;
+      var sectionVisible = profileMatches(sections[s], profile) && visibleMethods > 0;
+      sections[s].classList.toggle('hidden', !sectionVisible);
+      if (sectionVisible) sectionHits[sections[s].getAttribute('data-profile') + ':' + sections[s].getAttribute('data-resource')] = true;
+    }
+
+    var profileSections = document.querySelectorAll('section.profile');
+    for (var p = 0; p < profileSections.length; p++) {
+      profileSections[p].classList.toggle('hidden', !profileMatches(profileSections[p], profile));
+    }
+
+    var resources = document.querySelectorAll('[data-resource]');
+    for (var r = 0; r < resources.length; r++) {
+      var key = resources[r].getAttribute('data-resource');
+      var ownProfile = resources[r].getAttribute('data-profile');
+      var href = resources[r].getAttribute('href') || '';
+      var hash = href.indexOf('#') === -1 ? '' : href.slice(href.indexOf('#') + 1);
+      var section = document.getElementById(hash);
+      var resourceKey = (section ? section.getAttribute('data-profile') : ownProfile) + ':' + key;
+      var keep = (ownProfile === null || ownProfile === profile || profile === 'all') && (terms.length === 0 || !!sectionHits[resourceKey]);
+      resources[r].classList.toggle('hidden', !keep);
     }
     return hits;
   }
 
+  function filterNavOnly(terms, matches) {
+    var profile = activeProfile();
+    var hit = {};
+    for (var i = 0; i < matches.length; i++) hit[matches[i].v + ':' + matches[i].m.split('->')[0]] = true;
+    var resources = document.querySelectorAll('[data-resource]');
+    for (var r = 0; r < resources.length; r++) {
+      var ownProfile = resources[r].getAttribute('data-profile');
+      var key = resources[r].getAttribute('data-resource');
+      var resourceKey = (ownProfile || '') + ':' + key;
+      var keep = (ownProfile === null || ownProfile === profile || profile === 'all') && (terms.length === 0 || !!hit[resourceKey]);
+      resources[r].classList.toggle('hidden', !keep);
+    }
+    var groups = document.querySelectorAll('.sidebar .group[data-profile]');
+    for (var g = 0; g < groups.length; g++) groups[g].classList.toggle('hidden', !profileMatches(groups[g], profile));
+  }
+
   function searchIndex(terms) {
+    var profile = activeProfile();
     var matches = [];
     for (var i = 0; i < ZAI_DOC_INDEX.length; i++) {
-      if (matchTerms(normalize(ZAI_DOC_INDEX[i].k), terms)) matches.push(ZAI_DOC_INDEX[i]);
+      var item = ZAI_DOC_INDEX[i];
+      if ((profile === 'all' || item.v === profile) && matchTerms(normalize(item.k), terms)) matches.push(item);
     }
     return matches;
   }
@@ -1799,95 +2020,304 @@ var ZAI_DOC_INDEX = __ZAI_DOC_INDEX__;
     if (!results) return;
     results.innerHTML = '';
     if (!keyword) { results.hidden = true; return; }
-
     if (!matches.length) {
       results.innerHTML = '<div class="search-empty">没有匹配的方法</div>';
       results.hidden = false;
       return;
     }
-
-    var shown = matches.slice(0, 8);
+    var shown = matches.slice(0, 10);
     for (var i = 0; i < shown.length; i++) {
       var item = shown[i];
       var link = document.createElement('a');
       link.href = item.u;
       link.innerHTML = '<span class="badge http-' + normalize(item.h) + '">' + escapeHtml(item.h) + '</span> '
-        + escapeHtml(item.s) + ' <span class="muted">' + escapeHtml(item.m) + ' · ' + escapeHtml(item.p) + '</span>';
+        + escapeHtml(item.s) + ' <span class="muted">' + item.v + ' · ' + escapeHtml(item.m) + ' · ' + escapeHtml(item.p) + '</span>';
       results.appendChild(link);
     }
-
     var status = document.createElement('div');
     status.className = 'search-empty';
-    if(onApiPage) status.textContent = '命中 ' + matches.length + ' 个方法，本页已过滤；按 Enter 打开第一个';
-    else          status.textContent = '命中 ' + matches.length + ' 个方法；按 Enter 或点击打开第一个';
-    if(matches.length > shown.length) status.textContent += '（仅列出前 8 条，输入更多关键字可缩小范围）';
+    status.textContent = '命中 ' + matches.length + ' 个方法' + (onApiPage ? '，本页已过滤' : '') + '；按 Enter 打开第一个';
+    if (matches.length > shown.length) status.textContent += '（仅列出前 10 条）';
     results.appendChild(status);
     results.hidden = false;
   }
 
-  function apply(keyword) {
-    var terms   = termsOf(keyword);
+  function apply() {
+    var keyword = search ? search.value.trim() : '';
+    var terms = termsOf(keyword);
     var matches = terms.length ? searchIndex(terms) : [];
-    if(onApiPage) filterCards(terms);
-    filterResourceNav(terms, matches);
+    if (onApiPage) filterApi(terms);
+    filterNavOnly(terms, matches);
     renderResults(keyword, matches);
   }
 
-  search.addEventListener('input', function () { apply(search.value.trim()); });
-
-  search.addEventListener('keydown', function (event) {
-    if (event.key === 'Escape') { search.value = ''; apply(''); search.blur(); return; }
+  if (profileSelect) profileSelect.onchange = apply;
+  if (search) search.addEventListener('input', apply);
+  if (search) search.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape') { search.value = ''; apply(); search.blur(); return; }
     if (event.key !== 'Enter') return;
     var firstLink = results && results.querySelector('a');
     if (firstLink) { event.preventDefault(); window.location.href = firstLink.getAttribute('href'); }
   });
-
   document.addEventListener('click', function (event) {
     if (!results || results.hidden) return;
     if (search.contains(event.target) || results.contains(event.target)) return;
     results.hidden = true;
   });
+  apply();
 })();
-JS;
-
-        return str_replace('__ZAI_DOC_INDEX__', $json, $script);
+JS
+        );
     }
 
-    // ---------------------------------------------------------------------
-    // 输出与工具方法 / output & helpers
-    // ---------------------------------------------------------------------
+    /**
+     * @access private
+     * @return string
+     */
+    private function renderCss(): string
+    {
+        return <<<'CSS'
+/* 禅道 ZAI PHP SDK 文档站样式（生成物，请勿手工修改） */
+:root {
+  color-scheme: light dark;
+  --bg: #ffffff; --fg: #1f2328; --muted: #68707d; --line: #e4e7ec; --line-strong: #d3d8e0;
+  --panel: #f7f8fa; --panel-strong: #eef1f5; --code-bg: #ffffff; --accent: #2563eb; --accent-soft: #e8f0fe;
+  --content-max: 1080px; --nav-w: 272px; --shadow: 0 10px 30px rgba(16, 24, 40, .08); --method-color: var(--accent);
+  --tok-comment: #6b7280; --tok-string: #0a7f4b; --tok-var: #8250df; --tok-keyword: #cf222e; --tok-number: #0550ae; --tok-func: #6639ba; --tok-punct: #4b5563;
+}
+html[data-theme="dark"] {
+  --bg: #0f1116; --fg: #e6e6e6; --muted: #98a2b3; --line: #262b36; --line-strong: #333a48;
+  --panel: #151922; --panel-strong: #1b2130; --code-bg: #0b0e14; --accent: #7aa2ff; --accent-soft: #1b2433;
+  --shadow: 0 8px 24px rgba(0, 0, 0, .5);
+  --tok-comment: #8b949e; --tok-string: #7ee787; --tok-var: #d2a8ff; --tok-keyword: #ff7b72; --tok-number: #79c0ff; --tok-func: #d2a8ff; --tok-punct: #c9d1d9;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: linear-gradient(180deg, color-mix(in srgb, var(--panel) 45%, var(--bg)) 0, var(--bg) 430px); color: var(--fg); font: 15px/1.68 -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; }
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+code { background: var(--code-bg); border: 1px solid var(--line); border-radius: 4px; padding: 1px 4px; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 13px; }
+pre { position: relative; background: var(--code-bg); border: 1px solid var(--line-strong); border-radius: 8px; padding: 12px 14px; overflow-x: auto; }
+pre code { background: none; border: 0; padding: 0; font-size: 13px; }
+pre[data-lang]:not(.inline) { padding-top: 28px; }
+pre[data-lang]:not(.inline)::after { content: attr(data-lang); position: absolute; top: 0; right: 0; padding: 2px 8px; font-size: 11px; color: var(--muted); background: var(--panel-strong); border-left: 1px solid var(--line); border-bottom: 1px solid var(--line); border-radius: 0 8px 0 6px; text-transform: uppercase; }
+pre.inline { padding: 9px 11px; }
+.tok-comment { color: var(--tok-comment); font-style: italic; }
+.tok-string { color: var(--tok-string); }
+.tok-var { color: var(--tok-var); }
+.tok-keyword { color: var(--tok-keyword); }
+.tok-number { color: var(--tok-number); }
+.tok-func { color: var(--tok-func); }
+.tok-punct { color: var(--tok-punct); }
+.hidden { display: none !important; }
+.topbar { position: sticky; top: 0; z-index: 20; display: flex; gap: 16px; align-items: center; padding: 9px 22px; background: color-mix(in srgb, var(--bg) 92%, transparent); border-bottom: 1px solid var(--line); backdrop-filter: blur(14px); }
+.brand { font-weight: 600; white-space: nowrap; }
+.brand a { color: var(--fg); }
+.brand .ver { color: var(--muted); font-size: 12px; margin-left: 6px; font-weight: 400; }
+.pages { display: flex; gap: 14px; }
+.pages a { color: var(--fg); padding: 2px 0; border-bottom: 2px solid transparent; }
+.pages a:hover { text-decoration: none; border-bottom-color: var(--line-strong); }
+.pages a.active { font-weight: 600; color: var(--accent); border-bottom-color: var(--accent); }
+.tools { display: flex; gap: 8px; align-items: center; margin-left: auto; }
+#search { width: 260px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--fg); }
+#search:focus { outline: 2px solid var(--accent-soft); border-color: var(--accent); }
+#profile { padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--fg); }
+.search-box { position: relative; }
+.search-results { position: absolute; top: calc(100% + 8px); right: 0; width: min(560px, calc(100vw - 24px)); max-height: 60vh; overflow: auto; background: var(--bg); border: 1px solid var(--line-strong); border-radius: 12px; box-shadow: var(--shadow); z-index: 30; padding: 6px; }
+.search-results a { display: block; padding: 9px 10px; border-radius: 8px; color: var(--fg); }
+.search-results a:hover { background: var(--panel); text-decoration: none; }
+.search-empty { padding: 7px 8px; color: var(--muted); font-size: 12px; }
+#theme { cursor: pointer; border: 1px solid var(--line); background: var(--panel); color: var(--fg); border-radius: 6px; padding: 5px 9px; }
+.layout { display: grid; grid-template-columns: var(--nav-w) minmax(0, 1fr); gap: 30px; max-width: 1420px; margin: 0 auto; padding: 24px; }
+.sidebar { position: sticky; top: 72px; align-self: start; max-height: calc(100vh - 96px); overflow: auto; font-size: 13px; background: color-mix(in srgb, var(--panel) 88%, var(--bg)); border: 1px solid var(--line); border-radius: 14px; padding: 8px; box-shadow: 0 4px 18px rgba(16, 24, 40, .04); }
+.sidebar > summary { display: none; }
+.sidebar .group { margin-bottom: 16px; }
+.sidebar .group-title { color: var(--muted); font-size: 12px; letter-spacing: .04em; margin: 8px 0 6px; padding: 0 8px; }
+.sidebar a { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 5px 9px; border-radius: 7px; color: var(--fg); }
+.sidebar a:hover { background: var(--bg); text-decoration: none; }
+.sidebar a.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.sidebar .count { color: var(--muted); font-size: 12px; }
+.muted { color: var(--muted); font-size: 12px; }
+.hero { padding: 14px 0 20px; border-bottom: 1px solid var(--line); margin-bottom: 22px; }
+.hero h1 { margin: 0 0 9px; font-size: 29px; letter-spacing: -.4px; }
+.hero p { margin: 0; color: var(--muted); }
+#content { min-width: 0; max-width: var(--content-max); }
+section { margin-bottom: 34px; }
+h2 { font-size: 21px; border-bottom: 1px solid var(--line); padding-bottom: 7px; }
+h3 { font-size: 16px; margin-bottom: 6px; display: flex; align-items: center; flex-wrap: wrap; gap: 2px; }
+h4 { font-size: 13px; font-weight: 650; margin: 20px 0 7px; color: var(--fg); padding-left: 9px; border-left: 3px solid var(--accent); letter-spacing: .01em; }
+.anchor { margin-left: 8px; color: var(--muted); opacity: 0; transition: opacity .15s; }
+article.method:hover .anchor, .anchor:focus { opacity: 1; }
+article.method { --method-color: var(--accent); border: 1px solid var(--line); border-left: 4px solid var(--method-color); border-radius: 13px; padding: 17px 20px; margin: 0 0 18px; background: color-mix(in srgb, var(--panel) 94%, var(--bg)); scroll-margin-top: 76px; box-shadow: 0 2px 10px rgba(16, 24, 40, .025); }
+article.method[data-http="get"] { --method-color: #15803d; }
+article.method[data-http="post"] { --method-color: #2563eb; }
+article.method[data-http="put"], article.method[data-http="patch"] { --method-color: #b45309; }
+article.method[data-http="delete"] { --method-color: #b42318; }
+section.resource, section.resource > h2, section.profile { scroll-margin-top: 76px; }
+.badge { display: inline-block; font-size: 11px; font-weight: 600; padding: 2px 6px; border-radius: 4px; background: var(--accent-soft); color: var(--accent); margin-right: 6px; white-space: nowrap; }
+.badge.http-delete { background: #fde8e8; color: #b42318; }
+html[data-theme="dark"] .badge.http-delete { background: #3a1b1b; color: #ff9b9b; }
+.method-name, .endpoint { margin: 4px 0 10px; }
+.method-description { margin: 10px 0 2px; color: color-mix(in srgb, var(--fg) 88%, var(--muted)); }
+.endpoint > code { display: inline-block; padding: 5px 8px; background: var(--panel-strong); border-color: var(--line-strong); }
+.profile-heading { margin: 34px 0 18px; padding-top: 6px; border-top: 3px solid var(--line-strong); }
+.table-wrap { overflow-x: auto; margin: 6px 0 10px; }
+table.fields { width: 100%; border-collapse: collapse; font-size: 13px; }
+table.fields th, table.fields td { border: 1px solid var(--line); padding: 6px 8px; text-align: left; vertical-align: top; }
+table.fields th { background: var(--panel-strong); font-weight: 600; white-space: nowrap; }
+table.fields tbody tr:nth-child(even) { background: color-mix(in srgb, var(--panel-strong) 40%, transparent); }
+table.fields tbody tr:hover { background: var(--accent-soft); }
+details summary { cursor: pointer; color: var(--accent); }
+.resource-index { list-style: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding: 0; margin: 10px 0 18px; }
+.resource-index li { padding: 9px 11px; background: var(--panel); border: 1px solid var(--line); border-radius: 9px; }
+.resource-index a { font-weight: 600; }
+.pagefooter { border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; padding: 14px 20px; max-width: 1380px; margin: 0 auto; }
+.note { background: var(--accent-soft); border-left: 3px solid var(--accent); border-radius: 4px; padding: 8px 10px; margin: 8px 0; }
+@media (max-width: 900px) {
+  .topbar { flex-wrap: wrap; gap: 8px 12px; padding: 8px 12px; }
+  .pages { order: 3; width: 100%; gap: 16px; overflow-x: auto; }
+  .tools { margin-left: auto; }
+  #search { width: 160px; }
+  .layout { grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 12px; }
+  #content { max-width: none; }
+  details.sidebar { order: 2; position: static; max-height: none; }
+  details.sidebar > summary { display: block; padding: 8px 10px; font-weight: 600; color: var(--fg); }
+  .resource-index { grid-template-columns: 1fr; }
+  article.method { padding: 14px; }
+}
+CSS;
+    }
 
     /**
-     * 写入生成结果。
-     *
-     * @param  array $files
+     * @param string $path
+     * @access private
+     * @return string
+     */
+    private function escape(string $path): string
+    {
+        return htmlspecialchars($path, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    }
+
+    /**
+     * @param string $text
+     * @access private
+     * @return string
+     */
+    private function escapeForCode(string $text): string
+    {
+        return str_replace(array('\\', "'"), array('\\\\', "\\'"), $text);
+    }
+
+    /**
+     * @param string $text
+     * @access private
+     * @return string
+     */
+    private function cleanDoc(string $text): string
+    {
+        return trim(str_replace(array("\r", "\n"), ' ', $text));
+    }
+
+    /**
+     * @param string $raw
+     * @access private
+     * @return array
+     */
+    private function parameterName(string $raw): array
+    {
+        $name = str_replace(' ', '', ucwords(str_replace('_', ' ', $raw)));
+        $name = lcfirst($name);
+        if(substr($name, -2) === 'Id') $name = substr($name, 0, -2) . 'ID';
+        return array($name, $raw);
+    }
+
+    /**
+     * @param string $text
+     * @access private
+     * @return string
+     */
+    private function anchor(string $text): string
+    {
+        return trim(strtolower(preg_replace('/[^A-Za-z0-9\-]+/', '-', $text)), '-');
+    }
+
+    /**
+     * @param array $schema
+     * @param array $spec
+     * @access private
+     * @return array
+     */
+    private function effectiveSchema(array $schema, array $spec): array
+    {
+        if(isset($schema['$ref']))
+        {
+            $node = $spec;
+            foreach(explode('/', str_replace('#/', '', (string)$schema['$ref'])) as $part) $node = $node[$part] ?? array();
+            return is_array($node) ? $node : array();
+        }
+        foreach(array('oneOf', 'anyOf') as $key)
+        {
+            if(empty($schema[$key]) || !is_array($schema[$key])) continue;
+            if(count($schema[$key]) === 1) return $this->effectiveSchema($schema[$key][0], $spec);
+
+            $merged = array('type' => 'object', 'properties' => array(), 'required' => array(), 'description' => $schema['description'] ?? '');
+            $types  = array();
+            foreach($schema[$key] as $variant)
+            {
+                $variant = $this->effectiveSchema($variant, $spec);
+                if(isset($variant['type']) && is_string($variant['type'])) $types[] = $variant['type'];
+                foreach(($variant['properties'] ?? array()) as $name => $prop) $merged['properties'][$name] = $prop;
+                foreach(($variant['required'] ?? array()) as $name) $merged['required'][] = $name;
+            }
+            if($types) $merged['type'] = implode(' | ', array_unique($types));
+            return $merged['properties'] ? $merged : array('type' => implode(' | ', array_unique($types)), 'description' => $schema['description'] ?? '');
+        }
+        if(!empty($schema['allOf']))
+        {
+            $merged = array('type' => 'object', 'properties' => array(), 'required' => array());
+            foreach($schema['allOf'] as $part)
+            {
+                $part = $this->effectiveSchema($part, $spec);
+                $merged['properties'] = array_merge($merged['properties'], $part['properties'] ?? array());
+                $merged['required']   = array_merge($merged['required'], $part['required'] ?? array());
+            }
+            return $merged;
+        }
+        return $schema;
+    }
+
+    /**
+     * @param string $path
+     * @access private
+     * @return string
+     */
+    private function relativePath(string $path): string
+    {
+        $real = realpath($path) ?: $path;
+        $root = realpath($this->root) ?: $this->root;
+        return strpos($real, $root . '/') === 0 ? substr($real, strlen($root) + 1) : $path;
+    }
+
+    /**
+     * @param array $files
      * @access private
      * @return int
      */
     private function write(array $files): int
     {
-        $written = 0;
         foreach($files as $relative => $content)
         {
             $target = $this->root . '/' . $relative;
-            $dir    = dirname($target);
-            if(!is_dir($dir) && !mkdir($dir, 0777, true))
-            {
-                fwrite(STDERR, "无法创建目录：{$dir}\n");
-                return 2;
-            }
+            if(!is_dir(dirname($target))) mkdir(dirname($target), 0777, true);
             file_put_contents($target, $content);
-            $written++;
-            if(!$this->quiet) echo "  write  {$relative} (" . number_format(strlen($content)) . " 字节)\n";
+            if(!$this->quiet) echo '  write  ' . $relative . ' (' . number_format(strlen($content)) . " 字节)\n";
         }
-        if(!$this->quiet) echo "完成：{$written} 个文件。\n";
+        if(!$this->quiet) echo '完成：' . count($files) . " 个文件。\n";
         return 0;
     }
 
     /**
-     * 校验磁盘内容与生成结果是否一致。
-     *
-     * @param  array $files
+     * @param array $files
      * @access private
      * @return int
      */
@@ -1904,91 +2334,24 @@ JS;
             foreach($dirty as $file) fwrite(STDERR, "需要重新生成：{$file}\n");
             return 1;
         }
-        if(!$this->quiet) echo "校验通过：SDK 代码与文档站均与 " . $this->specSource . " 同步。\n";
+        if(!$this->quiet) echo "校验通过：两套 SDK 资源与文档站均与 OpenAPI 同步。\n";
         return 0;
-    }
-
-    /**
-     * 路径参数名转 PHP 变量名。
-     *
-     * @param  string $raw
-     * @access private
-     * @return string
-     */
-    private function phpName(string $raw): string
-    {
-        if($raw === 'id') return 'id';
-        $name = str_replace(' ', '', ucwords(str_replace('_', ' ', $raw)));
-        $name = lcfirst($name);
-        if(substr($name, -2) === 'Id') $name = substr($name, 0, -2) . 'ID';
-        return $name;
-    }
-
-    /**
-     * 生成锚点 id。
-     *
-     * @param  string $text
-     * @access private
-     * @return string
-     */
-    private function anchor(string $text): string
-    {
-        $anchor = strtolower(preg_replace('/[^A-Za-z0-9\-]+/', '-', $text));
-        return trim($anchor, '-');
-    }
-
-    /**
-     * HTML 转义。
-     *
-     * @param  string $text
-     * @access private
-     * @return string
-     */
-    private function escape(string $text): string
-    {
-        return htmlspecialchars($text, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-    }
-
-    /**
-     * 单引号字符串转义（用于 PHP 代码生成）。
-     *
-     * @param  string $text
-     * @access private
-     * @return string
-     */
-    private function escapeForCode(string $text): string
-    {
-        return str_replace(array('\\', "'"), array('\\\\', "\\'"), $text);
-    }
-
-    /**
-     * 相对仓库根路径。
-     *
-     * @param  string $path
-     * @access private
-     * @return string
-     */
-    private function relativePath(string $path): string
-    {
-        $real = realpath($path) ?: $path;
-        $root = realpath($this->root) ?: $this->root;
-        return strpos($real, $root . '/') === 0 ? substr($real, strlen($root) + 1) : $path;
     }
 }
 
-/* ---------------------------------------------------------------- CLI */
-
-$options = array('openapi' => null, 'root' => null, 'check' => false, 'docs' => false, 'quiet' => false);
+$options = array('profiles' => array('1.3', '1.4'), 'root' => null, 'check' => false, 'docs' => false, 'quiet' => false, 'openapi13' => null, 'openapi14' => null);
 foreach(array_slice($argv, 1) as $arg)
 {
-    if(strpos($arg, '--openapi=') === 0) $options['openapi'] = substr($arg, 10);
+    if(strpos($arg, '--profile=') === 0) $options['profiles'] = substr($arg, 10) === 'all' ? array('1.3', '1.4') : array(substr($arg, 10));
     elseif(strpos($arg, '--root=') === 0) $options['root'] = substr($arg, 7);
+    elseif(strpos($arg, '--openapi13=') === 0) $options['openapi13'] = substr($arg, 12);
+    elseif(strpos($arg, '--openapi14=') === 0) $options['openapi14'] = substr($arg, 12);
     elseif($arg === '--check') $options['check'] = true;
-    elseif($arg === '--docs')  $options['docs']  = true;
+    elseif($arg === '--docs') $options['docs'] = true;
     elseif($arg === '--quiet') $options['quiet'] = true;
     elseif($arg === '--help' || $arg === '-h')
     {
-        echo "用法：php misc/zai_sdk.php [--openapi=<path>] [--root=<path>] [--check] [--docs] [--quiet]\n";
+        echo "用法：php misc/zai_sdk.php [--profile=1.3|1.4|all] [--check] [--docs] [--quiet]\n";
         exit(0);
     }
     else
@@ -1998,8 +2361,11 @@ foreach(array_slice($argv, 1) as $arg)
     }
 }
 
-$root        = $options['root'] ?: dirname(__DIR__);
-$openapiPath = $options['openapi'] ?: $root . '/misc/zai/openapi.json';
-
-$generator = new zaiSdkGenerator($root, $openapiPath, $options['quiet']);
-exit($generator->run($options['check'], $options['docs']));
+$root = $options['root'] ?: dirname(__DIR__);
+if($options['docs']) $options['profiles'] = array('1.3', '1.4');
+$specs = array(
+    '1.3' => $options['openapi13'] ?: $root . '/misc/zai/1.3.8/openapi.json',
+    '1.4' => $options['openapi14'] ?: $root . '/misc/zai/1.4.0/openapi.json',
+);
+$generator = new zaiSdkGenerator($root, $specs, $options['quiet']);
+exit($generator->run($options['profiles'], $options['check'], $options['docs']));

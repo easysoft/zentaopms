@@ -9,69 +9,49 @@ declare(strict_types=1);
  */
 class zaiClient
 {
-    /**
-     * 响应归一化表：把服务端可能返回的多种形状统一为规范声明的字段。
-     *
-     * 背景：`zai-openapi.json` 声明 `GET /v8/models` 的响应为 {models: [...]}，真实服务返回裸数组 `[...]`，
-     * `GET /v8/agents`、`POST /v8/agents`、`POST /v8/agents/{id}/sessions` 等接口同样会返回裸数组或裸对象。
-     * 参考实现（f.sh.oop.cc/zai-sdk，与 zaisdk 同源的 TypeScript 前端 SDK）也遇到同一问题，其处理方式是
-     * 「将数组和 {models} 两种服务端响应统一为 {models}」；本 SDK 采用同样的归一化方式。
-     *
-     * 表内容来自 `misc/zai/openapi.json` 中 200 响应为 {字段: 对象|数组} 的接口；新增接口时同步补充。
-     * 归一化只在响应缺少该字段时补一层，服务端已返回规范结构时原样返回。
-     *
-     * @var array<string, string>
-     */
-    private const RESPONSE_NORMALIZE = array(
-        'GET /agents'                                                              => 'agents',
-        'POST /agents'                                                             => 'agent',
-        'GET /agents/{agent_id}'                                                   => 'agent',
-        'PUT /agents/{agent_id}'                                                   => 'agent',
-        'GET /agents/{agent_id}/workspaces'                                        => 'workspaces',
-        'GET /agents/{agent_id}/sessions'                                          => 'sessions',
-        'POST /agents/{agent_id}/sessions'                                         => 'session',
-        'GET /agents/{agent_id}/skills'                                            => 'skills',
-        'POST /agents/{agent_id}/skills'                                           => 'skill',
-        'PATCH /agents/{agent_id}/skills/{skill_id}'                               => 'skill',
-        'GET /agents/{agent_id}/workspaces/{workspace_id}/repos'                   => 'repositories',
-        'POST /agents/{agent_id}/workspaces/{workspace_id}/repos'                  => 'repository',
-        'PATCH /agents/{agent_id}/workspaces/{workspace_id}/repos/{repository_id}' => 'repository',
-        'GET /agents/{agent_id}/workspaces/{workspace_id}/repos/{repository_id}'   => 'repository',
-        'GET /sessions'                                                            => 'sessions',
-        'GET /sessions/{session_id}'                                               => 'session',
-        'GET /sessions/{session_id}/messages'                                      => 'messages',
-        'GET /sessions/{session_id}/files'                                         => 'root',
-        'GET /messages/{message_id}'                                               => 'message',
-        'GET /models'                                                              => 'models',
-        'POST /skills'                                                             => 'skill',
-        'PATCH /skills/{skill_id}'                                                 => 'skill',
-        'DELETE /skills/{skill_id}'                                                => 'skill',
-        'POST /skills/{skill_id}/undelete'                                         => 'skill',
-    );
-
-    /** @var zaiAgentsResource */
+    /** @var mixed 当前协议档案的 Agent 资源 */
     public $agents;
-    /** @var zaiExecutorResource */
+    /** @var mixed 1.3 执行器资源 */
     public $executor;
-    /** @var zaiWorkspacesResource */
+    /** @var mixed 1.3 工作区资源 */
     public $workspaces;
-    /** @var zaiRepositoriesResource */
+    /** @var mixed 1.3 仓库资源 */
     public $repositories;
-    /** @var zaiSessionsResource */
+    /** @var mixed 当前协议档案的会话资源 */
     public $sessions;
-    /** @var zaiMessagesResource */
+    /** @var mixed 当前协议档案的消息资源 */
     public $messages;
-    /** @var zaiAgentSkillsResource */
+    /** @var mixed 当前协议档案的 Agent 技能挂载资源 */
     public $agentSkills;
-    /** @var zaiSkillsResource */
+    /** @var mixed 当前协议档案的技能资源 */
     public $skills;
-    /** @var zaiModelsResource */
+    /** @var mixed 1.3 为 models，1.4 为 settings.models 兼容别名 */
     public $models;
-    /** @var zaiMemoriesResource */
+    /** @var mixed 当前协议档案的记忆资源 */
     public $memories;
+    /** @var mixed 1.4 当前用户资源 */
+    public $me;
+    /** @var mixed 1.4 Chat 资源 */
+    public $chat;
+    /** @var mixed 1.4 Coding 资源 */
+    public $coding;
+    /** @var mixed 1.4 QA 资源 */
+    public $qa;
+    /** @var mixed 1.4 文件提取资源 */
+    public $files;
+    /** @var mixed 1.4 应用设置资源 */
+    public $settings;
+    /** @var mixed 1.4 兼容别名，指向 settings.models */
+    public $channels;
+    /** @var mixed 1.4 兼容别名，指向 settings.signingSecret */
+    public $signingSecret;
+    /** @var mixed 1.4 兼容别名，指向 me */
+    public $quota;
 
-    /** @var string API 根地址（含 /v8） */
+    /** @var string API 根地址（含 /v8 或 /v1/zai） */
     private string $baseUrl = '';
+    /** @var zaiApiProfile */
+    private zaiApiProfile $profile;
     /** @var zaiTokenProvider */
     private zaiTokenProvider $tokenProvider;
     /** @var zaiTransport */
@@ -86,7 +66,7 @@ class zaiClient
     /**
      * 构造函数。
      *
-     * @param  array $config baseUrl / tokenProvider / headers / timeout / admin / transport / handler /
+     * @param  array $config baseUrl / profile / tokenProvider / headers / timeout / admin / transport / handler /
      *                       logger / logFile / logBodyLimit / logContext
      * @access public
      */
@@ -98,6 +78,18 @@ class zaiClient
         if(empty($config['tokenProvider']) || !$config['tokenProvider'] instanceof zaiTokenProvider)
         {
             throw new zaiClientError(zaiClientError::INVALID_INPUT, 'tokenProvider 必须是 zaiTokenProvider 实例');
+        }
+
+        $this->profile = zaiApiProfile::fromConfig($config);
+        $expectedPath = $this->profile->getBasePath();
+        $otherPath    = $this->profile->isV1() ? '/v8' : '/v1/zai';
+        if(substr($baseUrl, -strlen($otherPath)) === $otherPath)
+        {
+            throw new zaiClientError(zaiClientError::INVALID_INPUT, "baseUrl 与协议档案 {$this->profile->getName()} 不一致");
+        }
+        if(substr($baseUrl, -strlen($expectedPath)) !== $expectedPath)
+        {
+            throw new zaiClientError(zaiClientError::INVALID_INPUT, "baseUrl 必须以 {$expectedPath} 结尾");
         }
 
         /* 请求日志：可以直接注入 zaiLogger，也可以给一个日志文件路径（便于禅道侧按开关构造）。 */
@@ -119,16 +111,14 @@ class zaiClient
             : new zaiTransport($config['handler'] ?? null, $this->timeout, $logger);
         if($logger !== null) $this->transport->setLogger($logger);
 
-        $this->agents      = new zaiAgentsResource($this);
-        $this->executor    = new zaiExecutorResource($this);
-        $this->workspaces  = new zaiWorkspacesResource($this);
-        $this->repositories = new zaiRepositoriesResource($this);
-        $this->sessions    = new zaiSessionsResource($this);
-        $this->messages    = new zaiMessagesResource($this);
-        $this->agentSkills = new zaiAgentSkillsResource($this);
-        $this->skills      = new zaiSkillsResource($this);
-        $this->models      = new zaiModelsResource($this);
-        $this->memories    = new zaiMemoriesResource($this);
+        $resourcesClass = $this->profile->getResourcesClass();
+        $resourcesClass::attach($this);
+
+        if($this->profile->isV1())
+        {
+            $this->models = $this->settings->models;
+            $this->quota  = $this->me;
+        }
     }
 
     /**
@@ -140,6 +130,17 @@ class zaiClient
     public function getBaseUrl(): string
     {
         return $this->baseUrl;
+    }
+
+    /**
+     * 取协议档案。
+     *
+     * @access public
+     * @return zaiApiProfile
+     */
+    public function getProfile(): zaiApiProfile
+    {
+        return $this->profile;
     }
 
     /**
@@ -222,12 +223,13 @@ class zaiClient
      * @access public
      * @return Generator<array>
      */
-    public function stream(string $method, string $path, array $pathParams = array(), array $query = array(), array $body = array(), array $options = array()): Generator
+    public function stream(string $method, string $path, array $pathParams = array(), array $query = array(), array $body = array(), array $options = array(), bool $requireDone = true): Generator
     {
         $url     = $this->buildUrl($path, $pathParams, $query);
         $request = $this->buildRequest($method, $body, $options, 'stream');
         $request['headers']['Accept'] = 'text/event-stream';
 
+        $options['requireDone'] = $requireDone;
         return $this->parseSse($this->transport->stream($method, $url, $request), $options, $method, $url);
     }
 
@@ -267,7 +269,7 @@ class zaiClient
      */
     private function buildRequest(string $method, array $body, array $options, string $kind): array
     {
-        $useAdmin = !empty($options['admin']) || $this->admin;
+        $useAdmin = array_key_exists('admin', $options) ? !empty($options['admin']) : $this->admin;
         $token    = $useAdmin ? $this->tokenProvider->getAdminToken() : $this->tokenProvider->getToken();
 
         $headers = array_merge($this->headers, (array)($options['headers'] ?? array()));
@@ -283,6 +285,11 @@ class zaiClient
         {
             $request['multipart'] = true;
             $request['formData']  = $this->buildFormData($body);
+        }
+        elseif($kind === 'binary-upload')
+        {
+            $request['body'] = (string)($body['content'] ?? '');
+            $headers['Content-Type'] = 'application/octet-stream';
         }
         elseif($body || in_array($method, array('POST', 'PUT', 'PATCH', 'DELETE'), true))
         {
@@ -400,11 +407,13 @@ class zaiClient
         if(!is_array($data)) return array('data' => $data);
 
         /* 归一化：服务端返回裸数组或裸对象时补成规范声明的对象字段（与参考实现的处理方式一致）。 */
-        $normalizeKey = self::RESPONSE_NORMALIZE[$method . ' ' . $path] ?? '';
+        $normalizeTable = $this->profile->isV1() ? zaiResources14::RESPONSE_NORMALIZE : zaiResources::RESPONSE_NORMALIZE;
+        $normalizeKey = $normalizeTable[$method . ' ' . $path] ?? '';
         if($normalizeKey !== '' && !array_key_exists($normalizeKey, $data))
         {
             $data = array($normalizeKey => $data);
         }
+        if($this->profile->isV1() && $path === '/models') $data = zaiNormalizer::models($data);
         return $data;
     }
 
@@ -424,7 +433,7 @@ class zaiClient
      */
     private function normalizeQuery(string $method, string $path, array $query): array
     {
-        if($path === '/models' && array_key_exists('all', $query)) $query['all'] = $this->normalizeAllFlag($query['all']);
+        if(!$this->profile->isV1() && $path === '/models' && array_key_exists('all', $query)) $query['all'] = $this->normalizeAllFlag($query['all']);
         return $query;
     }
 
@@ -470,7 +479,7 @@ class zaiClient
         $event  = '';
         $id     = null;
         $data   = array();
-        $done   = false;
+        $requireDone = !isset($options['requireDone']) || (bool)$options['requireDone'];
         $limit  = $this->transport->getBufferLimit();
 
         foreach($chunks as $chunk)
@@ -497,24 +506,9 @@ class zaiClient
                     {
                         $raw  = implode("\n", $data);
                         $data = array();
-                        if(trim($raw) === '[DONE]')
-                        {
-                            $done = true;
-                            yield array('type' => 'done');
-                            return;
-                        }
-                        $decoded = json_decode($raw, true);
-                        if(json_last_error() !== JSON_ERROR_NONE)
-                        {
-                            throw new zaiClientError(zaiClientError::INVALID_RESPONSE, 'SSE data 不是合法 JSON：' . $url, array('body' => $raw, 'method' => $method, 'path' => $url));
-                        }
-                        yield array(
-                            'type'    => 'data',
-                            'event'   => $event !== '' ? $event : 'message',
-                            'id'      => $id,
-                            'rawData' => $raw,
-                            'data'    => $decoded,
-                        );
+                        $decoded = $this->decodeSseData($raw, $event, $id, $method, $url);
+                        yield $decoded;
+                        if($decoded['type'] === 'done') return;
                     }
                     $event = '';
                     $id    = null;
@@ -530,9 +524,54 @@ class zaiClient
             }
         }
 
-        if(!$done)
+        if(trim($buffer) !== '')
+        {
+            list($field, $value) = array_pad(explode(':', $buffer, 2), 2, '');
+            $value = ltrim($value, ' ');
+            if($field === 'data')      $data[] = $value;
+            elseif($field === 'event') $event = $value;
+            elseif($field === 'id')    $id = $value;
+        }
+        if($data)
+        {
+            $raw = implode("\n", $data);
+            $decoded = $this->decodeSseData($raw, $event, $id, $method, $url);
+            yield $decoded;
+            if($decoded['type'] === 'done') return;
+        }
+
+        if($requireDone)
         {
             throw new zaiClientError(zaiClientError::INVALID_RESPONSE, 'SSE 流未收到 [DONE] 就结束：' . $url, array('method' => $method, 'path' => $url));
         }
+    }
+
+    /**
+     * 解析一个 SSE data 事件。
+     *
+     * @param  string      $raw
+     * @param  string      $event
+     * @param  string|null $id
+     * @param  string      $method
+     * @param  string      $url
+     * @access private
+     * @return array
+     */
+    private function decodeSseData(string $raw, string $event, ?string $id, string $method, string $url): array
+    {
+        if(trim($raw) === '[DONE]') return array('type' => 'done');
+
+        $decoded = json_decode($raw, true);
+        if(json_last_error() !== JSON_ERROR_NONE)
+        {
+            throw new zaiClientError(zaiClientError::INVALID_RESPONSE, 'SSE data 不是合法 JSON：' . $url, array('body' => $raw, 'method' => $method, 'path' => $url));
+        }
+        return array(
+            'type'    => 'data',
+            'event'   => $event !== '' ? $event : 'message',
+            'id'      => $id,
+            'rawData' => $raw,
+            'data'    => $decoded,
+        );
     }
 }

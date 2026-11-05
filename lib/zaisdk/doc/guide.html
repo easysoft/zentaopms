@@ -3,114 +3,80 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>使用指南 · 禅道 ZAI PHP SDK</title>
-<meta name="color-scheme" content="light dark">
-<script>/* 在样式表之前恢复主题，避免深色主题下切换页面时先闪浅色。 */(function(){try{var t=localStorage.getItem("zai-doc-theme");var d=document.documentElement;if(t==="dark"||t==="light")d.setAttribute("data-theme",t);d.style.backgroundColor=d.getAttribute("data-theme")==="dark"?"#0f1116":"#ffffff";}catch(e){}})();</script>
-<link rel="stylesheet" href="assets/style.css">
-</head>
-<body>
-<header class="topbar">
-  <div class="brand"><a href="index.html">禅道 ZAI PHP SDK</a> <span class="ver">OpenAPI 1.0.0</span></div>
-  <nav class="pages"><a href="index.html">概览</a>
+<title>使用指南 · 禅道 ZAI PHP SDK</title><meta name="color-scheme" content="light dark"><script>/* 在样式表之前恢复主题，避免深色主题切换页面时闪浅色。 */(function(){try{var t=localStorage.getItem("zai-doc-theme");var d=document.documentElement;if(t==="dark"||t==="light")d.setAttribute("data-theme",t);d.style.backgroundColor=d.getAttribute("data-theme")==="dark"?"#0f1116":"#ffffff";}catch(e){}})();</script><link rel="stylesheet" href="assets/style.css"></head><body><header class="topbar"><div class="brand"><a href="index.html">禅道 ZAI PHP SDK</a> <span class="ver">1.3 / 1.4</span></div><nav class="pages"><a href="index.html">概览</a>
 <a href="guide.html" class="active">使用指南</a>
 <a href="api.html">接口参考</a>
-</nav>
-  <div class="tools">
-    <div class="search-box">
-      <input id="search" type="search" placeholder="搜索资源或方法…" autocomplete="off">
-      <div id="search-results" class="search-results" hidden></div>
-    </div>
-    <button id="theme" type="button" title="切换主题">◐</button>
-  </div>
-</header>
-<div class="layout">
-<details class="sidebar" id="doc-nav" open>
-<summary>目录与资源</summary>
-<div class="sidebar-body">
-<div class="group"><div class="group-title">页面</div>
-<a href="index.html">概览与快速开始</a>
-<a href="guide.html" class="active">使用指南</a>
-<a href="api.html">接口参考</a>
-</div>
-<div class="group"><div class="group-title">资源</div>
-<a href="api.html#agents" data-resource="agents"><span class="label">Agent</span><span class="count">5</span></a>
-<a href="api.html#executor" data-resource="executor"><span class="label">执行器</span><span class="count">4</span></a>
-<a href="api.html#workspaces" data-resource="workspaces"><span class="label">工作区</span><span class="count">5</span></a>
-<a href="api.html#repositories" data-resource="repositories"><span class="label">代码仓库</span><span class="count">8</span></a>
-<a href="api.html#sessions" data-resource="sessions"><span class="label">会话</span><span class="count">13</span></a>
-<a href="api.html#messages" data-resource="messages"><span class="label">消息</span><span class="count">6</span></a>
-<a href="api.html#agentskills" data-resource="agentSkills"><span class="label">Agent 技能挂载</span><span class="count">4</span></a>
-<a href="api.html#skills" data-resource="skills"><span class="label">技能</span><span class="count">10</span></a>
-<a href="api.html#models" data-resource="models"><span class="label">模型</span><span class="count">1</span></a>
-<a href="api.html#memories" data-resource="memories"><span class="label">记忆</span><span class="count">16</span></a>
-</div>
-</div>
-</details>
-<main id="content">
-<section class="hero">
-<h1>使用指南</h1>
-<p>Token 与自动续期、请求配置、流式响应、文件上传下载、错误处理与禅道集成。</p>
-</section>
-<section id="token">
-<h2>Token 与自动续期</h2>
-<p>两种来源互斥：<code>credentials</code> 本地签发，或 <code>fetchToken</code> 从业务后端取 Token。</p>
-<pre data-lang="php"><code>// 服务端本地签发
-$provider = zaiTokenProvider::fromCredentials($appID, $appKey, $userID);        // expiresInSeconds 默认 1000
+</nav><div class="tools"><div class="search-box"><input id="search" type="search" placeholder="搜索资源、方法或字段…" autocomplete="off"><div id="search-results" class="search-results" hidden></div></div><select id="profile" title="切换协议"><option value="all">全部协议</option><option value="1.3">ZAI 1.3.x</option><option value="1.4">ZAI 1.4.0</option></select><button id="theme" type="button" title="切换主题">◐</button></div></header><div class="layout"><details class="sidebar" id="doc-nav" open><summary>目录与资源</summary><div class="sidebar-body"><div class="group"><div class="group-title">页面</div><a href="index.html">概览与快速开始</a><a href="guide.html" class="active">使用指南</a><a href="api.html">接口参考</a></div><div class="group" data-profile="1.3"><div class="group-title">ZAI 1.3.x</div><a href="api.html#1-3-agents" data-profile="1.3" data-resource="agents"><span class="label">Agent</span><span class="count">5</span></a><a href="api.html#1-3-executor" data-profile="1.3" data-resource="executor"><span class="label">执行器</span><span class="count">4</span></a><a href="api.html#1-3-workspaces" data-profile="1.3" data-resource="workspaces"><span class="label">工作区</span><span class="count">5</span></a><a href="api.html#1-3-repositories" data-profile="1.3" data-resource="repositories"><span class="label">代码仓库</span><span class="count">8</span></a><a href="api.html#1-3-sessions" data-profile="1.3" data-resource="sessions"><span class="label">普通会话</span><span class="count">13</span></a><a href="api.html#1-3-messages" data-profile="1.3" data-resource="messages"><span class="label">普通消息</span><span class="count">6</span></a><a href="api.html#1-3-agentskills" data-profile="1.3" data-resource="agentSkills"><span class="label">Agent 技能挂载</span><span class="count">4</span></a><a href="api.html#1-3-skills" data-profile="1.3" data-resource="skills"><span class="label">技能</span><span class="count">10</span></a><a href="api.html#1-3-models" data-profile="1.3" data-resource="models"><span class="label">模型</span><span class="count">1</span></a><a href="api.html#1-3-memories" data-profile="1.3" data-resource="memories"><span class="label">记忆</span><span class="count">16</span></a></div><div class="group" data-profile="1.4"><div class="group-title">ZAI 1.4.0</div><a href="api.html#1-4-me" data-profile="1.4" data-resource="me"><span class="label">当前用户</span><span class="count">1</span></a><a href="api.html#1-4-agents" data-profile="1.4" data-resource="agents"><span class="label">Agent</span><span class="count">5</span></a><a href="api.html#1-4-sessions" data-profile="1.4" data-resource="sessions"><span class="label">普通会话</span><span class="count">14</span></a><a href="api.html#1-4-messages" data-profile="1.4" data-resource="messages"><span class="label">普通消息</span><span class="count">6</span></a><a href="api.html#1-4-chat-conversations" data-profile="1.4" data-resource="chat.conversations"><span class="label">Chat 会话</span><span class="count">6</span></a><a href="api.html#1-4-chat-messages" data-profile="1.4" data-resource="chat.messages"><span class="label">Chat 消息</span><span class="count">6</span></a><a href="api.html#1-4-chat" data-profile="1.4" data-resource="chat"><span class="label">Chat</span><span class="count">2</span></a><a href="api.html#1-4-coding-workspaces" data-profile="1.4" data-resource="coding.workspaces"><span class="label">Coding 工作区</span><span class="count">7</span></a><a href="api.html#1-4-coding-repositories" data-profile="1.4" data-resource="coding.repositories"><span class="label">Coding 仓库</span><span class="count">9</span></a><a href="api.html#1-4-coding-keys" data-profile="1.4" data-resource="coding.keys"><span class="label">Coding 密钥</span><span class="count">3</span></a><a href="api.html#1-4-coding-runners" data-profile="1.4" data-resource="coding.runners"><span class="label">Runner 配置</span><span class="count">6</span></a><a href="api.html#1-4-coding-runners-instances" data-profile="1.4" data-resource="coding.runners.instances"><span class="label">Runner 实例</span><span class="count">5</span></a><a href="api.html#1-4-coding-agents" data-profile="1.4" data-resource="coding.agents"><span class="label">Coding Agent</span><span class="count">8</span></a><a href="api.html#1-4-coding-sessions" data-profile="1.4" data-resource="coding.sessions"><span class="label">Coding 会话</span><span class="count">17</span></a><a href="api.html#1-4-coding-toolcalls" data-profile="1.4" data-resource="coding.toolCalls"><span class="label">Coding 客户端工具</span><span class="count">1</span></a><a href="api.html#1-4-coding-turns" data-profile="1.4" data-resource="coding.turns"><span class="label">Coding Turn</span><span class="count">5</span></a><a href="api.html#1-4-coding-events" data-profile="1.4" data-resource="coding.events"><span class="label">Coding 事件</span><span class="count">2</span></a><a href="api.html#1-4-coding-interactions" data-profile="1.4" data-resource="coding.interactions"><span class="label">Coding 交互</span><span class="count">2</span></a><a href="api.html#1-4-coding-git" data-profile="1.4" data-resource="coding.git"><span class="label">Coding Git</span><span class="count">6</span></a><a href="api.html#1-4-coding-models" data-profile="1.4" data-resource="coding.models"><span class="label">Coding 模型</span><span class="count">1</span></a><a href="api.html#1-4-coding-modes" data-profile="1.4" data-resource="coding.modes"><span class="label">Coding 执行模式</span><span class="count">1</span></a><a href="api.html#1-4-agentskills" data-profile="1.4" data-resource="agentSkills"><span class="label">Agent 技能挂载</span><span class="count">4</span></a><a href="api.html#1-4-skills" data-profile="1.4" data-resource="skills"><span class="label">技能</span><span class="count">10</span></a><a href="api.html#1-4-memories" data-profile="1.4" data-resource="memories"><span class="label">记忆</span><span class="count">20</span></a><a href="api.html#1-4-qa" data-profile="1.4" data-resource="qa"><span class="label">问答 QA</span><span class="count">8</span></a><a href="api.html#1-4-files" data-profile="1.4" data-resource="files"><span class="label">文件提取</span><span class="count">1</span></a><a href="api.html#1-4-settings-models" data-profile="1.4" data-resource="settings.models"><span class="label">模型目录与管理</span><span class="count">6</span></a><a href="api.html#1-4-settings-channels" data-profile="1.4" data-resource="settings.channels"><span class="label">渠道管理</span><span class="count">2</span></a><a href="api.html#1-4-settings-signingsecret" data-profile="1.4" data-resource="settings.signingSecret"><span class="label">签名密钥管理</span><span class="count">2</span></a></div></div></details><main id="content"><section class="hero"><h1>使用指南</h1><p>双协议认证、Token 自动续期、请求配置、SSE、文件上传下载、错误处理与禅道集成。</p></section>
+<section id="authentication">
+<h2>协议与认证</h2>
+<pre data-lang="php"><code>// 1.3：双密钥本地签发
+$provider = zaiTokenProvider::fromCredentials($appID, $appKey, $userID, 1000, 60, $adminKey);
 
-// 浏览器/前端场景：由业务后端下发 Token
-$provider = zaiTokenProvider::fromCallback(function(): array {
-    return array(&#039;token&#039; =&gt; $token, &#039;expiresAt&#039; =&gt; $expiresAt);
-}, 60);
+// 1.4：API Key 签 ak-，首次普通请求读取 signing secret 后签 ek-
+$provider = zaiTokenProvider::fromApiKey($appID, $apiKey, $userID, function(): array {
+    return $client-&gt;settings-&gt;signingSecret-&gt;get();
+});
 
-// 手动签发
-$token  = zaiSdk::createToken($appID, $appKey, $userID, time() + 1000);
-$admin  = zaiSdk::createAdminToken($appID, $adminKey, $userID, time() + 1000);</code></pre>
+// 请求级令牌策略
+$client-&gt;settings-&gt;models-&gt;list(array(&#039;tokenType&#039; =&gt; &#039;admin&#039;));</code></pre>
 <ul>
-<li>首次请求取 Token；剩余有效期 ≤ <code>refreshBeforeSeconds</code>（默认 60 秒）时，在下一次请求前刷新。</li>
-<li>并发请求共享一次刷新，没有后台定时器；刷新失败后下次调用可再次尝试。</li>
-<li>新 Token 仍有效但已进入窗口时，本次调用直接使用，不会循环刷新。</li>
-<li><code>expiresAt</code> / <code>expiredTime</code> 都是 Unix <strong>秒</strong>；切换登录用户时重建提供者与客户端。</li>
+<li><code>appAdminAuth</code> 仅接受 <code>ak-</code>；<code>externalUserAuth</code> 仅接受 <code>ek-</code>。</li>
+<li><code>bearerAuth</code> 或未声明权限时默认使用 <code>ek-</code>，可通过 <code>tokenType</code> / <code>admin</code> 请求选项切换。</li>
+<li>固定权限接口收到冲突令牌类型时，在发请求前抛 <code>invalid-input</code>。</li>
+<li>1.4 普通令牌使用 <code>GET /v1/zai/signing_secret</code> 返回的 <code>signing_secret</code>；<code>invalidate()</code> 清令牌缓存，<code>invalidate(array('signingSecret' =&gt; true))</code> 同时清签名密钥缓存。</li>
 </ul>
 </section>
 <section id="options">
 <h2>客户端与请求配置</h2>
 <pre data-lang="php"><code>$client = zaiSdk::client(array(
-    &#039;baseUrl&#039;       =&gt; &#039;https://zai.example.com/v8&#039;,   // 或以 /v8 结尾的同源路径
+    &#039;baseUrl&#039;       =&gt; &#039;https://zai.example.com/v1/zai&#039;,
+    &#039;profile&#039;       =&gt; zaiApiProfile::V1_ZAI,
     &#039;tokenProvider&#039; =&gt; $provider,
     &#039;timeout&#039;       =&gt; 30,
     &#039;headers&#039;       =&gt; array(&#039;X-Request-ID&#039; =&gt; &#039;req-123&#039;),
 ));
 
-// 每个方法最后都可传请求选项
-$client-&gt;models-&gt;list(array(), array(&#039;timeout&#039; =&gt; 10, &#039;headers&#039; =&gt; array(&#039;X-Trace&#039; =&gt; &#039;1&#039;)));</code></pre>
-<div class="table-wrap"><table class="fields"><thead><tr><th>选项</th><th>类型</th><th>说明</th></tr></thead><tbody><tr><td><code>headers</code></td><td>array</td><td>追加请求头</td></tr><tr><td><code>timeout</code></td><td>int</td><td>秒；触发后按 <code>aborted</code> 处理</td></tr><tr><td><code>cancel</code></td><td>callable</td><td>返回 true 视为取消，按 <code>aborted</code> 处理</td></tr></tbody></table></div>
+$client-&gt;coding-&gt;sessions-&gt;list(array(&#039;page&#039; =&gt; 1), array(&#039;timeout&#039; =&gt; 10));</code></pre>
+<div class="table-wrap"><table class="fields"><thead><tr><th>选项</th><th>类型</th><th>说明</th></tr></thead><tbody><tr><td><code>headers</code></td><td>array</td><td>追加请求头</td></tr><tr><td><code>timeout</code></td><td>int</td><td>秒；触发后按 <code>aborted</code> 处理</td></tr><tr><td><code>cancel</code></td><td>callable</td><td>返回 true 视为取消，按 <code>aborted</code> 处理</td></tr><tr><td><code>tokenType</code></td><td>string</td><td><code>admin</code> / <code>ak</code> 或 <code>user</code> / <code>ek</code></td></tr></tbody></table></div>
 </section>
 <section id="stream">
 <h2>流式响应（SSE）</h2>
-<p><code>messages->send()</code> 固定 JSON，<code>messages->stream()</code> 固定 SSE（请求头 <code>Accept: text/event-stream</code>），调用方不需要传 stream 开关。</p>
-<pre data-lang="php"><code>foreach($client-&gt;messages-&gt;stream($sessionID, array(&#039;content&#039; =&gt; array(array(&#039;type&#039; =&gt; &#039;input_text&#039;, &#039;text&#039; =&gt; &#039;解释一下这段代码&#039;)))) as $event)
+<pre data-lang="php"><code>foreach($client-&gt;messages-&gt;stream($sessionID, $body) as $event)
 {
-    if($event[&#039;type&#039;] === &#039;done&#039;) break;     // 服务端 [DONE] 已到达
-    // $event = array(&#039;type&#039; =&gt; &#039;data&#039;, &#039;event&#039; =&gt; &#039;message&#039;, &#039;id&#039; =&gt; null, &#039;rawData&#039; =&gt; &#039;...&#039;, &#039;data&#039; =&gt; array(...))
+    if($event[&#039;type&#039;] === &#039;done&#039;) break;
     echo $event[&#039;event&#039;] . &#039;: &#039; . $event[&#039;rawData&#039;] . &quot;\n&quot;;
+}
+
+// Coding 状态流与事件流允许正常 EOF
+foreach($client-&gt;coding-&gt;events-&gt;stream($codingSessionID) as $event)
+{
+    echo $event[&#039;id&#039;] . &#039; &#039; . $event[&#039;event&#039;] . &quot;\n&quot;;
 }</code></pre>
+<p>流式请求使用 <code>Accept: text/event-stream</code>。</p>
 <ul>
-<li>事件结构：<code>{type:'data', event, id?, rawData, data}</code> 与 <code>{type:'done'}</code>；<code>event</code> 默认为 <code>message</code>。</li>
-<li>SDK 保留完整 chunk（所有 choice、工具调用增量、usage 与新字段），不自动抽取文本、不自动执行工具。</li>
-<li>异常 JSON、错误事件、无效 UTF-8、超过 1 MiB 解析缓冲、未收到 <code>[DONE]</code> 就结束都会抛 <code>invalid-response</code>；网络读取失败 <code>network</code>；超时与取消 <code>aborted</code>。</li>
-<li>流不自动重试或重连；提前结束迭代即释放连接。</li>
+<li><code>messages.stream()</code> 与 <code>chat.*.stream()</code> 要求收到 <code>[DONE]</code>。</li>
+<li><code>coding.events.stream()</code> 与 <code>coding.agents.streamStatus()</code> 允许正常 EOF。</li>
+<li>事件结构：<code>{type:'data', event, id?, rawData, data}</code> 与 <code>{type:'done'}</code>。</li>
+<li>异常 JSON、超 1 MiB 缓冲或应结束时缺少 <code>[DONE]</code> 抛 <code>invalid-response</code>；流不自动重试或重连。</li>
 </ul>
 </section>
 <section id="files">
 <h2>文件上传与下载</h2>
-<pre data-lang="php"><code>// 上传：内容或本地文件路径
-$client-&gt;sessions-&gt;uploadFile($sessionID, array(&#039;path&#039; =&gt; &#039;input/report.txt&#039;, &#039;filename&#039; =&gt; &#039;report.txt&#039;, &#039;content&#039; =&gt; $text));
-$client-&gt;sessions-&gt;uploadFile($sessionID, array(&#039;path&#039; =&gt; &#039;input/report.txt&#039;, &#039;file&#039; =&gt; &#039;/tmp/report.txt&#039;));
+<pre data-lang="php"><code>// 1.3 / 1.4 普通会话文件
+$client-&gt;sessions-&gt;uploadFile($sessionID, array(
+    &#039;path&#039;     =&gt; &#039;input/report.txt&#039;,
+    &#039;filename&#039; =&gt; &#039;report.txt&#039;,
+    &#039;content&#039;  =&gt; $text,
+));
 
-// 读取（JSON 规范结构）与下载（二进制）
+// 1.4 Coding 附件使用 application/octet-stream
+$client-&gt;coding-&gt;sessions-&gt;uploadFile($codingSessionID, array(&#039;name&#039; =&gt; &#039;report.txt&#039;), array(
+    &#039;content&#039; =&gt; $binary,
+));
+
 $file   = $client-&gt;sessions-&gt;readFile($sessionID, array(&#039;path&#039; =&gt; &#039;input/report.txt&#039;));
 $binary = $client-&gt;sessions-&gt;downloadFile($sessionID, array(&#039;path&#039; =&gt; &#039;input/report.txt&#039;));</code></pre>
-<p>上传自动构造 multipart，调用方不要设置 <code>Content-Type</code>；仓库文件同样提供 readFile / downloadFile，需额外传 Agent、工作区与仓库 ID。</p>
+<p>普通 multipart 上传会自动组装文件字段；Coding 二进制上传以原始请求体发送。下载接口固定返回二进制字符串。</p>
 </section>
 <section id="errors">
 <h2>错误处理</h2>
@@ -120,25 +86,19 @@ $binary = $client-&gt;sessions-&gt;downloadFile($sessionID, array(&#039;path&#03
 }
 catch(zaiClientError $e)
 {
-    if($e-&gt;getCode() === &#039;authentication&#039;) { /* 检查凭据、有效期与权限 */ }
+    if($e-&gt;getCode() === &#039;authentication&#039;) { /* 凭据、有效期或权限 */ }
     elseif($e-&gt;getCode() === &#039;aborted&#039;)    { /* 取消或超时 */ }
     else                                   { error_log($e-&gt;getCode() . &#039; &#039; . $e-&gt;status . &#039; &#039; . $e-&gt;method . &#039; &#039; . $e-&gt;path); }
 }</code></pre>
-<div class="table-wrap"><table class="fields"><thead><tr><th>code</th><th>含义</th><th>建议</th></tr></thead><tbody><tr><td><code>authentication</code></td><td>Token 获取失败、无效 Token，或 HTTP 401 / 403</td><td>检查凭据、有效期、用户身份与权限</td></tr><tr><td><code>http</code></td><td>除 401 / 403 外的非成功 HTTP 响应</td><td>检查 status、body 与接口参数</td></tr><tr><td><code>network</code></td><td>连接或响应读取失败</td><td>检查网络与代理；重试前确认操作可重复</td></tr><tr><td><code>aborted</code></td><td>主动取消或超时</td><td>按应用的取消或超时流程处理</td></tr><tr><td><code>invalid-input</code></td><td>无法构造请求、无效路径 ID、上传格式或配置错误</td><td>修正调用参数</td></tr><tr><td><code>invalid-response</code></td><td>意外成功状态、错误媒体类型、无效 JSON / SSE</td><td>核对 API 版本与服务端响应</td></tr></tbody></table></div>
-<p>正常 HTTP 内的业务结果（如 <code>ok: false</code>）原样返回，不抛异常；SDK 不自动重试、不重连、不执行工具。</p>
+<div class="table-wrap"><table class="fields"><thead><tr><th>code</th><th>含义</th><th>建议</th></tr></thead><tbody><tr><td><code>authentication</code></td><td>Token 获取失败、无效 Token，或 HTTP 401 / 403</td><td>检查凭据、有效期、用户身份与权限</td></tr><tr><td><code>http</code></td><td>除 401 / 403 外的非成功 HTTP 响应</td><td>检查 status、body 与接口参数</td></tr><tr><td><code>network</code></td><td>连接或响应读取失败</td><td>检查网络与代理；重试前确认操作是否可重复</td></tr><tr><td><code>aborted</code></td><td>主动取消或超时</td><td>按应用的取消或超时流程处理</td></tr><tr><td><code>invalid-input</code></td><td>无法构造请求、无效路径 ID、上传格式或配置错误</td><td>修正调用参数</td></tr><tr><td><code>invalid-response</code></td><td>错误媒体类型、非法 JSON / SSE 或缺少结束标记</td><td>核对 API 版本与服务端响应</td></tr></tbody></table></div>
 </section>
 <section id="zentao">
 <h2>禅道集成</h2>
 <ul>
-<li><code>zaiSdk::fromSetting($setting, $userID)</code> 由 ZAI 设置构造客户端：host / port 拼 baseUrl，<code>token</code> 用于 <code>ek-</code>、<code>adminToken</code> 用于 <code>ak-</code>。</li>
-<li>调用方显式传 <code>$userID</code>：工作流 AI 用共享身份，普通能力用当前账号。</li>
-<li><code>bin/kx</code> 在单实例模式下注入公司第一个超管以通过 <code>isLogon()</code> 校验，令牌 <code>user_id</code> 仍为共享身份。</li>
-<li>调试建议：<code>zaiClientError</code> 的 <code>status</code> / <code>body</code> / <code>path</code> 足够定位；需要完整会话轨迹时按 session id 查询服务端。</li>
+<li><code>zaiSdk::fromSetting($setting, $userID, $admin, $options)</code> 自动按 <code>apiKey</code> 选择协议并创建 Token Provider。</li>
+<li>选档纯本地完成，构造客户端不会请求版本接口或模型列表。</li>
+<li>1.4 模型保留 <code>model_id</code>，同时附加兼容字段 <code>id = model_id</code>，现有工作流模型下拉可直接使用。</li>
+<li>请求日志通过 <code>logger</code> 或 <code>logFile</code> 注入，请求头中的令牌只保留认证类型和前缀。</li>
 </ul>
 </section>
-</main>
-</div>
-<footer class="pagefooter">本页由 <code>misc/zai_sdk.php</code> 生成 · OpenAPI 1.0.0 · <code>222044a74b25</code> · 来源 misc/zai/openapi.json</footer>
-<script src="assets/app.js"></script>
-</body>
-</html>
+</main></div><footer class="pagefooter">本页由 <code>misc/zai_sdk.php</code> 生成 · 1.3：OpenAPI 1.0.0 · <code>9c8791bc99db</code> · misc/zai/1.3.8/openapi.json · 1.4：OpenAPI 1.0.0 · <code>afa09172ebd6</code> · misc/zai/1.4.0/openapi.json</footer><script src="assets/app.js"></script></body></html>
