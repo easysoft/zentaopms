@@ -3270,4 +3270,77 @@ class projectModel extends model
 
         return $actualDays;
     }
+
+    #region
+    # 入参：date（Y-m-d）、days（>=0）、direction（forward|backward）、unit（natural|workday）、project、execution（取 schedule；任务用所属执行，执行自身用自己的 schedule，空则用项目 schedule）
+    # 权限：无（内部方法）
+    # 参照：project::getWorkingDays、project::computeSchedule（workDays 1=周六上班 2=周日上班）
+    #
+    # 处理流程（伪代码）：
+    #   if(days==0 或零日期) return date;
+    #   if(unit==natural) return date ± days 个自然日;
+    #   schedule = execution.schedule 非空 ? execution : project; 再叠加 holiday 的休息日/补班
+    #   按 direction 逐日走动，只数工作日，走满 days 后返回该日
+    #
+    # 边界：目标日落在休息日时继续走到下一个工作日（提前则向前）。days=0 原样返回。
+    # 前端：无（纯后端）
+    #endregion
+    /**
+     * 按自然日或工作日平移一个日期。
+     * Shift a date by natural days or working days.
+     *
+     * @param  string $date
+     * @param  int    $days
+     * @param  string $direction
+     * @param  string $unit
+     * @param  object $project
+     * @param  object $execution
+     * @access public
+     * @return string
+     */
+    public function shiftDate(string $date, int $days, string $direction, string $unit, object $project, object $execution): string
+    {
+        /* 实现阶段补齐返回。 */
+    }
+
+    #region
+    # 入参：projectID；executionIdList[]、taskIdList[]；beginDirection、beginDays、endDirection、endDays、unit。均来自 POST。
+    # 权限：无（由 control 校验 project:batchChangePlanDate）
+    # 参照：execution::checkBeginAndEndDate；task::computeBeginAndEnd（仅参考，本方法不调用它，避免改到未选中子任务）；IPD 串行见 programplan::isSerialStageConflict
+    #
+    # 处理流程（伪代码）：
+    #   读取项目、选中执行、选中任务、未选中的子阶段/子任务。评审点直接丢弃。
+    #   先算每个选中项的新 begin/end（执行 begin/end，任务 estStarted/deadline），days=0 的一侧不动。
+    #   过滤且不落库：已关闭；任务起止有空日期；调完后 begin>end；执行超出项目起止；子阶段超出父阶段（父级本次仍保存则用新日期）；
+    #     父级新范围包不住未选中子阶段/子任务则过滤该父级；
+    #     edition==ipd 且 model==ipd 且 parallel 为空：grade=1 与相邻一级阶段（对方仍保存则用新日期）重叠则过滤，调用 programplan::isSerialStageConflict；
+    #     taskDateLimit==limit：子任务超出父任务则过滤；
+    #     taskDateLimit==auto：子任务超出父任务则延长父任务（已关闭的父任务不延长，改过滤子任务）；延长后超出所属执行则放宽该执行。
+    #       放宽后若执行超出项目、父阶段或串行冲突，则本条子任务过滤，父任务和执行都不改。
+    #   全部算完再写库：更新执行 begin/end/days（calcDaysForStage），有 schedule 则 computeSchedule 重算；更新任务 estStarted/deadline。
+    #   副作用：每条实际改动写 action edited + history（begin/end 或 estStarted/deadline）。不改依赖、不改评审点日期。
+    #   部分成功返回 success，message 拼接各过滤句与“将同步延长父任务的起止时间”；全部被过滤返回 fail。
+    #
+    # 边界：id 不属于本项目 -> 过滤。两边天数都是 0 -> 不更新该项。取消状态不按关闭过滤。
+    # 前端：无（由 control 把 message/load 返回给弹窗）
+    #endregion
+    /**
+     * 计算并保存执行与任务的计划日期平移。
+     * Shift and save plan dates for executions and tasks.
+     *
+     * @param  int    $projectID
+     * @param  array  $executionIdList
+     * @param  array  $taskIdList
+     * @param  string $beginDirection
+     * @param  int    $beginDays
+     * @param  string $endDirection
+     * @param  int    $endDays
+     * @param  string $unit
+     * @access public
+     * @return array
+     */
+    public function batchShiftPlanDate(int $projectID, array $executionIdList, array $taskIdList, string $beginDirection, int $beginDays, string $endDirection, int $endDays, string $unit): array
+    {
+        /* 实现阶段补齐返回。 */
+    }
 }
