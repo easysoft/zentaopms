@@ -1,4 +1,10 @@
 .natural-language-editor-layout {display: grid; grid-template-columns: minmax(240px, 1fr) 20px minmax(0, 2fr); align-items: stretch; min-height: 180px; overflow: visible;}
+/* 保留旧扩展放在编辑容器内的构建器 iframe，仅隐藏自然语言控件。 */
+/* Keep legacy builder iframes inside the editor visible. */
+.natural-language-query-root[data-mode="builder"] .natural-language-editor-layout,
+.natural-language-query-root[data-mode="builder"] .natural-language-sql-editor {display: block; min-height: 0;}
+.natural-language-query-root[data-mode="builder"] .natural-language-panel,
+.natural-language-query-root[data-mode="builder"] .natural-language-toggle {display: none;}
 .natural-language-panel {display: flex; grid-column: 1; flex-direction: column; align-self: stretch; width: 100%; min-width: 0; min-height: 180px; box-sizing: border-box; overflow: hidden; background: var(--color-canvas, #fff); border: 1px solid var(--color-border, #d8dee8); border-radius: 4px; transition: border-color .15s, box-shadow .15s;}
 .natural-language-title {flex: none; box-sizing: border-box; margin: 0; padding: 10px 11px; color: var(--color-text, inherit); font-weight: 600; line-height: 20px; background: transparent; border: 0;}
 .natural-language-sql-editor #querySql textarea,

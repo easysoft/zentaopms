@@ -448,7 +448,7 @@
         $toggle.find('.icon').toggleClass('icon-angle-left', !collapsed).toggleClass('icon-angle-right', collapsed);
         if(!$root.attr('data-natural-language-phase') || $root.attr('data-natural-language-phase') === 'idle')
         {
-            $button.text(collapsed ? $root.data('queryLabel') : $root.data('translateQueryLabel'));
+            $button.text(collapsed || $root.attr('data-mode') !== 'text' ? $root.data('queryLabel') : $root.data('translateQueryLabel'));
         }
 
         if(persist)
@@ -464,7 +464,7 @@
             ? $root.data('translatingLabel')
             : (phase === 'querying'
                 ? $root.data('queryingLabel')
-                : ($root.hasClass('is-natural-language-collapsed') ? $root.data('queryLabel') : $root.data('translateQueryLabel')));
+                : ($root.hasClass('is-natural-language-collapsed') || $root.attr('data-mode') !== 'text' ? $root.data('queryLabel') : $root.data('translateQueryLabel')));
 
         $root.attr('data-natural-language-phase', phase);
         $button.prop('disabled', phase !== 'idle').toggleClass('disabled', phase !== 'idle').text(label);
@@ -486,6 +486,24 @@
     {
         const name = $root.data(key);
         return name && typeof global[name] === 'function' ? global[name] : null;
+    }
+
+    function setMode(container, mode)
+    {
+        const $root = $(container);
+        if(!$root.length || !$root.hasClass('natural-language-query-root')) return;
+
+        if($root.attr('data-mode') !== mode)
+        {
+            /* Invalidate the request even if the user switches back before it completes. */
+            const request = activeRequests.get($root[0]);
+            if(request) request.cancelled = true;
+            activeRequests.delete($root[0]);
+            $root.removeAttr('data-natural-language-request');
+            $root.attr('data-mode', mode);
+            showMessage($root, '');
+            setPhase($root, 'idle');
+        }
     }
 
     function init(container)
@@ -652,6 +670,7 @@
         generateSQL: generateSQL,
         normalizeGeneratedSQL: normalizeGeneratedSQL,
         init: init,
+        setMode: setMode,
         run: run,
         toggle: toggle
     };
