@@ -21,6 +21,19 @@ $(document).off('click', '#showStage').on('click', '#showStage', function()
     reloadPage();
 });
 
+/*
+  TODO【项目执行-编辑状态-过滤任务】任务#168997
+  现状：batch-btn 把勾选 id 去掉 pid 后全部当 executionIDList 提交。
+  设计（伪代码）：
+    execIDs = 勾选里 id 以 pid 开头
+    taskIDs = 勾选里 id 以 tid 开头且 type != point
+    if(taskIDs.length) zui.Modal.alert(batchTaskFilteredTip); // 该操作只针对阶段/迭代/看板，任务将被过滤
+    if(!execIDs.length) return;
+    form 只 append executionIDList[]（去掉 pid）
+    ...原 ajax-btn / postAndLoadPage 保持...
+  备注：
+    - 有提示后只要还剩执行就继续打开，不要整单中断。
+*/
 $(document).off('click','.batch-btn').on('click', '.batch-btn', function()
 {
     const dtable = zui.DTable.query($(this).target);
@@ -149,6 +162,15 @@ window.footerSummary = function(element, checkedIdList)
             left     += Number(row.data.left) || 0;
         });
 
+        /*
+          TODO【项目执行-底部统计-任务数】任务#168997
+          现状：勾选统计只数 pid，不数任务。
+          设计（伪代码）：
+            taskCount = 勾选且 id 以 tid 开头且 type != point 的行（父子任务都计数）
+            html = 原 checkedExecSummary + checkedTaskSummary.replace('%task%', taskCount)
+          备注：
+            - 评审点不计入。未勾选时的 pageExecSummary 不改。
+        */
         return {html: checkedExecSummary.replace('%total%', totalCount).replace('%estimate%', formatExecHour(estimate)).replace('%consumed%', formatExecHour(consumed)).replace('%left%', formatExecHour(left))};
     }
 
@@ -166,6 +188,19 @@ window.footerSummary = function(element, checkedIdList)
     return {html: pageExecSummary.replace('%total%', totalCount).replace('%wait%', waitCount).replace('%doing%', doingCount)};
 };
 
+/*
+  TODO【项目执行-修改计划日期-提交】任务#168997
+  现状：无打开弹窗、无保存事件。
+  设计（伪代码）：
+    点击 .batch-change-plan-date：无勾选或按钮 disabled 则 return；否则 zui.Modal.open({id:'batchChangePlanDateModal'})
+    window.submitBatchChangePlanDate：
+      从 dtable 收集 executionIDList（pid）与 taskIDList（tid 且 type!=point）
+      校验天数为 >=0 的整数，否则提示不提交
+      POST project-batchChangePlanDate（projectID、上述 id、beginDirection/beginDays、endDirection/endDays、unit）
+      成功：关弹窗并 load 回当前列表；message 展示过滤与延长提示
+  备注：
+    - 依赖关系不在前端处理。
+*/
 window.confirmCreateStage = function(projectID, productID, executionID, hasChild)
 {
     if(hasChild) loadPage($.createLink('programplan', 'create', `projectID=${projectID}&productID=${productID}&planID=${executionID}`));

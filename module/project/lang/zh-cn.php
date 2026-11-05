@@ -235,6 +235,19 @@ $lang->project->createKanban       = '添加看板';
 $lang->project->kanban             = '项目看板';
 $lang->project->moreActions        = '更多操作';
 $lang->project->taskDateLimit      = '任务时间限制';
+/*
+  TODO【项目执行-改期文案】任务#168997
+  现状：无批量改期文案。
+  设计（伪代码）：
+    新增 batchChangePlanDate=修改计划日期；checkedTaskSummary=选中 <strong>%task%</strong> 个任务。
+    batchTaskFilteredTip=该操作只针对阶段/迭代/看板，任务将被过滤。
+    planDateTip=仅修改本次选中项的计划日期。依赖关系保持不变，也不会根据依赖关系自动顺延上下游任务；如后续任务需同步调整，请手动处理。
+    过滤句：超出项目范围/超出父阶段范围/因一级阶段串行需同步修改后续阶段/超出父任务范围/未设置起止日期/状态为已关闭/作为父级修改后会导致子阶段或任务越界，均后缀“已过滤”。
+    另加：超出父任务范围，将同步延长父任务的起止时间；调整后开始日期晚于完成日期，已过滤；计划已冻结。
+    directionList forward=提前 backward=延后；unitList natural=自然天 workday=工作日。
+  备注：
+    - en/de/fr 同步同名 key。对象名用现有 executionCommon，瀑布下即阶段。
+*/
 $lang->project->isTpl              = '是否模板';
 $lang->project->tplWhiteList       = '模板白名单';
 $lang->project->firstEnd           = '启动时的计划完成日期';

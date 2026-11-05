@@ -189,6 +189,7 @@ $lang->resource->project->testcase          = 'testcase';
 $lang->resource->project->testtask          = 'testtask';
 $lang->resource->project->testreport        = 'testreport';
 $lang->resource->project->execution         = 'execution';
+// TODO【项目执行-改期权限】任务#168997 现状：无单独权限；改为：增加 $lang->resource->project->batchChangePlanDate = 'batchChangePlanDate'，methodOrder 用 158；理由：需求确认按钮用单独权限，不拆执行/阶段/任务编辑。
 $lang->resource->project->export            = 'export';
 $lang->resource->project->updateOrder       = 'updateOrder';
 $lang->resource->project->team              = 'teamAction';
