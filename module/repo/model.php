@@ -1293,6 +1293,43 @@ class repoModel extends model
     }
 
     /**
+     * 生成代码库文件查看链接。
+     * Create repo file view link.
+     *
+     * @param  int    $repoID
+     * @param  string $path
+     * @param  string $branch
+     * @param  int    $objectID
+     * @param  array  $extraParams
+     * @access public
+     * @return string
+     */
+    public function createViewLink(int $repoID, string $path = '', string $branch = '', int $objectID = 0, array $extraParams = array()): string
+    {
+        $link   = helper::createLink('repo', 'view', "repoID={$repoID}&objectID={$objectID}");
+        $params = $extraParams;
+        if($path !== '')   $params['path']   = helper::safe64Encode($path);
+        if($branch !== '') $params['branch'] = helper::safe64Encode($branch);
+        if(helper::isWithTID()) $params['tid'] = $_GET['tid'];
+        if(empty($params)) return $link;
+
+        return $link . (strpos($link, '?') === false ? '?' : '&') . http_build_query($params);
+    }
+
+    /**
+     * 判断版本号是否为提交 SHA。
+     * Check whether the revision is a commit SHA.
+     *
+     * @param  string $revision
+     * @access public
+     * @return bool
+     */
+    public function isCommitRevision(string $revision): bool
+    {
+        return preg_match('/^[0-9a-f]{7,64}$/i', trim($revision)) === 1;
+    }
+
+    /**
      * 更新代码库的同步状态。
      * Mark synced status.
      *
@@ -1718,7 +1755,7 @@ class repoModel extends model
             foreach($actionFiles as $file)
             {
                 $path = $this->encodePath($file);
-                $viewURL = $this->createLink('view', "repoID={$log->repo->id}&objectID=0&entry={$path}&revision=" . helper::safe64Encode($log->revision));
+                $viewURL = $this->createViewLink($log->repo->id, $file, $log->revision);
                 $diffURL = $this->createLink('diff', "repoID={$log->repo->id}&objectID=0&entry={$path}&oldRevision={$log->revision}&revision={$log->revision}");
 
                 $catLink  = trim(html::a($viewURL, 'view', 'modal', "data-toggle='modal' data-size='lg'"));
