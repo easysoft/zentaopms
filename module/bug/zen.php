@@ -446,6 +446,29 @@ class bugZen extends bug
     }
 
     /**
+     * 获取解决bug时默认的指派人。
+     * Get the default assignedTo when resolving a bug.
+     *
+     * @param  object $bug
+     * @access public
+     * @return string
+     */
+    public function getDefaultAssignedTo(object $bug): string
+    {
+        $users = $this->loadModel('user')->getPairs('nodeleted');
+
+        if(!empty($bug->openedBy) && isset($users[$bug->openedBy])) return $bug->openedBy;
+
+        list($moduleOwner) = $this->bug->getModuleOwner((int)$bug->module, (int)$bug->product);
+        if($moduleOwner) return $moduleOwner;
+
+        $product = $this->loadModel('product')->fetchByID((int)$bug->product);
+        if($product && !empty($product->PO) && isset($users[$product->PO])) return $product->PO;
+
+        return '';
+    }
+
+    /**
      * 设置浏览页面的 cookie。
      * Set cookie in browse view.
      *
@@ -2382,7 +2405,15 @@ class bugZen extends bug
         /* If link from no head then reload. */
         if(isInModal()) return $this->send(array('result' => 'success', 'message' => $message, 'closeModal' => true));
 
-        return $this->send(array('result' => 'success', 'message' => $message, 'load' => $this->createLink('bug', 'browse', "productID={$productID}&branch={$branch}&browseType=unclosed&param=0&orderBy=id_desc")));
+        if($this->app->tab == 'execution' && $executionID)
+        {
+            $location = $this->createLink('execution', 'bug', "executionID=$executionID");
+        }
+        else
+        {
+            $location = $this->createLink('bug', 'browse', "productID={$productID}&branch={$branch}&browseType=unclosed&param=0&orderBy=id_desc");
+        }
+        return $this->send(array('result' => 'success', 'message' => $message, 'load' => $location));
     }
 
     /**

@@ -51,9 +51,77 @@ window.getLaneActions = function(lane)
         items: [
             lane.actionList.includes('editLaneName') ? {text: kanbanLang.editLaneName, icon: 'edit',  url: $.createLink('kanban', 'editLaneName', 'id=' + lane.id), 'data-toggle': 'modal'} : null,
             lane.actionList.includes('editLaneColor') ? {text: kanbanLang.editLaneColor, icon: 'color',  url: $.createLink('kanban', 'editLaneColor', 'id=' + lane.id), 'data-toggle': 'modal'} : null,
+            lane.actionList.includes('sortLane') ? {
+                text: kanbanLang.sortLane,
+                key: 'sortLane',
+                icon: 'move',
+                url: 'javascript:;',
+                'data-on': 'click',
+                'data-call': 'sortLaneItems',
+                'data-params': 'event',
+                'data-type': 'executionLane',
+                'data-id': lane.execution || executionID,
+                'data-region': lane.region,
+                'data-browse': browseType
+            } : null,
             lane.actionList.includes('deleteLane') ? {text: kanbanLang.deleteLane, icon: 'trash',  url: $.createLink('kanban', 'deleteLane', 'regionID=' + lane.region + '&id=' + lane.id), 'data-confirm': laneLang.confirmDelete, 'innerClass': 'ajax-submit'} : null,
         ],
     }];
+}
+
+/**
+ * 打开泳道组排序弹窗
+ * @param event - 点击事件
+ */
+window.sortLaneItems = function(event)
+{
+    const link       = $(event.target).closest('a');
+    const execution  = link.data('id');
+    const region     = link.data('region');
+    const browse     = link.data('browse');
+    const title      = link.text();
+    if(!browse) return;
+
+    const itemsUrl = $.createLink(
+        'kanban',
+        'ajaxGetSortItems',
+        `objectType=executionLane&objectID=${execution}&regionID=${region}&browseType=${browse}`
+    );
+
+    $.getJSON(itemsUrl, function(items)
+    {
+        zui.Modal.sortView({title, items}).then(function(orders)
+        {
+            if(!orders) return;
+
+            const saveUrl = $.createLink(
+                'kanban',
+                'sortLaneGroupOrder',
+                `executionID=${execution}&regionID=${region}&groups=${orders}&browseType=${browse}&groupBy=default`
+            );
+
+            const showError = function(message, fallback)
+            {
+                if(Array.isArray(message)) message = message.join('；');
+                zui.Messager.show(message || fallback || '');
+            };
+
+            $.getJSON(saveUrl, function(response)
+            {
+                if(response.result == 'success')
+                {
+                    loadCurrentPage();
+                }
+                else
+                {
+                    showError(response.message);
+                }
+            }).fail(function(xhr)
+            {
+                showError(xhr.responseJSON ? xhr.responseJSON.message : '', xhr.statusText);
+            });
+        });
+    });
 }
 
 window.getColActions = function(col)
@@ -213,7 +281,7 @@ window.getItem = function(info)
         <div class='flex items-center'>
           <span class='pri-${info.item.pri}'>${info.item.pri}</span>
           <span class='text-sm ml-2 mr-1'>${taskLang.estimateAB}</span>
-          <span class='text-sm'>${info.item.estimate}h</span>
+          <span class='text-sm'>${window.formatEffort(info.item.estimate)}</span>
           <div class='flex-1 flex justify-end items-center'>${delayLabel}${avatar}</div>
         </div>
         `;
@@ -337,13 +405,15 @@ window.buildTaskActions = function(item)
     let actions = [];
     if(!item.dbPrivs) item.dbPrivs = {};
     if(priv.canEditTask && item.dbPrivs.edit) actions.push({text: taskLang.edit, icon: 'edit', url: $.createLink('task', 'edit', 'taskID=' + item.id + '&comment=&kanbanGroup=' + groupBy), 'data-toggle': 'modal', 'data-size': 'lg'});
+    if(priv.canFinishTask && item.dbPrivs.finish && !['done', 'closed', 'cancel'].includes(item.status)) actions.push({text: taskLang.finish, icon: 'checked', url: $.createLink('task', 'finish', 'taskID=' + item.id), 'data-toggle': 'modal'});
+    if(priv.canStartTask && item.dbPrivs.start && item.status == 'wait') actions.push({text: taskLang.start, icon: 'play', url: $.createLink('task', 'start', 'taskID=' + item.id + '&from=execution'), 'data-toggle': 'modal'});
     if(priv.canRestartTask && item.dbPrivs.restart && item.status == 'pause') actions.push({text: taskLang.restart, icon: 'play', url: $.createLink('task', 'restart', 'taskID=' + item.id + '&from=execution'), 'data-toggle': 'modal'});
-    if(priv.canPauseTask && item.dbPrivs.pause && item.status == 'developing') actions.push({text: taskLang.pause, icon: 'pause', url: $.createLink('task', 'pause', 'taskID=' + item.id), 'data-toggle': 'modal'});
-    if(priv.canBatchCreateTask && item.canSplit) actions.push({text: taskLang.children, icon: 'split', url: $.createLink('task', 'batchCreate', `executionID=${item.execution}&storyID=${item.story}&moduleID=${item.module}&taskID=${item.id}`), 'data-toggle': 'modal', 'data-size': 'lg'});
+    if(priv.canPauseTask && item.dbPrivs.pause && item.status == 'doing') actions.push({text: taskLang.pause, icon: 'pause', url: $.createLink('task', 'pause', 'taskID=' + item.id), 'data-toggle': 'modal'});
     if(item.isParent == 0 && priv.canRecordWorkhourTask && item.dbPrivs.recordworkhour) actions.push({text: executionLang.effort, icon: 'time', url: $.createLink('task', 'recordWorkhour', 'taskID=' + item.id), 'data-toggle': 'modal', 'data-size': 'lg'});
-    if(priv.canActivateTask && item.dbPrivs.activate && (item.status == 'developed' || item.status == 'canceled' || item.status == 'closed')) actions.push({text: executionLang.activate, icon: 'magic', url: $.createLink('task', 'activate', 'taskID=' + item.id), 'data-toggle': 'modal', 'data-size': 'lg'});
+    if(priv.canActivateTask && item.dbPrivs.activate && ['done', 'closed', 'cancel'].includes(item.status)) actions.push({text: taskLang.activate, icon: 'magic', url: $.createLink('task', 'activate', 'taskID=' + item.id), 'data-toggle': 'modal'});
+    if(priv.canBatchCreateTask && item.canSplit) actions.push({text: taskLang.children, icon: 'split', url: $.createLink('task', 'batchCreate', `executionID=${item.execution}&storyID=${item.story}&moduleID=${item.module}&taskID=${item.id}`), 'data-toggle': 'modal', 'data-size': 'lg'});
     if(priv.canCreateTask && !isLimited) actions.push({text: taskLang.copy, icon: 'copy', url: $.createLink('task', 'create', 'executionID=' + executionID + '&storyID=' + '0' + '&moduleID=' + '0' + '&taskID=' + item.id), 'data-toggle': 'modal', 'data-size': 'lg'});
-    if(priv.canCancelTask && item.dbPrivs.cancel && (item.status == 'wait' || item.status == 'developing' || item.status == 'pause')) actions.push({text: taskLang.cancel, icon: 'cancel', url: $.createLink('task', 'cancel', 'taskID=' + item.id), 'data-toggle': 'modal', 'data-size': 'lg'});
+    if(priv.canCancelTask && item.dbPrivs.cancel && (item.status == 'wait' || item.status == 'doing' || item.status == 'pause')) actions.push({text: taskLang.cancel, icon: 'cancel', url: $.createLink('task', 'cancel', 'taskID=' + item.id), 'data-toggle': 'modal'});
     if(priv.canDeleteTask && item.dbPrivs.delete) actions.push({text: taskLang.delete, icon: 'trash', url: $.createLink('task', 'delete', 'taskID=' + item.id + '&from=taskkanban'), 'data-confirm': item.isParent ? taskLang.confirmDeleteParent : taskLang.confirmDelete, 'innerClass': 'ajax-submit'});
 
     return actions;
@@ -618,6 +688,8 @@ window.refreshKanban = function(url)
                 group.colProps    = {'actions': window.getColActions};
                 group.laneProps   = {'actions': window.getLaneActions};
                 group.itemProps   = {'actions': window.getItemActions};
+
+                group.backgroundPattern = 'horizontal';
             }
         }
         options.items = data;

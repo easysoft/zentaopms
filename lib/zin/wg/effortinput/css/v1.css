@@ -1,0 +1,57 @@
+.effort-input,
+.effort-input-plain {
+  display: flex;
+  align-items: center;
+  padding: 0;
+  overflow: hidden;
+  height: 32px;
+}
+.effort-input-plain {
+  padding: 0 8px;
+}
+.effort-input-cell {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  padding: 0 8px;
+  height: 100%;
+}
+.effort-input-cell + .effort-input-cell {
+  border-left: 1px solid var(--color-border, #d0d7de);
+}
+.effort-input .form-control,
+.effort-input input,
+.effort-input-plain .form-control,
+.effort-input-plain input {
+  border: 0;
+  box-shadow: none;
+  outline: none;
+  width: 100%;
+  min-width: 0;
+  height: auto;
+  padding: 0;
+  background: transparent;
+}
+.effort-input-unit {
+  color: var(--color-gray-500, #9ea3b0);
+  flex: none;
+  margin-left: 4px;
+  line-height: 1;
+}
+.effort-input-days-only .effort-input-hours-cell {
+  display: none;
+}
+.effort-input:has(input[readonly]),
+.effort-input-plain:has(input[readonly]) {
+  background-color: var(--form-control-readonly, #eff1f3);
+}
+.effort-input:has(input[disabled]),
+.effort-input-plain:has(input[disabled]) {
+  background-color: var(--form-control-disabled, #eff1f3);
+}
+.effort-input.disabled,
+.effort-input-plain.disabled {
+  opacity: 0.6;
+  pointer-events: none;
+}

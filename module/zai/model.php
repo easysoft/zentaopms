@@ -17,19 +17,11 @@ class zaiModel extends model
      * @access public
      * @param object|null $zaiConfig
      * @param bool $admin
+     * @param bool $signing
      * @return array
      */
-    public function getToken($zaiConfig = null, $admin = false)
+    public function getToken($zaiConfig = null, $admin = false, $signing = false)
     {
-        $zaiConfig = $zaiConfig ? $zaiConfig : $this->getSetting($admin);
-        if(!isset($zaiConfig->token) || !isset($zaiConfig->appID) || ($admin && !isset($zaiConfig->adminToken)))
-        {
-            return array(
-                'result'  => 'fail',
-                'message' => $this->lang->zai->configurationUnavailable
-            );
-        }
-
         if(!$this->loadModel('user')->isLogon())
         {
             return array(
@@ -38,12 +30,46 @@ class zaiModel extends model
             );
         }
 
-        $token       = $admin ? $zaiConfig->adminToken : $zaiConfig->token;
+        $zaiConfig = $zaiConfig ? $zaiConfig : $this->getSetting(true);
+        if((empty($zaiConfig->apiKey) && empty($zaiConfig->adminToken)) || empty($zaiConfig->appID) || empty($zaiConfig->host))
+        {
+            return array(
+                'result'  => 'fail',
+                'zai' => $zaiConfig,
+                'message' => $this->lang->zai->configurationUnavailable
+            );
+        }
+
+        if(empty($zaiConfig->apiKey))
+        {
+            $token = $admin ? $zaiConfig->adminToken : $zaiConfig->token;
+        }
+        elseif($admin)
+        {
+            $token = $zaiConfig->apiKey;
+        }
+        else
+        {
+            $signingSecretInfo = $this->callAdminAPI('signing_secret', 'GET', null, null, null, $zaiConfig);
+            if($signingSecretInfo['result'] !== 'success' || empty($signingSecretInfo['data']))
+            {
+                return $signingSecretInfo;
+            }
+            $token = $signingSecretInfo['data']['signing_secret'];
+        }
+
         $userID      = $this->app->user->account;
         $zaiTokenTTL = isset($zaiConfig->zaiTokenTTL) ? $zaiConfig->zaiTokenTTL : 1200;
         $expiredTime = time() + $zaiTokenTTL;
         $origin      = $token . $zaiConfig->appID . $userID . $expiredTime;
         $hash        = md5($origin);
+        $signedToken = '';
+
+        if($signing)
+        {
+            $tokenData  = array('hash' => $hash, 'expired_time' => $expiredTime, 'app_id' => $zaiConfig->appID, 'user_id' => $userID);
+            $signedToken = ($admin ? 'ak-' : 'ek-') . base64_encode(json_encode($tokenData));
+        }
 
         return array(
             'result' => 'success',
@@ -51,7 +77,8 @@ class zaiModel extends model
                 'hash'        => $hash,
                 'expiredTime' => $expiredTime,
                 'appID'       => $zaiConfig->appID,
-                'userID'      => $userID
+                'userID'      => $userID,
+                'token'       => $signedToken
             )
         );
     }
@@ -90,10 +117,10 @@ class zaiModel extends model
      * Get ZAI settings.
      *
      * @access public
-     * @param bool $includeAdmin
+     * @param bool $includeToken
      * @return object|null
      */
-    public function getSetting($includeAdmin = false)
+    public function getSetting($includeToken = false)
     {
         $settingJson =  $this->loadModel('setting')->getItem("owner=system&module=zai&section=global&key=setting");
         $setting = json_decode($settingJson);
@@ -102,7 +129,7 @@ class zaiModel extends model
             $setting = $this->formatOldSetting($this->config->zai);
         }
 
-        if(empty($setting) || empty($setting->host) || empty($setting->appID) || empty($setting->token))
+        if(empty($setting) || empty($setting->host) || empty($setting->appID) || (empty($setting->adminToken) && empty($setting->apiKey)))
         {
             return null;
         }
@@ -113,8 +140,13 @@ class zaiModel extends model
             $setting->globalMemory = 'zentao:global';
         }
 
-        if(!$includeAdmin) unset($setting->adminToken);
-        $setting->userAgent = $this->getUserAgent();
+        if(!$includeToken)
+        {
+            unset($setting->adminToken);
+            unset($setting->token);
+            unset($setting->apiKey);
+        }
+        $setting->userAgent   = $this->getUserAgent();
         $setting->canAddSkill = common::hasPriv('ai', 'addSkill');
 
         return $setting;
@@ -199,7 +231,7 @@ class zaiModel extends model
             'is_default' => false
         );
 
-        if($type !== 'executor')
+        if($type !== 'executor' && $type !== 'runner')
         {
             $skills      = $this->config->edition == 'open' ? [] : $this->loadModel('ai')->getSkills('private', 'active');
             $skillIdList = [];
@@ -207,7 +239,7 @@ class zaiModel extends model
             $data['skills'] = $skillIdList;  // 创建agent的时候直接挂载技能
         }
 
-        $result = $this->callAdminAPI('/v8/agents', 'POST', null, $data);
+        $result = $this->callAdminAPI('/agents', 'POST', null, $data);
 
         if(!$result || $result['result'] !== 'success' || empty($result['data'])) return '';
 
@@ -290,18 +322,18 @@ class zaiModel extends model
      * @param array|null $params
      * @param array|null $postData
      * @param bool $admin
+     * @param object|null $setting
      * @return array 通过 result 属性返回调用结果，通过 data 属性返回调用数据，通过 message 属性返回调用错误信息，通过 code 属性返回调用错误代码。 Return array with result, data, message and code.
      */
-    public function callAPI($path, $method = 'POST', $params = null, $postData = null, $admin = false)
+    public function callAPI($path, $method = 'POST', $params = null, $postData = null, $admin = false, $basePath = null, $setting = null)
     {
-        $setting = $this->getSetting($admin);
+        $setting = $setting ? $setting : $this->getSetting(true);
         if(empty($setting)) return array('result' => 'fail', 'message' => $this->lang->zai->configurationUnavailable);
 
-        $tokenInfo = $this->getToken($setting, $admin);
+        $tokenInfo = $this->getToken($setting, $admin, true);
         if($tokenInfo['result'] != 'success') return $tokenInfo;
 
-        $tokenData = array('hash' => $tokenInfo['data']['hash'], 'expired_time' => $tokenInfo['data']['expiredTime'], 'app_id' => $tokenInfo['data']['appID'], 'user_id' => $tokenInfo['data']['userID']);
-        $token = ($admin ? 'ak-' : 'ek-') . base64_encode(json_encode($tokenData));
+        $token = $tokenInfo['data']['token'];
 
         /* Check if the request is HTTPS. */
         if($path[0] != '/') $path = '/' . $path;
@@ -309,10 +341,12 @@ class zaiModel extends model
         if(!$isHttps) $isHttps = !empty($_SERVER['HTTP_X_FORWARDED_PROTO']) && $_SERVER['HTTP_X_FORWARDED_PROTO'] === 'https';
         if(!$isHttps) $isHttps = !empty($_SERVER['SERVER_PORT']) && $_SERVER['SERVER_PORT'] == 443;
 
+        if(is_null($basePath)) $basePath = empty($setting->apiKey) ? '/v8' : '/v1/zai';
+
         $protocol = $isHttps ? 'https://' : 'http://';
         $host     = $setting->host;
         $port     = $setting->port;
-        $url      = $protocol . $host . ($port ? ":$port" : '') . $path;
+        $url      = $protocol . $host . ($port ? ":$port" : '') . $basePath . $path;
         if($params) $url = $url . '?' . http_build_query($params);
 
         $curl = curl_init($url);
@@ -408,11 +442,13 @@ class zaiModel extends model
      * @param string $method
      * @param array|null $params
      * @param array|null $postData
+     * @param string|null $basePath
+     * @param object|null $setting
      * @return array 通过 result 属性返回调用结果，通过 data 属性返回调用数据，通过 message 属性返回调用错误信息，通过 code 属性返回调用错误代码。 Return array with result, data, message and code.
      */
-    public function callAdminAPI($path, $method = 'POST', $params = null, $postData = null)
+    public function callAdminAPI($path, $method = 'POST', $params = null, $postData = null, $basePath = null, $setting = null)
     {
-        return $this->callAPI($path, $method, $params, $postData, true);
+        return $this->callAPI($path, $method, $params, $postData, true, $basePath, $setting);
     }
 
     /**
@@ -430,7 +466,7 @@ class zaiModel extends model
         $suffix = '_' . time();
         $postData = array('name' => 'zentao' . $suffix, 'description' => $this->app->lang->zai->zentaoVectorization);
 
-        $result = $this->callAdminAPI('/v8/memories', 'POST', null, $postData);
+        $result = $this->callAdminAPI('/memories', 'POST', null, $postData);
 
         if($result['result'] != 'success') return $result;
 
@@ -536,7 +572,7 @@ class zaiModel extends model
 
         $syncData = $this->buildSyncContent($type, $target);
 
-        $result = $this->callAdminAPI("/v8/memories/$memoryID/contents", 'POST', null, $syncData);
+        $result = $this->callAdminAPI("/memories/$memoryID/contents", 'POST', null, $syncData);
         if($result['result'] != 'success') return $this->normalizeSyncFailure($result);
 
         return array('result' => 'success', 'target' => $target, 'id' => $target->id, 'data' => $result['data'], 'syncedData' => $syncData);
@@ -555,7 +591,7 @@ class zaiModel extends model
     {
         if(empty($contents)) return array('result' => 'success', 'data' => array());
 
-        $result = $this->callAdminAPI("/v8/memories/$memoryID/contents/batch", 'POST', null, array('contents' => $contents));
+        $result = $this->callAdminAPI("/memories/$memoryID/contents/batch", 'POST', null, array('contents' => $contents));
         if($result['result'] != 'success') return $this->normalizeSyncFailure($result);
 
         return $result;
@@ -1028,7 +1064,7 @@ class zaiModel extends model
         $postData = ['name' => $name, 'description' => $description];
         if($options) $postData = array_merge($postData, $options);
 
-        $result = $this->callAdminAPI('/v8/memories', 'POST', null, $postData);
+        $result = $this->callAdminAPI('/memories', 'POST', null, $postData);
         if($result['result'] !== 'success' || empty($result['data']['id'])) return null;
 
         return $result['data'];
@@ -1044,7 +1080,7 @@ class zaiModel extends model
      */
     public function deleteKnowledgeLib(string $memoryID): bool
     {
-        $result = $this->callAdminAPI("/v8/memories/$memoryID", 'DELETE');
+        $result = $this->callAdminAPI("/memories/$memoryID", 'DELETE');
         return $result['result'] === 'success';
     }
 
@@ -1064,13 +1100,13 @@ class zaiModel extends model
     {
         $postData = ['content' => $content, 'content_type' => $contentType, 'key' => $key, 'attrs' => $attrs];
 
-        $result = $this->callAdminAPI("/v8/memories/$memoryID/contents", 'POST', null, $postData);
+        $result = $this->callAdminAPI("/memories/$memoryID/contents", 'POST', null, $postData);
 
         if($result['result'] === 'success')
         {
             if(!empty($result['data']['content_id'])) return $result['data']['content_id'];
 
-            $contentsResult = $this->callAdminAPI("/v8/memories/$memoryID/contents", 'GET');
+            $contentsResult = $this->callAdminAPI("/memories/$memoryID/contents", 'GET');
             if($contentsResult['result'] !== 'success') return null;
 
             $contentList = empty($contentsResult['data']) ? array() : $contentsResult['data'];
@@ -1094,7 +1130,7 @@ class zaiModel extends model
      */
     public function deleteKnowledgeItem(string $memoryID, string $contentID): bool
     {
-        $result = $this->callAdminAPI("/v8/memories/$memoryID/contents/$contentID", 'DELETE');
+        $result = $this->callAdminAPI("/memories/$memoryID/contents/$contentID", 'DELETE');
         return $result['result'] === 'success';
     }
 
@@ -1109,7 +1145,7 @@ class zaiModel extends model
      */
     public function getKnowledgeChunks(string $memoryID, string $contentID): ?array
     {
-        $result = $this->callAdminAPI("/v8/memories/$memoryID/contents/$contentID/chunks", 'GET');
+        $result = $this->callAdminAPI("/memories/$memoryID/contents/$contentID/chunks", 'GET');
 
         if($result['result'] !== 'success') return null;
 
@@ -1136,9 +1172,9 @@ class zaiModel extends model
         $postData['query']          = $query;
         $postData['limit']          = $limit;
         $postData['min_similarity'] = $minSimilarity;
-        $postData['content_filter'] = $filter;
+        $postData['content_filter'] = $filter ?: new stdClass(); // ZAI expects a JSON object, including an unrestricted filter.
 
-        $result = $this->callAdminAPI('/v8/memories/' . $collection . '/embeddings-search-contents', 'POST', null, $postData);
+        $result = $this->callAdminAPI('/memories/' . $collection . '/embeddings-search-contents', 'POST', null, $postData);
 
         $knowledges = $this->getKnowledgeSearchResult($result, 'content', $strict);
         if($filterByPriv) $knowledges = $this->filterKnowledgesByPriv($knowledges, 'content');
@@ -1165,9 +1201,9 @@ class zaiModel extends model
         $postData['query']          = $query;
         $postData['limit']          = $limit;
         $postData['min_similarity'] = $minSimilarity;
-        $postData['content_filter'] = $filter;
+        $postData['content_filter'] = $filter ?: new stdClass(); // ZAI expects a JSON object, including an unrestricted filter.
 
-        $result = $this->callAdminAPI('/v8/memories/' . $collection . '/embeddings-search-chunks', 'POST', null, $postData);
+        $result = $this->callAdminAPI('/memories/' . $collection . '/embeddings-search-chunks', 'POST', null, $postData);
 
         $chunks = $this->getKnowledgeSearchResult($result, 'chunk', $strict);
         if($filterByPriv) $chunks = $this->filterKnowledgesByPriv($chunks, 'chunk');
@@ -1268,6 +1304,134 @@ class zaiModel extends model
 
         array_multisort(array_column($knowledges, 'similarity'), SORT_DESC, $knowledges);
         return $this->filterKnowledgesByPriv($knowledges, $type, $limit);
+    }
+
+    /**
+     * 使用空白分隔的关键词搜索知识标题和正文，复用知识库的匹配和权限检查。
+     * Search saved knowledge titles and content through the knowledge API.
+     *
+     * @param  string $keywords
+     * @param  array  $filters   Numeric library IDs mapped to knowledgeType/objectType attribute filters.
+     * @param  string $matchMode
+     * @param  int    $limit
+     * @access public
+     * @return array
+     */
+    public function searchKnowledgesByKeyword(string $keywords, array $filters, string $matchMode = 'any', int $limit = 20): array
+    {
+        /* Bound raw input before splitting; normal tool input is at most 20 * 200 Unicode characters. */
+        if(strlen($keywords) > 65536 || !$filters || count($filters) > 100 || !in_array($matchMode, array('any', 'all'), true) || $limit < 1 || $limit > 100)
+        {
+            throw new DomainException('Invalid knowledge search parameters.');
+        }
+        $keywords = preg_split('/\s+/u', $keywords, -1, PREG_SPLIT_NO_EMPTY);
+        if(!$keywords) throw new DomainException('Invalid knowledge search parameters.');
+        $keywords = array_values(array_unique($keywords));
+        if(count($keywords) > 20) throw new DomainException('Invalid knowledge search parameters.');
+        foreach($keywords as $keyword)
+        {
+            if(preg_match_all('/./us', $keyword) > 200) throw new DomainException('Invalid knowledge search parameters.');
+        }
+
+        /* Bound each filter list to 20 values of 200 bytes, and the total to 100 distinct groups. */
+        /* Group equivalent type filters so each API call retains its library scope. */
+        $groups = array();
+        foreach($filters as $libID => $filter)
+        {
+            if(!is_int($libID) || $libID <= 0 || !is_array($filter) || array_diff(array_keys($filter), array('attrs')))
+            {
+                throw new DomainException('Invalid knowledge search filters.');
+            }
+            $attrs = array_key_exists('attrs', $filter) ? $filter['attrs'] : array();
+            if(!is_array($attrs) || array_diff(array_keys($attrs), array('knowledgeType', 'objectType')))
+            {
+                throw new DomainException('Invalid knowledge search filters.');
+            }
+
+            $types = array('type' => array(''), 'objectType' => array(''));
+            foreach(array('knowledgeType' => 'type', 'objectType' => 'objectType') as $field => $param)
+            {
+                if(!array_key_exists($field, $attrs)) continue;
+                $values = $attrs[$field];
+                if(is_string($values)) $values = array($values);
+                elseif(is_array($values) && array_keys($values) === array('$in') && is_array($values['$in']) && array_is_list($values['$in'])) $values = $values['$in'];
+                else throw new DomainException('Invalid knowledge search filters.');
+
+                if(!$values || count($values) > 20) throw new DomainException('Invalid knowledge search filters.');
+                foreach($values as $value)
+                {
+                    if(!is_string($value) || $value === '' || strlen($value) > 200 || trim($value) !== $value) throw new DomainException('Invalid knowledge search filters.');
+                }
+                $types[$param] = array_values(array_unique($values));
+            }
+
+            if(count($types['type']) * count($types['objectType']) > 100) throw new DomainException('Invalid knowledge search filters.');
+            foreach($types['type'] as $knowledgeType)
+            {
+                foreach($types['objectType'] as $objectType)
+                {
+                    $key = $knowledgeType . ':' . $objectType;
+                    if(!isset($groups[$key]))
+                    {
+                        if(count($groups) >= 100) throw new DomainException('Invalid knowledge search filters.');
+                        $groups[$key] = array('libIDs' => array(), 'type' => $knowledgeType, 'objectType' => $objectType);
+                    }
+                    $groups[$key]['libIDs'][] = $libID;
+                }
+            }
+        }
+
+        $ai = $this->loadModel('ai');
+        if(!method_exists($ai, 'searchKnowledgesByKeywordForAPI')) throw new RuntimeException('Keyword knowledge search is unavailable.');
+
+        $items = array();
+        foreach($groups as $params)
+        {
+            $params['keywords']   = $keywords;
+            $params['matchMode']  = $matchMode;
+            $params['pageID']     = 1;
+            $params['recPerPage'] = $limit;
+            $result = $ai->searchKnowledgesByKeywordForAPI($params);
+            if(!is_array($result) || ($result['status'] ?? '') !== 'success' || !isset($result['data']) || !is_array($result['data']) || !array_is_list($result['data']))
+            {
+                throw new RuntimeException('Knowledge search failed.');
+            }
+            foreach($result['data'] as $item)
+            {
+                if(!is_array($item)
+                    || !isset($item['id']) || !is_int($item['id']) || $item['id'] <= 0
+                    || !isset($item['libID']) || !is_int($item['libID']) || $item['libID'] <= 0
+                    || !isset($item['content']) || !is_string($item['content'])
+                    || !isset($item['title']) || !is_string($item['title'])
+                    || !isset($item['type']) || !is_string($item['type'])
+                    || !isset($item['objectType']) || !is_string($item['objectType']))
+                {
+                    throw new RuntimeException('Knowledge search failed.');
+                }
+                $items[$item['id']] = $item;
+            }
+        }
+
+        /* Each group is ordered by ID; merge before applying the overall limit. */
+        krsort($items, SORT_NUMERIC);
+        $knowledges = array();
+        foreach(array_slice($items, 0, $limit) as $item)
+        {
+            $knowledges[] = array(
+                'key'        => 'knowledge-' . $item['id'],
+                'id'         => $item['id'],
+                'similarity' => null, // Literal matches do not have vector similarity scores.
+                'content'    => $item['content'],
+                'attrs'      => array(
+                    'knowledgeID'    => $item['id'],
+                    'knowledgeLib'   => $item['libID'],
+                    'knowledgeTitle' => $item['title'],
+                    'knowledgeType'  => $item['type'],
+                    'objectType'     => $item['objectType']
+                )
+            );
+        }
+        return $knowledges;
     }
 
     /**
@@ -1439,7 +1603,7 @@ class zaiModel extends model
 
         $filePath = $file->realPath;
         $cFile    = new CURLFile($filePath, null, $file->title);
-        $result   = $this->callAdminAPI('/v8/files/extract', 'POST', null, ['file' => $cFile]);
+        $result   = $this->callAdminAPI('/files/extract', 'POST', null, ['file' => $cFile]);
 
         if($result['result'] != 'success') return null;
         return $result['data'];

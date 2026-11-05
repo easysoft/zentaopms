@@ -45,6 +45,8 @@ $lang->action->comment     = '備註';
 
 $lang->action->undeleteAction = '還原數據';
 $lang->action->hideOneAction  = '隱藏數據';
+$lang->action->beUndeleted    = '當前內容已經還原';
+$lang->action->beHidden       = '當前內容已經隱藏';
 
 $lang->action->refusecase  = 'Before restoring the use case, please restore the scene to which the use case belongs';
 $lang->action->refusescene = ' Before restoring the use case, please restore the parent scene of this scene ';
@@ -176,7 +178,7 @@ $lang->action->desc->started          = '$date, 由 <strong>$actor</strong> 啟�
 $lang->action->desc->restarted        = '$date, 由 <strong>$actor</strong> 繼續。' . "\n";
 $lang->action->desc->delayed          = '$date, 由 <strong>$actor</strong> 延期。' . "\n";
 $lang->action->desc->suspended        = '$date, 由 <strong>$actor</strong> 掛起。' . "\n";
-$lang->action->desc->recordworkhour   = '$date, 由 <strong>$actor</strong> 記錄工時，消耗 <strong>$extra</strong> 小時。';
+$lang->action->desc->recordworkhour   = '$date, 由 <strong>$actor</strong> 記錄工時，消耗 <strong>$extra</strong>。';
 $lang->action->desc->editestimate     = '$date, 由 <strong>$actor</strong> 編輯工時。';
 $lang->action->desc->deleteestimate   = '$date, 由 <strong>$actor</strong> 刪除工時。';
 $lang->action->desc->canceled         = '$date, 由 <strong>$actor</strong> 取消。' . "\n";
@@ -764,7 +766,7 @@ $lang->action->apiTitle->started               = '啟動。';
 $lang->action->apiTitle->restarted             = '繼續。';
 $lang->action->apiTitle->delayed               = '執行了延期操作。';
 $lang->action->apiTitle->suspended             = '掛起。';
-$lang->action->apiTitle->recordworkhour        = '記錄工時，消耗 <strong>%s</strong> 小時。';
+$lang->action->apiTitle->recordworkhour        = '記錄工時，消耗 <strong>%s</strong>。';
 $lang->action->apiTitle->editestimate          = '編輯了工時。';
 $lang->action->apiTitle->deleteestimate        = '刪除工時。';
 $lang->action->apiTitle->canceled              = '執行取消操作。';

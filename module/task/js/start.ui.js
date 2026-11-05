@@ -9,7 +9,15 @@ window.clickSubmit = function()
         const formData   = new FormData($("#startForm form")[0]);
         const confirmTip = currentTeam ? confirmTeamFinish : confirmFinish;
         zui.Modal.confirm(confirmTip).then((res) => {
-            if(res) $.ajaxSubmit({url: formUrl, data: formData})
+            if(res) {
+                $.ajaxSubmit({
+                    url: formUrl,
+                    data: formData,
+                    onSuccess: function(resp) {
+                        if(resp.result === 'success') zui.formAutoSave.clearCache($('#startForm form')[0]);
+                    },
+                });
+            }
         });
 
         return false;

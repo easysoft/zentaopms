@@ -1131,12 +1131,14 @@ CREATE TABLE IF NOT EXISTS `zt_kanban` (
   `order` int unsigned NOT NULL DEFAULT 0,
   `displayCards` smallint unsigned NOT NULL DEFAULT 0,
   `showWIP` tinyint unsigned NOT NULL DEFAULT 1,
+  `limitWIP` tinyint unsigned NOT NULL DEFAULT 0 COMMENT '是否限制在制品数量',
   `fluidBoard` tinyint unsigned NOT NULL DEFAULT 0,
   `colWidth` smallint unsigned NOT NULL DEFAULT 264,
   `minColWidth` smallint unsigned NOT NULL DEFAULT 200,
   `maxColWidth` smallint unsigned NOT NULL DEFAULT 384,
   `object` varchar(255) NOT NULL DEFAULT '',
   `alignment` varchar(10) NOT NULL DEFAULT 'center',
+  `backgroundPattern` int unsigned NOT NULL DEFAULT 0 COMMENT '泳道背景色规则',
   `createdBy` varchar(30) NOT NULL DEFAULT '',
   `createdDate` datetime DEFAULT NULL,
   `lastEditedBy` varchar(30) NOT NULL DEFAULT '',
@@ -1220,6 +1222,30 @@ CREATE TABLE IF NOT EXISTS `zt_kanbangroup` (
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
 
+-- DROP TABLE IF EXISTS `zt_kanbangrouporder`;
+CREATE TABLE IF NOT EXISTS `zt_kanbangrouporder` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT COMMENT 'ID',
+  `account` varchar(30) NOT NULL DEFAULT '' COMMENT '用户名',
+  `region` int unsigned NOT NULL DEFAULT 0 COMMENT '区域ID',
+  `orders` varchar(255) NOT NULL DEFAULT '' COMMENT '泳道组ID顺序',
+  `editedDate` datetime NULL COMMENT '编辑时间',
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB;
+CREATE UNIQUE INDEX `uk_account_region` ON `zt_kanbangrouporder`(`account`, `region`);
+CREATE INDEX `idx_region` ON `zt_kanbangrouporder`(`region`);
+
+-- DROP TABLE IF EXISTS `zt_kanbanlaneorder`;
+CREATE TABLE IF NOT EXISTS `zt_kanbanlaneorder` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT COMMENT 'ID',
+  `account` varchar(30) NOT NULL DEFAULT '' COMMENT '用户名',
+  `execution` int unsigned NOT NULL DEFAULT 0 COMMENT '执行ID',
+  `orders` varchar(255) NOT NULL DEFAULT '' COMMENT '泳道ID顺序',
+  `editedDate` datetime NULL COMMENT '编辑时间',
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB;
+CREATE UNIQUE INDEX `uk_account_execution` ON `zt_kanbanlaneorder`(`account`, `execution`);
+CREATE INDEX `idx_execution` ON `zt_kanbanlaneorder`(`execution`);
+
 -- DROP TABLE IF EXISTS `zt_kanbanlane`;
 CREATE TABLE IF NOT EXISTS `zt_kanbanlane` (
   `id` int unsigned NOT NULL AUTO_INCREMENT,
@@ -1260,6 +1286,7 @@ CREATE TABLE IF NOT EXISTS `zt_kanbancolumn` (
   `group` int unsigned NOT NULL DEFAULT 0,
   `name` varchar(255) NOT NULL DEFAULT '',
   `color` char(7) NOT NULL DEFAULT '',
+  `backgroundColor` char(7) NOT NULL DEFAULT '' COMMENT '列背景色',
   `limit` smallint NOT NULL DEFAULT -1,
   `order` int unsigned NOT NULL DEFAULT 0,
   `archived` tinyint unsigned NOT NULL DEFAULT 0,
@@ -1596,6 +1623,7 @@ CREATE TABLE IF NOT EXISTS `zt_projectchange` (
   `type` varchar(30) NOT NULL DEFAULT '' COMMENT '变更类型',
   `deliverable` varchar(255) NOT NULL DEFAULT '' COMMENT '变更对象',
   `deliverableVersion` varchar(255) NOT NULL DEFAULT '' COMMENT '对象版本',
+  `tasks` text DEFAULT NULL COMMENT '关联验收任务',
   `status` varchar(30) NOT NULL DEFAULT '' COMMENT '变更状态',
   `approval`  int unsigned NOT NULL DEFAULT 0 COMMENT '审批流程',
   `reviewResult` varchar(20) NOT NULL DEFAULT '' COMMENT '审批结果',
@@ -1721,12 +1749,21 @@ CREATE TABLE IF NOT EXISTS `zt_relation` (
   `BType` varchar(30) NOT NULL DEFAULT '',
   `BID` int unsigned NOT NULL DEFAULT 0,
   `BVersion` smallint unsigned NOT NULL DEFAULT 1,
+  `system` tinyint unsigned DEFAULT NULL COMMENT '是否为系统自动创建的重复关联关系',
   `extra` varchar(30) NOT NULL DEFAULT '',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
 CREATE UNIQUE INDEX `relation` ON `zt_relation`(`product`,`relation`,`AType`,`BType`, `AID`, `BID`);
 CREATE INDEX `AID` ON `zt_relation` (`AType`, `AID`);
 CREATE INDEX `BID` ON `zt_relation` (`BType`, `BID`);
+
+-- DROP TABLE IF EXISTS `zt_relationexternaldata`;
+CREATE TABLE IF NOT EXISTS `zt_relationexternaldata` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT,
+  `name` varchar(255) NOT NULL DEFAULT '',
+  `content` text DEFAULT NULL COMMENT '外部系统数据内容',
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB;
 
 -- DROP TABLE IF EXISTS `zt_release`;
 CREATE TABLE IF NOT EXISTS `zt_release` (
@@ -3684,6 +3721,7 @@ REPLACE INTO `zt_grouppriv` (`group`, `module`, `method`) VALUES
 (1, 'execution', 'treeTask'),
 (1, 'execution', 'unbindWhitelist'),
 (1, 'execution', 'unlinkMember'),
+(1, 'execution', 'batchUnlinkMember'),
 (1, 'execution', 'unlinkStory'),
 (1, 'execution', 'updateOrder'),
 (1, 'execution', 'view'),
@@ -3934,6 +3972,7 @@ REPLACE INTO `zt_grouppriv` (`group`, `module`, `method`) VALUES
 (1, 'my', 'effort'),
 (1, 'my', 'execution'),
 (1, 'my', 'index'),
+(1, 'my', 'trash'),
 (1, 'my', 'issue'),
 (1, 'my', 'manageContacts'),
 (1, 'my', 'meeting'),
@@ -4144,6 +4183,7 @@ REPLACE INTO `zt_grouppriv` (`group`, `module`, `method`) VALUES
 (1, 'project', 'testtask'),
 (1, 'project', 'unbindWhitelist'),
 (1, 'project', 'unlinkMember'),
+(1, 'project', 'batchUnlinkMember'),
 (1, 'project', 'updateOrder'),
 (1, 'project', 'view'),
 (1, 'project', 'whitelist'),
@@ -4413,6 +4453,7 @@ REPLACE INTO `zt_grouppriv` (`group`, `module`, `method`) VALUES
 (1, 'task', 'import'),
 (1, 'task', 'pause'),
 (1, 'task', 'recordWorkhour'),
+(1, 'task', 'batchRecordWorkhour'),
 (1, 'task', 'report'),
 (1, 'task', 'restart'),
 (1, 'task', 'showImport'),
@@ -5081,6 +5122,7 @@ REPLACE INTO `zt_grouppriv` (`group`, `module`, `method`) VALUES
 (2, 'my', 'effort'),
 (2, 'my', 'execution'),
 (2, 'my', 'index'),
+(2, 'my', 'trash'),
 (2, 'my', 'issue'),
 (2, 'my', 'manageContacts'),
 (2, 'my', 'meeting'),
@@ -5336,6 +5378,7 @@ REPLACE INTO `zt_grouppriv` (`group`, `module`, `method`) VALUES
 (2, 'task', 'import'),
 (2, 'task', 'pause'),
 (2, 'task', 'recordWorkhour'),
+(2, 'task', 'batchRecordWorkhour'),
 (2, 'task', 'report'),
 (2, 'task', 'restart'),
 (2, 'task', 'showImport'),
@@ -5730,6 +5773,7 @@ REPLACE INTO `zt_grouppriv` (`group`, `module`, `method`) VALUES
 (3, 'my', 'effort'),
 (3, 'my', 'execution'),
 (3, 'my', 'index'),
+(3, 'my', 'trash'),
 (3, 'my', 'issue'),
 (3, 'my', 'manageContacts'),
 (3, 'my', 'meeting'),
@@ -5965,6 +6009,7 @@ REPLACE INTO `zt_grouppriv` (`group`, `module`, `method`) VALUES
 (3, 'task', 'finish'),
 (3, 'task', 'pause'),
 (3, 'task', 'recordWorkhour'),
+(3, 'task', 'batchRecordWorkhour'),
 (3, 'task', 'report'),
 (3, 'task', 'restart'),
 (3, 'task', 'start'),
@@ -6378,6 +6423,7 @@ REPLACE INTO `zt_grouppriv` (`group`, `module`, `method`) VALUES
 (4, 'execution', 'treeTask'),
 (4, 'execution', 'unbindWhitelist'),
 (4, 'execution', 'unlinkMember'),
+(4, 'execution', 'batchUnlinkMember'),
 (4, 'execution', 'unlinkStory'),
 (4, 'execution', 'updateOrder'),
 (4, 'execution', 'view'),
@@ -6494,6 +6540,7 @@ REPLACE INTO `zt_grouppriv` (`group`, `module`, `method`) VALUES
 (4, 'my', 'effort'),
 (4, 'my', 'execution'),
 (4, 'my', 'index'),
+(4, 'my', 'trash'),
 (4, 'my', 'issue'),
 (4, 'my', 'manageContacts'),
 (4, 'my', 'meeting'),
@@ -6696,6 +6743,7 @@ REPLACE INTO `zt_grouppriv` (`group`, `module`, `method`) VALUES
 (4, 'project', 'testtask'),
 (4, 'project', 'unbindWhitelist'),
 (4, 'project', 'unlinkMember'),
+(4, 'project', 'batchUnlinkMember'),
 (4, 'project', 'updateOrder'),
 (4, 'project', 'view'),
 (4, 'project', 'whitelist'),
@@ -6921,6 +6969,7 @@ REPLACE INTO `zt_grouppriv` (`group`, `module`, `method`) VALUES
 (4, 'task', 'import'),
 (4, 'task', 'pause'),
 (4, 'task', 'recordWorkhour'),
+(4, 'task', 'batchRecordWorkhour'),
 (4, 'task', 'report'),
 (4, 'task', 'restart'),
 (4, 'task', 'showImport'),
@@ -7380,6 +7429,7 @@ REPLACE INTO `zt_grouppriv` (`group`, `module`, `method`) VALUES
 (5, 'execution', 'treeTask'),
 (5, 'execution', 'unbindWhitelist'),
 (5, 'execution', 'unlinkMember'),
+(5, 'execution', 'batchUnlinkMember'),
 (5, 'execution', 'unlinkStory'),
 (5, 'execution', 'updateOrder'),
 (5, 'execution', 'view'),
@@ -7493,6 +7543,7 @@ REPLACE INTO `zt_grouppriv` (`group`, `module`, `method`) VALUES
 (5, 'my', 'effort'),
 (5, 'my', 'execution'),
 (5, 'my', 'index'),
+(5, 'my', 'trash'),
 (5, 'my', 'issue'),
 (5, 'my', 'manageContacts'),
 (5, 'my', 'meeting'),
@@ -7693,6 +7744,7 @@ REPLACE INTO `zt_grouppriv` (`group`, `module`, `method`) VALUES
 (5, 'project', 'testtask'),
 (5, 'project', 'unbindWhitelist'),
 (5, 'project', 'unlinkMember'),
+(5, 'project', 'batchUnlinkMember'),
 (5, 'project', 'updateOrder'),
 (5, 'project', 'view'),
 (5, 'project', 'whitelist'),
@@ -7926,6 +7978,7 @@ REPLACE INTO `zt_grouppriv` (`group`, `module`, `method`) VALUES
 (5, 'task', 'import'),
 (5, 'task', 'pause'),
 (5, 'task', 'recordWorkhour'),
+(5, 'task', 'batchRecordWorkhour'),
 (5, 'task', 'report'),
 (5, 'task', 'restart'),
 (5, 'task', 'showImport'),
@@ -8273,6 +8326,7 @@ REPLACE INTO `zt_grouppriv` (`group`, `module`, `method`) VALUES
 (6, 'execution', 'treeTask'),
 (6, 'execution', 'unbindWhitelist'),
 (6, 'execution', 'unlinkMember'),
+(6, 'execution', 'batchUnlinkMember'),
 (6, 'execution', 'unlinkStory'),
 (6, 'execution', 'updateOrder'),
 (6, 'execution', 'view'),
@@ -8359,6 +8413,7 @@ REPLACE INTO `zt_grouppriv` (`group`, `module`, `method`) VALUES
 (6, 'my', 'effort'),
 (6, 'my', 'execution'),
 (6, 'my', 'index'),
+(6, 'my', 'trash'),
 (6, 'my', 'issue'),
 (6, 'my', 'manageContacts'),
 (6, 'my', 'meeting'),
@@ -8530,6 +8585,7 @@ REPLACE INTO `zt_grouppriv` (`group`, `module`, `method`) VALUES
 (6, 'project', 'testtask'),
 (6, 'project', 'unbindWhitelist'),
 (6, 'project', 'unlinkMember'),
+(6, 'project', 'batchUnlinkMember'),
 (6, 'project', 'updateOrder'),
 (6, 'project', 'view'),
 (6, 'project', 'whitelist'),
@@ -8681,6 +8737,7 @@ REPLACE INTO `zt_grouppriv` (`group`, `module`, `method`) VALUES
 (6, 'task', 'finish'),
 (6, 'task', 'pause'),
 (6, 'task', 'recordWorkhour'),
+(6, 'task', 'batchRecordWorkhour'),
 (6, 'task', 'report'),
 (6, 'task', 'restart'),
 (6, 'task', 'start'),
@@ -9117,6 +9174,7 @@ REPLACE INTO `zt_grouppriv` (`group`, `module`, `method`) VALUES
 (7, 'my', 'effort'),
 (7, 'my', 'execution'),
 (7, 'my', 'index'),
+(7, 'my', 'trash'),
 (7, 'my', 'issue'),
 (7, 'my', 'manageContacts'),
 (7, 'my', 'meeting'),
@@ -9507,6 +9565,7 @@ REPLACE INTO `zt_grouppriv` (`group`, `module`, `method`) VALUES
 (7, 'task', 'finish'),
 (7, 'task', 'pause'),
 (7, 'task', 'recordWorkhour'),
+(7, 'task', 'batchRecordWorkhour'),
 (7, 'task', 'report'),
 (7, 'task', 'restart'),
 (7, 'task', 'start'),
@@ -9916,6 +9975,7 @@ REPLACE INTO `zt_grouppriv` (`group`, `module`, `method`) VALUES
 (8, 'my', 'effort'),
 (8, 'my', 'execution'),
 (8, 'my', 'index'),
+(8, 'my', 'trash'),
 (8, 'my', 'issue'),
 (8, 'my', 'manageContacts'),
 (8, 'my', 'meeting'),
@@ -10189,6 +10249,7 @@ REPLACE INTO `zt_grouppriv` (`group`, `module`, `method`) VALUES
 (8, 'task', 'finish'),
 (8, 'task', 'pause'),
 (8, 'task', 'recordWorkhour'),
+(8, 'task', 'batchRecordWorkhour'),
 (8, 'task', 'report'),
 (8, 'task', 'restart'),
 (8, 'task', 'start'),
@@ -10713,6 +10774,7 @@ REPLACE INTO `zt_grouppriv` (`group`, `module`, `method`) VALUES
 (9, 'my', 'effort'),
 (9, 'my', 'execution'),
 (9, 'my', 'index'),
+(9, 'my', 'trash'),
 (9, 'my', 'issue'),
 (9, 'my', 'manageContacts'),
 (9, 'my', 'meeting'),
@@ -10883,6 +10945,7 @@ REPLACE INTO `zt_grouppriv` (`group`, `module`, `method`) VALUES
 (9, 'project', 'testtask'),
 (9, 'project', 'unbindWhitelist'),
 (9, 'project', 'unlinkMember'),
+(9, 'project', 'batchUnlinkMember'),
 (9, 'project', 'updateOrder'),
 (9, 'project', 'view'),
 (9, 'project', 'whitelist'),
@@ -11023,6 +11086,7 @@ REPLACE INTO `zt_grouppriv` (`group`, `module`, `method`) VALUES
 (9, 'task', 'finish'),
 (9, 'task', 'pause'),
 (9, 'task', 'recordWorkhour'),
+(9, 'task', 'batchRecordWorkhour'),
 (9, 'task', 'report'),
 (9, 'task', 'restart'),
 (9, 'task', 'start'),
@@ -11301,6 +11365,7 @@ REPLACE INTO `zt_grouppriv` (`group`, `module`, `method`) VALUES
 (10, 'my', 'effort'),
 (10, 'my', 'execution'),
 (10, 'my', 'index'),
+(10, 'my', 'trash'),
 (10, 'my', 'issue'),
 (10, 'my', 'manageContacts'),
 (10, 'my', 'meeting'),
@@ -11498,6 +11563,7 @@ REPLACE INTO `zt_grouppriv` (`group`, `module`, `method`) VALUES
 (10, 'task', 'finish'),
 (10, 'task', 'pause'),
 (10, 'task', 'recordWorkhour'),
+(10, 'task', 'batchRecordWorkhour'),
 (10, 'task', 'report'),
 (10, 'task', 'restart'),
 (10, 'task', 'start'),
@@ -11776,6 +11842,7 @@ REPLACE INTO `zt_grouppriv` (`group`, `module`, `method`) VALUES
 (11, 'my', 'effort'),
 (11, 'my', 'execution'),
 (11, 'my', 'index'),
+(11, 'my', 'trash'),
 (11, 'my', 'issue'),
 (11, 'my', 'manageContacts'),
 (11, 'my', 'meeting'),
@@ -11978,6 +12045,7 @@ REPLACE INTO `zt_grouppriv` (`group`, `module`, `method`) VALUES
 (11, 'task', 'finish'),
 (11, 'task', 'pause'),
 (11, 'task', 'recordWorkhour'),
+(11, 'task', 'batchRecordWorkhour'),
 (11, 'task', 'report'),
 (11, 'task', 'restart'),
 (11, 'task', 'start'),
@@ -12206,6 +12274,7 @@ REPLACE INTO `zt_grouppriv` (`group`, `module`, `method`) VALUES
 (17, 'my', 'dynamic'),
 (17, 'my', 'editProfile'),
 (17, 'my', 'index'),
+(17, 'my', 'trash'),
 (17, 'my', 'profile'),
 (17, 'my', 'team'),
 (17, 'my', 'todo'),
@@ -12404,6 +12473,7 @@ REPLACE INTO `zt_grouppriv` (`group`, `module`, `method`) VALUES
 (18, 'my', 'dynamic'),
 (18, 'my', 'editProfile'),
 (18, 'my', 'index'),
+(18, 'my', 'trash'),
 (18, 'my', 'profile'),
 (18, 'my', 'team'),
 (18, 'my', 'todo'),
@@ -12566,6 +12636,7 @@ REPLACE INTO `zt_grouppriv` (`group`, `module`, `method`) VALUES
 (19, 'my', 'dynamic'),
 (19, 'my', 'editProfile'),
 (19, 'my', 'index'),
+(19, 'my', 'trash'),
 (19, 'my', 'profile'),
 (19, 'my', 'team'),
 (19, 'my', 'todo'),
@@ -12799,6 +12870,7 @@ REPLACE INTO `zt_grouppriv` (`group`, `module`, `method`) VALUES
 (20, 'my', 'dynamic'),
 (20, 'my', 'editProfile'),
 (20, 'my', 'index'),
+(20, 'my', 'trash'),
 (20, 'my', 'profile'),
 (20, 'my', 'team'),
 (20, 'my', 'todo'),
@@ -13553,23 +13625,23 @@ REPLACE INTO `zt_workflowrule`(`type`, `name`, `rule`, `builtin`, `createdBy`, `
 ('system','电话','phone',1,'admin','2020-10-14 14:06:14'),
 ('system','IP','ip',1,'admin','2020-10-14 14:06:14');
 
-INSERT INTO `zt_workflowgroup` (`id`, `objectID`, `type`, `projectModel`, `projectType`, `name`, `code`, `desc`, `disabledModules`, `status`, `vision`, `main`, `exclusive`, `createdBy`, `createdDate`, `editedBy`, `editedDate`, `deliverable`, `deleted`) VALUES
-(1,	  0,	'product',	'',	'project',	'默认流程',	'productproject',	NULL,	'',	'normal',	'rnd',	'1',	'0',	'',	NULL,	'',	NULL,	NULL,	'0'),
-(2,	  0,	'project',	'scrum',	'product',	'敏捷式产品研发',	'scrumproduct',	NULL,	'',	'normal',	'rnd',	'1',	'0',	'',	NULL,	'',	NULL,	NULL,	'0'),
-(3,	  0,	'project',	'scrum',	'project',	'敏捷式项目研发',	'scrumproject',	NULL,	'',	'normal',	'rnd',	'1',	'0',	'',	NULL,	'',	NULL,	NULL,	'0'),
-(4,	  0,	'project',	'waterfall',	'product',	'瀑布式产品研发',	'waterfallproduct',	NULL,	'',	'normal',	'rnd',	'1',	'0',	'',	NULL,	'',	NULL,	NULL,	'0'),
-(5,	  0,	'project',	'waterfall',	'project',	'瀑布式项目研发',	'waterfallproject',	NULL,	'',	'normal',	'rnd',	'1',	'0',	'',	NULL,	'',	NULL,	NULL,	'0'),
-(6,	  0,	'project',	'agileplus',	'product',	'融合敏捷式产品研发',	'agileplusproduct',	NULL,	'',	'normal',	'rnd',	'1',	'0',	'',	NULL,	'',	NULL,	NULL,	'0'),
-(7,	  0,	'project',	'agileplus',	'project',	'融合敏捷式项目研发',	'agileplusproject',	NULL,	'',	'normal',	'rnd',	'1',	'0',	'',	NULL,	'',	NULL,	NULL,	'0'),
-(8,	  0,	'project',	'waterfallplus',	'product',	'融合瀑布式产品研发',	'waterfallplusproduct',	NULL,	'',	'normal',	'rnd',	'1',	'0',	'',	NULL,	'',	NULL,	NULL,	'0'),
-(9,	  0,	'project',	'waterfallplus',	'project',	'融合瀑布式项目研发',	'waterfallplusproject',	NULL,	'',	'normal',	'rnd',	'1',	'0',	'',	NULL,	'',	NULL,	NULL,	'0'),
-(10,  0,  'project',	'kanban',	'product',	'看板式产品研发',	'kanbanproduct', NULL,	'',	'normal',	'rnd',	'1',	'0',	'',	NULL,	'',	NULL,	NULL,	'0'),
-(11,  0,  'project',	'kanban',	'project',	'看板式项目研发',	'kanbanproject', NULL,	'',	'normal',	'rnd',	'1',	'0',	'',	NULL,	'',	NULL,	NULL,	'0'),
-(12,	0,	'project',	'ipd',	'ipd',	'IPD集成产品研发',	'ipdproduct',	NULL,	'',	'normal',	'rnd',	'1',	'0',	'',	NULL,	'',	NULL,	NULL,	'0'),
-(13,	0,	'project',	'ipd',	'tpd',	'IPD预研产品研发',	'tpdproduct',	NULL,	'',	'normal',	'rnd',	'1',	'0',	'',	NULL,	'',	NULL,	NULL,	'0'),
-(14,	0,	'project',	'ipd',	'cbb',	'IPD平台产品研发',	'cbbproduct',	NULL,	'',	'normal',	'rnd',	'1',	'0',	'',	NULL,	'',	NULL,	NULL,	'0'),
-(15,	0,	'project',	'ipd',	'cpdproduct',	'IPD定制产品研发',	'cpdproduct',	NULL,	'',	'normal',	'rnd',	'1',	'0',	'',	NULL,	'',	NULL,	NULL,	'0'),
-(16,	0,	'project',	'ipd',	'cpdproject',	'IPD定制项目研发',	'cpdproject',	NULL,	'',	'normal',	'rnd',	'1',	'0',	'',	NULL,	'',	NULL,	NULL,	'0');
+INSERT INTO `zt_workflowgroup` (`id`, `objectID`, `type`, `projectModel`, `projectType`, `name`, `code`, `desc`, `disabledModules`, `disabledFeatures`, `status`, `vision`, `main`, `exclusive`, `createdBy`, `createdDate`, `editedBy`, `editedDate`, `deliverable`, `deleted`) VALUES
+(1,  0,	'product', '',             'project',   '默认流程',           'productproject',      NULL, '', '',           'normal', 'rnd', '1', '0', '', NULL, '', NULL, NULL, '0'),
+(2,  0,	'project', 'scrum',	   'product',   '敏捷式产品研发',     'scrumproduct',        NULL, '', '',           'normal', 'rnd', '1', '0', '', NULL, '', NULL, NULL, '0'),
+(3,  0,	'project', 'scrum',	   'project',   '敏捷式项目研发',     'scrumproject',        NULL, '', '',           'normal', 'rnd', '1', '0', '', NULL, '', NULL, NULL, '0'),
+(4,  0,	'project', 'waterfall',	   'product',   '瀑布式产品研发',     'waterfallproduct',    NULL, '', '',           'normal', 'rnd', '1', '0', '', NULL, '', NULL, NULL, '0'),
+(5,  0,	'project', 'waterfall',	   'project',   '瀑布式项目研发',     'waterfallproject',    NULL, '', '',           'normal', 'rnd', '1', '0', '', NULL, '', NULL, NULL, '0'),
+(6,  0,	'project', 'agileplus',	   'product',   '融合敏捷式产品研发', 'agileplusproduct',    NULL, '', '',           'normal', 'rnd', '1', '0', '', NULL, '', NULL, NULL, '0'),
+(7,  0,	'project', 'agileplus',	   'project',   '融合敏捷式项目研发', 'agileplusproject',    NULL, '', '',           'normal', 'rnd', '1', '0', '', NULL, '', NULL, NULL, '0'),
+(8,  0,	'project', 'waterfallplus','product',   '融合瀑布式产品研发', 'waterfallplusproduct',NULL, '', '',           'normal', 'rnd', '1', '0', '', NULL, '', NULL, NULL, '0'),
+(9,  0,	'project', 'waterfallplus','project',   '融合瀑布式项目研发', 'waterfallplusproject',NULL, '', '',           'normal', 'rnd', '1', '0', '', NULL, '', NULL, NULL, '0'),
+(10, 0, 'project', 'kanban',       'product',   '看板式产品研发',     'kanbanproduct',       NULL, '', '',           'normal', 'rnd', '1', '0', '', NULL, '', NULL, NULL, '0'),
+(11, 0, 'project', 'kanban',       'project',   '看板式项目研发',     'kanbanproject',       NULL, '', '',           'normal', 'rnd', '1', '0', '', NULL, '', NULL, NULL, '0'),
+(12, 0,	'project', 'ipd',          'ipd',       'IPD集成产品研发',    'ipdproduct',          NULL, '', 'needChange', 'normal', 'rnd', '1', '0', '', NULL, '', NULL, NULL, '0'),
+(13, 0,	'project', 'ipd',          'tpd',       'IPD预研产品研发',    'tpdproduct',          NULL, '', 'needChange', 'normal', 'rnd', '1', '0', '', NULL, '', NULL, NULL, '0'),
+(14, 0,	'project', 'ipd',          'cbb',       'IPD平台产品研发',    'cbbproduct',          NULL, '', 'needChange', 'normal', 'rnd', '1', '0', '', NULL, '', NULL, NULL, '0'),
+(15, 0,	'project', 'ipd',          'cpdproduct','IPD定制产品研发',    'cpdproduct',          NULL, '', 'needChange', 'normal', 'rnd', '1', '0', '', NULL, '', NULL, NULL, '0'),
+(16, 0,	'project', 'ipd',          'cpdproject','IPD定制项目研发',    'cpdproject',          NULL, '', 'needChange', 'normal', 'rnd', '1', '0', '', NULL, '', NULL, NULL, '0');
 
 INSERT INTO `zt_workflowdatasource` (`type`, `name`, `code`, `buildin`, `vision`, `createdBy`, `createdDate`, `datasource`, `view`, `keyField`, `valueField`) VALUES
 ('system',      '产品',           'products',                 '1', 'rnd', 'admin', '1970-01-01 00:00:01', '{\"app\":\"system\",\"module\":\"product\",\"method\":\"getPairs\",\"methodDesc\":\"Get product pairs.\",\"params\":[{\"name\":\"mode\",\"type\":\"string\",\"desc\":\"\",\"value\":\"all\"}]}',       '',     '',     ''),
@@ -14298,7 +14370,6 @@ CREATE TABLE IF NOT EXISTS `zt_reviewissue` (
   `listID` int unsigned NOT NULL DEFAULT 0,
   `title` varchar(255) NOT NULL DEFAULT '',
   `opinion` mediumtext NULL,
-  `opinionDate` DATE NULL,
   `status` char(30) NOT NULL DEFAULT '',
   `resolution` varchar(30) NOT NULL DEFAULT '',
   `resolutionBy` varchar(30) NOT NULL DEFAULT '',

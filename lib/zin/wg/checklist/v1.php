@@ -53,6 +53,7 @@ class checkList extends wg
     protected function build()
     {
         list($items, $inline, $disabled, $className, $title) = $this->prop(array('items', 'inline', 'disabled', 'className', 'title'));
+        $title = $title ?? '';
 
         if(!empty($items))
         {

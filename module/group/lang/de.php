@@ -239,6 +239,7 @@ $lang->group->package->accessible            = 'Accessible';
 $lang->group->package->whitelist             = 'Whitelist';
 $lang->group->package->stakeholder           = 'Stakeholder';
 $lang->group->package->my                    = 'My';
+$lang->group->package->mytrash               = 'My Trash';
 $lang->group->package->browseProduct         = 'Browse Product';
 $lang->group->package->manageProductLine     = 'Manage Product Line';
 $lang->group->package->createProduct         = 'Create Product';

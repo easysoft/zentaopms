@@ -122,7 +122,21 @@ class programTao extends programModel
 
             $actionsMap[] = $other;
         }
-        return array_merge($actionsMap, $this->getNormalActions($program));
+
+        /* 项目关闭后禁止修改时，项目集列表里项目行的编辑按钮同样不可用。 */
+        $normalActions = $this->getNormalActions($program);
+        if($program->type == 'project')
+        {
+            foreach($normalActions as $item)
+            {
+                if($this->project->isClickable($program, $item->name)) continue;
+
+                $item->disabled = true;
+                if($item->name == 'edit' && $program->status == 'closed') $item->hint = $this->lang->project->closedTip;
+            }
+        }
+
+        return array_merge($actionsMap, $normalActions);
     }
 
     /**

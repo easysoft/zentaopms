@@ -746,4 +746,13 @@ if(!helper::hasFeature('program')) unset($lang->searchObjects['program'], $lang-
 if(!helper::hasFeature('caselib')) unset($lang->searchObjects['caselib']);
 if(!helper::hasFeature('kanban') ) unset($lang->createObjects['kanban'], $lang->createObjects['kanbanspace']);
 
+$lang->formAutoSave = new stdclass();
+$lang->formAutoSave->indicatorText  = '已于 %s 自动保存';
+$lang->formAutoSave->restoreContent = '系统检查到您之前有未正常保存的内容，是否恢复？';
+$lang->formAutoSave->restore        = '恢复';
+$lang->formAutoSave->ignore         = '忽略';
+$lang->formAutoSave->expiredContent = '系统检查到 {x} 天前您有未正常保存的内容，是否恢复？';
+$lang->formAutoSave->lastSavedHint  = '已自动保存';
+$lang->formAutoSave->tips           = '为避免异常情况发生，系统已自动将表单数据保存到本地浏览器，如因异常情况未正常保存数据，下次进入当前表单系统可以帮助您恢复数据。';
+
 include(dirname(__FILE__) . '/menu.php');

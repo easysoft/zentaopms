@@ -278,13 +278,8 @@ class userModelTest extends baseTest
      */
     public function createTest(object $user): array
     {
-        $userData      = clone $user;
-        $passwordPlain = isset($userData->passwordPlain) ? trim((string)$userData->passwordPlain) : '';
-        unset($userData->passwordPlain);
-
-        if($passwordPlain !== '') $this->instance->post->passwordPlain = $passwordPlain;
+        $userData = clone $user;
         $result = $this->instance->create($userData);
-        if($passwordPlain !== '') unset($this->instance->post->passwordPlain);
 
         $errors = dao::getError();
 
@@ -377,13 +372,8 @@ class userModelTest extends baseTest
      */
     public function updateTest(object $user): array
     {
-        $userData      = clone $user;
-        $passwordPlain = isset($userData->passwordPlain) ? trim((string)$userData->passwordPlain) : '';
-        unset($userData->passwordPlain);
-
-        if($passwordPlain !== '') $this->instance->post->passwordPlain = $passwordPlain;
+        $userData = clone $user;
         $result = $this->instance->update($userData);
-        if($passwordPlain !== '') unset($this->instance->post->passwordPlain);
 
         $errors = dao::getError();
 

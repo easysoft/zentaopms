@@ -150,6 +150,7 @@ class searchModel extends model
             if(!preg_match('/^[a-zA-Z0-9]+$/', $field)) continue; // Fix sql injection.
 
             $fieldControl = $fieldParams[$field]['control'] ?? '';
+            $fieldParam   = $fieldParams[$field] ?? array();
             $value        = $this->post->$valueName;
 
             /* 如果是输入框，并且输入框的值为'0'，或者 id 的值为'0'，将值设置为zero。*/
@@ -164,7 +165,7 @@ class searchModel extends model
             $queryForm[$formIndex] = array('field' => $field, 'andOr' => strtolower($andOr), 'operator' => $operator, 'value' => $value);
 
             /* Set where. */
-            $where = $this->searchTao->setWhere($where, $field, $operator, $value, $andOr, $fieldControl);
+            $where = $this->searchTao->setWhere($where, $field, $operator, $value, $andOr, $fieldControl, $fieldParam);
 
             $scoreNum += 1;
         }
@@ -801,6 +802,11 @@ class searchModel extends model
         elseif($type == 'doc')
         {
             $query = $this->dao->select('DISTINCT t1.*, t2.content, t2.digest')->from($table)->alias('t1')->leftJoin(TABLE_DOCCONTENT)->alias('t2')->on('t1.id=t2.doc')->where('t1.deleted')->eq('0')->andWhere('t1.version=t2.version');
+        }
+        elseif($type == 'file')
+        {
+            $query = $this->dao->select('t1.*')->from(TABLE_FILE)->alias('t1')
+                ->where('t1.deleted')->eq('0');
         }
         else
         {

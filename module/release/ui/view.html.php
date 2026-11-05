@@ -105,6 +105,7 @@ jsVar('confirmunlinkstory', $lang->release->confirmUnlinkStory);
 jsVar('checkedSummary', $lang->product->checkedSRSummary);
 jsVar('unlinkstoryurl', helper::createLink($releaseModule, 'unlinkStory', "releaseID={$release->id}&storyID=%s"));
 $storyTableData = initTableData($stories, $storyCols, $this->release);
+foreach($storyTableData as $story) $story->estimate = helper::formatHours((float)$story->estimate) . $config->hourUnit;
 
 $canBatchUnlinkStory = !$isInModal && $canBeChanged && common::hasPriv($releaseModule, 'batchUnlinkStory') && $release->status != 'terminate';
 $canBatchCloseStory  = !$isInModal && $canBeChanged && common::hasPriv('story', 'batchClose') && $release->status != 'terminate';

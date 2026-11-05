@@ -45,7 +45,7 @@ class ssoModel extends model
      */
     public function bind(): object|false
     {
-        $data = fixer::input('post')->get();
+        $data = fixer::input('post')->skipSpecial('bindPassword,password1,password2')->get();
         if($data->bindType == 'bind') return $this->ssoTao->bindZTUser($data);
         if($data->bindType == 'add')  return $this->ssoTao->addZTUser($data);
     }

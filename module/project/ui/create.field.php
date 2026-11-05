@@ -56,7 +56,7 @@ $fields->field('days')
 
 $fields->field('productsBox')->hidden(data('copyProject') && data('copyProject.hasProduct') == 0);
 
-$fields->field('desc')->value(data('copyProject.desc'));
+$fields->field('desc')->control(array('control' => 'editor', 'templateType' => 'project'))->value(data('copyProject.desc'));
 $fields->field('PM')->value(data('copyProject.PM'));
 $fields->field('budget')->value(data('copyProject.budget'));
 
@@ -72,3 +72,34 @@ $storyType = in_array($model, array('waterfall', 'waterfallplus', 'ipd')) ? 'sto
 if($copyProject) $storyType = data('copyProject.storyType');
 $fields->field('taskDateLimit')->width('full')->foldable()->value($copyProject ? data('copyProject.taskDateLimit') : 'auto');
 $fields->field('storyType')->width('full')->foldable()->value($storyType);
+
+/* 不启用迭代的项目支持设置团队成员，字段放在项目描述上方。 */
+$showTeam     = in_array($model, array('scrum', 'kanban'));       // 仅 scrum/kanban 可以关闭迭代
+$isNoMultiple = $copyProject ? (data('copyProject.multiple') == '0') : false;
+
+if($showTeam)
+{
+    $fields->field('teamName')
+        ->label($lang->project->teamName)
+        ->name('team')
+        ->control('input')
+        ->value($copyProject ? data('copyProject.team') : '')
+        ->checkbox(array('text' => $lang->project->copyTeam, 'id' => 'copyTeam'))
+        ->hidden(!$isNoMultiple);
+
+    $fields->field('teams')
+        ->label($lang->project->copyTeam)
+        ->name('teams')
+        ->items(data('teams'))
+        ->hidden(true);
+
+    $fields->field('teamMembers')
+        ->width('full')
+        ->label($lang->project->teamMembers)
+        ->name('teamMembers[]')
+        ->items(data('users'))
+        ->multiple()
+        ->hidden(!$isNoMultiple);
+
+    $fields->moveBefore('teamName,teams,teamMembers', 'desc');
+}

@@ -17,8 +17,7 @@ jsVar('longTimeText', $lang->project->longTime);
 
 foreach($projects as $project)
 {
-    $project->consumed .= $lang->execution->workHourUnit;
-    $project->consumed  = helper::formatHours($project->consumed);
+    $project->consumed = helper::formatEffort((float)$project->consumed);
 }
 if(!$longBlock)
 {

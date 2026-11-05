@@ -239,6 +239,7 @@ $lang->group->package->accessible            = 'Users with Access';
 $lang->group->package->whitelist             = 'Manage Whitelist';
 $lang->group->package->stakeholder           = 'Manage Stakeholder';
 $lang->group->package->my                    = 'View Dashboard';
+$lang->group->package->mytrash               = 'My Trash';
 $lang->group->package->browseProduct         = 'View Product';
 $lang->group->package->manageProductLine     = 'Manage Product Line';
 $lang->group->package->createProduct         = 'Manage Product';

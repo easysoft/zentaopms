@@ -14,7 +14,7 @@ foreach($teamMembers as $member)
 {
     $member->days    = $member->days . $this->lang->execution->day;
     $member->hours   = helper::formatHours($member->hours) . $this->lang->execution->workHour;
-    $member->total   = helper::formatHours($member->totalHours) . $this->lang->execution->workHour;
+    $member->total   = helper::formatEffort((float)$member->totalHours);
     $member->actions = array();
     if(common::hasPriv('project', 'unlinkMember', $member) && $canBeChanged) $member->actions = array('unlink');
 }
@@ -39,8 +39,16 @@ toolbar
     $canManageMembers ? item(set($manageMembersItem)) : null
 );
 
+/* zin: Batch remove members. */
+$canBatchUnlink = $canBeChanged && hasPriv('project', 'batchUnlinkMember');
+$footToolbar    = array();
+if($canBatchUnlink) $footToolbar['items'][] = array('className' => 'btn secondary size-sm batch-btn ajax-btn', 'text' => $lang->project->unlinkMember, 'data-url' => createLink('project', 'batchUnlinkMember', "projectID={$projectID}"));
+
 jsVar('confirmUnlinkMember', $lang->project->confirmUnlinkMember);
-jsVar('pageSummary', $lang->team->totalHours . '：' .  "<strong>%totalHours%{$lang->execution->workHour}" . sprintf($lang->project->teamMembersCount, count($teamMembers)) . "</strong>");
+jsVar('confirmBatchUnlinkMember', $lang->project->confirmBatchUnlinkMember);
+jsVar('effortUnit',      zget($config->execution, 'effortUnit', 'hour'));
+jsVar('effortWorkhours', !empty($config->execution->defaultWorkhours) ? (float)$config->execution->defaultWorkhours : 8);
+jsVar('pageSummary', $lang->team->totalHours . '：' .  "<strong>%totalHours%" . helper::getEffortUnit('short') . sprintf($lang->project->teamMembersCount, count($teamMembers)) . "</strong>");
 jsVar('deptUsers', $deptUsers);
 jsVar('noAccess', $lang->user->error->noAccess);
 
@@ -48,8 +56,12 @@ dtable
 (
     set::cols($config->project->dtable->team->fieldList),
     set::data($teamMembers),
+    set::orderBy($orderBy),
+    set::sortLink(createLink('project', 'team', "projectID={$projectID}&orderBy={name}_{sortType}")),
     set::onRenderCell(jsRaw('window.renderCell')),
-    set::footer(jsRaw('function(){return window.setStatistics.call(this);}'))
+    set::checkInfo(jsRaw('function(){return window.setStatistics.call(this);}')),
+    set::checkable($canBatchUnlink),
+    set::footToolbar($footToolbar)
 );
 
 /* ====== Render page ====== */

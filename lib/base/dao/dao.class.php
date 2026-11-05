@@ -3014,7 +3014,7 @@ class baseSQL
 
         /* Add "`" in order string. */
         /* When order has limit string. */
-        $pos    = stripos($order, 'limit');
+        $pos    = stripos($order, ' limit ');
         $orders = $pos !== false ? substr($order, 0, $pos) : $order;
         $limit  = $pos !== false ? $this->normalizeLimit(substr($order, $pos)) : '';
 

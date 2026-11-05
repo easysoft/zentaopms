@@ -248,7 +248,7 @@ div
 /* Inject zai config to index page. */
 $zaiLang = new stdClass();
 $this->app->loadLang('aiapp');
-if($zaiConfig && !empty($zaiConfig->host) && !empty($zaiConfig->token))
+if($zaiConfig && !empty($zaiConfig->host) && !empty($zaiConfig->appID))
 {
     if(!hasPriv('aiapp', 'conversation')) $zaiConfig->privs = 'disable-all';
     $zaiLang = $lang->aiapp->langData;

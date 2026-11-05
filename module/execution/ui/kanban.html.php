@@ -29,6 +29,8 @@ foreach($kanbanList as $current => $region)
         $group['laneProps']   = array('actions' => jsRaw('window.getLaneActions'));
         $group['itemProps']   = array('actions' => jsRaw('window.getItemActions'));
 
+        $group['backgroundPattern'] = 'horizontal';
+
         if($execution->displayCards > 0)
         {
             $group['minLaneHeight'] = $execution->displayCards * 70;
@@ -109,6 +111,10 @@ jsVar('cardLang', $lang->kanbancard);
 jsVar('ERURColumn', array_keys($lang->kanban->ERURColumn));
 jsVar('bugLang', $lang->bug);
 jsVar('taskLang', $lang->task);
+jsVar('effortUnit',      zget($config->execution, 'effortUnit', 'hour'));
+jsVar('effortWorkhours', !empty($config->execution->defaultWorkhours) ? (float)$config->execution->defaultWorkhours : 8);
+jsVar('effortUnitShort', helper::getEffortUnit('short'));
+jsVar('effortUnitLong',  helper::getEffortUnit('long'));
 jsVar('executionID', $execution->id);
 jsVar('productID', $productID);
 jsVar('productCount', count($productNames));
@@ -142,6 +148,7 @@ jsVar('priv',
         'canActivateBug'            => common::hasPriv('bug', 'activate') && $canModifyExecution,
         'canViewTask'               => common::hasPriv('task', 'view'),
         'canAssignTask'             => common::hasPriv('task', 'assignto') && $canModifyExecution,
+        'canStartTask'              => common::hasPriv('task', 'start') && $canModifyExecution,
         'canFinishTask'             => common::hasPriv('task', 'finish') && $canModifyExecution,
         'canPauseTask'              => common::hasPriv('task', 'pause') && $canModifyExecution,
         'canCancelTask'             => common::hasPriv('task', 'cancel') && $canModifyExecution,

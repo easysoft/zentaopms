@@ -2190,10 +2190,13 @@ class blockZen extends block
         {
             foreach($executions as $execution)
             {
-                $execution->totalEstimate  = !empty($execution->hours) ? $execution->hours->totalEstimate : 0;
-                $execution->totalLeft      = !empty($execution->hours) ? $execution->hours->totalLeft : 0;
-                $execution->progress       = !empty($execution->hours) ? $execution->hours->progress : 0;
-                $execution->burns          = !empty($execution->burns) ? join(',', $execution->burns) : array();
+                if(!empty($execution->hours) && is_object($execution->hours))
+                {
+                    $execution->totalEstimate = $execution->hours->totalEstimate;
+                    $execution->totalLeft     = $execution->hours->totalLeft;
+                    $execution->progress      = $execution->hours->progress;
+                }
+                $execution->burns = !empty($execution->burns) ? join(',', $execution->burns) : array();
             }
         }
         $this->view->executions = $executions ? $executions : array();
@@ -2332,18 +2335,22 @@ class blockZen extends block
                 {
                     if(in_array($task->status, array('closed', 'cancel'))) unset($objects[$k]);
                     if($task->deadline) $task->deadline = date('m-d', strtotime($task->deadline));
-                    $task->estimate .= 'h';
-                    $task->left     .= 'h';
+                    $task->estimate = helper::formatEffort((float)$task->estimate);
+                    $task->left     = helper::formatEffort((float)$task->left);
                 }
                 if($limitCount > 0) $objects = array_slice($objects, 0, $limitCount);
             }
 
-            if($objectType == 'story')
+            if($objectType == 'story' || $objectType == 'requirement')
             {
                 foreach($objects as $key => $story)
                 {
-                    $story->isShadowProduct = isset($shadowProducts[$story->product]) ? 1 : 0;
-                    $story->storyType       = $story->type;
+                    if($objectType == 'story')
+                    {
+                        $story->isShadowProduct = isset($shadowProducts[$story->product]) ? 1 : 0;
+                        $story->storyType       = $story->type;
+                    }
+                    $story->estimate = helper::formatHours((float)$story->estimate) . $this->config->hourUnit;
                 }
             }
 

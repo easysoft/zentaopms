@@ -12,6 +12,7 @@ $lang->project->batchEdit           = "批量编辑{$lang->projectCommon}";
 $lang->project->view                = "{$lang->projectCommon}概况";
 $lang->project->batchEdit           = '批量编辑';
 $lang->project->browse              = "{$lang->projectCommon}列表";
+
 $lang->project->all                 = "所有{$lang->projectCommon}";
 $lang->project->involved            = "我参与的{$lang->projectCommon}";
 $lang->project->start               = "启动{$lang->projectCommon}";
@@ -64,7 +65,11 @@ $lang->project->selectProgram       = '项目集筛选';
 $lang->project->teamMember          = '团队成员';
 $lang->project->unlinkMember        = '移除成员';
 $lang->project->unlinkMemberAction  = '移除团队成员';
+$lang->project->batchUnlinkMember   = '批量移除团队成员';
 $lang->project->copyTeamTitle       = "选择一个{$lang->projectCommon}团队来复制";
+$lang->project->teamName            = '团队名称';
+$lang->project->copyTeam            = '复制团队';
+$lang->project->teamMembers         = '团队成员';
 $lang->project->daysGreaterProject  = "可用工日不能大于{$lang->projectCommon}的可用工日『%s』";
 $lang->project->errorHours          = '可用工时/天不能大于『24』';
 $lang->project->workdaysExceed      = '可用工作日不能超过『%s』天';
@@ -230,6 +235,19 @@ $lang->project->createKanban       = '添加看板';
 $lang->project->kanban             = '项目看板';
 $lang->project->moreActions        = '更多操作';
 $lang->project->taskDateLimit      = '任务时间限制';
+/*
+  TODO【项目执行-改期文案】任务#168997
+  现状：无批量改期文案。
+  设计（伪代码）：
+    新增 batchChangePlanDate=修改计划日期；checkedTaskSummary=选中 <strong>%task%</strong> 个任务。
+    batchTaskFilteredTip=该操作只针对阶段/迭代/看板，任务将被过滤。
+    planDateTip=仅修改本次选中项的计划日期。依赖关系保持不变，也不会根据依赖关系自动顺延上下游任务；如后续任务需同步调整，请手动处理。
+    过滤句：超出项目范围/超出父阶段范围/因一级阶段串行需同步修改后续阶段/超出父任务范围/未设置起止日期/状态为已关闭/作为父级修改后会导致子阶段或任务越界，均后缀“已过滤”。
+    另加：超出父任务范围，将同步延长父任务的起止时间；调整后开始日期晚于完成日期，已过滤；计划已冻结。
+    directionList forward=提前 backward=延后；unitList natural=自然天 workday=工作日。
+  备注：
+    - en/de/fr 同步同名 key。对象名用现有 executionCommon，瀑布下即阶段。
+*/
 $lang->project->isTpl              = '是否模板';
 $lang->project->tplWhiteList       = '模板白名单';
 $lang->project->firstEnd           = '启动时的计划完成日期';
@@ -285,6 +303,8 @@ $lang->project->allSummary             = "本页共 %s 个{$lang->projectCommon}
 $lang->project->checkedSummary         = "选中 %total% 个{$lang->projectCommon}。";
 $lang->project->checkedAllSummary      = "选中 %total% 个{$lang->projectCommon}，未开始 %wait%，进行中 %doing%，已挂起 %suspended%，已关闭 %closed% 。";
 $lang->project->selectProductTip       = "未选择{$lang->productCommon}时，系统会自动创建和{$lang->projectCommon}同名{$lang->productCommon}。";
+$lang->project->batchEditFiltered      = '“%s”项目关闭后禁止修改，已被过滤。';
+$lang->project->closedTip              = '项目关闭后禁止修改';
 
 $lang->project->error = new stdclass();
 $lang->project->error->existProductName = "{$lang->productCommon}名称已存在。";
@@ -294,6 +314,7 @@ $lang->project->error->budgetTooLarge   = '『预算』金额不能大于 %s。'
 $lang->project->error->productNotEmpty  = "请关联{$lang->productCommon}或创建{$lang->productCommon}。";
 $lang->project->error->emptyBranch      = '分支不能为空！';
 $lang->project->error->endLessBegin     = '计划结束日期不能小于计划开始日期！';
+$lang->project->error->readonly         = '项目关闭后禁止修改，请先激活项目。';
 
 $lang->project->tip = new stdclass();
 $lang->project->tip->closed     = '该项目已是关闭状态，无须关闭。';
@@ -382,7 +403,7 @@ $lang->project->featureBar['build']['all'] = '全部构建';
 $lang->project->featureBar['group']['all'] = '浏览分组';
 
 $lang->project->aclList['open']    = "公开 (有{$lang->projectCommon}视图权限即可访问)";
-$lang->project->aclList['private'] = "私有 (只有{$lang->projectCommon}负责人、团队成员和干系人可访问)";
+$lang->project->aclList['private'] = "私有 (只有{$lang->projectCommon}负责人、团队成员、白名单和干系人可访问)";
 
 $lang->project->taskDateLimitList['limit'] = "限制子任务时间（子任务起止时间必须在父任务的范围内）";
 $lang->project->taskDateLimitList['auto']  = "自动延长父任务时间（父任务根据子任务的起止时间自动延长）";
@@ -398,15 +419,15 @@ $lang->project->shortAclList['private'] = '私有';
 $lang->project->shortAclList['program'] = '项目集内公开';
 
 $lang->project->subAclList['open']    = "公开 (有{$lang->projectCommon}视图权限即可访问)";
-$lang->project->subAclList['private'] = "私有 (只有{$lang->projectCommon}负责人、团队成员和干系人可访问)";
-$lang->project->subAclList['program'] = "项目集内公开（所有上级项目集负责人和干系人、{$lang->projectCommon}负责人、团队成员和干系人可访问）";
+$lang->project->subAclList['private'] = "私有 (只有{$lang->projectCommon}负责人、团队成员、白名单和干系人可访问)";
+$lang->project->subAclList['program'] = "项目集内公开（所有上级项目集负责人和干系人、{$lang->projectCommon}负责人、团队成员、白名单和干系人可访问）";
 
 $lang->project->kanbanAclList['open']    = "公开 (有{$lang->projectCommon}视图权限即可访问)";
-$lang->project->kanbanAclList['private'] = "私有 (只有{$lang->projectCommon}负责人、团队成员可访问)";
+$lang->project->kanbanAclList['private'] = "私有 (只有{$lang->projectCommon}负责人、团队成员、白名单可访问)";
 
 $lang->project->kanbanSubAclList['open']    = "公开 (有{$lang->projectCommon}视图权限即可访问)";
-$lang->project->kanbanSubAclList['private'] = "私有 (只有{$lang->projectCommon}负责人、团队成员可访问)";
-$lang->project->kanbanSubAclList['program'] = "项目集内公开（所有上级项目集负责人和干系人、{$lang->projectCommon}负责人、团队成员可访问）";
+$lang->project->kanbanSubAclList['private'] = "私有 (只有{$lang->projectCommon}负责人、团队成员、白名单可访问)";
+$lang->project->kanbanSubAclList['program'] = "项目集内公开（所有上级项目集负责人和干系人、{$lang->projectCommon}负责人、团队成员、白名单可访问）";
 
 if($config->systemMode == 'light')
 {
@@ -443,7 +464,7 @@ $lang->project->moreModelTitle     = '更多模型敬请期待...';
 
 $lang->project->empty                  = "暂时没有{$lang->projectCommon}";
 $lang->project->nextStep               = '下一步';
-$lang->project->hoursUnit              = '%s 工时';
+$lang->project->hoursUnit              = '%s 小时';
 $lang->project->workHourUnit           = 'h';
 $lang->project->membersUnit            = '%s人';
 $lang->project->lastIteration          = "近期{$lang->executionCommon}";
@@ -488,10 +509,11 @@ $lang->project->endLessThanChild        = "{$lang->projectCommon}的完成日期
 $lang->project->beginLessEqualExecution = "{$lang->projectCommon}的开始日期应小于等于执行的最小开始日期：%s";
 $lang->project->endGreatEqualExecution  = "{$lang->projectCommon}的完成日期应大于等于执行的最大完成日期：%s";
 
-$lang->project->childLongTime        = "子{$lang->projectCommon}中有长期{$lang->projectCommon}，父{$lang->projectCommon}也应该是长期{$lang->projectCommon}";
-$lang->project->confirmUnlinkMember  = "您确定从该{$lang->projectCommon}中移除该用户吗？";
-$lang->project->stageByTips          = "按{$lang->projectCommon}创建为单套阶段，阶段关联所有{$lang->productCommon}；按{$lang->productCommon}创建为多套阶段，每套阶段关联一个{$lang->productCommon}。";
-$lang->project->confirmCloseProject  = "该{$lang->projectCommon}下还有未关闭的{$lang->executionCommon}：%s，您确定要关闭{$lang->projectCommon}吗？";
+$lang->project->childLongTime            = "子{$lang->projectCommon}中有长期{$lang->projectCommon}，父{$lang->projectCommon}也应该是长期{$lang->projectCommon}";
+$lang->project->confirmUnlinkMember      = "您确定从该{$lang->projectCommon}中移除该用户吗？";
+$lang->project->stageByTips              = "按{$lang->projectCommon}创建为单套阶段，阶段关联所有{$lang->productCommon}；按{$lang->productCommon}创建为多套阶段，每套阶段关联一个{$lang->productCommon}。";
+$lang->project->confirmCloseProject      = "该{$lang->projectCommon}下还有未关闭的{$lang->executionCommon}：%s，您确定要关闭{$lang->projectCommon}吗？";
+$lang->project->confirmBatchUnlinkMember = "您确定从该{$lang->projectCommon}中移除 %s 吗？";
 
 $lang->project->action = new stdclass();
 $lang->project->action->managed = '$date, 由 <strong>$actor</strong> 维护。$extra' . "\n";

@@ -159,7 +159,9 @@ $config->testreport->testcase->dtable->fieldList['id']['title'] = $lang->idAB;
 $config->testreport->testcase->dtable->fieldList['id']['type']  = 'id';
 $config->testreport->testcase->dtable->fieldList['id']['sort']  = false;
 
-$config->testreport->testcase->dtable->fieldList['title']  = $config->testcase->dtable->fieldList['title'];
+$config->testreport->testcase->dtable->fieldList['title']                   = $config->testcase->dtable->fieldList['title'];
+$config->testreport->testcase->dtable->fieldList['title']['link']['params'] = 'caseID={caseID}&version={version}';
+
 $config->testreport->testcase->dtable->fieldList['pri']    = $config->testcase->dtable->fieldList['pri'];
 $config->testreport->testcase->dtable->fieldList['status'] = $config->testcase->dtable->fieldList['status'];
 $config->testreport->testcase->dtable->fieldList['type']   = $config->testcase->dtable->fieldList['type'];

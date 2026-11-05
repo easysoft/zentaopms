@@ -21,7 +21,19 @@ class taskTeam extends wg
             if(is_object($task) && isset($task->team)) $team = $task->team;
         }
 
-        return $team;
+        if(empty($team)) return array();
+
+        $list = array();
+        foreach($team as $member)
+        {
+            $item = is_object($member) ? clone $member : (object)$member;
+            $item->estimate = helper::formatEffort((float)$item->estimate);
+            $item->consumed = helper::formatEffortSplit((float)$item->consumed);
+            $item->left     = helper::formatEffortSplit((float)$item->left);
+            $list[] = $item;
+        }
+
+        return $list;
     }
 
     protected function getCols(): array
@@ -31,9 +43,9 @@ class taskTeam extends wg
         $cols = array();
 
         $cols['account']  = array('title' => $lang->task->team, 'type' => 'user', 'fixed' => 'left', 'sort' => true);
-        $cols['estimate'] = array('title' => $lang->task->estimateAB, 'type' => 'number', 'flex' => 1, 'sort' => true);
-        $cols['consumed'] = array('title' => $lang->task->consumedAB, 'type' => 'number', 'flex' => 1, 'sort' => true);
-        $cols['left']     = array('title' => $lang->task->leftAB, 'type' => 'number', 'flex' => 1, 'sort' => true);
+        $cols['estimate'] = array('title' => $lang->task->estimateAB, 'type' => 'text', 'flex' => 1, 'sort' => true);
+        $cols['consumed'] = array('title' => $lang->task->consumedAB, 'type' => 'text', 'flex' => 1, 'sort' => true);
+        $cols['left']     = array('title' => $lang->task->leftAB, 'type' => 'text', 'flex' => 1, 'sort' => true);
         $cols['status']   = array('title' => $lang->task->statusAB, 'type' => 'status', 'statusMap' => $this->prop('statusMap', $lang->task->statusList), 'flex' => 1, 'sort' => true);
 
         return $cols;

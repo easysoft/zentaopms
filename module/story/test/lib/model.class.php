@@ -154,6 +154,22 @@ class storyModelTest extends baseTest
     }
 
     /**
+     * Test getLatestExecutionID method.
+     *
+     * @param  int $storyID
+     * @param  int $projectID
+     * @access public
+     * @return int
+     */
+    public function getLatestExecutionIDTest(int $storyID, int $projectID = 0): int
+    {
+        $executionID = $this->instance->getLatestExecutionID($storyID, $projectID);
+        if(dao::isError()) return dao::getError();
+
+        return $executionID;
+    }
+
+    /**
      * Test get by list.
      *
      * @param  int    $storyIdList
@@ -3074,5 +3090,38 @@ class storyModelTest extends baseTest
         if(!$action) return 0;
 
         return (int)$action->id;
+    }
+
+    /**
+     * Test processStoryChange method.
+     *
+     * @param  int    $storyID
+     * @param  int    $parentID
+     * @access public
+     * @return object|array
+     */
+    public function processStoryChangeTest(int $storyID = 0, int $parentID = 0)
+    {
+        $result = $this->instance->processStoryChange($storyID, $parentID);
+        if(dao::isError()) return dao::getError();
+
+        $story   = $this->instance->dao->select('id,parentVersion')->from(TABLE_STORY)->where('id')->eq($storyID)->fetch();
+        $actions = $this->instance->dao->select('extra')->from(TABLE_ACTION)
+            ->where('objectType')->eq('story')
+            ->andWhere('objectID')->eq($storyID)
+            ->andWhere('action')->eq('confirmstorychange')
+            ->orderBy('id')
+            ->fetchAll();
+
+        $firstAction = reset($actions);
+
+        $data = new stdclass();
+        $data->result        = (int)$result;
+        $data->id            = $story ? (int)$story->id : 0;
+        $data->parentVersion = $story ? (int)$story->parentVersion : 0;
+        $data->actionCount   = count($actions);
+        $data->extra         = $firstAction ? $firstAction->extra : '';
+
+        return $data;
     }
 }

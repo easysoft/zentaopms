@@ -1,3 +1,33 @@
+/**
+ * 按请求地址缓存并去重批量表单联动请求
+ * @param url - 请求地址
+ * @param render - 渲染回调
+ * @param useGet - 是否使用 $.get 获取文本响应
+ */
+window.loadCachedRequest = function(url, render, useGet)
+{
+    if(!window._batchRequestCache) window._batchRequestCache = new Map();
+
+    const entry = window._batchRequestCache.get(url);
+    if(entry !== undefined)
+    {
+        if(entry.data !== undefined) render(entry.data);
+        else entry.pending.push(render);
+        return;
+    }
+
+    const newEntry = {url: url, data: undefined, pending: [render]};
+    window._batchRequestCache.set(url, newEntry);
+    const xhr = (useGet ? $.get : $.getJSON)(url, function(data)
+    {
+        newEntry.data = data;
+        const callbacks = newEntry.pending;
+        newEntry.pending = [];
+        for(let i = 0; i < callbacks.length; i++) callbacks[i](data);
+    });
+    xhr.fail(function() { window._batchRequestCache.delete(url); });
+};
+
 window.clickSubmit = function(e)
 {
     const status = $(e.submitter).data('status');
@@ -155,12 +185,12 @@ function renderSourceNote($sourceNote, source, sourceNote)
     const sourceName = $sourceNote.find('input').attr('name');
 
     if(source === undefined) source = $row.find('[name^="source"]').val();
-    if(sourceNote === undefined) sourceNote = '';
+    if(sourceNote === undefined) sourceNote = $sourceNote.find('input').val() || '';
     if(source == 'researchreport')
     {
         const sourceNoteID = `sourceNote_${index}`;
         $sourceNote.html(`<div class='form-group-wrapper picker-box' id=${sourceNoteID}></div>`);
-        $.getJSON($.createLink('story', 'ajaxGetSourceNote'), function(sourceNoteItems)
+        loadCachedRequest($.createLink('story', 'ajaxGetSourceNote'), function(sourceNoteItems)
         {
             $sourceNotePicker = new zui.Picker(`#${sourceNoteID}`, {items: sourceNoteItems, name: sourceName, defaultValue: sourceNote});
         });
@@ -169,5 +199,40 @@ function renderSourceNote($sourceNote, source, sourceNote)
     else
     {
         $sourceNote.html(`<input class="form-control form-batch-input" type="text" autocomplete="off" name=${sourceName} id="sourceNote" data-name="sourceNote">`);
+        $sourceNote.find('input').val(sourceNote);
     }
 }
+
+/**
+ * 按缓存的父需求刷新需求层级 Picker 显示
+ * @param formData - 缓存的表单数据
+ */
+window.restoreGradeLinkage = function(formData)
+{
+    if(!formData) return;
+
+    if(formData.parent === '' || formData.parent === 0 || formData.parent === '0')
+    {
+        const parentPicker = $('[name=parent]').zui('picker');
+        if(parentPicker && parentPicker.$) parentPicker.$.setValue('', true);
+
+        const link = $.createLink('story', 'ajaxGetGrade', 'parent=0&type=' + storyType);
+        $.getJSON(link, function(options)
+        {
+            const gradePicker = $('[name=grade]').zui('picker');
+            if(!gradePicker || !gradePicker.$) return;
+
+            gradePicker.render({items: options.items});
+            const grade = formData.grade === undefined || formData.grade === '' ? options.default : formData.grade;
+            gradePicker.$.setValue(grade);
+        });
+        return;
+    }
+
+    if(formData.grade === undefined) return;
+
+    const gradePicker = $('[name=grade]').zui('picker');
+    if(!gradePicker || !gradePicker.$) return;
+
+    gradePicker.$.setValue(formData.grade);
+};

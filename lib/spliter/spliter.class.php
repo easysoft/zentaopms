@@ -29,7 +29,7 @@ class spliter
         $words  = '';
         $offset = 0;
 
-        while($i <= $length)
+        while($i < $length)
         {
             $letter = substr($string, $i, 1);
             $ord    = ord($letter);
@@ -43,7 +43,7 @@ class spliter
                 if($this->isLetter($letter))
                 {
                     $word = $letter;
-                    while($i <= $length)
+                    while($i < $length)
                     {
                         $letter = substr($string, $i, 1);
                         if(!$this->isLetter($letter)) break;
@@ -127,6 +127,7 @@ class spliter
      */
     public function isLetter($letter)
     {
+        if($letter === '') return false;
         $ord = ord($letter);
         if($ord >= ord('a') and $ord <= ord('z')) return true;
         if($ord >= ord('A') and $ord <= ord('Z')) return true;

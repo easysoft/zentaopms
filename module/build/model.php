@@ -71,14 +71,15 @@ class buildModel extends model
      * @param  string $param
      * @param  string $orderBy
      * @param  object $pager
+     * @param  array  $excludeIdList 需要过滤掉的版本ID列表。Build id list to be excluded.
      * @access public
      * @return array
      */
-    public function getProjectBuilds(int $projectID = 0, string $type = 'all', string $param = '', string $orderBy = 't1.date_desc,t1.id_desc', ?object $pager = null): array
+    public function getProjectBuilds(int $projectID = 0, string $type = 'all', string $param = '', string $orderBy = 't1.date_desc,t1.id_desc', ?object $pager = null, array $excludeIdList = array()): array
     {
         $shadows = $this->dao->select('shadow')->from(TABLE_RELEASE)->where("FIND_IN_SET({$projectID}, project)")->fetchPairs('shadow', 'shadow');
-        $builds  = $this->dao->select('t1.*, t2.name as `productName`')
-            ->from(TABLE_BUILD)->alias('t1')
+        $orderBy = $this->buildTao->processOrderBy($orderBy);
+        $builds  = $this->dao->select('t1.*, t2.name AS `productName`')->from(TABLE_BUILD)->alias('t1')
             ->leftJoin(TABLE_PRODUCT)->alias('t2')->on('t1.product = t2.id')
             ->where('t1.deleted')->eq(0)
             ->andWhere('t1.project')->ne(0)
@@ -88,6 +89,7 @@ class buildModel extends model
             ->beginIF($type == 'bysearch')->andWhere($param)->fi()
             ->beginIF($type == 'review')->andWhere("FIND_IN_SET('{$this->app->user->account}', t1.reviewers)")->fi()
             ->beginIF($type == 'reviewedby')->andWhere("FIND_IN_SET('{$this->app->user->account}', t1.`reviewedBy`)")->fi()
+            ->beginIF($excludeIdList)->andWhere('t1.id')->notin($excludeIdList)->fi()
             ->orderBy($orderBy)
             ->page($pager)
             ->fetchAll('id');
@@ -127,24 +129,27 @@ class buildModel extends model
      * @param  int    $queryID
      * @param  string $orderBy
      * @param  object $pager
+     * @param  array  $excludeIdList 需要过滤掉的版本ID列表。Build id list to be excluded.
      * @access public
      * @return array
      */
-    public function getProjectBuildsBySearch(int $projectID, int $queryID, string $orderBy = 't1.date_desc,t1.id_desc', ?object $pager = null): array
+    public function getProjectBuildsBySearch(int $projectID, int $queryID, string $orderBy = 't1.date_desc,t1.id_desc', ?object $pager = null, array $excludeIdList = array()): array
     {
         /* If there are saved query conditions, reset the session. */
+        $queryVar = $this->app->rawModule == 'kanban' ? 'kanbanBuildQuery' : 'projectBuildQuery';
+        $formVar  = $this->app->rawModule == 'kanban' ? 'kanbanBuildForm' : 'projectBuildForm';
         if((int)$queryID)
         {
             $query = $this->loadModel('search')->getQuery($queryID);
             if($query)
             {
-                $this->session->set('projectBuildQuery', $query->sql);
-                $this->session->set('projectBuildForm', $query->form);
+                $this->session->set($queryVar, $query->sql);
+                $this->session->set($formVar, $query->form);
             }
         }
-        if($this->session->projectBuildQuery == false) $this->session->set('projectBuildQuery', ' 1 = 1');
+        if($this->session->{$queryVar} == false) $this->session->set($queryVar, ' 1 = 1');
 
-        $buildQuery = $this->session->projectBuildQuery;
+        $buildQuery = $this->session->{$queryVar};
 
         /* Distinguish between repeated fields. */
         $fields = array('id' => '`id`', 'name' => '`name`', 'product' => '`product`', 'desc' => '`desc`', 'project' => '`project`');
@@ -156,7 +161,7 @@ class buildModel extends model
             }
         }
 
-        return $this->getProjectBuilds($projectID, 'bysearch', (string)$buildQuery, $orderBy, $pager);
+        return $this->getProjectBuilds($projectID, 'bysearch', (string)$buildQuery, $orderBy, $pager, $excludeIdList);
     }
 
     /**
@@ -175,8 +180,8 @@ class buildModel extends model
     {
         if(common::isTutorialMode()) return $this->loadModel('tutorial')->getBuilds();
 
-        return $this->dao->select('t1.*, t2.name as `executionName`, t3.name as `productName`')
-            ->from(TABLE_BUILD)->alias('t1')
+        $orderBy = $this->buildTao->processOrderBy($orderBy);
+        return $this->dao->select('t1.*, t2.name as `executionName`, t3.name as `productName`')->from(TABLE_BUILD)->alias('t1')
             ->leftJoin(TABLE_EXECUTION)->alias('t2')->on('t1.execution = t2.id')
             ->leftJoin(TABLE_PRODUCT)->alias('t3')->on('t1.product = t3.id')
             ->where('t1.deleted')->eq(0)
@@ -196,11 +201,12 @@ class buildModel extends model
      *
      * @param  int      $executionID
      * @param  int      $queryID
+     * @param  string   $orderBy
      * @param  object   $pager
      * @access public
      * @return object[]
      */
-    public function getExecutionBuildsBySearch(int $executionID, int $queryID, ?object $pager = null): array
+    public function getExecutionBuildsBySearch(int $executionID, int $queryID, string $orderBy = 't1.date_desc,t1.id_desc', ?object $pager = null): array
     {
         /* If there are saved query conditions, reset the session. */
         if($queryID)
@@ -226,7 +232,7 @@ class buildModel extends model
             }
         }
 
-        return $this->getExecutionBuilds($executionID, 'bysearch', (string)$buildQuery, 't1.date_desc,t1.id_desc', $pager);
+        return $this->getExecutionBuilds($executionID, 'bysearch', (string)$buildQuery, $orderBy, $pager);
     }
 
     /**

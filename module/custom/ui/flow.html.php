@@ -10,6 +10,16 @@ declare(strict_types=1);
  */
 namespace zin;
 
+jsVar('unit', $hourPoint);
+jsVar('hourCommonList', $hourCommonList);
+jsVar('hourPointList', $lang->custom->conceptOptions->hourPoint);
+jsVar('defaultWorkhours', $defaultWorkhours);
+jsVar('lastScaleFactor', $scaleFactor);
+jsVar('convertRelationTitle', $lang->custom->convertRelationTitle);
+jsVar('convertRelationTips', $lang->custom->convertRelationTips);
+jsVar('notempty', sprintf($this->lang->error->notempty, $this->lang->custom->convertFactor));
+jsVar('isNumber', sprintf($this->lang->error->float, $this->lang->custom->convertFactor));
+
 formPanel
 (
     setID('flowForm'),
@@ -48,10 +58,61 @@ formPanel
         set::label(''),
         radioList
         (
+            on::change('changeHourPoint'),
             set::name('hourPoint'),
             set::items($lang->custom->conceptOptions->hourPoint),
-            set::value(zget($this->config->custom, 'hourPoint')),
+            set::value($hourPoint),
             set::inline(true)
+        )
+    ),
+    formHidden('scaleFactor', '')
+);
+
+modal
+(
+    set::id('convertRelations'),
+    set::title($lang->custom->convertRelationTitle),
+    set::size('sm'),
+    set::closeBtn(false),
+    form
+    (
+        set::actions(false),
+        formGroup
+        (
+            set::label($lang->custom->oneUnit),
+            set::width('full'),
+            inputControl
+            (
+                set::prefix('='),
+                set::prefixWidth('25'),
+                input
+                (
+                    set::name('convertFactor'),
+                    set::required(true),
+                    set::value('')
+                ),
+                to::suffix('')
+            )
+        ),
+        formGroup
+        (
+            set::label(''),
+            h::div(setID('tips'), setClass('alert secondary-pale'), $lang->custom->convertRelationTips)
+        )
+    ),
+    to::footer
+    (
+        setClass('justify-center form-actions'),
+        btn
+        (
+            $lang->confirm,
+            setClass('primary wide'),
+            on::click()->call('setScaleFactor')
+        ),
+        btn
+        (
+            $lang->cancel,
+            on::click()->call('cancelConvert')
         )
     )
 );

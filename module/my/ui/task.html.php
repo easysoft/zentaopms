@@ -14,6 +14,10 @@ include 'header.html.php';
 
 jsVar('todayLabel', $lang->today);
 jsVar('yesterdayLabel', $lang->yesterday);
+jsVar('effortUnit',      zget($config->execution, 'effortUnit', 'hour'));
+jsVar('effortWorkhours', !empty($config->execution->defaultWorkhours) ? (float)$config->execution->defaultWorkhours : 8);
+jsVar('effortUnitShort', helper::getEffortUnit('short'));
+jsVar('effortUnitLong',  helper::getEffortUnit('long'));
 jsVar('childrenAB', $lang->task->childrenAB);
 jsVar('parentAB', $lang->task->parentAB);
 jsVar('multipleAB', $lang->task->multipleAB);

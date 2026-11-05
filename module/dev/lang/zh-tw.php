@@ -2,6 +2,7 @@
 $lang->dev->common     = '二次開發';
 $lang->dev->api        = 'API';
 $lang->dev->db         = '資料庫';
+$lang->dev->dbQuery    = '禪道數據分析';
 $lang->dev->editor     = '編輯器';
 $lang->dev->translate  = '翻譯';
 $lang->dev->dbList     = '資料庫';
