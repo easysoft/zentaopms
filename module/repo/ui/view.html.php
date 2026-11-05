@@ -12,12 +12,19 @@ namespace zin;
 
 jsVar('window.editorHubRepoID', $repoID);
 jsVar('window.editorHubUrl', $viewUrl);
+jsVar('window.editorHubObjectID', $objectID);
+jsVar('window.editorHubEncoding', $encoding);
+
+$disabledApi = array();
+if(!$canDownload)    $disabledApi[] = 'resolveFileUrl: undefined';
+if(!$canViewHistory) $disabledApi[] = 'resolveHistoryUrl: undefined';
+$editorHubApi = empty($disabledApi) ? 'window.editorHubApi' : 'Object.assign({}, window.editorHubApi, {' . implode(', ', $disabledApi) . '})';
 
 zui::editorHub
 (
     set::paths(array()),
     set::progressive(true),
-    set::api(jsRaw('window.editorHubApi')),
+    set::api(jsRaw($editorHubApi)),
     set::currentRef($currentRef),
     set::refSwitch(true),
     set::syncUrl(true),
