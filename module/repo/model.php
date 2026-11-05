@@ -100,6 +100,15 @@ class repoModel extends model
 
         $repoMenu = $isGitfox ? $this->lang->repo->menu : $this->lang->devops->menu;
 
+        if($this->app->methodName == 'blame')
+        {
+            if(isset($repoMenu->review['subMenu']->aiReviewIssues)) unset($repoMenu->review['subMenu']->aiReviewIssues);
+            if(isset($repoMenu->review['subMenu']->review))         unset($repoMenu->review['subMenu']->review);
+            if(isset($repoMenu->review['subMenu']->codescan))       unset($repoMenu->review['subMenu']->codescan);
+            if(isset($repoMenu->issue['subMenu']->review))          unset($repoMenu->issue['subMenu']->review);
+            if(isset($repoMenu->issue['subMenu']->codescan))        unset($repoMenu->issue['subMenu']->codescan);
+        }
+
         if($repo && !empty($repo->mirror))
         {
             if($isGitfox)

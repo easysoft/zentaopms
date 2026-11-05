@@ -524,19 +524,22 @@ class repo extends control
 
         $repo = $this->repo->getByID($repoID);
 
-        $branchID   = (string)$this->cookie->repoBranch;
-        $currentRef = $revision != 'HEAD' ? $revision : $branchID;
+        $branchID    = (string)$this->cookie->repoBranch;
+        $currentRef  = $revision != 'HEAD' ? $revision : $branchID;
         if(!$currentRef) $currentRef = zget($repo, 'defaultBranch', '');
 
         if($this->app->tab == 'execution') $this->view->executionID = $objectID;
         $this->view->title      = $this->lang->repo->common . $this->lang->hyphen . $this->lang->repo->view;
         $this->view->type       = 'view';
-        $this->view->repoID     = $repoID;
-        $this->view->objectID   = $objectID;
-        $this->view->repo       = $repo;
-        $this->view->entry      = $path;
-        $this->view->currentRef = $currentRef;
-        $this->view->viewUrl    = $viewUrl;
+        $this->view->repoID         = $repoID;
+        $this->view->objectID       = $objectID;
+        $this->view->repo           = $repo;
+        $this->view->entry          = $path;
+        $this->view->currentRef     = $currentRef;
+        $this->view->viewUrl        = $viewUrl;
+        $this->view->encoding       = $encoding;
+        $this->view->canDownload    = common::hasPriv('repo', 'download');
+        $this->view->canViewHistory = common::hasPriv('repo', 'blame');
 
         $this->display();
     }
@@ -954,8 +957,8 @@ class repo extends control
         $entry = $this->repo->decodePath($path);
         $repo  = $this->repo->getByID($repoID);
 
-        $fromRevision = urldecode(helper::safe64Decode($fromRevision));
-        $toRevision   = urldecode(helper::safe64Decode($toRevision));
+        $fromRevision = helper::safe64Decode($fromRevision);
+        $toRevision   = helper::safe64Decode($toRevision);
 
         $this->commonAction($repoID);
         $this->scm->setEngine($repo);
