@@ -1110,6 +1110,46 @@ class repoZenTest extends baseTest
     }
 
     /**
+     * Test resolveViewParams method.
+     *
+     * @param  array  $get
+     * @param  string $entry
+     * @param  string $revision
+     * @param  int    $showBug
+     * @param  string $encoding
+     * @access public
+     * @return array
+     */
+    public function resolveViewParamsTest(array $get, string $entry = '', string $revision = 'HEAD', int $showBug = 0, string $encoding = ''): array
+    {
+        $oldGet = $_GET;
+        $_GET   = $get;
+        $this->instance->config->webRoot     = '';
+        $this->instance->config->requestType = 'PATH_INFO';
+
+        try
+        {
+            $result = $this->invokeArgs('resolveViewParams', array(1, 0, $entry, $revision, $showBug, $encoding));
+        }
+        finally
+        {
+            $_GET = $oldGet;
+        }
+
+        $query = array();
+        if(!empty($result['redirect'])) parse_str((string)parse_url($result['redirect'], PHP_URL_QUERY), $query);
+
+        return array(
+            'path'           => $result['path'],
+            'branch'         => $result['branch'],
+            'hasPercent'     => strpos($result['branch'], '%') !== false ? '1' : '0',
+            'redirect'       => empty($result['redirect']) ? '0' : '1',
+            'redirectPath'   => isset($query['path']) ? helper::safe64Decode($query['path']) : '',
+            'redirectBranch' => isset($query['branch']) ? helper::safe64Decode($query['branch']) : ''
+        );
+    }
+
+    /**
      * Test isBinary method.
      *
      * @param  string $content
@@ -1123,6 +1163,38 @@ class repoZenTest extends baseTest
         if($result) return true;
 
         return $content !== '' && preg_match('/(?:\r\n){50,}/', $content) === 1;
+    }
+
+    /**
+     * Test buildEditorFileData method.
+     *
+     * @param  string $content
+     * @param  string $suffix
+     * @param  string $encoding
+     * @access public
+     * @return array
+     */
+    public function buildEditorFileDataTest(string $content = '', string $suffix = '', string $encoding = 'utf-8')
+    {
+        $result = $this->invokeArgs('buildEditorFileData', array($content, $suffix, $encoding));
+        if(dao::isError()) return dao::getError();
+
+        return $result;
+    }
+
+    /**
+     * Test getEditorFileMimeType method.
+     *
+     * @param  string $suffix
+     * @access public
+     * @return string
+     */
+    public function getEditorFileMimeTypeTest(string $suffix = ''): string
+    {
+        $result = $this->invokeArgs('getEditorFileMimeType', array($suffix));
+        if(dao::isError()) return dao::getError();
+
+        return $result;
     }
 
     /**
