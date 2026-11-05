@@ -1142,6 +1142,7 @@ class repoZenTest extends baseTest
         return array(
             'path'           => $result['path'],
             'branch'         => $result['branch'],
+            'hasPercent'     => strpos($result['branch'], '%') !== false ? '1' : '0',
             'redirect'       => empty($result['redirect']) ? '0' : '1',
             'redirectPath'   => isset($query['path']) ? helper::safe64Decode($query['path']) : '',
             'redirectBranch' => isset($query['branch']) ? helper::safe64Decode($query['branch']) : ''

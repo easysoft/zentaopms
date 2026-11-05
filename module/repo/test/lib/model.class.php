@@ -1128,6 +1128,38 @@ class repoModelTest extends baseTest
     }
 
     /**
+     * Test createViewLink with tab session.
+     *
+     * @access public
+     * @return string
+     */
+    public function createViewLinkTidTest(): string
+    {
+        $oldGet     = $_GET;
+        $oldTab     = $this->instance->config->tabSession;
+        $oldWebRoot = $this->instance->config->webRoot;
+        $oldRequest = $this->instance->config->requestType;
+
+        $_GET['tid']                         = 'tab-test';
+        $this->instance->config->tabSession  = true;
+        $this->instance->config->webRoot     = '';
+        $this->instance->config->requestType = 'PATH_INFO';
+        try
+        {
+            $link = $this->instance->createViewLink(1, 'src/index.php', 'main');
+        }
+        finally
+        {
+            $_GET                                = $oldGet;
+            $this->instance->config->tabSession  = $oldTab;
+            $this->instance->config->webRoot     = $oldWebRoot;
+            $this->instance->config->requestType = $oldRequest;
+        }
+
+        return (string)substr_count($link, 'tid=');
+    }
+
+    /**
      * Test isCommitRevision method.
      *
      * @param  string $revision

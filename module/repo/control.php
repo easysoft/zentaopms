@@ -1832,14 +1832,14 @@ class repo extends control
      */
     protected function decodeEditorRevision(string $revision): string
     {
-        $revision = urldecode($revision);
         if($revision === '') return $revision;
         if($this->repo->isCommitRevision($revision)) return $revision;
 
         $decoded = helper::safe64Decode($revision);
         if($decoded === false || $decoded === '') return $revision;
+        if(!mb_check_encoding($decoded, 'UTF-8')) return $revision;
 
-        if(helper::safe64Encode($decoded) === $revision || base64_encode($decoded) === $revision) return urldecode($decoded);
+        if(helper::safe64Encode($decoded) === $revision || base64_encode($decoded) === $revision) return $decoded;
 
         return $revision;
     }

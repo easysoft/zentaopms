@@ -19,6 +19,7 @@ cid=0
 - 执行test模块的createViewLinkTest方法，参数是1, '文档/说明.md', 'main' 属性path @文档/说明.md
 - 执行test模块的createViewLinkTest方法，参数是1, 'src/index.php', 'main', 0, array 属性showBug @1
 - 执行test模块的createViewLinkTest方法，参数是1, 'src/index.php', 'main' 属性legacy @0
+- 执行test模块的createViewLinkTidTest方法  @1
 
 */
 
@@ -29,3 +30,4 @@ r($test->createViewLinkTest(1, '', 'main')) && p('path') && e('~~');
 r($test->createViewLinkTest(1, '文档/说明.md', 'main')) && p('path') && e('文档/说明.md');
 r($test->createViewLinkTest(1, 'src/index.php', 'main', 0, array('showBug' => 1))) && p('showBug') && e('1');
 r($test->createViewLinkTest(1, 'src/index.php', 'main')) && p('legacy') && e('0');
+r($test->createViewLinkTidTest()) && p() && e('1');

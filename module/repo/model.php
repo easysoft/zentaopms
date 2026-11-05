@@ -1310,7 +1310,6 @@ class repoModel extends model
         $params = $extraParams;
         if($path !== '')   $params['path']   = helper::safe64Encode($path);
         if($branch !== '') $params['branch'] = helper::safe64Encode($branch);
-        if(helper::isWithTID()) $params['tid'] = $_GET['tid'];
         if(empty($params)) return $link;
 
         return $link . (strpos($link, '?') === false ? '?' : '&') . http_build_query($params);

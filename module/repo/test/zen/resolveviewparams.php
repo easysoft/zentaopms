@@ -25,6 +25,8 @@ cid=0
 - 执行test模块的resolveViewParamsTest方法，参数是array 属性redirectPath @src/index.php
 - 执行test模块的resolveViewParamsTest方法，参数是array 属性redirectBranch @main
 - 执行test模块的resolveViewParamsTest方法，参数是array 属性path @src/index.php
+- 执行test模块的resolveViewParamsTest方法，参数是array 属性branch @release+1
+- 执行test模块的resolveViewParamsTest方法，参数是array 属性hasPercent @1
 
 */
 
@@ -35,3 +37,5 @@ r($test->resolveViewParamsTest(array('repoPath' => $legacyPath), '', helper::saf
 r($test->resolveViewParamsTest(array('repoPath' => $legacyPath), '', helper::safe64Encode('main'))) && p('redirectPath') && e('src/index.php');
 r($test->resolveViewParamsTest(array('repoPath' => $legacyPath), '', helper::safe64Encode('main'))) && p('redirectBranch') && e('main');
 r($test->resolveViewParamsTest(array('path' => helper::safe64Encode('src/index.php#10')))) && p('path') && e('src/index.php');
+r($test->resolveViewParamsTest(array('branch' => helper::safe64Encode('release+1')))) && p('branch') && e('release+1');
+r($test->resolveViewParamsTest(array('branch' => helper::safe64Encode('release%2F1')))) && p('hasPercent') && e('1');

@@ -1110,14 +1110,14 @@ class repoZen extends repo
         if($get->branch)
         {
             $decodedBranch = helper::safe64Decode((string)$get->branch);
-            if($decodedBranch !== false) $branch = urldecode($decodedBranch);
+            if($decodedBranch !== false) $branch = $decodedBranch;
         }
         elseif($revision != 'HEAD')
         {
-            $branch = urldecode(helper::safe64Decode($revision));
+            $branch = helper::safe64Decode($revision);
         }
 
-        if(strpos($path, '#')) $path = explode('#', $path)[0];
+        if(strpos($path, '#') !== false) $path = explode('#', $path)[0];
 
         $redirect = '';
         if($get->repoPath || $entry || $revision != 'HEAD')

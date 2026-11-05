@@ -24,5 +24,5 @@ zui::editorHub
     set::enableAnnotations(true),
     set::showAnnotations(true),
     set::lineBlameEnabled(true),
-    set::height('calc(100vh - 72px)')
+    set::height(!empty($objectID) ? 'calc(100vh - 110px)' : 'calc(100vh - 72px)')
 );
