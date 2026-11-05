@@ -10,6 +10,7 @@ $lang->runner->delete       = '删除执行器';
 $lang->runner->changeState  = '启用/停用执行器';
 
 $lang->runner->name        = '名称';
+$lang->runner->code        = '执行器代号';
 $lang->runner->status      = '状态';
 $lang->runner->platOrArch  = '平台/架构';
 $lang->runner->plat        = '平台';
@@ -17,7 +18,7 @@ $lang->runner->arch        = '架构';
 $lang->runner->version     = '版本';
 $lang->runner->ip          = 'IP地址';
 $lang->runner->package     = '安装包';
-$lang->runner->cmd         = '部署命令';
+$lang->runner->cmd         = '执行命令';
 $lang->runner->copyCmd     = '复制命令';
 $lang->runner->copySuccess = '复制成功';
 $lang->runner->copyFail    = '浏览器不支持复制功能，请手动复制';
@@ -44,28 +45,12 @@ $lang->runner->archList['arm64'] = 'arm64';
 
 $lang->runner->cmdList = array();
 $lang->runner->cmdList['windows'] = <<<EOF
-# 注意：请以管理员身份运行 PowerShell，并先切换到目标安装目录再执行以下命令
-# 1. 下载执行器及依赖工具到指定的路径
-powershell -command "Invoke-WebRequest -Uri '%PACKAGE_URL%' -OutFile 'runner-plugin-installer.exe'"
-
-# 2. 赋予执行权限后执行工具安装
-Unblock-File .\\runner-plugin-installer.exe; .\\runner-plugin-installer.exe install
-
-# 3. 安装服务
-.\\install.bat %GITFOX_URL% %GITFOX_TOKEN% %RUNNER_RUNTIME% %RUNNER_LABELS%
+# 请以管理员身份运行 PowerShell，执行以下单条命令完成执行器下载和配置。
+powershell -command "Invoke-WebRequest -Uri '%PACKAGE_URL%' -OutFile 'runner-plugin-installer.exe'; Unblock-File .\\runner-plugin-installer.exe; .\\runner-plugin-installer.exe install; .\\install.bat %GITFOX_URL% %GITFOX_TOKEN% %RUNNER_RUNTIME% %RUNNER_HOST_ID_ARGS% %RUNNER_CODE_ARGS% %RUNNER_LABELS%"
 EOF;
 $lang->runner->cmdList['linux'] = <<<EOF
-# 1. 下载执行器及依赖工具到指定的路径
-sudo curl --output "runner-plugin-installer" "%PACKAGE_URL%"
-
-# 2. 赋予执行权限后执行工具安装
-sudo chmod +x runner-plugin-installer && sudo ./runner-plugin-installer install
-
-# 3. 安装服务
-sudo gitfox-runner install --url=%GITFOX_URL% --token=%GITFOX_TOKEN% --runtime=%RUNNER_RUNTIME% %RUNNER_LABELS%
-
-# 4. 启动服务
-sudo gitfox-runner start
+# 请以具备 sudo 权限的用户执行以下单条命令，依次下载、安装并启动执行器。
+sudo curl --output "runner-plugin-installer" "%PACKAGE_URL%" && sudo chmod +x runner-plugin-installer && sudo ./runner-plugin-installer install && sudo gitfox-runner install --url=%GITFOX_URL% --token=%GITFOX_TOKEN% --runtime=%RUNNER_RUNTIME% %RUNNER_HOST_ID_ARGS% %RUNNER_CODE_ARGS% %RUNNER_LABELS% && sudo gitfox-runner start
 EOF;
 $lang->runner->cmdList['docker'] = <<<'EOF'
 docker run -d --name gitfox-runner --restart always

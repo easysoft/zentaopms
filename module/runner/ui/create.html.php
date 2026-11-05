@@ -27,6 +27,8 @@ form
     set::actions(''),
     on::change('#arch')->call('initCmd'),
     on::change('#plat')->call('initCmd'),
+    on::change('#code')->call('initCmd'),
+    on::change('#hostID')->call('initCmd'),
     on::change('[name^="labels"]')->call('initCmd'),
     on::init('#arch')->do('$(function() {setTimeout(initCmd, 50); });'),
     formGroup
@@ -48,6 +50,16 @@ form
         set::required(true),
         set::items($lang->runner->archList),
         set::value('amd64')
+    ),
+    formGroup
+    (
+        set::width('1/2'),
+        set::label($lang->runner->code),
+        set::id('code'),
+        set::name('code'),
+        set::required(true),
+        set::items($config->runner->codeList),
+        set::value('gitfox')
     ),
     formGroup
     (
