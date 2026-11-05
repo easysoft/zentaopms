@@ -94,4 +94,41 @@ zaiTest::assertSame('application/json', $send['request']['headers']['Content-Typ
 zaiTest::assertSame('text/event-stream', $stream['request']['headers']['Accept'] ?? '', 'stream 请求 Accept 为 text/event-stream');
 zaiTest::assertTrue(empty($stream['request']['multipart']), 'stream 不是 multipart');
 
+/* 1.4 Coding 事件流允许正常 EOF，不要求 [DONE]。 */
+zaiFakeTransport::reset();
+zaiFakeTransport::$responder = function(): array {
+    return array('status' => 200, 'headers' => array('content-type' => 'text/event-stream'), 'body' => "id: evt-2\nevent: turn.updated\ndata: {\"status\":\"running\"}\n\n");
+};
+$codingEvents = array();
+foreach(zaiTestV1Client()->coding->events->stream('s1') as $event) $codingEvents[] = $event;
+zaiTest::assertSame(1, count($codingEvents), 'Coding events.stream 允许正常 EOF');
+zaiTest::assertSame('turn.updated', $codingEvents[0]['event'], 'Coding 事件保留 event');
+zaiTest::assertSame('evt-2', $codingEvents[0]['id'], 'Coding 事件保留 id');
+zaiTest::assertSame('running', $codingEvents[0]['data']['status'], 'Coding 事件保留 data');
+
+zaiFakeTransport::reset();
+zaiFakeTransport::$responder = function(): array {
+    return array('status' => 200, 'headers' => array('content-type' => 'text/event-stream'), 'body' => 'data: {"ready":true}');
+};
+$statusEvents = array();
+foreach(zaiTestV1Client()->coding->agents->streamStatus('a1') as $event) $statusEvents[] = $event;
+zaiTest::assertSame(true, $statusEvents[0]['data']['ready'] ?? null, 'runner 状态流允许无换行 EOF 并刷新尾事件');
+
+/* 普通消息和 Chat 流仍必须收到 [DONE]。 */
+zaiFakeTransport::reset();
+zaiFakeTransport::$responder = function(): array {
+    return array('status' => 200, 'headers' => array('content-type' => 'text/event-stream'), 'body' => "data: {\"delta\":\"x\"}\n\n");
+};
+zaiTest::assertThrows(zaiClientError::INVALID_RESPONSE, function(): void {
+    foreach(zaiTestV1Client()->messages->stream('s1') as $event) {}
+}, '1.4 普通消息流缺少 [DONE] 仍然报错');
+
+zaiFakeTransport::reset();
+zaiFakeTransport::$responder = function(): array {
+    return array('status' => 200, 'headers' => array('content-type' => 'text/event-stream'), 'body' => "data: {\"delta\":\"x\"}\n\n");
+};
+zaiTest::assertThrows(zaiClientError::INVALID_RESPONSE, function(): void {
+    foreach(zaiTestV1Client()->chat->messages->stream('c1') as $event) {}
+}, '1.4 Chat 消息流缺少 [DONE] 仍然报错');
+
 exit(zaiTest::summary('stream'));
