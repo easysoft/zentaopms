@@ -246,7 +246,7 @@ $lang->project->planFrozen           = '项目计划已冻结，不能修改计�
 $lang->project->shiftNoSelection     = '请选择阶段/迭代/看板或任务。';
 $lang->project->shiftInvalidDays     = '天数须为大于等于 0 的整数。';
 $lang->project->shiftNoChange        = '没有需要调整的计划日期。';
-$lang->project->shiftExtendParent    = '%s超出父任务范围，将同步延长父任务的起止时间。';
+$lang->project->shiftExtendParent    = '%s 超出父任务范围，将同步延长父任务的起止时间。';
 $lang->project->isTpl                = '是否模板';
 $lang->project->tplWhiteList         = '模板白名单';
 $lang->project->firstEnd             = '启动时的计划完成日期';
@@ -266,14 +266,14 @@ $lang->project->dateShiftUnitList['natural'] = '自然天';
 $lang->project->dateShiftUnitList['workday'] = '工作日';
 
 $lang->project->shiftFiltered = array();
-$lang->project->shiftFiltered['project']        = '%s超出项目范围，已过滤。';
-$lang->project->shiftFiltered['parentStage']    = '%s超出父阶段范围，已过滤。';
-$lang->project->shiftFiltered['serial']         = '%s因项目的一级阶段设置串行，需要同步修改后续阶段，已过滤。';
-$lang->project->shiftFiltered['parentTask']     = '%s超出父任务范围，已过滤。';
-$lang->project->shiftFiltered['emptyDate']      = '%s未设置起止日期，已过滤。';
-$lang->project->shiftFiltered['closed']         = '%s状态为已关闭，已过滤。';
-$lang->project->shiftFiltered['parentOverflow'] = '%s作为父级修改后会导致子阶段/任务越界，已过滤。';
-$lang->project->shiftFiltered['dateOrder']      = '%s调整后开始日期晚于完成日期，已过滤。';
+$lang->project->shiftFiltered['project']        = '%s 超出项目范围，已过滤。';
+$lang->project->shiftFiltered['parentStage']    = '%s 超出父阶段范围，已过滤。';
+$lang->project->shiftFiltered['serial']         = '%s 因项目的一级阶段设置串行，需要同步修改后续阶段，已过滤。';
+$lang->project->shiftFiltered['parentTask']     = '%s 超出父任务范围，已过滤。';
+$lang->project->shiftFiltered['emptyDate']      = '%s 未设置起止日期，已过滤。';
+$lang->project->shiftFiltered['closed']         = '%s 状态为已关闭，已过滤。';
+$lang->project->shiftFiltered['parentOverflow'] = '%s 作为父级修改后会导致子阶段/任务越界，已过滤。';
+$lang->project->shiftFiltered['dateOrder']      = '%s 调整后开始日期晚于完成日期，已过滤。';
 
 /* Project Category. */
 $lang->project->projectTypeList = array();

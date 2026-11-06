@@ -1225,4 +1225,245 @@ class projectTao extends projectModel
 
         return !dao::isError();
     }
+
+    #region
+    # 入参：日期字符串
+    # 权限：无（内部方法）
+    # 参照：batchShiftPlanDate 内 $norm
+    # 处理流程（伪代码）：
+    #   零日期返回 0000-00-00，否则取前 10 位。
+    # 边界：空串按零日期处理。
+    # 前端：无
+    #endregion
+    /**
+     * 把计划日期规范成 Y-m-d。
+     * Normalize a plan date to Y-m-d.
+     *
+     * @param  string $date
+     * @access protected
+     * @return string
+     */
+    protected function normalizeShiftDate(string $date): string
+    {
+    }
+
+    #region
+    # 入参：begin、end、允许范围 min、max
+    # 权限：无（内部方法）
+    # 参照：batchShiftPlanDate 内 $outOf
+    # 处理流程（伪代码）：
+    #   非零 begin 早于 min，或非零 end 晚于 max，返回 true。
+    # 边界：任一侧为零日期则该侧不比较。
+    # 前端：无
+    #endregion
+    /**
+     * 判断一段起止是否超出允许范围。
+     * Check whether a date range falls outside the allowed range.
+     *
+     * @param  string $begin
+     * @param  string $end
+     * @param  string $min
+     * @param  string $max
+     * @access protected
+     * @return bool
+     */
+    protected function isShiftDateOutOf(string $begin, string $end, string $min, string $max): bool
+    {
+    }
+
+    #region
+    # 入参：left、right，均为 array{begin,end}
+    # 权限：无（内部方法）
+    # 参照：batchShiftPlanDate 内 $envelope
+    # 处理流程（伪代码）：
+    #   begin 取更早的非零日期，end 取更晚的非零日期。
+    # 边界：一侧为零日期时采用另一侧。
+    # 前端：无
+    #endregion
+    /**
+     * 合并两段起止，得到能包住两者的范围。
+     * Merge two date ranges into the enclosing range.
+     *
+     * @param  array $left
+     * @param  array $right
+     * @access protected
+     * @return array
+     */
+    protected function envelopeShiftDate(array $left, array $right): array
+    {
+    }
+
+    #region
+    # 入参：$state（propose 产出，按引用修改）；id；type 为 execution 或 task
+    # 权限：无（内部方法）
+    # 参照：batchShiftPlanDate 内 $execRange、$taskRange
+    # 处理流程（伪代码）：
+    #   已在 execProposed 或 taskProposed 中则用新日期，否则用库里的原日期。
+    # 边界：id 不存在时返回两个零日期。
+    # 前端：无
+    #endregion
+    /**
+     * 取执行或任务当前参与计算的起止。
+     * Get the current begin and end used while shifting.
+     *
+     * @param  array  $state
+     * @param  string $type
+     * @param  int    $id
+     * @access protected
+     * @return array
+     */
+    protected function shiftPlanRange(array $state, string $type, int $id): array
+    {
+    }
+
+    #region
+    # 入参：任务 id；taskList
+    # 权限：无（内部方法）
+    # 参照：batchShiftPlanDate 内 $taskDepth
+    # 处理流程（伪代码）：
+    #   沿 parent 向上数层，最多 20 层。
+    # 边界：无父任务返回 0。
+    # 前端：无
+    #endregion
+    /**
+     * 计算任务在父子链上的深度。
+     * Count how deep a task is in its parent chain.
+     *
+     * @param  int   $id
+     * @param  array $taskList
+     * @access protected
+     * @return int
+     */
+    protected function shiftTaskDepth(int $id, array $taskList): int
+    {
+    }
+
+    #region
+    # 入参：projectID；executionIdList[]、taskIdList[]；beginDirection、beginDays、endDirection、endDays、unit
+    # 权限：无（由 control 校验 project:batchChangePlanDate）
+    # 参照：project::batchShiftPlanDate 前半段
+    # 处理流程（伪代码）：
+    #   项目不存在返回 array('result'=>'fail','message'=>accessDenied)。
+    #   读取本项目未删除的阶段/迭代/看板和任务。
+    #   对选中项调用 shiftDate。已关闭、任务空日期、begin>end 写入 filtered 并跳过。
+    #   filtered 只记 type:id，不记名称。任务为 task:id，执行为 stage|sprint|kanban:id。
+    #   日期无变化的不进入 execProposed / taskProposed。
+    #   返回 $state。
+    # 边界：id 不属于本项目则忽略。评审点不会出现在这两张表里。
+    # 前端：无
+    #endregion
+    /**
+     * 计算选中执行和任务平移后的日期。
+     * Propose shifted dates for the selected executions and tasks.
+     *
+     * @param  int    $projectID
+     * @param  array  $executionIdList
+     * @param  array  $taskIdList
+     * @param  string $beginDirection
+     * @param  int    $beginDays
+     * @param  string $endDirection
+     * @param  int    $endDays
+     * @param  string $unit
+     * @access protected
+     * @return array
+     */
+    protected function proposeShiftedPlanDates(int $projectID, array $executionIdList, array $taskIdList, string $beginDirection, int $beginDays, string $endDirection, int $endDays, string $unit): array
+    {
+    }
+
+    #region
+    # 入参：$state（按引用修改）
+    # 权限：无（内部方法）
+    # 参照：project::batchShiftPlanDate 内层 while
+    # 处理流程（伪代码）：
+    #   最多 20 轮，直到本轮没有剔除：
+    #   父执行包不住未选中子阶段或顶级任务，剔除该执行。
+    #   父任务包不住未选中子任务，剔除该任务。
+    #   子阶段超出父阶段、执行超出项目，剔除。
+    #   taskDateLimit 为 limit 时，子任务超出父任务则剔除。
+    # 边界：被剔除项写入 filtered，不再进入后续延长。
+    # 前端：无
+    #endregion
+    /**
+     * 剔除平移后越界的执行和任务。
+     * Drop shifted executions and tasks that break date constraints.
+     *
+     * @param  array $state
+     * @access protected
+     * @return void
+     */
+    protected function filterShiftedPlanConflicts(array &$state): void
+    {
+    }
+
+    #region
+    # 入参：$state（按引用修改）
+    # 权限：无（内部方法）
+    # 参照：project::batchShiftPlanDate 中 taskDateLimit 为 auto 的分支
+    # 处理流程（伪代码）：
+    #   非 auto 直接返回 false。
+    #   按任务深度从深到浅延长未关闭父任务。
+    #   延长后超出所属执行则放宽执行；放宽超出项目或父阶段则本任务失败并剔除。
+    #   有失败任务时清空本轮 extend/widen 并返回 true，调用方重试。
+    # 边界：已关闭父任务或执行不延长。
+    # 前端：无
+    #endregion
+    /**
+     * 自动延长父任务，并在需要时放宽所属执行。
+     * Extend parent tasks and widen executions when task dates are auto-adjusted.
+     *
+     * @param  array $state
+     * @access protected
+     * @return bool
+     */
+    protected function extendShiftedParentTasks(array &$state): bool
+    {
+    }
+
+    #region
+    # 入参：$state（按引用修改）
+    # 权限：无（内部方法）
+    # 参照：programplan::isSerialStageConflict
+    # 处理流程（伪代码）：
+    #   仅 edition、model 都是 ipd 且 parallel 为空时检查一级阶段。
+    #   冲突由放宽执行引起则剔除对应任务，否则剔除冲突的已选执行。
+    #   有剔除返回 true。
+    # 边界：非串行项目返回 false。
+    # 前端：无
+    #endregion
+    /**
+     * 按串行规则剔除引起冲突的任务或阶段。
+     * Drop tasks or stages that break the serial stage rule.
+     *
+     * @param  array $state
+     * @access protected
+     * @return bool
+     */
+    protected function filterSerialShiftConflicts(array &$state): bool
+    {
+    }
+
+    #region
+    # 入参：$state
+    # 权限：无（内部方法）
+    # 参照：project::batchShiftPlanDate 写库段
+    # 处理流程（伪代码）：
+    #   把 widen 并入执行、extend 并入任务。已关闭对象不写。
+    #   执行更新 begin、end、days，已有 schedule 时重算 schedule，记 execution/edited。
+    #   任务更新 estStarted、deadline，记 task/Edited。
+    #   按类型把 id 拼成「任务#1,#2、阶段#3」，填进过滤提示和延长父任务提示。saved 为 0 返回 fail，否则 success。
+    # 边界：日期未变化不写库、不记历史。
+    # 前端：无（由 control 刷新页面）
+    #endregion
+    /**
+     * 保存平移后的日期并生成提示。
+     * Save shifted plan dates and build the result message.
+     *
+     * @param  array $state
+     * @access protected
+     * @return array
+     */
+    protected function saveShiftedPlanDates(array $state): array
+    {
+    }
 }
