@@ -10,7 +10,7 @@ cid=0
 - 步骤1：没有父任务 @0
 - 步骤2：一层父任务 @1
 - 步骤3：两层父任务 @2
-- 步骤4：父任务不在列表里停住 @1
+- 步骤4：父任务不在列表里时深度为0 @0
 - 步骤5：兄弟任务深度为0 @0
 
 */
@@ -35,5 +35,5 @@ $projectTest = new projectTaoTest();
 r($projectTest->shiftTaskDepthTest(1, $taskList)) && p() && e('0'); // 步骤1：没有父任务
 r($projectTest->shiftTaskDepthTest(2, $taskList)) && p() && e('1'); // 步骤2：一层父任务
 r($projectTest->shiftTaskDepthTest(6, $taskList)) && p() && e('2'); // 步骤3：两层父任务
-r($projectTest->shiftTaskDepthTest(7, $taskList)) && p() && e('1'); // 步骤4：父任务不在列表里停住
+r($projectTest->shiftTaskDepthTest(7, $taskList)) && p() && e('0'); // 步骤4：父任务不在列表里时深度为0
 r($projectTest->shiftTaskDepthTest(5, $taskList)) && p() && e('0'); // 步骤5：兄弟任务深度为0

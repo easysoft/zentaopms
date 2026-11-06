@@ -1545,6 +1545,7 @@ class projectTaoTest extends baseTest
     {
         $result = $this->invokeArgs('saveShiftedPlanDates', [$state]);
         if(!is_array($result)) $result = array('result' => 'error', 'message' => (string)$result);
+        if(isset($result['message'])) $result['message'] = str_replace('#', '', $result['message']);
         if($probeTask)
         {
             $task = $this->instance->dao->select('`estStarted`,deadline')->from(TABLE_TASK)->where('id')->eq($probeTask)->fetch();

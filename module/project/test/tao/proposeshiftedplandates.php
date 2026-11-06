@@ -7,13 +7,15 @@ title=测试 projectTao::proposeShiftedPlanDates();
 timeout=0
 cid=0
 
-- 步骤1：项目不存在 @您无权访问该项目！
-- 步骤2：任务后移1天 @task2:2026-03-04:2026-03-09
-- 步骤3：已关闭任务被过滤 @closed=task:4
-- 步骤4：空日期任务被过滤 @emptyDate=task:3
-- 步骤5：天数都是0不产生新日期 @none,none
-- 步骤6：已关闭阶段被过滤 @closed=stage:5
-- 步骤7：调完后开始晚于结束 @dateOrder=task:5
+- 步骤1：项目不存在属性message @您无权访问该项目！
+- 步骤2：任务后移1天属性proposed @task2:2026-03-04:2026-03-09
+- 步骤3：已关闭任务被过滤属性filtered @closed=task:4
+- 步骤4：空日期任务被过滤属性filtered @emptyDate=task:3
+- 步骤5：天数都是0不产生新日期
+ - 属性proposed @none
+ - 属性filtered @none
+- 步骤6：已关闭阶段被过滤属性filtered @closed=stage:5
+- 步骤7：调完后开始晚于结束属性filtered @dateOrder=task:5
 
 */
 

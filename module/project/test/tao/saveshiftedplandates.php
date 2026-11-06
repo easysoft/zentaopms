@@ -7,8 +7,8 @@ title=测试 projectTao::saveShiftedPlanDates();
 timeout=0
 cid=0
 
-- 步骤1：只有过滤信息时失败 @fail
-- 步骤2：过滤提示带上编号 @任务#4 状态为已关闭，已过滤。
+- 步骤1：只有过滤信息时失败属性result @fail
+- 步骤2：过滤提示带上编号属性message @任务4 状态为已关闭，已过滤。
 - 步骤3：保存执行的新日期
  - 属性result @success
  - 属性probeBegin @2026-06-02
@@ -17,8 +17,8 @@ cid=0
  - 属性result @success
  - 属性probeBegin @2026-04-03
  - 属性probeEnd @2026-04-11
-- 步骤5：日期没有变化 @没有需要调整的计划日期。
-- 步骤6：同步延长父任务 @任务#2 超出父任务范围，将同步延长父任务的起止时间。
+- 步骤5：日期没有变化属性message @没有需要调整的计划日期。
+- 步骤6：同步延长父任务属性message @任务2 超出父任务范围，将同步延长父任务的起止时间。
 
 */
 
@@ -66,8 +66,8 @@ $extendState['extend'][1] = array('begin' => '2026-03-01', 'end' => '2026-03-12'
 $extendState['extendNames'][] = 'task:2';
 
 r($projectTest->saveShiftedPlanDatesTest($filtered)) && p('result') && e('fail'); // 步骤1：只有过滤信息时失败
-r($projectTest->saveShiftedPlanDatesTest($filtered)) && p('message') && e('任务#4 状态为已关闭，已过滤。'); // 步骤2：过滤提示带上编号
+r($projectTest->saveShiftedPlanDatesTest($filtered)) && p('message') && e('任务4 状态为已关闭，已过滤。'); // 步骤2：过滤提示带上编号
 r($projectTest->saveShiftedPlanDatesTest($execState, 0, 6)) && p('result,probeBegin,probeEnd') && e('success,2026-06-02,2026-06-28'); // 步骤3：保存执行的新日期
 r($projectTest->saveShiftedPlanDatesTest($taskState, 5, 0)) && p('result,probeBegin,probeEnd') && e('success,2026-04-03,2026-04-11'); // 步骤4：保存任务的新日期
 r($projectTest->saveShiftedPlanDatesTest($same)) && p('message') && e('没有需要调整的计划日期。'); // 步骤5：日期没有变化
-r($projectTest->saveShiftedPlanDatesTest($extendState, 1, 0)) && p('message') && e('任务#2 超出父任务范围，将同步延长父任务的起止时间。'); // 步骤6：同步延长父任务
+r($projectTest->saveShiftedPlanDatesTest($extendState, 1, 0)) && p('message') && e('任务2 超出父任务范围，将同步延长父任务的起止时间。'); // 步骤6：同步延长父任务

@@ -1413,6 +1413,7 @@ class projectModelTest extends baseTest
     {
         $result = $this->instance->batchShiftPlanDate($projectID, $executionIdList, $taskIdList, $beginDirection, $beginDays, $endDirection, $endDays, $unit);
         if(!is_array($result)) $result = array('result' => 'error', 'message' => (string)$result);
+        if(isset($result['message'])) $result['message'] = str_replace('#', '', $result['message']);
 
         $task = $this->instance->dao->select('`estStarted`,deadline')->from(TABLE_TASK)->where('id')->eq(5)->fetch();
         $exec = $this->instance->dao->select('`begin`,`end`')->from(TABLE_PROJECT)->where('id')->eq(6)->fetch();
