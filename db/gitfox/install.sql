@@ -2,9 +2,6 @@
 -- GitFox独立版复用开源版的默认权限分组，仅调整 vision，升级回正常版本后可继续复用分组权限。;
 UPDATE `zt_group` SET `vision` = 'gitfox' WHERE `vision` = 'rnd' AND `role` IN ('admin', 'DEVOPSADMIN', 'DEVOPSINSPECTOR', 'DEVOPSUSER');
 
--- 执行器基本信息表增加执行器代号字段。
-ALTER TABLE `ops_runner` ADD COLUMN `code` varchar(20) NOT NULL DEFAULT '' COMMENT '执行器代号：gitfox、ztf、zencode' AFTER `name`;
-
 /* DevOps 管理员默认权限。*/
 INSERT INTO `zt_grouppriv` (`group`, `module`, `method`) SELECT g.id, 'action', 'comment' FROM `zt_group` g WHERE g.`vision` = 'gitfox' AND g.`role` = 'DEVOPSADMIN' AND NOT EXISTS (SELECT 1 FROM `zt_grouppriv` p WHERE p.`group` = g.id AND p.`module` = 'action' AND p.`method` = 'comment');
 INSERT INTO `zt_grouppriv` (`group`, `module`, `method`) SELECT g.id, 'action', 'editComment' FROM `zt_group` g WHERE g.`vision` = 'gitfox' AND g.`role` = 'DEVOPSADMIN' AND NOT EXISTS (SELECT 1 FROM `zt_grouppriv` p WHERE p.`group` = g.id AND p.`module` = 'action' AND p.`method` = 'editComment');
