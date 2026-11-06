@@ -679,7 +679,7 @@ class actionModel extends model
                 $history->oldValue = '******';
                 $history->new      = '******';
                 $history->newValue = '******';
-                $history->diff     = '******';
+                $history->diff     = '';
             }
         }
 
