@@ -16473,6 +16473,7 @@ CREATE TABLE IF NOT EXISTS `ops_scan_issues` (
   `newCode` text DEFAULT NULL COMMENT '建议代码片段',
   `repoID` int unsigned NOT NULL DEFAULT 0 COMMENT '仓库ID',
   `repoBranch` varchar(255) NOT NULL DEFAULT '' COMMENT '仓库分支',
+  `commit` varchar(64) NOT NULL DEFAULT '' COMMENT '提交SHA值',
   `createdByTaskID` int unsigned NOT NULL DEFAULT 0 COMMENT '创建该问题的任务ID',
   `updatedByTaskID` int unsigned NOT NULL DEFAULT 0 COMMENT '最后更新该问题的任务ID',
   `status` varchar(20) NOT NULL DEFAULT 'wait' COMMENT '问题状态（wait/todo/solving/solved/closed/ignore）',

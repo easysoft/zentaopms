@@ -3336,6 +3336,10 @@ class repo extends control
                 ->add('createdBy', $this->app->user->account)
                 ->add('scanMethod', 'manual')
                 ->get();
+            $ref      = isset($this->post->ref) ? trim((string)$this->post->ref) : '';
+            $commitID = isset($this->post->commitID) ? trim((string)$this->post->commitID) : '';
+            if($ref !== '')      $formData->repoBranch = $ref;
+            if($commitID !== '') $formData->commit     = $commitID;
 
             $formData->title    = $this->repoZen->generateTitleFromSteps($formData->content); ;
             $formData->issueKey = time();
