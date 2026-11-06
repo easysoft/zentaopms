@@ -59,7 +59,7 @@
       "type": "object",
       "title": "Stage",
       "description": "A pipeline stage",
-      "required": ["id", "name", "when", "spec"],
+      "required": ["id", "name", "spec"],
       "properties": {
         "id": {
           "type": "string",
@@ -158,7 +158,7 @@
       "type": "object",
       "title": "Step",
       "description": "A stage step",
-      "required": ["id", "name", "when", "spec"],
+      "required": ["id", "name", "spec"],
       "properties": {
         "id": {
           "type": "string",
