@@ -31,5 +31,6 @@ zui::editorHub
     set::enableAnnotations(true),
     set::showAnnotations(true),
     set::lineBlameEnabled(true),
+    $canViewCommit ? set::resolveCommitLink(jsRaw('revision => window.editorHubResolveCommitLink?.(revision)')) : null,
     set::height(!empty($objectID) ? 'calc(100vh - 110px)' : 'calc(100vh - 72px)')
 );
