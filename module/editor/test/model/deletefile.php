@@ -7,11 +7,11 @@ title=测试 editorModel::deleteFile();
 timeout=0
 cid=16244
 
-- 正常删除自定义扩展文件 @1
-- 拒绝删除自定义扩展目录外的文件 @1
-- 拒绝删除目录 @1
-- 拒绝删除不存在的文件 @1
-- 自定义扩展目录不存在时拒绝删除 @1
+- 执行editor模块的deleteFileTest方法，参数是$customFile) && !file_exists  @1
+- 执行editor模块的deleteFileTest方法，参数是$traversalPath) && file_exists  @1
+- 执行editor模块的deleteFileTest方法，参数是$directory) && is_dir  @1
+- 执行editor模块的deleteFileTest方法，参数是$missingFile  @1
+- 执行editor模块的deleteFileTest方法，参数是$outsidePath) && file_exists  @1
 
 */
 
@@ -30,27 +30,27 @@ $originalApp = $editor->instance->app;
 
 try
 {
-    if(!is_dir($directory)) mkdir($directory, 0777, true);
-    file_put_contents($customFile, 'custom');
+if(!is_dir($directory)) mkdir($directory, 0777, true);
+file_put_contents($customFile, 'custom');
 
-    r((int)($editor->deleteFileTest($customFile) && !file_exists($customFile))) && p() && e('1');
+r((int)($editor->deleteFileTest($customFile) && !file_exists($customFile))) && p() && e('1');
 
-    file_put_contents($outsidePath, 'outside');
-    $traversalPath = $customPath . DS . '..' . DS . '..' . DS . basename($outsidePath);
-    r((int)(!$editor->deleteFileTest($traversalPath) && file_exists($outsidePath))) && p() && e('1');
+file_put_contents($outsidePath, 'outside');
+$traversalPath = $customPath . DS . '..' . DS . '..' . DS . basename($outsidePath);
+r((int)(!$editor->deleteFileTest($traversalPath) && file_exists($outsidePath))) && p() && e('1');
 
-    r((int)(!$editor->deleteFileTest($directory) && is_dir($directory))) && p() && e('1');
+r((int)(!$editor->deleteFileTest($directory) && is_dir($directory))) && p() && e('1');
 
-    r((int)!$editor->deleteFileTest($missingFile)) && p() && e('1');
+r((int)!$editor->deleteFileTest($missingFile)) && p() && e('1');
 
-    $editor->instance->app = new class
+$editor->instance->app = new class
+{
+    public function getExtensionRoot(): string
     {
-        public function getExtensionRoot(): string
-        {
-            return '/path/that/does/not/exist/';
-        }
-    };
-    r((int)(!$editor->deleteFileTest($outsidePath) && file_exists($outsidePath))) && p() && e('1');
+        return '/path/that/does/not/exist/';
+    }
+};
+r((int)(!$editor->deleteFileTest($outsidePath) && file_exists($outsidePath))) && p() && e('1');
 }
 finally
 {
