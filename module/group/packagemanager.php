@@ -391,6 +391,10 @@ $config->group->subset->pipeline = new stdclass();
 $config->group->subset->pipeline->order = 2350;
 $config->group->subset->pipeline->nav   = 'devops';
 
+$config->group->subset->runner = new stdclass();
+$config->group->subset->runner->order = 2351;
+$config->group->subset->runner->nav   = 'devops';
+
 $config->group->subset->variable = new stdclass();
 $config->group->subset->variable->order = 2355;
 $config->group->subset->variable->nav   = 'devops';
@@ -1771,6 +1775,7 @@ $config->group->package->host->subset = 'deployment';
 $config->group->package->host->privs  = array();
 $config->group->package->host->privs['host-create']       = array('edition' => 'open,biz,max,ipd', 'vision' => 'rnd', 'order' => 10, 'depend' => array('host-browse'), 'recommend' => array('host-changeStatus', 'host-edit'));
 $config->group->package->host->privs['host-edit']         = array('edition' => 'open,biz,max,ipd', 'vision' => 'rnd', 'order' => 15, 'depend' => array('host-browse'), 'recommend' => array('host-changeStatus', 'host-create'));
+$config->group->package->host->privs['host-unlinkEnv']    = array('edition' => 'open,biz,max,ipd', 'vision' => 'rnd', 'order' => 20, 'depend' => array('host-browse'), 'recommend' => array('host-edit'));
 $config->group->package->host->privs['host-delete']       = array('edition' => 'open,biz,max,ipd', 'vision' => 'rnd', 'order' => 25, 'depend' => array('host-browse'), 'recommend' => array('host-create', 'host-edit'));
 $config->group->package->host->privs['host-changeStatus'] = array('edition' => 'open,biz,max,ipd', 'vision' => 'rnd', 'order' => 30, 'depend' => array('host-browse'), 'recommend' => array('host-create', 'host-edit'));
 
@@ -4163,14 +4168,14 @@ $config->group->package->provider->privs['provider-edit']   = array('edition' =>
 $config->group->package->provider->privs['provider-delete'] = array('edition' => 'open,biz,max,ipd', 'vision' => 'rnd', 'order' => 5, 'depend' => array('provider-browse'), 'recommend' => array('provider-create', 'provider-edit'));
 
 $config->group->package->browseRunner = new stdclass();
-$config->group->package->browseRunner->order  = 2390;
-$config->group->package->browseRunner->subset = 'configure';
+$config->group->package->browseRunner->order  = 5;
+$config->group->package->browseRunner->subset = 'runner';
 $config->group->package->browseRunner->privs  = array();
 $config->group->package->browseRunner->privs['runner-browse'] = array('edition' => 'open,biz,max,ipd', 'vision' => 'rnd', 'order' => 5,  'depend' => array(), 'recommend' => array('runner-create', 'runner-changeState', 'runner-edit', 'runner-delete'));
 
 $config->group->package->manageRunner = new stdclass();
-$config->group->package->manageRunner->order  = 2395;
-$config->group->package->manageRunner->subset = 'configure';
+$config->group->package->manageRunner->order  = 10;
+$config->group->package->manageRunner->subset = 'runner';
 $config->group->package->manageRunner->privs  = array();
 $config->group->package->manageRunner->privs['runner-create']      = array('edition' => 'open,biz,max,ipd', 'vision' => 'rnd', 'order' => 10,  'depend' => array('runner-browse'), 'recommend' => array('runner-edit', 'runner-changeState', 'runner-delete'));
 $config->group->package->manageRunner->privs['runner-changeState'] = array('edition' => 'open,biz,max,ipd', 'vision' => 'rnd', 'order' => 15,  'depend' => array('runner-browse'), 'recommend' => array('runner-create', 'runner-edit', 'runner-delete'));

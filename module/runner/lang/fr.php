@@ -1,4 +1,5 @@
 <?php
+$lang->runner->common      = 'Executor';
 $lang->runner->manageRunner = 'Executor Management';
 $lang->runner->browse       = 'Executor List';
 $lang->runner->create       = 'Add Executor';
