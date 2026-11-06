@@ -390,6 +390,7 @@ $lang->ssh->common              = 'SSH密钥';
 $lang->codeReview->common       = '代码评审';
 $lang->ppm->common              = '评审请求';
 $lang->runner->common           = '执行器';
+$lang->runner->browse           = '执行器列表';
 $lang->repobranchrule->common   = '分支规则';
 
 $lang->dashboard       = '仪表盘';

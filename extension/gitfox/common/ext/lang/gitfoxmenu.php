@@ -207,7 +207,7 @@ $lang->pipeline->menuOrder    = array();
 $lang->pipeline->menuOrder[5] = 'browse';
 
 $lang->runner->menu = new stdclass();
-$lang->runner->menu->browse = array('link' => "{$lang->runner->common}|runner|browse|", 'alias' => 'create,edit,changeState,delete');
+$lang->runner->menu->browse = array('link' => "{$lang->runner->browse}|runner|browse|", 'alias' => 'create,edit,changeState,delete');
 
 $lang->runner->menuOrder    = array();
 $lang->runner->menuOrder[5] = 'browse';
