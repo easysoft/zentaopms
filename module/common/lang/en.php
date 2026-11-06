@@ -392,6 +392,7 @@ $lang->ssh->common              = 'SSH Key';
 $lang->codeReview->common       = 'Code Review';
 $lang->ppm->common              = 'Review Requests';
 $lang->runner->common           = 'Executor';
+$lang->runner->browse           = 'Executor List';
 $lang->repobranchrule->common   = 'Branch Rule';
 
 $lang->dashboard       = 'Overview';
