@@ -3,6 +3,11 @@ global $lang;
 $config->runner->packageURL  = 'https://pkg.zentao.net/qucheng/runner/community/4.3/';  // 开源版为 community，专业版由插件覆盖此行。
 $config->runner->cmdList     = $lang->runner->cmdList;
 
+$config->runner->codeList = array();
+$config->runner->codeList['gitfox']  = 'gitfox';
+$config->runner->codeList['ztf']     = 'ztf';
+$config->runner->codeList['zencode'] = 'zencode';
+
 $config->runner->actionList = array();
 $config->runner->actionList['enable']['icon']         = 'active';
 $config->runner->actionList['enable']['hint']         = $lang->runner->enable;
