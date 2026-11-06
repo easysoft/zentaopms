@@ -1,0 +1,61 @@
+#!/usr/bin/env php
+<?php
+
+/**
+
+title=测试 projectTao::filterShiftedPlanConflicts();
+timeout=0
+cid=0
+
+- 步骤1：父阶段包不住未选中子阶段 @parentOverflow=stage:2;exec=;task=
+- 步骤2：父任务包不住未选中子任务 @parentOverflow=task:1;exec=;task=
+- 步骤3：子阶段超出父阶段 @parentStage=stage:4;exec=;task=
+- 步骤4：执行超出项目 @project=sprint:6;exec=;task=
+- 步骤5：子任务超出父任务 @parentTask=task:2;exec=;task=
+- 步骤6：范围合法时保留 @none;exec=;task=5
+
+*/
+
+include dirname(__FILE__, 5) . '/test/lib/init.php';
+include dirname(__FILE__, 2) . '/lib/tao.class.php';
+include dirname(__FILE__, 2) . '/lib/shiftplan.php';
+
+zenData('user')->gen(5);
+su('admin');
+
+$projectTest = new projectTaoTest();
+
+$overflowStage = shiftPlanState();
+$overflowStage['executionList'][2] = shiftPlanExec(2, 1, 'stage', '2026-03-01', '2026-03-31');
+$overflowStage['executionList'][4] = shiftPlanExec(4, 2, 'stage', '2026-03-05', '2026-03-20', 'wait', 2);
+$overflowStage['execProposed'][2] = array('begin' => '2026-03-10', 'end' => '2026-03-15');
+
+$overflowTask = shiftPlanState();
+$overflowTask['taskList'][1] = shiftPlanTask(1, 0, 2, '2026-03-02', '2026-03-10');
+$overflowTask['taskList'][2] = shiftPlanTask(2, 1, 2, '2026-03-03', '2026-03-08');
+$overflowTask['taskProposed'][1] = array('begin' => '2026-03-06', 'end' => '2026-03-07');
+
+$parentStage = shiftPlanState();
+$parentStage['executionList'][2] = shiftPlanExec(2, 1, 'stage', '2026-03-05', '2026-03-20');
+$parentStage['executionList'][4] = shiftPlanExec(4, 2, 'stage', '2026-03-06', '2026-03-18', 'wait', 2);
+$parentStage['execProposed'][4] = array('begin' => '2026-03-01', 'end' => '2026-03-25');
+
+$projectRange = shiftPlanState();
+$projectRange['executionList'][6] = shiftPlanExec(6, 1, 'sprint', '2026-06-01', '2026-06-30');
+$projectRange['execProposed'][6] = array('begin' => '2025-11-01', 'end' => '2026-06-30');
+
+$parentTask = shiftPlanState();
+$parentTask['taskList'][1] = shiftPlanTask(1, 0, 2, '2026-03-02', '2026-03-10');
+$parentTask['taskList'][2] = shiftPlanTask(2, 1, 2, '2026-03-03', '2026-03-08');
+$parentTask['taskProposed'][2] = array('begin' => '2026-03-01', 'end' => '2026-03-20');
+
+$inside = shiftPlanState();
+$inside['taskList'][5] = shiftPlanTask(5, 0, 3, '2026-04-02', '2026-04-10');
+$inside['taskProposed'][5] = array('begin' => '2026-04-03', 'end' => '2026-04-11');
+
+r($projectTest->filterShiftedPlanConflictsTest($overflowStage)) && p() && e('parentOverflow=stage:2;exec=;task='); // 步骤1：父阶段包不住未选中子阶段
+r($projectTest->filterShiftedPlanConflictsTest($overflowTask)) && p() && e('parentOverflow=task:1;exec=;task='); // 步骤2：父任务包不住未选中子任务
+r($projectTest->filterShiftedPlanConflictsTest($parentStage)) && p() && e('parentStage=stage:4;exec=;task='); // 步骤3：子阶段超出父阶段
+r($projectTest->filterShiftedPlanConflictsTest($projectRange)) && p() && e('project=sprint:6;exec=;task='); // 步骤4：执行超出项目
+r($projectTest->filterShiftedPlanConflictsTest($parentTask)) && p() && e('parentTask=task:2;exec=;task='); // 步骤5：子任务超出父任务
+r($projectTest->filterShiftedPlanConflictsTest($inside)) && p() && e('none;exec=;task=5'); // 步骤6：范围合法时保留

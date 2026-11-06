@@ -3272,38 +3272,6 @@ class projectModel extends model
     }
 
     #region
-    # 入参：date（Y-m-d）、days（>=0）、direction（forward|backward）、unit（natural|workday）、project、execution（取 schedule；任务用所属执行，执行自身用自己的 schedule，空则用项目 schedule）
-    # 权限：无（内部方法）
-    # 参照：project::getWorkingDays、project::computeSchedule（workDays 1=周六上班 2=周日上班）
-    #
-    # 处理流程（伪代码）：
-    #   if(days==0 或零日期) return date;
-    #   if(unit==natural) return date ± days 个自然日;
-    #   schedule = execution.schedule 非空 ? execution : project; 再叠加 holiday 的休息日/补班
-    #   按 direction 逐日走动，只数工作日，走满 days 后返回该日
-    #
-    # 边界：目标日落在休息日时继续走到下一个工作日（提前则向前）。days=0 原样返回。
-    # 前端：无（纯后端）
-    #endregion
-    /**
-     * 按自然日或工作日平移一个日期。
-     * Shift a date by natural days or working days.
-     *
-     * @param  string $date
-     * @param  int    $days
-     * @param  string $direction
-     * @param  string $unit
-     * @param  object $project
-     * @param  object $execution
-     * @access public
-     * @return string
-     */
-    public function shiftDate(string $date, int $days, string $direction, string $unit, object $project, object $execution): string
-    {
-        /* 实现阶段补齐返回。 */
-    }
-
-    #region
     # 入参：projectID；executionIdList[]、taskIdList[]；beginDirection、beginDays、endDirection、endDays、unit。均来自 POST。
     # 权限：无（由 control 校验 project:batchChangePlanDate）
     # 参照：execution::checkBeginAndEndDate；task::computeBeginAndEnd（仅参考，本方法不调用它，避免改到未选中子任务）；IPD 串行见 programplan::isSerialStageConflict
@@ -3341,6 +3309,25 @@ class projectModel extends model
      */
     public function batchShiftPlanDate(int $projectID, array $executionIdList, array $taskIdList, string $beginDirection, int $beginDays, string $endDirection, int $endDays, string $unit): array
     {
-        /* 实现阶段补齐返回。 */
+        $state = $this->projectTao->proposeShiftedPlanDates($projectID, $executionIdList, $taskIdList, $beginDirection, $beginDays, $endDirection, $endDays, $unit);
+        if(isset($state['result'])) return $state;
+
+        for($round = 0; $round < 8; $round++)
+        {
+            $this->projectTao->filterShiftedPlanConflicts($state);
+            if($this->projectTao->extendShiftedParentTasks($state)) continue;
+            if($this->projectTao->filterSerialShiftConflicts($state)) continue;
+
+            $state['stable'] = true;
+            break;
+        }
+        if(empty($state['stable']))
+        {
+            $state['extend']      = array();
+            $state['widen']       = array();
+            $state['extendNames'] = array();
+        }
+
+        return $this->projectTao->saveShiftedPlanDates($state);
     }
 }
