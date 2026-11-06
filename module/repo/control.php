@@ -502,10 +502,12 @@ class repo extends control
 
         $path      = $viewParams['path'];
         $urlBranch = $viewParams['branch'];
+        $repo      = $this->repo->getByID($repoID);
+        $isSvn     = !empty($repo) && $this->repo->isSvn($repo);
 
         /* 设置当前分支或标签。 */
         if($urlBranch) $revision = $urlBranch;
-        if($revision != 'HEAD')
+        if(!$isSvn && $revision != 'HEAD')
         {
             helper::setCookie("repoBranch", $revision, $this->config->cookieLife, $this->config->webRoot, '', false, false);
             $this->cookie->set('repoBranch', $revision);
@@ -522,11 +524,16 @@ class repo extends control
         if($this->get->onlybody) $historyParams['onlybody'] = $this->get->onlybody;
         $viewUrl = $this->repo->createViewLink($repoID, $path, $urlBranch, $objectID, $historyParams);
 
-        $repo = $this->repo->getByID($repoID);
-
-        $branchID    = (string)$this->cookie->repoBranch;
-        $currentRef  = $revision != 'HEAD' ? $revision : $branchID;
-        if(!$currentRef) $currentRef = zget($repo, 'defaultBranch', '');
+        $branchID = (string)$this->cookie->repoBranch;
+        if($isSvn)
+        {
+            $currentRef = $urlBranch !== '' ? $urlBranch : 'HEAD';
+        }
+        else
+        {
+            $currentRef = $revision != 'HEAD' ? $revision : $branchID;
+            if(!$currentRef) $currentRef = zget($repo, 'defaultBranch', '');
+        }
 
         if($this->app->tab == 'execution') $this->view->executionID = $objectID;
         $this->view->title          = $this->lang->repo->common . $this->lang->hyphen . $this->lang->repo->view;
@@ -535,6 +542,7 @@ class repo extends control
         $this->view->objectID       = $objectID;
         $this->view->repo           = $repo;
         $this->view->entry          = $path;
+        $this->view->isSvn          = $isSvn;
         $this->view->currentRef     = $currentRef;
         $this->view->viewUrl        = $viewUrl;
         $this->view->encoding       = $encoding;
@@ -1812,8 +1820,12 @@ class repo extends control
         if(empty($repo)) return $this->send(array('result' => 'fail', 'blames' => array()));
         $entry = $this->repo->decodePath($this->post->entry);
 
-        $revision       = $this->post->revision == 'HEAD' ? 'HEAD' : $this->decodeEditorRevision((string)$this->post->revision);
-        $sourceRevision = $this->post->sourceRevision == 'HEAD' ? 'HEAD' : $this->decodeEditorRevision((string)$this->post->sourceRevision);
+        $revision       = (string)$this->post->revision;
+        $sourceRevision = (string)$this->post->sourceRevision;
+        if($revision === '')       $revision       = 'HEAD';
+        if($sourceRevision === '') $sourceRevision = 'HEAD';
+        if($revision !== 'HEAD')       $revision       = $this->decodeEditorRevision($revision);
+        if($sourceRevision !== 'HEAD') $sourceRevision = $this->decodeEditorRevision($sourceRevision);
 
         $this->scm->setEngine($repo);
 
@@ -1868,6 +1880,7 @@ class repo extends control
         $repo = $this->repo->getByID($repoID);
         if(empty($repo)) return print(json_encode(array()));
         if($path) $path = helper::safe64Decode($path);
+        if($this->repo->isSvn($repo) && $branch === '') $branch = 'HEAD';
 
         return print(json_encode($this->repoZen->getViewTree($repo, $path, $branch, $selectFile)));
     }
@@ -2022,6 +2035,8 @@ class repo extends control
     {
         $repo = $this->repo->getByID($repoID);
         if(empty($repo)) return print(json_encode(array('branches' => array(), 'tags' => array())));
+        if($this->repo->isSvn($repo)) return print(json_encode(array('branches' => array(), 'tags' => array())));
+
         $scm  = $this->app->loadClass('scm');
         $scm->setEngine($repo);
 
