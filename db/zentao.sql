@@ -16424,6 +16424,7 @@ CREATE TABLE IF NOT EXISTS `ops_runner` (
   `name` varchar(200) NOT NULL DEFAULT '' COMMENT 'Runner名称',
   `desc` varchar(500) NOT NULL DEFAULT '' COMMENT 'Runner描述',
   `version` varchar(50) NOT NULL DEFAULT '' COMMENT 'Runner版本',
+  `code` varchar(20) NOT NULL DEFAULT 'gitfox' COMMENT '执行器代号：gitfox、ztf、zencode',
   `hostname` varchar(255) NOT NULL DEFAULT '' COMMENT '主机名',
   `ip` varchar(45) NOT NULL DEFAULT '' COMMENT 'IP地址',
   `os` varchar(50) NOT NULL DEFAULT '' COMMENT '操作系统',
