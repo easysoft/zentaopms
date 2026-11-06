@@ -10,11 +10,28 @@ declare(strict_types=1);
  */
 namespace zin;
 
+$module  = $app->tab == 'devops' ? 'repo' : $app->tab;
+$inModal = isInModal() || !empty($fromModal);
+$inModal ? null : dropmenu
+(
+    set::module($module),
+    set::tab($module),
+    set::url(createLink($module, 'ajaxGetDropMenu', "objectID=$objectID&module={$app->rawModule}&method={$app->rawMethod}"))
+);
+
+if($inModal)
+{
+    to::header(false);
+    to::main(false);
+}
+
 jsVar('window.editorHubRepoID', $repoID);
 jsVar('window.editorHubUrl', $viewUrl);
 jsVar('window.editorHubObjectID', $objectID);
 jsVar('window.editorHubEncoding', $encoding);
 jsVar('window.editorHubCurrentRef', $currentRef);
+
+\zin\featureBar();
 
 $disabledApi = array();
 if(!$canDownload)    $disabledApi[] = 'resolveFileUrl: undefined';
