@@ -1352,4 +1352,211 @@ class projectTaoTest extends baseTest
     {
         return $this->invokeArgs('fetchProjectList', [$status, 'id_desc', $involved, null]);
     }
+
+    /**
+     * Test shiftDate method.
+     *
+     * @access public
+     * @return string
+     */
+    public function shiftDateTest(string $date, int $days, string $direction, string $unit, object $project, object $execution): string
+    {
+        return (string)$this->invokeArgs('shiftDate', [$date, $days, $direction, $unit, $project, $execution]);
+    }
+
+    /**
+     * Test isPlanWorkday method.
+     *
+     * @access public
+     * @return string
+     */
+    public function isPlanWorkdayTest(string $date, array $workDayFlags, array $holidayMap, array $workingMap, bool $useFlags): string
+    {
+        return $this->invokeArgs('isPlanWorkday', [$date, $workDayFlags, $holidayMap, $workingMap, $useFlags]) ? '1' : '0';
+    }
+
+    /**
+     * Test normalizeShiftDate method.
+     *
+     * @access public
+     * @return string
+     */
+    public function normalizeShiftDateTest(string $date): string
+    {
+        $result = $this->invokeArgs('normalizeShiftDate', [$date]);
+        return $result === '' ? 'empty' : (string)$result;
+    }
+
+    /**
+     * Test isShiftDateOutOf method.
+     *
+     * @access public
+     * @return string
+     */
+    public function isShiftDateOutOfTest(string $begin, string $end, string $min, string $max): string
+    {
+        return $this->invokeArgs('isShiftDateOutOf', [$begin, $end, $min, $max]) ? '1' : '0';
+    }
+
+    /**
+     * Test envelopeShiftDate method.
+     *
+     * @access public
+     * @return string
+     */
+    public function envelopeShiftDateTest(array $left, array $right): string
+    {
+        $range = $this->invokeArgs('envelopeShiftDate', [$left, $right]);
+        return $range['begin'] . ',' . $range['end'];
+    }
+
+    /**
+     * Test shiftPlanRange method.
+     *
+     * @access public
+     * @return string
+     */
+    public function shiftPlanRangeTest(array $state, string $type, int $id): string
+    {
+        $range = $this->invokeArgs('shiftPlanRange', [$state, $type, $id]);
+        return $range['begin'] . ',' . $range['end'];
+    }
+
+    /**
+     * Test shiftTaskDepth method.
+     *
+     * @access public
+     * @return string
+     */
+    public function shiftTaskDepthTest(int $id, array $taskList): string
+    {
+        return (string)$this->invokeArgs('shiftTaskDepth', [$id, $taskList]);
+    }
+
+    /**
+     * Test shiftPathIdList method.
+     *
+     * @access public
+     * @return string
+     */
+    public function shiftPathIdListTest(array $rows): string
+    {
+        $idList = $this->invokeArgs('shiftPathIdList', [$rows]);
+        return $idList ? implode(',', array_values($idList)) : 'none';
+    }
+
+    /**
+     * Test fetchShiftPlanList method.
+     *
+     * @access public
+     * @return string
+     */
+    public function fetchShiftPlanListTest(int $projectID, array $executionIdList, array $taskIdList): string
+    {
+        list($executionList, $taskList) = $this->invokeArgs('fetchShiftPlanList', [$projectID, $executionIdList, $taskIdList]);
+        $execIds = array_map('intval', array_keys($executionList));
+        $taskIds = array_map('intval', array_keys($taskList));
+        sort($execIds);
+        sort($taskIds);
+        return implode(',', $execIds) . '|' . implode(',', $taskIds);
+    }
+
+    /**
+     * Test proposeShiftedPlanDates method.
+     *
+     * @access public
+     * @return array
+     */
+    public function proposeShiftedPlanDatesTest(int $projectID, array $executionIdList, array $taskIdList, string $beginDirection, int $beginDays, string $endDirection, int $endDays, string $unit): array
+    {
+        $result = $this->invokeArgs('proposeShiftedPlanDates', [$projectID, $executionIdList, $taskIdList, $beginDirection, $beginDays, $endDirection, $endDays, $unit]);
+        if(isset($result['result'])) return array('kind' => 'fail', 'message' => $result['message'], 'proposed' => '', 'filtered' => '');
+
+        $proposed = array();
+        foreach($result['execProposed'] as $id => $range) $proposed[] = 'exec' . $id . ':' . $range['begin'] . ':' . $range['end'];
+        foreach($result['taskProposed'] as $id => $range) $proposed[] = 'task' . $id . ':' . $range['begin'] . ':' . $range['end'];
+        $filtered = array();
+        foreach($result['filtered'] as $key => $items)
+        {
+            if($items) $filtered[] = $key . '=' . implode('|', $items);
+        }
+        return array('kind' => 'ok', 'message' => '', 'proposed' => $proposed ? implode(',', $proposed) : 'none', 'filtered' => $filtered ? implode(',', $filtered) : 'none');
+    }
+
+    /**
+     * Test filterShiftedPlanConflicts method.
+     *
+     * @access public
+     * @return string
+     */
+    public function filterShiftedPlanConflictsTest(array $state): string
+    {
+        $method = new ReflectionMethod($this->instance, 'filterShiftedPlanConflicts');
+        $method->setAccessible(true);
+        $method->invokeArgs($this->instance, array(&$state));
+
+        $marks = array();
+        foreach($state['filtered'] as $key => $items)
+        {
+            if($items) $marks[] = $key . '=' . implode('|', $items);
+        }
+        return ($marks ? implode(',', $marks) : 'none') . ';exec=' . implode(',', array_keys($state['execProposed'])) . ';task=' . implode(',', array_keys($state['taskProposed']));
+    }
+
+    /**
+     * Test extendShiftedParentTasks method.
+     *
+     * @access public
+     * @return string
+     */
+    public function extendShiftedParentTasksTest(array $state): string
+    {
+        $method = new ReflectionMethod($this->instance, 'extendShiftedParentTasks');
+        $method->setAccessible(true);
+        $retry = $method->invokeArgs($this->instance, array(&$state));
+
+        $parts = array($retry ? '1' : '0');
+        foreach($state['extend'] as $id => $range) $parts[] = $id . ':' . $range['begin'] . ':' . $range['end'];
+        if(empty($state['taskProposed'])) $parts[] = 'taskCleared';
+        return implode(',', $parts);
+    }
+
+    /**
+     * Test filterSerialShiftConflicts method.
+     *
+     * @access public
+     * @return string
+     */
+    public function filterSerialShiftConflictsTest(array $state): string
+    {
+        $method = new ReflectionMethod($this->instance, 'filterSerialShiftConflicts');
+        $method->setAccessible(true);
+        $dropped = $method->invokeArgs($this->instance, array(&$state));
+        return $dropped ? '1' : '0';
+    }
+
+    /**
+     * Test saveShiftedPlanDates method.
+     *
+     * @access public
+     * @return array
+     */
+    public function saveShiftedPlanDatesTest(array $state, int $probeTask = 0, int $probeExec = 0): array
+    {
+        $result = $this->invokeArgs('saveShiftedPlanDates', [$state]);
+        if(!is_array($result)) $result = array('result' => 'error', 'message' => (string)$result);
+        if($probeTask)
+        {
+            $task = $this->instance->dao->select('`estStarted`,deadline')->from(TABLE_TASK)->where('id')->eq($probeTask)->fetch();
+            $result['probeBegin'] = $task ? substr((string)$task->estStarted, 0, 10) : '';
+            $result['probeEnd']   = $task ? substr((string)$task->deadline, 0, 10) : '';
+        }
+        if($probeExec)
+        {
+            $exec = $this->instance->dao->select('`begin`,`end`')->from(TABLE_PROJECT)->where('id')->eq($probeExec)->fetch();
+            $result['probeBegin'] = $exec ? substr((string)$exec->begin, 0, 10) : '';
+            $result['probeEnd']   = $exec ? substr((string)$exec->end, 0, 10) : '';
+        }
+        return $result;
+    }
 }
