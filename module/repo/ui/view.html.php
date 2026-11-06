@@ -26,7 +26,7 @@ zui::editorHub
     set::progressive(true),
     set::api(jsRaw($editorHubApi)),
     set::currentRef($currentRef),
-    set::refSwitch(true),
+    set::refSwitch(!$isSvn),
     set::syncUrl(true),
     set::enableAnnotations(true),
     set::showAnnotations(true),
