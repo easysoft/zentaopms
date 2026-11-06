@@ -1,4 +1,5 @@
 <?php
+$lang->runner->common      = 'Executor';
 $lang->runner->manageRunner = 'Executor Management';
 $lang->runner->browse       = 'Executor List';
 $lang->runner->create       = 'Add Executor';
@@ -10,6 +11,7 @@ $lang->runner->delete       = 'Delete Executor';
 $lang->runner->changeState  = 'Enable/Suspend Executor';
 
 $lang->runner->name        = 'Name';
+$lang->runner->code        = 'Executor Code';
 $lang->runner->status      = 'Status';
 $lang->runner->platOrArch  = 'Platform/Arch';
 $lang->runner->plat        = 'Platform';
@@ -17,7 +19,7 @@ $lang->runner->arch        = 'Arch';
 $lang->runner->version     = 'Version';
 $lang->runner->ip          = 'IP Address';
 $lang->runner->package     = 'Package';
-$lang->runner->cmd         = 'Command';
+$lang->runner->cmd         = 'Execution Command';
 $lang->runner->copyCmd     = 'Copy command';
 $lang->runner->copySuccess = 'Copied';
 $lang->runner->copyFail    = 'Copying not supported by your browser. Please copy manually.';
@@ -43,29 +45,13 @@ $lang->runner->archList['amd64'] = 'amd64';
 $lang->runner->archList['arm64'] = 'arm64';
 
 $lang->runner->cmdList = array();
-$lang->runner->cmdList['windows'] = <<<EOF
-# Note: run PowerShell as Administrator and switch to the target install directory before running the following commands
-# 1. Download executor and dependency tools to specified path
-powershell -command "Invoke-WebRequest -Uri '%PACKAGE_URL%' -OutFile 'runner-plugin-installer.exe'"
-
-# 2. Grant execute permission and run the installer
-Unblock-File .\\runner-plugin-installer.exe; .\\runner-plugin-installer.exe install
-
-# 3. Install service
-.\\install.bat %GITFOX_URL% %GITFOX_TOKEN% %RUNNER_RUNTIME% %RUNNER_LABELS%
+$lang->runner->cmdList['windows'] = <<<'EOF'
+# Run PowerShell as Administrator, cd to the target install directory, then execute the following single command to download and configure the executor.
+$ErrorActionPreference = 'Stop'; Invoke-WebRequest -Uri '%PACKAGE_URL%' -OutFile 'runner-plugin-installer.exe' -ErrorAction Stop; Unblock-File .\runner-plugin-installer.exe -ErrorAction Stop; & .\runner-plugin-installer.exe install; if ($LASTEXITCODE -ne 0) { throw ('Runner installer failed with exit code ' + $LASTEXITCODE) }; & .\install.bat %GITFOX_URL% %GITFOX_TOKEN% %RUNNER_RUNTIME% %RUNNER_LABELS% %RUNNER_CODE_ARGS% %RUNNER_PLUGIN_ARGS%; if ($LASTEXITCODE -ne 0) { throw ('Runner setup failed with exit code ' + $LASTEXITCODE) }
 EOF;
 $lang->runner->cmdList['linux'] = <<<EOF
-# 1. Download executor and dependency tools to specified path
-sudo curl --output "runner-plugin-installer" "%PACKAGE_URL%"
-
-# 2. Grant execute permission and run the installer
-sudo chmod +x runner-plugin-installer && sudo ./runner-plugin-installer install
-
-# 3. Install service
-sudo gitfox-runner install --url=%GITFOX_URL% --token=%GITFOX_TOKEN% --runtime=%RUNNER_RUNTIME% %RUNNER_LABELS%
-
-# 4. Start service
-sudo gitfox-runner start
+# Run the following single command as a user with sudo privileges to download, install, and start the executor.
+sudo curl --output "runner-plugin-installer" "%PACKAGE_URL%" && sudo chmod +x runner-plugin-installer && sudo ./runner-plugin-installer install && sudo gitfox-runner install --url=%GITFOX_URL% --token=%GITFOX_TOKEN% --runtime=%RUNNER_RUNTIME% %RUNNER_LABELS% %RUNNER_CODE_ARGS% %RUNNER_PLUGIN_ARGS% && sudo gitfox-runner start
 EOF;
 $lang->runner->cmdList['docker'] = <<<EOF
 docker run -d --name gitfox-runner --restart always \
