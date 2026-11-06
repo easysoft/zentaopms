@@ -107,6 +107,7 @@ class header extends wg
         if(!isset($app->user)) return;
 
         $user       = $app->user;
+        $realname   = htmlspecialchars_decode((string)zget($user, 'realname', ''), ENT_QUOTES);
         $isGuest    = $user->account == 'guest';
         $items      = array();
         $modalClass = (isset($config->zin->mode) && $config->zin->mode == 'compatible') ? 'open-in-parent' : null;
@@ -119,7 +120,7 @@ class header extends wg
                 'url'          => createLink('my', 'profile', '', '', true),
                 'leadingClass' => 'row items-center gap-2 px-2 py-1 text-inherit',
                 'icon'         => ' hidden',
-                'title'        => empty($user->realname) ? $user->account : $user->realname,
+                'title'        => empty($realname) ? $user->account : $realname,
                 'titleClass'   => 'text-lg',
                 'subtitle'     => $noRole ? null : $lang->user->roleList[$user->role],
                 'innerClass'   => $modalClass,
