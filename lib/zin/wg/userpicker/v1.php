@@ -39,7 +39,7 @@ class userPicker extends wg
         {
             global $app;
             $users = $app->control->loadModel('user')->getPairs('noclosed|nodeleted');
-            $items = array_map(function($account, $name){return array('text' => $name, 'value' => $account);}, array_keys($users), $users);
+            $items = array_map(function($account, $name){return array('text' => htmlspecialchars_decode((string)$name, ENT_QUOTES), 'value' => $account);}, array_keys($users), $users);
             $this->setProp('items', $items);
         }
     }
