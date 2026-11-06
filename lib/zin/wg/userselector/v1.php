@@ -169,7 +169,7 @@ class userSelector extends wg
             if($account === '') continue;
             if(in_array($account, $existingUsers, true)) continue;
 
-            $realname = (string)zget($user, 'realname', zget($user, 'name', zget($user, 'text', $account)));
+            $realname = htmlspecialchars_decode((string)zget($user, 'realname', zget($user, 'name', zget($user, 'text', $account))), ENT_QUOTES);
             $deptID   = (int)zget($user, 'dept', zget($user, 'deptID', 0));
             $deptPath = (string)zget($user, 'path', zget($deptMap[$deptID] ?? array(), 'path', ''));
             $avatar   = (string)zget($user, 'avatar', zget($user, 'src', ''));
