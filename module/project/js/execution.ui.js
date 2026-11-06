@@ -21,37 +21,67 @@ $(document).off('click', '#showStage').on('click', '#showStage', function()
     reloadPage();
 });
 
-/*
-  TODO【项目执行-编辑状态-过滤任务】任务#168997
-  现状：batch-btn 把勾选 id 去掉 pid 后全部当 executionIDList 提交。
-  设计（伪代码）：
-    execIDs = 勾选里 id 以 pid 开头
-    taskIDs = 勾选里 id 以 tid 开头且 type != point
-    if(taskIDs.length) zui.Modal.alert(batchTaskFilteredTip); // 该操作只针对阶段/迭代/看板，任务将被过滤
-    if(!execIDs.length) return;
-    form 只 append executionIDList[]（去掉 pid）
-    ...原 ajax-btn / postAndLoadPage 保持...
-  备注：
-    - 有提示后只要还剩执行就继续打开，不要整单中断。
-*/
+/**
+ * 将选中的行拆分成执行ID和任务ID
+ *
+ * @param {*} dtable
+ * @return {Object} {execIDs, taskIDs}
+ */
+window.splitCheckedRows = function(dtable)
+{
+    const execIDs = [];
+    const taskIDs = [];
+    dtable.$.getChecks().forEach(function(id)
+    {
+        const info = dtable.$.getRowInfo(id);
+        const data = info && info.data ? info.data : {};
+        if(data.type == 'point') return;
+
+        const text = String(id);
+        if(text.indexOf('pid') === 0)
+        {
+            execIDs.push(text.replace('pid', ''));
+        }
+        else if(text.indexOf('tid') === 0)
+        {
+            taskIDs.push(text.replace('tid', ''));
+        }
+    });
+
+    return {execIDs, taskIDs};
+};
+
 $(document).off('click','.batch-btn').on('click', '.batch-btn', function()
 {
     const dtable = zui.DTable.query($(this).target);
     const checkedList = dtable.$.getChecks();
     if(!checkedList.length) return;
 
-    const url  = $(this).data('url');
-    const form = new FormData();
-    checkedList.forEach((id) => form.append('executionIDList[]', id.replace("pid", '')));
+    const picked    = window.splitCheckedRows(dtable);
+    const openBatch = function()
+    {
+        if(!picked.execIDs.length) return;
 
-    if($(this).hasClass('ajax-btn'))
+        const url  = $(this).data('url');
+        const form = new FormData();
+        picked.execIDs.forEach((id) => form.append('executionIDList[]', id));
+        const button = this;
+        if ($(button).hasClass('ajax-btn'))
+        {
+            $.ajaxSubmit({ url, data: form });
+        }
+        else
+        {
+            postAndLoadPage(url, form);
+        }
+    }.bind(this);
+
+    if(picked.taskIDs.length)
     {
-        $.ajaxSubmit({url, data:form});
+        zui.Modal.alert(batchTaskFilteredTip).then(openBatch);
+        return;
     }
-    else
-    {
-        postAndLoadPage(url, form);
-    }
+    openBatch();
 });
 
 const today = zui.formatDate(new Date(), 'yyyy-MM-dd');
@@ -162,16 +192,18 @@ window.footerSummary = function(element, checkedIdList)
             left     += Number(row.data.left) || 0;
         });
 
-        /*
-          TODO【项目执行-底部统计-任务数】任务#168997
-          现状：勾选统计只数 pid，不数任务。
-          设计（伪代码）：
-            taskCount = 勾选且 id 以 tid 开头且 type != point 的行（父子任务都计数）
-            html = 原 checkedExecSummary + checkedTaskSummary.replace('%task%', taskCount)
-          备注：
-            - 评审点不计入。未勾选时的 pageExecSummary 不改。
-        */
-        return {html: checkedExecSummary.replace('%total%', totalCount).replace('%estimate%', formatExecHour(estimate)).replace('%consumed%', formatExecHour(consumed)).replace('%left%', formatExecHour(left))};
+        var taskCount = 0;
+        rows.forEach(function(row)
+        {
+            if(!checkedSet[row.id]) return;
+            if(String(row.id).indexOf('tid') !== 0) return;
+            if(row.data && row.data.type == 'point') return;
+            taskCount++;
+        });
+
+        var html = checkedExecSummary.replace('%total%', totalCount).replace('%estimate%', formatExecHour(estimate)).replace('%consumed%', formatExecHour(consumed)).replace('%left%', formatExecHour(left));
+        html += ' ' + checkedTaskSummary.replace('%task%', taskCount);
+        return {html: html};
     }
 
     var totalCount = 0;
@@ -188,19 +220,45 @@ window.footerSummary = function(element, checkedIdList)
     return {html: pageExecSummary.replace('%total%', totalCount).replace('%wait%', waitCount).replace('%doing%', doingCount)};
 };
 
-/*
-  TODO【项目执行-修改计划日期-提交】任务#168997
-  现状：无打开弹窗、无保存事件。
-  设计（伪代码）：
-    点击 .batch-change-plan-date：无勾选或按钮 disabled 则 return；否则 zui.Modal.open({id:'batchChangePlanDateModal'})
-    window.submitBatchChangePlanDate：
-      从 dtable 收集 executionIDList（pid）与 taskIDList（tid 且 type!=point）
-      校验天数为 >=0 的整数，否则提示不提交
-      POST project-batchChangePlanDate（projectID、上述 id、beginDirection/beginDays、endDirection/endDays、unit）
-      成功：关弹窗并 load 回当前列表；message 展示过滤与延长提示
-  备注：
-    - 依赖关系不在前端处理。
-*/
+$(document).off('click', '.batch-change-plan-date').on('click', '.batch-change-plan-date', function()
+{
+    if(planDateFrozen || $(this).hasClass('disabled') || $(this).prop('disabled')) return;
+
+    const dtable = zui.DTable.query($(this).target);
+    const picked = window.splitCheckedRows(dtable);
+    if(!picked.execIDs.length && !picked.taskIDs.length) return;
+
+    zui.Modal.open({id: 'batchChangePlanDateModal'});
+});
+
+window.submitBatchChangePlanDate = function()
+{
+    const beginDays = String($('#beginDays').val());
+    const endDays   = String($('#endDays').val());
+    if(!/^\d+$/.test(beginDays) || !/^\d+$/.test(endDays))
+    {
+        zui.Modal.alert(shiftInvalidDays);
+        return;
+    }
+
+    const table = zui.DTable.query('.dtable');
+    if(!table) return;
+
+    const picked = window.splitCheckedRows(table);
+    if(!picked.execIDs.length && !picked.taskIDs.length) return;
+
+    const form = new FormData($('#batchChangePlanDateForm').get(0));
+    picked.execIDs.forEach((id) => form.append('executionIDList[]', id));
+    picked.taskIDs.forEach((id) => form.append('taskIDList[]', id));
+
+    $.ajaxSubmit({url: $.createLink('project', 'batchChangePlanDate', 'projectID=' + projectID), data: form});
+};
+
+$(document).off('click', '#submitBatchChangePlanDate').on('click', '#submitBatchChangePlanDate', function()
+{
+    window.submitBatchChangePlanDate();
+});
+
 window.confirmCreateStage = function(projectID, productID, executionID, hasChild)
 {
     if(hasChild) loadPage($.createLink('programplan', 'create', `projectID=${projectID}&productID=${productID}&planID=${executionID}`));
