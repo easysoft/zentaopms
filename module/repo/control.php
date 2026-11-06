@@ -529,8 +529,8 @@ class repo extends control
         if(!$currentRef) $currentRef = zget($repo, 'defaultBranch', '');
 
         if($this->app->tab == 'execution') $this->view->executionID = $objectID;
-        $this->view->title      = $this->lang->repo->common . $this->lang->hyphen . $this->lang->repo->view;
-        $this->view->type       = 'view';
+        $this->view->title          = $this->lang->repo->common . $this->lang->hyphen . $this->lang->repo->view;
+        $this->view->type           = 'view';
         $this->view->repoID         = $repoID;
         $this->view->objectID       = $objectID;
         $this->view->repo           = $repo;
@@ -540,6 +540,7 @@ class repo extends control
         $this->view->encoding       = $encoding;
         $this->view->canDownload    = common::hasPriv('repo', 'download');
         $this->view->canViewHistory = common::hasPriv('repo', 'blame');
+        $this->view->canViewCommit  = common::hasPriv('repo', 'revision');
 
         $this->display();
     }
