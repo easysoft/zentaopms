@@ -220,6 +220,15 @@ window.footerSummary = function(element, checkedIdList)
     return {html: pageExecSummary.replace('%total%', totalCount).replace('%wait%', waitCount).replace('%doing%', doingCount)};
 };
 
+$(document).off('input', '#beginDays,#endDays').on('input', '#beginDays,#endDays', function()
+{
+    const raw = String($(this).val());
+    if(raw === '') return;
+
+    const days = raw.replace(/\D/g, '');
+    if(days !== raw) $(this).val(days);
+});
+
 $(document).off('click', '.batch-change-plan-date').on('click', '.batch-change-plan-date', function()
 {
     if(planDateFrozen || $(this).hasClass('disabled') || $(this).prop('disabled')) return;
@@ -230,6 +239,25 @@ $(document).off('click', '.batch-change-plan-date').on('click', '.batch-change-p
 
     zui.Modal.open({id: 'batchChangePlanDateModal'});
 });
+
+window.finishBatchPlanDate = function(res)
+{
+    const closeModal = function()
+    {
+        zui.Modal.hide('#batchChangePlanDateModal');
+        loadCurrentPage();
+    };
+
+    if(res && res.message)
+    {
+        zui.Modal.alert(res.message).then(closeModal);
+    }
+    else
+    {
+        closeModal();
+    }
+    return false;
+};
 
 window.submitBatchChangePlanDate = function()
 {
@@ -251,7 +279,17 @@ window.submitBatchChangePlanDate = function()
     picked.execIDs.forEach((id) => form.append('executionIDList[]', id));
     picked.taskIDs.forEach((id) => form.append('taskIDList[]', id));
 
-    $.ajaxSubmit({url: $.createLink('project', 'batchChangePlanDate', 'projectID=' + projectID), data: form});
+    const done = function(res)
+    {
+        return window.finishBatchPlanDate(res);
+    };
+
+    $.ajaxSubmit({
+        url: $.createLink('project', 'batchChangePlanDate', 'projectID=' + projectID),
+        data: form,
+        onSuccess: done,
+        onFail: done
+    });
 };
 
 $(document).off('click', '#submitBatchChangePlanDate').on('click', '#submitBatchChangePlanDate', function()

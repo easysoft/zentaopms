@@ -652,6 +652,46 @@ class project extends control
         $this->display();
     }
 
+    #region
+    # 入参：路径 projectID；POST executionIDList[]（去掉 pid 的执行/阶段/看板 id）、taskIDList[]（去掉 tid 的任务 id）、beginDirection/endDirection（forward提前|backward延后）、beginDays/endDays（>=0 整数）、unit（natural|workday）
+    # 权限：project:batchChangePlanDate（见 module/group/lang/resource.php，单独权限）
+    # 参照：project::execution 列表勾选；执行日期约束见 execution::checkBeginAndEndDate、programplanZen::checkLegallyDate
+    #
+    # 处理流程（伪代码）：
+    #   if($this->project->hasFrozenObject($projectID, 'PP')) return $this->sendError('计划已冻结');
+    #   $result = $this->project->batchShiftPlanDate($projectID, (array)$this->post->executionIDList, (array)$this->post->taskIDList, (string)$this->post->beginDirection, (int)$this->post->beginDays, (string)$this->post->endDirection, (int)$this->post->endDays, (string)$this->post->unit);
+    #   if($result['result'] == 'fail') return $this->sendError($result['message']);
+    #   return $this->sendSuccess(array('message' => $result['message'], 'load' => true, 'closeModal' => true));
+    #
+    # 边界：无勾选或天数非法 -> sendError，不写库。计划冻结 -> sendError。
+    # 前端：先提示，确认后关弹窗并整页刷新。过滤失败同样刷新。
+    #endregion
+    /**
+     * 批量前移或后移执行与任务的计划日期。
+     * Batch shift plan dates of executions and tasks.
+     *
+     * @param  int    $projectID
+     * @access public
+     * @return void
+     */
+    public function batchChangePlanDate(int $projectID)
+    {
+        if($this->project->hasFrozenObject((int)$projectID, 'PP')) return $this->sendError($this->lang->project->planFrozen);
+
+        $beginDays = (string)$this->post->beginDays;
+        $endDays   = (string)$this->post->endDays;
+        if(!preg_match('/^\d+$/', $beginDays) || !preg_match('/^\d+$/', $endDays)) return $this->sendError($this->lang->project->shiftInvalidDays);
+
+        $executionIdList = array_filter((array)$this->post->executionIDList);
+        $taskIdList      = array_filter((array)$this->post->taskIDList);
+        if(empty($executionIdList) && empty($taskIdList)) return $this->sendError($this->lang->project->shiftNoSelection);
+
+        $result = $this->project->batchShiftPlanDate((int)$projectID, $executionIdList, $taskIdList, (string)$this->post->beginDirection, (int)$beginDays, (string)$this->post->endDirection, (int)$endDays, (string)$this->post->unit);
+        if($result['result'] == 'fail') return $this->sendError($result['message']);
+
+        return $this->sendSuccess(array('message' => $result['message'], 'load' => true, 'closeModal' => true));
+    }
+
     /**
      * View a project.
      *
@@ -1939,33 +1979,5 @@ class project extends control
     public function ajaxCheckHasStageData(int $executionID)
     {
         return print($this->project->hasStageData($executionID));
-    }
-
-    #region
-    # 入参：路径 projectID；POST executionIDList[]（去掉 pid 的执行/阶段/看板 id）、taskIDList[]（去掉 tid 的任务 id）、beginDirection/endDirection（forward提前|backward延后）、beginDays/endDays（>=0 整数）、unit（natural|workday）
-    # 权限：project:batchChangePlanDate（见 module/group/lang/resource.php，单独权限）
-    # 参照：project::execution 列表勾选；执行日期约束见 execution::checkBeginAndEndDate、programplanZen::checkLegallyDate
-    #
-    # 处理流程（伪代码）：
-    #   if(!POST) return;
-    #   $this->project->checkAccess($projectID);
-    #   if($this->project->hasFrozenObject($projectID, 'PP')) return $this->sendError('计划已冻结');
-    #   $result = $this->project->batchShiftPlanDate($projectID, (array)$this->post->executionIDList, (array)$this->post->taskIDList, (string)$this->post->beginDirection, (int)$this->post->beginDays, (string)$this->post->endDirection, (int)$this->post->endDays, (string)$this->post->unit);
-    #   if($result['result'] == 'fail') return $this->sendError($result['message']);
-    #   return $this->sendSuccess(array('message' => $result['message'], 'load' => true, 'closeModal' => true));
-    #
-    # 边界：无勾选或天数非法 -> sendError，不写库。计划冻结 -> sendError。
-    # 前端：成功关弹窗并刷新 project-execution；message 拼接过滤与“将同步延长父任务”提示。
-    #endregion
-    /**
-     * 批量前移或后移执行与任务的计划日期。
-     * Batch shift plan dates of executions and tasks.
-     *
-     * @param  int    $projectID
-     * @access public
-     * @return void
-     */
-    public function batchChangePlanDate(int $projectID)
-    {
     }
 }

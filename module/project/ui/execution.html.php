@@ -260,6 +260,7 @@ if($canBatchChangePlanDate)
                         ),
                         input
                         (
+                            setClass('ml-5'),
                             set::type('number'),
                             set::name('beginDays'),
                             set::id('beginDays'),
@@ -290,6 +291,7 @@ if($canBatchChangePlanDate)
                         ),
                         input
                         (
+                            setClass('ml-5'),
                             set::type('number'),
                             set::name('endDays'),
                             set::id('endDays'),
