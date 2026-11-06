@@ -1,4 +1,5 @@
 <?php
+$lang->runner->common      = '执行器';
 $lang->runner->manageRunner = '执行器管理';
 $lang->runner->browse       = '执行器列表';
 $lang->runner->create       = '添加执行器';
