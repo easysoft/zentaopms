@@ -1235,6 +1235,7 @@ class projectTao extends projectModel
     #   if(days==0 或零日期) return date;
     #   if(unit==natural) return date ± days 个自然日;
     #   schedule = execution.schedule 非空 ? execution : project; 再叠加 holiday 的休息日/补班
+    #   节假日和补班按已加载区间复用；propose 会先按全部选中日期预加载一次
     #   按 direction 逐日走动，只数工作日，走满 days 后返回该日
     #
     # 边界：目标日落在休息日时继续走到下一个工作日（提前则向前）。days=0 原样返回。
@@ -1289,9 +1290,7 @@ class projectTao extends projectModel
         $span = max($days * 4 + 30, 60);
         $from = date('Y-m-d', strtotime($date . " -{$span} day"));
         $to   = date('Y-m-d', strtotime($date . " +{$span} day"));
-        $this->loadModel('holiday');
-        $holidayMap = array_flip($this->holiday->getHolidays($from, $to));
-        $workingMap = array_flip($this->holiday->getWorkingDays($from, $to));
+        list($holidayMap, $workingMap) = $this->loadShiftHolidayMaps($from, $to);
 
         $cursor = $date;
         $moved  = 0;
@@ -1303,6 +1302,83 @@ class projectTao extends projectModel
             if($this->isPlanWorkday($cursor, $workDayFlags, $holidayMap, $workingMap, $useFlags)) $moved++;
         }
         return $cursor;
+    }
+
+    /**
+     * 已加载的节假日区间。from/to 覆盖本次请求时直接复用。
+     *
+     * @var array
+     */
+    private array $shiftHolidayCache = array('from' => '', 'to' => '', 'holiday' => array(), 'working' => array());
+
+    /**
+     * 读取并缓存一段日期内的节假日和补班日。
+     * Load holidays and extra working days for a date span, reusing a wider cached span.
+     *
+     * @param  string $from
+     * @param  string $to
+     * @access private
+     * @return array
+     */
+    private function loadShiftHolidayMaps(string $from, string $to): array
+    {
+        $cache = $this->shiftHolidayCache;
+        if($cache['from'] !== '' && $cache['from'] <= $from && $cache['to'] >= $to) return array($cache['holiday'], $cache['working']);
+
+        if($cache['from'] !== '' && $cache['from'] < $from) $from = $cache['from'];
+        if($cache['to'] !== '' && $cache['to'] > $to)       $to   = $cache['to'];
+
+        $this->loadModel('holiday');
+        $this->shiftHolidayCache = array(
+            'from'    => $from,
+            'to'      => $to,
+            'holiday' => array_flip($this->holiday->getHolidays($from, $to)),
+            'working' => array_flip($this->holiday->getWorkingDays($from, $to)),
+        );
+        return array($this->shiftHolidayCache['holiday'], $this->shiftHolidayCache['working']);
+    }
+
+    /**
+     * 按全部选中日期预加载一次节假日和补班日。
+     * Preload holidays once for every selected plan date.
+     *
+     * @param  array $executionList
+     * @param  array $taskList
+     * @param  array $executionIdList
+     * @param  array $taskIdList
+     * @param  int   $beginDays
+     * @param  int   $endDays
+     * @access private
+     * @return void
+     */
+    private function preloadShiftHolidays(array $executionList, array $taskList, array $executionIdList, array $taskIdList, int $beginDays, int $endDays): void
+    {
+        $dates = array();
+        foreach($executionIdList as $id)
+        {
+            if(!isset($executionList[$id])) continue;
+            foreach(array($executionList[$id]->begin, $executionList[$id]->end) as $date)
+            {
+                $date = $this->normalizeShiftDate((string)$date);
+                if(!helper::isZeroDate($date)) $dates[] = $date;
+            }
+        }
+        foreach($taskIdList as $id)
+        {
+            if(!isset($taskList[$id])) continue;
+            foreach(array($taskList[$id]->estStarted, $taskList[$id]->deadline) as $date)
+            {
+                $date = $this->normalizeShiftDate((string)$date);
+                if(!helper::isZeroDate($date)) $dates[] = $date;
+            }
+        }
+        if(!$dates) return;
+
+        sort($dates);
+        $span = max(max($beginDays, $endDays) * 4 + 30, 60);
+        $from = date('Y-m-d', strtotime($dates[0] . " -{$span} day"));
+        $to   = date('Y-m-d', strtotime($dates[count($dates) - 1] . " +{$span} day"));
+        $this->loadShiftHolidayMaps($from, $to);
     }
 
     /**
@@ -1595,6 +1671,7 @@ class projectTao extends projectModel
         if(empty($project)) return array('result' => 'fail', 'message' => $this->lang->project->accessDenied);
 
         list($executionList, $taskList) = $this->fetchShiftPlanList($projectID, $executionIdList, $taskIdList);
+        if($unit === 'workday') $this->preloadShiftHolidays($executionList, $taskList, $executionIdList, $taskIdList, $beginDays, $endDays);
 
         $filtered     = array('project' => array(), 'parentStage' => array(), 'serial' => array(), 'parentTask' => array(), 'emptyDate' => array(), 'closed' => array(), 'parentOverflow' => array(), 'dateOrder' => array());
         $execProposed = array();

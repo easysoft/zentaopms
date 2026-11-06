@@ -1560,4 +1560,52 @@ class projectTaoTest extends baseTest
         }
         return $result;
     }
+
+    /**
+     * 读取当前节假日缓存，格式为 from,to|节假日|补班日。
+     * Read the cached holiday span.
+     *
+     * @access private
+     * @return string
+     */
+    private function shiftHolidayCacheText(): string
+    {
+        $property = new ReflectionProperty($this->instance, 'shiftHolidayCache');
+        $property->setAccessible(true);
+        $cache = $property->getValue($this->instance);
+        if($cache['from'] === '') return 'none';
+
+        $holidays = array_keys($cache['holiday']);
+        $workings = array_keys($cache['working']);
+        sort($holidays);
+        sort($workings);
+        return $cache['from'] . ',' . $cache['to'] . '|' . ($holidays ? implode(',', $holidays) : 'none') . '|' . ($workings ? implode(',', $workings) : 'none');
+    }
+
+    /**
+     * Test loadShiftHolidayMaps method.
+     *
+     * @access public
+     * @return string
+     */
+    public function loadShiftHolidayMapsTest(string $from, string $to): string
+    {
+        $this->invokeArgs('loadShiftHolidayMaps', array($from, $to));
+        return $this->shiftHolidayCacheText();
+    }
+
+    /**
+     * Test preloadShiftHolidays method.
+     *
+     * @access public
+     * @return string
+     */
+    public function preloadShiftHolidaysTest(array $executionList, array $taskList, array $executionIdList, array $taskIdList, int $beginDays, int $endDays): string
+    {
+        $property = new ReflectionProperty($this->instance, 'shiftHolidayCache');
+        $property->setAccessible(true);
+        $property->setValue($this->instance, array('from' => '', 'to' => '', 'holiday' => array(), 'working' => array()));
+        $this->invokeArgs('preloadShiftHolidays', array($executionList, $taskList, $executionIdList, $taskIdList, $beginDays, $endDays));
+        return $this->shiftHolidayCacheText();
+    }
 }
