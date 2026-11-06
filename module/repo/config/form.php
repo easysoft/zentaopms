@@ -97,6 +97,8 @@ $config->repo->form->addBug['openedBuild']   = array('required' => false, 'type'
 
 $config->repo->form->addIssue = array();
 $config->repo->form->addIssue['ppmID']       = array('required' => false, 'type' => 'int', 'default' => 0);
+$config->repo->form->addIssue['repoBranch']  = array('required' => false, 'type' => 'string', 'default' => '', 'filter' => 'trim');
+$config->repo->form->addIssue['commit']      = array('required' => false, 'type' => 'string', 'default' => '', 'filter' => 'trim');
 $config->repo->form->addIssue['path']        = array('required' => true,  'type' => 'string', 'default' => '', 'filter' => 'trim');
 $config->repo->form->addIssue['startLine']   = array('required' => true,  'type' => 'int', 'default' => 0);
 $config->repo->form->addIssue['endLine']     = array('required' => true,  'type' => 'int', 'default' => 0);

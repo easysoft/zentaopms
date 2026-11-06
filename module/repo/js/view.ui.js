@@ -18,11 +18,85 @@
         return new URL(url, window.location.href).href;
     };
 
+    const normalizePath = path => String(path || '').replace(/^\/+/, '');
+    const normalizeIssue = issue => Object.assign({}, issue, {
+        path: normalizePath(issue.path),
+        category: issue.category || issue.type || '',
+        severity: issue.severity || issue.priority || '',
+        user: issue.user || {realname: issue.createdBy || '', avatar: ''}
+    });
+    const normalizeCommit = commit => String(commit || '').toLowerCase();
+    const commitsEqual = (left, right) =>
+    {
+        left  = normalizeCommit(left);
+        right = normalizeCommit(right);
+        if(!left || !right) return false;
+        return left === right || left.startsWith(right) || right.startsWith(left);
+    };
+    const getCurrentRef = () =>
+    {
+        const urlParams = typeof zui.readUrl === 'function' ? zui.readUrl() : {};
+        return urlParams.branch || window.editorHubCurrentRef || 'HEAD';
+    };
+
+    const blameCache = new Map();
+    const loadBlames = (path, ref = getCurrentRef()) =>
+    {
+        const normalizedPath = normalizePath(path);
+        const cacheKey = ref + '|' + normalizedPath;
+        if(!blameCache.has(cacheKey))
+        {
+            blameCache.set(cacheKey, zui.loadBlame(window.editorHubRepoID, ref, normalizedPath).then(response =>
+            {
+                return response && response.blames ? response.blames : (response || {});
+            }).catch(() => ({})));
+        }
+        return blameCache.get(cacheKey);
+    };
+    const getLineCommit = (blames, line) =>
+    {
+        const blame = blames && blames[line];
+        return blame && blame.revision ? blame.revision : '';
+    };
+    const issueMatchesBlame = (issue, blames) =>
+    {
+        return commitsEqual(issue.commit, getLineCommit(blames, issue.startLine));
+    };
+
     window.editorHubApi = {
         loadRefs: () => zui.loadRefs(window.editorHubRepoID),
         loadDirectory: (ref, path) => zui.loadDirectory(window.editorHubRepoID, ref, path),
         loadFile: (ref, path) => zui.loadFile(window.editorHubRepoID, ref, path),
         loadBlame: (ref, path) => zui.loadBlame(window.editorHubRepoID, ref, path),
+        getAnnotations: path =>
+        {
+            return zui.getAnnotations(window.editorHubRepoID, 0).then(async response =>
+            {
+                const result = response || {};
+                const issues = Array.isArray(result.data) ? result.data : [];
+                const matchedIssues = issues.filter(issue => normalizePath(issue.path) === normalizePath(path));
+                if(!matchedIssues.length)
+                {
+                    result.data = [];
+                    return result;
+                }
+
+                const blames = await loadBlames(path);
+                result.data = matchedIssues.filter(issue => issueMatchesBlame(issue, blames)).map(normalizeIssue);
+                return result;
+            });
+        },
+        getIssue: (path, issueID) => zui.getIssue(issueID),
+        submitAnnotation: async (path, annotation) =>
+        {
+            return zui.submitAnnotation(
+                window.editorHubRepoID,
+                Object.assign({
+                    path: normalizePath(path),
+                    ppmID: 0
+                }, annotation)
+            );
+        },
         resolveFileUrl: (ref, path, options) =>
         {
             if(options && options.download)
@@ -48,3 +122,20 @@
         )
     };
 })();
+
+/**
+ * 刷新单条扫描问题数据。
+ * Refresh a single scan issue.
+ *
+ * @param  int issueID
+ * @access public
+ * @return void
+ */
+window.refreshScanIssue = function(issueID)
+{
+    var editorHub = $('[zui-create-editorhub]').zui('editorhub');
+    if(!editorHub) return;
+
+    if(typeof editorHub.refreshIssue === 'function') return editorHub.refreshIssue(issueID);
+    if(typeof editorHub.reload === 'function') editorHub.reload();
+};
