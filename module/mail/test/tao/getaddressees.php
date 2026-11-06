@@ -59,3 +59,4 @@ r($mailTest->getAddresseesTest('task', null, $actionObject)) && p() && e('0'); /
 r($mailTest->getAddresseesTest('task', $taskObject, null)) && p() && e('0'); // 测试空action参数情况
 r($mailTest->getAddresseesTest('task', $taskObject, $emptyActionObject)) && p() && e('0'); // 测试action缺少action属性情况
 r($mailTest->getAddresseesTest('invalidtype', $taskObject, $actionObject)) && p() && e('0'); // 测试无效objectType的处理情况
+r($mailTest->getAddresseesTest('weekly', $taskObject, $actionObject)) && p() && e('0'); // 测试对象模块不存在getToAndCcList方法的情况

@@ -253,6 +253,8 @@ class mailTao extends mailModel
             if($objectType == 'rule') return $objectModel->getToAndCcList($object, $action);
             return $objectModel->getToAndCcList($object, $action->action);
         }
+
+        return false;
     }
 
     /**
