@@ -1549,13 +1549,19 @@ class my extends control
      */
     public function manageContacts(int $listID = 0)
     {
+        $list = $listID ? $this->user->getContactListByID($listID) : null;
+        if($listID && !$list) return $this->send(array('result' => 'fail', 'message' => $this->lang->error->accessDenied));
+        if($list && $list->account != $this->app->user->account && !$list->public) return $this->send(array('result' => 'fail', 'message' => $this->lang->error->accessDenied));
+
         if($_POST)
         {
             $this->lang->my->listName = $this->lang->user->contacts->listName;
             $this->lang->my->userList = $this->lang->user->contacts->selectedUsers;
             if($listID)
             {
-                $userContact = form::data($this->config->my->form->manageContacts)->add('account', $this->app->user->account)->add('id', $listID)->get();
+                if($list->account != $this->app->user->account) return $this->send(array('result' => 'fail', 'message' => $this->lang->error->accessDenied));
+
+                $userContact = form::data($this->config->my->form->manageContacts)->add('account', $list->account)->add('id', $listID)->get();
                 $this->user->updateContactList($userContact);
             }
             else
@@ -1572,14 +1578,13 @@ class my extends control
             return $this->send(array('result' => 'success', 'message' => $this->lang->saveSuccess, 'load' => inlink('manageContacts', "listID={$listID}")));
         }
 
-        $list     = $listID ? $this->user->getContactListByID($listID) : null;
         $userList = !empty($list->userList) ? $list->userList : '';
 
         if($list)
         {
-            $mode  = $list->account == $this->app->user->account ? 'edit' : ($this->app->user->admin ? 'adminView' : 'view');
+            $mode  = $list->account == $this->app->user->account ? 'edit' : ($this->app->user->admin && $list->public ? 'adminView' : 'view');
             $label = $mode == 'edit' ? $this->lang->my->manageContacts : $this->lang->my->viewContacts;
-            $tip   = $mode == 'edit' ? $this->lang->my->manageSelf : $this->lang->my->adminView;
+            $tip   = $mode == 'edit' ? $this->lang->my->manageSelf : ($mode == 'adminView' ? $this->lang->my->adminView : '');
         }
         else
         {
@@ -1611,7 +1616,14 @@ class my extends control
      */
     public function deleteContacts(int $listID)
     {
+        $list = $this->user->getContactListByID($listID);
+        if(!$list) return $this->send(array('result' => 'fail', 'message' => $this->lang->error->accessDenied));
+
+        $canDelete = $list->account == $this->app->user->account || ($this->app->user->admin && $list->public);
+        if(!$canDelete) return $this->send(array('result' => 'fail', 'message' => $this->lang->error->accessDenied));
+
         $this->user->deleteContactList($listID);
+        if(dao::isError()) return $this->send(array('result' => 'fail', 'message' => dao::getError()));
         return $this->send(array('result' => 'success', 'load' => true));
     }
 
