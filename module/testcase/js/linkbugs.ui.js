@@ -7,32 +7,27 @@ $(document).off('click.testcase', '.link-btn').on('click.testcase', '.link-btn',
 
     const linkBugBox = document.getElementById('linkBug');
     if(!linkBugBox) return;
+    if(!window.createTestcaseLinkBugItem) return;
 
     const linkBugGroup = $(linkBugBox).closest('.form-group');
 
     checkedList.forEach(function(id)
     {
-        if(linkBugBox.querySelector(`input[value="${id}"]`)) return;
-
         const rowData = dtable.$.getRowInfo(id).data;
+        const bugTitle = `#${id} ${rowData.title}`;
+        const existing = linkBugBox.querySelector(`input[value="${id}"]`);
 
-        const wrapper = document.createElement('div');
-        wrapper.className = 'checkbox-primary checked';
+        if(existing)
+        {
+            existing.checked = true;
+            $(existing).closest('.checkbox-primary').addClass('checked');
 
-        const checkbox = document.createElement('input');
-        checkbox.type = 'checkbox';
-        checkbox.id = `linkBug${id}`;
-        checkbox.name = 'linkBug[]';
-        checkbox.value = id;
-        checkbox.checked = true;
+            const label = existing.closest('.checkbox-primary').querySelector('label');
+            if(label) label.textContent = bugTitle;
+            return;
+        }
 
-        const label = document.createElement('label');
-        label.setAttribute('for', checkbox.id);
-        label.textContent = `#${id} ${rowData.title}`;
-
-        wrapper.appendChild(checkbox);
-        wrapper.appendChild(label);
-        linkBugBox.appendChild(wrapper);
+        linkBugBox.appendChild(window.createTestcaseLinkBugItem(id, bugTitle, true));
     });
 
     linkBugGroup.removeClass('hidden');

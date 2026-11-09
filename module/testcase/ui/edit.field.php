@@ -351,11 +351,21 @@ $fields->field('linkBugList')
     ->items($linkBugItems)
     ->value(data('case.toBugs') !== null ? array_keys(data('case.toBugs')) : '');
 
+$linkBugData = array();
+foreach($linkBugItems as $linkBugItem)
+{
+    $linkBugData[] = array(
+        'value'   => (string)$linkBugItem['value'],
+        'label'   => $linkBugItem['text'],
+        'checked' => true
+    );
+}
+
 $fields->field('linkBugData')
     ->position('basic')
     ->group($lang->testcase->legendBasicInfo)
     ->control('hidden')
-    ->value('');
+    ->value(json_encode($linkBugData, JSON_UNESCAPED_UNICODE));
 
 /* ====== Sidebar: legendOpenAndEdit ====== */
 

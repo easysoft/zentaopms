@@ -1,3 +1,5 @@
+const LINK_BUG_CHECKBOX_SELECTOR = '#linkBug input[type="checkbox"]';
+
 function loadLibModules()
 {
     const libID = $('#lib').zui('picker').$.value;
@@ -76,7 +78,7 @@ window.syncTestcaseLinkBugs = function()
     if(!hidden) return;
 
     const items = [];
-    document.querySelectorAll('#linkBug input[type="checkbox"]').forEach(function(checkbox)
+    document.querySelectorAll(LINK_BUG_CHECKBOX_SELECTOR).forEach(function(checkbox)
     {
         const wrapper = checkbox.closest('.checkbox-primary');
         const label = wrapper ? wrapper.querySelector('label') : null;
@@ -89,6 +91,34 @@ window.syncTestcaseLinkBugs = function()
 
     hidden.value = JSON.stringify(items);
     hidden.dispatchEvent(new CustomEvent('zui:formAutoSaveChange', {bubbles: true}));
+};
+
+/**
+ * 创建相关 Bug 列表项
+ * @param value - Bug ID
+ * @param label - 显示文本
+ * @param checked - 是否选中
+ */
+window.createTestcaseLinkBugItem = function(value, label, checked)
+{
+    const wrapper = document.createElement('div');
+    wrapper.className = 'checkbox-primary';
+
+    const checkbox = document.createElement('input');
+    checkbox.type = 'checkbox';
+    checkbox.id = `linkBug${value}`;
+    checkbox.name = 'linkBug[]';
+    checkbox.value = value;
+    checkbox.checked = !!checked;
+
+    const inputLabel = document.createElement('label');
+    inputLabel.setAttribute('for', checkbox.id);
+    inputLabel.textContent = label || '';
+
+    wrapper.appendChild(checkbox);
+    wrapper.appendChild(inputLabel);
+    $(wrapper).toggleClass('checked', !!checked);
+    return wrapper;
 };
 
 /**
@@ -117,24 +147,7 @@ window.restoreTestcaseLinkBugs = function(formData)
 
     items.forEach(function(item)
     {
-        const wrapper = document.createElement('div');
-        wrapper.className = 'checkbox-primary';
-
-        const checkbox = document.createElement('input');
-        checkbox.type = 'checkbox';
-        checkbox.id = `linkBug${item.value}`;
-        checkbox.name = 'linkBug[]';
-        checkbox.value = item.value;
-        checkbox.checked = !!item.checked;
-
-        const label = document.createElement('label');
-        label.setAttribute('for', checkbox.id);
-        label.textContent = item.label || '';
-
-        wrapper.appendChild(checkbox);
-        wrapper.appendChild(label);
-        $(wrapper).toggleClass('checked', !!item.checked);
-        linkBugBox.appendChild(wrapper);
+        linkBugBox.appendChild(window.createTestcaseLinkBugItem(item.value, item.label, item.checked));
     });
 
     $(linkBugBox).closest('.form-group').removeClass('hidden');
@@ -143,7 +156,8 @@ window.restoreTestcaseLinkBugs = function(formData)
     if(hidden) hidden.value = JSON.stringify(items);
 };
 
-$(document).on('change.testcase', '#linkBug input[type="checkbox"]', function()
+$(document).off('change.testcase', LINK_BUG_CHECKBOX_SELECTOR);
+$(document).on('change.testcase', LINK_BUG_CHECKBOX_SELECTOR, function()
 {
     $(this).closest('.checkbox-primary').toggleClass('checked', this.checked);
     window.syncTestcaseLinkBugs();
