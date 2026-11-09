@@ -38,7 +38,7 @@ $lang->custom->editStoryConcept     = "Edit Story Concept";
 $lang->custom->setStoryConcept      = "Set Story Concept";
 $lang->custom->setDefaultConcept    = "Set Default Concept";
 $lang->custom->browseStoryConcept   = "List of story concepts";
-// TODO【功能配置-需求单位-文案】bug#76925 现状：无 Story Unit 文案；改为：增加 $lang->custom->storyUnit = 'Story Unit'；理由：权限名和页面标题。
+$lang->custom->storyUnit            = "Story Unit";
 $lang->custom->deleteStoryConcept   = "Delete story Concept";
 $lang->custom->ERConcept            = "ER Concept";
 $lang->custom->URConcept            = "UR Concept";
@@ -126,7 +126,7 @@ $lang->custom->execution->fields['execution'] = 'Close Setting';
 $lang->custom->product = new stdClass();
 $lang->custom->product->fields['required']           = $lang->custom->required;
 $lang->custom->product->fields['browsestoryconcept'] = 'Story Concept';
-// TODO【功能配置-产品侧栏-需求单位】bug#76925 现状：产品侧栏在 Story Concept 后直接是关闭设置；改为：紧跟增加 fields['storyunit'] = 'Story Unit'；理由：侧栏按 fields 顺序渲染。
+$lang->custom->product->fields['storyunit']          = 'Story Unit';
 $lang->custom->product->fields['product']            = 'Close Setting';
 
 $lang->custom->story = new stdClass();

@@ -855,4 +855,5 @@ $lang->changelog['22.3'][] = 'story-batchSubmitReview';
 $lang->changelog['22.3'][] = 'requirement-batchSubmitReview';
 $lang->changelog['22.3'][] = 'epic-batchSubmitReview';
 $lang->changelog['22.3'][] = 'projectstory-batchSubmitReview';
-// TODO【功能配置-升级权限-需求单位】bug#76925 现状：changelog 没有 custom-storyUnit；改为：追加 $lang->changelog['22.7'][] = 'custom-storyUnit'；理由：从旧版本升级时把该权限补进已有权限组。
+
+$lang->changelog['22.7'][] = 'custom-storyUnit';
