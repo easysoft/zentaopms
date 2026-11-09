@@ -1,18 +1,111 @@
 <?php
 declare(strict_types=1);
-/*
-  TODO【功能配置-产品-需求单位页面】bug#76925
-  现状：规模估算单位单选和换算弹窗在 custom/ui/flow.html.php（项目-流程设置）。
-  设计（伪代码）：
-    include 'sidebar.html.php';                         // module=product，侧栏在需求概念下出现需求单位
-    formPanel#storyUnitForm
-      标题 $lang->custom->storyUnit
-      radioList name=hourPoint，on::change('changeHourPoint')，items 与取值沿用 flow 页
-      formHidden('scaleFactor', '')
-      actions submit
-    modal#convertRelations 从 flow.html.php 原样搬来，确认按钮 call('setScaleFactor')
-    jsVar 从 flow.html.php 原样搬来
-  备注：
-    - 布局对齐 product.html.php 的侧栏加表单，不带流程设置第 1 题。
-    - 换算文案继续用 convertRelationTitle / convertRelationTips。
-*/
+/**
+ * The storyUnit view file of custom module of ZenTaoPMS.
+ * @copyright   Copyright 2009-2026 禅道软件（青岛）集团有限公司(ZenTao Software (Qingdao) Co., Ltd. www.zentao.net)
+ * @license     ZPL(https://zpl.pub/page/zplv12.html) or AGPL(https://www.gnu.org/licenses/agpl-3.0.en.html)
+ * @author      Shujie Tian<tianshujie@easycorp.ltd>
+ * @package     custom
+ * @link        https://www.zentao.net
+ */
+namespace zin;
+
+jsVar('unit', $hourPoint);
+jsVar('hourCommonList', $hourCommonList);
+jsVar('hourPointList', $lang->custom->conceptOptions->hourPoint);
+jsVar('defaultWorkhours', $defaultWorkhours);
+jsVar('lastScaleFactor', $scaleFactor);
+jsVar('convertRelationTitle', $lang->custom->convertRelationTitle);
+jsVar('convertRelationTips', $lang->custom->convertRelationTips);
+jsVar('notempty', sprintf($this->lang->error->notempty, $this->lang->custom->convertFactor));
+jsVar('isNumber', sprintf($this->lang->error->float, $this->lang->custom->convertFactor));
+
+include 'sidebar.html.php';
+
+div
+(
+    setClass('flex'),
+    $sidebarMenu,
+    formPanel
+    (
+        setID('storyUnitForm'),
+        set::actions(array('submit')),
+        set::actionsClass('w-1/3'),
+        setClass('flex-auto ml-4'),
+        span
+        (
+            setClass('text-md font-bold'),
+            $lang->custom->storyUnit
+        ),
+        formGroup
+        (
+            set::label(''),
+            span($lang->custom->conceptQuestions['storypoint'])
+        ),
+        formGroup
+        (
+            set::label(''),
+            radioList
+            (
+                on::change('changeHourPoint'),
+                set::name('hourPoint'),
+                set::items($lang->custom->conceptOptions->hourPoint),
+                set::value($hourPoint),
+                set::inline(true)
+            )
+        ),
+        formHidden('scaleFactor', '')
+    )
+);
+
+modal
+(
+    set::id('convertRelations'),
+    set::title($lang->custom->convertRelationTitle),
+    set::size('sm'),
+    set::closeBtn(false),
+    form
+    (
+        set::actions(false),
+        formGroup
+        (
+            set::label($lang->custom->oneUnit),
+            set::width('full'),
+            inputControl
+            (
+                set::prefix('='),
+                set::prefixWidth('25'),
+                input
+                (
+                    set::name('convertFactor'),
+                    set::required(true),
+                    set::value('')
+                ),
+                to::suffix('')
+            )
+        ),
+        formGroup
+        (
+            set::label(''),
+            h::div(setID('tips'), setClass('alert secondary-pale'), $lang->custom->convertRelationTips)
+        )
+    ),
+    to::footer
+    (
+        setClass('justify-center form-actions'),
+        btn
+        (
+            $lang->confirm,
+            setClass('primary wide'),
+            on::click()->call('setScaleFactor')
+        ),
+        btn
+        (
+            $lang->cancel,
+            on::click()->call('cancelConvert')
+        )
+    )
+);
+
+/* ====== Render page ====== */
+render();

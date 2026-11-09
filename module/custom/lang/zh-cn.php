@@ -38,7 +38,7 @@ $lang->custom->editStoryConcept     = "编辑需求概念";
 $lang->custom->setStoryConcept      = "设置需求概念";
 $lang->custom->setDefaultConcept    = "设置默认概念";
 $lang->custom->browseStoryConcept   = "需求概念列表";
-// TODO【功能配置-需求单位-文案】bug#76925 现状：无需求单位文案；改为：增加 $lang->custom->storyUnit = '需求单位'；理由：权限名和页面标题。
+$lang->custom->storyUnit            = "需求单位";
 $lang->custom->deleteStoryConcept   = "删除需求概念";
 $lang->custom->ERConcept            = "业需概念";
 $lang->custom->URConcept            = "用需概念";
@@ -126,7 +126,7 @@ $lang->custom->execution->fields['execution'] = '关闭设置';
 $lang->custom->product = new stdClass();
 $lang->custom->product->fields['required']           = $lang->custom->required;
 $lang->custom->product->fields['browsestoryconcept'] = '需求概念';
-// TODO【功能配置-产品侧栏-需求单位】bug#76925 现状：产品侧栏在需求概念后直接是关闭设置；改为：紧跟增加 fields['storyunit'] = '需求单位'；理由：侧栏按 fields 顺序渲染，并靠 notSetMethods 走 storyUnit 方法。
+$lang->custom->product->fields['storyunit']          = '需求单位';
 $lang->custom->product->fields['product']            = '关闭设置';
 
 $lang->custom->story = new stdClass();

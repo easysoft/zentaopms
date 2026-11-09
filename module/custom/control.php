@@ -385,32 +385,6 @@ class custom extends control
      */
     public function storyUnit()
     {
-    }
-
-    /**
-     * 流程设置。
-     * Set flow.
-     *
-     * @access public
-     * @return void
-     */
-    public function flow()
-    {
-        /*
-          TODO【功能配置-流程设置-移除规模单位】bug#76925
-          现状：flow() 同一次保存 sprintConcept 和 hourPoint，单位变化时按 scaleFactor 换算需求和估算。
-          设计（伪代码）：
-            if($_POST)
-            {
-                $this->custom->setConcept($_POST['sprintConcept']);   // 只保留流程概念
-                return $this->sendSuccess(array('load' => true));
-            }
-            // 去掉 hourPoint、scaleFactor、defaultWorkhours、hourCommonList 视图变量
-            ...原标题与 display 保持...
-          备注：
-            - 换算仍走 convertStoryEstimate / convertWorkestimationScale，算法不改，只是改由 storyUnit() 调用。
-            - 即使 POST 里还带 hourPoint，这里也不再读取，避免旧页面误触发换算。
-        */
         $this->app->loadConfig('execution');
 
         if($_POST)
@@ -424,7 +398,6 @@ class custom extends control
                 return $this->sendError(sprintf($this->lang->error->float, $this->lang->custom->convertFactor));
             }
 
-            $this->custom->setConcept($_POST['sprintConcept']);
             $this->loadModel('setting')->setItem('system.custom.hourPoint', $newHourPoint);
 
             if($oldHourPoint !== $newHourPoint)
@@ -439,12 +412,32 @@ class custom extends control
 
         $clientLang = $this->app->getClientLang();
 
-        $this->view->title            = $this->lang->custom->flow;
+        $this->view->title            = $this->lang->custom->storyUnit;
+        $this->view->module           = 'product';
         $this->view->hourPoint        = (string)zget($this->config->custom, 'hourPoint', '0');
         $this->view->scaleFactor      = (string)zget($this->config->custom, 'scaleFactor', '');
         $this->view->defaultWorkhours = !empty($this->config->execution->defaultWorkhours) ? (float)$this->config->execution->defaultWorkhours : 8.0;
         $this->view->hourCommonList   = $this->config->hourPointCommonList[$clientLang] ?? $this->config->hourPointCommonList['en'];
 
+        $this->display();
+    }
+
+    /**
+     * 流程设置。
+     * Set flow.
+     *
+     * @access public
+     * @return void
+     */
+    public function flow()
+    {
+        if($_POST)
+        {
+            $this->custom->setConcept($_POST['sprintConcept']);
+            return $this->sendSuccess(array('load' => true));
+        }
+
+        $this->view->title = $this->lang->custom->flow;
         $this->display();
     }
 
