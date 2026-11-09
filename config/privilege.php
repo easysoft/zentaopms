@@ -505,3 +505,4 @@ $config->ajaxDependencies['codescan.ajaxgetscanplans']                        = 
 $config->ajaxDependencies['repo.ajaxgetdiffs']                                = ['ppm.view', 'ppm.create', 'repo.diff'];
 $config->ajaxDependencies['repo.ajaxdownloaddiff']                            = ['ppm.view', 'repo.diff'];
 $config->ajaxDependencies['repo.ajaxgetissues']                               = ['ppm.view', 'repo.diff'];
+$config->ajaxDependencies['repo.ajaxgetissue']                                = ['ppm.view', 'repo.diff'];
