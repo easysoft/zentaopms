@@ -163,47 +163,55 @@ class aiModel extends model
                 $dataSource[$group][$module] = $fields;
             }
 
-            /*
-              TODO【智能体-数据源-按需求类型换文案】bug#76955
-              现状：epic、requirement 复用 story 字段，文案写进 moduleList.story，没有这两种对象自己的名称。
-              设计（伪代码）：
-                ...本组字段组装保持不变...
-                $this->applyStoryTypeFieldLabels($group); // 仅 epic/requirement：复制 story 文案，SRCommon 换成 ERCommon/URCommon
-              备注：
-                - 数据源键仍是 story，已保存的 story.title 不改。
-                - 本组 story 文案写完后再复制，避免冲掉研发需求原文案。
-            */
+            $this->applyStoryTypeFieldLabels($group);
         }
 
         return $dataSource;
     }
 
-#region
-# 入参：$group（数据源分组，来自 config->ai->moduleGroup 的键，epic 或 requirement）
-# 权限：无（内部方法）
-# 参照：storyModel::replaceURLang（按需求类型替换 SRCommon）
-# 处理流程（伪代码）：
-#   if($group 不是 epic/requirement) return;
-#   $storyLabels = moduleList.story; 空则 return;
-#   $replacement = requirement 用 URCommon，epic 用 ERCommon，空则 epic 再取 epic->common;
-#   $labels['common'] = $replacement;
-#   其余字符串字段：SRCommon 为空则原样复制，否则 str_replace(SRCommon, replacement);
-#   moduleList[$group] = $labels;
-#   副作用：只改当前请求的语言项，不写库。
-# 边界：story 文案不存在或 SRCommon 为空 -> 不替换字段名，对象名仍写入 replacement。
-# 前端：设置输入字段页通过 moduleList 读取对象名和字段名。
-#endregion
-/**
- * 为业务需求和用户需求复制需求字段文案。
- * Copy story field labels for epic and requirement.
- *
- * @param  string $group
- * @access protected
- * @return void
- */
-protected function applyStoryTypeFieldLabels(string $group): void
-{
-}
+    #region
+    # 入参：$group（数据源分组，来自 config->ai->moduleGroup 的键，epic 或 requirement）
+    # 权限：无（内部方法）
+    # 参照：storyModel::replaceURLang（按需求类型替换 SRCommon）
+    # 处理流程（伪代码）：
+    #   if($group 不是 epic/requirement) return;
+    #   $storyLabels = moduleList.story; 空则 return;
+    #   $replacement = requirement 用 URCommon，epic 用 ERCommon，空则 epic 再取 epic->common;
+    #   $labels['common'] = $replacement;
+    #   其余字符串字段：SRCommon 为空则原样复制，否则 str_replace(SRCommon, replacement);
+    #   moduleList[$group] = $labels;
+    #   副作用：只改当前请求的语言项，不写库。
+    # 边界：story 文案不存在或 SRCommon 为空 -> 不替换字段名，对象名仍写入 replacement。
+    # 前端：设置输入字段页通过 moduleList 读取对象名和字段名。
+    #endregion
+    /**
+     * 为业务需求和用户需求复制需求字段文案。
+     * Copy story field labels for epic and requirement.
+     *
+     * @param  string $group
+     * @access protected
+     * @return void
+     */
+    protected function applyStoryTypeFieldLabels(string $group): void
+    {
+        if(!in_array($group, array('epic', 'requirement'), true)) return;
+
+        $storyLabels = $this->lang->ai->moduleList['story'] ?? array();
+        if(empty($storyLabels) || !is_array($storyLabels)) return;
+
+        $replacement = $group == 'requirement' ? ($this->lang->URCommon ?? '') : ($this->lang->ERCommon ?? '');
+        if($replacement === '' && $group != 'requirement') $replacement = $this->lang->epic->common ?? '';
+        $sourceName  = (string)($this->lang->SRCommon ?? '');
+
+        $labels = array('common' => (string)$replacement);
+        foreach($storyLabels as $field => $name)
+        {
+            if($field === 'common' || !is_string($name)) continue;
+            $labels[$field] = $sourceName === '' ? $name : str_replace($sourceName, (string)$replacement, $name);
+        }
+
+        $this->lang->ai->moduleList[$group] = $labels;
+    }
 
     /**
      * Get the source module used by prompt sample data.
@@ -236,17 +244,11 @@ protected function applyStoryTypeFieldLabels(string $group): void
         $definition = array();
         foreach($moduleData as $objectName => $fields)
         {
-            /*
-              TODO【智能体-提词定义-读取类型文案】bug#76955
-              现状：字段名和对象名都读 moduleList[story]，业务需求、用户需求仍是研发需求名称。
-              设计（伪代码）：
-                $moduleList = moduleList[objectName];
-                if(module 是 epic/requirement 且 moduleList[module] 已有文案) $moduleList = moduleList[module];
-                ...common 和字段赋值保持不变...
-              备注：
-                - definition 的键仍用 story，只换显示文案。
-            */
             $moduleList = zget($this->lang->ai->moduleList, $objectName, array());
+            if(in_array($module, array('epic', 'requirement'), true) && !empty($this->lang->ai->moduleList[$module]))
+            {
+                $moduleList = $this->lang->ai->moduleList[$module];
+            }
             if(empty($moduleList)) continue;
 
             $definition[$objectName] = array('common' => zget($moduleList, 'common', ''));
