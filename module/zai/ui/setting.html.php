@@ -24,8 +24,7 @@ if(!$readonly || !empty($setting->port))
 
 if($isNewKey || !$readonly)
 {
-    // TODO【ZAI-配置页-空配置取值】bug#76953 现状：未配置时 getSetting() 返回 null，直接读 $setting->apiKey 在 PHP8 报 Warning；改为：($setting->apiKey ?? '') 和 ($setting->adminToken ?? '')；理由：?? 对 null/缺字段不告警，空配置仍显示添加配置。
-    $fields[] = field('apiKey')->label($lang->zai->apiKey)->control($readonly ? 'password' : 'text')->value($isNewKey ? $setting->apiKey : $setting->adminToken)->readonly($readonly);
+    $fields[] = field('apiKey')->label($lang->zai->apiKey)->control($readonly ? 'password' : 'text')->value($isNewKey ? ($setting->apiKey ?? '') : ($setting->adminToken ?? ''))->readonly($readonly);
 }
 else
 {
