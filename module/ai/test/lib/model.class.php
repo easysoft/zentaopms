@@ -1251,6 +1251,55 @@ class aiModelTest extends baseTest
     }
 
     /**
+     * Test applyStoryTypeFieldLabels method.
+     *
+     * @param  string $group
+     * @param  string $scene
+     * @access public
+     * @return mixed
+     */
+    public function applyStoryTypeFieldLabelsTest($group = 'epic', $scene = 'common')
+    {
+        $this->instance->lang->ERCommon = '业务需求';
+        $this->instance->lang->URCommon = '用户需求';
+        $this->instance->lang->SRCommon = '研发需求';
+        if(!isset($this->instance->lang->epic) || !is_object($this->instance->lang->epic)) $this->instance->lang->epic = new stdclass();
+        $this->instance->lang->epic->common = '业务需求';
+
+        $this->instance->lang->ai->moduleList['story'] = array('common' => '需求', 'title' => '研发需求名称', 'status' => '状态');
+        unset($this->instance->lang->ai->moduleList['epic']);
+        unset($this->instance->lang->ai->moduleList['requirement']);
+
+        if($scene == 'emptyStory')
+        {
+            $this->instance->lang->ai->moduleList['story'] = array();
+        }
+        elseif($scene == 'invalidStory')
+        {
+            $this->instance->lang->ai->moduleList['story'] = '需求';
+        }
+        elseif($scene == 'emptySR')
+        {
+            $this->instance->lang->SRCommon = '';
+        }
+        elseif($scene == 'emptyER')
+        {
+            $this->instance->lang->ERCommon = '';
+            $this->instance->lang->epic->common = '史诗';
+        }
+
+        $this->invokeArgs('applyStoryTypeFieldLabels', array($group));
+
+        if(in_array($scene, array('emptyStory', 'invalidStory'), true)) return isset($this->instance->lang->ai->moduleList[$group]) ? '1' : '0';
+        if(!in_array($group, array('epic', 'requirement'), true)) return $this->instance->lang->ai->moduleList['story']['title'] ?? '0';
+
+        $labels = $this->instance->lang->ai->moduleList[$group] ?? array();
+        if($scene == 'title' || $scene == 'emptySR') return $labels['title'] ?? '0';
+        if($scene == 'status') return $labels['status'] ?? '0';
+        return $labels['common'] ?? '0';
+    }
+
+    /**
      * Test getUsedCustomCategories method.
      *
      * @access public
