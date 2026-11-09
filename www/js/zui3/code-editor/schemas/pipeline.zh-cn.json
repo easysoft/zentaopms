@@ -59,7 +59,7 @@
       "type": "object",
       "title": "阶段",
       "description": "一个流水线阶段",
-      "required": ["id", "name", "when", "spec"],
+      "required": ["id", "name", "spec"],
       "properties": {
         "id": {
           "type": "string",
@@ -82,9 +82,9 @@
         },
         "when": {
           "type": "string",
-          "description": "执行条件（不能为空）：${{ success() }}、${{ failure() }}、${{ always() }} 或 ${{ <规则> && <表达式> }}",
+          "description": "执行条件（不能为空）：${{ success() }}、${{ failure() }}、${{ always() }} 或 ${{ <规则> && (<自定义条件>) }}，自定义条件需为单行",
           "minLength": 1,
-          "pattern": "^\\$\\{\\{\\s*(?:success|failure|always)\\(\\)(?:\\s*&&\\s*\\S.*)?\\s*\\}\\}$",
+          "pattern": "^\\$\\{\\{\\s*(?:success|failure|always)\\(\\)(?:\\s*&&\\s*\\(.+\\))?\\s*\\}\\}$",
           "default": "${{ success() }}"
         },
         "spec": {
@@ -158,7 +158,7 @@
       "type": "object",
       "title": "步骤",
       "description": "阶段中的一个步骤",
-      "required": ["id", "name", "when", "spec"],
+      "required": ["id", "name", "spec"],
       "properties": {
         "id": {
           "type": "string",
@@ -176,9 +176,9 @@
         },
         "when": {
           "type": "string",
-          "description": "执行条件（不能为空）：${{ success() }}、${{ failure() }}、${{ always() }} 或 ${{ <规则> && <表达式> }}",
+          "description": "执行条件（不能为空）：${{ success() }}、${{ failure() }}、${{ always() }} 或 ${{ <规则> && (<自定义条件>) }}，自定义条件需为单行",
           "minLength": 1,
-          "pattern": "^\\$\\{\\{\\s*(?:success|failure|always)\\(\\)(?:\\s*&&\\s*\\S.*)?\\s*\\}\\}$",
+          "pattern": "^\\$\\{\\{\\s*(?:success|failure|always)\\(\\)(?:\\s*&&\\s*\\(.+\\))?\\s*\\}\\}$",
           "default": "${{ success() }}"
         },
         "spec": {

@@ -20,7 +20,7 @@ if($type == 'cipher')
 }
 else
 {
-    $fields->field('value')->control(array('control' => 'textarea', 'rows' => 3));
+    $fields->field('value')->control(array('control' => 'input'));
 }
 
 $fields->field('desc')->control(array('control' => 'textarea', 'rows' => 3))->width('full');

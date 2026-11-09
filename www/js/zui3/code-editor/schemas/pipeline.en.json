@@ -59,7 +59,7 @@
       "type": "object",
       "title": "Stage",
       "description": "A pipeline stage",
-      "required": ["id", "name", "when", "spec"],
+      "required": ["id", "name", "spec"],
       "properties": {
         "id": {
           "type": "string",
@@ -82,9 +82,9 @@
         },
         "when": {
           "type": "string",
-          "description": "Execution condition (non-empty): success(), failure(), always(), or <rule> && <expr>",
+          "description": "Execution condition (non-empty): ${{ success() }}, ${{ failure() }}, ${{ always() }}, or ${{ <rule> && (<custom condition>) }}; the custom condition must be on a single line",
           "minLength": 1,
-          "pattern": "^\\$\\{\\{\\s*(?:success|failure|always)\\(\\)(?:\\s*&&\\s*\\S.*)?\\s*\\}\\}$",
+          "pattern": "^\\$\\{\\{\\s*(?:success|failure|always)\\(\\)(?:\\s*&&\\s*\\(.+\\))?\\s*\\}\\}$",
           "default": "${{ success() }}"
         },
         "spec": {
@@ -158,7 +158,7 @@
       "type": "object",
       "title": "Step",
       "description": "A stage step",
-      "required": ["id", "name", "when", "spec"],
+      "required": ["id", "name", "spec"],
       "properties": {
         "id": {
           "type": "string",
@@ -176,9 +176,9 @@
         },
         "when": {
           "type": "string",
-          "description": "Execution condition (non-empty): success(), failure(), always(), or <rule> && <expr>",
+          "description": "Execution condition (non-empty): ${{ success() }}, ${{ failure() }}, ${{ always() }}, or ${{ <rule> && (<custom condition>) }}; the custom condition must be on a single line",
           "minLength": 1,
-          "pattern": "^\\$\\{\\{\\s*(?:success|failure|always)\\(\\)(?:\\s*&&\\s*\\S.*)?\\s*\\}\\}$",
+          "pattern": "^\\$\\{\\{\\s*(?:success|failure|always)\\(\\)(?:\\s*&&\\s*\\(.+\\))?\\s*\\}\\}$",
           "default": "${{ success() }}"
         },
         "spec": {
