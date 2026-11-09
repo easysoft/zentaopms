@@ -48,7 +48,7 @@ class productRoadmapBox extends wg
     protected function initProductsBox(): array
     {
         global $lang;
-        list($preProducts, $products, $branchGroups, $roadmapPlanGroups, $storyGrades) = $this->prop(array('preProducts', 'products', 'branchGroups', 'roadmapPlanGroups', 'storyGrades'));
+        list($preProducts, $products, $branchGroups, $roadmapPlanGroups, $storyGrades, $users) = $this->prop(array('preProducts', 'products', 'branchGroups', 'roadmapPlanGroups', 'storyGrades', 'users'));
 
         $productsBox = array();
         foreach(array_values($preProducts) as $index => $productID)
@@ -64,7 +64,7 @@ class productRoadmapBox extends wg
             {
                 $type      = strpos($value, '-') !== false ? substr($value, 0, strpos($value, '-')) : 'roadmap';
                 $labelName = $type == 'roadmap' ? $lang->roadmap->common : $lang->productplan->shortCommon;
-                $roadmapPlanItems[] = array('value' => $value, 'text' => $text, 'leading' => array('html' => "<span class='label gray-pale rounded-xl clip'>{$labelName}</span> "));
+                $roadmapPlanItems[] = array('value' => $value, 'text' => $text, 'leading' => array('html' => "<span class='label gray-pale rounded-xl clip roadmap-plan-label'>{$labelName}</span> "));
             }
 
             $productsBox[] = div
@@ -90,6 +90,7 @@ class productRoadmapBox extends wg
                                 set::value($productID),
                                 set::items($products),
                                 set::last($productID),
+                                set::shareSelections(true),
                                 $hasBranch ? set::lastBranch($branches ? 0 : implode(',', $branches)) : null,
                             ),
                             input
@@ -144,6 +145,17 @@ class productRoadmapBox extends wg
                                 set::items($roadmapPlanItems)
                             )
                         )
+                    )
+                ),
+                formGroup
+                (
+                    set::className('assignedTo'),
+                    set::width('1/5'),
+                    set::label($lang->demand->assignTo),
+                    picker
+                    (
+                        set::name("assignedTo[$index]"),
+                        set::items($users)
                     )
                 ),
                 count($products) ? formGroup
