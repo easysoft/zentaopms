@@ -827,7 +827,7 @@ class mailTaoTest extends baseTest
 
         if($this->instance)
         {
-            $result = $this->instance->getAddressees($objectType, $object, $action);
+            $result = $this->invokeArgs('getAddressees', array($objectType, $object, $action));
             if(dao::isError()) return dao::getError();
             return $result;
         }
