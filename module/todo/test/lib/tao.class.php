@@ -341,9 +341,9 @@ class todoTaoTest extends baseTest
      * @access public
      * @return array
      */
-    public function getByExportListTest(string $orderBy, string $queryCondition, string $checkedItem): array
+    public function getByExportListTest(string $orderBy, string $queryCondition, string $checkedItem, string $account = ''): array
     {
-        return $this->objectModel->getByExportList($orderBy, $queryCondition, $checkedItem);
+        return $this->objectModel->getByExportList($orderBy, $queryCondition, $checkedItem, $account);
     }
 
     /**

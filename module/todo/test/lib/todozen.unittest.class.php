@@ -716,12 +716,11 @@ class todoTest
      *
      * @param  array|false $todoIdList 待办ID列表
      * @param  string $type 类型
-     * @param  int $userID 用户ID
      * @param  string $status 状态
      * @access public
      * @return mixed
      */
-    public function batchEditFromMyTodoTest($todoIdList = array(), string $type = 'today', int $userID = 0, string $status = 'all')
+    public function batchEditFromMyTodoTest($todoIdList = array(), string $type = 'today', string $status = 'all')
     {
         // 模拟batchEditFromMyTodo方法的核心逻辑
         global $app, $config;
@@ -753,9 +752,8 @@ class todoTest
         $editedTodos = $objectIdList = $reviews = array();
         $columns = 7;
 
-        // 2. 处理用户ID
-        if(empty($userID)) $userID = $app->user->id;
-        $account = 'admin'; // 模拟用户账户
+        // 2. 当前用户账户
+        $account = $app->user->account;
 
         // 3. 模拟获取批量编辑初始化数据
         $allTodos = array();
@@ -824,7 +822,6 @@ class todoTest
         $this->objectZen->view->editedTodos = $editedTodos;
         $this->objectZen->view->users = $users;
         $this->objectZen->view->type = $type;
-        $this->objectZen->view->userID = $userID;
         $this->objectZen->view->status = $status;
         $this->objectZen->view->feedbacks = $feedbacks;
         $this->objectZen->view->issues = $issues;
@@ -844,7 +841,6 @@ class todoTest
         $result->storiesCount = count($stories);
         $result->usersCount = count($users);
         $result->type = $type;
-        $result->userID = $userID;
         $result->status = $status;
         $result->showSuhosinInfo = $showSuhosinInfo ? 1 : 0;
         $result->countInputVars = $countInputVars;

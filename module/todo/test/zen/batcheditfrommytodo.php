@@ -4,13 +4,27 @@
 /**
 
 title=测试 todoZen::batchEditFromMyTodo();
+timeout=0
 cid=19288
 
-- 测试步骤1：正常空参数调用批量编辑 >> 期望返回基本数据结构
-- 测试步骤2：指定待办ID列表批量编辑 >> 期望正确处理指定待办
-- 测试步骤3：指定用户ID和类型参数 >> 期望正确设置用户和类型
-- 测试步骤4：不同状态参数测试 >> 期望正确处理状态参数
-- 测试步骤5：大量待办测试suhosin警告 >> 期望正确检测输入变量限制
+- 执行todoTest模块的batchEditFromMyTodoTest方法
+ - 属性editedTodosCount @5
+ - 属性type @today
+ - 属性status @all
+- 执行todoTest模块的batchEditFromMyTodoTest方法，参数是array
+ - 属性editedTodosCount @3
+ - 属性objectIdListCount @1
+- 执行todoTest模块的batchEditFromMyTodoTest方法，参数是array
+ - 属性type @thisweek
+ - 属性status @wait
+- 执行todoTest模块的batchEditFromMyTodoTest方法，参数是array
+ - 属性type @all
+ - 属性status @done
+ - 属性bugsCount @2
+ - 属性tasksCount @2
+- 执行todoTest模块的batchEditFromMyTodoTest方法，参数是array
+ - 属性showSuhosinInfo @0
+ - 属性countInputVars @35
 
 */
 
@@ -24,8 +38,8 @@ su('admin');
 
 $todoTest = new todoTest();
 
-r($todoTest->batchEditFromMyTodoTest()) && p('editedTodosCount,type,userID,status') && e('5,today,1,all');
+r($todoTest->batchEditFromMyTodoTest()) && p('editedTodosCount,type,status') && e('5,today,all');
 r($todoTest->batchEditFromMyTodoTest(array(1, 2, 3))) && p('editedTodosCount,objectIdListCount') && e('3,1');
-r($todoTest->batchEditFromMyTodoTest(array(), 'thisweek', 2, 'wait')) && p('type,userID,status') && e('thisweek,2,wait');
-r($todoTest->batchEditFromMyTodoTest(array(), 'all', 1, 'done')) && p('type,status,bugsCount,tasksCount') && e('all,done,2,2');
-r($todoTest->batchEditFromMyTodoTest(array(), 'today', 1, 'all')) && p('showSuhosinInfo,countInputVars') && e('0,35');
+r($todoTest->batchEditFromMyTodoTest(array(), 'thisweek', 'wait')) && p('type,status') && e('thisweek,wait');
+r($todoTest->batchEditFromMyTodoTest(array(), 'all', 'done')) && p('type,status,bugsCount,tasksCount') && e('all,done,2,2');
+r($todoTest->batchEditFromMyTodoTest(array(), 'today', 'all')) && p('showSuhosinInfo,countInputVars') && e('0,35');

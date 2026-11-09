@@ -12,7 +12,7 @@ class assignToTester extends tester
      */
     public function assignTo(array $todo)
     {
-        $form = $this->initForm('my', 'todo', array('type' => 'all', 'userID' => '', 'status' => 'all'), 'appIframe-my');
+        $form = $this->initForm('my', 'todo', array('browseType' => 'all', 'status' => 'all'), 'appIframe-my');
         $form->dom->assignBtn->click();
         $form->wait(1);
         if(isset($todo['assignTo']))   $form->dom->assignedTo->picker($todo['assignTo']);
@@ -22,7 +22,7 @@ class assignToTester extends tester
         $form->wait(1);
 
         /* 跳转到指派他人列表，检查指派给字段信息。*/
-        $todoPage = $this->loadPage('my', 'todo', array('type' => 'all', 'userID' => '', 'status' => 'all'));
+        $todoPage = $this->loadPage('my', 'todo', array('browseType' => 'all', 'status' => 'all'));
         $todoPage->dom->more->click();
         $todoPage->dom->assignedToOther->click();
         $todoPage->wait(2);

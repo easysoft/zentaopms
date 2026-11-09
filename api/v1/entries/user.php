@@ -259,7 +259,7 @@ class userEntry extends entry
                     if(!common::hasPriv('my', 'todo')) break;
 
                     $control = $this->loadController('my', 'todo');
-                    $control->todo($this->param('date', 'before'), '', 'all', 'date_desc', 0, (int)$this->param('limit', 5), 1);
+                    $control->todo($this->param('date', 'before'), 'all', 'date_desc', 0, (int)$this->param('limit', 5), 1);
                     $data = $this->getData();
 
                     if($data->status == 'success')

@@ -235,31 +235,31 @@ $fnGenerateFloatToolbarBtns = function() use ($lang, $config, $todo, $projects, 
     if($todo->deleted) return array();
 
     /* Verify privilege of current account. */
-    if(!$this->app->user->admin && $this->app->user->account != $todo->account && $this->app->user->account != $todo->assignedTo) return array();
+    if($this->app->user->account != $todo->account && ($todo->private || $this->app->user->account != $todo->assignedTo)) return array();
 
     /* Prepare variables for verifying. */
     $status      = $todo->status;
-    $canStart    = hasPriv('todo', 'start');
-    $canActivate = hasPriv('todo', 'activate');
-    $canClose    = hasPriv('todo', 'close');
-    $canEdit     = hasPriv('todo', 'edit');
-    $canDelete   = hasPriv('todo', 'delete');
+    $canStart    = hasPriv('todo', 'start')    && \todoModel::isClickable($todo, 'start');
+    $canActivate = hasPriv('todo', 'activate') && \todoModel::isClickable($todo, 'activate');
+    $canClose    = hasPriv('todo', 'close')    && \todoModel::isClickable($todo, 'close');
+    $canEdit     = hasPriv('todo', 'edit')     && \todoModel::isClickable($todo, 'edit');
+    $canDelete   = hasPriv('todo', 'delete')   && \todoModel::isClickable($todo, 'delete');
+    $canFinish   = hasPriv('todo', 'finish')   && \todoModel::isClickable($todo, 'finish');
 
     $actionList = array('prefix' => array(), 'main' => array(), 'suffix' => array());
 
     !$isInModal && $actionList['prefix'][] = array('icon' => 'back', 'url' => $fnGenerateGoBackUrl(), 'hint' => $lang->goback . $lang->backShortcutKey, 'text' => $lang->goback);
 
     /* Common action buttons. */
-    $canStart    && $status == 'wait'                          ? $actionList['main'][] = array('icon' => 'play',  'url' => createLink('todo', 'start',    "todoID={$todo->id}"), 'text' => $lang->todo->abbr->start, 'class' => 'ajax-submit') : null;
-    $canActivate && ($status == 'done' || $status == 'closed') ? $actionList['main'][] = array('icon' => 'magic', 'url' => createLink('todo', 'activate', "todoID={$todo->id}"), 'text' => $lang->activate, 'class' => 'ajax-submit') : null;
-    $canClose    && $status == 'done'                          ? $actionList['main'][] = array('icon' => 'off',   'url' => createLink('todo', 'close',    "todoID={$todo->id}"), 'text' => $lang->close) : null;
-    $canEdit                                                   ? $actionList['main'][] = array('icon' => 'edit',  'url' => createLink('todo', 'edit',     "todoID={$todo->id}"), 'data-load' => $isInModal ? 'modal' : null, 'text' => $lang->edit) : null;
-    $canDelete                                                 ? $actionList['main'][] = array('icon' => 'trash', 'url' => createLink('todo', 'delete',   "todoID={$todo->id}&confirm=yes"), 'text' => $lang->delete, 'class' => 'ajax-submit', 'data-confirm' => $lang->todo->confirmDelete) : null;
+    if($canStart)    $actionList['main'][] = array('icon' => 'play',    'url' => createLink('todo', 'start',    "todoID={$todo->id}"), 'text' => $lang->todo->abbr->start, 'class' => 'ajax-submit');
+    if($canActivate) $actionList['main'][] = array('icon' => 'magic',   'url' => createLink('todo', 'activate', "todoID={$todo->id}"), 'text' => $lang->activate, 'class' => 'ajax-submit');
+    if($canClose)    $actionList['main'][] = array('icon' => 'off',     'url' => createLink('todo', 'close',    "todoID={$todo->id}"), 'text' => $lang->close);
+    if($canEdit)     $actionList['main'][] = array('icon' => 'edit',    'url' => createLink('todo', 'edit',     "todoID={$todo->id}"), 'text' => $lang->edit, 'data-load' => $isInModal ? 'modal' : null);
+    if($canDelete)   $actionList['main'][] = array('icon' => 'trash',   'url' => createLink('todo', 'delete',   "todoID={$todo->id}&confirm=yes"), 'text' => $lang->delete, 'class' => 'ajax-submit', 'data-confirm' => $lang->todo->confirmDelete);
+    if($canFinish)   $actionList['main'][] = array('icon' => 'checked', 'url' => createLink('todo', 'finish',   "todoID={$todo->id}"), 'text' => $lang->todo->abbr->finish, 'class' => 'ajax-submit');
 
     /* The status is 'done' or 'closed' without more action buttons. */
     if($status == 'done' || $status == 'closed') return $actionList;
-
-    $actionList['main'][] = array('icon' => 'checked', 'url' => createLink('todo', 'finish', "todoID={$todo->id}"), 'text' => $lang->todo->abbr->finish, 'class' => 'ajax-submit');
 
     $canCreateStory = hasPriv('story', 'create');
     $canCreateTask  = hasPriv('task',  'create');

@@ -13,8 +13,8 @@ class addTodoTester extends tester
      */
     public function checkTodoTabs($todoTitle)
     {
-        $this->openUrl('my', 'todo', array('type' => 'before'));
-        $todoList = $this->loadPage('my', 'todo', array('type' => 'before'));
+        $this->openUrl('my', 'todo', array('browseType' => 'before'));
+        $todoList = $this->loadPage('my', 'todo', array('browseType' => 'before'));
         $todoList->wait(1);
 
         $fstTodo = $todoList->dom->fstTodoTitle->getText();
