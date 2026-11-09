@@ -73,8 +73,7 @@ class projectZen extends project
     protected function checkWorkdaysLegtimate($project): bool
     {
         $workdays = helper::diffDate($project->end, $project->begin) + 1;
-        // TODO【项目-编辑工作日校验-模板豁免】bug#76952 现状：days 超过日历跨度一律报错；改为：仅 empty($project->isTpl) 时校验，与 project::checkCreate 一致；理由：模板可用工作日允许超出计划跨度。
-        if(isset($project->days) && $project->days > $workdays)
+        if(isset($project->days) && $project->days > $workdays && empty($project->isTpl))
         {
             dao::$errors['days'] = sprintf($this->lang->project->workdaysExceed, $workdays);
             return false;
@@ -189,8 +188,7 @@ class projectZen extends project
     {
         /* Judge workdays is legitimate. */
         $workdays = helper::diffDate($project->end, $project->begin) + 1;
-        // TODO【项目-创建工作日校验-模板豁免】bug#76952 现状：days 超过日历跨度一律报错；改为：仅 empty($project->isTpl) 时校验，与 project::checkCreate 一致；理由：瀑布/IPD 创建模板会进 parent::create，days 写死为 30，短周期项目会误报。
-        if(isset($project->days) && $project->days > $workdays)
+        if(isset($project->days) && $project->days > $workdays && empty($project->isTpl))
         {
             dao::$errors['days'] = sprintf($this->lang->project->workdaysExceed, $workdays);
             return false;
