@@ -18,7 +18,7 @@ if(!function_exists('getWebRoot')){function getWebRoot(){}}
 /* 基本设置。Basic settings. */
 $config->version       = '22.7';               // ZenTaoPHP的版本。 The version of ZenTaoPHP. Don't change it.
 $config->liteVersion   = '1.2';                // 迅捷版版本。      The version of Lite.
-$config->gitfoxVersion = '4.4';                // GitFox独立版版本。The version of GitFox.
+$config->gitfoxVersion = '4.5';                // GitFox独立版版本。The version of GitFox.
 $config->charset       = 'UTF-8';              // ZenTaoPHP的编码。 The encoding of ZenTaoPHP.
 $config->cookieLife    = time() + 2592000;     // Cookie的生存时间。The cookie life time.
 $config->timezone      = 'Asia/Shanghai';      // 时区设置。        The time zone setting, for more see http://www.php.net/manual/en/timezones.php.
@@ -248,7 +248,7 @@ $config->devops = new stdclass();
 $config->devops->gitfoxURL     = 'http://localhost';
 $config->devops->gitfoxPort    = 3000;
 $config->devops->gitfoxEdition = 'community';
-$config->devops->gitfoxVersion = '4.3';
+$config->devops->gitfoxVersion = '4.5';
 $config->devops->diffConfig    = array('longLineCharThreshold' => 500);
 
 /* 引用自定义的配置。 Include the custom config file. */
