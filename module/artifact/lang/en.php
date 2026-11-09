@@ -68,6 +68,11 @@ $lang->artifact->fileName         = 'File Name';
 $lang->artifact->nameExists       = 'The name already exists';
 $lang->artifact->nameRequired     = 'Please enter a file name';
 $lang->artifact->renameExists     = 'A file with the same name and content already exists, please change the name and try again';
+$lang->artifact->batchUploadTip   = 'Select multiple files to upload them one by one. Files with duplicate names must be overwritten or renamed individually.';
+$lang->artifact->uploadLimit      = 'You can upload up to %s files at a time.';
+$lang->artifact->uploadingFile    = 'Uploading file %s of %s: %s';
+$lang->artifact->uploadComplete   = 'All %s files have been uploaded.';
+$lang->artifact->uploadError      = 'File upload failed. Please try again.';
 
 $lang->artifact->countArtifact = 'Total %s Artifact';
 
