@@ -20,6 +20,7 @@ extension/xuan/*
 extension/custom/*
 test/data/sql/
 skills-lock.json
+AGENTS.md
 .agents
 .bak
 .idea
