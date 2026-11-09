@@ -53,6 +53,7 @@ formPanel
     ),
     formRow
     (
+        setID('laneBackgroundColor'),
         formGroup
         (
             set::label($lang->kanbanlane->color),
@@ -60,7 +61,7 @@ formPanel
             (
                 set::name('color'),
                 set::items(array_flip($config->kanban->laneColorList)),
-                set::value('#3C4353')
+                set::value('#e2e3e5')
             )
         )
     )

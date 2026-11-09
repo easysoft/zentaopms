@@ -219,18 +219,6 @@ class kanbanModelTest extends baseTest
     }
 
     /**
-     * Test lighten color.
-     *
-     * @param  string $color
-     * @access public
-     * @return string
-     */
-    public function lightenColorTest($color)
-    {
-        return $this->invokeArgs('lightenColor', [$color]);
-    }
-
-    /**
      * Test create a column.
      *
      * @param  int    $regionID

@@ -47,3 +47,4 @@
 .is-collapsed .icon-angle-top:before { content: "\e313"; }
 
 #toolbar .menu-item>.item-inner, #toolbar .menu-item>a {justify-content: flex-start;}
+#laneBackgroundColor .check-btn-group > .check-btn > input:checked + label::after {color: #666;}

@@ -365,7 +365,7 @@ class kanbanModel extends model
     public function getDefaultBackgroundColor(int $index): string
     {
         $colorList = $this->config->kanban->laneColorList;
-        return $this->lightenColor($colorList[$index % count($colorList)]);
+        return $colorList[$index % count($colorList)];
     }
 
     /**
@@ -383,32 +383,6 @@ class kanbanModel extends model
             ->andWhere('deleted')->eq('0')
             ->andWhere('archived')->eq('0')
             ->fetch('columnCount');
-    }
-
-    /**
-     * 将颜色转换为浅色。
-     * Convert a color to a light color.
-     *
-     * @param  string $color 原颜色
-     * @access public
-     * @return string
-     */
-    public function lightenColor(string $color): string
-    {
-        $hex = ltrim($color, '#');
-        if(strlen($hex) === 3) $hex = $hex[0] . $hex[0] . $hex[1] . $hex[1] . $hex[2] . $hex[2];
-        if(strlen($hex) !== 6) return $color;
-
-        $lightRatio = 0.85;
-        $red        = hexdec(substr($hex, 0, 2));
-        $green      = hexdec(substr($hex, 2, 2));
-        $blue       = hexdec(substr($hex, 4, 2));
-
-        $red   = (int)round($red + (255 - $red) * $lightRatio);
-        $green = (int)round($green + (255 - $green) * $lightRatio);
-        $blue  = (int)round($blue + (255 - $blue) * $lightRatio);
-
-        return sprintf('#%02x%02x%02x', $red, $green, $blue);
     }
 
     /**
