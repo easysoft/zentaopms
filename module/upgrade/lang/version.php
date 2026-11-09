@@ -608,3 +608,4 @@ $lang->upgrade->fromVersions['ipd5_6']         = 'Ipd5.6';
 /* Devops. */
 $lang->upgrade->fromVersions['gitfox4_3'] = 'GitFox4.3';
 $lang->upgrade->fromVersions['gitfox4_4'] = 'GitFox4.4';
+$lang->upgrade->fromVersions['gitfox4_5'] = 'GitFox4.5';
