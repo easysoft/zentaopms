@@ -326,10 +326,11 @@ class kanbanModel extends model
      * @param  int    $regionID
      * @param  int    $groupID
      * @param  bool   $assignBackground 是否写入默认背景色
+     * @param  array  $backgroundColors 默认泳道的列背景色
      * @access public
      * @return bool
      */
-    public function createDefaultColumns(int $regionID, int $groupID, bool $assignBackground = false): bool
+    public function createDefaultColumns(int $regionID, int $groupID, bool $assignBackground = false, array $backgroundColors = array()): bool
     {
         $order = 1;
         $index = 0;
@@ -344,7 +345,8 @@ class kanbanModel extends model
             $column->color  = '#333';
             $column->type   = '';
 
-            if($assignBackground) $column->backgroundColor = $this->getDefaultBackgroundColor($index);
+            if(isset($backgroundColors[$order])) $column->backgroundColor = $backgroundColors[$order];
+            elseif($assignBackground)            $column->backgroundColor = $this->getDefaultBackgroundColor($index);
 
             $this->createColumn($regionID, $column, 'kanban', 'copy');
             $order ++;
@@ -352,6 +354,33 @@ class kanbanModel extends model
         }
 
         return !dao::isError();
+    }
+
+    /**
+     * 获取默认泳道的列背景色。
+     * Get the column background colors of the default lane.
+     *
+     * @param  int    $regionID
+     * @access protected
+     * @return array
+     */
+    protected function getDefaultColumnBackgrounds(int $regionID): array
+    {
+        $defaultGroup = $this->dao->select('`group`')->from(TABLE_KANBANLANE)
+            ->where('region')->eq($regionID)
+            ->andWhere('type')->eq('common')
+            ->andWhere('deleted')->eq(0)
+            ->orderBy('id')
+            ->limit(1)
+            ->fetch('group');
+
+        if(!$defaultGroup) return array();
+
+        return $this->dao->select('`order`,backgroundColor')->from(TABLE_KANBANCOLUMN)
+            ->where('`group`')->eq($defaultGroup)
+            ->andWhere('deleted')->eq(0)
+            ->andWhere('archived')->eq(0)
+            ->fetchPairs('order', 'backgroundColor');
     }
 
     /**
@@ -2964,7 +2993,11 @@ class kanbanModel extends model
             elseif($lane->mode == 'independent')
             {
                 $lane->group = $this->createGroup($kanbanID, $regionID);
-                if($lane->type == 'common') $this->createDefaultColumns($regionID, $lane->group);
+                if($lane->type === 'common')
+                {
+                    $backgroundColors = $this->getDefaultColumnBackgrounds($regionID);
+                    $this->createDefaultColumns($regionID, $lane->group, true, $backgroundColors);
+                }
             }
         }
 
