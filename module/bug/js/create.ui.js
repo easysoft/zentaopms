@@ -31,6 +31,7 @@ window.afterFormRestore = function(formData)
     }, 2000);
 
     window.restoreExecutionLinkage(formData);
+    window.restoreTaskLinkage(formData);
     setTimeout(function()
     {
         window.restoreOpenedBuildLinkage(formData);
@@ -48,6 +49,48 @@ window.restoreExecutionLinkage = function(formData)
 
     const productID = $('[name="product"]').val();
     loadExecutions(productID);
+};
+
+/**
+ * 恢复相关任务下拉的选项和值
+ * @param formData - 缓存的表单数据
+ */
+window.restoreTaskLinkage = function(formData)
+{
+    if(!formData || !formData.task) return;
+
+    const execution = $('[name="execution"]');
+    if(!execution.length || !execution.val()) return;
+
+    const formGrid = $('.form-grid').zui('FormGrid');
+    if(!formGrid) return;
+
+    let retry = 0;
+    const applyTask = function()
+    {
+        if(retry++ > 30) return;
+
+        const picker = $('[name="task"]').closest('.picker-box').zui('picker');
+        if(!picker || !picker.$) return setTimeout(applyTask, 100);
+
+        const items = picker.$.props.items || [];
+        const hasTask = items.some(function(item)
+        {
+            return String(item.value) === String(formData.task);
+        });
+        if(!hasTask) return setTimeout(applyTask, 100);
+
+        picker.$.setValue(formData.task);
+    };
+
+    window.loadForm({
+        url: formGrid.options.loadUrl,
+        target: execution,
+        items: 'task',
+        partial: true
+    });
+
+    setTimeout(applyTask, 500);
 };
 
 /**
