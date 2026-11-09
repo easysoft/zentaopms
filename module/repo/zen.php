@@ -1120,7 +1120,8 @@ class repoZen extends repo
         if(strpos($path, '#') !== false) $path = explode('#', $path)[0];
 
         $redirect = '';
-        if($get->repoPath || $entry || $revision != 'HEAD')
+        $hasCanonicalParams = $get->path || $get->branch;
+        if(!$hasCanonicalParams && ($get->repoPath || $entry || $revision != 'HEAD'))
         {
             $extraParams = array();
             if($showBug)       $extraParams['showBug']  = $showBug;

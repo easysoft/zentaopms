@@ -21,6 +21,9 @@ cid=0
 - 执行test模块的resolveViewParamsTest方法，参数是$canonicalGet 属性path @src/index.php
 - 执行test模块的resolveViewParamsTest方法，参数是$canonicalGet 属性branch @main
 - 执行test模块的resolveViewParamsTest方法，参数是$canonicalGet 属性redirect @0
+- 执行test模块的resolveViewParamsTest方法，参数是$canonicalGet, $canonicalGet['path'], $canonicalGet['branch'] 属性redirect @0
+- 执行test模块的resolveViewParamsTest方法，参数是$canonicalGet, $canonicalGet['path'], $canonicalGet['branch'] 属性path @src/index.php
+- 执行test模块的resolveViewParamsTest方法，参数是$canonicalGet, $canonicalGet['path'], $canonicalGet['branch'] 属性branch @main
 - 执行test模块的resolveViewParamsTest方法，参数是array 属性redirect @1
 - 执行test模块的resolveViewParamsTest方法，参数是array 属性redirectPath @src/index.php
 - 执行test模块的resolveViewParamsTest方法，参数是array 属性redirectBranch @main
@@ -33,6 +36,9 @@ cid=0
 r($test->resolveViewParamsTest($canonicalGet)) && p('path') && e('src/index.php');
 r($test->resolveViewParamsTest($canonicalGet)) && p('branch') && e('main');
 r($test->resolveViewParamsTest($canonicalGet)) && p('redirect') && e('0');
+r($test->resolveViewParamsTest($canonicalGet, $canonicalGet['path'], $canonicalGet['branch'])) && p('redirect') && e('0');
+r($test->resolveViewParamsTest($canonicalGet, $canonicalGet['path'], $canonicalGet['branch'])) && p('path') && e('src/index.php');
+r($test->resolveViewParamsTest($canonicalGet, $canonicalGet['path'], $canonicalGet['branch'])) && p('branch') && e('main');
 r($test->resolveViewParamsTest(array('repoPath' => $legacyPath), '', helper::safe64Encode('main'))) && p('redirect') && e('1');
 r($test->resolveViewParamsTest(array('repoPath' => $legacyPath), '', helper::safe64Encode('main'))) && p('redirectPath') && e('src/index.php');
 r($test->resolveViewParamsTest(array('repoPath' => $legacyPath), '', helper::safe64Encode('main'))) && p('redirectBranch') && e('main');
