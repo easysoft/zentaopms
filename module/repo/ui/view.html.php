@@ -62,6 +62,7 @@ zui::editorHub
 (
     set::paths(array()),
     set::progressive(true),
+    set::labels($lang->repo->editorHub->labels),
     set::api(jsRaw($editorHubApi)),
     set::currentRef($currentRef),
     set::refSwitch(!$isSvn),
