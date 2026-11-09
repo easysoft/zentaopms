@@ -232,6 +232,3 @@ DELETE FROM `zt_workflowlayout` WHERE `module` = 'ticket' AND `field` = 'consume
 
 ALTER TABLE `zt_workflowrule` ADD COLUMN `builtin` tinyint unsigned NOT NULL DEFAULT 0 COMMENT '是否为内置规则(0:不是, 1:是)' AFTER `rule`;
 UPDATE `zt_workflowrule` SET `builtin` = 1 WHERE `type` = 'system';
-
-REPLACE INTO `zt_cron` (`m`, `h`, `dom`, `mon`, `dow`, `command`, `remark`, `type`, `buildin`, `status`, `lastTime`) VALUES
-('*/5', '*', '*', '*', '*', 'moduleName=errorlog&methodName=deleteLog', '删除过期错误日志', 'zentao', 1, 'normal', NULL);
