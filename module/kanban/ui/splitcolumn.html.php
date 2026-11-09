@@ -34,7 +34,7 @@ for($index = 0; $index <= 1; $index ++)
                         colorPicker
                         (
                             set::name("color[$index]"),
-                            set::items($config->kanban->laneColorList),
+                            set::items($config->kanban->columnColorList),
                             set::value('#333'),
                             set('data-on', 'change'),
                             set('data-call', "$('[name=\"name\[$index\]\"]').css('color', $('[name=\"color\[$index\]\"]').val())")

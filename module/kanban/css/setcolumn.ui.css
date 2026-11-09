@@ -1,3 +1,3 @@
 #columnPresetColor {row-gap: 8px;}
 #columnPresetColor > .check-btn {flex: 0 0 27px;}
-#columnPresetColor > .check-btn > label {margin-right: 0;}
+#columnPresetColor > .check-btn > label {margin-right: 0; color: #666;}

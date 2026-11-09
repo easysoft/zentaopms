@@ -207,6 +207,18 @@ class kanbanModelTest extends baseTest
     }
 
     /**
+     * Test get default column background colors.
+     *
+     * @param  int    $regionID
+     * @access public
+     * @return array
+     */
+    public function getDefaultColumnBackgroundsTest($regionID)
+    {
+        return $this->invokeArgs('getDefaultColumnBackgrounds', [$regionID]);
+    }
+
+    /**
      * Test get column count by group.
      *
      * @param  int    $groupID
@@ -216,18 +228,6 @@ class kanbanModelTest extends baseTest
     public function getColumnCountByGroupTest($groupID)
     {
         return $this->invokeArgs('getColumnCountByGroup', [$groupID]);
-    }
-
-    /**
-     * Test lighten color.
-     *
-     * @param  string $color
-     * @access public
-     * @return string
-     */
-    public function lightenColorTest($color)
-    {
-        return $this->invokeArgs('lightenColor', [$color]);
     }
 
     /**
