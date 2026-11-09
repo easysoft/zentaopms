@@ -1782,6 +1782,7 @@ $lang->resource->custom->timezone           = 'timezone';
 $lang->resource->custom->setStoryConcept    = 'setStoryConcept';
 $lang->resource->custom->editStoryConcept   = 'editStoryConcept';
 $lang->resource->custom->browseStoryConcept = 'browseStoryConcept';
+// TODO【功能配置-权限-需求单位】bug#76925 现状：custom 资源没有 storyUnit；改为：增加 $lang->resource->custom->storyUnit = 'storyUnit'，methodOrder 取 62；理由：侧栏 hasPriv 和权限分配依赖该资源。
 $lang->resource->custom->setDefaultConcept  = 'setDefaultConcept';
 $lang->resource->custom->deleteStoryConcept = 'deleteStoryConcept';
 $lang->resource->custom->kanban             = 'kanban';
