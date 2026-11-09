@@ -114,7 +114,7 @@ class mailModel extends model
         }
         elseif(strpos(PHP_OS, 'WIN') !== false)
         {
-            $result = shell_exec("nslookup -q=mx {$domain} 2>nul");
+            $result = shell_exec("nslookup -q=mx {$domain} 2>nul") ?? '';
             $lines  = explode("\n", $result);
             foreach($lines as $line)
             {
