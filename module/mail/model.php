@@ -114,17 +114,7 @@ class mailModel extends model
         }
         elseif(strpos(PHP_OS, 'WIN') !== false)
         {
-            /*
-              TODO【mail-邮箱配置探测-反引号替换】
-              现状：下一行使用反引号运算符执行 nslookup 获取 MX 记录，已产生 "The backtick (`) operator is deprecated, use shell_exec() instead" 提示。
-              设计（伪代码）：
-                $result = shell_exec("nslookup -q=mx {$domain} 2>nul");   // 与反引号行为等价，命令字符串保持不变
-              备注：
-                - 仅替换命令执行方式，后续 explode 解析逻辑与 Windows 下 2>nul 重定向均不变。
-                - shell_exec 与反引号一样在命令无输出时返回 null；若需同时消除 explode(null) 的弃用提示，可写成 explode("\n", $result ?? '')。
-                - $domain 来自用户邮箱（autoDetect），如需防命令注入可改用 escapeshellarg($domain)，属行为变更，本次不纳入。
-            */
-            $result = `nslookup -q=mx {$domain} 2>nul`;
+            $result = shell_exec("nslookup -q=mx {$domain} 2>nul");
             $lines  = explode("\n", $result);
             foreach($lines as $line)
             {
