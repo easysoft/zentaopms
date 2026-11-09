@@ -14,7 +14,7 @@ class aiModelTest extends baseTest
      * @access protected
      * @return void
      */
-    protected function mockWorkflowfieldForDatasource(): void
+    protected function mockWorkflowfieldForDatasource(array $overrides = array()): void
     {
         $fieldMap = array(
             'product'       => array('name' => '产品名称', 'PO' => '负责人'),
@@ -35,6 +35,7 @@ class aiModelTest extends baseTest
             'projectchange' => array('name' => '变更名称'),
             'cm'            => array('title' => '配置标题'),
         );
+        foreach($overrides as $module => $fields) $fieldMap[$module] = array_merge($fieldMap[$module] ?? array(), $fields);
 
         $this->instance->workflowfield = new class($fieldMap)
         {
@@ -1213,6 +1214,89 @@ class aiModelTest extends baseTest
         if(dao::isError()) return dao::getError();
 
         return $result;
+    }
+
+    /**
+     * Test story type field labels for epic and requirement.
+     *
+     * @param  string $group
+     * @access public
+     * @return mixed
+     */
+    public function getStoryTypeFieldLabelTest($group = 'epic')
+    {
+        $this->instance->lang->ERCommon = '业务需求';
+        $this->instance->lang->URCommon = '用户需求';
+        $this->instance->lang->SRCommon = '研发需求';
+        if(isset($this->instance->lang->epic)) $this->instance->lang->epic->common = '业务需求';
+
+        $title = $this->instance->lang->SRCommon . '名称';
+        $this->mockWorkflowfieldForDatasource(array('story' => array('title' => $title)));
+        $this->instance->getDataSource();
+
+        $definition = $this->invokeArgs('getPromptDataSourceDefinition', array($group));
+        if(dao::isError()) return dao::getError();
+
+        $labels      = $this->instance->lang->ai->moduleList[$group] ?? array();
+        $storyLabels = $this->instance->lang->ai->moduleList['story'] ?? array();
+        $storyDef    = $definition['story'] ?? array();
+
+        return array(
+            'common'          => zget($labels, 'common', ''),
+            'title'           => zget($labels, 'title', ''),
+            'definitionTitle' => zget($storyDef, 'title', ''),
+            'storyTitle'      => zget($storyLabels, 'title', ''),
+            'object'          => isset($definition['story']) ? 'story' : '',
+        );
+    }
+
+    /**
+     * Test applyStoryTypeFieldLabels method.
+     *
+     * @param  string $group
+     * @param  string $scene
+     * @access public
+     * @return mixed
+     */
+    public function applyStoryTypeFieldLabelsTest($group = 'epic', $scene = 'common')
+    {
+        $this->instance->lang->ERCommon = '业务需求';
+        $this->instance->lang->URCommon = '用户需求';
+        $this->instance->lang->SRCommon = '研发需求';
+        if(!isset($this->instance->lang->epic) || !is_object($this->instance->lang->epic)) $this->instance->lang->epic = new stdclass();
+        $this->instance->lang->epic->common = '业务需求';
+
+        $this->instance->lang->ai->moduleList['story'] = array('common' => '需求', 'title' => '研发需求名称', 'status' => '状态');
+        unset($this->instance->lang->ai->moduleList['epic']);
+        unset($this->instance->lang->ai->moduleList['requirement']);
+
+        if($scene == 'emptyStory')
+        {
+            $this->instance->lang->ai->moduleList['story'] = array();
+        }
+        elseif($scene == 'invalidStory')
+        {
+            $this->instance->lang->ai->moduleList['story'] = '需求';
+        }
+        elseif($scene == 'emptySR')
+        {
+            $this->instance->lang->SRCommon = '';
+        }
+        elseif($scene == 'emptyER')
+        {
+            $this->instance->lang->ERCommon = '';
+            $this->instance->lang->epic->common = '史诗';
+        }
+
+        $this->invokeArgs('applyStoryTypeFieldLabels', array($group));
+
+        if(in_array($scene, array('emptyStory', 'invalidStory'), true)) return isset($this->instance->lang->ai->moduleList[$group]) ? '1' : '0';
+        if(!in_array($group, array('epic', 'requirement'), true)) return $this->instance->lang->ai->moduleList['story']['title'] ?? '0';
+
+        $labels = $this->instance->lang->ai->moduleList[$group] ?? array();
+        if($scene == 'title' || $scene == 'emptySR') return $labels['title'] ?? '0';
+        if($scene == 'status') return $labels['status'] ?? '0';
+        return $labels['common'] ?? '0';
     }
 
     /**
