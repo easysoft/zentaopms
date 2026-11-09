@@ -1289,4 +1289,15 @@ class zaiModelTest extends baseTest
         return $this->invokeArgs('getZaiLogger');
     }
 
+    /**
+     * Test loadZaiLogger method.
+     *
+     * @access public
+     * @return bool
+     */
+    public function loadZaiLoggerTest(): bool
+    {
+        return $this->invokeArgs('loadZaiLogger');
+    }
+
 }
