@@ -8,6 +8,7 @@ if(!isset($config->safe->weak)) $config->safe->weak = '123456,password,12345,123
 $config->admin->menuGroup['system']        = array('custom|mode', 'backup', 'cron', 'errorlog', 'action|trash', 'admin|xuanxuan', 'setting|xuanxuan', 'admin|license', 'admin|checkweak', 'admin|resetpwdsetting', 'admin|safe', 'cache|setting', 'custom|timezone', 'search|buildindex', 'admin|tableengine', 'admin|charset', 'admin|dbview', 'admin|metriclib', 'ldap', 'custom|libreoffice', 'conference', 'watermark', 'client', 'system|browsebackup', 'system|restorebackup');
 $config->admin->menuGroup['company']       = array('dept', 'company', 'user', 'group', 'tutorial');
 $config->admin->menuGroup['switch']        = array('admin|setmodule');
+// TODO【功能配置-菜单分组-需求单位】bug#76925 现状：feature 分组没有 custom|storyunit；改为：数组追加 'custom|storyunit'；理由：进入需求单位页时仍高亮功能配置。
 $config->admin->menuGroup['feature']       = array('stage|settype', 'design', 'custom|flow', 'custom|code', 'custom|percent','custom|estimate', 'custom|hours', 'subject', 'holiday', 'custom|project', 'custom|set', 'custom|product', 'custom|execution', 'custom|required', 'custom|kanban', 'measurement', 'meetingroom', 'custom|browsestoryconcept', 'custom|kanban', 'sqlbuilder', 'report', 'custom|limittaskdate', 'measurement');
 $config->admin->menuGroup['message']       = array('mail', 'webhook', 'sms', 'message');
 $config->admin->menuGroup['dev']           = array('dev', 'entry', 'editor');

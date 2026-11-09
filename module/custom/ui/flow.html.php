@@ -10,6 +10,14 @@ declare(strict_types=1);
  */
 namespace zin;
 
+/*
+  TODO【功能配置-流程设置-去掉单位变量】bug#76925
+  现状：页面把 hourPoint、换算文案和每日工时传给前端，供规模单位换算弹窗使用。
+  设计（伪代码）：
+    // 删除 unit、hourCommonList、hourPointList、defaultWorkhours、lastScaleFactor、convertRelationTitle、convertRelationTips、notempty、isNumber
+  备注：
+    - 这些 jsVar 改由 storyunit 页面输出。
+*/
 jsVar('unit', $hourPoint);
 jsVar('hourCommonList', $hourCommonList);
 jsVar('hourPointList', $lang->custom->conceptOptions->hourPoint);
@@ -47,6 +55,15 @@ formPanel
             set::inline(true)
         )
     ),
+    /*
+      TODO【功能配置-流程设置-移走规模单位】bug#76925
+      现状：第 2 题「规模估算单位」单选和 scaleFactor 隐藏域在流程设置页，和项目流程概念绑在同一次保存。
+      设计（伪代码）：
+        // 删除 label 为 2. 的 formGroup、name=hourPoint 的 radioList、formHidden('scaleFactor')
+        // 第 1 题 sprintConcept 保持不动
+      备注：
+        - 单选和隐藏域搬到 storyunit.html.php，name 仍用 hourPoint / scaleFactor。
+    */
     formGroup
     (
         set::label('2.'),
@@ -68,6 +85,14 @@ formPanel
     formHidden('scaleFactor', '')
 );
 
+/*
+  TODO【功能配置-流程设置-移走换算弹窗】bug#76925
+  现状：换算系数弹窗 convertRelations 挂在流程设置页，确认只回填系数。
+  设计（伪代码）：
+    // 删除整个 modal#convertRelations
+  备注：
+    - 弹窗搬到需求单位页，确认按钮改为提交 storyUnitForm。
+*/
 modal
 (
     set::id('convertRelations'),

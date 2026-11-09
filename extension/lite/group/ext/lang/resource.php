@@ -669,6 +669,7 @@ $lang->resource->custom->timezone           = 'timezone';
 $lang->resource->custom->setStoryConcept    = 'setStoryConcept';
 $lang->resource->custom->editStoryConcept   = 'editStoryConcept';
 $lang->resource->custom->browseStoryConcept = 'browseStoryConcept';
+// TODO【功能配置-权限-需求单位】bug#76925 现状：lite 重写了整份 custom 资源，没有 storyUnit；改为：增加 storyUnit = 'storyUnit'，methodOrder 取 67；理由：否则运营界面侧栏 hasPriv 失败，入口不出现。
 $lang->resource->custom->setDefaultConcept  = 'setDefaultConcept';
 $lang->resource->custom->deleteStoryConcept = 'deleteStoryConcept';
 if($config->edition != 'open')

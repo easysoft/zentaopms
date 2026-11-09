@@ -1,3 +1,12 @@
+/*
+  TODO【功能配置-流程设置-移走换算脚本】bug#76925
+  现状：换算系数计算、弹窗和确认都写在流程设置页脚本里，确认只写隐藏域。
+  设计（伪代码）：
+    // 删除 getDefaultConvertFactor、formatConvertFactor、changeHourPoint、setScaleFactor、cancelConvert
+    // 实现阶段若本文件因此为空，则删除本文件
+  备注：
+    - 函数原样搬到 storyunit.ui.js，仅 setScaleFactor 增加提交 storyUnitForm。
+*/
 /**
  * 计算需求规模单位切换的默认换算系数。
  * 工时(小时) <-> 工时(天) 按每日工时换算；其他切换回落上次保存的系数。

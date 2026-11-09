@@ -96,6 +96,7 @@ if(!empty($config->setCode))
     $config->custom->fieldList['execution']['edit']   .= ',code';
 }
 
+// TODO【功能配置-产品侧栏-需求单位方法】bug#76925 现状：notSetMethods 不含 storyunit，侧栏会把它当成 set 字段；改为：数组追加 'storyunit'；理由：让侧栏链接到 custom-storyUnit 而不是 custom-set。
 $config->custom->notSetMethods = array('required', 'browsestoryconcept', 'product', 'role', 'execution', 'limitTaskDate', 'hours', 'project');
 
 $config->custom->customFields = array();

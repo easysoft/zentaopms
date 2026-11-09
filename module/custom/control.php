@@ -350,6 +350,43 @@ class custom extends control
         $this->display();
     }
 
+#region
+# 入参：POST hourPoint（规模单位，取值 0 工时小时 / 1 故事点 / 2 功能点 / 3 工时天）、POST scaleFactor（换算系数，仅单位变化时必填）
+# 权限：custom:storyUnit（module/group/lang/resource.php；权限包 productSetting）
+# 参照：custom::flow 里原 hourPoint 保存与换算段；页面侧栏参照 custom::product
+# 处理流程（伪代码）：
+#   $this->app->loadConfig('execution');
+#   if($_POST)
+#   {
+#       $oldHourPoint = (string)zget($this->config->custom, 'hourPoint', '0');
+#       $newHourPoint = (string)$this->post->hourPoint;
+#       $scaleFactor  = $this->post->scaleFactor;
+#       if($oldHourPoint !== $newHourPoint && (empty($scaleFactor) || !is_numeric($scaleFactor) || (float)$scaleFactor <= 0))
+#           return $this->sendError(sprintf($this->lang->error->float, $this->lang->custom->convertFactor));
+#       $this->loadModel('setting')->setItem('system.custom.hourPoint', $newHourPoint);
+#       if($oldHourPoint !== $newHourPoint)
+#       {
+#           $this->setting->setItem('system.custom.scaleFactor', $scaleFactor);
+#           if(!$this->custom->convertStoryEstimate((float)$scaleFactor)) return $this->sendError(dao::getError());
+#           if(!$this->custom->convertWorkestimationScale((float)$scaleFactor)) return $this->sendError(dao::getError());
+#       }
+#       return $this->sendSuccess(array('load' => true));
+#   }
+#   视图变量 hourPoint / scaleFactor / defaultWorkhours / hourCommonList 从 flow() 原样搬来，module=product
+# 边界：单位未变 -> 不校验系数、不换算，直接保存成功。系数空、非数字或 <=0 且单位变了 -> sendError，不写配置、不换算。
+# 前端：换算弹窗点确认后把系数写入隐藏域并提交 #storyUnitForm，成功后 load 刷新；取消则还原单选。
+#endregion
+    /**
+     * 设置需求单位。
+     * Set story estimation unit.
+     *
+     * @access public
+     * @return void
+     */
+    public function storyUnit()
+    {
+    }
+
     /**
      * 流程设置。
      * Set flow.
@@ -359,6 +396,21 @@ class custom extends control
      */
     public function flow()
     {
+        /*
+          TODO【功能配置-流程设置-移除规模单位】bug#76925
+          现状：flow() 同一次保存 sprintConcept 和 hourPoint，单位变化时按 scaleFactor 换算需求和估算。
+          设计（伪代码）：
+            if($_POST)
+            {
+                $this->custom->setConcept($_POST['sprintConcept']);   // 只保留流程概念
+                return $this->sendSuccess(array('load' => true));
+            }
+            // 去掉 hourPoint、scaleFactor、defaultWorkhours、hourCommonList 视图变量
+            ...原标题与 display 保持...
+          备注：
+            - 换算仍走 convertStoryEstimate / convertWorkestimationScale，算法不改，只是改由 storyUnit() 调用。
+            - 即使 POST 里还带 hourPoint，这里也不再读取，避免旧页面误触发换算。
+        */
         $this->app->loadConfig('execution');
 
         if($_POST)
