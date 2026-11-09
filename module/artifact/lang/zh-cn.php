@@ -68,6 +68,11 @@ $lang->artifact->fileName         = '文件名称';
 $lang->artifact->nameExists       = '当前名称已存在';
 $lang->artifact->nameRequired     = '请输入文件名称';
 $lang->artifact->renameExists     = '已存在相同内容的同名文件 请修改名字再次尝试';
+$lang->artifact->batchUploadTip   = '可一次选择多个文件，系统将按顺序逐个上传；重名文件需分别选择覆盖或重命名。';
+$lang->artifact->uploadLimit      = '一次最多上传%s个文件。';
+$lang->artifact->uploadingFile    = '正在上传第%s个文件，共%s个文件：%s';
+$lang->artifact->uploadComplete   = '全部文件上传完成，共%s个文件。';
+$lang->artifact->uploadError      = '文件上传失败，请重试。';
 
 $lang->artifact->countArtifact = '共%s个制品';
 
