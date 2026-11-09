@@ -68,9 +68,93 @@ window.showUploadScriptBtn = function()
 }
 
 /**
- * 自动保存恢复后，同步自动化脚本字段显示状态
+ * 同步相关 Bug 列表
  */
-window.afterFormRestore = function()
+window.syncTestcaseLinkBugs = function()
+{
+    const hidden = document.querySelector('[name="linkBugData"]');
+    if(!hidden) return;
+
+    const items = [];
+    document.querySelectorAll('#linkBug input[type="checkbox"]').forEach(function(checkbox)
+    {
+        const wrapper = checkbox.closest('.checkbox-primary');
+        const label = wrapper ? wrapper.querySelector('label') : null;
+        items.push({
+            value: checkbox.value,
+            label: label ? label.textContent.trim() : checkbox.value,
+            checked: checkbox.checked
+        });
+    });
+
+    hidden.value = JSON.stringify(items);
+    hidden.dispatchEvent(new CustomEvent('zui:formAutoSaveChange', {bubbles: true}));
+};
+
+/**
+ * 重建相关 Bug 列表
+ * @param formData - 恢复的表单数据
+ */
+window.restoreTestcaseLinkBugs = function(formData)
+{
+    if(!formData || typeof formData.linkBugData !== 'string' || !formData.linkBugData) return;
+
+    let items;
+    try
+    {
+        items = JSON.parse(formData.linkBugData);
+    }
+    catch(e)
+    {
+        return;
+    }
+    if(!Array.isArray(items)) return;
+
+    const linkBugBox = document.getElementById('linkBug');
+    if(!linkBugBox) return;
+
+    linkBugBox.innerHTML = '';
+
+    items.forEach(function(item)
+    {
+        const wrapper = document.createElement('div');
+        wrapper.className = 'checkbox-primary';
+
+        const checkbox = document.createElement('input');
+        checkbox.type = 'checkbox';
+        checkbox.id = `linkBug${item.value}`;
+        checkbox.name = 'linkBug[]';
+        checkbox.value = item.value;
+        checkbox.checked = !!item.checked;
+
+        const label = document.createElement('label');
+        label.setAttribute('for', checkbox.id);
+        label.textContent = item.label || '';
+
+        wrapper.appendChild(checkbox);
+        wrapper.appendChild(label);
+        $(wrapper).toggleClass('checked', !!item.checked);
+        linkBugBox.appendChild(wrapper);
+    });
+
+    $(linkBugBox).closest('.form-group').removeClass('hidden');
+
+    const hidden = document.querySelector('[name="linkBugData"]');
+    if(hidden) hidden.value = JSON.stringify(items);
+};
+
+$(document).on('change.testcase', '#linkBug input[type="checkbox"]', function()
+{
+    $(this).closest('.checkbox-primary').toggleClass('checked', this.checked);
+    window.syncTestcaseLinkBugs();
+});
+
+/**
+ * 同步脚本字段与相关 Bug 列表
+ * @param formData - 恢复的表单数据
+ */
+window.afterFormRestore = function(formData)
 {
     checkScript();
-}
+    window.restoreTestcaseLinkBugs(formData);
+};

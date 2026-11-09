@@ -1,19 +1,43 @@
-$(document).off('click', '.link-btn').on('click', '.link-btn', function()
+$(document).off('click.testcase', '.link-btn').on('click.testcase', '.link-btn', function()
 {
     const dtable = zui.DTable.query($(this).target);
     const checkedList = dtable.$.getChecks();
 
     if(!checkedList.length) return;
 
-    checkedList.forEach((id) => {
+    const linkBugBox = document.getElementById('linkBug');
+    if(!linkBugBox) return;
 
-        rowData = dtable.$.getRowInfo(id).data;
-        const bugTitle =  '#' + id + rowData.title;
+    const linkBugGroup = $(linkBugBox).closest('.form-group');
 
-        $('#linkBug').append("<div class='checkbox-primary'><input type='checkbox' id='linkBug[]_" + id + "' name='linkBug[]' checked value=" + id + "><label for='linkBug[]_" + id + "'>" + bugTitle + "</label></div>");
+    checkedList.forEach(function(id)
+    {
+        if(linkBugBox.querySelector(`input[value="${id}"]`)) return;
 
-        $('#linkBug').closest('.form-group').removeClass('hidden');
+        const rowData = dtable.$.getRowInfo(id).data;
+
+        const wrapper = document.createElement('div');
+        wrapper.className = 'checkbox-primary checked';
+
+        const checkbox = document.createElement('input');
+        checkbox.type = 'checkbox';
+        checkbox.id = `linkBug${id}`;
+        checkbox.name = 'linkBug[]';
+        checkbox.value = id;
+        checkbox.checked = true;
+
+        const label = document.createElement('label');
+        label.setAttribute('for', checkbox.id);
+        label.textContent = `#${id} ${rowData.title}`;
+
+        wrapper.appendChild(checkbox);
+        wrapper.appendChild(label);
+        linkBugBox.appendChild(wrapper);
     });
+
+    linkBugGroup.removeClass('hidden');
+
+    if(window.syncTestcaseLinkBugs) window.syncTestcaseLinkBugs();
 
     $(this).closest('.modal').modal('hide');
 });

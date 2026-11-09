@@ -351,6 +351,12 @@ $fields->field('linkBugList')
     ->items($linkBugItems)
     ->value(data('case.toBugs') !== null ? array_keys(data('case.toBugs')) : '');
 
+$fields->field('linkBugData')
+    ->position('basic')
+    ->group($lang->testcase->legendBasicInfo)
+    ->control('hidden')
+    ->value('');
+
 /* ====== Sidebar: legendOpenAndEdit ====== */
 
 $fields->field('openedBy')
