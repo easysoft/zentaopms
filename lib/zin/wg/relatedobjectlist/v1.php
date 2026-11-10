@@ -29,16 +29,23 @@ class relatedObjectList extends relatedList
         {
             const obj   = $(e.target).closest('li').find('.removeObject');
             const ul    = obj.closest('ul');
-            const count = ul.closest('li').find('.listitem .item-content span').text();
+            const group = ul.closest('li');
+            const count = parseInt(group.find('.relation-count').text(), 10);
             zui.Modal.confirm({message: `{$lang->custom->removeObjectTip}`, icon:'icon-exclamation-sign', iconClass: 'warning-pale rounded-full icon-2x'}).then((res) =>
             {
                 if(res)
                 {
-                    $.get(obj.attr('data-url'), function()
+                    $.get(obj.attr('data-url'), function(result)
                     {
+                        if(result && result.result == 'fail')
+                        {
+                            const message = Array.isArray(result.message) ? result.message.join('<br>') : result.message;
+                            return zui.Modal.alert({message});
+                        }
+
                         obj.closest('li').remove();
-                        ul.closest('li').find('.listitem .item-content span').text(count - 1);
-                        if(ul.find('li').length == 0) ul.closest('li').remove();
+                        if(!isNaN(count)) group.find('.relation-count').text(Math.max(count - 1, 0));
+                        if(ul.find('li').length == 0) group.remove();
                     });
                 }
             });
