@@ -44,7 +44,9 @@ featureBar
     div(searchToggle(set::module('pipelineexec'), set::open($type == 'bySearch')))
 );
 if(isset($config->pipeline->execution->dtable->fieldList['repo'])) $config->pipeline->execution->dtable->fieldList['repo']['map'] = $repos;
-$config->pipeline->execution->dtable->fieldList['actions']['list']['view']['url'] = array('module' => 'pipeline', 'method' => 'execview', 'params' => "id={id}&spaceID={$spaceID}&repoID={$repoID}&type={$type}");
+$execViewUrl = array('module' => 'pipeline', 'method' => 'execview', 'params' => "id={id}&spaceID={$spaceID}&repoID={$repoID}&type={$type}");
+$config->pipeline->execution->dtable->fieldList['actions']['list']['view']['url'] = $execViewUrl;
+$config->pipeline->execution->dtable->fieldList['name']['link'] = $execViewUrl;
 $tableData = initTableData($executionList, $config->pipeline->execution->dtable->fieldList, $this->pipeline);
 if(!$canCancel)
 {
