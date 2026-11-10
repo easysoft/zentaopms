@@ -1017,9 +1017,9 @@ class codescan extends control
         $this->view->repoList = $repoList;
         $this->view->repoMap  = array_replace($repoList, array_column($gitFoxRepos, 'name', 'id'));
 
-        foreach($gitFoxRepos as $repo)
+        foreach($gitFoxRepos as $gitFoxRepo)
         {
-            if(!empty($repo->serviceProject)) $this->view->repoMap[$repo->serviceProject] = $repo->name;
+            if(!empty($gitFoxRepo->serviceProject)) $this->view->repoMap[$gitFoxRepo->serviceProject] = $gitFoxRepo->name;
         }
         $this->view->planList = array_column($this->codescanZen->getListByQuery('plan'), 'name', 'id');
 
@@ -1027,17 +1027,19 @@ class codescan extends control
         $actionURL = $this->createLink('codescan', 'task', "repoID={$repoID}&serviceRepoID={$serviceRepoID}&planID={$planID}&type=bySearch&queryID=myQueryID&orderBy={$orderBy}&recPerPage={$pager->recPerPage}&pageID={$pager->pageID}");
         $this->codescanZen->buildSearchForm($this->config->codescan->task->search, $queryID, $actionURL);
 
-        $params   = $this->codescanZen->buildParams($type, '', (int)$queryID, $orderBy, $pager->recPerPage, $pager->pageID);
-        $taskList = $this->codescan->getScanTasks(!empty($repo) ? (int)$repo->id : 0, (int)$planID, (array)$params);
+        $scanRepoID = $serviceRepoID ?: $repoID;
+        $params     = $this->codescanZen->buildParams($type, '', (int)$queryID, $orderBy, $pager->recPerPage, $pager->pageID);
+        $taskList   = $this->codescan->getScanTasks((int)$scanRepoID, (int)$planID, (array)$params);
 
         $pager->recTotal = empty($taskList->pager) ? 0 : zget($taskList->pager, 'total', 0);
 
         $taskList = empty($taskList) ? array() : zget($taskList, 'data', array());
-        foreach($taskList as $task) $task = $this->codescanZen->processTaskData($task, $this->view->repoList);
+        foreach($taskList as &$task) $task = $this->codescanZen->processTaskData($task, $this->view->repoList);
+        unset($task);
 
         $this->view->title    = $this->lang->codescan->task;
         $this->view->repoID   = $repoID;
-        $this->view->plan     = $this->codescan->getScanPlan($planID, $serviceRepoID);
+        $this->view->plan     = empty($planID) ? array() : $this->codescan->getScanPlan((int)$planID, (int)$scanRepoID);
         $this->view->planID   = $planID;
         $this->view->tasks    = empty($taskList) ? array() : $taskList;
         $this->view->type     = $type;
@@ -1045,7 +1047,7 @@ class codescan extends control
         $this->view->pager    = $pager;
         $this->view->orderBy  = $orderBy;
 
-        $this->view->serviceRepoID = $serviceRepoID;
+        $this->view->serviceRepoID = $scanRepoID;
         $this->display();
     }
 
