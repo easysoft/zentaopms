@@ -65,6 +65,7 @@ $lang->pipeline->atDay           = 'Custom Days';
 $lang->pipeline->atTime          = 'At Time';
 $lang->pipeline->lastStatus      = 'Last Status';
 $lang->pipeline->lastExec        = 'Last Executed';
+$lang->pipeline->updatedDate     = 'Last Updated';
 $lang->pipeline->comment         = 'Match Keywords';
 $lang->pipeline->customParam     = 'Build Parameters';
 $lang->pipeline->paramName       = 'Name';
