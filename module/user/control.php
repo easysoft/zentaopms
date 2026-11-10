@@ -1050,14 +1050,18 @@ class user extends control
      */
     public function ajaxGetOldContactUsers(int $contactListID, string $dropdownName = 'mailto')
     {
-        $list = $contactListID ? $this->user->getContactListByID($contactListID) : '';
-        $attr = $dropdownName == 'mailto' ? "data-placeholder='{$this->lang->chooseUsersToMail}' data-drop-direction='bottom'" : '';
+        $contacts = '';
+        if($contactListID)
+        {
+            $list = $this->user->getContactListByID($contactListID);
+            if($list && ($list->account == $this->app->user->account || $list->public)) $contacts = $list->userList;
+        }
 
-        $users = $this->user->getPairs('devfirst|nodeleted|noclosed', $list ? $list->userList : '', $this->config->maxCount);
+        $attr  = $dropdownName == 'mailto' ? "data-placeholder='{$this->lang->chooseUsersToMail}' data-drop-direction='bottom'" : '';
+        $users = $this->user->getPairs('devfirst|nodeleted|noclosed', $contacts, $this->config->maxCount);
         if(isset($this->config->user->moreLink)) $this->config->moreLinks[$dropdownName . "[]"] = $this->config->user->moreLink;
 
-        $defaultUsers = empty($contactListID) ? '' : $list->userList;
-        return print(html::select($dropdownName . "[]", $users, $defaultUsers, "class='form-control chosen' multiple $attr"));
+        return print(html::select($dropdownName . "[]", $users, $contacts, "class='form-control chosen' multiple $attr"));
     }
 
     /**
@@ -1073,7 +1077,7 @@ class user extends control
         if(!$contactListID) return $this->send(array());
 
         $list = $this->user->getContactListByID($contactListID);
-        if(!$list) return $this->send(array());
+        if(!$list || ($list->account != $this->app->user->account && !$list->public)) return $this->send(array());
 
         $accountList = array_filter(array_unique(explode(',', $list->userList)));
         if(!$accountList) return $this->send(array());

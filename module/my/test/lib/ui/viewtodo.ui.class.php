@@ -11,7 +11,7 @@ class viewTodoTester extends tester
      */
     public function viewTodo()
     {
-        $form   = $this->initForm('my', 'todo', array('type' => 'all', 'userID' => '', 'status' => 'all'), 'appIframe-my');
+        $form   = $this->initForm('my', 'todo', array('browseType' => 'all', 'status' => 'all'), 'appIframe-my');
         $title  = $form->dom->title->getText();
         $date   = $form->dom->date->getText();
         $status = $form->dom->status->getText();

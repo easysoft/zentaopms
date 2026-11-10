@@ -13,8 +13,8 @@ namespace zin;
 featureBar
 (
     set::current($browseType),
-    set::linkParams("browseType={key}&userID={$user->id}&status=all&orderBy={$orderBy}"),
-    set::itemLink(array('undone' => createLink($app->rawModule, $app->rawMethod, "browseType=undone&userID={$user->id}&status=undone&orderBy={$orderBy}"))),
+    set::linkParams("browseType={key}&status=all&orderBy={$orderBy}"),
+    set::itemLink(array('undone' => createLink($app->rawModule, $app->rawMethod, "browseType=undone&status=undone&orderBy={$orderBy}"))),
     datePicker
     (
         set::_class('w-32'),
@@ -50,7 +50,7 @@ toolbar
             'text'  => $lang->todo->export,
             'icon'  => 'export',
             'class' => 'ghost',
-            'url'   => createLink('todo', 'export', "userID={$user->id}&orderBy=$orderBy"),
+            'url'   => createLink('todo', 'export', "orderBy=$orderBy"),
             'data-toggle' => 'modal'
         ))
     ) : null,
@@ -91,7 +91,7 @@ $batchFinish = hasPriv('todo', 'batchFinish');
 $batchClose  = hasPriv('todo', 'batchClose');
 $footToolbar = array('items' => array
 (
-    $batchEdit   ? array('text' => $lang->edit, 'className' => 'batch-btn', 'data-url' => helper::createLink('todo', 'batchEdit', "from=myTodo&type=$browseType&userID={$user->id}&status=$status")) : null,
+    $batchEdit   ? array('text' => $lang->edit, 'className' => 'batch-btn', 'data-url' => helper::createLink('todo', 'batchEdit', "from=myTodo&type=$browseType&status=$status")) : null,
     $batchFinish ? array('text' => $lang->todo->finish, 'className' => 'batch-btn ajax-btn', 'data-url' => helper::createLink('todo', 'batchFinish')) : null,
     $batchClose  ? array('text' => $lang->todo->close, 'className' => 'batch-btn ajax-btn', 'data-url' => helper::createLink('todo', 'batchClose')) : null
 ), 'btnProps' => array('size' => 'sm', 'btnType' => 'secondary'));
@@ -116,7 +116,7 @@ dtable
     set::checkedSummary($lang->todo->checkedSummary),
     set::checkInfo(jsRaw('function(checkedIDList){return window.setStatistics(this, checkedIDList);}')),
     set::orderBy($orderBy),
-    set::sortLink(createLink('my', 'todo', "browseType={$browseType}&userID={$user->id}&status={$status}&orderBy={name}_{sortType}&recTotal={$pager->recTotal}&recPerPage={$pager->recPerPage}&pageID={$pager->pageID}")),
+    set::sortLink(createLink('my', 'todo', "browseType={$browseType}&status={$status}&orderBy={name}_{sortType}&recTotal={$pager->recTotal}&recPerPage={$pager->recPerPage}&pageID={$pager->pageID}")),
     set::emptyTip($lang->my->noTodo),
     set::createTip($lang->todo->create),
     set::createLink($canCreate ? createLink('todo', 'create') : ''),

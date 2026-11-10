@@ -70,7 +70,7 @@ class my extends control
      */
     public function calendar()
     {
-        $this->locate($this->createLink('my', 'todo', 'browseType=all&userID=&status=all'));
+        $this->locate($this->createLink('my', 'todo', 'browseType=all&status=all'));
     }
 
     /**
@@ -136,7 +136,6 @@ class my extends control
      * My todos.
      *
      * @param  string $browseType
-     * @param  int    $userID
      * @param  string $status
      * @param  string $orderBy
      * @param  int    $recTotal
@@ -145,7 +144,7 @@ class my extends control
      * @access public
      * @return void
      */
-    public function todo(string $browseType = 'all', string $userID = '', string $status = 'all', string $orderBy = "date_desc,status,begin", int $recTotal = 0, int $recPerPage = 20, int $pageID = 1)
+    public function todo(string $browseType = 'all', string $status = 'all', string $orderBy = "date_desc,status,begin", int $recTotal = 0, int $recPerPage = 20, int $pageID = 1)
     {
         /* Save session. */
         $uri = $this->app->getURI(true);
@@ -160,16 +159,12 @@ class my extends control
         if($this->app->getViewType() == 'mhtml') $recPerPage = 10;
         $pager = new pager($recTotal, $recPerPage, $pageID);
 
-        if(empty($userID)) $userID = $this->app->user->id;
-        $user    = $this->user->getById($userID, 'id');
-        $account = $user->account;
-
         /* Append id for second sort, get todos and tasks. */
         $sort = common::appendOrder($orderBy);
         if($browseType == 'before') $status = 'undone';
         if($browseType == 'all')    $status = 'noclosed';
-        $todos = $this->loadModel('todo')->getList($browseType, $account, $status, 0, $pager, $sort);
-        $tasks = $this->loadModel('task')->getUserSuspendedTasks($account);
+        $todos = $this->loadModel('todo')->getList($browseType, $this->app->user->account, $status, 0, $pager, $sort);
+        $tasks = $this->loadModel('task')->getUserSuspendedTasks($this->app->user->account);
 
         $count = array('wait' => 0, 'doing' => 0);
         foreach($todos as $key => $todo)
@@ -185,7 +180,6 @@ class my extends control
         $this->view->date         = (int)$browseType == 0 ? date(DT_DATE1) : date(DT_DATE1, strtotime($browseType));
         $this->view->browseType   = $browseType;
         $this->view->status       = $status;
-        $this->view->user         = $user;
         $this->view->users        = $this->user->getPairs('noletter');
         $this->view->account      = $this->app->user->account;
         $this->view->times        = date::buildTimeList($this->config->todo->times->begin, $this->config->todo->times->end, $this->config->todo->times->delta);
@@ -1549,13 +1543,19 @@ class my extends control
      */
     public function manageContacts(int $listID = 0)
     {
+        $list = $listID ? $this->user->getContactListByID($listID) : null;
+        if($listID && !$list) return $this->send(array('result' => 'fail', 'message' => $this->lang->error->accessDenied));
+        if($list && $list->account != $this->app->user->account && !$list->public) return $this->send(array('result' => 'fail', 'message' => $this->lang->error->accessDenied));
+
         if($_POST)
         {
             $this->lang->my->listName = $this->lang->user->contacts->listName;
             $this->lang->my->userList = $this->lang->user->contacts->selectedUsers;
             if($listID)
             {
-                $userContact = form::data($this->config->my->form->manageContacts)->add('account', $this->app->user->account)->add('id', $listID)->get();
+                if($list->account != $this->app->user->account) return $this->send(array('result' => 'fail', 'message' => $this->lang->error->accessDenied));
+
+                $userContact = form::data($this->config->my->form->manageContacts)->add('account', $list->account)->add('id', $listID)->get();
                 $this->user->updateContactList($userContact);
             }
             else
@@ -1572,14 +1572,13 @@ class my extends control
             return $this->send(array('result' => 'success', 'message' => $this->lang->saveSuccess, 'load' => inlink('manageContacts', "listID={$listID}")));
         }
 
-        $list     = $listID ? $this->user->getContactListByID($listID) : null;
         $userList = !empty($list->userList) ? $list->userList : '';
 
         if($list)
         {
-            $mode  = $list->account == $this->app->user->account ? 'edit' : ($this->app->user->admin ? 'adminView' : 'view');
+            $mode  = $list->account == $this->app->user->account ? 'edit' : ($this->app->user->admin && $list->public ? 'adminView' : 'view');
             $label = $mode == 'edit' ? $this->lang->my->manageContacts : $this->lang->my->viewContacts;
-            $tip   = $mode == 'edit' ? $this->lang->my->manageSelf : $this->lang->my->adminView;
+            $tip   = $mode == 'edit' ? $this->lang->my->manageSelf : ($mode == 'adminView' ? $this->lang->my->adminView : '');
         }
         else
         {
@@ -1611,7 +1610,14 @@ class my extends control
      */
     public function deleteContacts(int $listID)
     {
+        $list = $this->user->getContactListByID($listID);
+        if(!$list) return $this->send(array('result' => 'fail', 'message' => $this->lang->error->accessDenied));
+
+        $canDelete = $list->account == $this->app->user->account || ($this->app->user->admin && $list->public);
+        if(!$canDelete) return $this->send(array('result' => 'fail', 'message' => $this->lang->error->accessDenied));
+
         $this->user->deleteContactList($listID);
+        if(dao::isError()) return $this->send(array('result' => 'fail', 'message' => dao::getError()));
         return $this->send(array('result' => 'success', 'load' => true));
     }
 

@@ -59,7 +59,7 @@ div
 formBatchPanel
 (
     set::title($lang->todo->batchEdit),
-    set::url(createLink('todo', 'batchEdit', "from=todoBatchEdit&type={$type}&userID={$userID}&status={$status}")),
+    set::url(createLink('todo', 'batchEdit', "from=todoBatchEdit&type={$type}&status={$status}")),
     set::customFields(array('list' => $customFields, 'show' => explode(',', $showFields), 'key' => 'batchEditFields')),
     set::mode('edit'),
     set::data(array_values($editedTodos)),

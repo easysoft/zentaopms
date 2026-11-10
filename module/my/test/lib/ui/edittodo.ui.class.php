@@ -13,16 +13,16 @@ class addTodoTester extends tester
      */
     public function editTodo($todoTitle, $todoStatus)
     {
-        $this->openUrl('my', 'todo', array('type' => 'all'));
-        $todoList = $this->loadPage('my', 'todo', array('type' => 'all'));
+        $this->openUrl('my', 'todo', array('browseType' => 'all'));
+        $todoList = $this->loadPage('my', 'todo', array('browseType' => 'all'));
         $todoList->dom->fstTodoEdit->click();
         $todoList->wait(1);
         $todoList->dom->name->setValue($todoTitle->name);
         $todoList->wait(1);
         $todoList->dom->btn($this->lang->save)->click();
 
-        $this->openUrl('my', 'todo', array('type' => 'all'));
-        $todoList = $this->loadPage('my', 'todo', array('type' => 'all'));
+        $this->openUrl('my', 'todo', array('browseType' => 'all'));
+        $todoList = $this->loadPage('my', 'todo', array('browseType' => 'all'));
         if($todoList->dom->fstTodoTitle->getText() != $todoTitle->name) return $this->failed('编辑待办失败');
         return $this->success('编辑待办成功');
     }
@@ -37,8 +37,8 @@ class addTodoTester extends tester
      */
     public function startTodo($todoStatus)
     {
-        $this->openUrl('my', 'todo', array('type' => 'all'));
-        $todoList = $this->loadPage('my', 'todo', array('type' => 'all'));
+        $this->openUrl('my', 'todo', array('browseType' => 'all'));
+        $todoList = $this->loadPage('my', 'todo', array('browseType' => 'all'));
         $todoList->dom->fstTodoStart->click();
         $todoList->wait(1);
         if($todoList->dom->fstTodoStatus->getText() != $todoStatus->doing) return $this->failed('开始待办失败');
@@ -55,8 +55,8 @@ class addTodoTester extends tester
      */
     public function finishTodo($todoStatus)
     {
-        $this->openUrl('my', 'todo', array('type' => 'all'));
-        $todoList = $this->loadPage('my', 'todo', array('type' => 'all'));
+        $this->openUrl('my', 'todo', array('browseType' => 'all'));
+        $todoList = $this->loadPage('my', 'todo', array('browseType' => 'all'));
         $todoList->dom->fstTodoFinish->click();
         $todoList->wait(1);
         if($todoList->dom->fstTodoStatus->getText() != $todoStatus->done) return $this->failed('完成待办失败');
@@ -73,8 +73,8 @@ class addTodoTester extends tester
      */
     public function activateTodo($todoStatus)
     {
-        $this->openUrl('my', 'todo', array('type' => 'all'));
-        $todoList = $this->loadPage('my', 'todo', array('type' => 'all'));
+        $this->openUrl('my', 'todo', array('browseType' => 'all'));
+        $todoList = $this->loadPage('my', 'todo', array('browseType' => 'all'));
         $todoList->dom->fstTodoActivate->click();
         $todoList->wait(1);
         if($todoList->dom->fstTodoStatus->getText() != $todoStatus->waiting) return $this->failed('激活待办失败');
@@ -91,8 +91,8 @@ class addTodoTester extends tester
      */
     public function closeTodo($todoStatus)
     {
-        $this->openUrl('my', 'todo', array('type' => 'all'));
-        $todoList = $this->loadPage('my', 'todo', array('type' => 'all'));
+        $this->openUrl('my', 'todo', array('browseType' => 'all'));
+        $todoList = $this->loadPage('my', 'todo', array('browseType' => 'all'));
         $todoList->dom->fstTodoClose->click();
         $todoList->wait(1);
         if($todoList->dom->fstTodoStatus->getText() != $todoStatus->close) return $this->failed('关闭待办失败');

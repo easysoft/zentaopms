@@ -72,7 +72,7 @@ class todo extends control
             if(isInModal() || isonlybody()) return $this->send(array('result' => 'success', 'message' => $this->lang->saveSuccess, 'closeModal' => true, 'load' => true));
             if($this->viewType == 'json') return $this->send(array('result' => 'success', 'message' => $this->lang->saveSuccess, 'id' => $todoID));
             if($this->viewType == 'xhtml') return print(js::locate($this->createLink('todo', 'view', "todoID=$todoID", 'html'), 'parent'));
-            return $this->send(array('result' => 'success', 'message' => $this->lang->saveSuccess, 'closeModal' => true, 'load' => $this->createLink('my', 'todo', 'browseType=all&userID=&status=all&orderBy=id_desc')));
+            return $this->send(array('result' => 'success', 'message' => $this->lang->saveSuccess, 'closeModal' => true, 'load' => $this->createLink('my', 'todo', 'browseType=all&status=all&orderBy=id_desc')));
         }
 
         unset($this->lang->todo->typeList['cycle']);
@@ -126,6 +126,9 @@ class todo extends control
      */
     public function edit(int $todoID)
     {
+        $todo = $this->todo->getByID($todoID);
+        if(!todoModel::isClickable($todo, 'edit')) return $this->send(array('result' => 'fail', 'message' => $this->lang->error->accessDenied));
+
         if(!empty($_POST))
         {
             if($this->post->type != 'custom')
@@ -148,10 +151,6 @@ class todo extends control
             return $this->send(array('result' => 'success', 'message' => $this->lang->saveSuccess, 'closeModal' => true, 'load' => $this->session->todoList ? $this->session->todoList : $this->createLink('my', 'todo')));
         }
 
-        /* Judge a private todo or not, If private, die. */
-        $todo = $this->todo->getByID($todoID);
-        if($todo->private and $this->app->user->account != $todo->account) return print('private');
-
         unset($this->lang->todo->typeList['cycle']);
 
         /* Build create form data. */
@@ -164,19 +163,18 @@ class todo extends control
      *
      * @param  string $from example:myTodo, todoBatchEdit.
      * @param  string $type
-     * @param  int    $userID
      * @param  string $status
      * @access public
      * @return void
      */
-    public function batchEdit(string $from = '', string $type = 'today', int $userID = 0, string $status = 'all')
+    public function batchEdit(string $from = '', string $type = 'today', string $status = 'all')
     {
         /* Get form data for my-todo. */
         if($from == 'myTodo')
         {
             if(!$this->post->todoIdList) return $this->locate($this->session->todoList ? $this->session->todoList : createLink('my', 'todo'));
 
-            $this->todoZen->batchEditFromMyTodo($this->post->todoIdList, $type, $userID, $status);
+            $this->todoZen->batchEditFromMyTodo($this->post->todoIdList, $type, $status);
         }
 
         /* Save the todo data for batch edit. */
@@ -207,6 +205,8 @@ class todo extends control
     public function start(int $todoID)
     {
         $todo = $this->todo->getByID($todoID);
+        if(!todoModel::isClickable($todo, 'start')) return $this->send(array('result' => 'fail', 'message' => $this->lang->error->accessDenied));
+
         if($todo->status == 'wait')
         {
             $this->todo->start($todoID);
@@ -229,6 +229,7 @@ class todo extends control
     public function activate(int $todoID)
     {
         $todo = $this->todo->getByID($todoID);
+        if(!todoModel::isClickable($todo, 'activate')) return $this->send(array('result' => 'fail', 'message' => $this->lang->error->accessDenied));
 
         if($todo->status == 'done' || $todo->status == 'closed')
         {
@@ -252,6 +253,8 @@ class todo extends control
     {
         /* Close the todo with status done. */
         $todo = $this->todo->getByID($todoID);
+        if(!todoModel::isClickable($todo, 'close')) return $this->send(array('result' => 'fail', 'message' => $this->lang->error->accessDenied));
+
         if($todo->status == 'done')
         {
             $isClosed = $this->todo->close($todoID);
@@ -278,6 +281,9 @@ class todo extends control
      */
     public function assignTo(int $todoID)
     {
+        $todo = $this->todo->getByID($todoID);
+        if(!todoModel::isClickable($todo, 'assignTo')) return $this->send(array('result' => 'fail', 'message' => $this->lang->error->accessDenied));
+
         if(!empty($_POST))
         {
             $formData = form::data($this->config->todo->assignTo->form);
@@ -347,21 +353,20 @@ class todo extends control
     {
         if($confirm == 'no') return $this->send(array('result' => 'success', 'load' => array('confirm' => $this->lang->todo->confirmDelete, 'confirmed' => $this->createLink('todo', 'delete', "todoID={$todoID}&confirm=yes"), 'canceled' => $this->session->todoList ? $this->session->todoList : $this->createLink('my', 'todo'))));
 
-        $todo        = $this->todo->getByID($todoID);
-        $allowDelete = true;
-        if(!$this->app->user->admin && $todo && $todo->account != $this->app->user->account && $todo->assignedTo != $this->app->user->account) $allowDelete = false;
-        if(!$allowDelete)
+        $todo = $this->todo->getByID($todoID);
+        if(!todoModel::isClickable($todo, 'delete'))
         {
             if(isonlybody()) return print(js::alert($this->lang->error->accessDenied));
             if(helper::isApiRequest()) return $this->send(array('status' => 'fail', 'message' => $this->lang->error->accessDenied));
             if(helper::isAjaxRequest()) return $this->send(array('result' => 'fail', 'message' => $this->lang->error->accessDenied));
+            return $this->send(array('result' => 'fail', 'message' => $this->lang->error->accessDenied));
         }
 
         $this->todo->delete(TABLE_TODO, $todoID);
         if(dao::isError()) return $this->send(array('result' => 'fail', 'message' => dao::getError()));
 
         if(helper::isApiRequest()) return $this->send(array('status' => 'success'));
-        return $this->send(array('result' => 'success', 'message' => $this->lang->saveSuccess, 'closeModal' => true, 'load' => $this->session->todoList ? $this->session->todoList : $this->createLink('my', 'todo')));
+        return $this->send(array('result' => 'success', 'message' => $this->lang->saveSuccess, 'closeModal' => true, 'load' => $this->session->todoList ?: $this->createLink('my', 'todo')));
     }
 
     /**
@@ -375,6 +380,8 @@ class todo extends control
     public function finish(int $todoID)
     {
         $todo = $this->todo->getByID($todoID);
+        if(!todoModel::isClickable($todo, 'finish')) return $this->send(array('result' => 'fail', 'message' => $this->lang->error->accessDenied));
+
         if($todo->status != 'done' && $todo->status != 'closed')
         {
             $result = $this->todo->finish($todoID);
@@ -422,14 +429,14 @@ class todo extends control
     public function batchFinish()
     {
         $todoIdList = form::data($this->config->todo->batchFinish->form)->get('todoIdList');
-        $todoList   = $this->todo->getByList($todoIdList);
-        foreach($todoList as $todoID => $todo)
-        {
-            if($todo->status == 'done' || $todo->status == 'closed') unset($todoList[$todoID]);
-        }
+        if(empty($todoIdList)) return $this->send(array('result' => 'fail', 'message' => $this->lang->todo->noDataToUpdate));
 
-        $isBatchFinished = $this->todo->batchFinish(array_keys($todoList));
-        if(!$isBatchFinished) return false;
+        $todoList = $this->todo->getByList($todoIdList);
+        foreach($todoList as $todo)
+        {
+            if(!todoModel::isClickable($todo, 'finish')) continue;
+            if(!$this->todo->finish($todo->id)) return $this->send(array('result' => 'fail', 'message' => dao::getError()));
+        }
 
         return $this->send(array('result' => 'success', 'load' => true));
     }
@@ -443,14 +450,21 @@ class todo extends control
      */
     public function batchClose()
     {
-        $waitIdList = array();
         $todoIdList = form::data($this->config->todo->batchClose->form)->get('todoIdList');
-        foreach($todoIdList as $todoID)
+        if(empty($todoIdList)) return $this->send(array('result' => 'fail', 'message' => $this->lang->todo->noDataToUpdate));
+
+        $waitIdList = array();
+        $todoList   = $this->todo->getByList($todoIdList);
+        foreach($todoList as $todo)
         {
-            $todoID = (int)$todoID;
-            $todo = $this->todo->getByID($todoID);
-            if($todo->status == 'done') $this->todo->close($todoID);
-            if($todo->status != 'done' and $todo->status != 'closed') $waitIdList[] = $todoID;
+            if(todoModel::isClickable($todo, 'close'))
+            {
+                $this->todo->close($todo->id);
+            }
+            elseif($todo->status != 'done' && $todo->status != 'closed')
+            {
+                $waitIdList[] = $todo->id;
+            }
         }
         if(!empty($waitIdList)) return $this->send(array('result' => 'fail', 'message' => sprintf($this->lang->todo->unfinishedTodo, implode(',', $waitIdList))));
 
@@ -470,11 +484,19 @@ class todo extends control
         if(!$_POST) $this->locate($this->createLink('my', 'todo'));
 
         $formData   = form::data($this->config->todo->editDate->form);
-        $todoIdList = !empty($formData->data->todoIdList) ? $formData->data->todoIdList : array($todoID);
-        $date       = !empty($formData->data->date) ? $formData->data->date : date::today();
-        if(!$todoIdList) $this->locate((string)$this->session->todoList);
+        $postIdList = !empty($formData->data->todoIdList) ? (array)$formData->data->todoIdList : array($todoID);
+        $date       = !empty($formData->data->date) ? (string)$formData->data->date : date::today();
+        if(!$postIdList) $this->locate((string)$this->session->todoList);
 
-        $allChanges = $this->todo->editDate((array)$todoIdList, (string)$date);
+        $todoIdList = [];
+        $todoList   = $this->todo->getByList($postIdList);
+        foreach($todoList as $todo)
+        {
+            if(todoModel::isClickable($todo, 'edit')) $todoIdList[] = $todo->id;
+        }
+        if(empty($todoIdList)) return $this->send(array('result' => 'fail', 'message' => $this->lang->todo->noDataToUpdate));
+
+        $allChanges = $this->todo->editDate($todoIdList, $date);
         if(!empty($allChanges))
         {
             $this->loadModel('action');
@@ -491,26 +513,27 @@ class todo extends control
      * 获取导出待办数据。
      * Get data to export.
      *
-     * @param  int    $userID
      * @param  string $orderBy
      * @access public
      * @return void
      */
-    public function export(int $userID, string $orderBy)
+    public function export(string $orderBy)
     {
+        $account = (string)$this->app->user->account;
+
         if($_POST)
         {
-            $user       = $this->todoZen->getUserById($userID);
             $todoLang   = (object)$this->lang->todo;
             $configTime = $this->config->todo->times;
 
             $formData    = form::data($this->config->todo->export->form);
             $checkedItem = $formData->data->exportType == 'selected' ? $this->cookie->checkedItem : '';
 
-            $todos = $this->todo->getByExportList($orderBy, (string) $this->session->todoReportCondition, (string)$checkedItem);
+            $todos   = $this->todo->getByExportList($orderBy, (string)$this->session->todoReportCondition, (string)$checkedItem);
+            $todos   = array_filter($todos, function($todo) use ($account) {return $todo->account === $account || (!$todo->private && $todo->assignedTo === $account);});
 
             list($todos, $fields) = $this->todoZen->exportTodoInfo((array)$todos, (string)$this->config->todo->list->exportFields, $todoLang);
-            list($users, $bugs, $stories, $epics, $requirements, $tasks, $testTasks) = $this->todoZen->exportAssociated('default', (string)$user->account);
+            list($users, $bugs, $stories, $epics, $requirements, $tasks, $testTasks) = $this->todoZen->exportAssociated('default', $account);
 
             $times = date::buildTimeList((int)$configTime->begin, (int)$configTime->end, (int)$configTime->delta);
 
@@ -524,7 +547,7 @@ class todo extends control
             $assemble->testTasks    = $testTasks;
             if(in_array($this->config->edition, array('max', 'ipd')))
             {
-                $iroData = $this->todoZen->exportAssociated((string)$this->config->edition, (string)$user->account);
+                $iroData = $this->todoZen->exportAssociated((string)$this->config->edition, $account);
                 $assemble->issues        = $iroData[0];
                 $assemble->risks         = $iroData[1];
                 $assemble->opportunities = $iroData[2];
@@ -538,7 +561,7 @@ class todo extends control
             $this->fetch('file', 'export2' . $this->post->fileType, $_POST);
         }
 
-        $this->view->fileName = $this->app->user->account . '-' . $this->lang->todo->common;
+        $this->view->fileName = $account . '-' . $this->lang->todo->common;
         $this->display();
     }
 
