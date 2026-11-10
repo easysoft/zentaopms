@@ -366,6 +366,16 @@ class testtask extends control
         $this->display();
     }
 
+    /*
+     * TODO【测试单用例-列表-默认排序】
+     * 现状：用例列表默认按 id_desc 排序，zt_testrun 没有可保存的显示顺序。
+     * 设计（伪代码）：
+     *   $orderBy 默认 'order_asc'                 // 按 zt_testrun.order 升序，拖拽结果即所见顺序
+     *   // 列头切换其它 orderBy 时保持现有行为，此时前端关闭拖拽
+     * 备注：
+     *   - order 在查询别名 t1（zt_testrun），须列入 addPrefixToOrderBy 的 specialFields。
+     *   - 升级把已有 order 写成 id，默认升序后编号小的在前。
+     */
     /**
      * 查看非单元测试的测试单的用例列表。
      * Browse cases of a testtask which isn't unit test.
@@ -1398,4 +1408,26 @@ class testtask extends control
         foreach($versionList as $caseID => $taskCaseVersion) $this->dao->update(TABLE_TESTRUN)->set('`caseVersion`')->eq($taskCaseVersion)->where('case')->eq($caseID)->andWhere('task')->eq($taskID)->exec();
         return $this->send(array('result' => 'success', 'message' => $this->lang->saveSuccess, 'load' => true));
     }
+
+    /*
+     * TODO【测试单用例-拖拽排序-保存接口】
+     * 现状：拖拽结束后没有接口把新顺序写回 zt_testrun。
+     * 设计（伪代码）：
+     *   $sourceID = (int)POST sourceID            // 被拖动的 testrun id
+     *   $targetID = (int)POST targetID            // 放下位置参照的 testrun id
+     *   $type     = (string)POST type             // before | after
+     *   $this->testtask->updateOrder($sourceID, $targetID, $type)
+     *   if(dao::isError()) return send fail
+     *   return send success, load = true          // 刷新当前用例列表
+     * 权限：跟随 testtask.cases（config/privilege.php 的 ajaxDependencies），不单开权限点。
+     * 参照：testcase::updateOrder 的 before/after 插入；本接口只收 id 和 type，顺序在模型内按整单重算。
+     * 边界：source/target 不存在或分属不同测试单时 updateOrder 返回 false；dao 无错误则仍按成功刷新，列表不变。
+     * 前端：cases.ui.js 的 onSortEnd 用 FormData 提交，成功后靠 load 刷新。
+     *
+     * 更新测试单中用例的排序。
+     * Update the order of cases in a testtask.
+     *
+     * @access public
+     * @return void
+     */
 }

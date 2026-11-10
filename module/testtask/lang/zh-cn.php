@@ -69,6 +69,7 @@ $lang->testtask->reportAction           = '用例报表统计';
 $lang->testtask->ignoreCaseChange       = '忽略用例变动';
 $lang->testtask->batchConfirmCaseChange = '批量确认用例变动';
 $lang->testtask->batchIgnoreCaseChange  = '批量忽略用例变动';
+//TODO: 新增拖动排序语言项 $lang->testtask->updateOrder
 
 $lang->testtask->id                = '编号';
 $lang->testtask->common            = '测试单';
