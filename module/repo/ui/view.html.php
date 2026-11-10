@@ -56,7 +56,7 @@ foreach($lang->codescan->issueStatusList as $status => $statusName)
     if($status === 'all') continue;
     $statusList[] = array('value' => $status, 'text' => $statusName, 'key' => $status);
 }
-$annotations = array('issueTypes' => $issueTypes, 'severities' => $severities, 'statusList' => $statusList);
+$annotations = empty($repo->mirror) ? array() : array('issueTypes' => $issueTypes, 'severities' => $severities, 'statusList' => $statusList);
 
 zui::editorHub
 (
@@ -67,12 +67,9 @@ zui::editorHub
     set::currentRef($currentRef),
     set::refSwitch(!$isSvn),
     set::syncUrl(true),
-    set::enableAnnotations(true),
-    set::showAnnotations(true),
+    set::enableAnnotations(empty($repo->mirror)),
+    set::showAnnotations(empty($repo->mirror)),
     set::lineBlameEnabled(true),
-    set::issueTypes($issueTypes),
-    set::severities($severities),
-    set::statusList($statusList),
     set::annotations($annotations),
     $canViewCommit ? set::resolveCommitLink(jsRaw('revision => window.editorHubResolveCommitLink?.(revision)')) : null,
     set::height(!empty($objectID) ? 'calc(100vh - 110px)' : 'calc(100vh - 72px)')
