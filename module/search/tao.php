@@ -1696,20 +1696,12 @@ class searchTao extends searchModel
                 $parentTable  = zget($this->config->objectTables, $parentModule, '');
                 if(!$parentTable) continue;
 
-                /*
-                  TODO【搜索-文件索引-跳过无vision父表】
-                  现状：重建文件索引时按父表 SELECT id, vision，父表无该列会同样报 1054。
-                  设计（伪代码）：
-                    if(!$this->loadModel('common')->checkField($parentTable, 'vision'))
-                    {
-                        foreach($parentIds as $parentID => $dataID) $dataList[$dataID]->vision = 'rnd';
-                        continue;
-                    }
-                    $parents = $this->dao->select('id, vision')->from($parentTable)...
-                    ...原赋值保持...
-                  备注：
-                    - 与 fileModel::updateSearchIndex 同一 checkField。无列时显式写 rnd，不要 continue 后留空。
-                */
+                if(!$this->loadModel('common')->checkField($parentTable, 'vision'))
+                {
+                    foreach($parentIds as $parentID => $dataID) $dataList[$dataID]->vision = 'rnd';
+                    continue;
+                }
+
                 $parents = $this->dao->select('id, vision')->from($parentTable)
                     ->where('id')->in(array_keys($parentIds))->fetchAll('id');
 
