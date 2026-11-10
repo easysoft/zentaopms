@@ -470,6 +470,7 @@ $config->ajaxDependencies['testtask.ajaxgetexecutionbybuild']                 = 
 $config->ajaxDependencies['testtask.ajaxgettestreports']                      = 'testtask.create';
 $config->ajaxDependencies['testtask.ajaxgettesttasks']                        = 'bug.edit';
 $config->ajaxDependencies['testtask.ajaxgetusertesttasks']                    = ['todo.create', 'todo.edit', 'todo.batchcreate'];
+/* TODO【测试单用例-拖拽排序-权限】ajaxUpdateOrder 跟随 testtask.cases，能看用例列表即可保存拖拽顺序，不单开权限点。 */
 $config->ajaxDependencies['todo.ajaxgetexecutionpairs']                       = 'todo.view';
 $config->ajaxDependencies['todo.ajaxgetproductpairs']                         = 'todo.view';
 $config->ajaxDependencies['todo.ajaxgetprogramid']                            = 'todo.view';

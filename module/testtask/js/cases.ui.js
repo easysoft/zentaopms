@@ -95,3 +95,45 @@ window.onRenderCell = function(result, {row, col})
 
     return result;
 }
+
+/*
+ * TODO【测试单用例-拖拽排序-提交】
+ * 现状：用例列表不能把拖拽结果保存到服务端。
+ * 设计（伪代码）：
+ *   if(!from || !to) return false
+ *   if(from 或 to 是场景) return false       // 场景不参与排序
+ *   POST testtask-ajaxUpdateOrder
+ *     sourceID = from.data.id                // testrun id
+ *     targetID = to.data.id
+ *     type     = before | after
+ *   return true                              // 交给 ajaxSubmit，成功后 load 刷新
+ * 参照：testcase/js/browse.ui.js 的 onSortEnd；测试单不改场景归属。
+ *
+ * 拖拽用例。
+ * Drag case.
+ *
+ * @param  from   被拿起的元素
+ * @param  to     放下时的目标元素
+ * @param  type   放在目标元素的上方还是下方
+ * @access public
+ * @return bool
+ */
+
+/*
+ * TODO【测试单用例-拖拽排序-可放置】
+ * 现状：没有放置限制。
+ * 设计（伪代码）：
+ *   if(!from || !to) return false
+ *   if(任一是场景) return false
+ *   if(from.data.parent != to.data.parent) return false   // 只允许同一父级内调整
+ *   return true
+ * 备注：父级不同时禁止放下，避免把用例拖进另一个场景；后端仍按整单重写 order。
+ *
+ * 拖拽的用例是否允许放下。
+ * Is it allowed to drop the dragged case.
+ *
+ * @param  from   被拿起的元素
+ * @param  to     放下时的目标元素
+ * @access public
+ * @return bool
+ */
