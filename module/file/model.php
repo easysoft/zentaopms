@@ -1613,6 +1613,19 @@ class fileModel extends model
         {
             $parentModule = $file->objectType == 'case' ? 'testcase' : $file->objectType;
             $parentTable  = zget($this->config->objectTables, $parentModule, '');
+            /*
+              TODO【文件-搜索索引-跳过无vision父表】
+              现状：父表在 objectTables 中就 SELECT vision。zt_bug 等表没有该列，创建 Bug 上传附件时报 1054。
+              设计（伪代码）：
+                if($parentTable && $this->loadModel('common')->checkField($parentTable, 'vision'))
+                {
+                    $parentVision = $this->dao->select('vision')->from($parentTable)...
+                    if($parentVision) $vision = $parentVision;
+                }
+                ...无列时保持方法开头的 $vision = 'rnd'...
+              备注：
+                - 不给 zt_bug 加 vision 列。comment 走 zt_action，该分支不改。
+            */
             if($parentTable)
             {
                 $parentVision = $this->dao->select('vision')->from($parentTable)
