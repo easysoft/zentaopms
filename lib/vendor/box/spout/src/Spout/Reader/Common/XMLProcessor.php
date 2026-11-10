@@ -74,7 +74,7 @@ class XMLProcessor
         $callbackObject = $callback[0];
         $callbackMethodName = $callback[1];
         $reflectionMethod = new \ReflectionMethod(\get_class($callbackObject), $callbackMethodName);
-        $reflectionMethod->setAccessible(true);
+        if(version_compare(PHP_VERSION, '8.1.0', '<')) $reflectionMethod->setAccessible(true);
 
         return [
             self::CALLBACK_REFLECTION_METHOD => $reflectionMethod,
