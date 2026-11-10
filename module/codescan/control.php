@@ -1422,10 +1422,9 @@ class codescan extends control
         $repoID = $repoID ?: (int)$issue->repoID;
         if($repoID)
         {
-            global $lang;
-            $lang->devops->menu->review['subModule'] .= ',codescan';
-            $lang->devops->menu->review['subMenu']->review['subModule'] .= ',codescan';
-            $lang->devops->menu->repoCodeScan['subModule'] = '';
+            $this->lang->devops->menu->review['subModule'] .= ',codescan';
+            $this->lang->devops->menu->review['subMenu']->review['subModule'] .= ',codescan';
+            $this->lang->devops->menu->repoCodeScan['subModule'] = '';
 
             $this->loadModel('ci')->setMenu($repoID);
         }
@@ -1433,12 +1432,17 @@ class codescan extends control
         $repo = $repoID ? $this->loadModel('repo')->fetchByID($repoID) : null;
         if(!$repo) return $this->sendError($this->lang->codescan->notice->repoNotFound, true);
 
-        /* GitFox 独立版本：人工审查问题在代码库的“问题”菜单下查看。 */
+        /* GitFox 独立版本：根据当前 App 保持人工审查问题的二级导航。 */
         if($this->config->edition == 'gitfox' || $this->config->vision == 'gitfox')
         {
-            global $lang;
-            $lang->repo->menu->issue['subMenu']->review['subModule'] .= ',codescan';
-            $this->app->tab = 'repo';
+            if($this->app->tab == 'repo')
+            {
+                $this->lang->repo->menu->issue['subMenu']->review['subModule'] .= ',codescan';
+            }
+            else
+            {
+                $this->lang->issue->menu->review['subModule'] .= ',codescan';
+            }
         }
 
         $issue = $this->codescan->processManualIssueData($issue, $repoID);

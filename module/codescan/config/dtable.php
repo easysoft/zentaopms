@@ -5,17 +5,17 @@ $config->codescan->dtable = new stdclass();
 $config->codescan->dtable->fieldList['id']['title'] = 'ID';
 $config->codescan->dtable->fieldList['id']['type']  = 'id';
 
-$config->codescan->dtable->fieldList['name']['title']       = $lang->codescan->name;
-$config->codescan->dtable->fieldList['name']['name']        = 'name';
-$config->codescan->dtable->fieldList['name']['fixed']       = 'left';
-$config->codescan->dtable->fieldList['name']['type']        = 'shortTitle';
-$config->codescan->dtable->fieldList['name']['sortType']    = true;
-$config->codescan->dtable->fieldList['name']['width']       = '200';
-$config->codescan->dtable->fieldList['name']['hint']        = true;
-$config->codescan->dtable->fieldList['name']['show']        = true;
-$config->codescan->dtable->fieldList['name']['required']    = true;
-$config->codescan->dtable->fieldList['name']['checkbox']    = false;
-$config->codescan->dtable->fieldList['name']['link']        = array('module' => 'codescan', 'method' => 'view', 'params' => 'ruleID={id}');
+$config->codescan->dtable->fieldList['name']['title']    = $lang->codescan->name;
+$config->codescan->dtable->fieldList['name']['name']     = 'name';
+$config->codescan->dtable->fieldList['name']['fixed']    = 'left';
+$config->codescan->dtable->fieldList['name']['type']     = 'shortTitle';
+$config->codescan->dtable->fieldList['name']['sortType'] = true;
+$config->codescan->dtable->fieldList['name']['width']    = '200';
+$config->codescan->dtable->fieldList['name']['hint']     = true;
+$config->codescan->dtable->fieldList['name']['show']     = true;
+$config->codescan->dtable->fieldList['name']['required'] = true;
+$config->codescan->dtable->fieldList['name']['checkbox'] = false;
+$config->codescan->dtable->fieldList['name']['link']     = array('module' => 'codescan', 'method' => 'view', 'params' => 'ruleID={id}');
 
 $config->codescan->dtable->fieldList['lang']['title']    = $lang->codescan->language;
 $config->codescan->dtable->fieldList['lang']['name']     = 'lang';
@@ -501,6 +501,7 @@ $config->codescan->issue->dtable->fieldList['content']['show']     = true;
 $config->codescan->issue->dtable->fieldList['content']['sortType'] = false;
 $config->codescan->issue->dtable->fieldList['content']['required'] = true;
 $config->codescan->issue->dtable->fieldList['content']['checkbox'] = false;
+$config->codescan->issue->dtable->fieldList['content']['data-app'] = $app->tab;
 
 $config->codescan->issue->dtable->fieldList['repoBranch']['title']    = $lang->codescan->scanBranch;
 $config->codescan->issue->dtable->fieldList['repoBranch']['width']    = 150;
@@ -613,6 +614,7 @@ $config->codescan->manualIssue->dtable->fieldList['title']['show']     = true;
 $config->codescan->manualIssue->dtable->fieldList['title']['required'] = true;
 $config->codescan->manualIssue->dtable->fieldList['title']['sortType'] = false;
 $config->codescan->manualIssue->dtable->fieldList['title']['link']     = array('module' => 'codescan', 'method' => 'manualissueview', 'params' => 'issueID={id}&repoID={repoID}');
+$config->codescan->manualIssue->dtable->fieldList['title']['data-app'] = $app->tab;
 
 $config->codescan->manualIssue->dtable->fieldList['file']['name']     = 'path';
 $config->codescan->manualIssue->dtable->fieldList['file']['title']    = $lang->codescan->file;
