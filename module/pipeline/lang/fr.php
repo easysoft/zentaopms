@@ -65,6 +65,7 @@ $lang->pipeline->atDay           = 'Jours Person.';
 $lang->pipeline->atTime          = 'heure';
 $lang->pipeline->lastStatus      = 'Dern Statut';
 $lang->pipeline->lastExec        = 'Dern Exec';
+$lang->pipeline->updatedDate     = 'Last Updated';
 $lang->pipeline->comment         = 'Corres Mots cl閟';
 $lang->pipeline->customParam     = 'Paramètres de construction';
 $lang->pipeline->paramName       = 'Nom';
