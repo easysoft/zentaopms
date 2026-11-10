@@ -503,8 +503,10 @@ class projectZen extends project
         $this->view->disableParent        = $disableParent;
         $this->view->groups               = $this->loadModel('group')->getPairs();
 
-        $checkDeliverable = $this->project->checkUploadedDeliverable($projectID);
-        if(in_array($this->config->edition, array('max', 'ipd')) && $checkDeliverable) $this->view->disableModel = true;
+        if(in_array($this->config->edition, array('max', 'ipd')))
+        {
+            if($this->project->checkUploadedDeliverable($projectID)) $this->view->disableModel = true;
+        }
         unset($this->view->teams[$projectID]);
     }
 

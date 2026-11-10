@@ -4,12 +4,16 @@ global $lang;
 
 $fields = defineFieldList('bug');
 
+$bugProductID = data('bug.productID');
+$products     = data('products');
+$showBranch   = data('product.type') !== 'normal' && $bugProductID && is_array($products) && isset($products[$bugProductID]);
+
 $fields->field('product')
     ->control('inputGroup')
     ->required(true)
     ->items(false)
     ->itemBegin('product')->control('picker')->required(true)->items(data('products'))->value(data('bug.productID'))->itemEnd()
-    ->item((data('product.type') !== 'normal' && isset(data('products')[data('bug.productID')])) ? field('branch')->control('picker')->required(true)->boxClass('flex-none')->width('100px')->name('branch')->items(data('branches'))->value(data('bug.branch')) : null);
+    ->item($showBranch ? field('branch')->control('picker')->required(true)->boxClass('flex-none')->width('100px')->name('branch')->items(data('branches'))->value(data('bug.branch')) : null);
 
 $fields->field('module')
     ->control(array('control' => 'modulePicker', 'required' => true, 'manageLink' => createLink('tree', 'browse', 'rootID=' . data('bug.productID') . '&view=bug&currentModuleID=0&branch=' . data('bug.branch'))))

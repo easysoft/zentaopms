@@ -80,7 +80,8 @@ foreach($storyColumnList as $field)
     $cols[$field]    = $col;
 }
 
-$cols['stage']['statusMap'] = $lang->story->stageList + $lang->requirement->stageList;
+$cols['stage']['statusMap']      = $lang->story->stageList + $lang->requirement->stageList;
+$cols['title']['link']['module'] = $storyType;
 
 $stories = array_values($stories2Imported);
 
