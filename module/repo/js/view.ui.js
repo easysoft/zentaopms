@@ -55,8 +55,14 @@
     };
     const getLineCommit = (blames, line) =>
     {
-        const blame = blames && blames[line];
-        return blame && blame.revision ? blame.revision : '';
+        let currentLine = parseInt(line, 10);
+        while(currentLine > 0)
+        {
+            const blame = blames && blames[currentLine];
+            if(blame && blame.revision) return blame.revision;
+            currentLine--;
+        }
+        return '';
     };
     const issueMatchesBlame = (issue, blames) =>
     {

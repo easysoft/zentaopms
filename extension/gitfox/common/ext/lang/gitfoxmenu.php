@@ -126,7 +126,7 @@ $lang->repo->menu->tag      = array('link' => "{$lang->repo->tag}|repo|browsetag
 $lang->repo->menu->ppm      = array('link' => "{$lang->devops->ppm}|ppm|browse|repoID=%s");
 $lang->repo->menu->pipeline = array('link' => "{$lang->pipeline->common}|pipeline|browse|spaceID=0&repoID=%s&type=repo", 'subModule' => 'pipeline');
 $lang->repo->menu->artifact = array('link' => "{$lang->artifact->common}|artifact|browse|spaceID=0&repoID=%s&type=repo", 'subModule' => 'artifact');
-$lang->repo->menu->codescan = array('link' => "{$lang->devops->codescan}|codescan|task|repoID=%s", 'alias' => 'planview,createplan,editplan', 'subModule' => 'codescan', 'exclude' => 'codescan-issue');
+$lang->repo->menu->codescan = array('link' => "{$lang->devops->codescan}|codescan|task|repoID=%s", 'alias' => 'planview,createplan,editplan', 'subModule' => 'codescan', 'exclude' => 'codescan-issue,codescan-issueview,codescan-manualissueview');
 $lang->repo->menu->issue    = array('link' => "{$lang->devops->issue}|repo|review|repoID=%s", 'subModule' => 'bug,codescan', 'exclude' => 'codescan-task,codescan-plan,codescan-solution,codescan-ruleset,codescan-createplan,codescan-editplan');
 $lang->repo->menu->settings = array('link' => "{$lang->repoSettings->common}|repobranchtype|browse|repoID=%s", 'subModule' => 'reporeviewflow,repobranchtype', 'alias' => 'browsewebhooks,browserule,createwebhook,editwebhook,logwebhook,setarchive');
 
