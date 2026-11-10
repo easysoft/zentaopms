@@ -57,6 +57,7 @@ $fields->field('project')
 
 $fields->field('plan')
     ->label($lang->bug->plan)
+    ->control('picker')
     ->className('w-1/2 full:w-1/2')
     ->hidden($noMultipleProject)
     ->items(data('plans'))
