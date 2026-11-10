@@ -18,6 +18,8 @@ cid=0
  - 第4条的name属性 @流水线4
 - id正序首条第1条的name属性 @流水线1
 - id倒序首条第5条的name属性 @流水线5
+- 更新时间正序首条第1条的name属性 @流水线1
+- 更新时间倒序首条第5条的name属性 @流水线5
 - 无权限的空间与私有代码库下的流水线被过滤 @2
 - 只保留有权限的空间和代码库下的流水线
  - 第1条的name属性 @流水线1
@@ -49,6 +51,7 @@ $pipeline->status->range('active{5}');
 $pipeline->defaultBranch->range('main{5}');
 $pipeline->createdBy->range('admin{5}');
 $pipeline->createdDate->setNull();
+$pipeline->editedDate->range('`2026-01-01 00:00:00`,`2026-01-02 00:00:00`,`2026-01-03 00:00:00`,`2026-01-04 00:00:00`,`2026-01-05 00:00:00`');
 $pipeline->deleted->range('0');
 $pipeline->gen(5);
 
@@ -109,6 +112,8 @@ r($tester->getListTest(0, 0, 'repo')) && p('1:name;5:name') && e('流水线1;流
 r($tester->getListTest(0, 0, 'space')) && p('3:name;4:name') && e('流水线3;流水线4');// space级含id=3和id=4
 r($tester->getListTest(0, 0, '', 'id_asc')) && p('1:name') && e('流水线1');         // id正序首条
 r($tester->getListTest(0, 0, '', 'id_desc')) && p('5:name') && e('流水线5');        // id倒序首条
+r($tester->getListTest(0, 0, '', 'editedDate_asc')) && p('1:name') && e('流水线1');  // 更新时间正序首条
+r($tester->getListTest(0, 0, '', 'editedDate_desc')) && p('5:name') && e('流水线5'); // 更新时间倒序首条
 
 su('user1');
 r(count($tester->getListTest())) && p() && e('2');                    // 无权限的空间与私有代码库下的流水线被过滤

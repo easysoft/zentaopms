@@ -39,13 +39,13 @@ class gitfoxRepo
      */
     public function ls($path, $revision = 'HEAD')
     {
+        if(($revision === '' || $revision === 'HEAD') && !empty($this->branch)) $revision = $this->branch;
         if(!scm::checkRevision($revision)) return array();
         $path  = ltrim($path, '/');
         $api   = rtrim("content/{$path}", '/');
         $param = new stdclass();
         $param->includeCommit = true;
         $param->gitRef        = $revision;
-        if(!empty($this->branch)) $param->gitRef = $this->branch;
 
         $result = $this->fetch($api, $param);
         $list   = !empty($result->data) ? $result->data : array();
@@ -111,7 +111,7 @@ class gitfoxRepo
         $file->comment   = $file->latest_commit->title;
         $file->date      = date('Y-m-d H:i:s', strtotime($file->latest_commit->author->when));
         $file->committer = $file->latest_commit->author->identity->name;
-        $file->size      = $this->formatBytes($file->content->size);
+        $file->size      = isset($file->content->size) ? $this->formatBytes($file->content->size) : '';
 
         return $file;
     }

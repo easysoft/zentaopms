@@ -12,6 +12,68 @@ declare(strict_types=1);
 class codescanModel extends model
 {
     /**
+     * 处理问题数据。
+     * Process issue data.
+     *
+     * @param  object    $issue
+     * @access public
+     * @return object
+     */
+    public function processIssueData(object $issue): object
+    {
+        $issue->title      = zget($issue, 'title', '');
+        $issue->file       = zget($issue, 'path', '');
+        $issue->priority   = zget($issue, 'rulePriority', '');
+        $issue->type       = zget($issue, 'ruleType', '');
+
+        $payload = zget($issue, 'payload', new stdClass());
+        if(is_string($payload)) $payload = json_decode($payload);
+        if(!is_array($payload) && !is_object($payload)) $payload = new stdClass();
+        $issue->rulePlugin = (string)zget($issue, 'rulePlugin', '');
+        if($issue->rulePlugin === '') $issue->rulePlugin = (string)zget($payload, 'tool', '');
+
+        /* 新增字段：AI 扫描 + API v2.0 字段 */
+        $issue->scanMethod  = zget($issue, 'scanMethod', '');
+        $issue->category    = zget($issue, 'category', '');
+        $issue->severity    = zget($issue, 'severity', '');
+        $issue->content     = zget($issue, 'content', '');
+        $issue->startLine   = (int)zget($issue, 'startLine', 0);
+        $issue->endLine     = (int)zget($issue, 'endLine', 0);
+        $issue->oldCode     = zget($issue, 'oldCode', '');
+        $issue->newCode     = zget($issue, 'newCode', '');
+        $issue->ppmID       = (int)zget($issue, 'ppmID', 0);
+        $issue->ppmTitle    = zget($issue, 'ppmTitle', '');
+        $issue->oldFilePath = zget($issue, 'oldFilePath', '');
+        $issue->createdBy   = zget($issue, 'createdBy', '');
+        $issue->editedBy    = zget($issue, 'editedBy', '');
+
+        return $issue;
+    }
+
+    /**
+     * 处理人工审查问题数据。
+     * Process manual review issue data.
+     *
+     * @param  object $issue
+     * @param  int    $repoID
+     * @access public
+     * @return object
+     */
+    public function processManualIssueData(object $issue, int $repoID = 0): object
+    {
+        $title = html_entity_decode((string)zget($issue, 'title', ''), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        $issue->title = trim(preg_replace('/\s+/u', ' ', strip_tags($title)));
+        $issue->content = html_entity_decode((string)zget($issue, 'content', ''), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+
+        // 单行问题起止行号相同；起始行缺失时不展示行号。
+        if($issue->startLine > 0 && $issue->endLine < $issue->startLine) $issue->endLine = $issue->startLine;
+
+        $issue->lineRange = $issue->startLine > 0 ? "#{$issue->startLine}-#{$issue->endLine}" : '';
+
+        return $issue;
+    }
+
+    /**
      * 判断按钮是否可点击。
      * Judge an action is clickable or not.
      *
@@ -31,10 +93,12 @@ class codescanModel extends model
         if($action == 'exec' && !in_array($this->app->rawMethod, array('plan', 'planview'))) return false;
         if($action == 'issue' && $this->app->rawMethod != 'task') return false;
 
-        if($action == 'bug')          return empty($codeScan->bugID) && $codeScan->status != 'closed';
-        if($action == 'confirmissue') return $codeScan->status == 'wait';
-        if($action == 'activeissue')  return $codeScan->status == 'closed';
-        if($action == 'ignoreissue')  return in_array($codeScan->status, array('wait', 'todo'));
+        if($action == 'resolveissue') return $codeScan->status == 'wait';
+        if($action == 'closeissue')   return in_array($codeScan->status, array('wait', 'solved', 'ignore'));
+
+        // 人工审查问题的独立动作与 AI 评审问题保持相同的状态判断。
+        if($action == 'resolvemanualissue') return $codeScan->status == 'wait';
+        if($action == 'closemanualissue')   return in_array($codeScan->status, array('wait', 'solved'));
 
         if($action == 'resend') return $codeScan->status == 'failed';
 
@@ -943,7 +1007,7 @@ class codescanModel extends model
      * @access public
      * @return void
      */
-    public function changeIssueState(int|array $issueIdList, string $status, string $solution = '', string $solutionDate = '', int $ignoreDate = 0): bool
+    public function changeIssueState(int|array $issueIdList, string $status, string $solution = '', string $solutionDate = '', int $ignoreDate = 0, string $comment = '', string $actionType = ''): bool
     {
         if(is_numeric($issueIdList)) $issueIdList = array($issueIdList);
         foreach($issueIdList as $index => $issueID) $issueIdList[$index] = (int)$issueID;
@@ -954,17 +1018,24 @@ class codescanModel extends model
         if(!empty($solution))     $data->resolution = $solution;
         if(!empty($solutionDate)) $data->resolved   = $solutionDate;
         if(!empty($ignoreDate))   $data->ignored    = $ignoreDate == -1 ? -1 : $ignoreDate * 1000;
+        /* 激活回 wait 时清空上一次的解决方案，传空串即清空。 */
+        if($status == 'wait')     $data->resolution = '';
         $this->loadModel('gitfox')->request('/scan/issues/status', 'PUT', $data);
         if(dao::isError()) return false;
 
         $this->loadModel('action');
-        $status = !empty($ignoreDate) ? 'ignore' : $data->status;
+        $status     = !empty($ignoreDate) ? 'ignore' : $data->status;
+        /* 行为与状态不一致时（如转 Bug 落 closed）由调用方指定操作类型，保证操作历史可区分。 */
+        $actionType = $actionType ?: $status . 'ScanIssue';
         $repoPair = $this->loadModel('repo')->getRepoPairs();
+        /* 人工审查问题的操作历史与创建时保持一致，使用 scanissue 对象类型。 */
+        $manualIssues = $this->dao->select('id')->from(TABLE_SCANISSUE)->where('id')->in($issueIdList)->andWhere('scanMethod')->eq('manual')->fetchPairs('id', 'id');
         foreach($issueIdList as $issueID)
         {
             $issue = $this->getScanIssue($issueID, false);
             $extra = empty($issue) || empty($repoPair[$issue->repoID]) ? '' : "{$issue->title}|issueID={$issueID}&repoID={$repoPair[$issue->repoID]}";
-            $this->action->create('codescanissue', $issueID, $status . 'ScanIssue', '', $extra);
+            $objectType = isset($manualIssues[$issueID]) ? 'scanissue' : 'codescanissue';
+            $this->action->create($objectType, $issueID, $actionType, $comment, $extra);
         }
 
         return true;
@@ -1008,7 +1079,6 @@ class codescanModel extends model
             $issue->bugID     = isset($bugList[$issue->id]) ? $bugList[$issue->id] : 0;
             $issue->createdAt = $issue->createdDate;
             if(!empty($issue->trigger)) $issue->triggerName = isset($issue->trigger->triggerName) ? $issue->trigger->triggerName : zget($this->lang->codescan->triggerTypeList, $issue->trigger->triggerType);
-            if(!empty($issue->ignored) && $issue->ignored > 0 && $issue->ignored <= (time() * 1000)) $this->changeIssueState($issue->id, 'wait');
         }
 
         return $result;
@@ -1292,5 +1362,103 @@ class codescanModel extends model
         $result = json_decode(common::http($url, array('refresh' => 'true'), array(), $apiRoot->header, 'json'));
         $this->gitfox->getResponse($result);
         return !dao::isError();
+    }
+
+    /**
+     * 创建问题。
+     * Create issue.
+     *
+     * @param  object $formData
+     * @access public
+     * @return int
+     */
+    public function createIssue(object $formData): int
+    {
+        $this->dao->insert(TABLE_SCANISSUE)->data($formData)
+            ->autoCheck()
+            ->exec();
+
+        return $this->dao->lastInsertID();
+    }
+
+    /**
+     * 获取问题详情。
+     * Get issue detail.
+     *
+     * @param  int $issueID
+     * @access public
+     * @return object
+     */
+    public function getIssueByID(int $issueID): object
+    {
+        return $this->dao->select('*')->from(TABLE_SCANISSUE)->where('id')->eq($issueID)->fetch();
+    }
+
+    /**
+     * 获取人工审查问题列表（scanMethod=manual）。
+     * Get the manual review issue list.
+     *
+     * 问题优先按 ppmID 过滤，没有 ppmID 时才退回按 repoID 过滤；
+     * 状态取值与问题清单的标签一致（wait|solved|closed|converted）。
+     *
+     * @param  int     $ppmID
+     * @param  int     $repoID
+     * @param  ?object $pager
+     * @param  string  $status
+     * @access public
+     * @return array
+     */
+    public function getManualIssues(int $ppmID, int $repoID = 0, ?object $pager = null, string $status = ''): array
+    {
+        return $this->dao->select('t1.*')->from(TABLE_SCANISSUE)->alias('t1')
+            ->beginIF($status == 'converted')->innerJoin(TABLE_BUG)->alias('t2')->on('t1.id = t2.`issueKey`')->fi()
+            ->where('t1.deleted')->eq(0)
+            ->andWhere('t1.scanMethod')->eq('manual')
+            ->beginIF($status == 'converted')->andWhere('t2.deleted')->eq(0)->fi()
+            ->beginIF($status != 'converted' && $status != '' && $status != 'all')->andWhere('t1.status')->eq($status)->fi()
+            ->beginIF($ppmID > 0)->andWhere('t1.ppmID')->eq($ppmID)->fi()
+            ->beginIF($ppmID < 1 && $repoID > 0)->andWhere('t1.repoID')->eq($repoID)->fi()
+            ->orderBy('t1.id_desc')
+            ->page($pager)
+            ->fetchAll('id', false);
+    }
+
+    /**
+     * 获取问题列表。
+     * Get issue list.
+     *
+     * @param  int     $repoID
+     * @param  int     $ppmID
+     * @param  string|array $type 问题类型或扫描方式列表（ai|manual|static）。
+     * @param  string  $status 问题状态；bug/converted 表示已转缺陷。
+     * @param  ?object $pager
+     * @access public
+     * @return array
+     */
+    public function getIssues(int $repoID = 0, int $ppmID = 0, string|array $type = '', string $status = '', ?object $pager = null): array
+    {
+        $transferredStatus = in_array($status, array('bug', 'converted'));
+        $bugIssueSQL       = $transferredStatus ? $this->dao->select('`issueKey`')->from(TABLE_BUG)->where('deleted')->eq(0)->andWhere('`issueKey`')->ne('')->get() : '';
+        $scanMethods       = is_array($type) ? $type : ($type == 'static' ? array('check', 'smell') : ($type != '' && $type != 'all' ? array($type) : array()));
+
+        $issues = $this->dao->select('*')->from(TABLE_SCANISSUE)
+            ->where('deleted')->eq(0)
+            ->beginIF($repoID)->andWhere('`repoID`')->eq($repoID)->fi()
+            ->beginIF($ppmID)->andWhere('`ppmID`')->eq($ppmID)->fi()
+            ->beginIF($transferredStatus)->andWhere("id IN ($bugIssueSQL)")->fi()
+            ->beginIF(!$transferredStatus && $status != '' && $status != 'all')->andWhere('`status`')->eq($status)->fi()
+            ->beginIF(!empty($scanMethods))->andWhere('`scanMethod`')->in($scanMethods)->fi()
+            ->orderBy('id_desc')
+            ->page($pager)
+            ->fetchAll('id', false);
+        if(empty($issues)) return $issues;
+
+        $bugList = $this->dao->select('`issueKey`,`id`')->from(TABLE_BUG)
+            ->where('deleted')->eq(0)
+            ->andWhere('`issueKey`')->in(array_keys($issues))
+            ->fetchPairs('issueKey', 'id');
+        foreach($issues as $issueID => $issue) $issue->bugID = isset($bugList[$issueID]) ? (int)$bugList[$issueID] : 0;
+
+        return $issues;
     }
 }

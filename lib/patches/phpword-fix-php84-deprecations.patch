@@ -140,13 +140,13 @@
 +    protected function readStyleDefs(XMLReader $xmlReader, ?\DOMElement $parentNode = null, $styleDefs = array())
      {
          $styles = array();
- 
+
 --- a/vendor/phpoffice/phpword/src/PhpWord/Shared/OLERead.php
 +++ b/vendor/phpoffice/phpword/src/PhpWord/Shared/OLERead.php
 @@ -26,6 +26,83 @@ class OLERead
  {
      private $data = '';
- 
+
 +    /**
 +     * Big block depot chain
 +     *
@@ -226,7 +226,7 @@
 +
      // OLE identifier
      const IDENTIFIER_OLE = IDENTIFIER_OLE;
- 
+
 --- a/vendor/phpoffice/phpword/src/PhpWord/Shared/XMLReader.php
 +++ b/vendor/phpoffice/phpword/src/PhpWord/Shared/XMLReader.php
 @@ -91,7 +91,7 @@ class XMLReader
@@ -273,7 +273,7 @@
 +    public function countElements($path, ?\DOMElement $contextNode = null)
      {
          $elements = $this->getElements($path, $contextNode);
- 
+
 @@ -209,7 +209,7 @@ class XMLReader
       * @param \DOMElement $contextNode
       * @return bool
@@ -304,7 +304,7 @@
 +    public function setPhpWord(?PhpWord $phpWord = null)
      {
          $this->phpWord = $phpWord;
- 
+
 --- a/vendor/phpoffice/phpword/src/PhpWord/Writer/HTML.php
 +++ b/vendor/phpoffice/phpword/src/PhpWord/Writer/HTML.php
 @@ -44,7 +44,7 @@ class HTML extends AbstractWriter implements WriterInterface
@@ -315,7 +315,7 @@
 +    public function __construct(?PhpWord $phpWord = null)
      {
          $this->setPhpWord($phpWord);
- 
+
 --- a/vendor/phpoffice/phpword/src/PhpWord/Writer/HTML/Part/AbstractPart.php
 +++ b/vendor/phpoffice/phpword/src/PhpWord/Writer/HTML/Part/AbstractPart.php
 @@ -49,7 +49,7 @@ abstract class AbstractPart
@@ -343,7 +343,7 @@
 @@ -124,7 +124,7 @@ class Text extends AbstractElement
          }
      }
- 
+
 -    private function writeChangeInsertion($start = true, TrackChange $trackChange = null)
 +    private function writeChangeInsertion($start = true, ?TrackChange $trackChange = null)
      {
@@ -359,7 +359,7 @@
 +    public function __construct(?PhpWord $phpWord = null)
      {
          $this->setPhpWord($phpWord);
- 
+
 --- a/vendor/phpoffice/phpword/src/PhpWord/Writer/RTF/Part/AbstractPart.php
 +++ b/vendor/phpoffice/phpword/src/PhpWord/Writer/RTF/Part/AbstractPart.php
 @@ -49,7 +49,7 @@ abstract class AbstractPart

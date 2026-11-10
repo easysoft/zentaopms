@@ -61,7 +61,7 @@ class ppm extends control
      * @access public
      * @return void
      */
-    public function browse(int $repoID = 0, string $mode = 'status', string $param = 'opened', int $objectID = 0, string $orderBy = 'id_desc', int $recTotal = 0, int $recPerPage = 20, int $pageID = 1, int $spaceID = 0)
+    public function browse(int $repoID = 0, string $mode = 'status', string $param = 'opened', int $objectID = 0, string $orderBy = 'id_desc', int $recTotal = 0, int $recPerPage = 20, int $pageID = 1, int $spaceID = 0, int $allRepo = 0)
     {
         $serverHeath = $this->loadModel('gitfox')->checkHealth();
         if(!$serverHeath) return $this->locate($this->createLink('gitfox', "installGitFox"));
@@ -101,7 +101,7 @@ class ppm extends control
         if(empty($repoList)) $this->locate($this->repo->createLink('createRepo'));
 
         $accessibleRepos = $this->repo->getRepoPairs();
-        $browseAllRepos  = $this->config->vision == 'gitfox' && $this->app->tab == 'ppm';
+        $browseAllRepos  = ($this->config->vision == 'gitfox' && $this->app->tab == 'ppm') || $allRepo || commonModel::isDevopsHomeMenuPage();
         if(!$browseAllRepos)
         {
             if(!$repoID) $repoID = key($repoList);
@@ -135,7 +135,7 @@ class ppm extends control
         $ppmList       = $this->ppm->getList($mode, $param, $orderBy, array(), $repoID, 0, $pager, $spaceID, $repoIDList);
         $canEdit       = common::hasPriv($this->app->rawModule, 'edit');
         $reviewResults = $this->ppm->getReviewResults(array_keys($ppmList), $repoID);
-        $spaces = $this->config->vision == 'gitfox' ? $this->loadModel('space')->getPairs($this->app->user->admin ? '' : $this->app->user->account) : array();
+        $spaces = ($this->config->vision == 'gitfox' || $browseAllRepos) ? $this->loadModel('space')->getPairs($this->app->user->admin ? '' : $this->app->user->account) : array();
 
         /* 镜像代码库也加入筛选下拉框，选中后在页面上展示镜像提示。 */
         $spaceRepos = array();
@@ -169,6 +169,8 @@ class ppm extends control
         $this->view->spaceRepos = $spaceRepos;
         $this->view->spaces     = $spaces;
         $this->view->spaceID    = $spaceID;
+        $this->view->browseAllRepos = $browseAllRepos;
+        $this->view->allRepo    = $allRepo;
         $this->display();
     }
 
@@ -387,14 +389,16 @@ class ppm extends control
      * View a MR.
      *
      * @param  int    $id
-     * @param  string $type
+     * @param  string $type  页签类型（basic|files|commit|issue|bug）
      * @param  int    $recTotal
      * @param  int    $recPerPage
      * @param  int    $pageID
+     * @param  string $issueTab    问题清单当前分类（由 core/plugin 注册），该分类独占下面三个分页参数。
+     * @param  string $issueStatus 问题清单当前状态，默认激活。
      * @access public
      * @return void
      */
-    public function view(int $id, string $type = 'basic', string $param = 'all', int $recTotal = 0, int $recPerPage = 20, int $pageID = 0)
+    public function view(int $id, string $type = 'basic', string $param = 'all', int $recTotal = 0, int $recPerPage = 20, int $pageID = 0, string $issueTab = '', string $issueStatus = 'wait')
     {
         $ppm  = $this->ppm->fetchByID($id);
         if(!empty($ppm->repoID)) $this->loadModel('repo')->saveState((int)$ppm->repoID);
@@ -405,8 +409,9 @@ class ppm extends control
 
         $this->app->loadClass('pager', true);
         $commitPager = new pager($type == 'commit' ? $recTotal : 0, $recPerPage, $type == 'commit' ? $pageID : 1);
-        $bugPager    = new pager($type == 'bug'    ? $recTotal : 0, $recPerPage, $type == 'bug'    ? $pageID : 1);
         $objectPager = new pager($type == 'object' ? $recTotal : 0, $recPerPage, $type == 'object' ? $pageID : 1);
+        $issuePager  = new pager($type == 'issue' ? $recTotal : 0, $type == 'issue' ? $recPerPage : 20, $type == 'issue' ? $pageID : 1, 'issue');
+        $bugPager    = new pager($type == 'bug' ? $recTotal : 0, $recPerPage, $type == 'bug' ? $pageID : 1, 'bug');
 
         $fromRevision = !empty($ppm->mergeBaseSHA) ? $ppm->mergeBaseSHA : $ppm->targetBranch;
         $toRevision   = !empty($ppm->sourceSHA) ? $ppm->sourceSHA : $ppm->sourceBranch;
@@ -416,30 +421,68 @@ class ppm extends control
         $reviewResult     = $this->ppm->getReviewResult($reviewers, empty($flow) ? array() : $flow);
         $defaultMergeType = $this->cookie->mergeType ? $this->cookie->mergeType : 'merge';
 
-        $this->view->title            = empty($repo->name) ? $this->lang->ppm->common : $repo->name . ' - ' . $this->lang->ppm->common;
-        $this->view->ppm              = $ppm;
-        $this->view->reviewers        = $reviewers;
-        $this->view->reviewResult     = $reviewResult;
-        $this->view->repo             = $repo;
-        $this->view->repoID           = $repo->id;
-        $this->view->flow             = $flow;
-        $this->view->commitLogs       = $this->ppm->apiGetMRCommits($ppm->targetRepoID, $ppm->id, $commitPager);
-        $this->view->bugs             = $this->ppm->getBugsByCommits($repo->id, $ppm->id, $bugPager);
-        $this->view->linkObjects      = $this->ppm->getRelationByBranch($repo, $ppm->sourceSHA, $ppm->mergeBaseSHA, $param, $objectPager);
-        $this->view->commitPager      = $commitPager;
-        $this->view->bugPager         = $bugPager;
-        $this->view->objectPager      = $objectPager;
-        $this->view->type             = $type;
-        $this->view->fromRevision     = helper::safe64Encode($fromRevision);
-        $this->view->toRevision       = helper::safe64Encode($toRevision);
-        $this->view->users            = $this->loadModel('user')->getPairs('noletter');
-        $this->view->oldRevision      = $ppm->targetBranch;
-        $this->view->newRevision      = $ppm->sourceBranch;
-        $this->view->defaultMergeType = $defaultMergeType;
-        $this->view->checkResult      = $this->ppmZen->getCheckResult($ppm, $reviewResult, $this->view->bugs, $defaultMergeType);
-        $this->view->param            = $param;
-        $this->view->rule             = $this->loadModel('repobranchrule')->getRuleByBranchName($ppm->targetRepoID, $ppm->targetBranch);
-        $this->view->pipelines        = $this->ppm->getPipelinesByPPM($ppm);
+        $issueTabs          = $this->ppmZen->getIssueTabs();
+        $availableIssueTabs = array_keys($issueTabs);
+
+        $issues            = array();
+        $issueStatusMenu   = array();
+        $issueStatusLink   = '';
+        $issuePagerOptions = array();
+        if(!in_array($issueTab, $availableIssueTabs))
+        {
+            $issueTab = (string)$this->cookie->issueTab;
+        }
+        if(!in_array($issueTab, $availableIssueTabs)) $issueTab = reset($availableIssueTabs);
+
+        $issueStatusList = zget($this->config->ppm->issueStatusList, $issueTab, array());
+        if(!in_array($issueStatus, $issueStatusList)) $issueStatus = 'wait';
+
+        $issues = $this->ppm->getIssueList((int)$ppm->targetRepoID, (int)$ppm->id, $issueTab, $issueStatus, $issuePager);
+
+        foreach($issueStatusList as $statusKey) $issueStatusMenu[$statusKey] = zget($this->lang->ppm->issueStatusTabs, $statusKey, $statusKey);
+        $issueStatusLink = "id={$ppm->id}&type=issue&param=&recTotal=0&recPerPage=20&pageID=1&issueTab={$issueTab}&issueStatus={key}";
+        $issuePagerOptions = array
+        (
+            'recPerPage'  => $issuePager->recPerPage,
+            'recTotal'    => $issuePager->recTotal,
+            'linkCreator' => $this->createLink('ppm', 'view', "id={$ppm->id}&type=issue&param=&recTotal={$issuePager->recTotal}&recPerPage={recPerPage}&pageID={page}&issueTab={$issueTab}&issueStatus={$issueStatus}")
+        );
+
+        helper::setcookie('issueTab', (string)$issueTab, $this->config->cookieLife, $this->config->webRoot, '', $this->config->cookieSecure, true);
+        $issueTotal = $this->ppm->getIssueTotal((int)$ppm->targetRepoID, (int)$ppm->id, array_keys($issueTabs));
+
+        $this->view->title             = empty($repo->name) ? $this->lang->ppm->common : $repo->name . ' - ' . $this->lang->ppm->common;
+        $this->view->ppm               = $ppm;
+        $this->view->reviewers         = $reviewers;
+        $this->view->reviewResult      = $reviewResult;
+        $this->view->repo              = $repo;
+        $this->view->repoID            = $repo->id;
+        $this->view->flow              = $flow;
+        $this->view->commitLogs        = $this->ppm->apiGetMRCommits($ppm->targetRepoID, $ppm->id, $commitPager);
+        $this->view->issues            = $issues;
+        $this->view->issueStatusMenu   = $issueStatusMenu;
+        $this->view->issueStatusLink   = $issueStatusLink;
+        $this->view->issuePagerOptions = $issuePagerOptions;
+        $this->view->issueTotal        = $issueTotal;
+        $this->view->issueTabs         = $issueTabs;
+        $this->view->linkObjects       = $this->ppm->getRelationByBranch($repo, $ppm->sourceSHA, $ppm->mergeBaseSHA, $param, $objectPager);
+        $this->view->commitPager       = $commitPager;
+        $this->view->issuePager        = $issuePager;
+        $this->view->bugPager          = $bugPager;
+        $this->view->objectPager       = $objectPager;
+        $this->view->type              = $type;
+        $this->view->issueTab          = $issueTab;
+        $this->view->issueStatus       = $issueStatus;
+        $this->view->fromRevision      = helper::safe64Encode($fromRevision);
+        $this->view->toRevision        = helper::safe64Encode($toRevision);
+        $this->view->users             = $this->loadModel('user')->getPairs('noletter');
+        $this->view->oldRevision       = $ppm->targetBranch;
+        $this->view->newRevision       = $ppm->sourceBranch;
+        $this->view->defaultMergeType  = $defaultMergeType;
+        $this->view->checkResult       = $this->ppmZen->getCheckResult($ppm, $reviewResult, $issues, $defaultMergeType);
+        $this->view->param             = $param;
+        $this->view->rule              = $this->loadModel('repobranchrule')->getRuleByBranchName($ppm->targetRepoID, $ppm->targetBranch);
+        $this->view->pipelines         = $this->ppm->getPipelinesByPPM($ppm);
         $this->display();
     }
 
@@ -825,36 +868,50 @@ class ppm extends control
      * @param  string $targetBranch
      * @param  int $recPerPage
      * @param  int $pageID
+     * @param  string $tab
      * @access public
      * @return void
      */
-    public function ajaxGetCreateCheckList(int $repoID, string $sourceBranch, string $targetBranch, int $recPerPage = 20, int $pageID = 1)
+    public function ajaxGetCreateCheckList(int $repoID, string $sourceBranch, string $targetBranch, int $recPerPage = 20, int $pageID = 1, string $tab = 'commit')
     {
+        global $config;
+
         $sourceBranch = helper::safe64Decode($sourceBranch);
         $targetBranch = helper::safe64Decode($targetBranch);
+        $tab          = strtolower($tab);
 
-        $repo = $this->loadModel('repo')->getByID($repoID);
-        $scm  = $this->app->loadClass('scm');
-        $scm->setEngine($repo);
+        $allowedTabs = $config->edition == 'gitfox' ? array('commit', 'diff') : array('commit', 'diff', 'object');
+        if(!in_array($tab, $allowedTabs, true)) $tab = 'commit';
 
         $this->app->loadClass('pager', true);
-        $commitPager = new pager(0, $recPerPage, $pageID);
-        $objectPager = new pager(0, $recPerPage, $pageID);
 
-        $commits = $this->ppm->getCommitListByBranch($repo, $sourceBranch, $targetBranch, $commitPager);
-        $diffs   = $scm->diff('', $targetBranch, $sourceBranch, 'yes', 'isBranchOrTag', true);
-        $objects = $this->ppm->getRelationByBranch($repo, $sourceBranch, $targetBranch, '', $objectPager);
+        if($tab == 'commit')
+        {
+            $commitPager = new pager(0, $recPerPage, $pageID);
+            $repo        = $this->loadModel('repo')->getByID($repoID);
 
-        $this->view->commits      = $commits;
-        $this->view->objects      = $objects;
-        $this->view->diffs        = $diffs;
-        $this->view->commitPager  = $commitPager;
-        $this->view->objectPager  = $objectPager;
+            $this->view->commits     = $this->ppm->getCommitListByBranch($repo, $sourceBranch, $targetBranch, $commitPager);
+            $this->view->commitPager = $commitPager;
+            $this->view->users       = $this->loadModel('user')->getPairs('noletter|noclosed|nodeleted');
+        }
+        elseif($tab == 'object')
+        {
+            $objectPager = new pager(0, $recPerPage, $pageID);
+            $repo        = $this->loadModel('repo')->getByID($repoID);
+
+            $this->view->objects     = $this->ppm->getRelationByBranch($repo, $sourceBranch, $targetBranch, '', $objectPager);
+            $this->view->objectPager = $objectPager;
+            $this->view->users       = $this->loadModel('user')->getPairs('noletter|noclosed|nodeleted');
+        }
+        else
+        {
+            $this->view->diffUrl = $this->createLink('repo', 'ajaxGetDiffs', "repoID={$repoID}&fromVersion=" . helper::safe64Encode($targetBranch) . "&toVersion=" . helper::safe64Encode($sourceBranch));
+        }
+
+        $this->view->tab          = $tab;
         $this->view->repoID       = $repoID;
-        $this->view->repo         = $repo;
         $this->view->sourceBranch = $sourceBranch;
         $this->view->targetBranch = $targetBranch;
-        $this->view->users        = $this->loadModel('user')->getPairs('noletter|noclosed|nodeleted');
         $this->display();
     }
 

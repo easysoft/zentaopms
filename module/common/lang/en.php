@@ -390,7 +390,9 @@ $lang->devops->execution        = 'Execution';
 $lang->artifact->common         = 'Artifact Repository';
 $lang->ssh->common              = 'SSH Key';
 $lang->codeReview->common       = 'Code Review';
-$lang->runner->common           = 'Runner';
+$lang->ppm->common              = 'Review Requests';
+$lang->runner->common           = 'Executor';
+$lang->runner->browse           = 'Executor List';
 $lang->repobranchrule->common   = 'Branch Rule';
 
 $lang->dashboard       = 'Overview';
@@ -496,6 +498,7 @@ $lang->devops->scanPlan     = 'Scan Plan';
 $lang->devops->scanTask     = 'Scan Task';
 $lang->devops->reviewIssue  = 'Review Issue';
 $lang->devops->scanIssue    = 'Scan Issue';
+$lang->devops->issue        = 'Issue';
 $lang->devops->ruleSet      = 'Rule Set';
 $lang->devops->system       = 'Applications';
 $lang->systemManage->common = 'Applications';
@@ -506,7 +509,11 @@ $lang->scanplan->common     = 'Scan Plan';
 $lang->scantask->common     = 'Scan Task';
 $lang->scanissue->common    = 'Scan Issue';
 $lang->scanOverview->common = 'Scan Overview';
-$lang->provider->common     = 'Service';
+$lang->provider->common     = 'Third-party Services';
+$lang->variable->common     = 'Variable';
+$lang->codescan->common     = 'Code Scan';
+
+$lang->resourceManage->common = 'Resources';
 
 $lang->admin->module      = 'Feature Settings';
 $lang->admin->system      = 'System';

@@ -209,7 +209,7 @@ $lang->action->objectTypes['gitfoxuser']       = 'GitFox用户';
 $lang->action->objectTypes['repotag']          = '代码标签';
 $lang->action->objectTypes['repobranch']       = '代码分支';
 $lang->action->objectTypes['pullreq']          = '推送请求';
-$lang->action->objectTypes['runner']           = 'Runner';
+$lang->action->objectTypes['runner']           = '执行器';
 $lang->action->objectTypes['codescanrule']     = '代码扫描规则';
 $lang->action->objectTypes['codescanruleset']  = '代码扫描规则集';
 $lang->action->objectTypes['codescansolution'] = '代码扫描方案';
@@ -220,6 +220,8 @@ $lang->action->objectTypes['codescantask']     = '代码扫描任务';
 $lang->action->objectTypes['compile']          = '流水线执行记录';
 $lang->action->objectTypes['gitfoxbranch']     = '代码分支';
 $lang->action->objectTypes['provider']         = '服务';
+$lang->action->objectTypes['variable']         = '变量';
+$lang->action->objectTypes['scanissue']        = '问题';
 
 /* 用来描述操作历史记录。*/
 $lang->action->desc = new stdclass();

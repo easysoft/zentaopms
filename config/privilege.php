@@ -199,6 +199,7 @@ $config->logonMethods[] = 'zai.ajaxgetuseragent';
 $config->logonMethods[] = 'zai.ajaxsearchknowledges';
 $config->logonMethods[] = 'zai.syncvectorization';
 $config->logonMethods[] = 'repo.import';
+$config->logonMethods[] = 'repo.addissue';
 
 /* Ajax 方法依赖的方法。The methods that Ajax methods depend on. */
 $config->ajaxDependencies['action.ajaxgetlist']                               = ['action.comment', 'action.editcomment'];
@@ -404,13 +405,15 @@ $config->ajaxDependencies['repo.ajaxmirrorsyncprogress']                      = 
 $config->ajaxDependencies['repo.ajaxprojectsofproducts']                      = ['repo.create', 'repo.edit'];
 $config->ajaxDependencies['repo.ajaxshowimportprogress']                      = 'repo.import';
 $config->ajaxDependencies['repo.ajaxshowimportresult']                        = 'repo.import';
-$config->ajaxDependencies['repo.ajaxgetbranchesandtags']                      = 'repo.createbranch';
+$config->ajaxDependencies['repo.ajaxgetbranchesandtags']                      = ['repo.createbranch', 'repo.browse', 'repo.view', 'repo.diff', 'repo.review'];
 $config->ajaxDependencies['repo.ajaxgetbranchoptions']                        = 'repo.diff';
 $config->ajaxDependencies['repo.ajaxgetcommitinfo']                           = ['repo.ajaxgeteditorcontent', 'repo.diff', 'repo.view', 'repo.browse'];
 $config->ajaxDependencies['repo.ajaxgetcommitrelation']                       = ['repo.ajaxgeteditorcontent', 'mr.browse', 'mr.view'];
 $config->ajaxDependencies['repo.ajaxgetdiffeditorcontent']                    = ['mr.diff', 'repo.diff', 'repo.browse', 'repo.view'];
 $config->ajaxDependencies['repo.ajaxgetexecutions']                           = 'repo.ajaxgeteditorcontent';
 $config->ajaxDependencies['repo.ajaxgetfilecommitinfo']                       = 'repo.browse';
+$config->ajaxDependencies['repo.ajaxgetfilecontent']                          = ['repo.browse', 'repo.view', 'repo.diff', 'repo.review'];
+$config->ajaxDependencies['repo.ajaxgetfilepreview']                          = ['repo.browse', 'repo.view', 'repo.diff', 'repo.review'];
 $config->ajaxDependencies['repo.ajaxgetgroups']                               = 'repo.createrepo';
 $config->ajaxDependencies['repo.ajaxgethosts']                                = 'repo.create';
 $config->ajaxDependencies['repo.ajaxgetprojects']                             = ['repo.createrepo', 'repo.create'];
@@ -506,7 +509,10 @@ $config->ajaxDependencies['pipeline.ajaxgetrunners']                          = 
 $config->ajaxDependencies['pipeline.ajaxgetrepos']                            = 'pipeline.arrange';
 $config->ajaxDependencies['pipeline.ajaxgetrepoids']                          = 'pipeline.arrange';
 $config->ajaxDependencies['codescan.ajaxgetscanplans']                        = 'pipeline.arrange';
-$config->ajaxDependencies['repo.ajaxgetdiffs']                                = ['ppm.view', 'repo.diff'];
+$config->ajaxDependencies['repo.ajaxgetdiffs']                                = ['ppm.view', 'ppm.create', 'repo.diff'];
+$config->ajaxDependencies['repo.ajaxdownloaddiff']                            = ['ppm.view', 'repo.diff'];
+$config->ajaxDependencies['repo.ajaxgetissues']                               = ['ppm.view', 'repo.diff'];
+$config->ajaxDependencies['repo.ajaxgetissue']                                = ['ppm.view', 'repo.diff'];
 
 /* 表清单、表结构不单独授权，跟随「数据库查询接口」。Table list and schema follow the database query privilege. */
 $config->dev = new stdclass();

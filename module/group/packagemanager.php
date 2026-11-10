@@ -391,6 +391,14 @@ $config->group->subset->pipeline = new stdclass();
 $config->group->subset->pipeline->order = 2350;
 $config->group->subset->pipeline->nav   = 'devops';
 
+$config->group->subset->runner = new stdclass();
+$config->group->subset->runner->order = 2351;
+$config->group->subset->runner->nav   = 'devops';
+
+$config->group->subset->variable = new stdclass();
+$config->group->subset->variable->order = 2355;
+$config->group->subset->variable->nav   = 'devops';
+
 $config->group->subset->codeScan = new stdclass();
 $config->group->subset->codeScan->order = 2420;
 $config->group->subset->codeScan->nav   = 'devops';
@@ -414,6 +422,10 @@ $config->group->subset->systemManage->nav   = 'devops';
 $config->group->subset->deployment = new stdclass();
 $config->group->subset->deployment->order = 2480;
 $config->group->subset->deployment->nav   = 'devops';
+
+$config->group->subset->resourceManage = new stdclass();
+$config->group->subset->resourceManage->order = 2490;
+$config->group->subset->resourceManage->nav   = 'devops';
 
 $config->group->subset->configure = new stdclass();
 $config->group->subset->configure->order = 2900;
@@ -1775,6 +1787,7 @@ $config->group->package->host->subset = 'deployment';
 $config->group->package->host->privs  = array();
 $config->group->package->host->privs['host-create']       = array('edition' => 'open,biz,max,ipd', 'vision' => 'rnd', 'order' => 10, 'depend' => array('host-browse'), 'recommend' => array('host-changeStatus', 'host-edit'));
 $config->group->package->host->privs['host-edit']         = array('edition' => 'open,biz,max,ipd', 'vision' => 'rnd', 'order' => 15, 'depend' => array('host-browse'), 'recommend' => array('host-changeStatus', 'host-create'));
+$config->group->package->host->privs['host-unlinkEnv']    = array('edition' => 'open,biz,max,ipd', 'vision' => 'rnd', 'order' => 20, 'depend' => array('host-browse'), 'recommend' => array('host-edit'));
 $config->group->package->host->privs['host-delete']       = array('edition' => 'open,biz,max,ipd', 'vision' => 'rnd', 'order' => 25, 'depend' => array('host-browse'), 'recommend' => array('host-create', 'host-edit'));
 $config->group->package->host->privs['host-changeStatus'] = array('edition' => 'open,biz,max,ipd', 'vision' => 'rnd', 'order' => 30, 'depend' => array('host-browse'), 'recommend' => array('host-create', 'host-edit'));
 
@@ -2878,6 +2891,7 @@ $config->group->package->browseCodeIssue->privs  = array();
 $config->group->package->browseCodeIssue->privs['repo-review']     = array('edition' => 'open,biz,max,ipd', 'vision' => 'rnd', 'order' => 0, 'depend' => array('repo-diff'), 'recommend' => array('repo-addBug', 'repo-editBug'));
 $config->group->package->browseCodeIssue->privs['codescan-issue']     = array('edition' => 'open,biz,max,ipd', 'vision' => 'rnd', 'order' => 10, 'depend' => array('repo-maintain'), 'recommend' => array());
 $config->group->package->browseCodeIssue->privs['codescan-issueView'] = array('edition' => 'open,biz,max,ipd', 'vision' => 'rnd', 'order' => 15, 'depend' => array('codescan-issue'), 'recommend' => array());
+$config->group->package->browseCodeIssue->privs['codescan-manualIssueView'] = array('edition' => 'open,biz,max,ipd', 'vision' => 'rnd', 'order' => 17, 'depend' => array('repo-review'), 'recommend' => array());
 $config->group->package->browseCodeIssue->privs['repo-addComment'] = array('edition' => 'open,biz,max,ipd', 'vision' => 'rnd', 'order' => 20, 'depend' => array('repo-diff'), 'recommend' => array('repo-addBug', 'repo-editBug', 'repo-editComment', 'repo-review'));
 
 $config->group->package->reviewCodeIssue = new stdclass();
@@ -2892,9 +2906,10 @@ $config->group->package->processScanIssues = new stdclass();
 $config->group->package->processScanIssues->order  = 2610;
 $config->group->package->processScanIssues->subset = 'codereview';
 $config->group->package->processScanIssues->privs  = array();
-$config->group->package->processScanIssues->privs['codescan-ignoreIssue']  = array('edition' => 'open,biz,max,ipd', 'vision' => 'rnd', 'order' => 5,  'depend' => array('codescan-issue'), 'recommend' => array('codescan-issueView', 'codescan-confirmIssue', 'codescan-activeIssue'));
-$config->group->package->processScanIssues->privs['codescan-confirmIssue'] = array('edition' => 'open,biz,max,ipd', 'vision' => 'rnd', 'order' => 10, 'depend' => array('codescan-issue'), 'recommend' => array('codescan-issueView', 'codescan-ignoreIssue', 'codescan-activeIssue'));
-$config->group->package->processScanIssues->privs['codescan-activeIssue']  = array('edition' => 'open,biz,max,ipd', 'vision' => 'rnd', 'order' => 15, 'depend' => array('codescan-issue'), 'recommend' => array('codescan-issueView', 'codescan-ignoreIssue', 'codescan-confirmIssue'));
+$config->group->package->processScanIssues->privs['codescan-resolveIssue'] = array('edition' => 'open,biz,max,ipd', 'vision' => 'rnd', 'order' => 10, 'depend' => array('codescan-issue'), 'recommend' => array('codescan-issueView', 'codescan-closeIssue'));
+$config->group->package->processScanIssues->privs['codescan-closeIssue']   = array('edition' => 'open,biz,max,ipd', 'vision' => 'rnd', 'order' => 12, 'depend' => array('codescan-issue'), 'recommend' => array('codescan-issueView', 'codescan-resolveIssue'));
+$config->group->package->processScanIssues->privs['codescan-resolveManualIssue'] = array('edition' => 'open,biz,max,ipd', 'vision' => 'rnd', 'order' => 22, 'depend' => array('repo-review'), 'recommend' => array('codescan-manualIssueView', 'codescan-closeManualIssue'));
+$config->group->package->processScanIssues->privs['codescan-closeManualIssue']   = array('edition' => 'open,biz,max,ipd', 'vision' => 'rnd', 'order' => 25, 'depend' => array('repo-review'), 'recommend' => array('codescan-manualIssueView', 'codescan-resolveManualIssue'));
 
 $config->group->package->editor = new stdclass();
 $config->group->package->editor->order  = 10;
@@ -3042,6 +3057,20 @@ $config->group->package->managePipeline->privs['pipeline-create']  = array('edit
 $config->group->package->managePipeline->privs['pipeline-edit']    = array('edition' => 'open,biz,max,ipd', 'vision' => 'rnd', 'order' => 10, 'depend' => array('pipeline-browse'), 'recommend' => array('pipeline-create', 'pipeline-arrange'));
 $config->group->package->managePipeline->privs['pipeline-arrange'] = array('edition' => 'open,biz,max,ipd',      'vision' => 'rnd', 'order' => 15, 'depend' => array('pipeline-browse'), 'recommend' => array('pipeline-create', 'pipeline-edit'));
 $config->group->package->managePipeline->privs['pipeline-delete']  = array('edition' => 'open,biz,max,ipd', 'vision' => 'rnd', 'order' => 20, 'depend' => array('pipeline-browse'), 'recommend' => array('pipeline-create', 'pipeline-edit', 'pipeline-arrange'));
+
+$config->group->package->browseVariable = new stdclass();
+$config->group->package->browseVariable->order  = 5;
+$config->group->package->browseVariable->subset = 'variable';
+$config->group->package->browseVariable->privs  = array();
+$config->group->package->browseVariable->privs['variable-browse'] = array('edition' => 'open,biz,max,ipd', 'vision' => 'rnd', 'order' => 5, 'depend' => array(), 'recommend' => array('variable-create', 'variable-edit', 'variable-delete'));
+
+$config->group->package->manageVariable = new stdclass();
+$config->group->package->manageVariable->order  = 15;
+$config->group->package->manageVariable->subset = 'variable';
+$config->group->package->manageVariable->privs  = array();
+$config->group->package->manageVariable->privs['variable-create'] = array('edition' => 'open,biz,max,ipd', 'vision' => 'rnd', 'order' => 5,  'depend' => array('variable-browse'), 'recommend' => array('variable-edit', 'variable-delete'));
+$config->group->package->manageVariable->privs['variable-edit']   = array('edition' => 'open,biz,max,ipd', 'vision' => 'rnd', 'order' => 10, 'depend' => array('variable-browse'), 'recommend' => array('variable-create', 'variable-delete'));
+$config->group->package->manageVariable->privs['variable-delete'] = array('edition' => 'open,biz,max,ipd', 'vision' => 'rnd', 'order' => 15, 'depend' => array('variable-browse'), 'recommend' => array('variable-create', 'variable-edit'));
 
 $config->group->package->backup = new stdclass();
 $config->group->package->backup->order  = 5;
@@ -4153,7 +4182,7 @@ $config->group->package->repoRules->privs['repo-setRules'] = array('edition' => 
 
 $config->group->package->provider = new stdclass();
 $config->group->package->provider->order  = 2385;
-$config->group->package->provider->subset = 'configure';
+$config->group->package->provider->subset = 'resourceManage';
 $config->group->package->provider->privs  = array();
 $config->group->package->provider->privs['provider-browse'] = array('edition' => 'open,biz,max,ipd', 'vision' => 'rnd', 'order' => 5, 'depend' => array(), 'recommend' => array('provider-create', 'provider-edit', 'provider-delete'));
 $config->group->package->provider->privs['provider-create'] = array('edition' => 'open,biz,max,ipd', 'vision' => 'rnd', 'order' => 5, 'depend' => array(), 'recommend' => array('provider-edit', 'provider-delete'));
@@ -4161,14 +4190,14 @@ $config->group->package->provider->privs['provider-edit']   = array('edition' =>
 $config->group->package->provider->privs['provider-delete'] = array('edition' => 'open,biz,max,ipd', 'vision' => 'rnd', 'order' => 5, 'depend' => array('provider-browse'), 'recommend' => array('provider-create', 'provider-edit'));
 
 $config->group->package->browseRunner = new stdclass();
-$config->group->package->browseRunner->order  = 2390;
-$config->group->package->browseRunner->subset = 'configure';
+$config->group->package->browseRunner->order  = 5;
+$config->group->package->browseRunner->subset = 'runner';
 $config->group->package->browseRunner->privs  = array();
 $config->group->package->browseRunner->privs['runner-browse'] = array('edition' => 'open,biz,max,ipd', 'vision' => 'rnd', 'order' => 5,  'depend' => array(), 'recommend' => array('runner-create', 'runner-changeState', 'runner-edit', 'runner-delete'));
 
 $config->group->package->manageRunner = new stdclass();
-$config->group->package->manageRunner->order  = 2395;
-$config->group->package->manageRunner->subset = 'configure';
+$config->group->package->manageRunner->order  = 10;
+$config->group->package->manageRunner->subset = 'runner';
 $config->group->package->manageRunner->privs  = array();
 $config->group->package->manageRunner->privs['runner-create']      = array('edition' => 'open,biz,max,ipd', 'vision' => 'rnd', 'order' => 10,  'depend' => array('runner-browse'), 'recommend' => array('runner-edit', 'runner-changeState', 'runner-delete'));
 $config->group->package->manageRunner->privs['runner-changeState'] = array('edition' => 'open,biz,max,ipd', 'vision' => 'rnd', 'order' => 15,  'depend' => array('runner-browse'), 'recommend' => array('runner-create', 'runner-edit', 'runner-delete'));

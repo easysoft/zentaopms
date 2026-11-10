@@ -41,7 +41,7 @@ window.renderIssueCell = function (result, {col, row})
 
 $(document).off('click','.batch-btn').on('click', '.batch-btn', function()
 {
-    const dtable = zui.DTable.query($(this).target);
+    const dtable = zui.DTable.query($(this));
     const checkedList = dtable.$.getChecks();
     if(!checkedList.length) return;
 
@@ -49,24 +49,15 @@ $(document).off('click','.batch-btn').on('click', '.batch-btn', function()
     const filter    = [];
     const url       = $(this).data('url');
     const type      = $(this).data('type');
-    const isBugBtn  = $(this).hasClass('bug-btn');
     const isAjaxBtn = $(this).hasClass('ajax-btn');
     let   hasIssue  = false;
     checkedList.forEach((id) => {
-        const rowData = dtable.$.getRowInfo(id).data;
-        if(isBugBtn && (rowData.bugID || !['wait', 'todo'].includes(rowData.status)))
-        {
-            filter.push('#' + id);
-        }
-        else if(type == 'active' && rowData.status != 'closed')
-        {
-            filter.push('#' + id);
-        }
-        else if(type == 'confirm' && rowData.status != 'wait')
-        {
-            filter.push('#' + id);
-        }
-        else if(type == 'ignore' && rowData.status != 'wait' && rowData.status != 'todo')
+        const rowData  = dtable.$.getRowInfo(id).data;
+        const status   = rowData.status;
+        const allowed  = (window.batchStatus && window.batchStatus[type] ? window.batchStatus[type] : []).includes(status);
+        const blocker  = window.batchBlockers && window.batchBlockers[type] ? window.batchBlockers[type] : '';
+        const blocked  = blocker ? !!rowData[blocker] : false;
+        if(!allowed || blocked)
         {
             filter.push('#' + id);
         }
@@ -78,11 +69,29 @@ $(document).off('click','.batch-btn').on('click', '.batch-btn', function()
     });
 
     const issueIdList = form.getAll('issueIdList[]');
-    if(issueIdList.length > 0) $.cookie.set('issueIdList', issueIdList.join('|'));
+    if(type !== 'close' && issueIdList.length > 0) $.cookie.set('issueIdList', issueIdList.join('|'));
 
     if(!hasIssue) return false;
 
-    isAjaxBtn ? $.ajaxSubmit({url, data: form}) : (type != 'ignore' ? loadPage(url, '#mainContainer') : loadModal(url));
+    if(isAjaxBtn)
+    {
+        $.ajaxSubmit({url, data: form});
+        return true;
+    }
+
+    if(['ignore', 'close'].includes(type))
+    {
+        let modalUrl = url;
+        if(type === 'close')
+        {
+            const separator = modalUrl.includes('?') ? '&' : '?';
+            modalUrl += separator + 'issueIdList=' + encodeURIComponent(issueIdList.join(','));
+        }
+        loadModal(modalUrl);
+        return true;
+    }
+
+    loadPage(url, '#mainContainer');
     return true;
 });
 

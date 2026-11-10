@@ -14,9 +14,14 @@ formPanel
     set::formID('artifactUploadForm'),
     set::title($title),
     set::submitBtnText($lang->save),
-    set::ajax(array('beforeSubmit' => jsRaw('window.checkArtifactBeforeUpload'), 'onFail' => jsRaw('window.artifactOnFail'))),
+    set::ajax(array('beforeSubmit' => jsRaw('window.checkArtifactBeforeUpload'))),
     set::actions(array('submit', array('text' => $lang->cancel, 'data-on' => 'click', 'data-call' => 'cancelArtifactUpload'))),
     formHidden('artifactFormUrl', createLink('artifact', 'uploadArtifact', "artifactID={$artifactLibID}&path={$path}")),
+    formHidden('artifactUploadPath', $path),
+    formHidden('artifactUploadingText', $lang->artifact->uploadingFile),
+    formHidden('artifactUploadComplete', $lang->artifact->uploadComplete),
+    formHidden('artifactUploadLimit', $lang->artifact->uploadLimit),
+    formHidden('artifactUploadError', $lang->artifact->uploadError),
     formHidden('artifactNameRequired', $lang->artifact->nameRequired),
     formHidden('artifactRenameExists', $lang->artifact->renameExists),
     formGroup
@@ -26,11 +31,18 @@ formPanel
         fileSelector
         (
             set::name('file'),
-            set::multiple(false),
+            set::multiple(true),
             set::renameBtn(false),
             set::removeBtn(false),
-            set::maxFileCount(1),
+            set::maxFileCount(50),
+            set::tip($lang->artifact->batchUploadTip),
+            set::onSelect(jsRaw('window.artifactOnFileSelect')),
             set::onAdd(jsRaw('window.artifactOnFileAdd'))
+        ),
+        div
+        (
+            setID('artifactUploadProgress'),
+            setClass('hidden mt-2 text-gray')
         ),
         div
         (

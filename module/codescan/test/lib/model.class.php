@@ -22,6 +22,86 @@ class codescanModelTest extends baseTest
     }
 
     /**
+     * Test processIssueData method.
+     *
+     * @param  object $issue
+     * @access public
+     * @return object
+     */
+    public function processIssueDataTest(object $issue): object
+    {
+        return $this->instance->processIssueData($issue);
+    }
+
+    /**
+     * Test processManualIssueData method.
+     *
+     * @param  object $issue
+     * @param  int    $repoID
+     * @access public
+     * @return object
+     */
+    public function processManualIssueDataTest(object $issue, int $repoID = 0): object
+    {
+        return $this->instance->processManualIssueData($issue, $repoID);
+    }
+
+    /**
+     * Test getIssueByID method.
+     *
+     * @param  int $issueID
+     * @access public
+     * @return object
+     */
+    public function getIssueByIDTest(int $issueID): object
+    {
+        return $this->instance->getIssueByID($issueID);
+    }
+
+    /**
+     * Test createIssue method.
+     *
+     * @param  object $formData
+     * @access public
+     * @return int
+     */
+    public function createIssueTest(object $formData): int
+    {
+        return $this->instance->createIssue($formData);
+    }
+
+    /**
+     * Test getIssues method.
+     *
+     * @param  int     $repoID
+     * @param  int     $ppmID
+     * @param  string|array $type
+     * @param  string  $status
+     * @param  ?object $pager
+     * @access public
+     * @return array
+     */
+    public function getIssuesTest(int $repoID = 0, int $ppmID = 0, string|array $type = '', string $status = '', ?object $pager = null): array
+    {
+        return $this->instance->getIssues($repoID, $ppmID, $type, $status, $pager);
+    }
+
+    /**
+     * Test getManualIssues method.
+     *
+     * @param  int     $ppmID
+     * @param  int     $repoID
+     * @param  ?object $pager
+     * @param  string  $status
+     * @access public
+     * @return array
+     */
+    public function getManualIssuesTest(int $ppmID, int $repoID = 0, ?object $pager = null, string $status = ''): array
+    {
+        return $this->instance->getManualIssues($ppmID, $repoID, $pager, $status);
+    }
+
+    /**
      * Test getScanRulesets method.
      *
      * @param  array $params

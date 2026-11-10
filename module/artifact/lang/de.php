@@ -68,6 +68,11 @@ $lang->artifact->fileName         = 'File Name';
 $lang->artifact->nameExists       = 'The name already exists';
 $lang->artifact->nameRequired     = 'Please enter a file name';
 $lang->artifact->renameExists     = 'A file with the same name and content already exists, please change the name and try again';
+$lang->artifact->batchUploadTip   = 'Select multiple files to upload them one by one. Files with duplicate names must be overwritten or renamed individually.';
+$lang->artifact->uploadLimit      = 'You can upload up to %s files at a time.';
+$lang->artifact->uploadingFile    = 'Uploading file %s of %s: %s';
+$lang->artifact->uploadComplete   = 'All %s files have been uploaded.';
+$lang->artifact->uploadError      = 'File upload failed. Please try again.';
 
 $lang->artifact->countArtifact = 'Total %s Artifact';
 
@@ -109,6 +114,6 @@ $lang->artifact->formatList['container'] = 'Image Repository';
 $lang->artifact->pushImageNotice = 'How to push an image';
 
 $lang->artifact->pushImageTip   = array();
-$lang->artifact->pushImageTip[] = array('title' => '1. Login to the registry',                                   'content' => 'docker login GITFOXURL');
+$lang->artifact->pushImageTip[] = array('title' => '1. Login to the registry', 'content' => 'docker login GITFOXURL', 'manual' => array('text' => 'View manual', 'url' => 'https://www.gitfox.net/book/open-source/72.html#3'));
 $lang->artifact->pushImageTip[] = array('title' => '2. Tag the image(replace the local image name and version)', 'content' => 'docker tag image-name:tag GITFOXURL/TYPECODE/LIBCODE/{image-name:tag}');
 $lang->artifact->pushImageTip[] = array('title' => '3. Push the image',                                          'content' => 'docker push GITFOXURL/TYPECODE/LIBCODE/{image-name:tag}');

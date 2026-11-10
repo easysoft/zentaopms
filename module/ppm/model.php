@@ -15,6 +15,8 @@ class ppmModel extends model
 {
     public $moduleName = 'ppm';
 
+    private $mrCommitsCache = array();
+
     public function __construct($appName = '')
     {
         parent::__construct($appName);
@@ -1239,24 +1241,26 @@ class ppmModel extends model
      * @param  int     $repoID
      * @param  int     $ppmID
      * @param  ?object $pager
+     * @param  string  $status 问题清单的状态口径（wait|solved|closed），空表示不筛选。
      * @access public
      * @return array
      */
-    public function getBugsByCommits(int $repoID, int $ppmID, ?object $pager = null): array
+    public function getBugsByCommits(int $repoID, int $ppmID, ?object $pager = null, string $status = ''): array
     {
-        $commits = $this->apiGetMRCommits($repoID, $ppmID);
-        if(empty($commits)) return array();
+        $commitList = array_column($this->getMRCommitsCached($repoID, $ppmID), 'sha');
+        if(empty($commitList)) return array();
 
-        $commitList = array_column($commits, 'sha');
-
-        $bugs = $this->dao->select('*, `entry`, concat("code") as source')->from(TABLE_BUG)
+        $query = $this->dao->select("*, `entry`, 'code' AS `source`")->from(TABLE_BUG)
             ->where('repo')->eq($repoID)
             ->andWhere('(v2')->in($commitList)
             ->orWhere('mr')->eq($ppmID)
             ->markRight()
-            ->andWhere('deleted')->eq(0)
-            ->page($pager)
-            ->fetchAll('id');
+            ->andWhere('deleted')->eq(0);
+
+        $query = $this->applyIssueStatusCondition($query, $status, 'bug');
+        if($query === false) return array();
+
+        $bugs = $query->page($pager)->fetchAll('id');
 
         $this->loadModel('repo');
         foreach($bugs as $bug)
@@ -1265,4 +1269,225 @@ class ppmModel extends model
         }
         return $bugs;
     }
+
+    /**
+     * 给缺陷查询追加状态条件。
+     * Append the status condition to the bug query.
+     *
+     * 空状态表示「全部」，不加条件；无法识别的状态返回 false，由调用方直接返回空结果。
+     * 扩展侧的状态（如已转Bug）通过覆写本方法注册。
+     *
+     * @param  object $query
+     * @param  string $status
+     * @param  string $type
+     * @access protected
+     * @return object|false
+     */
+    protected function applyIssueStatusCondition(object $query, string $status, string $type): object|false
+    {
+        $bugStatus = $this->mapIssueStatus($type, $status);
+        if($status != '' && $bugStatus == '') return false;
+        if($bugStatus != '') $query->andWhere('status')->eq($bugStatus);
+        return $query;
+    }
+
+    /**
+     * 获取提交对应缺陷的总数，供问题清单的计数徽标使用（不随状态筛选变化）。
+     * Get the total count of commits bugs.
+     *
+     * @param  int $repoID
+     * @param  int $ppmID
+     * @access public
+     * @return int
+     */
+    public function getBugsByCommitsTotal(int $repoID, int $ppmID): int
+    {
+        $commitList = array_column($this->getMRCommitsCached($repoID, $ppmID), 'sha');
+        if(empty($commitList)) return 0;
+
+        return (int)$this->dao->select('COUNT(*) AS `count`')->from(TABLE_BUG)
+            ->where('repo')->eq($repoID)
+            ->andWhere('(v2')->in($commitList)
+            ->orWhere('mr')->eq($ppmID)
+            ->markRight()
+            ->andWhere('deleted')->eq(0)
+            ->fetch('count');
+    }
+
+    /**
+     * 同一请求内复用合并请求的提交列表，避免列表与计数各拉取一次。
+     *
+     * @param  int $repoID
+     * @param  int $ppmID
+     * @access private
+     * @return array
+     */
+    protected function getMRCommitsCached(int $repoID, int $ppmID): array
+    {
+        $cacheKey = "{$repoID}-{$ppmID}";
+        if(!isset($this->mrCommitsCache[$cacheKey])) $this->mrCommitsCache[$cacheKey] = (array)$this->apiGetMRCommits($repoID, $ppmID);
+        return $this->mrCommitsCache[$cacheKey];
+    }
+
+    /**
+     * 把问题清单的状态口径转换成指定数据源的状态值。
+     *
+     * @param  string $type   分类（static|manual|bug）
+     * @param  string $status
+     * @access private
+     * @return string
+     */
+    private function mapIssueStatus(string $type, string $status): string
+    {
+        $maps = zget($this->config->ppm->issueStatusMaps, $type, array());
+        return isset($maps[$status]) ? $maps[$status] : '';
+    }
+
+    /**
+     * 解析问题清单状态。
+     * Resolve an issue list status.
+     *
+     * @param  string $type
+     * @param  string $status
+     * @access protected
+     * @return string|false
+     */
+    protected function resolveIssueStatus(string $type, string $status): string|false
+    {
+        if($status === '' || $status === 'all') return '';
+
+        $mappedStatus = $this->mapIssueStatus($type, $status);
+        if($mappedStatus !== '') return $mappedStatus;
+
+        $statusList = zget($this->config->ppm->issueStatusList, $type, array());
+        return in_array($status, $statusList) ? $status : false;
+    }
+
+    /**
+     * 按问题类型获取问题列表。
+     * Get the issue list by issue type.
+     *
+     * @param  int    $repoID
+     * @param  int    $ppmID
+     * @param  string $type   由 issueScanMethods 配置注册的问题类型。
+     * @param  string $status 问题清单状态。
+     * @param  object $pager
+     * @access public
+     * @return array
+     */
+    public function getIssueList(int $repoID, int $ppmID, string $type, string $status, object $pager): array
+    {
+        $scanMethods = zget($this->config->ppm->issueScanMethods, $type, array());
+        if(empty($scanMethods)) return array();
+
+        $mappedStatus = $this->resolveIssueStatus($type, $status);
+        if($mappedStatus === false) return array();
+
+        $codescan = $this->loadModel('codescan');
+        $issues   = $codescan->getIssues($repoID, $ppmID, $scanMethods, $mappedStatus, $pager);
+        foreach($issues as $issueID => $issue)
+        {
+            if($type == 'manual')
+            {
+                $issues[$issueID] = $codescan->processManualIssueData($issue, $repoID);
+                continue;
+            }
+
+            $issue = $codescan->processIssueData($issue);
+            if(empty($issue->file)) $issue->file = zget($issue, 'filePath', '');
+            $issues[$issueID] = $issue;
+        }
+
+        return $issues;
+    }
+
+    /**
+     * 获取当前代码评审中已注册类型的问题总数。
+     * Get the issue count of registered issue types in the current PPM.
+     *
+     * @param  int   $repoID
+     * @param  int   $ppmID
+     * @param  array $issueTypes
+     * @access public
+     * @return int
+     */
+    public function getIssueTotal(int $repoID, int $ppmID, array $issueTypes): int
+    {
+        $scanMethods = array();
+        foreach(array_unique($issueTypes) as $type)
+        {
+            $scanMethods = array_merge($scanMethods, zget($this->config->ppm->issueScanMethods, $type, array()));
+        }
+        if(empty($scanMethods)) return 0;
+
+        return (int)$this->dao->select('COUNT(*) AS `count`')->from(TABLE_SCANISSUE)
+            ->where('deleted')->eq(0)
+            ->beginIF($repoID)->andWhere('`repoID`')->eq($repoID)->fi()
+            ->beginIF($ppmID)->andWhere('ppmID')->eq($ppmID)->fi()
+            ->andWhere('`scanMethod`')->in(array_unique($scanMethods))
+            ->fetch('count');
+    }
+
+    /**
+     * 获取静态扫描问题列表（scanMethod=check/smell），供问题清单的「静态扫描问题」面板使用。
+     * 统一通过 codescanModel::getIssues() 读取本地问题表。
+     * Get the static scan issue list for the issue list panel.
+     *
+     * @param  int    $repoID
+     * @param  object $pager
+     * @param  int    $ppmID  当前代码评审 ID，用于按评审过滤。
+     * @param  string $status 问题清单的状态口径，空表示不筛选。
+     * @access public
+     * @return array
+     */
+    public function getStaticScanIssues(int $repoID, object $pager, int $ppmID = 0, string $status = ''): array
+    {
+        return $this->getIssueList($repoID, $ppmID, 'static', $status, $pager);
+    }
+
+    /**
+     * 获取问题清单计数徽标用的扫描问题数量。
+     *
+     * 口径：只统计有标签可归的四种状态（激活/已解决/已忽略/已关闭），
+     * 也就是 issueStatusMaps 里登记过的状态；todo/solving 等无标签的状态不计入。
+     * 扫描问题在本地 ops_scan_issues 表里与接口同源，所以直接查表，不必按状态打多次接口。
+     *
+     * @param  string $type   分类（static|manual）
+     * @param  int    $repoID
+     * @param  int    $ppmID
+     * @access public
+     * @return int
+     */
+    public function getIssueBadgeCount(string $type, int $repoID, int $ppmID): int
+    {
+        if(!in_array($type, array('static', 'manual'))) return 0;
+
+        $scanMethods = $type == 'manual' ? array('manual') : array('check', 'smell');
+        $statusList  = array_keys(zget($this->config->ppm->issueStatusMaps, $type, array()));
+        if(empty($statusList)) return 0;
+
+        return (int)$this->dao->select('COUNT(*) AS `count`')
+            ->from(TABLE_SCANISSUE)
+            ->where('deleted')->eq(0)
+            ->andWhere('scanMethod')->in($scanMethods)
+            ->andWhere('repoID')->eq($repoID)
+            ->andWhere('status')->in($statusList)
+            ->beginIF($ppmID > 0)->andWhere('ppmID')->eq($ppmID)->fi()
+            ->fetch('count');
+    }
+
+    /**
+     * 获取静态扫描问题（scanMethod=check/smell）总数，供问题清单的计数徽标使用。
+     * Get the total count of static scan issues.
+     *
+     * @param  int $repoID
+     * @param  int $ppmID  当前代码评审 ID，用于按评审过滤。
+     * @access public
+     * @return int
+     */
+    public function getStaticScanIssueTotal(int $repoID, int $ppmID = 0): int
+    {
+        return $this->getIssueBadgeCount('static', $repoID, $ppmID);
+    }
+
 }
