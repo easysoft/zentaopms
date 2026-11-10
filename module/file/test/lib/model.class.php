@@ -1468,4 +1468,90 @@ class fileModelTest extends baseTest
         return $this->instance->updateSearchIndex($fileID, $title, $addedDate);
     }
 
+    /**
+     * 测试处理编辑器图片地址。
+     * Test processing editor image URLs.
+     *
+     * @param  object       $data
+     * @param  string|array $editorList
+     * @param  string       $uid
+     * @param  array        $albums
+     * @param  string       $contentField
+     * @access public
+     * @return array
+     */
+    public function processImgURLTest(object $data, string|array $editorList, string $uid, array $albums, string $contentField = 'spec'): array
+    {
+        $_SESSION['album'] = $albums;
+        $failure = array();
+        try
+        {
+            $this->instance->processImgURL($data, $editorList, $uid);
+        }
+        catch(EndResponseException $response)
+        {
+            $failure = json_decode($response->getContent(), true);
+            if(!is_array($failure)) $failure = array();
+        }
+
+        return array(
+            'result'  => $failure['result'] ?? 'success',
+            'code'    => $failure['code'] ?? '',
+            'content' => $data->$contentField,
+            'used'    => empty($_SESSION['album']['used'][$uid]) ? '0' : implode(',', $_SESSION['album']['used'][$uid]),
+            'album'   => empty($_SESSION['album'][$uid]) ? '0' : implode(',', $_SESSION['album'][$uid]),
+            'albums'  => $_SESSION['album']
+        );
+    }
+
+    /**
+     * 测试编辑器图片解析失败响应。
+     * Test editor image parsing failure response.
+     *
+     * @param  string $editorID
+     * @param  bool   $api
+     * @access public
+     * @return array
+     */
+    public function sendEditorImageErrorTest(string $editorID, bool $api = false): array
+    {
+        global $app;
+        $originalApp = $app;
+        if($api)
+        {
+            require_once dirname(__FILE__, 5) . '/framework/api/router.class.php';
+            $app = (new ReflectionClass('api'))->newInstanceWithoutConstructor();
+        }
+
+        $response            = array();
+        $originalOutputLevel = ob_get_level();
+        ob_start();
+        http_response_code(200);
+        $httpCode = 200;
+        try
+        {
+            $this->invokeArgs('sendEditorImageError', array($editorID));
+        }
+        catch(EndResponseException $exception)
+        {
+            $response = json_decode($exception->getContent(), true);
+            if(!is_array($response)) $response = array();
+        }
+        finally
+        {
+            $httpCode = http_response_code();
+            while(ob_get_level() > $originalOutputLevel) ob_end_clean();
+            $app = $originalApp;
+        }
+
+        return array(
+            'result'    => $response['result'] ?? '',
+            'status'    => $response['status'] ?? '',
+            'code'      => $response['code'] ?? '',
+            'error'     => isset($response['error']) ? 1 : 0,
+            'httpCode'  => $httpCode,
+            'hasRetry'  => str_contains((string)($response['message'] ?? $response['error'] ?? ''), 'retry') ? 1 : 0
+        );
+    }
+
 }
