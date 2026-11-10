@@ -103,19 +103,12 @@ class formPanel extends panel
         $moduleName = $app->rawModule;
         $methodName = $app->rawMethod;
 
-        /*
-          TODO【工作流-项目需求批量编辑-扩展字段】bug#76583
-          现状：项目需求批量编辑 rawModule 仍是 projectstory，这里不映射，appendExtendForm 查不到研发需求工作流字段。产品/执行直接进 story/batchedit，字段正常。
-          设计（伪代码）：
-            if($moduleName == 'projectstory' && $methodName == 'batchedit')
-            {
-                $storyType = (string)data('storyType');
-                if($storyType === '' || $storyType === 'story') $moduleName = 'story'; // 与 form::appendExtendFormConfig 的保存映射一致
-            }
-          备注：
-            - rawMethod 已被路由转成小写 batchedit。
-            - requirement/epic 不映射，避免项目里编辑用户需求/业务需求时带出研发需求字段。
-        */
+        /* 项目需求批量编辑复用 story 页面，研发需求要按 story 工作流取扩展字段。 */
+        if($moduleName == 'projectstory' && $methodName == 'batchedit')
+        {
+            $storyType = (string)data('storyType');
+            if($storyType === '' || $storyType === 'story') $moduleName = 'story';
+        }
 
         /* 项目发布和项目版本用自己的工作流。 */
         if($moduleName == 'projectrelease') $moduleName = 'release';
