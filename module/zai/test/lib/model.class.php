@@ -1267,4 +1267,37 @@ class zaiModelTest extends baseTest
         }
     }
 
+    /**
+     * Test getZaiLogFile method.
+     *
+     * @access public
+     * @return string
+     */
+    public function getZaiLogFileTest(): string
+    {
+        return $this->invokeArgs('getZaiLogFile');
+    }
+
+    /**
+     * Test getZaiLogger method.
+     *
+     * @access public
+     * @return zaiLogger|null
+     */
+    public function getZaiLoggerTest(): ?zaiLogger
+    {
+        return $this->invokeArgs('getZaiLogger');
+    }
+
+    /**
+     * Test loadZaiLogger method.
+     *
+     * @access public
+     * @return bool
+     */
+    public function loadZaiLoggerTest(): bool
+    {
+        return $this->invokeArgs('loadZaiLogger');
+    }
+
 }
