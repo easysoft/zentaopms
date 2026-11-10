@@ -90,6 +90,5 @@ ALTER TABLE `zt_workflow` ADD `aiDraft` mediumtext DEFAULT NULL COMMENT 'AI 生�
 
 INSERT INTO `zt_grouppriv` (`group`, `module`, `method`) SELECT `group`, 'workflow', 'createByAi' FROM `zt_grouppriv` WHERE `module` = 'workflow' AND `method` = 'create';
 
--- TODO【测试单用例-拖拽排序-升级】
--- 现状：zt_testrun 没有顺序字段，列表只能按 id 等已有列排序。
--- 设计：增加 order；已有行 order = id，升级后 order_asc 与编号升序一致。之后关联用例追加到 MAX(order) 之后，拖拽再把整单重写成 1..n。
+ALTER TABLE `zt_testrun` ADD `order` int unsigned NOT NULL DEFAULT 0 AFTER `status` COMMENT '顺序';
+UPDATE `zt_testrun` SET `order` = `id`;

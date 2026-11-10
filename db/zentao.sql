@@ -2312,7 +2312,7 @@ CREATE TABLE IF NOT EXISTS `zt_testrun` (
   `lastRunDate` datetime DEFAULT NULL,
   `lastRunResult` varchar(30) NOT NULL DEFAULT '',
   `status` varchar(30) NOT NULL DEFAULT '',
-  -- TODO【测试单用例-拖拽排序-字段】用例在测试单内的显示顺序。新关联追加到末尾，拖拽后整单重写为 1..n。
+  `order` int unsigned NOT NULL DEFAULT 0 COMMENT '顺序',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
 CREATE UNIQUE INDEX `task` ON `zt_testrun`(`task`,`case`);
