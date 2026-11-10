@@ -1110,6 +1110,49 @@ class repoZenTest extends baseTest
     }
 
     /**
+     * Test the git ref used when loading the view tree.
+     *
+     * @param  string $revision
+     * @param  string $cookieBranch
+     * @access public
+     * @return string
+     */
+    public function getViewTreeBranchTest(string $revision, string $cookieBranch): string
+    {
+        require_once dirname(__FILE__, 5) . '/lib/scm/gitfox.class.php';
+
+        $oldCookie = $_COOKIE['repoBranch'] ?? null;
+        $_COOKIE['repoBranch'] = $cookieBranch;
+
+        try
+        {
+            $probe = new class('', '', '', '') extends gitfoxRepo
+            {
+                public $requestedRef = '';
+
+                public function fetch($api = '', $params = array(), $needToLoop = false, $data = array(), $field = 'details')
+                {
+                    $this->requestedRef = isset($params->gitRef) ? (string)$params->gitRef : '';
+                    return json_decode('{"data":{"content":{"entries":[]}}}');
+                }
+            };
+            $probe->ls('', $revision);
+            return $probe->requestedRef;
+        }
+        finally
+        {
+            if($oldCookie === null)
+            {
+                unset($_COOKIE['repoBranch']);
+            }
+            else
+            {
+                $_COOKIE['repoBranch'] = $oldCookie;
+            }
+        }
+    }
+
+    /**
      * Test resolveViewParams method.
      *
      * @param  array  $get
