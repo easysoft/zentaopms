@@ -94,7 +94,8 @@ $config->upgrade->maxVersion['max8_3']         = '22_3';
 $config->upgrade->maxVersion['max8_4']         = '22_4';
 $config->upgrade->maxVersion['max8_5']         = '22_5';
 $config->upgrade->maxVersion['max8_6']         = '22_6';
-$config->upgrade->maxVersion['max8_7']         = '22_7'; // max insert position.
+$config->upgrade->maxVersion['max8_7']         = '22_7';
+$config->upgrade->maxVersion['max9_0']         = '23_0'; // max insert position.
 
 $config->upgrade->bizVersion = array();
 $config->upgrade->bizVersion['biz1_0']          = '9_5_1';
@@ -218,7 +219,8 @@ $config->upgrade->bizVersion['biz13_3']         = '22_3';
 $config->upgrade->bizVersion['biz13_4']         = '22_4';
 $config->upgrade->bizVersion['biz13_5']         = '22_5';
 $config->upgrade->bizVersion['biz13_6']         = '22_6';
-$config->upgrade->bizVersion['biz13_7']         = '22_7'; // biz insert position.
+$config->upgrade->bizVersion['biz13_7']         = '22_7';
+$config->upgrade->bizVersion['biz14_0']         = '23_0'; // biz insert position.
 
 $config->upgrade->proVersion = array();
 $config->upgrade->proVersion['pro1_0']        = '3_1';
@@ -378,7 +380,8 @@ $config->upgrade->ipdVersion['ipd5_3']         = '22_3';
 $config->upgrade->ipdVersion['ipd5_4']         = '22_4';
 $config->upgrade->ipdVersion['ipd5_5']         = '22_5';
 $config->upgrade->ipdVersion['ipd5_6']         = '22_6';
-$config->upgrade->ipdVersion['ipd5_7']         = '22_7'; // ipd insert position.
+$config->upgrade->ipdVersion['ipd5_7']         = '22_7';
+$config->upgrade->ipdVersion['ipd6_0']         = '23_0'; // ipd insert position.
 
 $config->upgrade->gitfoxVersion = array();
 $config->upgrade->gitfoxVersion['gitfox4_3'] = '22_7';

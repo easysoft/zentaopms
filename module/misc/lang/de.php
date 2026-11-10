@@ -117,6 +117,7 @@ $lang->misc->feature->promptExecImage   = 'theme/default/images/main/prompt_exec
 $lang->misc->feature->promptLearnMore   = 'https://www.zentao.net/book/zentaopms/1097.html';
 
 /* Release Date. */
+$lang->misc->releaseDate['23.0']        = '2026-11-10';
 $lang->misc->releaseDate['22.7']        = '2026-10-17';
 $lang->misc->releaseDate['22.6']        = '2026-08-24';
 $lang->misc->releaseDate['22.5']        = '2026-07-23';
