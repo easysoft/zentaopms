@@ -1453,4 +1453,19 @@ class fileModelTest extends baseTest
         return $this->instance->getUploadSavePath($uid);
     }
 
+    /**
+     * 测试更新文件搜索索引。
+     * Test update search index of a file.
+     *
+     * @param  int    $fileID
+     * @param  string $title
+     * @param  string $addedDate
+     * @access public
+     * @return bool
+     */
+    public function updateSearchIndexTest(int $fileID, string $title, string $addedDate = ''): bool
+    {
+        return $this->instance->updateSearchIndex($fileID, $title, $addedDate);
+    }
+
 }
