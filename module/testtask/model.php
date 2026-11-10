@@ -2151,12 +2151,14 @@ class testtaskModel extends model
         $testRunInfo = $this->dao->select('id')->from(TABLE_TESTRUN)->where('case')->eq($caseID)->andWhere('task')->eq($testRun->task)->fetch();
         if(isset($testRunInfo->id))
         {
-            $this->dao->update(TABLE_TESTRUN)->data($testRun)->where('id')->eq($testRunInfo->id)->exec();
+            /* $testRun 在循环外复用，order 只属于新增。更新时跳过，避免把上一轮的顺序写到已有记录上。 */
+            $this->dao->update(TABLE_TESTRUN)->data($testRun, 'order')->where('id')->eq($testRunInfo->id)->exec();
             return  $testRunInfo->id;
         }
 
         $testRun->order = (int)$this->dao->select('MAX(`order`) AS `order`')->from(TABLE_TESTRUN)->where('task')->eq($testRun->task)->fetch('order') + 1;
         $this->dao->insert(TABLE_TESTRUN)->data($testRun)->exec();
+        unset($testRun->order);
         return dao::isError() ? 0 : $this->dao->lastInsertID();
     }
 
