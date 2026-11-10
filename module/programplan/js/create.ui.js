@@ -145,7 +145,7 @@ window.handleRenderRow = function($row, index, data)
         $row.find('[data-name="type"]').find('.picker-box').on('inited', function(e, info){ info[0].render({disabled: true}); });
     }
 
-    /* 关闭后禁止修改的执行：整行操作置灰（添加同级/添加子级、名称、阶段类型、负责人、访问权限、计划与实际起止、里程碑）。 */
+    /* 关闭后禁止修改的执行：整行操作置灰（添加同级/添加子级、同上、名称、阶段类型、负责人、访问权限、计划与实际起止、里程碑）。 */
     if(typeof data != 'undefined' && data.readonly)
     {
         const $actions = $row.find('[data-name="ACTIONS"]');
@@ -155,6 +155,7 @@ window.handleRenderRow = function($row, index, data)
         $row.find('[data-name="name"] input').prop('disabled', true);
         $row.find('[data-name="milestone"]').find('input').prop('disabled', true);
         $row.find('[data-name="attribute"],[data-name="PM"],[data-name="acl"]').find('.picker-box').on('inited', function(e, info){ info[0].render({disabled: true}); });
+        $row.find('.form-batch-ditto-btn').prop('disabled', true).attr('title', readonlyTip);
 
         const $dates = $row.find('[data-name="begin"],[data-name="endBox"],[data-name="realBegan"],[data-name="realEnd"]');
         $dates.on('inited', function(e, info){info[0].render($.extend({}, info[0].options, {disabled: true})); }); // 组件初始化完成时置灰。

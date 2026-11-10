@@ -9,8 +9,9 @@ $config->action->actionList['undelete']['url']       = array('module' => $module
 $config->action->actionList['undelete']['className'] = 'ajax-submit';
 $config->action->actionList['undelete']['data-app']  = $app->tab;
 
-$config->action->actionList['hideone']['icon']     = 'eye-off';
-$config->action->actionList['hideone']['text']     = $lang->action->hideOne;
-$config->action->actionList['hideone']['hint']     = $lang->action->hideOne;
-$config->action->actionList['hideone']['url']      = array('module' => $moduleName, 'method' => 'hideone', 'params' => 'actionid={id}');
-$config->action->actionList['hideone']['data-app'] = $app->tab;
+$config->action->actionList['hideone']['icon']      = 'eye-off';
+$config->action->actionList['hideone']['text']      = $lang->action->hideOne;
+$config->action->actionList['hideone']['hint']      = $lang->action->hideOne;
+$config->action->actionList['hideone']['url']       = array('module' => $moduleName, 'method' => 'hideone', 'params' => 'actionid={id}');
+$config->action->actionList['hideone']['className'] = 'ajax-submit';
+$config->action->actionList['hideone']['data-app']  = $app->tab;
