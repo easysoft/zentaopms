@@ -7,6 +7,7 @@ $config->artifact->dtable->fieldList['path']['hint']     = true;
 $config->artifact->dtable->fieldList['path']['sortType'] = false;
 $config->artifact->dtable->fieldList['path']['checkbox'] = true;
 $config->artifact->dtable->fieldList['path']['width']    = '240';
+$config->artifact->dtable->fieldList['path']['fixed']    = 'left';
 $config->artifact->dtable->fieldList['path']['show']     = true;
 
 $config->artifact->dtable->fieldList['package']['name']     = 'package';
@@ -22,7 +23,6 @@ $config->artifact->dtable->fieldList['name']['title']    = $lang->artifact->name
 $config->artifact->dtable->fieldList['name']['hint']     = true;
 $config->artifact->dtable->fieldList['name']['sortType'] = true;
 $config->artifact->dtable->fieldList['name']['width']    = '280';
-$config->artifact->dtable->fieldList['name']['fixed']    = 'left';
 $config->artifact->dtable->fieldList['name']['show']     = true;
 $config->artifact->dtable->fieldList['name']['required'] = true;
 

@@ -65,6 +65,7 @@ $lang->pipeline->atDay           = '自定义日期';
 $lang->pipeline->atTime          = '执行时间';
 $lang->pipeline->lastStatus      = '最后执行状态';
 $lang->pipeline->lastExec        = '最后执行时间';
+$lang->pipeline->updatedDate     = '最近更新时间';
 $lang->pipeline->comment         = '匹配关键字';
 $lang->pipeline->customParam     = '构建参数';
 $lang->pipeline->paramName       = '名称';

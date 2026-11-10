@@ -40,6 +40,15 @@ $config->pipeline->dtable->fieldList['lastExecDate']['hint']       = true;
 $config->pipeline->dtable->fieldList['lastExecDate']['show']       = true;
 $config->pipeline->dtable->fieldList['lastExecDate']['formatDate'] = 'YYYY-MM-dd hh:mm';
 
+$config->pipeline->dtable->fieldList['editedDate']['title']      = $lang->pipeline->updatedDate;
+$config->pipeline->dtable->fieldList['editedDate']['name']       = 'editedDate';
+$config->pipeline->dtable->fieldList['editedDate']['type']       = 'datetime';
+$config->pipeline->dtable->fieldList['editedDate']['sortType']   = true;
+$config->pipeline->dtable->fieldList['editedDate']['width']      = '150';
+$config->pipeline->dtable->fieldList['editedDate']['hint']       = true;
+$config->pipeline->dtable->fieldList['editedDate']['show']       = true;
+$config->pipeline->dtable->fieldList['editedDate']['formatDate'] = 'YYYY-MM-dd hh:mm';
+
 $config->pipeline->dtable->fieldList['server']['title']    = $lang->pipeline->server;
 $config->pipeline->dtable->fieldList['server']['name']     = 'providerName';
 $config->pipeline->dtable->fieldList['server']['sortType'] = false;
