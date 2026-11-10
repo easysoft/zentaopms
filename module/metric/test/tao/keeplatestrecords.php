@@ -12,6 +12,7 @@ cid=17176
 - 步骤3：使用不包含时间字段的字段列表 @0
 - 步骤4：传入空字段列表 @0
 - 步骤5：使用单个字段进行分组保留记录 @2
+- 步骤6：外层与内层 SQL 均按 metricCode 过滤 @1
 
 */
 
@@ -45,3 +46,11 @@ r($metricTest->keepLatestRecordsTest('test_metric_001', array('year', 'month', '
 r($metricTest->keepLatestRecordsTest('test_metric_001', array('project'))) && p() && e('0'); // 步骤3：使用不包含时间字段的字段列表
 r($metricTest->keepLatestRecordsTest('test_metric_001', array())) && p() && e('0'); // 步骤4：传入空字段列表
 r($metricTest->keepLatestRecordsTest('test_metric_002', array('system'))) && p() && e('2'); // 步骤5：使用单个字段进行分组保留记录
+
+$sql = $metricTest->keepLatestRecordsTest('test_metric_001', array('project'), true);
+$sqlValid = is_string($sql)
+    && substr_count($sql, "`metricCode` = 'test_metric_001'") === 2
+    && strpos($sql, "WHERE t1.`metricCode` = 'test_metric_001' AND t1.id IN (") !== false
+    && strpos($sql, 'SELECT MAX(id) AS maxid') !== false
+    && strpos($sql, 'GROUP BY `project`,DATE(date)') !== false;
+r($sqlValid) && p() && e('1'); // 步骤6：外层与内层 SQL 均按 metricCode 过滤
