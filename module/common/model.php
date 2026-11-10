@@ -2020,7 +2020,8 @@ eof;
     {
         global $config;
 
-        if(empty($object)) return true;
+        if(empty($object))         return true;
+        if(empty($object->status)) return true;
 
         /* Judge that if the closed object(product|project|execution) is readonly from config table. The default is can modify. */
         if($type == 'product'   and empty($config->CRProduct) and $object->status == 'closed') return false;
