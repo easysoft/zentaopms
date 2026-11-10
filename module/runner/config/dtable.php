@@ -14,6 +14,14 @@ $config->runner->dtable->fieldList['name']['show']        = true;
 $config->runner->dtable->fieldList['name']['required']    = true;
 $config->runner->dtable->fieldList['name']['checkbox']    = false;
 
+$config->runner->dtable->fieldList['code']['title']    = $lang->runner->code;
+$config->runner->dtable->fieldList['code']['name']     = 'code';
+$config->runner->dtable->fieldList['code']['type']     = 'text';
+$config->runner->dtable->fieldList['code']['sortType'] = true;
+$config->runner->dtable->fieldList['code']['hint']     = true;
+$config->runner->dtable->fieldList['code']['show']     = true;
+$config->runner->dtable->fieldList['code']['width']    = 120;
+
 $config->runner->dtable->fieldList['labels']['title']    = $lang->runner->labels;
 $config->runner->dtable->fieldList['labels']['type']     = 'text';
 $config->runner->dtable->fieldList['labels']['sortType'] = false;

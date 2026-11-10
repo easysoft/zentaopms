@@ -514,6 +514,7 @@ define('TABLE_DEVOPSSPACEUSER',  '`ops_spaceuser`');
 define('TABLE_PPM',              '`ops_ppm`');
 define('TABLE_PPMREVIEWERS',     '`ops_request_reviewers`');
 define('TABLE_SCANISSUE',        '`ops_scan_issues`');
+define('TABLE_SCANRULE',         '`ops_scan_rules`');
 define('TABLE_REPO',             '`ops_repo`');
 define('TABLE_DEVOPSREPOUSER',   '`ops_repouser`');
 define('TABLE_REPOHISTORY',      '`ops_repohistory`');
@@ -535,6 +536,7 @@ define('TABLE_ARTIFACTPACKAGES', '`ops_artifact_packages`');
 define('TABLE_ARTIFACTVERSIONS', '`ops_artifact_versions`');
 define('TABLE_PROVIDER',         '`ops_provider`');
 define('TABLE_RUNNER',           '`ops_runner`');
+define('TABLE_VARIABLE',         '`ops_variable`');
 
 $config->objectTables['dept']           = TABLE_DEPT;
 $config->objectTables['product']        = TABLE_PRODUCT;
@@ -635,6 +637,8 @@ $config->objectTables['repobranchtype'] = TABLE_BRANCHTYPE;
 $config->objectTables['provider']       = TABLE_PROVIDER;
 $config->objectTables['runner']         = TABLE_RUNNER;
 $config->objectTables['file']           = TABLE_FILE;
+$config->objectTables['variable']       = TABLE_VARIABLE;
+$config->objectTables['scanissue']      = TABLE_SCANISSUE;
 
 $config->newFeatures      = array('introduction', 'tutorial', 'youngBlueTheme', 'visions', 'aiPrompts', 'promptDesign', 'promptExec');
 $config->disabledFeatures = '';

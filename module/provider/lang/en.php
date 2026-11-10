@@ -1,13 +1,13 @@
 <?php
-$lang->provider->browse = 'Browse Providers';
-$lang->provider->create = 'Create Provider';
-$lang->provider->edit   = 'Edit Provider';
-$lang->provider->delete = 'Delete Provider';
+$lang->provider->browse = 'Browse Third-party Services';
+$lang->provider->create = 'Create Third-party Service';
+$lang->provider->edit   = 'Edit Third-party Service';
+$lang->provider->delete = 'Delete Third-party Service';
 
-$lang->provider->browseAction = 'Browse Providers';
-$lang->provider->createAction = 'Create Provider';
-$lang->provider->editAction   = 'Edit Provider';
-$lang->provider->deleteAction = 'Delete Provider';
+$lang->provider->browseAction = 'Third-party Services List';
+$lang->provider->createAction = 'Create Third-party Service';
+$lang->provider->editAction   = 'Edit Third-party Service';
+$lang->provider->deleteAction = 'Delete Third-party Service';
 
 $lang->provider->name        = 'Name';
 $lang->provider->type        = 'Type';

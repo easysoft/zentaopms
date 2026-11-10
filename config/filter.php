@@ -216,6 +216,7 @@ $filter->gitlab->webhook                 = new stdclass();
 $filter->gitlab->importissue             = new stdclass();
 $filter->ppm->diff                       = new stdclass();
 $filter->ppm->browse                     = new stdclass();
+$filter->ppm->view                       = new stdclass();
 $filter->ci->checkCompileStatus          = new stdclass();
 $filter->execution->export               = new stdclass();
 $filter->tree->browse                    = new stdclass();
@@ -573,6 +574,8 @@ $filter->ppm->diff->cookie['arrange']   = 'reg::word';
 $filter->ppm->browse->get['mode']  = 'string';
 $filter->ppm->browse->get['param'] = 'string';
 
+$filter->ppm->view->cookie['issueTab'] = 'reg::word';
+
 $filter->ci->checkCompileStatus->get['gitlabOnly'] = 'string';
 
 $filter->tree->browse->cookie['preProductID'] = 'int';
@@ -602,9 +605,12 @@ $filter->admin->giftpackage->cookie['zentaosid'] = 'reg::any';
 
 $filter->codescan = new stdclass();
 $filter->codescan->issue       = new stdclass();
-$filter->codescan->ignoreissue = new stdclass();
+$filter->codescan->closeissue  = new stdclass();
 $filter->codescan->issue->cookie['issueFile']         = 'string';
-$filter->codescan->ignoreissue->cookie['issueIdList'] = 'reg::any';
+$filter->codescan->closeissue->get['issueIdList']     = 'string';
+
+$filter->codescan->closemanualissue = new stdclass();
+$filter->codescan->closemanualissue->get['issueIdList'] = 'string';
 
 $filter->bug->batchcreate->cookie['issueIdList']      = 'reg::any';
 

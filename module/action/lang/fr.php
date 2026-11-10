@@ -209,7 +209,7 @@ $lang->action->objectTypes['gitfoxuser']       = 'GitFox User';
 $lang->action->objectTypes['repotag']          = 'Repo Tag';
 $lang->action->objectTypes['repobranch']       = 'Repo Branch';
 $lang->action->objectTypes['pullreq']          = 'Push Request';
-$lang->action->objectTypes['runner']           = 'Runner';
+$lang->action->objectTypes['runner']           = 'Executor';
 $lang->action->objectTypes['codescanrule']     = 'Code Scan Rule';
 $lang->action->objectTypes['codescanruleset']  = 'Code Scan Rule Set';
 $lang->action->objectTypes['codescansolution'] = 'Code Scan Solution';
@@ -220,6 +220,8 @@ $lang->action->objectTypes['codescantask']     = 'Code Scan Task';
 $lang->action->objectTypes['compile']          = 'Pipeline Execution Record';
 $lang->action->objectTypes['gitfoxbranch']     = 'Repo Branch';
 $lang->action->objectTypes['provider']         = 'Provider';
+$lang->action->objectTypes['variable']         = 'Variable';
+$lang->action->objectTypes['scanissue']        = 'Issue';
 
 /* Used to describe operation history. */
 $lang->action->desc = new stdclass();

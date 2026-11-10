@@ -28,19 +28,12 @@ if($config->vision == 'gitfox')
     $lang->admin->menuList->branchType['bg']    = 'primary';
     $lang->admin->menuList->branchType['order'] = 75;
 
-    $lang->admin->menuList->service['name']  = $lang->provider->common;
-    $lang->admin->menuList->service['desc']  = '配置代码库关联的服务。';
-    $lang->admin->menuList->service['link']  = 'provider|browse|';
-    $lang->admin->menuList->service['icon']  = 'cog';
-    $lang->admin->menuList->service['bg']    = 'primary';
-    $lang->admin->menuList->service['order'] = 80;
-
-    $lang->admin->menuList->runner['name']  = $lang->runner->common;
-    $lang->admin->menuList->runner['desc']  = '管理流水线执行节点。';
-    $lang->admin->menuList->runner['link']  = 'runner|browse|';
-    $lang->admin->menuList->runner['icon']  = 'run-alt';
-    $lang->admin->menuList->runner['bg']    = 'primary';
-    $lang->admin->menuList->runner['order'] = 85;
+    $lang->admin->menuList->variable['name']  = $lang->variable->common;
+    $lang->admin->menuList->variable['desc']  = '管理流水线变量。';
+    $lang->admin->menuList->variable['link']  = 'variable|browse|';
+    $lang->admin->menuList->variable['icon']  = 'ver';
+    $lang->admin->menuList->variable['bg']    = 'primary';
+    $lang->admin->menuList->variable['order'] = 90;
 
     $lang->admin->zentaoUsed = '您已使用gitfox';
     $lang->admin->zentaoInfo = 'gitfox信息';

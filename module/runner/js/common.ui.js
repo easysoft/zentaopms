@@ -2,12 +2,19 @@ window.initCmd = function(event)
 {
     const plat = $("[name='plat']").val();
     const arch = $("[name='arch']").val();
-    if(!plat || !arch) return;
+    const code = $("[name='code']").val();
+    if(!plat || !arch || !code)
+    {
+        $('#cmd code').empty();
+        return;
+    }
 
     /* Get selected labels from the multi-select picker. */
     const labelsVal = $('[name^="labels"]').val();
     const runtime   = runnerConfig.runtimeList[plat];
     const selectedLabels = labelsVal ? (Array.isArray(labelsVal) ? labelsVal : [labelsVal]) : [];
+    const codeArgs   = `--code ${code}`;
+    const pluginArgs = typeof window.getRunnerPluginArgs == 'function' ? window.getRunnerPluginArgs(plat) : '';
 
     /* Collect all non-empty and valid values from newLabels text inputs. */
     const invalidPattern = /[^a-zA-Z0-9_.\-一-龥]/;
@@ -22,9 +29,14 @@ window.initCmd = function(event)
         allLabels.push(label.trim());
     })
 
-    /* Merge selected labels and new labels, deduplicate, and join as comma-separated string. */
-    let labelsStr  = allLabels.join(',');
-    if(plat != 'windows' && labelsStr != '')
+    /* Merge selected labels and new labels, deduplicate, and join as a comma-separated string. */
+    let labelsStr  = Array.from(new Set(allLabels)).join(',');
+    if(plat == 'windows')
+    {
+        /* Keep labels as the fourth install.bat argument even when empty. */
+        labelsStr = labelsStr == '' ? "''" : labelsStr;
+    }
+    else if(labelsStr != '')
     {
         labelsStr = '--labels=' + labelsStr;
     }
@@ -37,6 +49,8 @@ window.initCmd = function(event)
         .replace('%GITFOX_URL%', token.url)
         .replace('%GITFOX_TOKEN%', token.token)
         .replace('%RUNNER_RUNTIME%', runtime)
+        .replace('%RUNNER_PLUGIN_ARGS%', pluginArgs)
+        .replace('%RUNNER_CODE_ARGS%', codeArgs)
         .replace('%RUNNER_LABELS%', labelsStr);
 
     $('#cmd code').empty();

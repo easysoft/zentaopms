@@ -251,7 +251,7 @@ class repoZen extends repo
             }
             else
             {
-                $info->link = $this->repo->createLink('view', "repoID={$repo->id}&objectID=$objectID&entry=" . $this->repo->encodePath($infoPath));
+                $info->link = $this->repo->createViewLink($repo->id, $infoPath, $branchID, $objectID);
             }
         }
 
@@ -1079,6 +1079,112 @@ class repoZen extends repo
     }
 
     /**
+     * 解析代码库文件查看参数。
+     * Resolve repo view parameters.
+     *
+     * @param  int    $repoID
+     * @param  int    $objectID
+     * @param  string $entry
+     * @param  string $revision
+     * @param  int    $showBug
+     * @param  string $encoding
+     * @access public
+     * @return array
+     */
+    public function resolveViewParams(int $repoID, int $objectID, string $entry, string $revision, int $showBug = 0, string $encoding = ''): array
+    {
+        $get        = $this->app->get;
+        $legacyPath = $get->repoPath ? (string)$get->repoPath : $entry;
+        $path       = '';
+        if($get->path)
+        {
+            $decodedPath = helper::safe64Decode((string)$get->path);
+            if($decodedPath !== false) $path = $decodedPath;
+        }
+        elseif($legacyPath)
+        {
+            $path = urldecode($this->repo->decodePath($legacyPath));
+        }
+
+        $branch = '';
+        if($get->branch)
+        {
+            $decodedBranch = helper::safe64Decode((string)$get->branch);
+            if($decodedBranch !== false) $branch = $decodedBranch;
+        }
+        elseif($revision != 'HEAD')
+        {
+            $branch = helper::safe64Decode($revision);
+        }
+
+        if(strpos($path, '#') !== false) $path = explode('#', $path)[0];
+
+        $redirect = '';
+        $hasCanonicalParams = $get->path || $get->branch;
+        if(!$hasCanonicalParams && ($get->repoPath || $entry || $revision != 'HEAD'))
+        {
+            $extraParams = array();
+            if($showBug)       $extraParams['showBug']  = $showBug;
+            if($encoding)      $extraParams['encoding'] = $encoding;
+            if($get->onlybody) $extraParams['onlybody'] = $get->onlybody;
+
+            $redirect = $this->repo->createViewLink($repoID, $path, $branch, $objectID, $extraParams);
+        }
+
+        return array(
+            'path'     => $path,
+            'branch'   => $branch,
+            'redirect' => $redirect
+        );
+    }
+
+    /**
+     * 生成 editor-hub 文件内容数据。
+     * Build editor hub file data.
+     *
+     * @param  string $content
+     * @param  string $suffix
+     * @param  string $encoding
+     * @access public
+     * @return array
+     */
+    public function buildEditorFileData(string $content, string $suffix = '', string $encoding = 'utf-8'): array
+    {
+        $suffix = strtolower($suffix);
+        if($suffix && strpos($this->config->repo->images, "|{$suffix}|") !== false) return array('type' => 'image');
+        if(in_array($suffix, array('mp3', 'wav', 'flac', 'ogg', 'm4a', 'wma', 'aac'), true)) return array('type' => 'audio');
+        if(in_array($suffix, array('mp4', 'avi', 'mkv', 'mov', 'flv', 'wmv', 'webm'), true)) return array('type' => 'video');
+        if($this->isBinary($content, $suffix)) return array('type' => 'other');
+
+        $encoding = strtolower(str_replace('_', '-', $encoding));
+        if($encoding && $encoding !== 'utf-8') $content = helper::convertEncoding($content, $encoding);
+
+        return array('type' => 'text', 'contents' => $content);
+    }
+
+    /**
+     * 获取 editor-hub 文件的 MIME 类型。
+     * Get editor hub file MIME type.
+     *
+     * @param  string $suffix
+     * @access public
+     * @return string
+     */
+    public function getEditorFileMimeType(string $suffix): string
+    {
+        $mimeTypes = array(
+            'png'  => 'image/png',
+            'jpg'  => 'image/jpeg',
+            'jpeg' => 'image/jpeg',
+            'gif'  => 'image/gif',
+            'ico'  => 'image/x-icon',
+            'bmp'  => 'image/bmp'
+        );
+
+        return zget($mimeTypes, strtolower(trim($suffix, '.')), 'application/octet-stream');
+    }
+
+    /**
      * 检查字符串是否在数组元素中。
      * Check str in array.
      *
@@ -1109,9 +1215,9 @@ class repoZen extends repo
     {
         if(trim($steps) === '') return '';
 
-        $text = preg_replace(array('#<br\s*/?>#i', '#</(p|div|li|tr|table|h[1-6])>#i'), "\n", $steps);
+        $text = html_entity_decode($steps, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        $text = preg_replace(array('#<br\s*/?>#i', '#</(p|div|li|tr|table|h[1-6])>#i'), "\n", $text);
         $text = strip_tags((string)$text);
-        $text = html_entity_decode($text, ENT_QUOTES | ENT_HTML5, 'UTF-8');
         $text = str_replace(array("\xc2\xa0", "\r"), ' ', $text);
 
         $title = '';
@@ -1668,4 +1774,101 @@ class repoZen extends repo
 
         return $this->config->repo->form->import;
     }
+
+    /**
+     * 构建问题操作按钮URL.
+     * Build issue actions.
+     *
+     * @param  array $issues
+     * @access public
+     * @return array
+     */
+    public function buildIssueActions(array $issues): array
+    {
+        if(empty($issues)) return $issues;
+
+        $this->loadModel('codescan');
+        $issueTypes        = array('manual', 'check', 'smell', 'ai');
+        $actionDefinitions = array();
+        foreach($issueTypes as $issueType)
+        {
+            $actionDefinitions[$issueType] = $this->getIssueActionDefinitions($issueType);
+        }
+
+        foreach($issues as &$issue)
+        {
+            $issueType = zget($issue, 'scanMethod');
+            if(!isset($issue->actions)) $issue->actions = array();
+            if(empty($issue->openedBy) && !empty($issue->createdBy)) $issue->openedBy = $issue->createdBy;
+            if(!isset($actionDefinitions[$issueType])) continue;
+
+            $actions = array();
+            foreach($actionDefinitions[$issueType] as $actionName => $action)
+            {
+                if(!$this->codescan->isClickable($issue, $action['method'])) continue;
+
+                $params = array('issueID' => $issue->id);
+                if(in_array(strtolower($action['method']), array('closeissue', 'closemanualissue'), true)) $params['from'] = '';
+                if($action['module'] == 'codescan') $params['callback'] = 'refreshScanIssue';
+
+                $actions[$actionName] = $this->createLink($action['module'], $action['method'], $params);
+            }
+
+            $issue->actions = array();
+            foreach(array('resolve', 'close') as $actionName)
+            {
+                if(isset($actions[$actionName])) $issue->actions[$actionName] = $actions[$actionName];
+            }
+        }
+        return $issues;
+    }
+
+    /**
+     * 获取有权限的问题操作定义。
+     * Get permitted issue action definitions.
+     *
+     * @param  string $issueType
+     * @access protected
+     * @return array
+     */
+    protected function getIssueActionDefinitions(string $issueType): array
+    {
+        $this->loadModel('codescan');
+
+        $actionsConfig = array();
+        if($issueType == 'manual' && isset($this->config->codescan->manualIssue->dtable->fieldList['actions']))
+        {
+            $actionsConfig = $this->config->codescan->manualIssue->dtable->fieldList['actions'];
+        }
+        elseif($issueType == 'ai' && isset($this->config->codescan->aiIssue->dtable->fieldList['actions']))
+        {
+            $actionsConfig = $this->config->codescan->aiIssue->dtable->fieldList['actions'];
+        }
+        elseif(isset($this->config->codescan->issue->dtable->fieldList['actions']))
+        {
+            $actionsConfig = $this->config->codescan->issue->dtable->fieldList['actions'];
+        }
+
+        $allowedActions = array('resolveissue' => 'resolve', 'closeissue' => 'close');
+        $actionList     = zget($actionsConfig, 'list', array());
+        $definitions    = array();
+        foreach(zget($actionsConfig, 'menu', array()) as $menuAction)
+        {
+            if(!is_string($menuAction)) continue;
+
+            $actionName = strtolower($menuAction);
+            if(!isset($allowedActions[$actionName]) || !isset($actionList[$menuAction])) continue;
+
+            $urlConfig    = zget($actionList[$menuAction], 'url', array());
+            $actionModule = zget($urlConfig, 'module', 'codescan');
+            $actionMethod = zget($urlConfig, 'method', $menuAction);
+
+            if(!common::hasPriv($actionModule, $actionMethod)) continue;
+
+            $definitions[$allowedActions[$actionName]] = array('module' => $actionModule, 'method' => $actionMethod);
+        }
+
+        return $definitions;
+    }
+
 }

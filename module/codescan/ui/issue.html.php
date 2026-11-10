@@ -11,7 +11,12 @@ declare(strict_types=1);
 namespace zin;
 
 $isInModal = isInModal();
-if($repoID && !$taskID && !$isInModal) dropmenu(set::objectID($repoID), set::tab('repo'));
+
+$devopsAllRepos = common::isDevopsHomeMenuPage();
+$showRepoFilter = ($config->vision == 'gitfox' && $app->tab == 'issue') || $devopsAllRepos;
+$allRepoParam   = $devopsAllRepos ? '&orderBy=' . $orderBy . '&recPerPage=20&pageID=1&allRepo=1' : '';
+
+if($repoID && !$taskID && !$isInModal && !$devopsAllRepos) dropmenu(set::objectID($repoID), set::tab('repo'));
 
 jsVar('taskID', $taskID);
 jsVar('taskURL', inLink('issue', "repoID={$repoID}&taskID={$taskID}&serviceRepoID={$serviceRepoID}&type=%s&queryID=0&severity={$severity}&extras=%s"));
@@ -29,7 +34,6 @@ if(!$isInModal && empty($taskID))
 $queryMenuLink = createLink('codescan', 'issue', "repoID={$repoID}&taskID={$taskID}&serviceRepoID={$serviceRepoID}&type=bysearch&queryID={queryID}");
 $cols = $this->loadModel('datatable')->getSetting('codescan');
 if(isset($cols['rulePlugin'])) $cols['rulePlugin']['map'] = $pluginList;
-if(isset($cols['actions']['list']['bug'])) $cols['actions']['list']['bug']['url']['params'] = "product={$productID}&branch=0&extra=from=codescan,fromID={id},fromServerID={$realRepoID},repoID={$realRepoID}";
 $cols['content']['name'] = 'title';
 if(hasPriv('codescan', 'issueview')) $cols['content']['link'] = array('module' => 'codescan', 'method' => 'issueview', 'params' => "issueID={id}&repoID={repoID}");
 if($isInModal)
@@ -53,10 +57,11 @@ $urlParams = array(
 );
 
 jsVar('codescanLang', $lang->codescan);
-jsVar('bugNotice',    $lang->codescan->notice->bugCreated);
 jsVar('statusNotice', $lang->codescan->notice->statusDisable);
 jsVar('statusList',   $lang->codescan->issueStatusList);
 jsVar('pageUrl',      inLink('issue', "repoID={$repoID}&taskID={$taskID}&serviceRepoID={$serviceRepoID}&type=%s&queryID=0&severity=%s&extras={$extras}"));
+jsVar('window.batchStatus',   $config->codescan->issue->batchStatus);
+jsVar('window.batchBlockers', $config->codescan->issue->batchBlockers);
 
 unset($lang->codescan->severityList['all']);
 $severityList = explode(',', $severity);
@@ -67,26 +72,26 @@ foreach($severityList as &$value)
 
 /* 代码库筛选下拉。The repo filter dropdown. */
 $repoItems = array();
-if($config->vision == 'gitfox' && $app->tab == 'issue')
+if($showRepoFilter)
 {
-    $repoItems[] = array('text' => $lang->codescan->allRepo, 'data-app' => 'issue', 'url' => createLink('codescan', 'issue', "repoID=0&taskID=0&serviceRepoID=0&type={$browseType}&queryID={$queryID}&severity={$severity}&extras="));
+    $repoItems[] = array('text' => $lang->codescan->allRepo, 'data-app' => $app->tab, 'url' => createLink('codescan', 'issue', "repoID=0&taskID=0&serviceRepoID=0&type={$browseType}&queryID={$queryID}&severity={$severity}&extras={$extras}{$allRepoParam}"));
     foreach($repoList as $repoId => $repoName)
     {
-        $repoItems[] = array('text' => $repoName, 'data-app' => 'issue', 'url' => createLink('codescan', 'issue', "repoID={$repoId}&taskID=0&serviceRepoID=0&type={$browseType}&queryID={$queryID}&severity={$severity}&extras="));
+        $repoItems[] = array('text' => $repoName, 'data-app' => $app->tab, 'url' => createLink('codescan', 'issue', "repoID={$repoId}&taskID=0&serviceRepoID=0&type={$browseType}&queryID={$queryID}&severity={$severity}&extras={$extras}{$allRepoParam}"));
     }
 }
 
 $featureBar = $isInModal ? null : featureBar
 (
-    $config->vision == 'gitfox' && $app->tab == 'issue' ? to::before(dropdown
+    !$showRepoFilter ? null : to::before(dropdown
     (
         to('trigger', btn(zget($repoList, $repoID, $lang->codescan->allRepo), setID('repoDropdown'), setClass('ghost text-ellipsis text-left'))),
         set::items($repoItems)
-    )) : null,
+    )),
     set::current($browseType),
     set::load('table'),
     empty($taskID) ? null : set::link("javascript:changeType('repoID={$repoID}&taskID={$taskID}&serviceRepoID={$serviceRepoID}&type={key}&queryID=0&severity={$severity}&extras={$extras}');"),
-    set::linkParams("repoID={$repoID}&taskID={$taskID}&serviceRepoID={$serviceRepoID}&type={key}&queryID=0&severity={$severity}&extras={$extras}"),
+    set::linkParams("repoID={$repoID}&taskID={$taskID}&serviceRepoID={$serviceRepoID}&type={key}&queryID=0&severity={$severity}&extras={$extras}{$allRepoParam}"),
     set::queryMenuLinkCallback(array(fn($key) => str_replace('{queryID}', (string)$key, $queryMenuLink))),
     picker
     (
@@ -133,6 +138,26 @@ if($taskID && !$isInModal)
     );
 }
 
+/* 批量动作由配置驱动：核心提供解决/关闭，激活、忽略、转Bug 等由扩展追加，卸载扩展后核心动作仍可用。 */
+$batchToolbar = null;
+if(!$isInModal)
+{
+    $buttons = $config->codescan->issue->batchList;
+    $items   = array();
+    foreach(zget((array)$config->codescan->issue->batchMenu, $browseType, array()) as $action)
+    {
+        if(empty($buttons[$action])) continue;
+
+        $button = $buttons[$action];
+        $priv   = zget($button, 'priv', array('codescan', $action));
+        if(!hasPriv($priv[0], $priv[1])) continue;
+
+        unset($button['priv']);
+        $items[] = $button;
+    }
+    if(!empty($items)) $batchToolbar = array('items' => $items);
+}
+
 $table = dtable
 (
     setID('issueTable'),
@@ -142,6 +167,8 @@ $table = dtable
     set::sortLink(createLink('codescan', 'issue', $urlParams)),
     set::orderBy($orderBy),
     set::loadPartial(true),
+    $batchToolbar ? set::checkable(true) : null,
+    set::footToolbar($batchToolbar),
     $taskID ? set::extraHeight('+144') : null,
     set::onRenderCell(jsRaw('window.renderIssueCell')),
     set::footPager(usePager(array('linkCreator' => createLink('codescan', 'issue', "repoID={$repoID}&taskID={$taskID}&serviceRepoID={$serviceRepoID}&type={$browseType}&queryID={$queryID}&severity={$severity}&extras={$extras}&orderBy={$orderBy}&recPerPage={recPerPage}&page={page}")))),

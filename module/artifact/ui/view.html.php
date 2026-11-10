@@ -74,7 +74,8 @@ if(!empty($breadCrumbs))
     }
 }
 
-$data              = initTableData($assetList, $config->artifact->dtable->fieldList);
+$cols              = $artifact->type == 'file' ? $this->loadModel('datatable')->getSetting('artifact') : $config->artifact->dtable->fieldList;
+$data              = initTableData($assetList, $cols);
 $viewLink          = createLink('artifact', 'view', "artifactID={$artifact->id}&spaceID={$spaceID}&repoID={$repoID}&type={$type}&selectPath={$selectPath}&leaf={$leaf}&orderBy={$orderBy}&recTotal={$pager->recTotal}&recPerPage={$pager->recPerPage}&pageID={$pager->pageID}");
 $canDeleteArtifact = hasPriv('artifact', 'deleteArtifact');
 $canCreateDir      = hasPriv('artifact', 'createDir') && $artifact->type == 'file' && !$leaf;
@@ -110,7 +111,19 @@ if($artifact->type == 'container')
         $imageNoticeDom[] = div
         (
             setClass('mb-2'),
-            p(setClass('mb-1 font-bold'), $content['title']),
+            p
+            (
+                setClass('mb-1 font-bold'),
+                $content['title'],
+                empty($content['manual']) ? null : a
+                (
+                    setClass('ml-2 text-primary font-normal'),
+                    set::href($content['manual']['url']),
+                    set::target('_blank'),
+                    set('rel', 'noopener noreferrer'),
+                    $content['manual']['text']
+                )
+            ),
             div
             (
                 setClass('flex space-between'),
@@ -275,7 +288,8 @@ div
         dtable
         (
             setID('artifactAssetsTable'),
-            set::cols($config->artifact->dtable->fieldList),
+            $artifact->type == 'file' ? set::customCols(array('url' => createLink('datatable', 'ajaxcustom', 'module=artifact&method=view&extra=file'))) : null,
+            set::cols($cols),
             set::data($data),
             set::userMap($users),
             set::orderBy($orderBy),

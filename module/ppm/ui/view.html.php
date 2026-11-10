@@ -23,14 +23,13 @@ $oldRevision  = helper::safe64Encode($oldRevision);
 $newRevision  = helper::safe64Encode($newRevision);
 
 jsVar('mrID', $ppm->id);
+jsVar('ppmLang', $lang->ppm);
 jsVar('sseURL', "{$config->devops->gitfoxURL}:{$config->devops->gitfoxPort}/api/v2/spaces/{$repo->spaceID}/events");
 
-$encoding      = empty($encoding) ? '' : $encoding;
-$checkMessage  = zget($checkResult, 'message', '');
-$conflictFiles = zget($checkResult, 'conflictFiles', array());
-$minReviewers  = empty($flow) ? 0 : $flow->definition->reviewFlow->approvals->minReviewers;
-$issueListTotal = $bugPager->recTotal + (int)data('aiIssueCount');
-
+$encoding       = empty($encoding) ? '' : $encoding;
+$checkMessage   = zget($checkResult, 'message', '');
+$conflictFiles  = zget($checkResult, 'conflictFiles', array());
+$minReviewers   = empty($flow) ? 0 : $flow->definition->reviewFlow->approvals->minReviewers;
 $basicItems = array();
 if($type != 'files')
 {
@@ -63,7 +62,12 @@ if(!hasPriv('repo', 'diff')) unset($config->ppm->commitLogs->dtable->fieldList['
 if(!empty($reviewers)) $ppm->reviewers = implode(',', array_keys($reviewers));
 $actions = $this->loadModel('common')->buildOperateMenu($ppm);
 
-include "{$type}.html.php";
+$isMergeReady  = $ppm->status == 'opened' && $canMerge && !$checkMessage;
+$showMergeIcon = $isMergeReady && !empty($defaultMergeType) && $type == 'basic';
+
+$typeViewFile = __DIR__ . "/{$type}.html.php";
+$domBox       = null;
+if(is_file($typeViewFile)) include $typeViewFile;
 
 div
 (
@@ -89,7 +93,7 @@ div
                     setClass('my-2 detail-header flex'),
                     set::style(array('justify-content' => 'space-between')),
                     div(setClass('mr-2'), span(html(sprintf($lang->ppm->MRHistory, zget($users, $ppm->createdBy), $ppm->createdDate, $ppm->sourceBranch, $commitPager->recTotal, $ppm->targetBranch)))),
-                    $ppm->status == 'opened' && $canMerge && !$checkMessage && $defaultMergeType && $type == 'basic' ? div(set::style(array('width' => '180px')), img(set::src($config->ppm->mergeImages[$defaultMergeType]))) : null
+                    $showMergeIcon ? div(set::style(array('width' => '180px')), img(set::src($config->ppm->mergeImages[$defaultMergeType]))) : null
                 ),
                 div
                 (
@@ -137,11 +141,11 @@ div
                             setClass('nav-item'),
                             a
                             (
-                                $lang->ppm->issueList . " ({$issueListTotal})",
+                                $lang->ppm->issueList . " ({$issueTotal})",
                                 setClass('font-medium font-bold text-md'),
-                                set::href(createLink('ppm', 'view', "id={$ppm->id}&type=bug")),
+                                set::href(createLink('ppm', 'view', "id={$ppm->id}&type=issue")),
                                 set('data-app', $app->tab),
-                                $type == 'bug' ? setClass('active') : null
+                                $type == 'issue' ? setClass('active') : null
                             )
                         ),
                         //li

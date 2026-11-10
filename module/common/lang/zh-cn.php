@@ -388,7 +388,9 @@ $lang->devops->execution        = '执行历史';
 $lang->artifact->common         = '制品库';
 $lang->ssh->common              = 'SSH密钥';
 $lang->codeReview->common       = '代码评审';
-$lang->runner->common           = 'Runner';
+$lang->ppm->common              = '评审请求';
+$lang->runner->common           = '执行器';
+$lang->runner->browse           = '执行器列表';
 $lang->repobranchrule->common   = '分支规则';
 
 $lang->dashboard       = '仪表盘';
@@ -494,6 +496,7 @@ $lang->devops->scanPlan     = '扫描计划';
 $lang->devops->scanTask     = '扫描任务';
 $lang->devops->reviewIssue  = '人工审查问题';
 $lang->devops->scanIssue    = '静态扫描问题';
+$lang->devops->issue        = '问题';
 $lang->devops->ruleSet      = '规则设置';
 $lang->devops->system       = '应用';
 $lang->systemManage->common = '应用';
@@ -504,7 +507,11 @@ $lang->scanplan->common     = '扫描计划';
 $lang->scantask->common     = '扫描任务';
 $lang->scanissue->common    = '扫描问题';
 $lang->scanOverview->common = '扫描概况';
-$lang->provider->common     = '服务';
+$lang->provider->common     = '第三方服务';
+$lang->variable->common     = '变量';
+$lang->codescan->common     = '扫描';
+
+$lang->resourceManage->common = '资源';
 
 $lang->admin->module      = '功能配置';
 $lang->admin->system      = '系统';

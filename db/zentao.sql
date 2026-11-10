@@ -13012,6 +13012,11 @@ REPLACE INTO `zt_grouppriv` (`group`, `module`, `method`) VALUES
 (21, 'codescan', 'editTrigger'),
 (21, 'codescan', 'exec'),
 (21, 'codescan', 'ignoreIssue'),
+(21, 'codescan', 'resolveIssue'),
+(21, 'codescan', 'closeIssue'),
+(21, 'codescan', 'resolveManualIssue'),
+(21, 'codescan', 'closeManualIssue'),
+(21, 'codescan', 'manualIssueView'),
 (21, 'codescan', 'issue'),
 (21, 'codescan', 'issueView'),
 (21, 'codescan', 'linkrule'),
@@ -13127,6 +13132,10 @@ REPLACE INTO `zt_grouppriv` (`group`, `module`, `method`) VALUES
 (21, 'runner', 'create'),
 (21, 'runner', 'edit'),
 (21, 'runner', 'delete'),
+(21, 'variable', 'browse'),
+(21, 'variable', 'create'),
+(21, 'variable', 'edit'),
+(21, 'variable', 'delete'),
 (22, 'codescan', 'browse'),
 (22, 'codescan', 'issue'),
 (22, 'codescan', 'issueView'),
@@ -13174,6 +13183,7 @@ REPLACE INTO `zt_grouppriv` (`group`, `module`, `method`) VALUES
 (22, 'artifact', 'browse'),
 (22, 'provider', 'browse'),
 (22, 'runner', 'browse'),
+(22, 'variable', 'browse'),
 (23, 'artifact', 'browse'),
 (23, 'artifact', 'createDir'),
 (23, 'artifact', 'deleteDir'),
@@ -13190,6 +13200,8 @@ REPLACE INTO `zt_grouppriv` (`group`, `module`, `method`) VALUES
 (23, 'codescan', 'activeIssue'),
 (23, 'codescan', 'ignoreIssue'),
 (23, 'codescan', 'confirmIssue'),
+(23, 'codescan', 'resolveManualIssue'),
+(23, 'codescan', 'manualIssueView'),
 (23, 'codescan', 'exec'),
 (23, 'codescan', 'resend'),
 (23, 'codescan', 'browse'),
@@ -13258,7 +13270,8 @@ REPLACE INTO `zt_grouppriv` (`group`, `module`, `method`) VALUES
 (23, 'space', 'members'),
 (23, 'system', 'view'),
 (23, 'provider', 'browse'),
-(23, 'runner', 'browse');
+(23, 'runner', 'browse'),
+(23, 'variable', 'browse');
 
 REPLACE INTO `zt_grouppriv`(`module`, `method`,`group`)
 SELECT `module`, `method`, 14 FROM `zt_grouppriv` WHERE `group` = 1;
@@ -16495,6 +16508,7 @@ CREATE TABLE IF NOT EXISTS `ops_runner` (
   `name` varchar(200) NOT NULL DEFAULT '' COMMENT 'Runner名称',
   `desc` varchar(500) NOT NULL DEFAULT '' COMMENT 'Runner描述',
   `version` varchar(50) NOT NULL DEFAULT '' COMMENT 'Runner版本',
+  `code` varchar(20) NOT NULL DEFAULT 'gitfox' COMMENT '执行器代号：gitfox、ztf、zencode',
   `hostname` varchar(255) NOT NULL DEFAULT '' COMMENT '主机名',
   `ip` varchar(45) NOT NULL DEFAULT '' COMMENT 'IP地址',
   `os` varchar(50) NOT NULL DEFAULT '' COMMENT '操作系统',
@@ -16544,12 +16558,13 @@ CREATE TABLE IF NOT EXISTS `ops_scan_issues` (
   `newCode` text DEFAULT NULL COMMENT '建议代码片段',
   `repoID` int unsigned NOT NULL DEFAULT 0 COMMENT '仓库ID',
   `repoBranch` varchar(255) NOT NULL DEFAULT '' COMMENT '仓库分支',
+  `commit` varchar(64) NOT NULL DEFAULT '' COMMENT '提交SHA值',
   `createdByTaskID` int unsigned NOT NULL DEFAULT 0 COMMENT '创建该问题的任务ID',
   `updatedByTaskID` int unsigned NOT NULL DEFAULT 0 COMMENT '最后更新该问题的任务ID',
   `status` varchar(20) NOT NULL DEFAULT 'wait' COMMENT '问题状态（wait/todo/solving/solved/closed/ignore）',
   `scanMethod` varchar(20) NOT NULL DEFAULT '' COMMENT '扫描方法（check/smell/ai）',
-  `category` varchar(30) NOT NULL DEFAULT 'other' COMMENT '问题类别（critical,high,medium,low）',
-  `severity` varchar(30) NOT NULL DEFAULT '' COMMENT '严重程度（bug,security,performance,maintainability,test,style,documentation,other）',
+  `category` varchar(30) NOT NULL DEFAULT 'other' COMMENT '问题类别（bug,security,performance,maintainability,test,style,documentation,other）',
+  `severity` varchar(30) NOT NULL DEFAULT '' COMMENT '严重程度（critical,high,medium,low）',
   `payload` text DEFAULT NULL COMMENT '扩展数据（JSON）',
   `createdBy` varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
   `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
@@ -16902,6 +16917,8 @@ CREATE TABLE IF NOT EXISTS `ops_stage_executions` (
   `finished` datetime DEFAULT NULL COMMENT '阶段结束执行时间',
   `duration` int unsigned NOT NULL DEFAULT 0 COMMENT '执行时长(s)',
   `status` varchar(50) NOT NULL DEFAULT '' COMMENT '阶段执行状态',
+  `approvalStatus` varchar(30) NOT NULL DEFAULT '' COMMENT '审批状态：""=未发起，inProgress=审批中，approved=通过，rejected=拒绝，canceled=已取消',
+  `approvalConfig` varchar(500) NOT NULL DEFAULT '' COMMENT '审批配置',
   `errorType` varchar(50) NOT NULL DEFAULT '' COMMENT '失败类型',
   `errorCode` int unsigned NOT NULL DEFAULT 0 COMMENT '阶段执行退出码（0=成功，非0=失败）',
   `errorLog` text DEFAULT NULL COMMENT '阶段执行错误信息（无错误则为空字符串）',
@@ -17026,3 +17043,24 @@ INSERT INTO `ops_plugin_group` (`name`, `desc`, `deleted`) VALUES
 ('artifact', '制品', 0),
 ('scm', '代码版本管理', 0),
 ('scan', '扫描', 0);
+
+-- DROP TABLE IF EXISTS `ops_variable`;
+CREATE TABLE IF NOT EXISTS `ops_variable` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT COMMENT 'ID',
+  `spaceID` int unsigned NOT NULL DEFAULT 0 COMMENT '空间ID',
+  `repoID` int unsigned NOT NULL DEFAULT 0 COMMENT '仓库ID',
+  `name` varchar(50) NOT NULL DEFAULT '' COMMENT '名称',
+  `key` varchar(50) NOT NULL DEFAULT '' COMMENT '变量键',
+  `value` text DEFAULT NULL COMMENT '变量值',
+  `scope` varchar(30) NOT NULL DEFAULT 'system' COMMENT '变量作用域',
+  `type` varchar(30) NOT NULL DEFAULT 'plain' COMMENT 'plain（明文）|cipher(密文)',
+  `desc` varchar(500) NOT NULL DEFAULT '' COMMENT '详情',
+  `createdBy` varchar(30) NOT NULL DEFAULT '' COMMENT '由谁创建',
+  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
+  `editedBy` varchar(30) NOT NULL DEFAULT '' COMMENT '由谁编辑',
+  `editedDate` datetime DEFAULT NULL COMMENT '编辑时间',
+  `deleted` tinyint unsigned NOT NULL DEFAULT 0 COMMENT '是否删除',
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB COMMENT='凭证表';
+CREATE UNIQUE INDEX `uk_spaceID_repoID_name` ON `ops_variable` (`spaceID`, `repoID`, `name`);
+CREATE UNIQUE INDEX `uk_key` ON `ops_variable` (`key`);

@@ -55,7 +55,7 @@ fields:
     note: "问题状态（wait/todo/solving/solved/closed/ignore）"
     range: "wait,todo,solving,solved,closed,ignore"
   - field: scanMethod
-    note: "扫描方法（check/smell）"
+    note: "扫描方法（check/smell/ai）"
     range: "check,smell"
   - field: category
     note: "问题类别（critical,high,medium,low）"

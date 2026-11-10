@@ -1659,6 +1659,12 @@ $lang->resource->codescan->resend         = 'resend';
 $lang->resource->codescan->overview     = 'overview';
 $lang->resource->codescan->issue        = 'issue';
 $lang->resource->codescan->issueView    = 'issueView';
+$lang->resource->codescan->resolveIssue = 'resolveIssue';
+$lang->resource->codescan->closeIssue   = 'closeIssue';
+
+$lang->resource->codescan->manualIssueView    = 'manualIssueView';
+$lang->resource->codescan->resolveManualIssue = 'resolveManualIssue';
+$lang->resource->codescan->closeManualIssue   = 'closeManualIssue';
 
 $lang->resource->runner = new stdclass();
 $lang->resource->runner->browse      = 'browse';
@@ -2313,6 +2319,17 @@ $lang->provider->methodOrder[5]  = 'browse';
 $lang->provider->methodOrder[10] = 'create';
 $lang->provider->methodOrder[15] = 'edit';
 $lang->provider->methodOrder[20] = 'delete';
+
+$lang->resource->variable = new stdclass();
+$lang->resource->variable->browse = 'browse';
+$lang->resource->variable->create = 'create';
+$lang->resource->variable->edit   = 'edit';
+$lang->resource->variable->delete = 'delete';
+
+$lang->variable->methodOrder[5]  = 'browse';
+$lang->variable->methodOrder[10] = 'create';
+$lang->variable->methodOrder[15] = 'edit';
+$lang->variable->methodOrder[20] = 'delete';
 
 $lang->resource->contact            = new stdclass();
 $lang->resource->programstakeholder = new stdclass();

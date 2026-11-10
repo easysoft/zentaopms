@@ -1101,6 +1101,79 @@ class repoModelTest extends baseTest
         return $objects;
     }
 
+    /**
+     * Test createViewLink method.
+     *
+     * @param  int    $repoID
+     * @param  string $path
+     * @param  string $branch
+     * @param  int    $objectID
+     * @param  array  $extraParams
+     * @access public
+     * @return array
+     */
+    public function createViewLinkTest(int $repoID = 0, string $path = '', string $branch = '', int $objectID = 0, array $extraParams = array())
+    {
+        $this->instance->config->webRoot     = '';
+        $this->instance->config->requestType = 'PATH_INFO';
+        $link = $this->instance->createViewLink($repoID, $path, $branch, $objectID, $extraParams);
+
+        parse_str((string)parse_url($link, PHP_URL_QUERY), $query);
+        return array(
+            'path'    => isset($query['path']) ? helper::safe64Decode($query['path']) : '',
+            'branch'  => isset($query['branch']) ? helper::safe64Decode($query['branch']) : '',
+            'showBug' => isset($query['showBug']) ? (int)$query['showBug'] : 0,
+            'legacy'  => strpos($link, 'repoPath=') !== false || strpos($link, 'entry=') !== false || strpos($link, 'revision=') !== false ? 1 : 0
+        );
+    }
+
+    /**
+     * Test createViewLink with tab session.
+     *
+     * @access public
+     * @return string
+     */
+    public function createViewLinkTidTest(): string
+    {
+        $oldGet     = $_GET;
+        $oldTab     = $this->instance->config->tabSession;
+        $oldWebRoot = $this->instance->config->webRoot;
+        $oldRequest = $this->instance->config->requestType;
+
+        $_GET['tid']                         = 'tab-test';
+        $this->instance->config->tabSession  = true;
+        $this->instance->config->webRoot     = '';
+        $this->instance->config->requestType = 'PATH_INFO';
+        try
+        {
+            $link = $this->instance->createViewLink(1, 'src/index.php', 'main');
+        }
+        finally
+        {
+            $_GET                                = $oldGet;
+            $this->instance->config->tabSession  = $oldTab;
+            $this->instance->config->webRoot     = $oldWebRoot;
+            $this->instance->config->requestType = $oldRequest;
+        }
+
+        return (string)substr_count($link, 'tid=');
+    }
+
+    /**
+     * Test isCommitRevision method.
+     *
+     * @param  string $revision
+     * @access public
+     * @return string
+     */
+    public function isCommitRevisionTest(string $revision): string
+    {
+        $result = $this->instance->isCommitRevision($revision);
+        if(dao::isError()) return dao::getError();
+
+        return $result ? '1' : '0';
+    }
+
     public function markSyncedTest($repoID)
     {
         $objects = $this->instance->markSynced($repoID);
