@@ -47,7 +47,7 @@ class metricTaoTest extends baseTest
         // 使用反射来调用protected方法
         $reflection = new ReflectionClass($this->instance);
         $method = $reflection->getMethod('executeDelete');
-        $method->setAccessible(true);
+        if(PHP_VERSION_ID < 80100) $method->setAccessible(true);
 
         $method->invoke($this->instance, $code);
         if(dao::isError()) return dao::getError();
@@ -167,10 +167,11 @@ class metricTaoTest extends baseTest
      *
      * @param  string $code
      * @param  array  $fields
+     * @param  bool   $returnSQL
      * @access public
      * @return mixed
      */
-    public function keepLatestRecordsTest($code = '', $fields = array())
+    public function keepLatestRecordsTest($code = '', $fields = array(), $returnSQL = false)
     {
         global $tester;
 
@@ -186,10 +187,11 @@ class metricTaoTest extends baseTest
         // 使用反射来调用protected方法
         $reflection = new ReflectionClass($this->instance);
         $method = $reflection->getMethod('keepLatestRecords');
-        $method->setAccessible(true);
+        if(PHP_VERSION_ID < 80100) $method->setAccessible(true);
 
         $method->invoke($this->instance, $code, $fields);
         if(dao::isError()) return dao::getError();
+        if($returnSQL) return $this->instance->dao->sqlobj->sql;
 
         // 记录操作后未删除的记录数
         $afterUndeleted = $this->instance->dao->select('COUNT(*) as count')
@@ -370,7 +372,7 @@ class metricTaoTest extends baseTest
         // 使用反射来调用protected方法
         $reflection = new ReflectionClass($this->instance);
         $method = $reflection->getMethod('setDeleted');
-        $method->setAccessible(true);
+        if(PHP_VERSION_ID < 80100) $method->setAccessible(true);
 
         $method->invoke($this->instance, $code, $value);
         if(dao::isError()) return dao::getError();
