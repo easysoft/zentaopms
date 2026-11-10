@@ -290,7 +290,7 @@ jsVar('type',             $executionType);
 jsVar('project',          $project);
 jsVar('plans',            $plans);
 jsVar('initType',         ($planID && $plans) ? reset($plans)->type : 'stage');
-jsVar('planGrade',        $programPlan ? $programPlan->grade + 1 : $project->grade + 1);
+jsVar('planGrade',        $programPlan ? $programPlan->grade + 1 : 1);
 jsVar('syncData',         $syncData);
 jsVar('copyProjectID',    $copyProjectID);
 jsVar('cropStageTip',     $lang->programplan->cropStageTip);
