@@ -90,5 +90,5 @@ ALTER TABLE `zt_workflow` ADD `aiDraft` mediumtext DEFAULT NULL COMMENT 'AI 生�
 
 INSERT INTO `zt_grouppriv` (`group`, `module`, `method`) SELECT `group`, 'workflow', 'createByAi' FROM `zt_grouppriv` WHERE `module` = 'workflow' AND `method` = 'create';
 
-ALTER TABLE `zt_testrun` ADD `order` int unsigned NOT NULL DEFAULT 0 AFTER `status` COMMENT '顺序';
+ALTER TABLE `zt_testrun` ADD `order` int unsigned NOT NULL DEFAULT 0 COMMENT '顺序' AFTER `status`;
 UPDATE `zt_testrun` SET `order` = `id`;
