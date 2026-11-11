@@ -109,7 +109,7 @@ window.isSortable = function(from, to)
 {
     if(!from || !to) return false;
     if(from.data.isScene || to.data.isScene) return false;
-    if(from.data.parent != to.data.parent) return false;
+    if(from.data.parent !== to.data.parent) return false;
     return true;
 }
 

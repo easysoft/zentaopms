@@ -40,6 +40,7 @@ su('admin');
 
 global $tester, $lang;
 $tester->loadModel('program');
+$tester->app->user->admin = true;
 $closedLabel = zget($lang->program->statusList, 'closed', '');
 
 $kanbanTest = new kanbanZenTest();

@@ -1154,6 +1154,8 @@ class fileModel extends model
             if(is_numeric($data->$field)) $data->$field = (string)$data->$field;
             $data->$field = preg_replace('/ src="{([0-9]+)(\.(\w+))?}" /', ' src="' . helper::createLink('file', 'read', "fileID=$1", "$3") . '" ', $data->$field);
 
+            if(is_null($methodName)) continue;
+
             /* Convert plain text URLs into HTML hyperlinks. */
             if(isset($this->config->file->convertURL['common'][$methodName]) or isset($this->config->file->convertURL[$moduleName][$methodName]))
             {

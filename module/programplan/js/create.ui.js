@@ -18,13 +18,15 @@ window.handleClickBatchFormAction = function(action, $row, rowIndex)
     if(action !== 'addSub' && action !== 'addSibling') return;
 
     $this = this;
-    if(action == 'addSub' && $row.find('td[data-name="id"] input[name^=id]').val() > 0)
+    const stageID  = $row.find('td[data-name="id"] input[name^=id]').val();
+    const sourceID = $row.find('td[data-name="sourceID"] input[name^=sourceID]').val();
+    const checkID  = stageID > 0 ? stageID : sourceID;
+    if(action == 'addSub' && checkID > 0)
     {
         const $syncData = $row.find('td[data-name="syncData"] input[name^=syncData]');
         if($syncData.val() == '0')
         {
-            const executionID = $row.find('td[data-name="id"] input[name^=id]').val();
-            $.get($.createLink('project', 'ajaxCheckHasStageData', `executionID=${executionID}`), function(hasData)
+            $.get($.createLink('project', 'ajaxCheckHasStageData', `executionID=${checkID}`), function(hasData)
             {
                 if(!hasData) return window.clickToAddRow($this, action, $row, rowIndex);
 
