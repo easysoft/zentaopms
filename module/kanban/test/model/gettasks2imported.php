@@ -49,7 +49,9 @@ r(count($kanban->getTasks2ImportedTest(1))) && p() && e('6'); // 按执行ID过�
 r($kanban->getTasks2ImportedTest(1)) && p('26:id') && e('26'); // 按执行ID过滤后，第一条任务的id属性
 r($kanban->getTasks2ImportedTest(0, 0, 'id_desc', null, array(30))) && p('29:id') && e('29'); // 排除已导入的任务ID后，第一条任务的id属性
 
-$kanban->app->loadClass('pager', true);
+$kanban->instance->app->rawModule = 'kanban';
+$kanban->instance->app->rawMethod = 'view';
+$kanban->instance->app->loadClass('pager', true);
 $pager = new pager(0, 10, 1);
 $tasks = $kanban->getTasks2ImportedTest(0, 0, 'id_desc', $pager);
 r(count($tasks)) && p() && e('10'); // 加分页参数后，检查结果条目数

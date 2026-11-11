@@ -459,7 +459,17 @@ class programplanModel extends model
                 $addNewStage = true;
             }
 
-            if(!$totalSyncData && $prevSyncData && $prevLevel == $level - 1)  $this->programplanTao->syncParentData($stageID, $parents[$prevLevel]);
+            if(!$totalSyncData && $prevSyncData && $prevLevel == $level - 1)
+            {
+                $parentStageID = $parents[$prevLevel];
+                $this->programplanTao->syncParentData($stageID, $parentStageID);
+
+                /* 复制阶段时任务尚未写入父阶段，把来源映射改到第一个子阶段，后续按映射复制。 */
+                foreach($stageMap as $sourceStageID => $targetStageID)
+                {
+                    if((int)$targetStageID === (int)$parentStageID) $stageMap[$sourceStageID] = $stageID;
+                }
+            }
             if($totalSyncData  && $prevSyncData === null && $parentID) $this->programplanTao->syncParentData($stageID, $parentID);
 
             $prevSyncData = $syncData;
