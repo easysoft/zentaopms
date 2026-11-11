@@ -217,6 +217,19 @@ class actionTaoTest extends baseTest
     }
 
     /**
+     * Test processRelationActionExtra method.
+     *
+     * @param  object $action
+     * @access public
+     * @return object
+     */
+    public function processRelationActionExtraTest(object $action): object
+    {
+        $this->instance->processRelationActionExtra($action);
+        return $action;
+    }
+
+    /**
      * Test processStoryGradeActionExtra method.
      *
      * @param  int $storyID

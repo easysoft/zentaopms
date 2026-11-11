@@ -487,15 +487,6 @@ class actionTao extends actionModel
         }
     }
 
-    #region
-    # 将 Biz 写入的 extra 转换成历史列表中的关系名称和对象链接。
-    # 处理流程（伪代码）：
-    #   1. 解析 action.extra。
-    #   2. 使用对象标题和 URL 生成展示内容。
-    #   3. 写入 action.extra 和 action.relationName。
-    # 例如关联 Bug 时，历史列表显示 Bug 标题；有 URL 时生成链接。
-    #endregion
-
     /**
      * 处理关联关系操作历史的 extra。
      * Process relation action extra.
@@ -504,6 +495,56 @@ class actionTao extends actionModel
      * @access public
      * @return void
      */
+    public function processRelationActionExtra(object $action): void
+    {
+        $extra = json_decode((string)$action->extra);
+        if(!is_object($extra) || empty($extra->objectID)) return;
+
+        $objectID    = (int)$extra->objectID;
+        $objectTitle = isset($extra->objectTitle) ? (string)$extra->objectTitle : '';
+        $objectURL   = isset($extra->objectURL) ? (string)$extra->objectURL : '';
+        $objectText  = '#' . $objectID . ($objectTitle === '' ? '' : ' ' . $objectTitle);
+        $objectText  = htmlspecialchars($objectText, ENT_QUOTES, 'UTF-8');
+
+        if($objectURL !== '') $objectText = html::a(htmlspecialchars($objectURL, ENT_QUOTES, 'UTF-8'), $objectText);
+        $action->extra = $objectText;
+        if(isset($extra->relationName))
+        {
+            $relationName = (string)$extra->relationName;
+            $objectType   = isset($extra->objectType) ? strtolower((string)$extra->objectType) : '';
+            $objectType   = $objectType == 'testcase' ? 'case' : ($objectType == 'commit' ? 'repocommit' : $objectType);
+
+            $this->app->loadLang('action');
+            if($objectType == 'repocommit')
+            {
+                $this->app->loadLang('repo');
+                $objectTypeName = zget($this->lang->repo, 'commit', '');
+            }
+            elseif($objectType == 'external')
+            {
+                $this->app->loadLang('custom');
+                $objectTypeName = zget($this->lang->custom, 'externalData', '');
+            }
+            elseif(strpos($objectType, 'workflow_') === 0)
+            {
+                $module = substr($objectType, 9);
+                $this->app->loadLang($module);
+                $moduleLang     = isset($this->lang->{$module}) ? $this->lang->{$module} : new stdclass();
+                $objectTypeName = zget($moduleLang, 'common', $module);
+            }
+            else
+            {
+                $objectTypeName = zget($this->lang->action->objectTypes, $objectType, '');
+            }
+
+            if($objectTypeName !== '' && stripos($relationName, $objectTypeName) === false)
+            {
+                $connector    = strpos($this->app->getClientLang(), 'zh') === 0 ? '' : ' ';
+                $relationName = $relationName . $connector . $objectTypeName;
+            }
+            $action->relationName = $relationName;
+        }
+    }
 
     /**
      * 处理changedstorystage action的extra字段。
