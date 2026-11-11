@@ -1,3 +1,57 @@
-#lanePresetColor {gap: 8px 0; width: 100%;}
-#lanePresetColor > .check-btn {flex: 1 1 0; min-width: 20px;}
-#lanePresetColor > .check-btn > label {margin-right: 0; color: #666;}
+#lanePresetColor {
+    gap: 8px 0;
+    width: 100%;
+}
+#lanePresetColor > .check-btn {
+    flex: 1 1 0;
+    min-width: 20px;
+}
+#lanePresetColor > .check-btn > label {
+    width: 20px;
+    height: 20px;
+    margin-right: 0;
+    color: #666;
+    --tw-ring-color: var(--color-gray-300);
+}
+#lanePresetColor > .check-btn > input:checked + label {
+    --tw-ring-color: var(--color-primary-400);
+}
+#laneCustomColorPicker {
+    padding: 4px 0;
+}
+#laneCustomColorPicker .color-input {
+    width: 20px;
+    height: 20px;
+    padding: 0;
+}
+#laneCustomColorPicker .color-input > label,
+#laneCustomColorPicker .color-input > input {
+    width: 20px;
+    height: 20px;
+}
+#laneCustomColorPicker .color-input > label::before {
+    --tw-ring-inset: ;
+    --tw-ring-color: var(--color-gray-300);
+    box-shadow: 0 0 0 1px var(--tw-ring-color);
+}
+#laneCustomColorPicker .color-input::before {
+    opacity: 0;
+}
+#laneCustomColorPicker .color-input > label {
+    position: relative;
+}
+#laneCustomColorPicker .color-input > label::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    width: 20px;
+    height: 20px;
+    margin: 2px;
+    border-radius: 50%;
+    background: var(--state-color);
+    opacity: 0;
+    transition: opacity .2s;
+}
+#laneCustomColorPicker .color-input:hover > label::after {
+    opacity: 1;
+}
