@@ -31,13 +31,17 @@ cid=16267
  - 第1条的old属性 @~~
  - 第1条的new属性 @outside100
 - 测试批量修改任务
- - 第4条的field属性 @days
- - 第4条的old属性 @0
- - 第4条的new属性 @5
+ - 第4条的field属性 @lifetime
+ - 第4条的old属性 @~~
+ - 第4条的new属性 @short
 - 测试批量修改任务
- - 第5条的field属性 @code
- - 第5条的old属性 @program3
- - 第5条的new属性 @批量修改执行一code
+ - 第5条的field属性 @days
+ - 第5条的old属性 @0
+ - 第5条的new属性 @5
+- 测试批量修改任务
+ - 第6条的field属性 @code
+ - 第6条的old属性 @program3
+ - 第6条的new属性 @批量修改执行一code
 - 测试name为空第name条的0属性 @~f:名称』不能为空。$~
 
 */
@@ -57,6 +61,7 @@ $execution = new executionModelTest();
 $result = $execution->batchUpdateObject($normal, $executionID);
 r($result)                                               && p('0:field,old,new') && e('name,迭代1,批量修改执行一');         // 测试批量修改任务
 r($result)                                               && p('1:field,old,new') && e('PM,~~,outside100');                  // 测试批量修改任务
-r($result)                                               && p('4:field,old,new') && e('days,0,5');                          // 测试批量修改任务
-r($result)                                               && p('5:field,old,new') && e('code,program3,批量修改执行一code');  // 测试批量修改任务
+r($result)                                               && p('4:field,old,new') && e('lifetime,~~,short');                          // 测试批量修改任务
+r($result)                                               && p('5:field,old,new') && e('days,0,5');                          // 测试批量修改任务
+r($result)                                               && p('6:field,old,new') && e('code,program3,批量修改执行一code');  // 测试批量修改任务
 r($execution->batchUpdateObject($noName, $executionID))  && p('name:0')          && e('~f:名称』不能为空。$~');             // 测试name为空
