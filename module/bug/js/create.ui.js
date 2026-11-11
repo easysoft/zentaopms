@@ -95,7 +95,7 @@ window.waitFormReloaded = function(oldExecution, callback)
 };
 
 /**
- * 将缓存中的驱动字段写回表单，保证后续重绘使用恢复后的上下文
+ * 将缓存中的驱动字段写回表单
  * @param formData - 缓存的表单数据
  */
 window.applyRestoreContext = function(formData)
@@ -140,7 +140,7 @@ window.getRestoreLoadUrl = function(formGrid, formData)
 };
 
 /**
- * 等待 picker 选项就绪后执行回填
+ * 等待 picker 选项就绪
  * @param name - 字段名称
  * @param callback - 选项就绪后的回调
  */
