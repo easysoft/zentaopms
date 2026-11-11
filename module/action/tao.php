@@ -512,7 +512,8 @@ class actionTao extends actionModel
         {
             $relationName = (string)$extra->relationName;
             $objectType   = isset($extra->objectType) ? strtolower((string)$extra->objectType) : '';
-            $objectType   = $objectType == 'testcase' ? 'case' : ($objectType == 'commit' ? 'repocommit' : $objectType);
+            if($objectType == 'testcase') $objectType = 'case';
+            if($objectType == 'commit') $objectType = 'repocommit';
 
             $this->app->loadLang('action');
             if($objectType == 'repocommit')
