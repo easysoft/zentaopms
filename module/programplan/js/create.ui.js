@@ -17,30 +17,16 @@ window.handleClickBatchFormAction = function(action, $row, rowIndex)
 
     if(action !== 'addSub' && action !== 'addSibling') return;
 
-    /*
-      TODO【项目模板-复制阶段-拆分子阶段提示】bug#77074
-      现状：addSub 只在行 id>0 时检查阶段数据并弹确认、把 syncData 置 1。复制阶段行 id 已清空，只有 sourceID，拆分不提示、syncData 保持 0。
-      设计（伪代码）：
-        checkID = id>0 ? id : sourceID
-        if(action=='addSub' && checkID>0 && syncData=='0')
-        {
-            $.get(ajaxCheckHasStageData, checkID)
-            if(!hasData) clickToAddRow
-            else confirm(confirmCreateTip) 后 syncData=1 再 clickToAddRow
-        }
-        else clickToAddRow
-      备注：
-        - 用 sourceID 调 ajaxCheckHasStageData；来源阶段已有子阶段时接口返回 false，不提示，与已有阶段一致。
-        - 取消确认不新增子阶段。
-    */
     $this = this;
-    if(action == 'addSub' && $row.find('td[data-name="id"] input[name^=id]').val() > 0)
+    const stageID  = $row.find('td[data-name="id"] input[name^=id]').val();
+    const sourceID = $row.find('td[data-name="sourceID"] input[name^=sourceID]').val();
+    const checkID  = stageID > 0 ? stageID : sourceID;
+    if(action == 'addSub' && checkID > 0)
     {
         const $syncData = $row.find('td[data-name="syncData"] input[name^=syncData]');
         if($syncData.val() == '0')
         {
-            const executionID = $row.find('td[data-name="id"] input[name^=id]').val();
-            $.get($.createLink('project', 'ajaxCheckHasStageData', `executionID=${executionID}`), function(hasData)
+            $.get($.createLink('project', 'ajaxCheckHasStageData', `executionID=${checkID}`), function(hasData)
             {
                 if(!hasData) return window.clickToAddRow($this, action, $row, rowIndex);
 
