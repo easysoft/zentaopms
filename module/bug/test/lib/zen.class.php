@@ -63,13 +63,13 @@ class bugZenTest extends baseTest
      * @param  array  $output
      * @param  array  $bugImagesFile
      * @access public
-     * @return bool
+     * @return object
      */
-    public function assignBatchCreateVarsTest(int $executionID, object $product, string $branch = '0', array $output = array(), array $bugImagesFile = array()): bool
+    public function assignBatchCreateVarsTest(int $executionID, object $product, string $branch = '0', array $output = array(), array $bugImagesFile = array()): object
     {
         $this->invokeArgs('assignBatchCreateVars', [$executionID, $product, $branch, $output, $bugImagesFile]);
-        if(dao::isError()) return false;
-        return true;
+        if(dao::isError()) return dao::getError();
+        return $this->getProperty('view');
     }
 
     /**
@@ -839,12 +839,12 @@ class bugZenTest extends baseTest
      * @access public
      * @return array
      */
-    public function responseAfterBatchCreateTest(int $productID, string $branch, int $executionID, array $bugIdList, string $message = ''): array
+    public function responseAfterBatchCreateTest(int $productID, string $branch, int $executionID, array $bugIdList, string $message = '', int $projectID = 0): array
     {
         try
         {
             ob_start();
-            $result = $this->invokeArgs('responseAfterBatchCreate', [$productID, $branch, $executionID, $bugIdList, $message]);
+            $result = $this->invokeArgs('responseAfterBatchCreate', [$productID, $branch, $executionID, $bugIdList, $message, $projectID]);
             $output = ob_get_clean();
             if(dao::isError()) return array('error' => dao::getError());
             return array('result' => $result, 'output' => $output);

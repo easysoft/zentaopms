@@ -359,6 +359,11 @@ class miscModel extends model
             }
         }
 
+        /*
+         * TODO【misc-远程请求-curl句柄释放统一】
+         * 现状：请求结束后直接 curl_close($curl)；PHP 8.5 起触发 Deprecated 告警。
+         * 设计：curl_close($curl); -> helper::closeCurl($curl);   // 统一兼容处理，见 framework/base/helper.class.php
+         */
         curl_close($curl);
 
         if($log or $app->config->debug)

@@ -2166,6 +2166,12 @@ eof;
             }
         }
 
+        /*
+         * TODO【common-远程请求-curl句柄释放统一】
+         * 现状：在此处内联 PHP_VERSION_ID 判断，低版本 curl_close、8.0+ unset。
+         * 设计：把整段 if/else 替换为 helper::closeCurl($curl);   // 兼容逻辑统一收敛到 framework/base/helper.class.php
+         * 备注：与 module/webhook/model.php、module/zai/model.php 等调用点使用同一 helper，避免各处重复维护。
+         */
         // 兼容性关闭逻辑
         if (PHP_VERSION_ID < 80000)
         {

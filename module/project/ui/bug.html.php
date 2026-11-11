@@ -21,6 +21,13 @@ featureBar
 
 $canModify = common::canModify('project', $project);
 $canCreate = ($canModify && hasPriv('bug', 'create'));
+$canBatchCreate = ($canModify && hasPriv('bug', 'batchCreate') && !empty($productID));
+
+$createLink      = createLink('bug', 'create', "productID={$productID}&branch={$branchID}&extras=projectID={$project->id},moduleID={$moduleID}");
+$batchCreateLink = createLink('bug', 'batchCreate', "productID={$productID}&branch={$branchID}&executionID=0&moduleID={$moduleID}&extra=projectID={$project->id}");
+$createItem      = array('text' => $lang->bug->create, 'url' => $createLink, 'data-app' => 'project');
+$batchCreateItem = array('text' => $lang->bug->batchCreate, 'url' => $batchCreateLink, 'data-app' => 'project');
+
 toolbar
 (
     hasPriv('bug', 'export') ? item(set(array
@@ -31,17 +38,25 @@ toolbar
         'url'   => createLink('bug', 'export', "productID={$productID}&browseType=&projectID={$project->id}"),
         'data-toggle' => 'modal'
     ))) : null,
-    $canCreate ? item
+    $canCreate && $canBatchCreate ? btngroup
     (
-        set(array
+        btn
         (
-            'text' => $lang->bug->create,
-            'icon' => 'plus',
-            'type' => 'primary',
-            'url'  => createLink('bug', 'create', "productID={$productID}&branch={$branchID}&extras=projectID={$project->id},moduleID={$moduleID}")
-        )),
-        setData('app', 'project')
-    ) : null
+            setClass('btn primary createBug-btn'),
+            set::icon('plus'),
+            set::url($createLink),
+            setData('app', 'project'),
+            $lang->bug->create
+        ),
+        dropdown
+        (
+            btn(setClass('btn primary dropdown-toggle'), setStyle(array('padding' => '6px', 'border-radius' => '0 2px 2px 0'))),
+            set::items(array($createItem, $batchCreateItem)),
+            set::placement('bottom-end')
+        )
+    ) : null,
+    $canCreate && !$canBatchCreate ? item(set($createItem + array('icon' => 'plus', 'class' => 'primary createBug-btn'))) : null,
+    !$canCreate && $canBatchCreate ? item(set($batchCreateItem + array('icon' => 'plus', 'class' => 'primary'))) : null
 );
 
 $closeLink = $browseType != 'bysearch' ? createLink('project', 'bug', "projectID={$project->id}&productID={$productID}&branchID=$branchID&orderBy=$orderBy&build=$buildID&browseType=$browseType&param=0&orderBy=$orderBy&recTotal=0&recPerPage={$pager->recPerPage}") : 'javascript:removeCookieByKey(\"bugModule\")';

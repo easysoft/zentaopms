@@ -288,10 +288,11 @@ class storyModel extends model
      * @param  string       $storyType
      * @param  array|string $excludeStories
      * @param  object|null  $pager
+     * @param  bool         $onlyLinkable
      * @access public
      * @return array
      */
-    public function getExecutionStories(int|array $executionID = 0, int $productID = 0, string $orderBy = 't1.`order`_desc', string $browseType = 'byModule', string $param = '0', string $storyType = 'story', array|string $excludeStories = '', ?object $pager = null): array
+    public function getExecutionStories(int|array $executionID = 0, int $productID = 0, string $orderBy = 't1.`order`_desc', string $browseType = 'byModule', string $param = '0', string $storyType = 'story', array|string $excludeStories = '', ?object $pager = null, bool $onlyLinkable = false): array
     {
         if(commonModel::isTutorialMode()) return $this->loadModel('tutorial')->getExecutionStories();
 
@@ -333,7 +334,12 @@ class storyModel extends model
         $browseType = strtolower($browseType);
         if(is_string($excludeStories)) $excludeStories = array_filter(explode(',', $excludeStories));
 
+        /* 仅查询可关联的需求：激活状态，或已关闭且关闭原因为已完成。 */
+        $linkableCondition = '';
+        if($onlyLinkable) $linkableCondition = "(t2.`status` = 'active' OR (t2.`status` = 'closed' AND t2.`closedReason` = 'done'))";
+
         /* 获取需求。 */
+        if($browseType == 'bysearch' && $linkableCondition) $sqlCondition = $sqlCondition ? $sqlCondition . ' AND ' . $linkableCondition : $linkableCondition;
         if($browseType == 'bysearch') $stories = $this->storyTao->getExecutionStoriesBySearch($executionID, (int)$param, $productID, $orderBy, $storyType, $sqlCondition, $excludeStories, $pager);
         if($browseType != 'bysearch')
         {
@@ -346,26 +352,6 @@ class storyModel extends model
             /* 设置查询需求的公共 DAO 变量。 */
             $browseType = (!empty($browseType) and strpos('bymodule|byproduct', $browseType) !== false and $this->session->storyBrowseType) ? $this->session->storyBrowseType : $browseType;
 
-            /*
-             * TODO【构建-关联需求-列表过滤】
-             * 现状：getExecutionStories() 仅按项目/执行、产品、分支、模块、排除需求等条件查询，
-             *       不限制需求状态，也不判断关闭原因；因此构建关联需求列表会带出草稿、评审中、变更中以及关闭原因为非已完成的需求。
-             * 设计（伪代码）：
-             *   // 在参数列表末尾、$pager 之后新增：bool $onlyLinkable = false
-             *   $linkableCondition = "(t2.`status` = 'active' OR (t2.`status` = 'closed' AND t2.`closedReason` = 'done'))";
-             *   if($browseType == 'bysearch' && $onlyLinkable) $sqlCondition = trim($sqlCondition . ' AND ' . $linkableCondition, ' AND');
-             *   // 上面的 $sqlCondition 会传入 storyTao::getExecutionStoriesBySearch()，保持其现有签名不变。
-             *
-             *   $storyDAO = ... // 保持现有查询构造
-             *       ->beginIF($onlyLinkable)->andWhere($linkableCondition)->fi(); // 非搜索分支在 SQL 层过滤
-             *
-             *   后续 fetchProjectStories() / fetchExecutionStories()、fixBranchStoryStage()、mergePlanTitleAndChildren() 保持现有行为。
-             * 备注：
-             *   - 条件使用正选（active 或 closed+done），而不是逐个排除状态，避免遗漏后续新增状态。
-             *   - 过滤必须在 page($pager) 之前生效，保证分页总数和页码正确。
-             *   - 查询使用别名 t2 指向 TABLE_STORY，注意条件里要带 t2 前缀。
-             *   - 新参数默认 false，现有调用方（execution、product、kanban 等）行为不变。
-             */
             $storyDAO = $this->dao->select("DISTINCT t1.*, t2.*, t2.`path`, t2.`plan`, IF(t2.`pri` = 0, {$this->config->maxPriValue}, t2.`pri`) as `priOrder`, t3.type as `productType`, t2.version as version, " . $this->storyTao->getStageOrderSQL('t2') . " as `stageOrder`")->from(TABLE_PROJECTSTORY)->alias('t1')
                 ->leftJoin(TABLE_STORY)->alias('t2')->on('t1.story = t2.id')
                 ->leftJoin(TABLE_PRODUCT)->alias('t3')->on('t2.product = t3.id')
@@ -374,6 +360,7 @@ class storyModel extends model
                 ->andWhere('t3.deleted')->eq(0)
                 ->beginIF(strpos('withoutparent', $browseType) !== false)->andWhere('t2.`isParent`')->eq('0')->fi()
                 ->beginIF($storyType != 'all')->andWhere('t2.type')->in($storyType)->fi()
+                ->beginIF($linkableCondition)->andWhere($linkableCondition)->fi()
                 ->beginIF($sqlCondition)->andWhere($sqlCondition)->fi()
                 ->beginIF($excludeStories)->andWhere('t2.id')->notIN($excludeStories)->fi()
                 ->beginIF($this->session->storyBrowseType and strpos('changing|', $this->session->storyBrowseType) !== false)->andWhere('t2.status')->in($this->storyTao->getUnclosedStatusKeys())->fi()
@@ -2977,10 +2964,11 @@ class storyModel extends model
      * @param  string      $excludeStories
      * @param  string      $excludeStatus
      * @param  object      $pager
+     * @param  bool        $onlyLinkable
      * @access public
      * @return array
      */
-    public function getBySearch(int|string $productID, int|string $branch = '', int $queryID = 0, string $orderBy = '', int|array $executionID = 0, string $type = 'story', array|string $excludeStories = '', string $excludeStatus = '', ?object $pager = null): array
+    public function getBySearch(int|string $productID, int|string $branch = '', int $queryID = 0, string $orderBy = '', int|array $executionID = 0, string $type = 'story', array|string $excludeStories = '', string $excludeStatus = '', ?object $pager = null, bool $onlyLinkable = false): array
     {
         $this->loadModel('product');
         $executionID = empty($executionID) ? 0 : $executionID;
@@ -3027,21 +3015,8 @@ class storyModel extends model
         if($excludeStatus) $storyQuery = $storyQuery . ' AND `status` NOT ' . helper::dbIN($excludeStatus);
         if($this->app->moduleName == 'productplan') $storyQuery .= " AND `status` NOT IN ('closed') AND `parent` >= 0 ";
         if(in_array($this->app->rawModule, array('build', 'release', 'projectrelease')) && $this->app->rawMethod == 'linkstory') $storyQuery .= " AND `parent` != '-1'";
+        if($onlyLinkable) $storyQuery .= " AND (`status` = 'active' OR (`status` = 'closed' AND `closedReason` = 'done'))";
 
-        /*
-         * TODO【构建-关联需求-列表过滤】
-         * 现状：getBySearch() 支持 $excludeStatus 排除指定状态，但 build 关联需求调用时传入空值；
-         *       现有 build 分支仅追加 `status` != 'draft'，仍会带出评审中、变更中以及关闭原因为非已完成的需求。
-         * 设计（伪代码）：
-         *   // 在参数列表末尾、$pager 之后新增：bool $onlyLinkable = false
-         *   if($onlyLinkable) $storyQuery .= " AND (`status` = 'active' OR (`status` = 'closed' AND `closedReason` = 'done'))";
-         *   // 下方 build 分支的 `status` != 'draft' 保持现有行为（对本次过滤冗余但无害）。
-         * 备注：
-         *   - 可关联条件与 getExecutionStories() 保持一致：status = 'active' 或 (status = 'closed' 且 closedReason = 'done')。
-         *   - 条件必须拼在 getBySQL() 之前，保证分页总数正确。
-         *   - 新参数默认 false，release 等现有调用方行为不变。
-         *   - 搜索表单仍会展示草稿、评审中、变更中、已关闭等状态选项，选择被过滤的状态时结果为空；本次不改搜索表单配置。
-         */
         $allBranch = "`branch` = 'all'";
         if(!empty($executionID))
         {

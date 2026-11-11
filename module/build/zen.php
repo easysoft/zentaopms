@@ -12,6 +12,106 @@ declare(strict_types=1);
 class buildZen extends build
 {
     /**
+     * 检查当前用户是否有操作指定版本的权限。
+     * Check whether the current user can operate the given build.
+     *
+     * @param  int    $buildID
+     * @access public
+     * @return bool
+     */
+    public function checkPrivByBuild(int $buildID): bool
+    {
+        $build = $this->build->getByID($buildID);
+        if(!$build) return false;
+
+        $common = $this->loadModel('common');
+        if(!$common->checkPrivByObject('project', (int)$build->project)) return false;
+        if($build->execution && !$common->checkPrivByObject('execution', (int)$build->execution)) return false;
+
+        return true;
+    }
+
+    /**
+     * 检查当前用户是否有权限使用版本所属的项目、执行、产品和集成子版本创建版本。
+     * Check whether the current user can create a build under the submitted parents.
+     *
+     * @param  object $build
+     * @access public
+     * @return bool
+     */
+    public function checkPrivByBuildParents(object $build): bool
+    {
+        $common = $this->loadModel('common');
+        if(!empty($build->project) && !$common->checkPrivByObject('project', (int)$build->project)) return false;
+        if(!empty($build->execution) && !$common->checkPrivByObject('execution', (int)$build->execution)) return false;
+        if(!empty($build->product) && !$common->checkPrivByObject('product', (int)$build->product)) return false;
+        if(!empty($build->builds))
+        {
+            $childBuildIDList = array();
+            foreach(explode(',', (string)$build->builds) as $childBuildID)
+            {
+                $childBuildID = (int)$childBuildID;
+                if($childBuildID) $childBuildIDList[$childBuildID] = $childBuildID;
+            }
+
+            if($childBuildIDList)
+            {
+                $childBuilds = $this->build->getByList(array_values($childBuildIDList));
+                if(count($childBuilds) !== count($childBuildIDList)) return false;
+
+                foreach($childBuilds as $childBuild)
+                {
+                    if(!$common->checkPrivByObject('project', (int)$childBuild->project)) return false;
+                    if($childBuild->execution && !$common->checkPrivByObject('execution', (int)$childBuild->execution)) return false;
+                }
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * 编辑版本时，解除跟未关联分支的需求和Bug的关联。
+     * Unlink story and bug when edit branch of build.
+     *
+     * @param  array $changes
+     * @access public
+     * @return void
+     */
+    public function unlinkOldBranch(array $changes): void
+    {
+        foreach($changes as $buildID => $changeList)
+        {
+            $oldBranch = '';
+            $newBranch = '';
+            foreach($changeList as $change)
+            {
+                if($change['field'] == 'branch')
+                {
+                    $oldBranch = $change['old'];
+                    $newBranch = $change['new'];
+                    break;
+                }
+            }
+            $build       = $this->build->getByID($buildID);
+            $planStories = $build->allStories ? $this->loadModel('story')->getByList($build->allStories) : array();
+            $planBugs    = $build->allBugs ? $this->loadModel('bug')->getByIdList($build->allBugs) : array();
+            if($oldBranch)
+            {
+                foreach($planStories as $storyID => $story)
+                {
+                    if($story->branch and strpos(",$newBranch,", ",$story->branch,") === false) $this->build->unlinkStory($buildID, $storyID);
+                }
+
+                foreach($planBugs as $bugID => $bug)
+                {
+                    if($bug->branch and strpos(",$newBranch,", ",$bug->branch,") === false) $this->build->unlinkBug($buildID, $bugID);
+                }
+            }
+        }
+    }
+
+    /**
      * 生成创建版本的页面数据。
      * Generate the page data for creating a plan.
      *
@@ -20,9 +120,9 @@ class buildZen extends build
      * @param  int       $projectID
      * @param  string    $status
      * @access protected
-     * @return void
+     * @return bool
      */
-    protected function assignCreateData(int $productID, int $executionID, int $projectID, string $status)
+    protected function assignCreateData(int $productID, int $executionID, int $projectID, string $status): bool
     {
         $productGroups = $branchGroups = array();
         $noClosedParam = (isset($this->config->CRExecution) && $this->config->CRExecution == 0) ? '|noclosed' : '';
@@ -34,10 +134,15 @@ class buildZen extends build
             $branchGroups  = $this->loadModel('project')->getBranchesByProject($executionID ? $executionID : $projectID);
         }
 
-        $this->commonActions($projectID);
         $productID = $productID ? $productID : key($productGroups);
-        $branches  = $products = array();
+        $build     = new stdclass();
+        $build->project   = $projectID;
+        $build->execution = $executionID;
+        $build->product   = $productID;
+        $build->builds    = '';
+        if(!$this->checkPrivByBuildParents($build)) return false;
 
+        $branches = $products = array();
         /* Set branches and products. */
         if(!empty($productGroups[$productID]) && $productGroups[$productID]->type != 'normal' && !empty($branchGroups[$productID]))
         {
@@ -50,6 +155,7 @@ class buildZen extends build
 
         foreach($productGroups as $product) $products[$product->id] = $product->name;
 
+        $this->commonActions($projectID);
         $this->view->title       = $this->lang->build->create;
         $this->view->users       = $this->loadModel('user')->getPairs('nodeleted|noclosed');
         $this->view->product     = isset($productGroups[$productID]) ? $productGroups[$productID] : '';
@@ -60,7 +166,7 @@ class buildZen extends build
         $this->view->lastBuild   = $this->build->getLast($executionID, $projectID);
         $this->view->project     = $this->project->getByID($projectID);
         $this->view->productID   = $productID;
-        $this->display();
+        return true;
     }
 
     /**
@@ -339,20 +445,9 @@ class buildZen extends build
         $this->config->product->search['params']['release']['values'] = $this->loadModel('release')->getPairs(array(), $build->product);
         $this->config->product->search['params']['module']['values']  = $this->loadModel('tree')->getOptionMenu($build->product, 'story', 0, $build->branch);
 
-        /*
-         * TODO【构建-关联需求-搜索状态下拉过滤】
-         * 现状：搜索表单的状态下拉直接使用 $this->lang->story->statusList，包含草稿（draft）、评审中（reviewing）、变更中（changing）。
-         * 设计（伪代码）：
-         *   $storyStatusList = $this->lang->story->statusList;
-         *   unset($storyStatusList['draft'], $storyStatusList['reviewing'], $storyStatusList['changing']);
-         *   $this->config->product->search['params']['status'] = array('operator' => '=', 'control' => 'select', 'values' => $storyStatusList);
-         *   // 其余搜索字段、分支、模块处理保持现有行为。
-         * 备注：
-         *   - 参照 productplanZen::buildLinkStorySearchForm() 中 unset($storyStatusList['closed']) 的写法。
-         *   - 只影响搜索下拉可选项，不改变已有查询条件（queryID）的解析逻辑。
-         *   - 过滤后可选状态为：空、激活（active）、已关闭（closed）；与关联需求列表 SQL 过滤配合，选择“已关闭”只会查出关闭原因为已完成的需求。
-         */
-        $this->config->product->search['params']['status'] = array('operator' => '=', 'control' => 'select', 'values' => $this->lang->story->statusList);
+        $storyStatusList = $this->lang->story->statusList;
+        unset($storyStatusList['draft'], $storyStatusList['reviewing'], $storyStatusList['changing']);
+        $this->config->product->search['params']['status'] = array('operator' => '=', 'control' => 'select', 'values' => $storyStatusList);
 
         if($build->project)
         {

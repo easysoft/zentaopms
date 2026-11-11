@@ -2515,6 +2515,11 @@ class biModel extends model
 
         if (curl_errno($ch))
         {
+            /*
+             * TODO【bi-文件下载-curl句柄释放统一】
+             * 现状：curl 出错返回前直接 curl_close($ch)；PHP 8.5 起触发 Deprecated 告警。
+             * 设计：curl_close($ch); -> helper::closeCurl($ch);   // 统一兼容处理，见 framework/base/helper.class.php
+             */
             curl_close($ch);
             return false;
         }
@@ -2522,6 +2527,11 @@ class biModel extends model
         $result = json_decode($fileContents, true);
         if(isset($result['error']))
         {
+            /*
+             * TODO【bi-文件下载-curl句柄释放统一】
+             * 现状：下载结果报错返回前直接 curl_close($ch)；PHP 8.5 起触发 Deprecated 告警。
+             * 设计：curl_close($ch); -> helper::closeCurl($ch);   // 统一兼容处理，见 framework/base/helper.class.php
+             */
             curl_close($ch);
             return false;
         }
@@ -2531,10 +2541,20 @@ class biModel extends model
         $result   = file_put_contents($filename, $fileContents);
         if($result === false)
         {
+            /*
+             * TODO【bi-文件下载-curl句柄释放统一】
+             * 现状：写文件失败返回前直接 curl_close($ch)；PHP 8.5 起触发 Deprecated 告警。
+             * 设计：curl_close($ch); -> helper::closeCurl($ch);   // 统一兼容处理，见 framework/base/helper.class.php
+             */
             curl_close($ch);
             return false;
         }
 
+        /*
+         * TODO【bi-文件下载-curl句柄释放统一】
+         * 现状：下载完成后直接 curl_close($ch)；PHP 8.5 起触发 Deprecated 告警。
+         * 设计：curl_close($ch); -> helper::closeCurl($ch);   // 统一兼容处理，见 framework/base/helper.class.php
+         */
         curl_close($ch);
         chmod($filename, 0755);
 

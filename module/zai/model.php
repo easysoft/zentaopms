@@ -406,6 +406,12 @@ class zaiModel extends model
             $data       = substr($response, $headerSize);
         }
 
+        /*
+         * TODO【zai-接口请求-curl句柄释放统一】
+         * 现状：仅 PHP < 8.0 时 curl_close($curl)，PHP 8.0+ 不释放句柄。
+         * 设计：替换为 helper::closeCurl($curl);   // 统一兼容处理，见 framework/base/helper.class.php
+         * 备注：替换后 PHP 8.0+ 会 unset 调用方引用，高版本句柄释放行为与 common/webhook 保持一致。
+         */
         if(PHP_VERSION_ID < 80000) curl_close($curl);
 
         if($logger)
