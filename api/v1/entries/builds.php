@@ -64,7 +64,7 @@ class buildsEntry extends entry
         $control->create((int)$executionID, 0, (int)$projectID);
 
         $data = $this->getData();
-        if((isset($data->result) && $data->result == 'fail') || (isset($data->status) && $data->status == 'fail')) return $this->sendError(400, $data->message);
+        if((isset($data->result) && $data->result == 'fail') || (isset($data->status) && $data->status == 'fail')) return $this->sendError(400, $data->message ?? 'error');
         if(!isset($data->id)) return $this->sendError(400, isset($data->message) ? $data->message : 'error');
 
         $build = $this->loadModel('build')->getByID($data->id);

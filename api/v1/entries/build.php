@@ -52,7 +52,7 @@ class buildEntry extends entry
 
         $data = $this->getData();
         if(!$data or (isset($data->message) and $data->message == '404 Not found')) return $this->send404();
-        if((isset($data->result) && $data->result == 'fail') || (isset($data->status) && $data->status == 'fail')) return $this->sendError(400, $data->message);
+        if((isset($data->result) && $data->result == 'fail') || (isset($data->status) && $data->status == 'fail')) return $this->sendError(400, $data->message ?? 'error');
 
         $build = $this->build->getByID($buildID);
         return $this->send(200, $this->format($build, 'builder:user,stories:idList,bugs:idList,deleted:bool'));
@@ -72,7 +72,7 @@ class buildEntry extends entry
 
         $data = $this->getData();
         if(!$data) return $this->send404();
-        if((isset($data->result) && $data->result == 'fail') || (isset($data->status) && $data->status == 'fail')) return $this->sendError(400, $data->message);
+        if((isset($data->result) && $data->result == 'fail') || (isset($data->status) && $data->status == 'fail')) return $this->sendError(400, $data->message ?? 'error');
 
         return $this->sendSuccess(200, 'success');
     }

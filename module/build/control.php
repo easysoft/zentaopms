@@ -51,6 +51,17 @@ class build extends control
         $this->loadModel('project');
         $this->loadModel('file');
 
+        /* 直接打开创建页时也要校验 URL 中的父对象，避免页面渲染不可见对象的数据。 */
+        if(empty($_POST))
+        {
+            $parents = new stdclass();
+            $parents->project   = $projectID;
+            $parents->execution = $executionID;
+            $parents->product   = $productID;
+            $parents->builds    = '';
+            if(!$this->buildZen->checkPrivByBuildParents($parents)) return $this->sendError($this->lang->error->accessDenied);
+        }
+
         /* 从迭代进入创建时，无论当前处在哪个导航，都以迭代所属项目为准，避免 project 丢失。 */
         $execution = $executionID ? $this->execution->getByID($executionID) : false;
         if($execution) $projectID = (int)$execution->project;
@@ -605,15 +616,13 @@ class build extends control
      * Unlink story and bug when edit branch of build.
      *
      * @param  array $changes
-     * @access pulic
+     * @access protected
      * @return void
      */
-    public function unlinkOldBranch(array $changes)
+    protected function unlinkOldBranch(array $changes)
     {
         foreach($changes as $buildID => $changeList)
         {
-            if(!$this->buildZen->checkPrivByBuild((int)$buildID)) return $this->sendError($this->lang->error->accessDenied);
-
             $oldBranch = '';
             $newBranch = '';
             foreach($changeList as $change)

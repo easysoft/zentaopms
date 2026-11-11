@@ -47,9 +47,23 @@ class buildZen extends build
         if(!empty($build->product) && !$common->checkPrivByObject('product', (int)$build->product)) return false;
         if(!empty($build->builds))
         {
+            $childBuildIDList = array();
             foreach(explode(',', (string)$build->builds) as $childBuildID)
             {
-                if($childBuildID && !$this->checkPrivByBuild((int)$childBuildID)) return false;
+                $childBuildID = (int)$childBuildID;
+                if($childBuildID) $childBuildIDList[$childBuildID] = $childBuildID;
+            }
+
+            if($childBuildIDList)
+            {
+                $childBuilds = $this->build->getByList(array_values($childBuildIDList));
+                if(count($childBuilds) !== count($childBuildIDList)) return false;
+
+                foreach($childBuilds as $childBuild)
+                {
+                    if(!$common->checkPrivByObject('project', (int)$childBuild->project)) return false;
+                    if($childBuild->execution && !$common->checkPrivByObject('execution', (int)$childBuild->execution)) return false;
+                }
             }
         }
 

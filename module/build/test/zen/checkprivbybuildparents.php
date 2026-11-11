@@ -12,6 +12,9 @@ cid=166176
 - 执行buildTest模块的checkPrivByBuildParentsTest方法，参数是$parents  @0
 - 执行buildTest模块的checkPrivByBuildParentsTest方法，参数是$parents  @0
 - 执行buildTest模块的checkPrivByBuildParentsTest方法，参数是$parents  @1
+- 执行buildTest模块的checkPrivByBuildParentsTest方法，参数是$parents  @1
+- 执行buildTest模块的checkPrivByBuildParentsTest方法，参数是$parents  @1
+- 执行buildTest模块的checkPrivByBuildParentsTest方法，参数是$parents  @0
 - 执行buildTest模块的checkPrivByBuildParentsTest方法，参数是$parents  @0
 - 执行buildTest模块的checkPrivByBuildParentsTest方法，参数是$parents  @0
 - 执行buildTest模块的checkPrivByBuildParentsTest方法，参数是$emptyParents  @1
@@ -23,13 +26,13 @@ include dirname(__FILE__, 5) . '/test/lib/init.php';
 include dirname(__FILE__, 2) . '/lib/zen.class.php';
 
 $build = zenData('build');
-$build->id->range('1-2');
-$build->project->range('1,2');
-$build->execution->range('11,12');
+$build->id->range('1-3');
+$build->project->range('1,2,1');
+$build->execution->range('11,12,11');
 $build->product->range('1');
-$build->name->range('Build{2}');
+$build->name->range('Build{3}');
 $build->deleted->range('0');
-$build->gen(2);
+$build->gen(3);
 
 zenData('product')->gen(2);
 
@@ -65,7 +68,16 @@ $parents->product = 1;
 $parents->builds  = '1';
 r($buildTest->checkPrivByBuildParentsTest($parents)) && p() && e('1');
 
+$parents->builds = '1,3';
+r($buildTest->checkPrivByBuildParentsTest($parents)) && p() && e('1');
+
+$parents->builds = '1,1';
+r($buildTest->checkPrivByBuildParentsTest($parents)) && p() && e('1');
+
 $parents->builds = '1,2';
+r($buildTest->checkPrivByBuildParentsTest($parents)) && p() && e('0');
+
+$parents->builds = '1,999';
 r($buildTest->checkPrivByBuildParentsTest($parents)) && p() && e('0');
 
 $parents->builds = '999';
