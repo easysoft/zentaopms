@@ -56,7 +56,7 @@ foreach($lang->codescan->issueStatusList as $status => $statusName)
     if($status === 'all') continue;
     $statusList[] = array('value' => $status, 'text' => $statusName, 'key' => $status);
 }
-$annotations = empty($repo->mirror) ? array() : array('issueTypes' => $issueTypes, 'severities' => $severities, 'statusList' => $statusList);
+$annotations = !empty($repo->mirror) ? array() : array('issueTypes' => $issueTypes, 'severities' => $severities, 'statusList' => $statusList);
 
 zui::editorHub
 (
