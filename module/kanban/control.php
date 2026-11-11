@@ -1878,6 +1878,11 @@ class kanban extends control
         unset($this->config->ticket->search['fields']['product']);
         unset($this->config->ticket->search['params']['product']);
 
+        /* 状态下拉选项中去掉已处理、已关闭。*/
+        $statusList = $this->lang->ticket->statusList;
+        unset($statusList['done'], $statusList['closed']);
+        $this->config->ticket->search['params']['status']['values'] = $statusList;
+
         $lanePairs = $this->kanban->getLanePairsByGroup($groupID);
         if(empty($laneID) || !isset($lanePairs[$laneID])) $laneID = (int)key($lanePairs);
 
