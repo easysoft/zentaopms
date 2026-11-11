@@ -66,14 +66,6 @@ fields:
     postfix: ""
     loop: 0
     format: ""
-  - field: opinionDate
-    note: "意见日期"
-    from: common.date.v1.yaml
-    use: dateB
-    prefix: ""
-    postfix: ""
-    loop: 0
-    format: ""
   - field: status
     note: "状态"
     range: active,resolved,closed
