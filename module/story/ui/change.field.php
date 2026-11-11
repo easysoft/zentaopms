@@ -78,6 +78,11 @@ foreach($pageFields as $field => $attr)
 
 $fields->field('comment')->label($lang->comment)->width('full')->control('editor');
 
-$fields->field('files')->width('full')->control('fileSelector');
+$files = data('story.files') ?: null;
+if(!empty($files))
+{
+    foreach($files as $fileInfo) $fileInfo->extra = data('story.version');
+}
+$fields->field('files')->width('full')->control(array('control' => 'fileSelector', 'defaultFiles' => $files, 'extra' => data('story.version')));
 
 $fields->field('checkAffection')->width('full');
