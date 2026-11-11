@@ -20,6 +20,13 @@
     }
   },
   "definitions": {
+    "condition": {
+      "type": "string",
+      "description": "Execution condition (non-empty): ${{ success() }}, ${{ failure() }}, ${{ always() }}, or ${{ <rule> && (<custom condition>) }}; the custom condition must be on a single line",
+      "minLength": 1,
+      "pattern": "^\\$\\{\\{\\s*(?:success|failure|always)\\(\\)(?:\\s*&&\\s*\\(.+\\))?\\s*\\}\\}$",
+      "default": "${{ success() }}"
+    },
     "pipelineSpec": {
       "type": "object",
       "title": "Pipeline spec",
@@ -49,6 +56,7 @@
           "type": "array",
           "title": "Stages",
           "description": "Stage list",
+          "minItems": 1,
           "items": {
             "$ref": "#/definitions/stage"
           }
@@ -67,7 +75,7 @@
         },
         "name": {
           "type": "string",
-          "description": "Stage name"
+          "description": "Stage name, must be unique within the pipeline"
         },
         "desc": {
           "type": "string",
@@ -81,11 +89,7 @@
           "default": "ci"
         },
         "when": {
-          "type": "string",
-          "description": "Execution condition (non-empty): ${{ success() }}, ${{ failure() }}, ${{ always() }}, or ${{ <rule> && (<custom condition>) }}; the custom condition must be on a single line",
-          "minLength": 1,
-          "pattern": "^\\$\\{\\{\\s*(?:success|failure|always)\\(\\)(?:\\s*&&\\s*\\(.+\\))?\\s*\\}\\}$",
-          "default": "${{ success() }}"
+          "$ref": "#/definitions/condition"
         },
         "spec": {
           "$ref": "#/definitions/stageSpec"
@@ -148,6 +152,7 @@
           "type": "array",
           "title": "Steps",
           "description": "Step list",
+          "minItems": 1,
           "items": {
             "$ref": "#/definitions/step"
           }
@@ -158,28 +163,89 @@
       "type": "object",
       "title": "Step",
       "description": "A stage step",
-      "required": ["id", "name", "spec"],
+      "required": ["id", "name", "type", "spec"],
       "properties": {
         "id": {
           "type": "string",
-          "description": "Step id, unique within the stage"
+          "description": "Step id, unique within the pipeline"
         },
         "name": {
           "type": "string",
-          "description": "Step name"
+          "description": "Step name, duplicates allowed within the stage"
+        },
+        "type": {
+          "type": "string",
+          "enum": ["run", "plugin", "parallel"],
+          "description": "Step type: run (custom script), plugin, or parallel (parallel steps)",
+          "default": "run"
+        },
+        "when": {
+          "$ref": "#/definitions/condition"
+        },
+        "spec": {}
+      },
+      "if": {
+        "properties": {
+          "type": {
+            "const": "parallel"
+          }
+        },
+        "required": ["type"]
+      },
+      "then": {
+        "properties": {
+          "spec": {
+            "$ref": "#/definitions/parallelStepSpec"
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "spec": {
+            "$ref": "#/definitions/stepSpec"
+          }
+        }
+      }
+    },
+    "parallelStepSpec": {
+      "type": "object",
+      "title": "Parallel step spec",
+      "description": "Parallel step configuration; the steps run in parallel",
+      "required": ["steps"],
+      "properties": {
+        "steps": {
+          "type": "array",
+          "title": "Parallel steps",
+          "description": "Steps to run in parallel; only one level is supported and the parallel type is not allowed",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/definitions/parallelStep"
+          }
+        }
+      }
+    },
+    "parallelStep": {
+      "type": "object",
+      "title": "Parallel child step",
+      "description": "A child step of a parallel step; nested parallel steps are not supported",
+      "required": ["id", "name", "type", "spec"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Step id, unique within the pipeline"
+        },
+        "name": {
+          "type": "string",
+          "description": "Step name, duplicates allowed within the stage"
         },
         "type": {
           "type": "string",
           "enum": ["run", "plugin"],
-          "description": "Step type",
+          "description": "Child step type: run (custom script) or plugin only",
           "default": "run"
         },
         "when": {
-          "type": "string",
-          "description": "Execution condition (non-empty): ${{ success() }}, ${{ failure() }}, ${{ always() }}, or ${{ <rule> && (<custom condition>) }}; the custom condition must be on a single line",
-          "minLength": 1,
-          "pattern": "^\\$\\{\\{\\s*(?:success|failure|always)\\(\\)(?:\\s*&&\\s*\\(.+\\))?\\s*\\}\\}$",
-          "default": "${{ success() }}"
+          "$ref": "#/definitions/condition"
         },
         "spec": {
           "$ref": "#/definitions/stepSpec"
@@ -190,6 +256,7 @@
       "type": "object",
       "title": "Step spec",
       "description": "Step configuration, content varies by step type",
+      "minProperties": 1,
       "properties": {
         "container": {
           "type": "object",
