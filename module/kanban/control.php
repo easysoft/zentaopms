@@ -1025,34 +1025,19 @@ class kanban extends control
      */
     public function viewCard(int $cardID)
     {
-        $card   = $this->kanban->getCardByID($cardID);
-        /*
-         * TODO【通用看板-归档卡片详情-补齐导入对象信息】
-         * 现状：getCardByID() 只读取 zt_kanbancard 的原始记录。导入型卡片的名称和计划日期来自来源对象，
-         *       卡片表仅保存 fromType/fromID，因此归档后打开详情时 name、begin、end 为空。
-         * 设计（伪代码）：
-         *   if(card.fromID 和 card.fromType 均非空)                    // 导入型卡片
-         *   {
-         *       table  = config.objectTables[card.fromType]              // 来源对象表
-         *       fields = config.kanban[card.fromType + 'Field']          // 来源对象需要映射到卡片的字段
-         *       if(table 和 fields 均有效)
-         *       {
-         *           object = dao 查询来源对象(card.fromID)
-         *           if(object 存在)
-         *           {
-         *               creators = productplan/release 类型查询创建人；其余类型传空数组
-         *               foreach(fields) card[field] = object[field]      // 回填 name、begin、end 等
-         *               card = kanbanTao->buildObjectCard(card, object, fromType, creators)
-         *                   // 复用已有方法：补充执行/项目集/项目的进度、延期、标题等派生字段
-         *           }
-         *       }
-         *   }
-         *   // 普通卡片、来源字段配置不存在、来源对象不存在时，保持现有行为，仅返回卡片表数据。
-         * 备注：
-         *   - 来源对象查询不限制 deleted/archived，确保已归档卡片仍能展示归档前的对象信息。
-         *   - 该路径只读，不写 action、history 或缓存。
-         *   - 调用方 viewCard 已有访问控制，本方法为内部读取方法，无需额外权限点。
-         */
+        $card = $this->kanban->getCardByID($cardID);
+        if($card && !empty($card->fromID) && !empty($card->fromType))
+        {
+            $files         = zget($card, 'files', array());
+            $importedCards = $this->kanban->getImportedCards((int)$card->kanban, array(), $card->fromType, (int)$card->archived);
+
+            if(isset($importedCards[$cardID]))
+            {
+                $card = $importedCards[$cardID];
+                $card->files = $files;
+            }
+        }
+
         $kanban = $this->kanban->getByID($card->kanban);
         $space  = $this->kanban->getSpaceById($kanban->space);
 
