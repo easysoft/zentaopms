@@ -712,12 +712,7 @@ class aiModel extends model
                 $response = new stdclass();
                 $response->result  = 'fail';
                 $response->message = curl_error($ch);
-                /*
-                 * TODO【ai-模型请求-curl句柄释放统一】
-                 * 现状：错误返回前直接 curl_close($ch)；PHP 8.5 起触发 Deprecated 告警。
-                 * 设计：curl_close($ch); -> helper::closeCurl($ch);   // 统一兼容处理，见 framework/base/helper.class.php
-                 */
-                curl_close($ch);
+                helper::closeCurl($ch);
                 return $response;
             }
             $result = json_decode($result);
@@ -726,12 +721,7 @@ class aiModel extends model
                 $response = new stdclass();
                 $response->result  = 'fail';
                 $response->message = 'JSON decode error: ' . json_last_error_msg();
-                /*
-                 * TODO【ai-模型请求-curl句柄释放统一】
-                 * 现状：JSON 解析失败返回前直接 curl_close($ch)；PHP 8.5 起触发 Deprecated 告警。
-                 * 设计：curl_close($ch); -> helper::closeCurl($ch);   // 统一兼容处理，见 framework/base/helper.class.php
-                 */
-                curl_close($ch);
+                helper::closeCurl($ch);
                 return $response;
             }
             if(empty($result->access_token)) return (object)array('result' => 'fail', 'message' => $this->lang->ai->models->authFailure);
@@ -787,12 +777,7 @@ class aiModel extends model
             $response->content = $result;
         }
 
-        /*
-         * TODO【ai-模型请求-curl句柄释放统一】
-         * 现状：请求结束后直接 curl_close($ch)；PHP 8.5 起触发 Deprecated 告警。
-         * 设计：curl_close($ch); -> helper::closeCurl($ch);   // 统一兼容处理，见 framework/base/helper.class.php
-         */
-        curl_close($ch);
+        helper::closeCurl($ch);
         return $response;
     }
 
@@ -4479,20 +4464,10 @@ class aiModel extends model
         if(curl_errno($curl))
         {
             dao::$errors[] = sprintf($this->lang->zai->callZaiAPIFailed, $url, curl_error($curl));
-            /*
-             * TODO【ai-接口请求-curl句柄释放统一】
-             * 现状：curl 出错返回前直接 curl_close($curl)；PHP 8.5 起触发 Deprecated 告警。
-             * 设计：curl_close($curl); -> helper::closeCurl($curl);   // 统一兼容处理，见 framework/base/helper.class.php
-             */
-            curl_close($curl);
+            helper::closeCurl($curl);
             return false;
         }
-        /*
-         * TODO【ai-接口请求-curl句柄释放统一】
-         * 现状：请求结束后直接 curl_close($curl)；PHP 8.5 起触发 Deprecated 告警。
-         * 设计：curl_close($curl); -> helper::closeCurl($curl);   // 统一兼容处理，见 framework/base/helper.class.php
-         */
-        curl_close($curl);
+        helper::closeCurl($curl);
 
         if($httpCode < 200 || $httpCode >= 300)
         {
