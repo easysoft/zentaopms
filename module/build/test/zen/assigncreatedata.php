@@ -2,6 +2,7 @@
 <?php
 
 include dirname(__FILE__, 5) . '/test/lib/init.php';
+include dirname(__FILE__, 2) . '/lib/zen.class.php';
 
 error_reporting(E_ERROR);
 
@@ -22,28 +23,94 @@ $tester->loadModel('build');
 helper::import($tester->app->getModulePath('', 'build') . 'control.php');
 helper::import($tester->app->getModulePath('', 'build') . 'zen.php');
 
-
 /**
 
-title=测试 buildModel::assignCreateData()
+title=测试 buildZen::assignCreateData();
 timeout=0
 cid=0
 
-- 步骤1：正常输入 @error:Error
-- 步骤2：边界值输入 @error:Error
-- 步骤3：无效输入 @error:Error
-- 步骤4：大值输入 @error:Error
-- 步骤5：业务规则验证 @error:Error
+- 执行$result['result'] @1
+- 执行$result['output'] @
+- 执行$result['productID'] @1
+- 执行$result['executionID'] @11
+- 执行$result['product'] @1
+- 执行$result['project'] @1
+- 执行$result['result'] @1
+- 执行$result['productID'] @2
+- 执行$result['result'] @0
+- 执行$result['output'] @
+- 执行$result['result'] @1
+- 执行$result['productID'] @1
 
 */
 
-try { ob_start(); $result = callZenMethod('build', 'assignCreateData', array(1, 1, 1, '1')); $echoed = ob_get_clean(); if($echoed !== '') $result = 'echo_yes'; if(dao::isError()) $result = 'daoError:' . json_encode(dao::getError(), JSON_UNESCAPED_UNICODE); } catch(Throwable $e) { if(ob_get_level()) ob_end_clean(); if($e instanceof EndResponseException) $result = 0; else $result = 'error:' . get_class($e); }
-r($result) && p() && e('error:Error'); // 步骤1：正常输入
-try { ob_start(); $result = callZenMethod('build', 'assignCreateData', array(0, 1, 1, '1')); $echoed = ob_get_clean(); if($echoed !== '') $result = 'echo_yes'; if(dao::isError()) $result = 'daoError:' . json_encode(dao::getError(), JSON_UNESCAPED_UNICODE); } catch(Throwable $e) { if(ob_get_level()) ob_end_clean(); if($e instanceof EndResponseException) $result = 0; else $result = 'error:' . get_class($e); }
-r($result) && p() && e('error:Error'); // 步骤2：边界值输入
-try { ob_start(); $result = callZenMethod('build', 'assignCreateData', array(-1, 1, 1, '1')); $echoed = ob_get_clean(); if($echoed !== '') $result = 'echo_yes'; if(dao::isError()) $result = 'daoError:' . json_encode(dao::getError(), JSON_UNESCAPED_UNICODE); } catch(Throwable $e) { if(ob_get_level()) ob_end_clean(); if($e instanceof EndResponseException) $result = 0; else $result = 'error:' . get_class($e); }
-r($result) && p() && e('error:Error'); // 步骤3：无效输入
-try { ob_start(); $result = callZenMethod('build', 'assignCreateData', array(999999, 1, 1, '1')); $echoed = ob_get_clean(); if($echoed !== '') $result = 'echo_yes'; if(dao::isError()) $result = 'daoError:' . json_encode(dao::getError(), JSON_UNESCAPED_UNICODE); } catch(Throwable $e) { if(ob_get_level()) ob_end_clean(); if($e instanceof EndResponseException) $result = 0; else $result = 'error:' . get_class($e); }
-r($result) && p() && e('error:Error'); // 步骤4：大值输入
-try { ob_start(); $result = callZenMethod('build', 'assignCreateData', array(2, 2, 1, '1')); $echoed = ob_get_clean(); if($echoed !== '') $result = 'echo_yes'; if(dao::isError()) $result = 'daoError:' . json_encode(dao::getError(), JSON_UNESCAPED_UNICODE); } catch(Throwable $e) { if(ob_get_level()) ob_end_clean(); if($e instanceof EndResponseException) $result = 0; else $result = 'error:' . get_class($e); }
-r($result) && p() && e('error:Error'); // 步骤5：业务规则验证
+$user = zenData('user');
+$user->id->range('1-2');
+$user->account->range('admin,user1');
+$user->realname->range('管理员,用户一');
+$user->deleted->range('0');
+$user->gen(2);
+
+$product = zenData('product');
+$product->id->range('1-2');
+$product->name->range('Product1,Product2');
+$product->type->range('normal');
+$product->status->range('normal');
+$product->acl->range('open');
+$product->deleted->range('0');
+$product->gen(2);
+
+$project = zenData('project');
+$project->id->range('1,2,11,12');
+$project->name->range('Project1,Project2,Sprint1,Sprint2');
+$project->type->range('project,project,sprint,sprint');
+$project->project->range('0,0,1,1');
+$project->model->range('scrum');
+$project->status->range('doing');
+$project->hasProduct->range('1');
+$project->multiple->range('1');
+$project->parent->range('0,0,1,1');
+$project->path->range('`,1,`,`,2,`,`,1,11,`,`,1,12,`');
+$project->grade->range('1,1,2,2');
+$project->deleted->range('0');
+$project->gen(4);
+
+$projectProduct = zenData('projectproduct');
+$projectProduct->project->range('1,11,12');
+$projectProduct->product->range('1,1,2');
+$projectProduct->gen(3);
+
+zenData('build')->gen(1);
+
+global $tester;
+su('user1');
+$tester->app->user->admin        = false;
+$tester->app->user->view         = new stdclass();
+$tester->app->user->view->projects = '1';
+$tester->app->user->view->sprints  = '11,12';
+$tester->app->user->view->products = '1,2';
+$tester->app->tab                  = 'project';
+
+$buildTest = new buildZenTest();
+
+$result = $buildTest->assignCreateDataTest(1, 11, 1, '');
+r($result['result']) && p() && e('1');
+r($result['output']) && p() && e('');
+r($result['productID']) && p() && e('1');
+r($result['executionID']) && p() && e('11');
+r($result['product']) && p() && e('1');
+r($result['project']) && p() && e('1');
+
+$result = $buildTest->assignCreateDataTest(2, 12, 1, '');
+r($result['result']) && p() && e('1');
+r($result['productID']) && p() && e('2');
+
+$tester->app->user->view->projects = '2';
+$result = $buildTest->assignCreateDataTest(1, 11, 1, '');
+r($result['result']) && p() && e('0');
+r($result['output']) && p() && e('');
+
+$tester->app->user->view->projects = '1';
+$result = $buildTest->assignCreateDataTest(0, 11, 1, '');
+r($result['result']) && p() && e('1');
+r($result['productID']) && p() && e('1');
