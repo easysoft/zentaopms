@@ -30,29 +30,22 @@ cid=0
 
 */
 
-global $app, $tester;
+global $app, $lang;
 $app->loadClass('pager', true);
+$app->rawModule = 'codescan';
+$app->rawMethod = 'getIssues';
+$app->setMethodName('getIssues');
+$app->loadLang('codescan');
+$lang->codescan->createBug       = '转Bug';
+$lang->codescan->ignoreIssue     = '忽略扫描问题';
+$lang->codescan->aiIgnoreIssue   = '忽略AI扫描问题';
+$lang->codescan->activeIssue     = '激活扫描问题';
+$lang->codescan->notice->confirmActivateIssue = '确认激活扫描问题？';
 
-$tester->dao->query('TRUNCATE TABLE ' . TABLE_SCANISSUE);
-
-$issues = array(
-    array('id' => 1, 'issueKey' => 'issue-1', 'title' => '问题1', 'path' => '/src/a.php', 'repoID' => 24, 'ppmID' => 5, 'status' => 'wait',   'scanMethod' => 'manual', 'deleted' => 0),
-    array('id' => 2, 'issueKey' => 'issue-2', 'title' => '问题2', 'path' => '/src/b.php', 'repoID' => 24, 'ppmID' => 0, 'status' => 'wait',   'scanMethod' => 'manual', 'deleted' => 0),
-    array('id' => 3, 'issueKey' => 'issue-3', 'title' => '问题3', 'path' => '/src/c.php', 'repoID' => 99, 'ppmID' => 5, 'status' => 'wait',   'scanMethod' => 'manual', 'deleted' => 0),
-    array('id' => 4, 'issueKey' => 'issue-4', 'title' => '问题4', 'path' => '/src/d.php', 'repoID' => 24, 'ppmID' => 5, 'status' => 'wait',   'scanMethod' => 'manual', 'deleted' => 1),
-    array('id' => 5, 'issueKey' => 'issue-5', 'title' => '问题5', 'path' => '/src/e.php', 'repoID' => 24, 'ppmID' => 5, 'status' => 'wait',   'scanMethod' => 'check',  'deleted' => 0),
-    array('id' => 6, 'issueKey' => 'issue-6', 'title' => '问题6', 'path' => '/src/f.php', 'repoID' => 24, 'ppmID' => 5, 'status' => 'solved', 'scanMethod' => 'smell',  'deleted' => 0),
-    array('id' => 7, 'issueKey' => 'issue-7', 'title' => '问题7', 'path' => '/src/g.php', 'repoID' => 24, 'ppmID' => 5, 'status' => 'wait',   'scanMethod' => 'ai',     'deleted' => 0)
-);
-foreach($issues as $issue) $tester->dao->insert(TABLE_SCANISSUE)->data((object)$issue)->exec();
-
-$tester->dao->delete()->from(TABLE_BUG)->where('issueKey')->in('1,5,6')->exec();
-$bugs = array(
-    array('id' => 100, 'issueKey' => '1', 'deleted' => 0),
-    array('id' => 101, 'issueKey' => '5', 'deleted' => 0),
-    array('id' => 102, 'issueKey' => '6', 'deleted' => 1)
-);
-foreach($bugs as $bug) $tester->dao->insert(TABLE_BUG)->data((object)$bug)->exec();
+zenData('ops_scan_issues')->gen(0);
+zenData('bug')->gen(0);
+zenData('ops_scan_issues')->loadYaml('scanissue', false, 2)->gen(7);
+zenData('bug')->loadYaml('bug', false, 2)->gen(3);
 
 su('admin');
 $test = new codescanModelTest();

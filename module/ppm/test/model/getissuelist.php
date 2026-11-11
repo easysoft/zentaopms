@@ -28,32 +28,25 @@ cid=0
 include dirname(__FILE__, 5) . '/test/lib/init.php';
 include dirname(__FILE__, 2) . '/lib/model.class.php';
 
-global $app, $config, $tester;
+global $app, $config, $lang;
 $app->loadClass('pager', true);
-$app->loadConfig('ppm');
 $app->rawModule = 'ppm';
 $app->rawMethod = 'view';
 $app->setMethodName('view');
+$app->loadLang('ppm');
+$app->loadLang('codescan');
+$lang->codescan->createBug       = '转Bug';
+$lang->codescan->ignoreIssue     = '忽略扫描问题';
+$lang->codescan->aiIgnoreIssue   = '忽略AI扫描问题';
+$lang->codescan->activeIssue     = '激活扫描问题';
+$lang->codescan->notice->confirmActivateIssue = '确认激活扫描问题？';
+$app->loadConfig('ppm');
 
-zendata('ops_scan_issues')->gen(0);
+zenData('ops_scan_issues')->gen(0);
+zenData('bug')->gen(0);
+zenData('ops_scan_issues')->loadYaml('ops_scan_issues', false, 2)->gen(4);
+zenData('bug')->loadYaml('bug', false, 2)->gen(2);
 
-$scanIssue = zendata('ops_scan_issues');
-$scanIssue->id->range('1-4');
-$scanIssue->issueKey->range('ppm-list-check,ppm-list-smell,ppm-list-ai,ppm-list-manual');
-$scanIssue->repoID->range('42{4}');
-$scanIssue->ppmID->range('81{4}');
-$scanIssue->scanMethod->range('check,smell,ai,manual');
-$scanIssue->status->range('wait,solved,wait,wait');
-$scanIssue->path->range('/src/a.php,/src/b.php,/src/c.php,/src/d.php');
-$scanIssue->startLine->range('10,20,30,10');
-$scanIssue->endLine->range('12,22,32,9');
-$scanIssue->content->range('check,smell,ai,&lt;p&gt;人工问题&lt;/p&gt;');
-$scanIssue->deleted->range('0{4}');
-$scanIssue->gen(4);
-
-$tester->dao->delete()->from(TABLE_BUG)->where('issueKey')->in('1,4')->exec();
-$tester->dao->insert(TABLE_BUG)->data((object)array('id' => 300, 'issueKey' => '1', 'deleted' => 0))->exec();
-$tester->dao->insert(TABLE_BUG)->data((object)array('id' => 301, 'issueKey' => '4', 'deleted' => 0))->exec();
 $config->ppm->issueStatusList['static'][] = 'bug';
 $config->ppm->issueStatusList['manual'][] = 'converted';
 $config->ppm->issueScanMethods['custom'] = array('ai');

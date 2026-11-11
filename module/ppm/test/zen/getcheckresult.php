@@ -20,54 +20,46 @@ cid=0
 include dirname(__FILE__, 5) . '/test/lib/init.php';
 include dirname(__FILE__, 2) . '/lib/zen.class.php';
 
-global $app;
+global $app, $config, $lang;
 $app->rawModule = 'ppm';
 $app->rawMethod = 'view';
 $app->setMethodName('view');
+$app->loadLang('ppm');
+$app->loadLang('codescan');
+$lang->codescan->createBug       = '转Bug';
+$lang->codescan->ignoreIssue     = '忽略扫描问题';
+$lang->codescan->aiIgnoreIssue   = '忽略AI扫描问题';
+$lang->codescan->activeIssue     = '激活扫描问题';
+$lang->codescan->notice->confirmActivateIssue = '确认激活扫描问题？';
+$app->loadConfig('ppm');
 
 zenData('entry')->loadYaml('entry', false, 2)->gen(1);
 zenData('user')->gen(3);
 
-$ppmTable = zenData('ops_ppm')->loadYaml('ops_ppm', false, 2);
-$ppmTable->id->range('9101');
-$ppmTable->repoID->range('42');
-$ppmTable->sourceRepoID->range('42');
-$ppmTable->sourceBranch->range('feature/demo');
-$ppmTable->targetRepoID->range('42');
-$ppmTable->targetBranch->range('release/main');
-$ppmTable->gen(1);
+zenData('ops_ppm')->gen(0);
+zenData('ops_branch_ruleset')->gen(0);
+zenData('ops_review_flow')->gen(0);
 
-$branchRule = zenData('ops_branch_ruleset');
-$branchRule->id->range('9201');
-$branchRule->repo->range('42');
-$branchRule->branchType->range('0');
-$branchRule->branchName->range('release/main');
-$branchRule->ppmHandleUser->range('admin');
-$branchRule->reviewFlowID->range('9301');
-$branchRule->deleted->range('0');
-$branchRule->gen(1);
-
-$reviewFlow = zenData('ops_review_flow');
-$reviewFlow->id->range('9301');
-$reviewFlow->repo->range('42');
-$reviewFlow->name->range('问题类型检查流程');
-$reviewFlow->definition->range('test');
-$reviewFlow->status->range('enable');
-$reviewFlow->deleted->range('0');
-$reviewFlow->gen(1);
+zenData('ops_ppm')->loadYaml('ops_ppm', false, 2)->gen(2);
+zenData('ops_branch_ruleset')->loadYaml('ops_branch_ruleset', false, 2)->gen(2);
+zenData('ops_review_flow')->loadYaml('reviewflows', false, 2)->gen(2);
 
 su('admin');
 
-$lang->ppm->aiCodeReview = new stdclass();
-$lang->ppm->aiCodeReview->issueTypeList = array('performance' => '性能问题');
+$lang->codescan->typeList['performance'] = '性能问题';
+
+/* 采用核心评审流程模型验证核心 getCheckResult 逻辑，避免定制扩展调用不存在的方法。 */
+$extensionLevel = $config->framework->extensionLevel;
+$config->framework->extensionLevel = 0;
+$app->loadTarget('reporeviewflow');
+$config->framework->extensionLevel = $extensionLevel;
 
 $ppmZen = new ppmZenTest();
-$ppm    = (object)array('id' => 9101, 'repoID' => 42, 'targetRepoID' => 42, 'sourceBranch' => 'feature/demo', 'targetBranch' => 'release/main', 'reviewStatus' => 'pending');
-$issues = array((object)array('status' => 'wait', 'type' => 'defect'));
-$flowDefinition = '{"reviewFlow":{"issues":{"addressOption":"specificMustBeSolved","mandatoryType":["defect"]}}}';
-$ppmZen->instance->dao->update(TABLE_REVIEWFLOW)->set('definition')->eq($flowDefinition)->where('id')->eq(9301)->exec();
+$defectPPM = (object)array('id' => 9101, 'repoID' => 42, 'targetRepoID' => 42, 'sourceBranch' => 'feature/demo', 'targetBranch' => 'release/main', 'reviewStatus' => 'pending');
+$performancePPM = (object)array('id' => 9102, 'repoID' => 42, 'targetRepoID' => 42, 'sourceBranch' => 'feature/performance', 'targetBranch' => 'release/performance', 'reviewStatus' => 'pending');
 
-$result = $ppmZen->getCheckResultTest($ppm, 'approved', $issues);
+$issues = array((object)array('status' => 'wait', 'type' => 'defect'));
+$result = $ppmZen->getCheckResultTest($defectPPM, 'approved', $issues);
 r(is_object($result)) && p() && e('1');
 r(isset($result->conflictFiles) && is_array($result->conflictFiles)) && p() && e('1');
 r(strpos($result->message, '有未解决的缺陷类型的问题，请先解决。') !== false) && p() && e('1');
@@ -75,9 +67,6 @@ r(strpos($result->message, '缺陷') !== false) && p() && e('1');
 r(strpos($result->message, '有未解决的类型的问题') === false) && p() && e('1');
 
 $issues = array((object)array('status' => 'wait', 'category' => 'performance'));
-$flowDefinition = '{"reviewFlow":{"issues":{"addressOption":"specificMustBeSolved","mandatoryType":["performance"]}}}';
-$ppmZen->instance->dao->update(TABLE_REVIEWFLOW)->set('definition')->eq($flowDefinition)->where('id')->eq(9301)->exec();
-
-$result = $ppmZen->getCheckResultTest($ppm, 'approved', $issues);
+$result = $ppmZen->getCheckResultTest($performancePPM, 'approved', $issues);
 r(strpos($result->message, '性能问题') !== false) && p() && e('1');
 r(strpos($result->message, '有未解决的类型的问题') === false) && p() && e('1');
