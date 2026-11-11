@@ -71,6 +71,47 @@ class buildZen extends build
     }
 
     /**
+     * 编辑版本时，解除跟未关联分支的需求和Bug的关联。
+     * Unlink story and bug when edit branch of build.
+     *
+     * @param  array $changes
+     * @access public
+     * @return void
+     */
+    public function unlinkOldBranch(array $changes): void
+    {
+        foreach($changes as $buildID => $changeList)
+        {
+            $oldBranch = '';
+            $newBranch = '';
+            foreach($changeList as $change)
+            {
+                if($change['field'] == 'branch')
+                {
+                    $oldBranch = $change['old'];
+                    $newBranch = $change['new'];
+                    break;
+                }
+            }
+            $build       = $this->build->getByID($buildID);
+            $planStories = $build->allStories ? $this->loadModel('story')->getByList($build->allStories) : array();
+            $planBugs    = $build->allBugs ? $this->loadModel('bug')->getByIdList($build->allBugs) : array();
+            if($oldBranch)
+            {
+                foreach($planStories as $storyID => $story)
+                {
+                    if($story->branch and strpos(",$newBranch,", ",$story->branch,") === false) $this->build->unlinkStory($buildID, $storyID);
+                }
+
+                foreach($planBugs as $bugID => $bug)
+                {
+                    if($bug->branch and strpos(",$newBranch,", ",$bug->branch,") === false) $this->build->unlinkBug($buildID, $bugID);
+                }
+            }
+        }
+    }
+
+    /**
      * 生成创建版本的页面数据。
      * Generate the page data for creating a plan.
      *

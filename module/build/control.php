@@ -121,7 +121,7 @@ class build extends control
             if(dao::isError()) return $this->sendError(dao::getError());
 
             $change[$buildID] = $changes;
-            $this->unlinkOldBranch($change);
+            $this->buildZen->unlinkOldBranch($change);
 
             if($changes)
             {
@@ -609,47 +609,6 @@ class build extends control
 
         if($this->post->storyIdList) $this->build->batchUnlinkStory($buildID, $this->post->storyIdList);
         return $this->sendSuccess(array('load' => $this->createLink($this->app->rawModule, 'view', "buildID=$buildID&type=story")));
-    }
-
-    /**
-     * 编辑版本时，解除跟未关联分支的需求和Bug的关联。
-     * Unlink story and bug when edit branch of build.
-     *
-     * @param  array $changes
-     * @access protected
-     * @return void
-     */
-    protected function unlinkOldBranch(array $changes)
-    {
-        foreach($changes as $buildID => $changeList)
-        {
-            $oldBranch = '';
-            $newBranch = '';
-            foreach($changeList as $change)
-            {
-                if($change['field'] == 'branch')
-                {
-                    $oldBranch = $change['old'];
-                    $newBranch = $change['new'];
-                    break;
-                }
-            }
-            $build       = $this->build->getByID($buildID);
-            $planStories = $build->allStories ? $this->loadModel('story')->getByList($build->allStories) : array();
-            $planBugs    = $build->allBugs ? $this->loadModel('bug')->getByIdList($build->allBugs) : array();
-            if($oldBranch)
-            {
-                foreach($planStories as $storyID => $story)
-                {
-                    if($story->branch and strpos(",$newBranch,", ",$story->branch,") === false) $this->build->unlinkStory($buildID, $storyID);
-                }
-
-                foreach($planBugs as $bugID => $bug)
-                {
-                    if($bug->branch and strpos(",$newBranch,", ",$bug->branch,") === false) $this->build->unlinkBug($buildID, $bugID);
-                }
-            }
-        }
     }
 
     /**

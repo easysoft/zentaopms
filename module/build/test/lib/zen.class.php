@@ -39,6 +39,23 @@ class buildZenTest extends baseTest
     }
 
     /**
+     * Test unlinkOldBranch method.
+     *
+     * @param  array $changes
+     * @access public
+     * @return array
+     */
+    public function unlinkOldBranchTest(array $changes): array
+    {
+        $this->instance->unlinkOldBranch($changes);
+        if(dao::isError()) return dao::getError();
+
+        $buildID = (int)key($changes);
+        $build   = $this->instance->build->getByID($buildID);
+        return array('stories' => $build->stories, 'bugs' => $build->bugs);
+    }
+
+    /**
      * Test assignCreateData method.
      *
      * @param  int       $productID
