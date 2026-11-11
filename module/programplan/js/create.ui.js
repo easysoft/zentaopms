@@ -270,11 +270,12 @@ window.handleRenderRow = function($row, index, data)
 
             if(typeof data != 'undefined' && typeof data.attribute != 'undefined' && !disabled)
             {
-                const stageID = data.stageID;
-                for(let point in ipdStagePoint[stageID])
+                const stageID     = data.stageID;
+                const stagePoints = data.pointItems || ipdStagePoint[stageID] || {};
+                for(let point in stagePoints)
                 {
                     let disabled = false
-                    let text     = ipdStagePoint[stageID][point];
+                    let text     = stagePoints[point];
                     let hint     = text;
 
                     /* 如果已经评审过，则置灰不能选。*/
