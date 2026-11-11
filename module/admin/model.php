@@ -449,18 +449,10 @@ class adminModel extends model
         /*
          * TODO【admin-网络检查-curl句柄释放】
          * 现状：checkInternet() 在 curl_exec() 之后直接调用 curl_close($curl)；PHP 8.0 起该调用已无实际效果，PHP 8.5 起会触发 Deprecated 告警。
-         * 设计（伪代码）：
-         *   if(PHP_VERSION_ID < 80000)
-         *   {
-         *       curl_close($curl);                                // PHP 5.x/7.x：保持现有行为，显式释放 curl 资源
-         *   }
-         *   else
-         *   {
-         *       unset($curl);                                     // PHP 8.0 及以上（含 8.5）：curl_close 已无效且弃用，改用 unset 释放句柄
-         *   }
+         * 设计：
+         *   helper::closeCurl($curl);                                // 统一由框架 helper 处理：PHP < 8.0 执行 curl_close，8.0+ 改为 unset 释放句柄
          * 备注：
-         *   - 对齐项目中已有实现：module/common/model.php 与 module/webhook/model.php 均按 PHP_VERSION_ID < 80000 分支处理。
-         *   - 项目最低支持 PHP 5.6，PHP_VERSION_ID 常量自 PHP 5.2.7 起可用，无需额外兼容。
+         *   - 兼容判断收敛到 framework/base/helper.class.php 的 closeCurl()，此处不再重复 PHP_VERSION_ID 分支。
          */
         curl_close($curl);
 
