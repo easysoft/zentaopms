@@ -14,6 +14,11 @@ cid=24959
 - 非法 JSON 保持原值 @invalid
 - 缺少对象 ID 保持原值 @{"relationName":"依赖"}
 - 标题和 URL 中的 HTML 被转义 @1
+- 站内相对 URL 生成链接 @1
+- javascript URL 退化为纯文本 @1
+- data URL 退化为纯文本 @1
+- 非法工作流模块名不加载语言 @依赖
+- 空工作流模块名不加载语言 @依赖
 
 */
 
@@ -59,3 +64,23 @@ $action->extra = json_encode(array
 ));
 $result = $actionTest->processRelationActionExtraTest($action);
 r(strpos($result->extra, '<script>') === false && strpos($result->extra, '&lt;script&gt;') !== false) && p() && e(1); // 标题和 URL 中的 HTML 被转义
+
+$action->extra = json_encode(array('relationName' => '依赖', 'objectID' => 5, 'objectURL' => '/task-view-5.html'));
+$result = $actionTest->processRelationActionExtraTest($action);
+r(strpos($result->extra, "href='/task-view-5.html'") !== false) && p() && e(1); // 站内相对 URL 生成链接
+
+$action->extra = json_encode(array('relationName' => '依赖', 'objectID' => 6, 'objectURL' => 'javascript:alert(1)'));
+$result = $actionTest->processRelationActionExtraTest($action);
+r($result->extra === '#6') && p() && e(1); // javascript URL 退化为纯文本
+
+$action->extra = json_encode(array('relationName' => '依赖', 'objectID' => 7, 'objectURL' => 'data:text/html,<script>alert(1)</script>'));
+$result = $actionTest->processRelationActionExtraTest($action);
+r($result->extra === '#7') && p() && e(1); // data URL 退化为纯文本
+
+$action->extra = json_encode(array('relationName' => '依赖', 'objectType' => 'workflow_../task', 'objectID' => 8));
+$result = $actionTest->processRelationActionExtraTest($action);
+r($result->relationName) && p() && e('依赖'); // 非法工作流模块名不加载语言
+
+$action->extra = json_encode(array('relationName' => '依赖', 'objectType' => 'workflow_', 'objectID' => 9));
+$result = $actionTest->processRelationActionExtraTest($action);
+r($result->relationName) && p() && e('依赖'); // 空工作流模块名不加载语言

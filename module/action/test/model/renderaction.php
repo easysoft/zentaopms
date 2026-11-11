@@ -19,6 +19,9 @@ cid=14928
 - 主动取消关联关系描述正确 @1
 - 被动取消关联关系描述正确 @1
 - 关系名称中的 HTML 被转义 @1
+- 原始关联 JSON 在渲染时被解析 @1
+- 非法关联 JSON 不暴露关系名称占位符 @1
+- 缺少对象 ID 时不暴露关系名称占位符 @1
 
 */
 
@@ -131,3 +134,28 @@ $action12 = clone $action8;
 $action12->relationName = '<依赖>';
 $result12 = $actionTest->renderActionTest($action12);
 r(strpos($result12, '&lt;依赖&gt;') !== false && strpos($result12, '<依赖>') === false) && p() && e('1');
+
+$action13 = clone $action8;
+unset($action13->relationName);
+$action13->extra = json_encode(array
+(
+    'relationName' => '相关',
+    'objectType'   => 'task',
+    'objectID'     => 2,
+    'objectTitle'  => '开发任务',
+    'objectURL'    => '/task-view-2.html'
+), JSON_UNESCAPED_UNICODE);
+$result13 = $actionTest->renderActionTest($action13);
+r(strpos($result13, '关联了相关任务') !== false && strpos($result13, '#2 开发任务') !== false && strpos($result13, '$relationName') === false) && p() && e('1');
+
+$action14 = clone $action8;
+unset($action14->relationName);
+$action14->extra = 'invalid';
+$result14 = $actionTest->renderActionTest($action14);
+r(strpos($result14, '$relationName') === false && strpos($result14, 'invalid') !== false) && p() && e('1');
+
+$action15 = clone $action8;
+unset($action15->relationName);
+$action15->extra = '{"relationName":"依赖"}';
+$result15 = $actionTest->renderActionTest($action15);
+r(strpos($result15, '$relationName') === false && strpos($result15, '{"relationName":"依赖"}') !== false) && p() && e('1');

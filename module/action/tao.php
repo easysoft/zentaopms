@@ -506,7 +506,12 @@ class actionTao extends actionModel
         $objectText  = '#' . $objectID . ($objectTitle === '' ? '' : ' ' . $objectTitle);
         $objectText  = htmlspecialchars($objectText, ENT_QUOTES, 'UTF-8');
 
-        if($objectURL !== '') $objectText = html::a(htmlspecialchars($objectURL, ENT_QUOTES, 'UTF-8'), $objectText);
+        $objectURL     = trim($objectURL);
+        $hasUnsafeChar = preg_match('/[\x00-\x20\x7f]/', $objectURL);
+        $isHttpURL     = preg_match('#^https?://#i', $objectURL);
+        $hasScheme     = preg_match('#^[a-z][a-z0-9+.-]*:#i', $objectURL);
+        $isRelativeURL = !$hasScheme && strpos($objectURL, '//') !== 0 && strpos($objectURL, '\\') !== 0;
+        if($objectURL !== '' && !$hasUnsafeChar && ($isHttpURL || $isRelativeURL)) $objectText = html::a(htmlspecialchars($objectURL, ENT_QUOTES, 'UTF-8'), $objectText);
         $action->extra = $objectText;
         if(isset($extra->relationName))
         {
@@ -528,10 +533,14 @@ class actionTao extends actionModel
             }
             elseif(strpos($objectType, 'workflow_') === 0)
             {
-                $module = substr($objectType, 9);
-                $this->app->loadLang($module);
-                $moduleLang     = isset($this->lang->{$module}) ? $this->lang->{$module} : new stdclass();
-                $objectTypeName = zget($moduleLang, 'common', $module);
+                $module         = substr($objectType, 9);
+                $objectTypeName = '';
+                if($module !== '' && $this->app->checkModuleName($module, false))
+                {
+                    $this->app->loadLang($module);
+                    $moduleLang     = isset($this->lang->{$module}) ? $this->lang->{$module} : new stdclass();
+                    $objectTypeName = zget($moduleLang, 'common', $module);
+                }
             }
             else
             {

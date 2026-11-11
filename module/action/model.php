@@ -728,6 +728,12 @@ class actionModel extends model
         $objectType = $action->objectType;
         $actionType = strtolower($action->action);
 
+        if(in_array($actionType, array('linkedrelation', 'unlinkedrelation', 'linkedrelationby', 'unlinkedrelationby'), true))
+        {
+            $this->actionTao->processRelationActionExtra($action);
+            if(!isset($action->relationName)) $action->relationName = '';
+        }
+
         /* Merge for convert to object name. */
         if(isset($action->from) and $action->from == 'feedback')
         {
