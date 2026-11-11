@@ -20,6 +20,13 @@
     }
   },
   "definitions": {
+    "condition": {
+      "type": "string",
+      "description": "执行条件（不能为空）：${{ success() }}、${{ failure() }}、${{ always() }} 或 ${{ <规则> && (<自定义条件>) }}，自定义条件需为单行",
+      "minLength": 1,
+      "pattern": "^\\$\\{\\{\\s*(?:success|failure|always)\\(\\)(?:\\s*&&\\s*\\(.+\\))?\\s*\\}\\}$",
+      "default": "${{ success() }}"
+    },
     "pipelineSpec": {
       "type": "object",
       "title": "流水线配置",
@@ -82,11 +89,7 @@
           "default": "ci"
         },
         "when": {
-          "type": "string",
-          "description": "执行条件（不能为空）：${{ success() }}、${{ failure() }}、${{ always() }} 或 ${{ <规则> && (<自定义条件>) }}，自定义条件需为单行",
-          "minLength": 1,
-          "pattern": "^\\$\\{\\{\\s*(?:success|failure|always)\\(\\)(?:\\s*&&\\s*\\(.+\\))?\\s*\\}\\}$",
-          "default": "${{ success() }}"
+          "$ref": "#/definitions/condition"
         },
         "spec": {
           "$ref": "#/definitions/stageSpec"
@@ -177,12 +180,9 @@
           "default": "run"
         },
         "when": {
-          "type": "string",
-          "description": "执行条件（不能为空）：${{ success() }}、${{ failure() }}、${{ always() }} 或 ${{ <规则> && (<自定义条件>) }}，自定义条件需为单行",
-          "minLength": 1,
-          "pattern": "^\\$\\{\\{\\s*(?:success|failure|always)\\(\\)(?:\\s*&&\\s*\\(.+\\))?\\s*\\}\\}$",
-          "default": "${{ success() }}"
-        }
+          "$ref": "#/definitions/condition"
+        },
+        "spec": {}
       },
       "if": {
         "properties": {
@@ -245,11 +245,7 @@
           "default": "run"
         },
         "when": {
-          "type": "string",
-          "description": "执行条件（不能为空）：${{ success() }}、${{ failure() }}、${{ always() }} 或 ${{ <规则> && (<自定义条件>) }}，自定义条件需为单行",
-          "minLength": 1,
-          "pattern": "^\\$\\{\\{\\s*(?:success|failure|always)\\(\\)(?:\\s*&&\\s*\\(.+\\))?\\s*\\}\\}$",
-          "default": "${{ success() }}"
+          "$ref": "#/definitions/condition"
         },
         "spec": {
           "$ref": "#/definitions/stepSpec"

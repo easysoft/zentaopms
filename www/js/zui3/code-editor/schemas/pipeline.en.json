@@ -20,6 +20,13 @@
     }
   },
   "definitions": {
+    "condition": {
+      "type": "string",
+      "description": "Execution condition (non-empty): ${{ success() }}, ${{ failure() }}, ${{ always() }}, or ${{ <rule> && (<custom condition>) }}; the custom condition must be on a single line",
+      "minLength": 1,
+      "pattern": "^\\$\\{\\{\\s*(?:success|failure|always)\\(\\)(?:\\s*&&\\s*\\(.+\\))?\\s*\\}\\}$",
+      "default": "${{ success() }}"
+    },
     "pipelineSpec": {
       "type": "object",
       "title": "Pipeline spec",
@@ -82,11 +89,7 @@
           "default": "ci"
         },
         "when": {
-          "type": "string",
-          "description": "Execution condition (non-empty): ${{ success() }}, ${{ failure() }}, ${{ always() }}, or ${{ <rule> && (<custom condition>) }}; the custom condition must be on a single line",
-          "minLength": 1,
-          "pattern": "^\\$\\{\\{\\s*(?:success|failure|always)\\(\\)(?:\\s*&&\\s*\\(.+\\))?\\s*\\}\\}$",
-          "default": "${{ success() }}"
+          "$ref": "#/definitions/condition"
         },
         "spec": {
           "$ref": "#/definitions/stageSpec"
@@ -177,12 +180,9 @@
           "default": "run"
         },
         "when": {
-          "type": "string",
-          "description": "Execution condition (non-empty): ${{ success() }}, ${{ failure() }}, ${{ always() }}, or ${{ <rule> && (<custom condition>) }}; the custom condition must be on a single line",
-          "minLength": 1,
-          "pattern": "^\\$\\{\\{\\s*(?:success|failure|always)\\(\\)(?:\\s*&&\\s*\\(.+\\))?\\s*\\}\\}$",
-          "default": "${{ success() }}"
-        }
+          "$ref": "#/definitions/condition"
+        },
+        "spec": {}
       },
       "if": {
         "properties": {
@@ -245,11 +245,7 @@
           "default": "run"
         },
         "when": {
-          "type": "string",
-          "description": "Execution condition (non-empty): ${{ success() }}, ${{ failure() }}, ${{ always() }}, or ${{ <rule> && (<custom condition>) }}; the custom condition must be on a single line",
-          "minLength": 1,
-          "pattern": "^\\$\\{\\{\\s*(?:success|failure|always)\\(\\)(?:\\s*&&\\s*\\(.+\\))?\\s*\\}\\}$",
-          "default": "${{ success() }}"
+          "$ref": "#/definitions/condition"
         },
         "spec": {
           "$ref": "#/definitions/stepSpec"
