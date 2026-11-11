@@ -1,7 +1,40 @@
-.card-title { color: var(--color-black-rgb); }
-.kanban-header-title .text-danger {color:rgb(255, 93, 93); opacity: 1;}
-.as-subtitle {opacity: 0.5; text-wrap: nowrap; font-weight: 700;}
-.is-collapsed .icon-angle-top:before { content: "\e313"; }
-.card.selected .child-item .icon {color: var(--color-primary-500)}
-#kanbanList .avatar.size-xs {font-size: 0.5rem;}
-body:has(#laneBackgroundColor) .color-picker-pop .color-picker-item .icon.i-check {color: #666;}
+.card-title {
+    color: var(--color-black-rgb);
+}
+.kanban-header-title .text-danger {
+    color: rgb(255, 93, 93);
+    opacity: 1;
+}
+.as-subtitle {
+    opacity: 0.5;
+    text-wrap: nowrap;
+    font-weight: 700;
+}
+.is-collapsed .icon-angle-top:before {
+    content: "\e313";
+}
+.card.selected .child-item .icon {
+    color: var(--color-primary-500);
+}
+#kanbanList .avatar.size-xs {
+    font-size: 0.5rem;
+}
+body:has(#laneBackgroundColor) .color-picker-pop .color-picker-item .icon.i-check {
+    color: #666;
+}
+body:has(#laneBackgroundColor) .color-picker-pop .color-picker-item .icon.i-check::before {
+    top: 1px;
+}
+body:has(#laneBackgroundColor) .color-picker-pop .color-picker-item {
+    box-shadow: 0 0 0 1px var(--color-gray-300);
+}
+#laneBackgroundColor .form-group-wrapper {
+    padding: 4px 0;
+}
+#laneBackgroundColor .form-group {
+    flex: 0 0 auto;
+    width: auto;
+}
+#laneBackgroundColor .pick {
+    --tw-ring-color: var(--color-gray-300);
+}
