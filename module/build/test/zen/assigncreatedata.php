@@ -30,7 +30,7 @@ timeout=0
 cid=0
 
 - 执行$result['result'] @1
-- 执行$result['output'] @
+- 执行$result属性output @~~
 - 执行$result['productID'] @1
 - 执行$result['executionID'] @11
 - 执行$result['product'] @1
@@ -38,7 +38,7 @@ cid=0
 - 执行$result['result'] @1
 - 执行$result['productID'] @2
 - 执行$result['result'] @0
-- 执行$result['output'] @
+- 执行$result属性output @~~
 - 执行$result['result'] @1
 - 执行$result['productID'] @1
 
@@ -95,7 +95,7 @@ $buildTest = new buildZenTest();
 
 $result = $buildTest->assignCreateDataTest(1, 11, 1, '');
 r($result['result']) && p() && e('1');
-r($result['output']) && p() && e('');
+r($result) && p('output') && e('~~');
 r($result['productID']) && p() && e('1');
 r($result['executionID']) && p() && e('11');
 r($result['product']) && p() && e('1');
@@ -108,7 +108,7 @@ r($result['productID']) && p() && e('2');
 $tester->app->user->view->projects = '2';
 $result = $buildTest->assignCreateDataTest(1, 11, 1, '');
 r($result['result']) && p() && e('0');
-r($result['output']) && p() && e('');
+r($result) && p('output') && e('~~');
 
 $tester->app->user->view->projects = '1';
 $result = $buildTest->assignCreateDataTest(0, 11, 1, '');

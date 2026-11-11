@@ -75,6 +75,24 @@ class programplanZen extends programplan
         $lastLevels   = array();
         $names        = $codes = array();
         $plans        = form::batchData($fields)->get();
+        /*
+          TODO【项目模板-复制阶段-日期校验】
+          现状：模板项目在 checkLegallyDate() 中直接跳过日期校验；IPD 项目也未按 parallel 校验一级阶段日期是否重叠。
+          设计（伪代码）：
+            $parallel = (int)zget(reset($plans), 'parallel', $this->post->parallel);
+            if($project->isTpl && $project->model == 'ipd')
+            {
+                遍历启用且日期完整的阶段：
+                - end < begin -> 记录 end[rowID] = planFinishSmall；
+                - 仅 level == 0 且 empty($parallel) 时，与上一有效一级阶段比较：
+                  begin <= 上一阶段 end -> 记录 begin[rowID] = 新增的一级阶段串行日期错误；
+            }
+            // parallel=1 时允许一级阶段重叠；非模板项目、非 IPD 项目保持原逻辑。
+          备注：
+            - 保持模板阶段不校验项目/父阶段边界的既有逻辑，避免回归历史模板日期场景。
+            - 使用表单提交的 parallel，而不是数据库中的旧值，因为该项目设置与阶段在同一次请求中保存。
+            - 校验错误仅写入 dao::$errors，由 programplan::create() 现有逻辑阻止落库。
+        */
         $orders       = $this->programplan->computeOrders(array(), $plans);
         $group        = 0;
         $levelGroup   = array();
