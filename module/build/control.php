@@ -449,36 +449,13 @@ class build extends control
         $executionID = $build->execution ? (int)$build->execution : (int)$build->project;
         $excludeStoryIdList = $this->buildZen->getExcludeStoryIdList($build);
 
-        /*
-         * TODO【构建-关联需求-列表过滤】
-         * 现状：关联需求列表按是否搜索分别调用 storyModel::getBySearch() 和 storyModel::getExecutionStories()，
-         *       两个方法都没有按“可关联状态”过滤：非搜索列表会展示草稿、评审中、变更中以及关闭原因为非已完成的需求；
-         *       搜索列表目前只排除草稿（getBySearch() 中 build 分支的 status != 'draft'）。
-         * 设计（伪代码）：
-         *   if($browseType == 'bysearch')
-         *   {
-         *       // 新增最后一个参数 $onlyLinkable = true，要求只返回可关联的需求。
-         *       $allStories = $this->story->getBySearch($build->product, $build->branch, (int)$param, $orderBy, $executionID, 'story', $excludeStoryIdList, '', $pager, true);
-         *   }
-         *   else
-         *   {
-         *       // 新增最后一个参数 $onlyLinkable = true，要求只返回可关联的需求。
-         *       $allStories = $this->story->getExecutionStories($executionID, $build->product, $orderBy, 'byBranch', $build->branch, 'story', $excludeStoryIdList, $pager, true);
-         *   }
-         *   // 后续 checkedRows 计算和视图赋值保持现有行为。
-         * 备注：
-         *   - 过滤必须落在 SQL 层，不能查询后再 array_filter，否则分页的 recTotal/pageTotal 与列表实际条数不一致。
-         *   - 可关联条件：status = 'active' 或 (status = 'closed' 且 closedReason = 'done')。
-         *   - 新参数追加在 $pager 之后并给默认值 false，保证现有其他调用方无需修改。
-         *   - 本次不修改 POST 保存逻辑（buildModel::linkStory() 保持现有行为）；是否需要保存时二次校验待确认。
-         */
         if($browseType == 'bysearch')
         {
-            $allStories = $this->story->getBySearch($build->product, $build->branch, (int)$param, $orderBy, $executionID, 'story', $excludeStoryIdList, '', $pager);
+            $allStories = $this->story->getBySearch($build->product, $build->branch, (int)$param, $orderBy, $executionID, 'story', $excludeStoryIdList, '', $pager, true);
         }
         else
         {
-            $allStories = $this->story->getExecutionStories($executionID, $build->product, $orderBy, 'byBranch', $build->branch, 'story', $excludeStoryIdList, $pager);
+            $allStories = $this->story->getExecutionStories($executionID, $build->product, $orderBy, 'byBranch', $build->branch, 'story', $excludeStoryIdList, $pager, true);
         }
 
         $checkedRows = array();
