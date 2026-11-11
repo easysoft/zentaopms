@@ -446,6 +446,14 @@ class adminModel extends model
         curl_setopt($curl, CURLOPT_SSL_VERIFYPEER, false);
         curl_setopt($curl, CURLOPT_SSL_VERIFYHOST, false);
         $connected = curl_exec($curl);
+        /*
+         * TODO【admin-网络检查-curl句柄释放】
+         * 现状：checkInternet() 在 curl_exec() 之后直接调用 curl_close($curl)；PHP 8.0 起该调用已无实际效果，PHP 8.5 起会触发 Deprecated 告警。
+         * 设计：
+         *   helper::closeCurl($curl);                                // 统一由框架 helper 处理：PHP < 8.0 执行 curl_close，8.0+ 改为 unset 释放句柄
+         * 备注：
+         *   - 兼容判断收敛到 framework/base/helper.class.php 的 closeCurl()，此处不再重复 PHP_VERSION_ID 分支。
+         */
         curl_close($curl);
 
         return (bool)$connected;

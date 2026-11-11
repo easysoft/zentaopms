@@ -137,6 +137,15 @@ class zaiTransport
         $errno  = curl_errno($ch);
         $error  = curl_error($ch);
         $status = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        /*
+         * TODO【zaisdk-请求传输-curl句柄释放】
+         * 现状：sendRequest() 在请求结束后直接调用 curl_close($ch) 释放句柄；PHP 8.0 起该调用已无实际效果，PHP 8.5 起会触发 Deprecated 告警。
+         * 设计：
+         *   helper::closeCurl($ch);                                  // 统一由框架 helper 处理：PHP < 8.0 执行 curl_close，8.0+ 改为 unset 释放句柄
+         * 备注：
+         *   - 兼容判断收敛到 framework/base/helper.class.php 的 closeCurl()，各调用点不再重复写 PHP_VERSION_ID 分支。
+         *   - zaiTransport 运行在禅道应用内，helper 类始终可用；其离线测试注入 handler，不会走到 curl 分支。
+         */
         curl_close($ch);
         $this->cleanup($tempFiles);
 
@@ -264,6 +273,15 @@ class zaiTransport
             $errno = curl_errno($ch);
             curl_multi_remove_handle($multi, $ch);
             curl_multi_close($multi);
+            /*
+             * TODO【zaisdk-流式请求传输-curl句柄释放】
+             * 现状：sendStream() 的 finally 块在移除多路句柄后直接调用 curl_close($ch)；PHP 8.0 起该调用已无实际效果，PHP 8.5 起会触发 Deprecated 告警。
+             * 设计：
+             *   helper::closeCurl($ch);                                  // 统一由框架 helper 处理：PHP < 8.0 执行 curl_close，8.0+ 改为 unset 释放句柄
+             * 备注：
+             *   - 与 sendRequest() 中的处理保持一致。
+             *   - curl_multi_close() 本身在 PHP 8.0 起也不再是必需的，但不在本次修复范围内，保持现有行为。
+             */
             curl_close($ch);
             $this->cleanup($tempFiles);
             if($errno && !$errorMode) throw $this->curlError($errno, '', $method, $url);
