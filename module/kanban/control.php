@@ -1025,7 +1025,19 @@ class kanban extends control
      */
     public function viewCard(int $cardID)
     {
-        $card   = $this->kanban->getCardByID($cardID);
+        $card = $this->kanban->getCardByID($cardID);
+        if($card && !empty($card->fromID) && !empty($card->fromType))
+        {
+            $files         = zget($card, 'files', array());
+            $importedCards = $this->kanban->getImportedCards((int)$card->kanban, array(), $card->fromType, (int)$card->archived);
+
+            if(isset($importedCards[$cardID]))
+            {
+                $card = $importedCards[$cardID];
+                $card->files = $files;
+            }
+        }
+
         $kanban = $this->kanban->getByID($card->kanban);
         $space  = $this->kanban->getSpaceById($kanban->space);
 
@@ -1877,6 +1889,11 @@ class kanban extends control
         /* 导入弹窗顶部已有产品选择器，搜索表单中移除产品检索项。The product picker above the table filters tickets by product, so remove the product search item from the search form. */
         unset($this->config->ticket->search['fields']['product']);
         unset($this->config->ticket->search['params']['product']);
+
+        /* 状态下拉选项中去掉已处理、已关闭。*/
+        $statusList = $this->lang->ticket->statusList;
+        unset($statusList['done'], $statusList['closed']);
+        $this->config->ticket->search['params']['status']['values'] = $statusList;
 
         $lanePairs = $this->kanban->getLanePairsByGroup($groupID);
         if(empty($laneID) || !isset($lanePairs[$laneID])) $laneID = (int)key($lanePairs);
