@@ -1461,7 +1461,7 @@ class baseHelper
 
     #region
     #
-    # 入参：&$curl（curl 句柄，PHP 5.x/7.x 为 resource，PHP 8.0+ 为 CurlHandle；必须按引用传入，才能 unset 掉调用方的变量引用）
+    # 入参：&$curl（curl 句柄，PHP 5.x/7.x 为 resource，PHP 8.0+ 为 CurlHandle；必须按引用传入，才能置空调用方的变量引用）
     # 权限：无（框架内部工具方法）
     # 参照：module/common/model.php、module/webhook/model.php 中原有的 PHP_VERSION_ID < 80000 兼容分支
     #
@@ -1472,12 +1472,12 @@ class baseHelper
     #   }
     #   else
     #   {
-    #       unset($curl);        // PHP 8.0 及以上（含 8.5）：curl_close 已无效果且自 8.5 起废弃，unset 掉引用以释放句柄
+    #       $curl = null;        // PHP 8.0 及以上（含 8.5）：curl_close 已无效果且自 8.5 起废弃，置空引用以释放句柄
     #   }
     #
     # 边界：
-    #   - $curl 为空（null/false）时：低版本 curl_close 不执行，高版本 unset 无副作用，均不报错。
-    #   - 必须按引用传参（&$curl），按值传递时 unset 只作用于局部副本，无法释放调用方持有的句柄。
+    #   - $curl 为空（null/false）时：低版本 curl_close 不执行，高版本置空无副作用，均不报错。
+    #   - 必须按引用传参（&$curl），且用赋值置空而非 unset：unset 引用参数只作用于局部别名，无法释放调用方持有的句柄。
     # 前端：无（纯后端）。
     #endregion
     /**
@@ -1490,7 +1490,14 @@ class baseHelper
      */
     public static function closeCurl(&$curl): void
     {
-        // TODO: 按上方设计实现
+        if(PHP_VERSION_ID < 80000)
+        {
+            curl_close($curl);
+        }
+        else
+        {
+            $curl = null;
+        }
     }
 }
 

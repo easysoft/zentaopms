@@ -758,21 +758,7 @@ class webhookModel extends model
         $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
         $error    = curl_error($ch);
 
-        /*
-         * TODO【webhook-消息发送-curl句柄释放统一】
-         * 现状：在此处内联 PHP_VERSION_ID 判断，低版本 curl_close、8.0+ unset。
-         * 设计：把整段 if/else 替换为 helper::closeCurl($ch);   // 兼容逻辑统一收敛到 framework/base/helper.class.php
-         * 备注：与 module/common/model.php、module/zai/model.php 等调用点使用同一 helper，避免各处重复维护。
-         */
-        // 兼容性关闭逻辑
-        if (PHP_VERSION_ID < 80000)
-        {
-            curl_close($ch); // PHP 5.x 和 7.x：使用传统的 curl_close 释放资源
-        }
-        else
-        {
-            unset($ch); // PHP 8.0 及以上（含 8.5）：curl_close 已无效且弃用，使用 unset 释放资源
-        }
+        helper::closeCurl($ch);
 
         if($error)  return $error;
         if($result) return $result;
