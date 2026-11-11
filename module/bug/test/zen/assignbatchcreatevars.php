@@ -12,6 +12,7 @@ cid=15424
 - 测试分支产品无执行情况 @1
 - 测试分支产品有执行情况 @1
 - 测试看板类型执行情况 @1
+- 测试项目入口 @1,0
 
 */
 
@@ -49,8 +50,9 @@ $product4 = new stdclass();
 $product4->id = 4;
 $product4->type = 'normal';
 
-r($bugTest->assignBatchCreateVarsTest(0, $product1, '0', array(), array())) && p() && e('1'); // 测试正常产品无执行情况
-r($bugTest->assignBatchCreateVarsTest(1, $product1, '0', array(), array())) && p() && e('1'); // 测试正常产品有执行情况
-r($bugTest->assignBatchCreateVarsTest(0, $product2, '0', array(), array())) && p() && e('1'); // 测试分支产品无执行情况
-r($bugTest->assignBatchCreateVarsTest(1, $product2, '1', array(), array())) && p() && e('1'); // 测试分支产品有执行情况
-r($bugTest->assignBatchCreateVarsTest(7, $product4, '0', array(), array())) && p() && e('1'); // 测试看板类型执行情况
+r($bugTest->assignBatchCreateVarsTest(0, $product1, '0', array(), array())) && p('executionID') && e('0'); // 测试正常产品无执行情况
+r($bugTest->assignBatchCreateVarsTest(1, $product1, '0', array(), array())) && p('executionID') && e('1'); // 测试正常产品有执行情况
+r($bugTest->assignBatchCreateVarsTest(0, $product2, '0', array(), array())) && p('executionID') && e('0'); // 测试分支产品无执行情况
+r($bugTest->assignBatchCreateVarsTest(1, $product2, '1', array(), array())) && p('executionID') && e('1'); // 测试分支产品有执行情况
+r($bugTest->assignBatchCreateVarsTest(7, $product4, '0', array(), array())) && p('executionID') && e('7'); // 测试看板类型执行情况
+r($bugTest->assignBatchCreateVarsTest(0, $product1, '0', array('projectID' => 1), array())) && p('projectID,executionID') && e('1,0'); // 测试项目入口
