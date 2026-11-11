@@ -19,133 +19,198 @@ window.beforeFormRestore = function()
 };
 
 /**
- * 自动保存恢复后重新应用页面联动
+ * 自动保存恢复后按恢复后的上下文重建联动选项
  * @param formData - 缓存的表单数据
  */
 window.afterFormRestore = function(formData)
 {
-    setTimeout(function()
-    {
-        const formGrid = $('.form-grid').zui('FormGrid');
-        if(formGrid) formGrid.enableAutoLoad();
-    }, 2000);
-
-    window.restoreExecutionLinkage(formData);
-    window.restoreTaskLinkage(formData);
-    setTimeout(function()
-    {
-        window.restoreOpenedBuildLinkage(formData);
-    }, 2500);
-    window.restoreAllUsersLinkage(formData);
-};
-
-/**
- * 恢复所属执行下拉的选项文本
- * @param formData - 缓存的表单数据
- */
-window.restoreExecutionLinkage = function(formData)
-{
-    if(!formData || !formData.execution) return;
-
-    const productID = $('[name="product"]').val();
-    loadExecutions(productID);
-};
-
-/**
- * 恢复相关任务下拉的选项和值
- * @param formData - 缓存的表单数据
- */
-window.restoreTaskLinkage = function(formData)
-{
-    if(!formData || !formData.task) return;
-
-    const execution = $('[name="execution"]');
-    if(!execution.length || !execution.val()) return;
+    if(!formData) return;
 
     const formGrid = $('.form-grid').zui('FormGrid');
     if(!formGrid) return;
 
-    let retry = 0;
-    const applyTask = function()
+    window.applyRestoreContext(formData);
+
+    const url = window.getRestoreLoadUrl(formGrid, formData);
+    if(!url)
     {
-        if(retry++ > 30) return;
+        formGrid.enableAutoLoad();
+        return;
+    }
 
-        const picker = $('[name="task"]').closest('.picker-box').zui('picker');
-        if(!picker || !picker.$) return setTimeout(applyTask, 100);
+    const fallbackTimer = setTimeout(function()
+    {
+        formGrid.enableAutoLoad();
+    }, 8000);
 
-        const items = picker.$.props.items || [];
-        const hasTask = items.some(function(item)
-        {
-            return String(item.value) === String(formData.task);
-        });
-        if(!hasTask) return setTimeout(applyTask, 100);
-
-        picker.$.setValue(formData.task);
-    };
+    const oldExecution = $('[name="execution"]')[0];
 
     window.loadForm({
-        url: formGrid.options.loadUrl,
-        target: execution,
-        items: 'task',
+        url: url,
+        target: $('[name="execution"]'),
+        items: 'module,project,execution,plan,story,task,assignedTo,openedBuild,case',
         partial: true
     });
 
-    setTimeout(applyTask, 500);
-};
-
-/**
- * 恢复「加载所有」与指派给的联动
- * @param formData - 缓存的表单数据
- */
-window.restoreAllUsersLinkage = function(formData)
-{
-    if(!formData || !formData.allUsers) return;
-
-    const assignedTo = formData.assignedTo ? formData.assignedTo : '';
-    if(!assignedTo) return;
-
-    loadAllUsers(null, function()
+    window.waitFormReloaded(oldExecution, function()
     {
-        const picker = $('[name^="assignedTo"]').zui('picker');
-        if(picker) picker.$.setValue(assignedTo);
+        clearTimeout(fallbackTimer);
+        window.restoreDependentFields(formData);
+
+        setTimeout(function()
+        {
+            formGrid.enableAutoLoad();
+        }, 1000);
     });
 };
 
 /**
- * 恢复影响版本与「所有」的联动
+ * 等待依赖字段重绘完成
+ * @param oldExecution - 重绘前的执行字段元素
+ * @param callback - 重绘完成后的回调
+ */
+window.waitFormReloaded = function(oldExecution, callback)
+{
+    let retry = 0;
+    const check = function()
+    {
+        const execution = $('[name="execution"]')[0];
+
+        if(execution && execution !== oldExecution)
+        {
+            callback();
+            return;
+        }
+
+        if(retry++ >= 50)
+        {
+            callback();
+            return;
+        }
+
+        setTimeout(check, 100);
+    };
+
+    check();
+};
+
+/**
+ * 将缓存中的驱动字段写回表单
  * @param formData - 缓存的表单数据
  */
-window.restoreOpenedBuildLinkage = function(formData)
+window.applyRestoreContext = function(formData)
 {
-    const picker = $('[name^="openedBuild"]').closest('.picker-box').zui('picker');
-    const items  = picker && picker.$ ? picker.$.props.items || [] : [];
-    if(!items.length)
+    const fields = ['product', 'branch', 'project', 'execution', 'module'];
+    fields.forEach(function(name)
     {
-        if($('[name=allBuilds]').prop('checked'))
-        {
-            loadProductBuilds($('[name=product]').val(), 'all', 'openedBuild');
-        }
-        else
-        {
-            loadBuilds();
-        }
+        if(formData[name] === undefined) return;
+
+        const field = $(`[name="${name}"]`);
+        if(field.length) field.val(formData[name]);
+    });
+
+    const allUsers = $('[name="allUsers"]');
+    if(allUsers.length) allUsers.prop('checked', !!formData.allUsers);
+
+    const allBuilds = $('[name="allBuilds"]');
+    if(allBuilds.length) allBuilds.prop('checked', !!formData.allBuilds);
+};
+
+/**
+ * 生成恢复后的重绘地址，替换路由中的产品与分支
+ * @param formGrid - 表单表格实例
+ * @param formData - 缓存的表单数据
+ */
+window.getRestoreLoadUrl = function(formGrid, formData)
+{
+    let url = formGrid.options.loadUrl;
+    if(!url) return '';
+
+    if(formData.product !== undefined && formData.product !== '')
+    {
+        url = url.replace(/([?&]productID=)[^&]*/, `$1${formData.product}`);
     }
 
-    const openedBuild = formData && formData['openedBuild[]'] ? formData['openedBuild[]'] : '';
-    const applyValue  = function()
+    if(formData.branch !== undefined)
     {
-        const buildPicker = $('[name^="openedBuild"]').closest('.picker-box').zui('picker');
-        if(!buildPicker || !buildPicker.$) return setTimeout(applyValue, 100);
+        url = url.replace(/([?&]branch=)[^&]*/, `$1${formData.branch}`);
+    }
 
-        const buildItems = buildPicker.$.props.items || [];
-        const values     = Array.isArray(openedBuild) ? openedBuild : [openedBuild];
-        const ready      = values.every(function(value)
+    return url;
+};
+
+/**
+ * 等待 picker 选项就绪
+ * @param name - 字段名称
+ * @param callback - 选项就绪后的回调
+ */
+window.waitPickerItems = function(name, callback)
+{
+    let retry = 0;
+    const check = function()
+    {
+        const field = $(`[name="${name}"]`);
+        const picker = field.length ? field.closest('.picker-box').zui('picker') : null;
+
+        if(picker && picker.$ && Array.isArray(picker.$.state.items) && picker.$.state.items.length > 0)
         {
-            return value === '' || buildItems.some(function(item){return String(item.value) === String(value);});
-        });
-        if(!ready) return setTimeout(applyValue, 100);
+            callback(picker);
+            return;
+        }
 
-        buildPicker.$.setValue(openedBuild);
+        if(retry++ >= 40)
+        {
+            if(picker && picker.$ && Array.isArray(picker.$.state.items)) callback(picker);
+            return;
+        }
+
+        setTimeout(check, 100);
     };
-    setTimeout(applyValue, 100);
+
+    check();
+};
+
+/**
+ * 按缓存值回填依赖字段，值不在选项中时清空
+ * @param formData - 缓存的表单数据
+ */
+window.restoreDependentFields = function(formData)
+{
+    const fields = ['module', 'project', 'execution', 'plan', 'story', 'task', 'assignedTo', 'case'];
+    fields.forEach(function(name)
+    {
+        const value = formData[name];
+        if(value === undefined || value === '') return;
+
+        window.waitPickerItems(name, function(picker)
+        {
+            if(!picker || !picker.$) return;
+
+            const exists = picker.$.state.items.some(function(item)
+            {
+                return String(item.value) === String(value);
+            });
+
+            picker.$.setValue(exists ? value : '');
+        });
+    });
+
+    const openedBuild = formData['openedBuild[]'];
+    if(!openedBuild || (Array.isArray(openedBuild) && !openedBuild.length)) return;
+
+    window.waitPickerItems('openedBuild[]', function(picker)
+    {
+        if(!picker || !picker.$) return;
+
+        const values = Array.isArray(openedBuild) ? openedBuild : [openedBuild];
+        const exists = values.every(function(value)
+        {
+            return value === '' || picker.$.state.items.some(function(item)
+            {
+                return String(item.value) === String(value);
+            });
+        });
+
+        picker.$.setValue(exists ? values : '');
+    });
 };

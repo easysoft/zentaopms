@@ -32,6 +32,8 @@ class fileSelector extends wg
         'uploadBtn?: string|array',                    // 上传按钮。
         'renameBtn?: bool|string|array|callback=true', // 重命名按钮。
         'removeBtn?: bool|string|array|callback',      // 删除按钮。
+        'renameIcon?: string="edit"',                  // 重命名按钮图标。
+        'removeIcon?: string="trash"',                 // 删除按钮图标。
         'removeConfirm?: string|array',                // 删除确认提示。
         'maxFileSize?: int|string',                    // 限制文件大小。
         'maxFileCount?: int=0',                        // 限制文件数目，如果设置为非大于 `0` 的数则不限制。
