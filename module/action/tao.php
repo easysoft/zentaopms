@@ -489,17 +489,8 @@ class actionTao extends actionModel
 
     /*
      * TODO【关联对象历史-extra展示】
-     * 现状：关联关系操作历史只保存关系记录，没有处理双方对象名称和链接的统一入口。
-     * 设计（伪代码）：
-     *   json_decode(action.extra)
-     *   if(解析失败 || objectID 为空) return
-     *   objectText = objectTitle ? "#ID objectTitle" : "#ID"
-     *   action.extra = objectURL ? html::a(objectURL, objectText) : objectText
-     *   action.relationName = relationName
-     * 备注：
-     *   - extra 字段包含 relationName、objectType、objectID、objectTitle、objectURL。
-     *   - 标题按纯文本转义；字段缺失时不产生 PHP warning。
-     *   - 在 actionModel::getList() 中识别 linkedrelation、unlinkedrelation 及 ...by 动作后调用。
+     * 将 Biz 写入的 extra 转换成历史列表中的关系名称和对象链接。
+     * 例如关联 Bug 时，历史列表显示 Bug 标题；有 URL 时生成链接。
      */
 
     /**
