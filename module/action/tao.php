@@ -487,11 +487,14 @@ class actionTao extends actionModel
         }
     }
 
-    /*
-     * TODO【关联对象历史-extra展示】
-     * 将 Biz 写入的 extra 转换成历史列表中的关系名称和对象链接。
-     * 例如关联 Bug 时，历史列表显示 Bug 标题；有 URL 时生成链接。
-     */
+    #region
+    # 将 Biz 写入的 extra 转换成历史列表中的关系名称和对象链接。
+    # 处理流程（伪代码）：
+    #   1. 解析 action.extra。
+    #   2. 使用对象标题和 URL 生成展示内容。
+    #   3. 写入 action.extra 和 action.relationName。
+    # 例如关联 Bug 时，历史列表显示 Bug 标题；有 URL 时生成链接。
+    #endregion
 
     /**
      * 处理关联关系操作历史的 extra。
