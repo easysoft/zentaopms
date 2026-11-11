@@ -1613,7 +1613,6 @@ eof;
             $taskModel = $app->control->loadModel('task');
             if($object->mode == 'linear')
             {
-                if($method == 'assignto' && !in_array($object->status, array('done', 'cancel', 'closed'))) return false;
                 if($method == 'start' && in_array($object->status, array('wait', 'doing')))
                 {
                     if($object->assignedTo != $account) return false;
