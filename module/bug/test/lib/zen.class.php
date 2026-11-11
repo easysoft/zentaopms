@@ -73,6 +73,27 @@ class bugZenTest extends baseTest
     }
 
     /**
+     * Get project and execution id assigned by assignBatchCreateVars.
+     *
+     * @param  int    $executionID
+     * @param  object $product
+     * @param  array  $output
+     * @access public
+     * @return array
+     */
+    public function getAssignBatchCreateVarsTest(int $executionID, object $product, array $output = array()): array
+    {
+        $instance = $this->getInstance($this->moduleName, $this->className);
+        $this->invokeArgs('assignBatchCreateVars', [$executionID, $product, '0', $output, array()]);
+        if(dao::isError()) return array('error' => dao::getError());
+
+        return array(
+            'projectID'   => (int)$instance->view->projectID,
+            'executionID' => (int)$instance->view->executionID,
+        );
+    }
+
+    /**
      * Test assignBatchEditVars method.
      *
      * @param  int    $productID
@@ -839,12 +860,12 @@ class bugZenTest extends baseTest
      * @access public
      * @return array
      */
-    public function responseAfterBatchCreateTest(int $productID, string $branch, int $executionID, array $bugIdList, string $message = ''): array
+    public function responseAfterBatchCreateTest(int $productID, string $branch, int $executionID, array $bugIdList, string $message = '', int $projectID = 0): array
     {
         try
         {
             ob_start();
-            $result = $this->invokeArgs('responseAfterBatchCreate', [$productID, $branch, $executionID, $bugIdList, $message]);
+            $result = $this->invokeArgs('responseAfterBatchCreate', [$productID, $branch, $executionID, $bugIdList, $message, $projectID]);
             $output = ob_get_clean();
             if(dao::isError()) return array('error' => dao::getError());
             return array('result' => $result, 'output' => $output);

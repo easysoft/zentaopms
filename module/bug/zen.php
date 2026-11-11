@@ -1447,10 +1447,11 @@ class bugZen extends bug
         }
 
         /* Get project information. */
-        $projectID = isset($execution) ? $execution->project : 0;
+        $projectID = isset($execution) ? (int)$execution->project : (int)zget($output, 'projectID', 0);
         $project   = $this->loadModel('project')->getByID($projectID);
 
         if(!$project) $project = new stdclass();
+        if($projectID && $this->app->tab == 'project') $this->project->setMenu($projectID);
         $this->assignVarsForBatchCreate($product, $project, $bugImagesFile);
 
         $this->view->projects         = $this->product->getProjectPairsByProduct($product->id, $branch ? "0,{$branch}" : '0');
@@ -2378,10 +2379,11 @@ class bugZen extends bug
      * @param  int       $executionID
      * @param  array     $bugIdList
      * @param  string    $message
+     * @param  int       $projectID
      * @access protected
      * @return bool
      */
-    protected function responseAfterBatchCreate(int $productID, string $branch, int $executionID, array $bugIdList, string $message = ''): bool
+    protected function responseAfterBatchCreate(int $productID, string $branch, int $executionID, array $bugIdList, string $message = '', int $projectID = 0): bool
     {
         helper::setcookie('bugModule', '0', 0);
 
@@ -2408,6 +2410,10 @@ class bugZen extends bug
         if($this->app->tab == 'execution' && $executionID)
         {
             $location = $this->createLink('execution', 'bug', "executionID=$executionID");
+        }
+        elseif($this->app->tab == 'project' && $projectID)
+        {
+            $location = $this->createLink('project', 'bug', "projectID=$projectID");
         }
         else
         {

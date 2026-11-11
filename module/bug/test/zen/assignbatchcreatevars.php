@@ -12,6 +12,7 @@ cid=15424
 - 测试分支产品无执行情况 @1
 - 测试分支产品有执行情况 @1
 - 测试看板类型执行情况 @1
+- 测试项目入口 @1,0
 
 */
 
@@ -54,3 +55,4 @@ r($bugTest->assignBatchCreateVarsTest(1, $product1, '0', array(), array())) && p
 r($bugTest->assignBatchCreateVarsTest(0, $product2, '0', array(), array())) && p() && e('1'); // 测试分支产品无执行情况
 r($bugTest->assignBatchCreateVarsTest(1, $product2, '1', array(), array())) && p() && e('1'); // 测试分支产品有执行情况
 r($bugTest->assignBatchCreateVarsTest(7, $product4, '0', array(), array())) && p() && e('1'); // 测试看板类型执行情况
+r($bugTest->getAssignBatchCreateVarsTest(0, $product1, array('projectID' => 1))) && p('projectID,executionID') && e('1,0'); // 测试项目入口
