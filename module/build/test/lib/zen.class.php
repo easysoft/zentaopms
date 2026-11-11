@@ -9,6 +9,36 @@ class buildZenTest extends baseTest
     protected $className  = 'zen';
 
     /**
+     * Test checkPrivByBuild method.
+     *
+     * @param  int    $buildID
+     * @access public
+     * @return string|array
+     */
+    public function checkPrivByBuildTest(int $buildID): string|array
+    {
+        $result = $this->instance->checkPrivByBuild($buildID);
+        if(dao::isError()) return dao::getError();
+
+        return $result ? '1' : '0';
+    }
+
+    /**
+     * Test checkPrivByBuildParents method.
+     *
+     * @param  object $build
+     * @access public
+     * @return string|array
+     */
+    public function checkPrivByBuildParentsTest(object $build): string|array
+    {
+        $result = $this->instance->checkPrivByBuildParents($build);
+        if(dao::isError()) return dao::getError();
+
+        return $result ? '1' : '0';
+    }
+
+    /**
      * Test assignCreateData method.
      *
      * @param  int       $productID

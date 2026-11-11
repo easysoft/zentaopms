@@ -12,6 +12,51 @@ declare(strict_types=1);
 class buildZen extends build
 {
     /**
+     * 检查当前用户是否有操作指定版本的权限。
+     * Check whether the current user can operate the given build.
+     *
+     * @param  int    $buildID
+     * @access public
+     * @return bool
+     */
+    public function checkPrivByBuild(int $buildID): bool
+    {
+        $build = $this->build->getByID($buildID);
+        if(!$build) return false;
+
+        $common = $this->loadModel('common');
+        if(!$common->checkPrivByObject('project', (int)$build->project)) return false;
+        if($build->execution && !$common->checkPrivByObject('execution', (int)$build->execution)) return false;
+
+        return true;
+    }
+
+    /**
+     * 检查当前用户是否有权限使用版本所属的项目、执行、产品和集成子版本创建版本。
+     * Check whether the current user can create a build under the submitted parents.
+     *
+     * @param  object $build
+     * @access public
+     * @return bool
+     */
+    public function checkPrivByBuildParents(object $build): bool
+    {
+        $common = $this->loadModel('common');
+        if(!empty($build->project) && !$common->checkPrivByObject('project', (int)$build->project)) return false;
+        if(!empty($build->execution) && !$common->checkPrivByObject('execution', (int)$build->execution)) return false;
+        if(!empty($build->product) && !$common->checkPrivByObject('product', (int)$build->product)) return false;
+        if(!empty($build->builds))
+        {
+            foreach(explode(',', (string)$build->builds) as $childBuildID)
+            {
+                if($childBuildID && !$this->checkPrivByBuild((int)$childBuildID)) return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
      * 生成创建版本的页面数据。
      * Generate the page data for creating a plan.
      *
