@@ -232,6 +232,7 @@ class actionModel extends model
             if($action->objectType == 'projectchange' && $actionName == 'unlinktask') $this->actionTao->processCreateChildrenActionExtra($action);
             if($actionName == 'moved' && $action->objectType != 'module') $this->actionTao->processActionExtra(TABLE_PROJECT, $action, 'name', 'execution', 'task');
             if($actionName == 'frombug' && common::hasPriv('bug', 'view')) $action->extra = html::a(helper::createLink('bug', 'view', "bugID={$action->extra}"), $action->extra);
+            //TODO: 关联动作相关调用 actionTao->processRelationActionExtra()。
             if($actionName == 'fromissue') $this->actionTao->processActionExtra(TABLE_ISSUE, $action, 'title', 'issue', 'view');
             if($actionName == 'importedcard') $this->actionTao->processActionExtra(TABLE_KANBAN, $action, 'name', 'kanban', 'view', true);
             if($actionName == 'createchildren') $this->actionTao->processCreateChildrenActionExtra($action);
