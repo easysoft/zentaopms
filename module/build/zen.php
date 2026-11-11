@@ -338,6 +338,20 @@ class buildZen extends build
         $this->config->product->search['params']['plan']['values']    = $this->loadModel('productplan')->getPairs($build->product, $build->branch, '', true);
         $this->config->product->search['params']['release']['values'] = $this->loadModel('release')->getPairs(array(), $build->product);
         $this->config->product->search['params']['module']['values']  = $this->loadModel('tree')->getOptionMenu($build->product, 'story', 0, $build->branch);
+
+        /*
+         * TODO【构建-关联需求-搜索状态下拉过滤】
+         * 现状：搜索表单的状态下拉直接使用 $this->lang->story->statusList，包含草稿（draft）、评审中（reviewing）、变更中（changing）。
+         * 设计（伪代码）：
+         *   $storyStatusList = $this->lang->story->statusList;
+         *   unset($storyStatusList['draft'], $storyStatusList['reviewing'], $storyStatusList['changing']);
+         *   $this->config->product->search['params']['status'] = array('operator' => '=', 'control' => 'select', 'values' => $storyStatusList);
+         *   // 其余搜索字段、分支、模块处理保持现有行为。
+         * 备注：
+         *   - 参照 productplanZen::buildLinkStorySearchForm() 中 unset($storyStatusList['closed']) 的写法。
+         *   - 只影响搜索下拉可选项，不改变已有查询条件（queryID）的解析逻辑。
+         *   - 过滤后可选状态为：空、激活（active）、已关闭（closed）；与关联需求列表 SQL 过滤配合，选择“已关闭”只会查出关闭原因为已完成的需求。
+         */
         $this->config->product->search['params']['status'] = array('operator' => '=', 'control' => 'select', 'values' => $this->lang->story->statusList);
 
         if($build->project)
