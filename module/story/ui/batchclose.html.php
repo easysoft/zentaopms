@@ -87,26 +87,13 @@ formBatchPanel
         set::width('60px')
     ),
     /* Field of closeReason. */
-    /*
-      TODO【需求-批量关闭-关闭原因同上】
-      现状：关闭原因列是 inputGroup（closedReason + duplicateStory），没有同上。
-      设计（伪代码）：
-        formBatchItem(
-            set::ditto(true),              // 默认 defaultDitto=on；首行不显示，其后跟随上一行同名控件
-            set::name('closedReasonBox'),
-            ...
-        )
-      备注：
-        - 同上按格内控件 data-name 同步，改 closedReason 会级联；同格的 duplicateStory 也会被带上。
-        - 草稿行原因列表不含 cancel，上一行是 cancel 时草稿行可能对不上选项。
-        - duplicateStory 按本行 storyID 异步加载，复制过来的值可能不在本行选项里。
-    */
     formBatchItem
     (
         set::label($lang->story->closedReason),
         set::width('220px'),
         set::name('closedReasonBox'),
         set::control('inputGroup'),
+        set::ditto(true),
         inputGroup
         (
             picker
