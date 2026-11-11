@@ -71,7 +71,7 @@ class buildEntry extends entry
         $control->delete((int)$buildID);
 
         $data = $this->getData();
-        if(!$data) return $this->send404();
+        if(!$data) return $this->sendError(400, 'error');
         if((isset($data->result) && $data->result == 'fail') || (isset($data->status) && $data->status == 'fail')) return $this->sendError(400, $data->message ?? 'error');
 
         return $this->sendSuccess(200, 'success');

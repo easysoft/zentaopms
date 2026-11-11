@@ -120,9 +120,9 @@ class buildZen extends build
      * @param  int       $projectID
      * @param  string    $status
      * @access protected
-     * @return void
+     * @return bool
      */
-    protected function assignCreateData(int $productID, int $executionID, int $projectID, string $status)
+    protected function assignCreateData(int $productID, int $executionID, int $projectID, string $status): bool
     {
         $productGroups = $branchGroups = array();
         $noClosedParam = (isset($this->config->CRExecution) && $this->config->CRExecution == 0) ? '|noclosed' : '';
@@ -134,10 +134,15 @@ class buildZen extends build
             $branchGroups  = $this->loadModel('project')->getBranchesByProject($executionID ? $executionID : $projectID);
         }
 
-        $this->commonActions($projectID);
         $productID = $productID ? $productID : key($productGroups);
-        $branches  = $products = array();
+        $build     = new stdclass();
+        $build->project   = $projectID;
+        $build->execution = $executionID;
+        $build->product   = $productID;
+        $build->builds    = '';
+        if(!$this->checkPrivByBuildParents($build)) return false;
 
+        $branches = $products = array();
         /* Set branches and products. */
         if(!empty($productGroups[$productID]) && $productGroups[$productID]->type != 'normal' && !empty($branchGroups[$productID]))
         {
@@ -150,6 +155,7 @@ class buildZen extends build
 
         foreach($productGroups as $product) $products[$product->id] = $product->name;
 
+        $this->commonActions($projectID);
         $this->view->title       = $this->lang->build->create;
         $this->view->users       = $this->loadModel('user')->getPairs('nodeleted|noclosed');
         $this->view->product     = isset($productGroups[$productID]) ? $productGroups[$productID] : '';
@@ -160,7 +166,7 @@ class buildZen extends build
         $this->view->lastBuild   = $this->build->getLast($executionID, $projectID);
         $this->view->project     = $this->project->getByID($projectID);
         $this->view->productID   = $productID;
-        $this->display();
+        return true;
     }
 
     /**

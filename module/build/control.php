@@ -51,17 +51,6 @@ class build extends control
         $this->loadModel('project');
         $this->loadModel('file');
 
-        /* 直接打开创建页时也要校验 URL 中的父对象，避免页面渲染不可见对象的数据。 */
-        if(empty($_POST))
-        {
-            $parents = new stdclass();
-            $parents->project   = $projectID;
-            $parents->execution = $executionID;
-            $parents->product   = $productID;
-            $parents->builds    = '';
-            if(!$this->buildZen->checkPrivByBuildParents($parents)) return $this->sendError($this->lang->error->accessDenied);
-        }
-
         /* 从迭代进入创建时，无论当前处在哪个导航，都以迭代所属项目为准，避免 project 丢失。 */
         $execution = $executionID ? $this->execution->getByID($executionID) : false;
         if($execution) $projectID = (int)$execution->project;
@@ -95,10 +84,11 @@ class build extends control
             return $this->sendSuccess(array('load' => $this->createLink($this->app->rawModule, 'view', "buildID=$buildID"), 'id' => $buildID, 'changes' => $objectChanges));
         }
 
-        if(in_array($this->app->tab, array('execution', 'project'))) $this->session->set('project', $projectID);
-
         $status = empty($this->config->CRProduct) ? 'noclosed' : '';
-        $this->buildZen->assignCreateData($productID, $executionID, $projectID, $status);
+        if(!$this->buildZen->assignCreateData($productID, $executionID, $projectID, $status)) return $this->sendError($this->lang->error->accessDenied);
+
+        if(in_array($this->app->tab, array('execution', 'project'))) $this->session->set('project', $projectID);
+        $this->display();
     }
 
     /**
@@ -120,11 +110,11 @@ class build extends control
             $changes = $this->build->update($buildID, $build);
             if(dao::isError()) return $this->sendError(dao::getError());
 
-            $change[$buildID] = $changes;
-            $this->buildZen->unlinkOldBranch($change);
-
             if($changes)
             {
+                $change[$buildID] = $changes;
+                $this->buildZen->unlinkOldBranch($change);
+
                 $actionID = $this->loadModel('action')->create('build', $buildID, 'Edited');
                 if(!empty($changes)) $this->action->logHistory($actionID, $changes);
             }
