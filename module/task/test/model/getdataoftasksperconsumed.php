@@ -30,6 +30,6 @@ $taskModule = $tester->loadModel('task');
 $result     = $taskModule->getDataOfTasksPerConsumed();
 
 r(count($result)) && p()               && e('3');    // 按消耗时间统计的数量
-r($result)        && p('3:name,value') && e('3,3');  // 统计消耗工时为3的任务数量
-r($result)        && p('0:name,value') && e('0,12'); // 统计消耗工时为0的任务数量
-r($result)        && p('2:name,value') && e('2,14'); // 统计消耗工时为2的任务数量
+r($result)        && p('3h:name,value') && e('3h,3');  // 统计消耗工时为3的任务数量
+r($result)        && p('0h:name,value') && e('0h,12'); // 统计消耗工时为0的任务数量
+r($result)        && p('2h:name,value') && e('2h,14'); // 统计消耗工时为2的任务数量
