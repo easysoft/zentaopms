@@ -137,6 +137,22 @@ class zaiTransport
         $errno  = curl_errno($ch);
         $error  = curl_error($ch);
         $status = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        /*
+         * TODO【zaisdk-请求传输-curl句柄释放】
+         * 现状：sendRequest() 在请求结束后直接调用 curl_close($ch) 释放句柄；PHP 8.0 起该调用已无实际效果，PHP 8.5 起会触发 Deprecated 告警。
+         * 设计（伪代码）：
+         *   if(PHP_VERSION_ID < 80000)
+         *   {
+         *       curl_close($ch);                                  // PHP 5.x/7.x：保持现有行为，显式释放 curl 资源
+         *   }
+         *   else
+         *   {
+         *       unset($ch);                                       // PHP 8.0 及以上（含 8.5）：curl_close 已无效且弃用，改用 unset 释放句柄
+         *   }
+         * 备注：
+         *   - 对齐项目中已有实现：module/common/model.php 与 module/webhook/model.php 均按 PHP_VERSION_ID < 80000 分支处理。
+         *   - 项目最低支持 PHP 5.6，PHP_VERSION_ID 常量自 PHP 5.2.7 起可用，无需额外兼容。
+         */
         curl_close($ch);
         $this->cleanup($tempFiles);
 
@@ -264,6 +280,22 @@ class zaiTransport
             $errno = curl_errno($ch);
             curl_multi_remove_handle($multi, $ch);
             curl_multi_close($multi);
+            /*
+             * TODO【zaisdk-流式请求传输-curl句柄释放】
+             * 现状：sendStream() 的 finally 块在移除多路句柄后直接调用 curl_close($ch)；PHP 8.0 起该调用已无实际效果，PHP 8.5 起会触发 Deprecated 告警。
+             * 设计（伪代码）：
+             *   if(PHP_VERSION_ID < 80000)
+             *   {
+             *       curl_close($ch);                                  // PHP 5.x/7.x：保持现有行为，显式释放 curl 资源
+             *   }
+             *   else
+             *   {
+             *       unset($ch);                                       // PHP 8.0 及以上（含 8.5）：curl_close 已无效且弃用，改用 unset 释放句柄
+             *   }
+             * 备注：
+             *   - 与 sendRequest() 中同一问题同批修复，保持两处释放策略一致。
+             *   - curl_multi_close() 本身在 PHP 8.0 起也不再是必需的，但不在本次修复范围内，保持现有行为。
+             */
             curl_close($ch);
             $this->cleanup($tempFiles);
             if($errno && !$errorMode) throw $this->curlError($errno, '', $method, $url);
