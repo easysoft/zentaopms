@@ -1354,7 +1354,12 @@ class zaiModel extends model
                 if(!array_key_exists($field, $attrs)) continue;
                 $values = $attrs[$field];
                 if(is_string($values)) $values = array($values);
-                elseif(is_array($values) && array_keys($values) === array('$in') && is_array($values['$in']) && array_is_list($values['$in'])) $values = $values['$in'];
+                elseif(is_array($values) && array_keys($values) === array('$in') && is_array($values['$in']))
+                {
+                    /* Keep the check inside the branch so Rector 0.16 does not insert its polyfill between if and elseif. */
+                    if(!array_is_list($values['$in'])) throw new DomainException('Invalid knowledge search filters.');
+                    $values = $values['$in'];
+                }
                 else throw new DomainException('Invalid knowledge search filters.');
 
                 if(!$values || count($values) > 20) throw new DomainException('Invalid knowledge search filters.');
