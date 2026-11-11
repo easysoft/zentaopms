@@ -459,22 +459,17 @@ class programplanModel extends model
                 $addNewStage = true;
             }
 
-            /*
-              TODO【项目模板-复制阶段-任务落到首个子阶段】bug#77074
-              现状：syncData=1 时 syncParentData 把父阶段已有数据挪到第一个子阶段，但复制任务在 create 之后按 stageMap 写到父阶段，此时父阶段还没有任务。
-              设计（伪代码）：
-                if(!totalSyncData && prevSyncData && prevLevel==level-1)
+            if(!$totalSyncData && $prevSyncData && $prevLevel == $level - 1)
+            {
+                $parentStageID = $parents[$prevLevel];
+                $this->programplanTao->syncParentData($stageID, $parentStageID);
+
+                /* 复制阶段时任务尚未写入父阶段，把来源映射改到第一个子阶段，后续按映射复制。 */
+                foreach($stageMap as $sourceStageID => $targetStageID)
                 {
-                    syncParentData(stageID, parents[prevLevel])
-                    foreach(stageMap as source => target)
-                        if(target==parents[prevLevel]) stageMap[source]=stageID  // 后续 copyProjectTasksByStageMap 复制到第一个子阶段
+                    if((int)$targetStageID === (int)$parentStageID) $stageMap[$sourceStageID] = $stageID;
                 }
-                ... totalSyncData 分支保持原样 ...
-              备注：
-                - 只改指向父阶段的映射，子阶段自己的 sourceID 映射不动。
-                - stageMap 是引用，control 里复制任务、阶段关联数据都会用到改后的映射。
-            */
-            if(!$totalSyncData && $prevSyncData && $prevLevel == $level - 1)  $this->programplanTao->syncParentData($stageID, $parents[$prevLevel]);
+            }
             if($totalSyncData  && $prevSyncData === null && $parentID) $this->programplanTao->syncParentData($stageID, $parentID);
 
             $prevSyncData = $syncData;

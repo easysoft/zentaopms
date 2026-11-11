@@ -1,0 +1,92 @@
+#!/usr/bin/env php
+<?php
+
+/**
+
+title=测试 programplanModel->create() 拆分后阶段映射;
+timeout=0
+cid=0
+
+- 父阶段同步数据时，来源阶段映射到第一个子阶段 @1
+- 子阶段自己的来源映射保持指向该子阶段 @1
+- 未勾选同步时，来源阶段仍映射到父阶段 @1
+
+*/
+include dirname(__FILE__, 5) . '/test/lib/init.php';
+su('admin');
+
+$project = zenData('project');
+$project->id->range('1');
+$project->type->range('project');
+$project->model->range('waterfall');
+$project->name->range('瀑布项目');
+$project->parent->range('0');
+$project->project->range('0');
+$project->path->range('`,1,`');
+$project->grade->range('1');
+$project->status->range('wait');
+$project->stageBy->range('project');
+$project->hasProduct->range('0');
+$project->begin->range('`2026-01-01`');
+$project->end->range('`2026-12-31`');
+$project->acl->range('open');
+$project->deleted->range('0');
+$project->vision->range('rnd');
+$project->gen(1);
+
+zenData('task')->gen(0);
+zenData('action')->gen(0);
+zenData('doclib')->gen(0);
+zenData('doc')->gen(0);
+zenData('module')->gen(0);
+zenData('team')->gen(0);
+zenData('projectspec')->gen(0);
+
+global $tester;
+$programplan = $tester->loadModel('programplan');
+
+$date = date('Y-m-d');
+$makePlan = function($name, $level, $syncData, $sourceID) use ($date)
+{
+    $plan = new stdclass();
+    $plan->id        = 0;
+    $plan->type      = 'stage';
+    $plan->name      = $name;
+    $plan->parent    = 1;
+    $plan->PM        = '';
+    $plan->percent   = '0';
+    $plan->attribute = 'request';
+    $plan->milestone = '0';
+    $plan->begin     = $date;
+    $plan->end       = $date;
+    $plan->realBegan = null;
+    $plan->realEnd   = null;
+    $plan->acl       = 'open';
+    $plan->level     = $level;
+    $plan->syncData  = $syncData;
+    $plan->sourceID  = $sourceID;
+    return $plan;
+};
+
+$stageMap = array();
+$result   = $programplan->create(array(
+    $makePlan('复制父阶段', 0, 1, 11),
+    $makePlan('第一个子阶段', 1, 0, 0),
+    $makePlan('来源子阶段', 1, 0, 22),
+), 1, 0, 0, 0, $stageMap);
+
+$parentID = (int)$tester->dao->select('id')->from(TABLE_PROJECT)->where('name')->eq('复制父阶段')->fetch('id');
+$childID  = (int)$tester->dao->select('id')->from(TABLE_PROJECT)->where('name')->eq('第一个子阶段')->fetch('id');
+$ownID    = (int)$tester->dao->select('id')->from(TABLE_PROJECT)->where('name')->eq('来源子阶段')->fetch('id');
+
+r($result && !empty($stageMap[11]) && (int)$stageMap[11] === $childID && (int)$stageMap[11] !== $parentID) && p() && e('1');
+r($result && (int)$stageMap[22] === $ownID) && p() && e('1');
+
+$stageMap = array();
+$result   = $programplan->create(array(
+    $makePlan('不同步父阶段', 0, 0, 31),
+    $makePlan('不同步子阶段', 1, 0, 0),
+), 1, 0, 0, 0, $stageMap);
+
+$keepParentID = (int)$tester->dao->select('id')->from(TABLE_PROJECT)->where('name')->eq('不同步父阶段')->fetch('id');
+r($result && (int)$stageMap[31] === $keepParentID) && p() && e('1');
