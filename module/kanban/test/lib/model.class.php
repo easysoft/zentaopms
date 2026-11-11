@@ -1524,6 +1524,28 @@ class kanbanModelTest extends baseTest
         return $this->invokeArgs('getCardByID', [$cardID]);
     }
 
+    /**
+     * Test delete a card.
+     *
+     * @param  int    $cardID
+     * @access public
+     * @return array
+     */
+    public function deleteCardTest($cardID)
+    {
+        $result = $this->invokeArgs('deleteCard', [$cardID]);
+
+        if(dao::isError()) return dao::getError();
+
+        $card = $this->invokeArgs('getCardByID', [$cardID]);
+
+        $cellList = $this->instance->dao->select('kanban,cards')->from(TABLE_KANBANCELL)->where('type')->eq('common')->orderBy('id')->fetchAll();
+        $cells    = array();
+        foreach($cellList as $cell) $cells[] = $cell->kanban . ':' . $cell->cards;
+
+        return array('result' => $result ? 1 : 0, 'exists' => $card ? 1 : 0, 'deleted' => $card ? $card->deleted : '', 'cells' => implode(';', $cells));
+    }
+
     public function processCardsTest($columnID)
     {
         $column  = $this->invokeArgs('getColumnByID', [$columnID]);

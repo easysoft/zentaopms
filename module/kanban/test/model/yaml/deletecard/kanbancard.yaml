@@ -1,0 +1,24 @@
+title: 删除看板卡片测试数据
+desc: 用于测试 kanbanModel::deleteCard()，覆盖自建卡片与导入卡片
+author: Claude Code
+version: "1.0"
+
+fields:
+- field: id
+  range: 1-9
+- field: kanban
+  range: "1,1,1,2,1,2,1,1,1"
+- field: region
+  range: 1
+- field: group
+  range: 1
+- field: fromID
+  range: "0,1,1,1,0,2,1,1,1"
+- field: fromType
+  range: "[],task,bug,story,[],bug,productplan,productplan,productplan"
+- field: name
+  range: 卡片1,卡片2,卡片3,卡片4,卡片5,卡片6,卡片7,卡片8,卡片9
+- field: deleted
+  range: 0
+- field: archived
+  range: 0

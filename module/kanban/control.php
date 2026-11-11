@@ -2015,56 +2015,15 @@ class kanban extends control
      */
     public function deleteCard(int $cardID)
     {
-        /*
-         * TODO【通用看板-移除卡片-数据库改动下沉】
-         * 现状：deleteCard() 控制器内直接写库（自建卡片软删除、导入卡片物理删除并清理 zt_kanbancell），违反分层约定。
-         * 设计（伪代码）：
-         *   $card = $this->kanban->getCardByID($cardID);
-         *   if(empty($card)) return $this->send(array('result' => 'fail', 'message' => $this->lang->notFound));
-         *
-         *   // 数据库改动统一由模型层处理（见 kanbanModel::deleteCard()）。
-         *   if(!$this->kanban->deleteCard($cardID)) return $this->send(array('result' => 'fail', 'message' => dao::getError()));
-         *
-         *   // 删除后回传整区域数据（见下方回调设计）：列的 cards 即最新值，在制品数量立即刷新。
-         *   $callback = $this->kanban->getKanbanCallback($card->kanban, $card->region);
-         *   return $this->send(array('result' => 'success', 'message' => $this->lang->saveSuccess, 'closeModal' => true, 'load' => true, 'callback' => $callback));
-         * 备注：
-         *   - 控制器只保留一次 getCardByID() 读取，用于取得 kanban/region 组织回调，不再直接操作 dao。
-         *   - 模型返回 false 时以 dao::getError() 作为失败信息返回，保持现有错误提示方式。
-         */
         $card = $this->kanban->getCardByID($cardID);
-        if($card->fromType == '') $this->kanban->delete(TABLE_KANBANCARD, $cardID);
-        if($card->fromType != '')
-        {
-            $this->dao->delete()->from(TABLE_KANBANCARD)->where('id')->eq($cardID)->exec();
+        if(empty($card)) return $this->send(array('result' => 'fail', 'message' => $this->lang->notFound));
 
-            /* 卡片删除后，需要同步从看板格子中移除，避免格子中残留不存在的卡片 ID。 */
-            if(!dao::isError()) $this->kanban->removeKanbanCell('common', $cardID, array($cardID => $card->kanban));
-        }
+        /* 数据库改动统一由模型层处理。 */
+        if(!$this->kanban->deleteCard($cardID)) return $this->send(array('result' => 'fail', 'message' => dao::getError()));
 
-        /*
-         * TODO【通用看板-移除卡片-在制品数量即时刷新】
-         * 现状：删除卡片后只回传一个精简补丁（仅标记被删卡片 deleted），回调 updateKanbanRegion() 只负责移除卡片 DOM，不携带列的 cards 数量；
-         *       列的在制品数量（js/view.ui.js 的 getCol() 用 col.cards 计算）只能等 load=true 触发的整页刷新，刷新完成前（或刷新未触发时）仍是旧值。
-         * 设计（伪代码）：
-         *   $card = $this->kanban->getCardByID($cardID);
-         *   if($card->fromType == '') $this->kanban->delete(TABLE_KANBANCARD, $cardID);            // 保持现有行为
-         *   if($card->fromType != '')
-         *   {
-         *       $this->dao->delete()->from(TABLE_KANBANCARD)->where('id')->eq($cardID)->exec();   // 保持现有行为
-         *       if(!dao::isError()) $this->kanban->removeKanbanCell('common', $cardID, array($cardID => $card->kanban)); // 保持现有行为
-         *   }
-         *
-         *   // 与其他卡片操作（createCard/importCard/moveCard/finishCard 等）保持一致：重新计算整个区域的数据再回传，
-         *   // 其中的 cols[].cards 是删除后的最新数量，updateKanbanRegion() 重绘时 getCol() 会立即算出新的在制品数量。
-         *   $callback = $this->kanban->getKanbanCallback($card->kanban, $card->region);
-         *   return $this->send(array('result' => 'success', 'message' => $this->lang->saveSuccess, 'closeModal' => true, 'load' => true, 'callback' => $callback));
-         * 备注：
-         *   - 保留 load=true：从归档卡片面板删除已归档卡片时，页面没有 .kanban-list，回调不会生效，仍需整页刷新归档列表。
-         *   - getKanbanCallback() 内部调用 getKanbanData()，会重新查询 zt_kanbancell 与来源对象，因此列 cards 数量即删除后的最新值。
-         *   - 不要继续手写 {items:[{key:'groupX',data:{items:[{id,name,deleted}]}}]} 补丁：该补丁不含 lanes/cols，前端无法据此重算 WIP。
-         */
-        return $this->send(array('result' => 'success', 'message' => $this->lang->saveSuccess, 'closeModal' => true, 'load' => true, 'callback' => array('name' => 'updateKanbanRegion', 'params' => array('region' . $card->region, array('items' => array(array('key' => 'group' . $card->group, 'data' => array('items' => array(array('id' => $cardID, 'name' => $cardID, 'deleted' => true))))))))));
+        /* 回传整个区域的最新数据，列的在制品数量（cols[].cards）随之立即刷新。 */
+        $callback = $this->kanban->getKanbanCallback($card->kanban, $card->region);
+        return $this->send(array('result' => 'success', 'message' => $this->lang->saveSuccess, 'closeModal' => true, 'load' => true, 'callback' => $callback));
     }
 
     /**

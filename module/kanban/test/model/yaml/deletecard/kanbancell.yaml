@@ -1,0 +1,25 @@
+title: 删除看板卡片的格子测试数据
+desc: 用于测试 kanbanModel::deleteCard() 对 zt_kanbancell 中 cards 的清理
+author: Claude Code
+version: "1.0"
+
+fields:
+- field: id
+  range: 1-4
+- field: kanban
+  range: "1,1,2,1"
+- field: lane
+  range: 1
+- field: column
+  range: 1-4
+- field: type
+  range: common
+- field: cards
+  fields:
+    - field: cards1
+      prefix: ","
+      range: "1,3,4,7"
+      postfix: ","
+    - field: cards2
+      range: "2,5,6,8"
+      postfix: ","

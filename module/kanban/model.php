@@ -4510,8 +4510,22 @@ class kanbanModel extends model
      */
     public function deleteCard(int $cardID): bool
     {
-        // TODO: 按上方设计实现
-        return false;
+        $card = $this->getCardByID($cardID);
+        if(empty($card)) return false;
+
+        if($card->fromType == '')
+        {
+            $this->delete(TABLE_KANBANCARD, $cardID);
+        }
+        else
+        {
+            $this->dao->delete()->from(TABLE_KANBANCARD)->where('id')->eq($cardID)->exec();
+
+            /* 卡片删除后，需要同步从看板格子中移除，避免格子中残留不存在的卡片 ID。 */
+            if(!dao::isError()) $this->removeKanbanCell('common', $cardID, array($cardID => $card->kanban));
+        }
+
+        return !dao::isError();
     }
 
     /**
