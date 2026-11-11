@@ -1,0 +1,47 @@
+---
+title: 应用接入表数据配置 - printGitfoxWelcomeBlock方法测试
+desc: 为测试 GitFox 欢迎块提供独立的接入数据
+author: Codex
+version: 1.0
+
+fields:
+- field: id
+  note: 接入ID
+  range: 1
+- field: name
+  note: 接入名称
+  range: GitFox
+- field: account
+  note: 账号
+  range: ''
+- field: code
+  note: 接入代号
+  range: gitfox
+- field: key
+  note: 接入密钥
+  range: cd65d97989fcb1fdb0d82471c3238a3a
+- field: freePasswd
+  note: 是否免密
+  range: 1
+- field: ip
+  note: 允许IP
+  range: '*'
+- field: desc
+  note: 描述
+  range: 内置Git服务
+- field: createdBy
+  note: 创建人
+  range: admin
+- field: createdDate
+  note: 创建时间
+  range: '`2025-11-25 16:18:23`'
+- field: calledTime
+  note: 调用时间
+  range: 0
+- field: editedBy
+  note: 编辑人
+  range: ''
+- field: deleted
+  note: 是否删除
+  range: 0
+...

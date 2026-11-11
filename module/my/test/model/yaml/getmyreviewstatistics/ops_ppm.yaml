@@ -1,0 +1,23 @@
+---
+title: 合并请求表数据配置 - getMyReviewStatistics方法测试
+desc: 为测试 myModel::getMyReviewStatistics() 方法提供独立的评审数据
+author: Codex
+version: 1.0
+
+fields:
+- field: id
+  note: 评审ID
+  range: 1-5
+- field: title
+  note: 评审标题
+  range: 'review1,review2,review3,review4,review5'
+- field: status
+  note: 评审状态
+  range: 'opened,closed,opened,opened,opened'
+- field: createdBy
+  note: 发起人
+  range: 'admin,admin,admin,user1,admin'
+- field: deleted
+  note: 是否删除
+  range: '0,0,1,0,0'
+...

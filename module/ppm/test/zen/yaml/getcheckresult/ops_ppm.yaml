@@ -1,0 +1,44 @@
+---
+title: 合并请求表数据配置 - getCheckResult方法测试
+desc: 为测试 ppmZen::getCheckResult() 方法提供独立的合并请求数据
+author: Codex
+version: 1.0
+
+fields:
+- field: id
+  note: 合并请求ID
+  range: 9101-9102
+- field: title
+  note: 合并请求标题
+  range: '缺陷类型检查,性能问题检查'
+- field: repoID
+  note: 仓库ID
+  range: 42
+- field: sourceRepoID
+  note: 源仓库ID
+  range: 42
+- field: sourceBranch
+  note: 源分支
+  range: 'feature/demo,feature/performance'
+- field: sourceSHA
+  note: 源提交
+  range: '1111111111111111111111111111111111111111'
+- field: targetRepoID
+  note: 目标仓库ID
+  range: 42
+- field: targetBranch
+  note: 目标分支
+  range: 'release/main,release/performance'
+- field: status
+  note: 合并请求状态
+  range: opened
+- field: createdBy
+  note: 创建人
+  range: admin
+- field: reviewStatus
+  note: 审批状态
+  range: pending
+- field: deleted
+  note: 是否删除
+  range: 0
+...
