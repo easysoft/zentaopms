@@ -255,6 +255,20 @@ class repoZenTest extends baseTest
     }
 
     /**
+     * Test getIssueActionDefinitions method.
+     *
+     * @param  string $issueType
+     * @access public
+     * @return array
+     */
+    public function getIssueActionDefinitionsTest(string $issueType): array
+    {
+        $result = $this->invokeArgs('getIssueActionDefinitions', array($issueType));
+        if(dao::isError()) return dao::getError();
+        return $result;
+    }
+
+    /**
      * Test buildRepoPaths method.
      *
      * @param  array $repos
