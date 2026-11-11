@@ -20,6 +20,13 @@
     }
   },
   "definitions": {
+    "condition": {
+      "type": "string",
+      "description": "执行条件（不能为空）：${{ success() }}、${{ failure() }}、${{ always() }} 或 ${{ <规则> && (<自定义条件>) }}，自定义条件需为单行",
+      "minLength": 1,
+      "pattern": "^\\$\\{\\{\\s*(?:success|failure|always)\\(\\)(?:\\s*&&\\s*\\(.+\\))?\\s*\\}\\}$",
+      "default": "${{ success() }}"
+    },
     "pipelineSpec": {
       "type": "object",
       "title": "流水线配置",
@@ -49,6 +56,7 @@
           "type": "array",
           "title": "阶段",
           "description": "阶段列表",
+          "minItems": 1,
           "items": {
             "$ref": "#/definitions/stage"
           }
@@ -67,7 +75,7 @@
         },
         "name": {
           "type": "string",
-          "description": "阶段名称"
+          "description": "阶段名称，整条流水线内不允许重复"
         },
         "desc": {
           "type": "string",
@@ -81,11 +89,7 @@
           "default": "ci"
         },
         "when": {
-          "type": "string",
-          "description": "执行条件（不能为空）：${{ success() }}、${{ failure() }}、${{ always() }} 或 ${{ <规则> && (<自定义条件>) }}，自定义条件需为单行",
-          "minLength": 1,
-          "pattern": "^\\$\\{\\{\\s*(?:success|failure|always)\\(\\)(?:\\s*&&\\s*\\(.+\\))?\\s*\\}\\}$",
-          "default": "${{ success() }}"
+          "$ref": "#/definitions/condition"
         },
         "spec": {
           "$ref": "#/definitions/stageSpec"
@@ -148,6 +152,7 @@
           "type": "array",
           "title": "步骤",
           "description": "步骤列表",
+          "minItems": 1,
           "items": {
             "$ref": "#/definitions/step"
           }
@@ -158,28 +163,89 @@
       "type": "object",
       "title": "步骤",
       "description": "阶段中的一个步骤",
-      "required": ["id", "name", "spec"],
+      "required": ["id", "name", "type", "spec"],
       "properties": {
         "id": {
           "type": "string",
-          "description": "步骤 ID，在阶段内唯一"
+          "description": "步骤 ID，整条流水线内唯一"
         },
         "name": {
           "type": "string",
-          "description": "步骤名称"
+          "description": "步骤名称，同一阶段内允许重复"
+        },
+        "type": {
+          "type": "string",
+          "enum": ["run", "plugin", "parallel"],
+          "description": "步骤类型：run（自定义脚本）、plugin（插件）或 parallel（并行步骤）",
+          "default": "run"
+        },
+        "when": {
+          "$ref": "#/definitions/condition"
+        },
+        "spec": {}
+      },
+      "if": {
+        "properties": {
+          "type": {
+            "const": "parallel"
+          }
+        },
+        "required": ["type"]
+      },
+      "then": {
+        "properties": {
+          "spec": {
+            "$ref": "#/definitions/parallelStepSpec"
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "spec": {
+            "$ref": "#/definitions/stepSpec"
+          }
+        }
+      }
+    },
+    "parallelStepSpec": {
+      "type": "object",
+      "title": "并行步骤配置",
+      "description": "并行步骤配置，steps 中的子步骤并行执行",
+      "required": ["steps"],
+      "properties": {
+        "steps": {
+          "type": "array",
+          "title": "并行子步骤",
+          "description": "并行执行的子步骤列表，仅支持一层，子步骤不支持 parallel 类型",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/definitions/parallelStep"
+          }
+        }
+      }
+    },
+    "parallelStep": {
+      "type": "object",
+      "title": "并行子步骤",
+      "description": "并行步骤中的子步骤，不支持嵌套 parallel",
+      "required": ["id", "name", "type", "spec"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "步骤 ID，整条流水线内唯一"
+        },
+        "name": {
+          "type": "string",
+          "description": "步骤名称，同一阶段内允许重复"
         },
         "type": {
           "type": "string",
           "enum": ["run", "plugin"],
-          "description": "步骤类型",
+          "description": "子步骤类型，仅支持 run（自定义脚本）或 plugin（插件）",
           "default": "run"
         },
         "when": {
-          "type": "string",
-          "description": "执行条件（不能为空）：${{ success() }}、${{ failure() }}、${{ always() }} 或 ${{ <规则> && (<自定义条件>) }}，自定义条件需为单行",
-          "minLength": 1,
-          "pattern": "^\\$\\{\\{\\s*(?:success|failure|always)\\(\\)(?:\\s*&&\\s*\\(.+\\))?\\s*\\}\\}$",
-          "default": "${{ success() }}"
+          "$ref": "#/definitions/condition"
         },
         "spec": {
           "$ref": "#/definitions/stepSpec"
@@ -190,6 +256,7 @@
       "type": "object",
       "title": "步骤配置",
       "description": "步骤配置，内容随步骤类型不同",
+      "minProperties": 1,
       "properties": {
         "container": {
           "type": "object",
