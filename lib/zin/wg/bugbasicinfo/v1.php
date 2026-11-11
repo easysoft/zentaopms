@@ -117,6 +117,12 @@ class bugBasicInfo extends wg
         $items[$lang->bug->severity] = $bug->severity ? array
         (
             'control' => 'severitylabel',
+            /* TODO
+             *
+             * bug#12999 bug 严重程度在列表和详情中展示不一致
+             * 修改level的值，不能使用key作为value使用。
+             *
+             */
             'level'   => $bug->severity
         ) : '';
 
