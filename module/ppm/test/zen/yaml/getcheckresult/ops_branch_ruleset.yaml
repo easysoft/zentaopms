@@ -1,0 +1,29 @@
+---
+title: 分支规则表数据配置 - getCheckResult方法测试
+desc: 为测试 ppmZen::getCheckResult() 方法提供独立的分支规则数据
+author: Codex
+version: 1.0
+
+fields:
+- field: id
+  note: 规则ID
+  range: 9201-9202
+- field: repo
+  note: 仓库ID
+  range: 42
+- field: branchType
+  note: 分支类型
+  range: 0
+- field: branchName
+  note: 分支名
+  range: 'release/main,release/performance'
+- field: ppmHandleUser
+  note: 合并请求处理人
+  range: admin
+- field: reviewFlowID
+  note: 评审流程ID
+  range: '9301,9302'
+- field: deleted
+  note: 是否删除
+  range: 0
+...

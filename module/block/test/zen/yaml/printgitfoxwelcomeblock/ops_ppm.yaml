@@ -1,0 +1,32 @@
+---
+title: 合并请求表数据配置 - printGitfoxWelcomeBlock方法测试
+desc: 为测试 GitFox 欢迎块提供独立的评审数据
+author: Codex
+version: 1.0
+
+fields:
+- field: id
+  note: 评审ID
+  range: 1-4
+- field: title
+  note: 评审标题
+  range: '评审请求A,评审请求B,评审请求C,评审请求D'
+- field: repoID
+  note: 仓库ID
+  range: 1
+- field: status
+  note: 评审状态
+  range: 'opened,merged,closed,opened'
+- field: createdBy
+  note: 发起人
+  range: 'admin,admin,admin,user1'
+- field: reviewStatus
+  note: 审批状态
+  range: ''
+- field: reviewers
+  note: 最新节点评审人
+  range: ''
+- field: deleted
+  note: 是否删除
+  range: 0
+...

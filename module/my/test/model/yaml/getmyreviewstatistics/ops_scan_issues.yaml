@@ -1,0 +1,23 @@
+---
+title: 扫描问题表数据配置 - getMyReviewStatistics方法测试
+desc: 为测试 myModel::getMyReviewStatistics() 方法提供独立的待解决问题数据
+author: Codex
+version: 1.0
+
+fields:
+- field: id
+  note: 问题ID
+  range: 1-7
+- field: issueKey
+  note: 问题唯一标识
+  range: 'issuekey-001,issuekey-002,issuekey-003,issuekey-004,issuekey-005,issuekey-006,issuekey-007'
+- field: ppmID
+  note: 评审ID
+  range: '1,2,3,4,1,1,1'
+- field: status
+  note: 问题状态
+  range: 'wait,wait,wait,wait,solved,wait,todo'
+- field: deleted
+  note: 是否删除
+  range: '0,0,0,0,0,1,0'
+...
