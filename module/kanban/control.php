@@ -1025,7 +1025,19 @@ class kanban extends control
      */
     public function viewCard(int $cardID)
     {
-        $card   = $this->kanban->getCardByID($cardID);
+        $card = $this->kanban->getCardByID($cardID);
+        if($card && !empty($card->fromID) && !empty($card->fromType))
+        {
+            $files         = zget($card, 'files', array());
+            $importedCards = $this->kanban->getImportedCards((int)$card->kanban, array(), $card->fromType, (int)$card->archived);
+
+            if(isset($importedCards[$cardID]))
+            {
+                $card = $importedCards[$cardID];
+                $card->files = $files;
+            }
+        }
+
         $kanban = $this->kanban->getByID($card->kanban);
         $space  = $this->kanban->getSpaceById($kanban->space);
 
