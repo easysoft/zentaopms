@@ -150,10 +150,26 @@ window.toggleSearchForm = function()
 
 window.initMonacoContainer = function()
 {
-    const height = $('.sidebar').height() - $('.detail-header').height() - $('#basicInfo').height() - $('.issue-file').height() - $('.tabs-header').height() - $('.detail-actions').height() - 50;
-    if(height < 0)  return;
+    const resize = function()
+    {
+        const side          = $('.detail-side')[0] || $('#issueDetailBody')[0];
+        const issueFile     = $('.issueFile')[0];
+        const issueLocation = $('#issueLocation')[0];
+        if(!side || !issueFile || !issueLocation) return;
 
-    $('#issueLocation').css('height', height);
-    $('.monaco-container').css('height', height);
-    setTimeout(function(){$('#issueContainer').css('height', height);}, 1000);
+        const sideRect          = side.getBoundingClientRect();
+        const issueFileRect     = issueFile.getBoundingClientRect();
+        const issueLocationRect = issueLocation.getBoundingClientRect();
+        const height            = sideRect.bottom - issueFileRect.top - (issueFileRect.height - issueLocationRect.height);
+        if(height <= 0) return;
+
+        $('#issueLocation').css('height', height);
+        $('.monaco-container').css('height', height);
+        $('#issueContainer').css('height', height);
+    };
+
+    resize();
+    clearTimeout(window.codescanIssueLocationTimer);
+    window.codescanIssueLocationTimer = setTimeout(resize, 500);
+    $(window).off('resize.codescanIssueLocation').on('resize.codescanIssueLocation', resize);
 };

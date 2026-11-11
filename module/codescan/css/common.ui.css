@@ -10,8 +10,12 @@
 
 #table-codescan-issue .dropdown-menu.menu {overflow-y: auto;}
 
-.issue-view-list {height: 88vh;}
-.issue-view-list .issue-file-title {width: 340px;}
+.issue-view-list {min-height: 0;}
+
+.modal-body:has(> #issueDetailBody) {display: flex; flex-direction: column; overflow: hidden;}
+.modal-body:has(> #issueDetailBody) > .detail-header {flex: none;}
+.modal-body:has(> #issueDetailBody) > #issueDetailBody {flex: 1 1 auto; min-height: 0;}
+.modal-body:has(> #issueDetailBody) > #issueDetailBody > :first-child {min-height: 0; overflow-y: auto;}
 
 .m-codescan-issueview #mainContentCell {height: 88vh; overflow: hidden;}
 #issueViewTabs #issueReason {height: calc(88vh - 15rem); overflow: scroll; overflow-x: hidden; padding-bottom: 6rem;}

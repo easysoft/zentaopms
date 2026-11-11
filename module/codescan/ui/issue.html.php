@@ -35,7 +35,15 @@ $queryMenuLink = createLink('codescan', 'issue', "repoID={$repoID}&taskID={$task
 $cols = $this->loadModel('datatable')->getSetting('codescan');
 if(isset($cols['rulePlugin'])) $cols['rulePlugin']['map'] = $pluginList;
 $cols['content']['name'] = 'title';
-if(hasPriv('codescan', 'issueview')) $cols['content']['link'] = array('module' => 'codescan', 'method' => 'issueview', 'params' => "issueID={id}&repoID={repoID}");
+if(hasPriv('codescan', 'issueview'))
+{
+    $cols['content']['link'] = array('module' => 'codescan', 'method' => 'issueview', 'params' => "issueID={id}&repoID={repoID}");
+    if($isInModal)
+    {
+        $cols['content']['data-toggle'] = 'modal';
+        $cols['content']['data-size']   = 'lg';
+    }
+}
 if($isInModal)
 {
     if($task) modalHeader(set::title($title), set::entityText($task->name), set::entityID($taskID));
