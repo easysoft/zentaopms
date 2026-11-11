@@ -63,34 +63,13 @@ class bugZenTest extends baseTest
      * @param  array  $output
      * @param  array  $bugImagesFile
      * @access public
-     * @return bool
+     * @return object
      */
-    public function assignBatchCreateVarsTest(int $executionID, object $product, string $branch = '0', array $output = array(), array $bugImagesFile = array()): bool
+    public function assignBatchCreateVarsTest(int $executionID, object $product, string $branch = '0', array $output = array(), array $bugImagesFile = array()): object
     {
         $this->invokeArgs('assignBatchCreateVars', [$executionID, $product, $branch, $output, $bugImagesFile]);
-        if(dao::isError()) return false;
-        return true;
-    }
-
-    /**
-     * Get project and execution id assigned by assignBatchCreateVars.
-     *
-     * @param  int    $executionID
-     * @param  object $product
-     * @param  array  $output
-     * @access public
-     * @return array
-     */
-    public function getAssignBatchCreateVarsTest(int $executionID, object $product, array $output = array()): array
-    {
-        $instance = $this->getInstance($this->moduleName, $this->className);
-        $this->invokeArgs('assignBatchCreateVars', [$executionID, $product, '0', $output, array()]);
-        if(dao::isError()) return array('error' => dao::getError());
-
-        return array(
-            'projectID'   => (int)$instance->view->projectID,
-            'executionID' => (int)$instance->view->executionID,
-        );
+        if(dao::isError()) return dao::getError();
+        return $this->getProperty('view');
     }
 
     /**
