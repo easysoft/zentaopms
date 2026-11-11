@@ -117,13 +117,13 @@ class bugBasicInfo extends wg
         $items[$lang->bug->severity] = $bug->severity ? array
         (
             'control' => 'severitylabel',
-            'level'   => $bug->severity
+            'level'   => zget($lang->bug->severityList, $bug->severity)
         ) : '';
 
         $items[$lang->bug->pri] = $bug->pri ? array
         (
             'control' => 'pri',
-            'pri'     => $bug->pri,
+            'pri'     => zget($lang->bug->priList, $bug->pri),
             'text'    => $lang->bug->priList
         ) : '';
 
