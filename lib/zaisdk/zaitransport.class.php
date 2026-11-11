@@ -137,7 +137,9 @@ class zaiTransport
         $errno  = curl_errno($ch);
         $error  = curl_error($ch);
         $status = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
-        helper::closeCurl($ch);
+        if(class_exists('helper')) helper::closeCurl($ch);
+        elseif(PHP_VERSION_ID < 80000) curl_close($ch);
+        else $ch = null;
         $this->cleanup($tempFiles);
 
         if($errno) throw $this->curlError($errno, $error, $method, $url);
