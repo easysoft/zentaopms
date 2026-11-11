@@ -217,8 +217,6 @@
 #laneBackgroundColor .check-btn-group > .check-btn > input:checked + label::after {
     color: #666;
 }
-#laneBackgroundColor .check-btn-group > .check-btn > label {
-    width: 20px;
-    height: 20px;
+#laneBackgroundColor .check-btn-group > .check-btn > input:not(:checked) + label {
     --tw-ring-color: var(--color-gray-300);
 }
