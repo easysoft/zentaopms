@@ -46,6 +46,11 @@ $story->title->range('Story{4}');
 $story->version->range('1-4');
 $story->gen(4);
 
+$storySpec = zenData('storyspec');
+$storySpec->story->range('1-4');
+$storySpec->version->range('1-4');
+$storySpec->gen(4);
+
 $bug = zenData('bug');
 $bug->id->range('1-4');
 $bug->product->range('1');
