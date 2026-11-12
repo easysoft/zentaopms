@@ -101,23 +101,17 @@ class testreportModel extends model
         $reportQuery = '';
         if($browseType == 'bysearch') $reportQuery = $this->testreportTao->processSearchQuery($queryID);
 
-        /*
-          TODO【项目执行-测试报告-列表过滤已删除产品】
-          现状：测试报告查询只过滤报告删除状态，未校验报告所属产品是否已删除。
-          设计（伪代码）：
-            为 TABLE_TESTREPORT 增加 alias('t1')；
-            新增 leftJoin(TABLE_PRODUCT)->alias('t2')->on('t1.product = t2.id')；
-            增加 andWhere('t2.deleted')->eq(0)；
-            项目、执行、产品、搜索和分页条件保持不变。
-          备注：
-            现有字段条件需同步加 t1. 前缀，避免关联后字段歧义。
-        */
-        return $this->dao->select('*')->from(TABLE_TESTREPORT)
-            ->where('deleted')->eq(0)
-            ->beginIF($objectType == 'execution')->andWhere('execution')->eq($objectID)->fi()
-            ->beginIF($objectType == 'project')->andWhere('project')->eq($objectID)->fi()
-            ->beginIF($objectType == 'product' && $extra)->andWhere('`objectID`')->eq($extra)->andWhere('`objectType`')->eq('testtask')->fi()
-            ->beginIF($objectType == 'product' && !$extra)->andWhere('product')->eq($objectID)->fi()
+        if($browseType == 'bysearch') $reportQuery = preg_replace('/`(\w+)`/', 't1.`$1`', $reportQuery);
+        $orderBy = preg_replace('/(^|,\s*)([a-zA-Z]\w*)_(asc|desc)/', '$1t1.$2_$3', $orderBy);
+
+        return $this->dao->select('t1.*')->from(TABLE_TESTREPORT)->alias('t1')
+            ->leftJoin(TABLE_PRODUCT)->alias('t2')->on('t1.product = t2.id')
+            ->where('t1.deleted')->eq(0)
+            ->andWhere('t2.deleted')->eq(0)
+            ->beginIF($objectType == 'execution')->andWhere('t1.execution')->eq($objectID)->fi()
+            ->beginIF($objectType == 'project')->andWhere('t1.project')->eq($objectID)->fi()
+            ->beginIF($objectType == 'product' && $extra)->andWhere('t1.`objectID`')->eq($extra)->andWhere('t1.`objectType`')->eq('testtask')->fi()
+            ->beginIF($objectType == 'product' && !$extra)->andWhere('t1.product')->eq($objectID)->fi()
             ->beginIF($browseType == 'bysearch')->andWhere($reportQuery)->fi()
             ->orderBy($orderBy)
             ->page($pager)
