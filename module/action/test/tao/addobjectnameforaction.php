@@ -14,6 +14,7 @@ cid=14938
 - 步骤5：不存在的对象ID属性objectName @~~
 - 步骤6：看板导入需求动态使用需求标题属性objectName @测试导入需求
 - 步骤7：看板导入任务动态使用任务名称属性objectName @任务1
+- 步骤8：未配置工单名称字段时使用标题属性objectName @测试导入工单
 
 */
 
@@ -58,6 +59,11 @@ $storyTable->id->range('1');
 $storyTable->title->range('测试导入需求');
 $storyTable->gen(1);
 
+$ticketTable = zenData('ticket');
+$ticketTable->id->range('1');
+$ticketTable->title->range('测试导入工单');
+$ticketTable->gen(1);
+
 // 移除AI助手表，避免数据库字段问题
 
 // 3. 用户登录（选择合适角色）
@@ -74,3 +80,5 @@ r($actionTest->addObjectNameForActionTest('user', 1, array())) && p('objectName'
 r($actionTest->addObjectNameForActionTest('bug', 999, array())) && p('objectName') && e('~~'); // 步骤5：不存在的对象ID
 r($actionTest->addObjectNameForActionTest('kanbancard', 1, array(), 'importedstory', '1')) && p('objectName') && e('测试导入需求'); // 步骤6：看板导入需求
 r($actionTest->addObjectNameForActionTest('kanbancard', 1, array(), 'importedtask', '1'))  && p('objectName') && e('任务1'); // 步骤7：看板导入任务
+unset($actionTest->instance->config->action->objectNameFields['ticket']);
+r($actionTest->addObjectNameForActionTest('kanbancard', 1, array(), 'importedticket', '1')) && p('objectName') && e('测试导入工单'); // 步骤8：工单名称字段缺失

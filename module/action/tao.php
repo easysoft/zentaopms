@@ -992,7 +992,8 @@ class actionTao extends actionModel
         {
             $objectType  = str_replace('imported', '', $action->action);
             $objectTable = zget($this->config->objectTables, $objectType, '');
-            $objectName  = zget($this->config->action->objectNameFields, $objectType, 'name');
+            $defaultName = in_array($objectType, array('productplan', 'ticket')) ? 'title' : 'name';
+            $objectName  = zget($this->config->action->objectNameFields, $objectType, $defaultName);
             if($objectTable) $action->objectName = $this->dao->select($objectName)->from($objectTable)->where('id')->eq($action->extra)->fetch($objectName);
         }
         elseif(strpos(',module,chartgroup,', ",$action->objectType,") !== false && !empty($action->extra) && $action->action != 'deleted')
