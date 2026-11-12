@@ -2465,6 +2465,7 @@ class executionZenTest
 
         $result['storyList']  = !empty($result['stories']) ? implode('|', $result['stories']) : 'none';
         $result['hasMessage'] = empty($result['message']) ? 'no' : 'yes';
+        return $result;
     }
 
     /**
