@@ -93,7 +93,8 @@ class relatedObjectList extends relatedList
             /* 外部数据不支持按记录 ID 删除：removeRelationByID() 不会清理关系对应的外部数据。*/
             /* Do not remove external data by relation ID: removeRelationByID() won't clean up zt_relationexternaldata. */
             $relationID      = $relatedObjectType == 'external' ? 0 : (int)zget($relatedObjectInfo, 'relationID', 0);
-            $removeObjectUrl = createLink('custom', 'removeObjects', "objectID=$objectID&objectType=$objectType&relationName=$relationName&relatedObjectID=$relatedObjectID&relatedObjectType=$relatedObjectType&relationID=$relationID");
+            $relationIDParam = $relationID > 0 ? "&relationID=$relationID" : '';
+            $removeObjectUrl = createLink('custom', 'removeObjects', "objectID=$objectID&objectType=$objectType&relationName=$relationName&relatedObjectID=$relatedObjectID&relatedObjectType=$relatedObjectType$relationIDParam");
 
             $btn = array
             (
