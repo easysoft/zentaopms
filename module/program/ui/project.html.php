@@ -39,7 +39,6 @@ $waitCount      = 0;
 $doingCount     = 0;
 $suspendedCount = 0;
 $closedCount    = 0;
-$isEffortDay    = helper::isEffortDay();
 $projectIdList  = array_column($projectStats, 'id');
 $storyGroup     = $this->loadModel('story')->fetchStoriesByProjectIdList($projectIdList);
 $executionGroup = $this->loadModel('execution')->fetchExecutionsByProjectIdList($projectIdList);
@@ -67,22 +66,9 @@ foreach($projectStats as $project)
     }
 
     $project = $this->project->formatDataForList($project, $PMList);
-    /*
-      TODO【项目列表-预计工时-单位去重】
-      现状：这里仅在人天模式下重新格式化工时；模型移除固定单位拼接后，小时模式将缺少单位。
-      设计（伪代码）：
-        将 if($isEffortDay) 条件分支改为始终执行，对原始 estimate、consumed、left 调用 helper::formatEffort()。
-        删除不再使用的 $isEffortDay 变量，其余项目列表数据保持不变。
-      备注：
-        - consumed 必须使用原始小时字段，不能使用已展示化的 consume。
-        - helper::formatEffort() 同时负责小时与人天换算，调用一次即可得到 h 或 d。
-    */
-    if($isEffortDay)
-    {
-        $project->estimate = helper::formatEffort((float)$project->estimate);
-        $project->consume  = helper::formatEffort((float)$project->consumed);
-        $project->left     = helper::formatEffort((float)$project->left);
-    }
+    $project->estimate = helper::formatEffort((float)$project->estimate);
+    $project->consume  = helper::formatEffort((float)$project->consumed);
+    $project->left     = helper::formatEffort((float)$project->left);
 }
 
 $canBatchEdit = hasPriv('project', 'batchEdit');
