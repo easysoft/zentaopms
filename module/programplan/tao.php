@@ -25,7 +25,9 @@ class programplanTao extends programplanModel
     protected function getStageList(int $executionID, int $productID, string $browseType, string $orderBy = 'id_asc', bool $skipTplFilter = false): array
     {
         if(empty($executionID)) return array();
-        $projectModel = $this->dao->select('model')->from(TABLE_PROJECT)->where('id')->eq($executionID)->fetch('model');
+        $project       = $this->dao->select('model,`isTpl`')->from(TABLE_PROJECT)->where('id')->eq($executionID)->filterTpl('skip')->fetch();
+        $projectModel  = $project ? $project->model : '';
+        $skipTplFilter = $skipTplFilter || !empty($project->isTpl);
 
         $stageList = $this->dao->select('t1.*')->from(TABLE_EXECUTION)->alias('t1')
             ->leftJoin(TABLE_PROJECTPRODUCT)->alias('t2')->on('t1.id = t2.project')

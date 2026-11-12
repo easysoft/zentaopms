@@ -14,6 +14,7 @@ cid=17773
 - 步骤5：排序测试第3条的name属性 @阶段1-2
 - 步骤6：leaf类型测试第4条的name属性 @阶段2-1
 - 步骤7：权限控制测试第2条的name属性 @阶段1-1
+- 步骤8：模板项目的阶段不按 isTpl 过滤 @阶段1-1
 
 */
 
@@ -53,3 +54,7 @@ r($programplanTest->getStageListTest(1, 1, 'all', 'id_desc')) && p('3:name') && 
 r($programplanTest->getStageListTest(2, 2, 'leaf', 'id_asc')) && p('4:name') && e('阶段2-1'); // 步骤6：leaf类型测试
 su('user'); // 切换非管理员用户
 r($programplanTest->getStageListTest(1, 1, 'all', 'id_asc')) && p('2:name') && e('阶段1-1'); // 步骤7：权限控制测试
+
+dao::$filterTpl = 'always';
+$tester->dao->update(TABLE_PROJECT)->set('isTpl')->eq('1')->where('1=1')->exec();
+r($programplanTest->getStageListTest(1, 1, 'all', 'id_asc')) && p('2:name') && e('阶段1-1'); // 步骤8：模板项目的阶段不按 isTpl 过滤
