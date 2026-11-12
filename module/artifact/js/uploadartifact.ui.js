@@ -170,7 +170,7 @@ window.processArtifactUploadQueue = async function(generation)
 
     if(result.status === 'exists')
     {
-        window.showArtifactExistsBlock(file);
+        window.showArtifactExistsBlock(file, result.availableName);
         return;
     }
 
@@ -206,7 +206,7 @@ window.submitArtifactUpload = function(file, fileName, overwrite)
         {
             const message = response && response.message ? response.message : '';
             if(response && response.result === 'success') resolve({status: 'success'});
-            else if(response && response.result === 'exists') resolve({status: 'exists', message: message});
+            else if(response && response.result === 'exists') resolve({status: 'exists', message: message, availableName: response.availableName || ''});
             else resolve({status: 'error', message: message || window.artifactField('artifactUploadError')});
         });
 
@@ -232,11 +232,11 @@ window.submitArtifactUpload = function(file, fileName, overwrite)
     });
 };
 
-window.showArtifactExistsBlock = function(file)
+window.showArtifactExistsBlock = function(file, availableName)
 {
     const name = file ? (file.name || '') : '';
     const dotIndex = name.lastIndexOf('.');
-    const defaultRename = dotIndex > 0 ? name.slice(0, dotIndex) + '(1)' + name.slice(dotIndex) : name + '(1)';
+    const defaultRename = availableName || (dotIndex > 0 ? name.slice(0, dotIndex) + '(1)' + name.slice(dotIndex) : name + '(1)');
     $('#artifactNewName').val(defaultRename);
     $('#artifactNameError').addClass('hidden');
     $('input[name=artifactHandleType][value=overwrite]').prop('checked', true);
@@ -293,6 +293,7 @@ window.resolveArtifactExists = async function(file, fileName, overwrite)
 
     if(result.status === 'exists')
     {
+        if(result.availableName) $('#artifactNewName').val(result.availableName);
         $('#artifactNameError').text(window.artifactField('artifactRenameExists')).removeClass('hidden');
         $('#artifactRenameForm').removeClass('hidden');
         return;
