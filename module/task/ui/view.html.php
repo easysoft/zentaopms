@@ -58,6 +58,18 @@ $task->left          = helper::formatHours($task->left);
 $actions             = !$task->deleted && common::canModify('execution', $execution) ? $this->loadModel('common')->buildOperateMenu($task) : array();
 $hasDivider          = !empty($actions['mainActions']) && !empty($actions['suffixActions']);
 if(!empty($actions)) $actions = array_merge($actions['mainActions'], $hasDivider ? array(array('type' => 'divider')) : array(), $actions['suffixActions']);
+/*
+  TODO【项目模板任务-交付物提交-禁用】
+  现状：模板任务详情直接沿用普通任务的 submitDeliverable 操作项，按钮仍可点击，提交弹窗的来源对象会显示原始 ID。
+  设计（伪代码）：
+    if(!empty($task->isTpl))
+        foreach($actions as $key => $action)
+            if(zget($action, 'name') == 'submitDeliverable') $actions[$key]['disabled'] = true;
+    ...下方原有操作项过滤逻辑保持不变...
+  备注：
+    - 保留按钮并置灰，不删除操作项。
+    - 在 mainActions/suffixActions 合并后判断，divider 不含 name。
+*/
 foreach($actions as $key => $action)
 {
     if(isset($action['url']) && strpos($action['url'], 'createBranch') !== false && empty($hasGitRepo)) unset($actions[$key]);
