@@ -2,17 +2,11 @@ window.renderRowData = function($row, index, row)
 {
     index += 1;
 
-    /*
-      TODO【需求-批量转任务-预计回填】
-      现状：batchForm 只给 estimate 隐藏输入赋值，不触发 effortInput 同步，可见人天输入框仍为 0。
-      设计（伪代码）：
-        $estimate = 当前行 input.effort-input-value;
-        if($estimate 存在 && row.estimate !== undefined) setEffortInputValue($estimate, row.estimate);
-        // 小时模式继续由 batchForm 原逻辑写入可见 input。
-      备注：
-        - 在 onRenderRow 中回填，此时 batchForm 已完成隐藏值赋值。
-        - row.estimate 已是小时值，不得再次乘每日工时。
-    */
+    const $estimate = $row.find('[data-name="estimate"] input.effort-input-value');
+    if($estimate.length && typeof row != 'undefined' && typeof row.estimate != 'undefined' && typeof setEffortInputValue == 'function')
+    {
+        setEffortInputValue($estimate, row.estimate);
+    }
 
     $row.find('[data-name="story"]').find('.picker-box').on('inited', function(e, info)
     {

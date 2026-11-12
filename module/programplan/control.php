@@ -173,22 +173,24 @@ class programplan extends control
 
             /* Keep the source stage mapping for copying related data later in this request. */
             $stageMap = array();
+            $taskMap  = array();
             $this->programplan->create($plans, $projectID, $this->productID, $planID, $syncData, $stageMap);
             if(dao::isError()) return $this->send(array('result' => 'fail', 'message' => dao::getError()));
 
-            if($from == 'projectCopy' && $copyProjectID && !empty($stageMap))
+            if($from == 'projectCopy' && $copyProjectID)
             {
                 $projectModel = $this->loadModel('project');
-                if(method_exists($projectModel, 'copyProjectTasksByStageMap'))
+                if(!empty($stageMap) && method_exists($projectModel, 'copyProjectTasksByStageMap'))
                 {
                     $taskMap = $projectModel->copyProjectTasksByStageMap($copyProjectID, $projectID, $stageMap, $copyFrom);
                     if(dao::isError()) return $this->send(array('result' => 'fail', 'message' => dao::getError()));
+                }
 
-                    if(method_exists($projectModel, 'copyProjectStageDataByStageMap'))
-                    {
-                        $projectModel->copyProjectStageDataByStageMap($copyProjectID, $projectID, $stageMap, $taskMap);
-                        if(dao::isError()) return $this->send(array('result' => 'fail', 'message' => dao::getError()));
-                    }
+                if(method_exists($projectModel, 'copyProjectStageDataByStageMap'))
+                {
+                    /* Project-level data such as docs still needs copying when no stage is mapped. */
+                    $projectModel->copyProjectStageDataByStageMap($copyProjectID, $projectID, $stageMap, $taskMap);
+                    if(dao::isError()) return $this->send(array('result' => 'fail', 'message' => dao::getError()));
                 }
             }
 
