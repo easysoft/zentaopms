@@ -136,9 +136,11 @@ window.setStatistics = function(element, checkedIDList)
 window.renderCell = function(result, info)
 {
     const isFromDoc = this.props.isFromDoc;
+    const task = info.row.data;
+    if(['estimate', 'consumed', 'left'].includes(info.col.name) && result) result[0] = {html: window.formatEffort(result[0])};
+
     if(isFromDoc) return result;
 
-    const task = info.row.data;
     if(info.col.name == 'name' && result)
     {
         let html = '';
@@ -212,7 +214,6 @@ window.renderCell = function(result, info)
         }
     }
 
-    if(['estimate', 'consumed','left'].includes(info.col.name) && result) result[0] = {html: window.formatEffort(result[0])};
     if(info.col.name == 'design')
     {
         result[0] = {html: task.designName};
