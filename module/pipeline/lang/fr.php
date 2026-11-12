@@ -28,6 +28,7 @@ $lang->pipeline->existPipeline = 'Existing Pipeline';
 $lang->pipeline->execution     = 'Execution History';
 $lang->pipeline->log           = 'Execution Log';
 $lang->pipeline->arrange       = 'Arrange Pipeline';
+$lang->pipeline->arrangeBtn    = 'Arrange';
 $lang->pipeline->execView      = 'Execution View';
 $lang->pipeline->allSpace      = 'All Spaces';
 

@@ -11,7 +11,9 @@ declare(strict_types=1);
 namespace zin;
 jsVar('codescanLang', $lang->codescan);
 $app->loadLang('bug');
-if(!empty($repoID)) dropmenu(set::objectID($repoID), set::tab('repo'));
+$isInModal   = isInModal();
+if($isInModal) set::size('xl');
+if(!$isInModal && !empty($repoID)) dropmenu(set::objectID($repoID), set::tab('repo'));
 $canViewRule = hasPriv('codescan', 'view');
 $canViewBug  = hasPriv('bug', 'view');
 
@@ -34,6 +36,7 @@ if(!empty($fileIssueList))
                 $fileIssue->id == $issueID ? setClass('secondary-pale') : null,
                 set('data-id', $fileIssue->id),
                 set('data-url', inLink('issueview', "issueID={$fileIssue->id}&repoID={$issueRepoID}")),
+                $isInModal ? setData('load', 'modal') : null,
                 div
                 (
                     p
