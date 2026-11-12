@@ -26,7 +26,8 @@ formPanel
         (
             set::name('reason'),
             set::required(true),
-            set::label($lang->codescan->closeReason)
+            set::label($lang->codescan->closeReason),
+            set::control(array('type' => 'textarea', 'rows' => '1'))
         )
     ),
     ...$hiddenInputs

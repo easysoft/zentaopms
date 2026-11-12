@@ -1534,9 +1534,8 @@ class codescan extends control
             }
             $this->sendSuccess($response);
         }
-
         $this->view->issueIdList = $this->resolveCloseIssueIds($issueID);
-        $this->view->title = zget($this->lang->codescan->closeIssueTitles, $from, $this->lang->codescan->closeIssueTitle);
+        $this->view->title       = $this->lang->codescan->closeIssueTitle;
         $this->display();
     }
 
