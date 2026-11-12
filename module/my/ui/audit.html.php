@@ -61,8 +61,7 @@ featureBar
     set::linkParams($linkParam)
 );
 
-if($rawMethod != 'audit') unset($config->my->audit->dtable->fieldList['actions']);
-if($rawMethod != 'contribute') unset($config->my->audit->dtable->fieldList['result']);
+if($rawMethod != 'audit') unset($config->my->{$tableMethod}->dtable->fieldList['actions']);
 
 foreach($reviewList as $review)
 {
