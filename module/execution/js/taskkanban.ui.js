@@ -338,27 +338,12 @@ window.buildColActions = function(col)
  */
 window.getItem = function(info)
 {
-    let begin       = info.item.begin;
-    let end         = info.item.end;
-    let beginAndEnd = '';
     let assignLink  = '';
     let assignedTo  = '';
     let avatar      = "<span class='avatar rounded-full size-xs ml-1 bg-gray-100 text-canvas' title='" + noAssigned + "'><i class='icon icon-person'></i></span>";
 
     info.item.originalTitle = info.item.title;
 
-    if(begin < '1970-01-01' && end > '1970-01-01')
-    {
-        beginAndEnd = end + ' ' + cardLang.deadlineAB;
-    }
-    else if(end < '1970-01-01' && begin > '1970-01-01')
-    {
-        beginAndEnd = begin + ' ' + cardLang.beginAB;
-    }
-    else if(begin > '1970-01-01' && end > '1970-01-01')
-    {
-        beginAndEnd = formatDate(begin) + ' ~ ' + formatDate(end);
-    }
 
     if(info.item.assignedTo && typeof userList[info.item.assignedTo] != 'undefined')
     {
@@ -381,21 +366,31 @@ window.getItem = function(info)
         avatar = '<div class="avatar child-item rounded-full size-xs ml-1" title="' + storyLang.children + '" style="background: #ccc; color: #fff; cursor: pointer;"><i class="icon icon-split"></i></div>';
     }
 
-    let delayLabel = '';
-    if(info.laneInfo.type == 'task' && info.item.delay > 0)
-    {
-        delayLabel = "<span class='label danger-pale ml-1 flex-none nowrap'>" + taskLang.delayWarning.replace('%s', info.item.delay) + "</span>";
-    }
-
     if(info.laneInfo.type == 'risk')
     {
+        let begin       = info.item.begin;
+        let end         = info.item.end;
+        let beginAndEnd = '';
+        if(begin < '1970-01-01' && end > '1970-01-01')
+        {
+            beginAndEnd = end + ' ' + cardLang.deadlineAB;
+        }
+        else if(end < '1970-01-01' && begin > '1970-01-01')
+        {
+            beginAndEnd = begin + ' ' + cardLang.beginAB;
+        }
+        else if(begin > '1970-01-01' && end > '1970-01-01')
+        {
+            beginAndEnd = formatDate(begin) + ' ~ ' + formatDate(end);
+        }
+
         var content = `
           <div class='flex items-center'>
             <span class='text-gray mr-1'>#${info.item.id}</span>
             <span class='pri-${info.item.priLevel}'>${info.item.pri}</span>
             <span class='ml-1'>${info.item.strategy}</span>
             <span class='date ml-1'>${beginAndEnd}</span>
-            <div class='flex-1 flex justify-end items-center'>${delayLabel}${avatar}</div>
+            <div class='flex-1 flex justify-end items-center'>${avatar}</div>
           </div>
         `;
     }
@@ -407,8 +402,7 @@ window.getItem = function(info)
             <span class='pri-${info.item.pri}'>${info.item.pri}</span>
             ${info.laneInfo.type == 'task' && info.item.deadline ? `<span class='text-gray date ml-1'>${cardLang.deadlineAB} ${info.item.deadline.slice(5)}</span>` : ''}
             ${info.laneInfo.type == 'task' && info.item.delay > 0 ? `<span class='label danger-pale rounded-full ml-1 flex-none nowrap'>${taskLang.delayWarning.replace('%s', info.item.delay)}</span>` : ''}
-            <span class='date ml-1'>${beginAndEnd}</span>
-            <div class='flex-1 flex justify-end items-center'>${delayLabel}${avatar}</div>
+            <div class='flex-1 flex justify-end items-center'>${avatar}</div>
           </div>
         `;
     }
