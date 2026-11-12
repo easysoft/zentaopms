@@ -79,13 +79,14 @@ foreach($severityList as &$value)
 }
 
 /* 代码库筛选下拉。The repo filter dropdown. */
-$repoItems = array();
+$repoItems  = array();
+$repoExtras = trim(preg_replace('/(^|,)taskID=[^,]*(?:,|$)/', '$1', trim($extras, ',')), ',');
 if($showRepoFilter)
 {
-    $repoItems[] = array('text' => $lang->codescan->allRepo, 'data-app' => $app->tab, 'url' => createLink('codescan', 'issue', "repoID=0&taskID=0&serviceRepoID=0&type={$browseType}&queryID={$queryID}&severity={$severity}&extras={$extras}{$allRepoParam}"));
+    $repoItems[] = array('text' => $lang->codescan->allRepo, 'data-app' => $app->tab, 'url' => createLink('codescan', 'issue', "repoID=0&taskID=0&serviceRepoID=0&type={$browseType}&queryID={$queryID}&severity={$severity}&extras={$repoExtras}{$allRepoParam}"));
     foreach($repoList as $repoId => $repoName)
     {
-        $repoItems[] = array('text' => $repoName, 'data-app' => $app->tab, 'url' => createLink('codescan', 'issue', "repoID={$repoId}&taskID=0&serviceRepoID=0&type={$browseType}&queryID={$queryID}&severity={$severity}&extras={$extras}{$allRepoParam}"));
+        $repoItems[] = array('text' => $repoName, 'data-app' => $app->tab, 'url' => createLink('codescan', 'issue', "repoID={$repoId}&taskID=0&serviceRepoID=0&type={$browseType}&queryID={$queryID}&severity={$severity}&extras={$repoExtras}{$allRepoParam}"));
     }
 }
 
