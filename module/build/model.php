@@ -79,6 +79,16 @@ class buildModel extends model
     {
         $shadows = $this->dao->select('shadow')->from(TABLE_RELEASE)->where("FIND_IN_SET({$projectID}, project)")->fetchPairs('shadow', 'shadow');
         $orderBy = $this->buildTao->processOrderBy($orderBy);
+        /*
+          TODO【项目-构建-列表过滤已删除产品】
+          现状：列表已关联产品但只过滤构建删除状态，未校验产品删除状态。
+          设计（伪代码）：
+            保留 leftJoin(TABLE_PRODUCT)->alias('t2')；
+            增加 andWhere('t2.deleted')->eq(0)；
+            普通、产品、搜索分支共用该查询条件。
+          备注：
+            搜索通过 getProjectBuildsBySearch() 回落到本方法，只需在此处统一过滤。
+        */
         $builds  = $this->dao->select('t1.*, t2.name AS `productName`')->from(TABLE_BUILD)->alias('t1')
             ->leftJoin(TABLE_PRODUCT)->alias('t2')->on('t1.product = t2.id')
             ->where('t1.deleted')->eq(0)
@@ -181,6 +191,16 @@ class buildModel extends model
         if(common::isTutorialMode()) return $this->loadModel('tutorial')->getBuilds();
 
         $orderBy = $this->buildTao->processOrderBy($orderBy);
+        /*
+          TODO【执行-构建-列表过滤已删除产品】
+          现状：列表已关联产品但只过滤构建删除状态，未校验产品删除状态。
+          设计（伪代码）：
+            保留 leftJoin(TABLE_PRODUCT)->alias('t3')；
+            增加 andWhere('t3.deleted')->eq(0)；
+            普通、产品、搜索分支共用该查询条件。
+          备注：
+            搜索通过 getExecutionBuildsBySearch() 回落到本方法，只需在此处统一过滤。
+        */
         return $this->dao->select('t1.*, t2.name as `executionName`, t3.name as `productName`')->from(TABLE_BUILD)->alias('t1')
             ->leftJoin(TABLE_EXECUTION)->alias('t2')->on('t1.execution = t2.id')
             ->leftJoin(TABLE_PRODUCT)->alias('t3')->on('t1.product = t3.id')

@@ -27,6 +27,16 @@ class projectstoryModel extends model
 
         if(empty($storyIdList)) return $stories;
 
+        /*
+          TODO【项目需求-关联执行需求过滤已删除产品】
+          现状：当前查询只校验执行删除状态，已删除产品下的关联需求仍会返回。
+          设计（伪代码）：
+            新增 leftJoin(TABLE_PRODUCT)->alias('t4')->on('t2.product = t4.id')；
+            增加 andWhere('t4.deleted')->eq(0)；
+            其余 storyIdList、项目范围和执行类型过滤保持不变。
+          备注：
+            在 SQL 层过滤，避免调用方拿到已删除产品数据后再逐个剔除。
+        */
         return $this->dao->select('t2.id as id, t2.title as title, t3.id as `executionID`, t3.name as execution')->from(TABLE_PROJECTSTORY)->alias('t1')
             ->leftJoin(TABLE_STORY)->alias('t2')->on('t1.story=t2.id')
             ->leftJoin(TABLE_EXECUTION)->alias('t3')->on('t1.project=t3.id')
