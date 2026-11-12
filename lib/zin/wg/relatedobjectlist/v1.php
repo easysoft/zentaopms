@@ -43,28 +43,13 @@ class relatedObjectList extends relatedList
                             return zui.Modal.alert({message});
                         }
 
-                        /*
-                          TODO【关联对象-解除关联-再次关联不展示】
-                          现状：解除关联成功后只在前端手工删除 <li>、递减 .relation-count，并在分组为空时移除整个分组；
-                                不消费返回结果里的 load 标记，也不重新拉取页面。服务端若未真正删除（或删除的范围与展示不一致），
-                                页面会停留在“假解除”状态，后续再次关联时服务端查重跳过插入，刷新后列表里看不到该对象。
-                          设计（伪代码）：
-                            if(result && result.load)
-                            {
-                                // 服务端声明需要刷新时，由服务端数据重新渲染关联对象列表
-                                if(typeof loadCurrentPage == 'function') loadCurrentPage();
-                                else location.reload();
-                                return;
-                            }
+                        if(result && result.load)
+                        {
+                            if(typeof loadCurrentPage == 'function') loadCurrentPage();
+                            else location.reload();
+                            return;
+                        }
 
-                            // 兼容旧接口：保持现有手工移除逻辑
-                            obj.closest('li').remove();
-                            if(!isNaN(count)) group.find('.relation-count').text(Math.max(count - 1, 0));
-                            if(ul.find('li').length == 0) group.remove();
-                          备注：
-                            - loadCurrentPage() 由 zin.js 导出到 window；非 zin 容器页面降级为 location.reload()。
-                            - 刷新后列表与计数全部由服务端重绘，避免手工维护分组/计数与服务端数据不一致。
-                        */
                         obj.closest('li').remove();
                         if(!isNaN(count)) group.find('.relation-count').text(Math.max(count - 1, 0));
                         if(ul.find('li').length == 0) group.remove();
@@ -104,24 +89,11 @@ class relatedObjectList extends relatedList
         {
             /* 系统根据关闭原因自动建立的重复关联（relation = repetition && system = 1）与内置关系一样不能解除。*/
             $disabled        = ($relationType == 'default' || !empty($relatedObjectInfo['system'])) ? 'disabled' : '';
-            /*
-              TODO【关联对象-解除关联-再次关联不展示】
-              现状：解除关联请求只带 objectID、objectType、relationName、relatedObjectID、relatedObjectType 五个参数，不带关系记录 ID。
-                    custom::removeObjects() 按名称匹配关系定义，匹配不到时直接返回 true（不报错也不删除），
-                    前端随后仍把条目从列表里移除，形成“页面已解除、数据库未解除”的假解除。
-                    再次关联同一对象时，custom::relateObject() 的查重逻辑命中这条旧记录并跳过插入，
-                    页面重新渲染后关联对象列表里看不到该对象。
-              设计（伪代码）：
-                $relationID = $relatedObjectType == 'external' ? 0 : (int)zget($relatedObjectInfo, 'relationID', 0);
-                $removeObjectUrl = createLink('custom', 'removeObjects', "objectID={$objectID}&objectType={$objectType}&relationName={$relationName}&relatedObjectID={$relatedObjectID}&relatedObjectType={$relatedObjectType}&relationID={$relationID}");
-              备注：
-                - relationID 由 getRelatedObjectList() 写入每条关联对象数据（relationID = zt_relation 记录 ID），此处可直接取用。
-                - 外部数据（relatedObjectType = external）不能传 relationID：removeRelationByID() 只删 zt_relation 记录，
-                  不会清理 zt_relationexternaldata，需继续走按名称删除的 removeObjects()。
-                - 传 relationID 后 extension 的 removeObjects() 走 removeRelationByID() 按记录精确删除；
-                  即使 extension 为旧版本（?int $relationID = null 且用 !== null 判断），非 0 的 relationID 也能正确命中，不依赖关系名称匹配。
-            */
-            $removeObjectUrl = createLink('custom', 'removeObjects', "objectID=$objectID&objectType=$objectType&relationName=$relationName&relatedObjectID=$relatedObjectID&relatedObjectType=$relatedObjectType");
+
+            /* 外部数据不支持按记录 ID 删除：removeRelationByID() 不会清理关系对应的外部数据。*/
+            /* Do not remove external data by relation ID: removeRelationByID() won't clean up zt_relationexternaldata. */
+            $relationID      = $relatedObjectType == 'external' ? 0 : (int)zget($relatedObjectInfo, 'relationID', 0);
+            $removeObjectUrl = createLink('custom', 'removeObjects', "objectID=$objectID&objectType=$objectType&relationName=$relationName&relatedObjectID=$relatedObjectID&relatedObjectType=$relatedObjectType&relationID=$relationID");
 
             $btn = array
             (
