@@ -36,6 +36,11 @@ jsVar('hasBatchCreateTaskPriv', hasPriv('task', 'batchcreate'));
 $isFromDoc = $from === 'doc';
 $isFromAI  = $from === 'ai';
 
+$storyEstimateUnit   = (int)zget($config->custom, 'hourPoint', 0);
+$taskEffortUnit      = (string)zget($config->execution, 'effortUnit', 'hour');
+$sameEstimateUnit    = ($storyEstimateUnit === 0 && $taskEffortUnit === 'hour') || ($storyEstimateUnit === DAYPOINT_KEY && $taskEffortUnit === 'day');
+$taskEffortUnitLabel = $taskEffortUnit === 'day' ? $lang->project->manDay : $lang->workingHour;
+
 if($isFromDoc || $isFromAI)
 {
     $this->app->loadLang('doc');
@@ -339,19 +344,6 @@ if(!$isFromDoc && !$isFromAI) sidebar
     )))
 );
 
-/*
-  TODO【执行需求-批量转任务-换算单位】
-  现状：弹窗固定展示换算输入框，后缀固定为工时，未按需求单位和任务单位判断是否隐藏。
-  设计（伪代码）：
-    $storyEstimateUnit = (int)zget($config->custom, 'hourPoint', 0);
-    $taskEffortUnit    = (string)zget($config->execution, 'effortUnit', 'hour');
-    $sameEstimateUnit  = ($storyEstimateUnit === 0 && $taskEffortUnit === 'hour') || ($storyEstimateUnit === DAYPOINT_KEY && $taskEffortUnit === 'day');
-    $taskEffortUnitLabel = $taskEffortUnit === 'day' ? $lang->project->manDay : $lang->workingHour;
-    $sameEstimateUnit ? 隐藏 formGroup : 展示 formGroup；后缀使用 $taskEffortUnitLabel。
-  备注：
-    - 需求单位读取 custom.hourPoint，任务单位读取 execution.effortUnit，不能比较展示文案。
-    - 仅“小时+小时”或“人天+人天”隐藏；故事点、功能点仍展示。
-*/
 modal
 (
     setID('taskModal'),
@@ -384,7 +376,7 @@ modal
                 set::items($lang->task->typeList)
             )
         ),
-        $lang->hourCommon !== $lang->workingHour ? formGroup
+        !$sameEstimateUnit ? formGroup
         (
             set::label($lang->story->one . $lang->hourCommon),
             set::required(true),
@@ -400,7 +392,7 @@ modal
                 span
                 (
                     setClass('input-group-addon'),
-                    $lang->workingHour
+                    $taskEffortUnitLabel
                 )
             )
         ) : null,

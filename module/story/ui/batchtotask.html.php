@@ -21,6 +21,9 @@ jsVar('errorParentSplitTask', $lang->story->errorParentSplitTask);
 jsVar('errorERURSplitTask', $lang->story->errorERURSplitTask);
 jsVar('copyStoryTitleTip', $lang->task->copyStoryTitle);
 
+$taskEffortUnit = (string)zget($config->execution, 'effortUnit', 'hour');
+$workhours      = !empty($config->execution->defaultWorkhours) ? (float)$config->execution->defaultWorkhours : 8.0;
+
 $fields = array();
 $fields['id']         = array('name' => 'id', 'label' => $lang->idAB, 'control' => 'index', 'width' => '32px');
 $fields['module']     = array_merge(array('name' => 'module',     'label' => $lang->task->module,     'width' => '200px', 'ditto' => true,  'defaultDitto' => 'off', 'items'  => $modules,              'control' => 'picker'), $config->task->form->batchcreate['module']);
@@ -28,34 +31,11 @@ $fields['story']      = array_merge(array('name' => 'story',      'label' => $la
 $fields['name']       = array_merge(array('name' => 'name',       'label' => $lang->task->name,       'width' => '250px', 'ditto' => false, 'defaultDitto' => 'off', 'filter' => 'trim',                'control' => 'text'),   $config->task->form->batchcreate['name']);
 $fields['type']       = array_merge(array('name' => 'type',       'label' => $lang->typeAB,           'width' => '140px', 'ditto' => true,  'defaultDitto' => 'off', 'items'  => $lang->task->typeList, 'control' => 'picker'), $config->task->form->batchcreate['type']);
 $fields['assignedTo'] = array_merge(array('name' => 'assignedTo', 'label' => $lang->task->assignedTo, 'width' => '200px', 'ditto' => true,  'defaultDitto' => 'on',  'items'  => $members,              'control' => array('control' => 'taskAssignedTo', 'manageLink' => ($manageLink ? $manageLink : ''))), $config->task->form->batchcreate['assignedTo']);
-/*
-  TODO【需求-批量转任务-预计控件】
-  现状：预计列固定使用 text 控件，始终按小时展示。
-  设计（伪代码）：
-    $fields['estimate']['control'] = 'effortInput';
-    $fields['estimate']['width']   = '140px';
-    // effortInput 在小时模式显示 h，在人天模式显示 d。
-  备注：
-    - 复用 module/task/ui/batchcreate.html.php 的预计字段配置。
-    - effortInput 的隐藏字段始终保存小时。
-*/
-$fields['estimate']   = array_merge(array('name' => 'estimate',   'label' => $lang->task->estimateAB, 'width' => '120px', 'ditto' => true,  'defaultDitto' => 'off', 'filter' => 'trim',                'control' => 'text'),      $config->task->form->batchcreate['estimate']);
+$fields['estimate']   = array_merge(array('name' => 'estimate',   'label' => $lang->task->estimateAB, 'width' => '140px', 'ditto' => true,  'defaultDitto' => 'off', 'filter' => 'trim',                'control' => 'effortInput'),      $config->task->form->batchcreate['estimate']);
 $fields['estStarted'] = array_merge(array('name' => 'estStarted', 'label' => $lang->task->estStarted, 'width' => '120px', 'ditto' => true,  'defaultDitto' => 'on',  'filter' => 'trim',                'control' => 'date'),      $config->task->form->batchcreate['estStarted']);
 $fields['deadline']   = array_merge(array('name' => 'deadline',   'label' => $lang->task->deadline,   'width' => '120px', 'ditto' => true,  'defaultDitto' => 'on',  'filter' => 'trim',                'control' => 'date'),      $config->task->form->batchcreate['deadline']);
 $fields['pri']        = array_merge(array('name' => 'pri',        'label' => $lang->task->pri,        'width' => '110px', 'ditto' => true,  'defaultDitto' => 'off', 'items'  => $lang->task->priList,  'control' => 'priPicker'), $config->task->form->batchcreate['pri']);
 
-/*
-  TODO【需求-批量转任务-预计初始化】
-  现状：转任务页直接沿用需求预计值，未按任务单位换算为 effortInput 所需的小时。
-  设计（伪代码）：
-    $workhours    = !empty($config->execution->defaultWorkhours) ? (float)$config->execution->defaultWorkhours : 8.0;
-    $taskEstimate = $hourPointValue ? $story->estimate * $hourPointValue : $story->estimate;
-    if($config->execution->effortUnit === 'day') $taskEstimate *= $workhours;
-    $task->estimate = $taskEstimate;
-  备注：
-    - $hourPointValue 为 0 时仍需根据任务单位决定是否乘每日工时。
-    - effortInput 提交隐藏的小时值，服务端不得再次换算。
-*/
 $data = array();
 foreach($stories as $storyID => $story)
 {
@@ -68,6 +48,7 @@ foreach($stories as $storyID => $story)
     $task->name         = $story->title;
     $task->pri          = 3;
     $task->estimate     = $hourPointValue ? $story->estimate * $hourPointValue : $story->estimate;
+    if($taskEffortUnit === 'day') $task->estimate *= $workhours;
     $task->type         = $taskType;
     $task->assignedTo   = '';
     $task->estStarted   = '';
