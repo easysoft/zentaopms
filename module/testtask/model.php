@@ -201,6 +201,16 @@ class testtaskModel extends model
     {
         $testtaskQuery = '';
         if($browseType == 'bysearch') $testtaskQuery = $this->testtaskTao->processSearchQuery($productID, $queryID, 'projectTesttask');
+        /*
+          TODO【项目-测试单-列表过滤已删除产品】
+          现状：列表已关联产品但只过滤测试单删除状态，未校验产品删除状态。
+          设计（伪代码）：
+            保留 leftJoin(TABLE_PRODUCT)->alias('t4')；
+            增加 andWhere('t4.deleted')->eq('0')；
+            普通和搜索条件共用该产品过滤。
+          备注：
+            过滤位于分页前，测试单数量与 productName 展示保持一致。
+        */
         $tasks = $this->dao->select('t1.*, t1.id AS `idName`, t5.multiple, IF(t4.shadow = 1, t5.name, t4.name) AS `productName`, t3.name AS `executionName`, t2.name AS `buildName`, t2.branch AS branch, t5.name AS `projectName`, t4.`order` AS `productOrder`')
             ->from(TABLE_TESTTASK)->alias('t1')
             ->leftJoin(TABLE_BUILD)->alias('t2')->on('t1.build = t2.id')
@@ -239,6 +249,16 @@ class testtaskModel extends model
         $testtaskQuery = '';
         if($browseType == 'bysearch') $testtaskQuery = $this->testtaskTao->processSearchQuery($productID, $queryID, 'executionTesttask');
 
+        /*
+          TODO【执行-测试单-列表过滤已删除产品】
+          现状：列表已关联产品但只过滤测试单删除状态，未校验产品删除状态。
+          设计（伪代码）：
+            保留 leftJoin(TABLE_PRODUCT)->alias('t3')；
+            增加 andWhere('t3.deleted')->eq('0')；
+            执行、项目、普通和搜索条件共用该产品过滤。
+          备注：
+            过滤位于分页前，避免已删除产品的测试单影响总数和翻页。
+        */
         return $this->dao->select('t1.*, t2.name AS `buildName`, t3.name AS `productName`')
             ->from(TABLE_TESTTASK)->alias('t1')
             ->leftJoin(TABLE_BUILD)->alias('t2')->on('t1.build = t2.id')

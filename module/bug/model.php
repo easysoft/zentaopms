@@ -1018,6 +1018,16 @@ class bugModel extends model
 
         $type = strtolower($type);
 
+        /*
+          TODO【项目-Bug-列表过滤已删除产品】
+          现状：普通列表只过滤 Bug 删除状态，未校验 Bug 所属产品是否已删除。
+          设计（伪代码）：
+            新增 leftJoin(TABLE_PRODUCT)->alias('t4')->on('t1.product = t4.id')；
+            增加 andWhere('t4.deleted')->eq(0)；
+            搜索分支由 getBySearch() 统一补充产品过滤，分页和排序保持不变。
+          备注：
+            必须分页前过滤，否则列表数量和翻页会不准确。
+        */
         if($type == 'bysearch')
         {
             $bugs = $this->getBySearch('project', $productID, $branchID, $projectID, 0, $param, $excludeBugs, $orderBy, $pager);
@@ -1091,6 +1101,16 @@ class bugModel extends model
         if(strpos($orderBy, 'status') !== false)    $orderBy = str_replace('status', 'statusOrder', $orderBy);
 
         $type = strtolower($type);
+        /*
+          TODO【执行-Bug-列表过滤已删除产品】
+          现状：普通列表只过滤 Bug 删除状态，未校验 Bug 所属产品是否已删除。
+          设计（伪代码）：
+            新增 leftJoin(TABLE_PRODUCT)->alias('t4')->on('t1.product = t4.id')；
+            增加 andWhere('t4.deleted')->eq(0)；
+            搜索分支由 getBySearch() 统一补充产品过滤，分页和排序保持不变。
+          备注：
+            必须分页前过滤，否则列表数量和翻页会不准确。
+        */
         if($type == 'bysearch')
         {
             $bugs = $this->getBySearch('execution', $productID, $branchID, $projectID = 0, $executionID, $param, $excludeBugs, $orderBy, $pager);
@@ -2248,6 +2268,15 @@ class bugModel extends model
     {
         $bugQuery = $this->processSearchQuery($object, $queryID, $productIdList, (string)$branch);
 
+        /*
+          TODO【项目执行-Bug-搜索过滤已删除产品】
+          现状：搜索直接查询 Bug 表，只过滤 Bug 删除状态，未校验产品删除状态。
+          设计（伪代码）：
+            增加 EXISTS 子查询，TABLE_PRODUCT.id = Bug.product 且 deleted = '0'；
+            项目、执行、产品、分支等现有搜索条件保持不变。
+          备注：
+            Bug 搜索 SQL 无固定表别名，使用 EXISTS 可避免 * 展开时出现重名列。
+        */
         return $this->dao->select("*, IF(`pri` = 0, {$this->config->maxPriValue}, `pri`) AS `priOrder`, IF(`severity` = 0, {$this->config->maxPriValue}, `severity`) AS `severityOrder`, INSTR('active,resolved,closed,', status) AS `statusOrder`")->from(TABLE_BUG)
             ->where($bugQuery)
             ->andWhere('deleted')->eq('0')

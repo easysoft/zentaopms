@@ -63,6 +63,16 @@ class testcaseTao extends testcaseModel
      */
     protected function getModuleProjectCases(int|array $productID, int|string $branch = 0, int|array $moduleIdList = 0, string $browseType = '', string $auto = 'no', string $caseType = '', string $orderBy = 'id_desc', ?object $pager = null): array
     {
+        /*
+          TODO【项目-用例-列表过滤已删除产品】
+          现状：当前只关联用例和需求，未校验用例所属产品是否已删除。
+          设计（伪代码）：
+            新增 leftJoin(TABLE_PRODUCT)->alias('t5')->on('t2.product = t5.id')；
+            增加 andWhere('t5.deleted')->eq('0')；
+            产品、分支、模块、状态等现有条件保持不变。
+          备注：
+            过滤必须位于 fetchAll() 前，确保分页总数同步排除已删除产品数据。
+        */
         return $this->dao->select('DISTINCT t1.product, t1.case, t1.version, t2.*, t4.title AS `storyTitle`')->from(TABLE_PROJECTCASE)->alias('t1')
             ->leftJoin(TABLE_CASE)->alias('t2')->on('t1.case = t2.id')
             ->leftJoin(TABLE_PROJECTSTORY)->alias('t3')->on('t3.story = t2.story')
@@ -833,6 +843,16 @@ class testcaseTao extends testcaseModel
         $caseQuery = str_replace(array('`version`', ' `product`', ' `project`'), array('t2.`version`', ' t2.`product`', ' t1.`project`'), $caseQuery);
         $caseQuery .= ')';
 
+        /*
+          TODO【执行-用例-搜索过滤已删除产品】
+          现状：搜索只过滤用例删除状态，已删除产品的用例仍会进入结果。
+          设计（伪代码）：
+            新增 leftJoin(TABLE_PRODUCT)->alias('t3')->on('t2.product = t3.id')；
+            增加 andWhere('t3.deleted')->eq('0')；
+            执行范围、动态搜索条件和分页逻辑保持不变。
+          备注：
+            动态查询仍使用 t2 字段，新增产品别名 t3 不会改变现有搜索 SQL。
+        */
         $cases = $this->dao->select('distinct t1.*, t2.*')->from(TABLE_PROJECTCASE)->alias('t1')
             ->leftJoin(TABLE_CASE)->alias('t2')->on('t1.case = t2.id')
             ->where('t1.project')->eq($executionID)
