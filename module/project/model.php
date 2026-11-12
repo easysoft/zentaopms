@@ -2902,6 +2902,16 @@ class projectModel extends model
 
         $project->budget      = $project->budget != 0 ? zget($this->lang->project->currencySymbol, $project->budgetUnit) . ' ' . $projectBudget : $this->lang->project->future;
         $project->statusTitle = $this->processStatus('project', $project);
+        /*
+          TODO【项目列表-预计工时-单位去重】
+          现状：processProjectListData() 已生成带单位的展示值，这里再次追加 workHourUnit，导致 hh/dh。
+          设计（伪代码）：
+            删除 estimate、consume、surplus 三处固定单位拼接，保留其余预算、状态、PM、结束时间等格式化逻辑。
+            预计、消耗、剩余统一由各列表调用方使用 helper::formatEffort() 格式化一次。
+          备注：
+            - consume 当前取自原始 consumed，天模式下会绕过换算；删除后由调用方已格式化的 consume 接管。
+            - 工时单位转换统一交给 helper::formatEffort()，模型层不再追加固定单位。
+        */
         $project->estimate    = $project->estimate . $this->lang->project->workHourUnit;
         $project->consume     = $project->consumed . $this->lang->project->workHourUnit;
         $project->surplus     = $project->left     . $this->lang->project->workHourUnit;

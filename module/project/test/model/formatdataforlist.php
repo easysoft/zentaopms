@@ -71,6 +71,15 @@ $project1->end = '2024-12-31';
 $project1->PM = 'pm1';
 $project1->status = 'doing';
 $PMList1 = array('pm1' => (object)array('id' => 6, 'realname' => '项目经理1', 'avatar' => 'avatar1.jpg'));
+/*
+  TODO【项目列表-预计工时-单位去重】
+  现状：测试把 formatDataForList() 的工时字段断言为 120h、80h、40h，即由模型层追加固定单位。
+  设计（伪代码）：
+    模型不再处理工时单位后，将本用例断言改为原始数值 120、80、40。
+    工时单位的 h/d 展示由各列表调用方通过 helper::formatEffort() 的用例覆盖。
+  备注：
+    - 同步修改文件头部的期望属性，避免文档断言与执行断言不一致。
+*/
 r($projectTest->formatDataForListTest($project1, $PMList1)) && p('budget,estimate,consume,surplus,PM,PMName,PMAvatar') && e('¥ 5万,120h,80h,40h,pm1,项目经理1,avatar1.jpg');
 
 // 测试步骤2：预算为0的项目格式化
