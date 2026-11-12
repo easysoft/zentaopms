@@ -87,7 +87,7 @@ class story extends control
                 $fileList = $this->post->fileList;
                 if($fileList) $fileList = json_decode($fileList, true);
                 foreach($fileList as $file) $file['extra'] = is_numeric($file['extra']) ? 1 : $file['extra'];
-                $this->loadModel('file')->saveDefaultFiles($fileList, 'story', $storyID);
+                $this->loadModel('file')->saveDefaultFiles($fileList, $storyType, $storyID);
             }
 
             $productID = $this->post->product ? $this->post->product : $productID;
