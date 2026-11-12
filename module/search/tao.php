@@ -824,6 +824,7 @@ class searchTao extends searchModel
     {
         if($objectType == 'file')
         {
+            $this->loadModel('file');
             $fileRecords = $this->dao->select('id, objectType, objectID')
                 ->from(TABLE_FILE)->where('id')->in(array_keys($objectIdList))
                 ->andWhere('deleted')->eq('0')->fetchAll('id');
