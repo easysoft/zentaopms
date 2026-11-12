@@ -22,10 +22,10 @@
   "definitions": {
     "condition": {
       "type": "string",
-      "description": "执行条件（不能为空）：${{ success() }}、${{ failure() }}、${{ always() }} 或 ${{ <规则> && (<自定义条件>) }}，自定义条件需为单行",
+      "description": "执行条件（不能为空）：${{ pipelineSuccess() }}、${{ pipelineFailure() }}、${{ always() }} 或 ${{ <规则> && (<自定义条件>) }}，自定义条件需为单行",
       "minLength": 1,
-      "pattern": "^\\$\\{\\{\\s*(?:success|failure|always)\\(\\)(?:\\s*&&\\s*\\(.+\\))?\\s*\\}\\}$",
-      "default": "${{ success() }}"
+      "pattern": "^\\$\\{\\{\\s*(?:pipelineSuccess|pipelineFailure|always)\\(\\)(?:\\s*&&\\s*\\(.+\\))?\\s*\\}\\}$",
+      "default": "${{ pipelineSuccess() }}"
     },
     "pipelineSpec": {
       "type": "object",
