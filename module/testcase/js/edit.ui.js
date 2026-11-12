@@ -164,11 +164,155 @@ $(document).on('change.testcase', LINK_BUG_CHECKBOX_SELECTOR, function()
 });
 
 /**
- * 同步脚本字段与相关 Bug 列表
+ * 自动保存恢复前，禁用表单联动加载并拦截恢复期变更事件
+ */
+window.beforeFormRestore = function()
+{
+    const formGrid = $('.form-grid').zui('FormGrid');
+    if(formGrid) formGrid.disableAutoLoad();
+
+    const formEl = document.querySelector('[data-zui-zentaoajaxform]');
+    if(formEl) formEl.addEventListener('change', blockFormChange, true);
+};
+
+/**
+ * 拦截恢复过程中程序回填触发的变更事件
+ * @param event - 变更事件
+ */
+function blockFormChange(event)
+{
+    if(event.isTrusted) return;
+    event.stopPropagation();
+}
+
+/**
+ * 自动保存恢复后启用表单联动
  * @param formData - 恢复的表单数据
  */
 window.afterFormRestore = function(formData)
 {
+    setTimeout(function()
+    {
+        const formGrid = $('.form-grid').zui('FormGrid');
+        if(formGrid) formGrid.enableAutoLoad();
+
+        const formEl = document.querySelector('[data-zui-zentaoajaxform]');
+        if(formEl) formEl.removeEventListener('change', blockFormChange, true);
+    }, 2000);
+
     checkScript();
     window.restoreTestcaseLinkBugs(formData);
+    window.restoreEditLinkage(formData);
+};
+
+/**
+ * 按缓存值重载模块、研发需求与所属场景选项
+ * @param formData - 恢复的表单数据
+ */
+window.restoreEditLinkage = function(formData)
+{
+    if(!formData || (typeof isLibCase !== 'undefined' && isLibCase)) return;
+
+    const productID = formData.product !== undefined ? formData.product : $('[name=product]').val();
+    const branchID  = formData.branch !== undefined ? formData.branch : ($('[name=branch]').val() || 0);
+    const moduleID  = formData.module !== undefined ? formData.module : ($('[name=module]').val() || 0);
+    const storyID   = formData.story !== undefined ? formData.story : '';
+    const sceneID   = formData.scene !== undefined ? formData.scene : '';
+
+    const afterOptions = function()
+    {
+        window.restoreEditLinkageOptions(productID, branchID, moduleID, storyID, sceneID);
+    };
+
+    const moduleParams = `rootID=${productID}&branch=${branchID}&rootModuleID=0&returnType=html&fieldID=`;
+    const moduleLink   = $.createLink('testcase', 'ajaxGetOptionMenu', moduleParams);
+    $.getJSON(moduleLink, function(items)
+    {
+        const modulePicker = $('[name=module]').zui('picker');
+        if(modulePicker) modulePicker.render({items: items});
+
+        window.applyEditFieldValue('module', moduleID);
+        afterOptions();
+    }).fail(afterOptions);
+};
+
+/**
+ * 按恢复后的模块加载研发需求与所属场景选项并回填
+ * @param productID - 产品 ID
+ * @param branchID - 分支 ID
+ * @param moduleID - 模块 ID
+ * @param storyID - 缓存的需求 ID
+ * @param sceneID - 缓存的场景 ID
+ */
+window.restoreEditLinkageOptions = function(productID, branchID, moduleID, storyID, sceneID)
+{
+    const objectID = typeof window.objectID === 'undefined' ? 0 : window.objectID;
+
+    const storyParams = [
+        `productID=${productID}`,
+        `branch=${branchID}`,
+        `moduleID=${moduleID}`,
+        `storyID=${storyID}`,
+        'onlyOption=false',
+        'status=active',
+        'limit=0',
+        'type=',
+        'hasParent=0',
+        `objectID=${objectID}`
+    ].join('&');
+    const storyLink = $.createLink('story', 'ajaxGetProductStories', storyParams);
+    $.getJSON(storyLink, function(items)
+    {
+        const picker = $('[name=story]').zui('picker');
+        if(picker) picker.render({items: items});
+
+        window.applyEditFieldValue('story', storyID);
+    });
+
+    const sceneParams = `productID=${productID}&branch=${branchID}&moduleID=${moduleID}&sceneID=0`;
+    const sceneLink   = $.createLink('testcase', 'ajaxGetScenes', sceneParams);
+    $.getJSON(sceneLink, function(items)
+    {
+        const picker = $('[name=scene]').zui('picker');
+        if(picker) picker.render({items: items});
+
+        window.applyEditFieldValue('scene', sceneID);
+    });
+};
+
+/**
+ * 等待选项就绪后写回字段值
+ * @param name - 字段名称
+ * @param value - 缓存值
+ */
+window.applyEditFieldValue = function(name, value)
+{
+    if(value === undefined || value === null || value === '') return;
+
+    let retry = 0;
+    const check = function()
+    {
+        const field  = $(`[name="${name}"]`);
+        const picker = field.length ? field.zui('picker') : null;
+        const items  = picker && picker.$ ? picker.$.state.items : null;
+
+        if(Array.isArray(items) && items.length > 0)
+        {
+            const exists = items.some(function(item)
+            {
+                return String(item.value) === String(value);
+            });
+
+            if(exists || retry >= 40)
+            {
+                picker.$.setValue(exists ? value : '');
+                return;
+            }
+        }
+
+        if(retry++ >= 40) return;
+        setTimeout(check, 100);
+    };
+
+    check();
 };
