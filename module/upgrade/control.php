@@ -242,7 +242,7 @@ class upgrade extends control
      * @access public
      * @return void
      */
-    public function ajaxGetExecutedChanges()
+    public function ajaxGetExecutedChanges(string $toVersion = '')
     {
         /* 如果没有需要执行的变更，直接返回全部执行完成。*/
         $upgradeChanges = empty($this->config->upgrade->upgradeChanges)  ? [] : json_decode($this->config->upgrade->upgradeChanges, true);
@@ -269,7 +269,8 @@ class upgrade extends control
          * 升级到最终版本之前，每升级完一个版本就清除掉需要执行的和已执行的变更。
          * 升级到最终版本之后，则在执行完所有后续的数据处理流程后再清除需要执行的和已执行的变更。
          */
-        if($allChangesExecuted && version_compare($this->config->version, $this->config->installedVersion, '<'))
+        $isFinalVersion = empty($toVersion) || version_compare($toVersion, $this->config->version, '>=');
+        if($allChangesExecuted && !$isFinalVersion)
         {
             $this->loadModel('setting')->deleteItems('owner=system&module=upgrade&key=upgradeChanges');
             $this->setting->deleteItems('owner=system&module=upgrade&key=executedChanges');
