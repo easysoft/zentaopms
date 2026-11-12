@@ -296,6 +296,7 @@ detail
 (
     set::urlFormatter(array('{id}' => $story->id, '{type}' => $story->type, '{product}' => $story->product, '{branch}' => $story->branch, '{module}' => $story->module, '{execution}' => isset($executionID) ? $executionID : (isset($projectID) ? $projectID : 0), '{createTaskExecution}' => isset($createTaskExecutionID) ? $createTaskExecutionID : 0)),
     set::objectType('story'),
+    set::aiObjectType($story->type),
     set::toolbar($toolbar),
     set::sections($sections),
     set::tabs($tabs),
