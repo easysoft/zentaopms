@@ -661,11 +661,14 @@ class artifact extends control
             $result = $this->artifact->uploadArtifact($artifactLibID, $file, $path, $overwrite);
             if(dao::isError())
             {
-                $error = dao::getError();
+                $error       = dao::getError();
+                $apiMessage  = isset($error['apiMessage']) ? $error['apiMessage'] : '';
+                $isDuplicate = strpos($apiMessage, '文件已存在') !== false || strpos($apiMessage, 'File already exists') !== false || strpos($apiMessage, '已存在相同内容') !== false || strpos($apiMessage, 'same name and identical content') !== false;
                 /* 制品服务对同名文件会跳过上传并返回固定提示，此处交回前端弹覆盖/重命名处理区。 */
-                if(isset($error['apiMessage']) && strpos($error['apiMessage'], '已存在相同内容') !== false)
+                if($isDuplicate)
                 {
-                    return $this->send(array('result' => 'exists', 'message' => $error['apiMessage']));
+                    $availableName = $this->artifact->getNextArtifactName($artifactLibID, $path, $file['name']);
+                    return $this->send(array('result' => 'exists', 'message' => $apiMessage, 'availableName' => $availableName));
                 }
                 $this->sendError($error);
             }
