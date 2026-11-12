@@ -24,6 +24,9 @@ class detail extends wg
         /* 对象类型，例如 `story`、`task` 等，如果不指定则已当前的模块名称作为对象类型。 */
         'objectType' => '?string',
 
+        /* AI 智能体使用的对象类型，如果不指定则使用 objectType。 */
+        'aiObjectType' => '?string',
+
         /* 对象 ID，如果不指定则尝试使用当前页面上的 `${$objectType}->id` 或者 `${$objectType}ID` 的值，例如 `$task->id` 或 `$taskID`。 */
         'objectID'   => '?int',
 
@@ -320,6 +323,7 @@ CSS;
     {
         global $app, $config;
         $sections = $this->prop('sections', []);
+        $aiObjectType = $this->prop('aiObjectType') ?: $this->prop('objectType');
         if(!in_array($config->edition, array('open', 'gitfox')) && empty($app->installing) && empty($app->upgrading) && $app->moduleName != 'flow') $sections = $app->control->loadModel('flow')->buildExtendZinValue($sections, $this->prop('object'), 'info');
 
         $list                = array();
@@ -345,10 +349,10 @@ CSS;
                     $titleActions[] = aiAgentEntry
                     (
                         set::type('detail'),
-                        set::module($this->prop('objectType')),
+                        set::module($aiObjectType),
                         set::method('view'),
                         set::objectID((int)$this->prop('objectID')),
-                        set::objectVarName($this->prop('objectType'))
+                        set::objectVarName($aiObjectType)
                     );
                     $normalizedItem['titleActions'] = $titleActions;
 
