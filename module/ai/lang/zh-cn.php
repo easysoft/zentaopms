@@ -523,6 +523,7 @@ $lang->ai->targetForm['story']['create']            = '提' . $lang->SRCommon;
 $lang->ai->targetForm['story']['batchcreate']       = '批量提' . $lang->SRCommon;
 $lang->ai->targetForm['story']['totask']            = $lang->SRCommon . '建任务';
 $lang->ai->targetForm['story']['testcasecreate']    = $lang->SRCommon . '建用例';
+/* TODO【研发需求批量建用例-文案】现状：仅有单条建用例；设计（伪代码）：新增 story.testcasebatchcreate，显示批量建用例；备注：与各语言选项顺序一致。 */
 $lang->ai->targetForm['story']['edit']              = '编辑' . $lang->SRCommon;
 $lang->ai->targetForm['story']['batchedit']         = '批量编辑' . $lang->SRCommon;
 $lang->ai->targetForm['story']['change']            = '变更' . $lang->SRCommon;
@@ -1239,6 +1240,13 @@ $lang->ai->formSchema['risk']['batchcreate']->properties->risks->type        = '
 $lang->ai->formSchema['risk']['batchcreate']->properties->risks->description = '风险列表';
 $lang->ai->formSchema['risk']['batchcreate']->properties->risks->items       = $lang->ai->formSchema['risk']['create'];
 
+/*
+  TODO【研发需求批量建用例-输出结构】
+  现状：testcase.create 定义单条用例和步骤，testcase.batchcreate 没有 schema。
+  设计（伪代码）：新增 testcase.batchcreate 的 object schema，properties.cases 为用例对象数组；
+    每项包含 title、type、stage、precondition、steps 和 expects，步骤与预期按批量表单文本格式输出。
+  备注：与 formBatchPanel 回填协议一致；四种语言均补齐，并验证多条、空数组和必填字段。
+*/
 $lang->ai->formSchema['testcase']['create'] = new stdclass();
 $lang->ai->formSchema['testcase']['create']->title = '用例';
 $lang->ai->formSchema['testcase']['create']->type  = 'object';
