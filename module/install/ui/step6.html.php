@@ -61,7 +61,7 @@ div
                 btn
                 (
                     setClass('px-4'),
-                    set::url($devopsLink),
+                    set::url($nextLink),
                     set::type('primary'),
                     $lang->install->next
                 )
