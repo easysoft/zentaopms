@@ -2246,7 +2246,7 @@ class blockZen extends block
 
         if(common::hasPriv('todo',  'view'))                                                                      $hasViewPriv['todo']        = true;
         if(common::hasPriv('demand', 'view') && $this->config->edition == 'ipd' && $this->config->vision == 'or') $hasViewPriv['demand']      = true;
-        if((common::hasPriv('task',  'view') && $this->config->vision == 'rnd') || (common::hasPriv('researchtask', 'view') && $this->config->vision == 'or')) $hasViewPriv['task'] = true;
+        if(common::hasPriv('task',  'view') || (common::hasPriv('researchtask', 'view') && $this->config->vision == 'or')) $hasViewPriv['task'] = true;
         if(common::hasPriv('story', 'view') && $this->config->vision != 'lite')                                   $hasViewPriv['story']       = true;
         if($this->config->URAndSR && common::hasPriv('story', 'view') && $this->config->vision != 'lite')         $hasViewPriv['requirement'] = true;
         if($this->config->enableER && common::hasPriv('story', 'view') && $this->config->vision != 'lite')        $hasViewPriv['epic']        = true;

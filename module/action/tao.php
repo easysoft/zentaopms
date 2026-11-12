@@ -500,12 +500,16 @@ class actionTao extends actionModel
         $extra = json_decode((string)$action->extra);
         if(!is_object($extra) || empty($extra->objectID)) return;
 
+        /* 解析关联对象信息并转义展示文本。 */
+        /* Parse the relation object and escape its display text. */
         $objectID    = (int)$extra->objectID;
         $objectTitle = isset($extra->objectTitle) ? (string)$extra->objectTitle : '';
         $objectURL   = isset($extra->objectURL) ? (string)$extra->objectURL : '';
         $objectText  = '#' . $objectID . ($objectTitle === '' ? '' : ' ' . $objectTitle);
         $objectText  = htmlspecialchars($objectText, ENT_QUOTES, 'UTF-8');
 
+        /* 仅允许 HTTP(S) 或站内相对地址，避免不安全协议和畸形链接。 */
+        /* Only allow HTTP(S) or internal relative URLs to avoid unsafe schemes and malformed links. */
         $objectURL     = trim($objectURL);
         $hasUnsafeChar = preg_match('/[\x00-\x20\x7f]/', $objectURL);
         $isHttpURL     = preg_match('#^https?://#i', $objectURL);
@@ -515,6 +519,8 @@ class actionTao extends actionModel
         $action->extra = $objectText;
         if(isset($extra->relationName))
         {
+            /* 规范对象类型并从对应语言项中获取对象类型名称。 */
+            /* Normalize the object type and resolve its name from the corresponding language item. */
             $relationName = (string)$extra->relationName;
             $objectType   = isset($extra->objectType) ? strtolower((string)$extra->objectType) : '';
             if($objectType == 'testcase') $objectType = 'case';
@@ -547,6 +553,8 @@ class actionTao extends actionModel
                 $objectTypeName = zget($this->lang->action->objectTypes, $objectType, '');
             }
 
+            /* 关系名称尚未包含对象类型时补充类型名称，并兼顾中英文间距。 */
+            /* Append the object type when absent and preserve the spacing rules for each language. */
             if($objectTypeName !== '' && stripos($relationName, $objectTypeName) === false)
             {
                 $connector    = strpos($this->app->getClientLang(), 'zh') === 0 ? '' : ' ';

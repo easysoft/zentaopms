@@ -34,11 +34,22 @@ div
         set::name('#' . $execution->id . ' ' . $pipeline->name),
         set::labels($lang->pipeline->flowApp->labels)
     ),
-    $canCancel ? btn
+    $canArrange || $canCancel ? div
     (
-        setID('cancelExecBtn'),
-        set::type('primary'),
-        setClass('absolute right-2 top-1 z-10 hidden'),
-        $lang->pipeline->cancelBtn
+        setClass('absolute right-2 top-1 z-10 flex gap-2'),
+        $canArrange ? btn
+        (
+            setID('arrangeBtn'),
+            set::type('primary'),
+            set::url(createLink('pipeline', 'arrange', "id={$pipeline->id}&space={$spaceID}&repoID={$repoID}&type={$type}")),
+            $lang->pipeline->arrangeBtn
+        ) : null,
+        $canCancel ? btn
+        (
+            setID('cancelExecBtn'),
+            set::type('primary'),
+            setClass('hidden'),
+            $lang->pipeline->cancelBtn
+        ) : null
     ) : null
 );
