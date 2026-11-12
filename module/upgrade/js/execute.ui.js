@@ -37,7 +37,7 @@ $(function()
                 if(shouldAbortAll) return;
                 if(currentPollVersion !== currentVersion) return;
 
-                $.getJSON($.createLink('upgrade', 'ajaxGetExecutedChanges'))
+                $.getJSON($.createLink('upgrade', 'ajaxGetExecutedChanges', 'toVersion=' + currentVersion))
                     .done(function(response)
                     {
                         if(shouldAbortAll) return;
