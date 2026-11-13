@@ -8,6 +8,10 @@ cid=0
 
 - 步骤1：IPD 项目模板阶段可以加载已启用的评审点。
 - 步骤2：复制的阶段行可以携带评审点选项。
+- 步骤3：复制阶段行数量与来源阶段一致 @1
+- 步骤4：复制阶段清除原编号并重置来源、状态和里程碑标记 @0,2,2,wait,0
+- 步骤5：复制阶段保留启用状态和访问控制 @on,private
+- 步骤6：准备复制不会修改原阶段对象 @2,on
 
 */
 
@@ -45,3 +49,7 @@ $copyPlans = $programplanTest->prepareCopyPlansForCreateTest($stages);
 r(count($stages)) && p() && e('1');
 r(isset($stages[2]->enabledPoints[10])) && p() && e('1');
 r(isset($copyPlans[0]->pointItems[10])) && p() && e('1');
+r(count($copyPlans)) && p() && e('1');
+r(array(isset($copyPlans[0]->id) ? 1 : 0, $copyPlans[0]->sourceID, $copyPlans[0]->stageID, $copyPlans[0]->status, $copyPlans[0]->setMilestone ? 1 : 0)) && p('0,1,2,3,4') && e('0,2,2,wait,0');
+r($copyPlans[0]->enabled . ',' . $copyPlans[0]->acl) && p() && e('on,private');
+r($stages[2]) && p('id,enabled') && e('2,on');
