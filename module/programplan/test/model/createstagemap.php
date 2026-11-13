@@ -10,6 +10,8 @@ cid=0
 - 父阶段同步数据时，来源阶段映射到第一个子阶段 @1
 - 子阶段自己的来源映射保持指向该子阶段 @1
 - 未勾选同步时，来源阶段仍映射到父阶段 @1
+- 首轮阶段映射只包含来源父阶段和来源子阶段 @11,22
+- 新建子阶段与来源子阶段均挂在复制父阶段下 @1
 
 */
 include dirname(__FILE__, 5) . '/test/lib/init.php';
@@ -75,12 +77,17 @@ $result   = $programplan->create(array(
     $makePlan('来源子阶段', 1, 0, 22),
 ), 1, 0, 0, 0, $stageMap);
 
-$parentID = (int)$tester->dao->select('id')->from(TABLE_PROJECT)->where('name')->eq('复制父阶段')->fetch('id');
-$childID  = (int)$tester->dao->select('id')->from(TABLE_PROJECT)->where('name')->eq('第一个子阶段')->fetch('id');
-$ownID    = (int)$tester->dao->select('id')->from(TABLE_PROJECT)->where('name')->eq('来源子阶段')->fetch('id');
+$parent    = $tester->dao->select('id,parent')->from(TABLE_PROJECT)->where('name')->eq('复制父阶段')->fetch();
+$child     = $tester->dao->select('id,parent')->from(TABLE_PROJECT)->where('name')->eq('第一个子阶段')->fetch();
+$own       = $tester->dao->select('id,parent')->from(TABLE_PROJECT)->where('name')->eq('来源子阶段')->fetch();
+$parentID  = (int)$parent->id;
+$childID   = (int)$child->id;
+$ownID     = (int)$own->id;
 
 r($result && !empty($stageMap[11]) && (int)$stageMap[11] === $childID && (int)$stageMap[11] !== $parentID) && p() && e('1');
 r($result && (int)$stageMap[22] === $ownID) && p() && e('1');
+r(array_keys($stageMap)) && p('0,1') && e('11,22');
+r((int)$child->parent === $parentID && (int)$own->parent === $parentID) && p() && e('1');
 
 $stageMap = array();
 $result   = $programplan->create(array(
