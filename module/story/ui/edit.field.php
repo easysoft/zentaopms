@@ -157,16 +157,6 @@ $fields->field('product')
                 on::change('loadProduct'),
                 set::required(true)
             ),
-            /*
-              TODO【需求编辑-所属分支-主干回显】
-              现状：$fieldData['branch']['default'] 为主干时为 0，!empty(0) 为 false，picker 的 value
-                    被置为空字符串，导致多分支产品下主干分支需求的“所属分支”下拉显示为空。
-              设计（伪代码）：
-                set::items(!empty($fieldData['branch']['options']) ? $fieldData['branch']['options'] : array())  // 保持现有行为
-                set::value(isset($fieldData['branch']['default']) ? $fieldData['branch']['default'] : '')        // 用 isset 判断，0 是合法分支值
-              备注：
-                - 与 module/story/ui/create.field.php 中使用 isset(...) 判断默认值的写法保持一致。
-            */
             span
             (
                 setClass('branchIdBox'),
@@ -177,7 +167,7 @@ $fields->field('product')
                     set::width('100px'),
                     set::name('branch'),
                     set::items(!empty($fieldData['branch']['options']) ? $fieldData['branch']['options'] : array()),
-                    set::value(!empty($fieldData['branch']['default']) ? $fieldData['branch']['default'] : ''),
+                    set::value(isset($fieldData['branch']['default']) ? $fieldData['branch']['default'] : ''),
                 ) : null
             )
         );
@@ -185,22 +175,12 @@ $fields->field('product')
 
 if(data('story.parent') > 0 && data('product.type') != 'normal')
 {
-    /*
-      TODO【需求编辑-所属分支-主干回显（子需求表单）】
-      现状：子需求场景下单独渲染的 branch 字段同样用 !empty 判断默认值，主干分支值 0 会被当成空值，
-            导致“所属分支”下拉显示为空。
-      设计（伪代码）：
-        ->items(!empty($fieldData['branch']['options']) ? $fieldData['branch']['options'] : array())  // 保持现有行为
-        ->value(isset($fieldData['branch']['default']) ? $fieldData['branch']['default'] : '')        // 用 isset 判断，0 是合法分支值
-      备注：
-        - 与上方产品行内 branch 下拉的修改保持一致。
-    */
     $fields->field('branch')
         ->position('basic')
         ->group($lang->story->legendBasicInfo)
         ->control('picker')
         ->items(!empty($fieldData['branch']['options']) ? $fieldData['branch']['options'] : array())
-        ->value(!empty($fieldData['branch']['default']) ? $fieldData['branch']['default'] : '');
+        ->value(isset($fieldData['branch']['default']) ? $fieldData['branch']['default'] : '');
 }
 
 $fields->field('module')
