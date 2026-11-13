@@ -184,7 +184,79 @@ window.afterFormRestore = function(formData)
     window.restoreSourceLinkage(formData);
     window.restoreGradeLinkage(formData);
 
+    /*
+     * TODO【story-create 孪生需求恢复-启用联动】
+     * 改动：恢复孪生需求行，并在写入完成与保护期结束后再启用联动
+     * 逻辑：当前 2 秒后直接启用；孪生需求依赖异步选项加载，需要等写入完成
+     * 设计（伪代码）：
+     *   记录 timerDone、twinsDone、finished；
+     *   2 秒后置 timerDone 并调用 finish()；
+     *   调用 restoreTwinsStoryRows(formData, 回调)；
+     *   两项完成且未执行过时，启用 autoLoad 并移除 blockFormChange
+     * 影响：仅影响 story-create 的恢复后联动启用时机
+     */
+
     if(formData && formData.sourceNote !== undefined) $('[name=sourceNote]').val(formData.sourceNote);
+};
+
+// #region
+// 入参：formData（缓存表单数据）、callback（恢复完成回调）
+// 参照：task/create 的 restoreTestStoryRows
+// 处理流程（伪代码）：
+//   解析 branches[i]、modules[i]、plans[i]，按索引压缩为连续行；
+//   补齐行数；
+//   逐行设置分支并加载模块、计划选项；
+//   全部写入后调用 callback
+// 边界：无数据或行数为 0 时直接回调；行数不足时按实际行数处理
+// 前端：无
+// #endregion
+/**
+ * 恢复孪生需求行
+ * @param formData - 缓存的表单数据
+ * @param callback - 恢复完成后的回调
+ */
+window.restoreTwinsStoryRows = function(formData, callback)
+{
+    // TODO: 实现阶段补齐
+};
+
+// #region
+// 入参：count（目标行数）
+// 参照：无，新逻辑
+// 处理流程（伪代码）：
+//   当前行数不足时，取最后一行加号调用 addBranchesBox，传入 skipLoad；
+//   行数不再增长时停止，返回实际行数
+// 边界：父需求 picker 不存在时返回 0
+// 前端：无
+// #endregion
+/**
+ * 补齐孪生需求行
+ * @param count - 目标行数
+ */
+window.ensureTwinsStoryRows = function(count)
+{
+    // TODO: 实现阶段补齐
+};
+
+// #region
+// 入参：index（行索引）、rowData（该行数据）、callback（完成回调）
+// 参照：task/create 的测试任务行回填
+// 处理流程（伪代码）：
+//   等待该行模块、计划 picker 渲染；
+//   设置分支，按分支加载模块和计划选项；
+//   选项完成后写入缓存值并回调
+// 边界：分支缺失或 picker 未就绪时直接回调
+// 前端：无
+// #endregion
+/**
+ * 恢复孪生需求行数据
+ * @param index - 行索引
+ * @param rowData - 该行的缓存数据
+ * @param callback - 恢复完成后的回调
+ */
+window.restoreTwinsStoryRow = function(index, rowData, callback)
+{
+    // TODO: 实现阶段补齐
 };
 
 /**
