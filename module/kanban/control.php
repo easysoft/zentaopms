@@ -1355,6 +1355,32 @@ class kanban extends control
         $this->view->projects          = $projects;
         $this->view->selectedProjectID = $selectedProjectID;
         $this->view->builds2Imported   = $browseType == 'bysearch' ? $this->build->getProjectBuildsBySearch($selectedProjectID, $queryID, 't1.date_desc,t1.id_desc', $pager, $importedBuildIdList) : $this->build->getProjectBuilds($selectedProjectID, $browseType, '', 't1.date_desc,t1.id_desc', $pager, $importedBuildIdList);
+
+        /*
+          TODO【通用看板-导入构建-构建详情跳转归属】
+          现状：导入构建列表中的构建名称链接统一使用 build::view（见 module/build/config/dtable.php 的 name.link），
+                前端按 URL 解析出 app=execution，点击后会在“执行”应用下打开。集成构建（execution 为空）和无迭代型
+                项目下的构建（execution 指向 multiple=0 的影子迭代）在“执行”下没有有效的执行上下文，应回到“项目”下打开。
+          设计（伪代码）：
+            $executionIdList = array();                       // 收集本页构建关联的执行 ID
+            foreach($this->view->builds2Imported as $build)
+            {
+                if(!empty($build->execution)) $executionIdList[$build->execution] = $build->execution;
+            }
+            $executions = $executionIdList ? $this->loadModel('execution')->getByIdList($executionIdList, 'all') : array();
+
+            foreach($this->view->builds2Imported as $build)
+            {
+                // 集成构建没有所属执行；无迭代型项目的构建所属执行是 multiple=0 的影子迭代。
+                $build->isProjectBuild = empty($build->execution) || (isset($executions[$build->execution]) && empty($executions[$build->execution]->multiple));
+                // 所属执行是正常迭代的构建保持现有行为（isProjectBuild 为 false，仍跳转到“执行”下）。
+            }
+          备注：
+            - 只新增 isProjectBuild 标记，不改变原有构建数据结构、分页和搜索逻辑。
+            - 判断执行是否真实的依据是 execution 表的 multiple 字段（影子迭代 multiple=0），与 project/zen.php、execution/tao.php 判断无迭代项目的方式保持一致。
+            - 前端在 module/kanban/ui/importbuild.html.php 的 dtable 上通过 onRenderCell 读取 row.data.isProjectBuild，为构建名称链接补充 data-app='project'。
+            - 不要修改 module/build/config/dtable.php 的 name.link，避免影响“执行”下的构建列表。
+        */
         $this->view->lanePairs         = $lanePairs;
         $this->view->laneID            = $laneID;
         $this->view->users             = $this->loadModel('user')->getPairs('noletter|nodeleted');
