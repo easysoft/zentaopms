@@ -1035,6 +1035,7 @@ class kanban extends control
             {
                 $card = $importedCards[$cardID];
                 $card->files = $files;
+                if(empty($card->name) && !empty($card->title)) $card->name = $card->title;
             }
         }
 
