@@ -349,6 +349,15 @@ window.handleRenderRow = function($row, index, data)
     }
 
     if(typeof data == "undefined" || !data.begin || !data.end || data.enabled == "off") $row.find(".btn-calendar").addClass("disabled");
+
+    /*
+      TODO【项目阶段-设置阶段-渲染行时同步日期同上】
+      现状：行渲染结束后不处理计划开始、计划完成的同上按钮。
+      设计（伪代码）：
+        渲染行末尾调用 applyStageDateDitto($row); // 按当前是否允许并行决定这两列同上的显隐
+      备注：
+        - 必须在行渲染完成后调用，此时同上按钮已经生成。
+    */
 };
 
 window.onChangeExecutionType = function(event)
@@ -356,6 +365,36 @@ window.onChangeExecutionType = function(event)
     loadPage($.createLink('programplan', 'create', `projectID=${projectID}&productID=${productID}&planID=${planID}&type=` + $(event.target).val() + `&from=&syncData=${syncData}`));
 };
 
+/*
+  TODO【项目阶段-设置阶段-按并行开关显隐日期同上】
+  现状：计划开始、计划完成的同上按钮只要列配置开启就会显示。IPD 一级阶段不并行时，后一行会沿用上一行日期。
+  设计（伪代码）：
+    if(不是 ipd 或 planID 不为空) return; // 子阶段页保持现有行为
+    parallel 未传入时用 stageParallel;
+    allow = parallel == '1';
+    遍历当前行 begin、end、endBox：
+      没有同上按钮则跳过; // 第一行本来就没有
+      if(allow)
+        显示按钮并补上占位宽度; // 不自动点亮，避免覆盖已经填好的日期
+      else
+        data-ditto 设为 off，去掉占位类，隐藏按钮; // 后续改日期不再复制上一行
+  备注：
+    - endBox 是 max 版本计划完成列的名字，open 版本仍是 end，两列都要处理。
+    - 负责人的同上不在这里处理。
+*/
+
+/*
+  TODO【项目阶段-设置阶段-切换并行开关】
+  现状：切换「一级阶段是否允许并行」时，只把选中值写进行内 parallel 隐藏域。
+  设计（伪代码）：
+    parallel = 当前单选值;
+    stageParallel = parallel; // 新增行渲染时沿用这次选择
+    只更新 name 以 "parallel[" 开头的隐藏域; // 不改单选自身的 value，否则再次切换时值会被冲掉
+    每一行调用 applyStageDateDitto(row, parallel);
+  备注：
+    - 选「否」由 applyStageDateDitto 关掉 data-ditto。
+    - 选「是」只重新显示按钮。
+*/
 window.onChangeParallel = function(event)
 {
     const parallel = $(event.target).val();
