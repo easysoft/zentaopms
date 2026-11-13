@@ -462,7 +462,7 @@ class testcase extends control
         /* 设置 session 和 cookie, 并且设置产品 id、分支。 */
         /* Set session and cookie, and set product id, branch. */
         $productID = $this->product->checkAccess($productID, $this->products);
-        if($branch === '') $branch = $this->cookie->preBranch;
+        if($branch === '') $branch = $this->cookie->preBranch ? : '';
 
         /* 设置菜单。 */
         /* Set menu. */

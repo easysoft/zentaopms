@@ -151,15 +151,7 @@ $config->ai->targetForm['story']['create']               = (object)array('m' => 
 $config->ai->targetForm['story']['batchcreate']          = (object)array('m' => 'story', 'f' => 'batchcreate', 'for' => 'story');
 $config->ai->targetForm['story']['totask']               = (object)array('m' => 'task', 'f' => 'batchcreate', 'for' => 'story');
 $config->ai->targetForm['story']['testcasecreate']       = (object)array('m' => 'testcase', 'f' => 'create', 'for' => 'story');
-/*
-  TODO【研发需求批量建用例-目标表单】
-  现状：story.testcasecreate 指向单条创建；testcase.batchcreate 仅供 case 对象选择。
-  设计（伪代码）：
-    在本行与 story.edit 之间新增 story.testcasebatchcreate；
-    配置 m=testcase、f=batchcreate、for=story，保持现有遍历顺序；
-    在 zh-cn、en、de、fr 的 story 语言项中增加同键的批量建用例文案。
-  备注：getPromptDisplayPositionMap() 对含 batchcreate 的动作按通用规则返回 form，无需修改扩展方法；验证聊天和编码类型。
-*/
+$config->ai->targetForm['story']['testcasebatchcreate']  = (object)array('m' => 'testcase', 'f' => 'batchcreate', 'for' => 'story');
 $config->ai->targetForm['story']['edit']                 = (object)array('m' => 'story', 'f' => 'edit', 'for' => 'story');
 $config->ai->targetForm['story']['batchedit']            = (object)array('m' => 'story', 'f' => 'batchedit', 'for' => 'story');
 $config->ai->targetForm['story']['change']               = (object)array('m' => 'story', 'f' => 'change', 'for' => 'story');
@@ -252,15 +244,7 @@ $config->ai->targetFormVars['story']['create']              = (object)array('for
 $config->ai->targetFormVars['story']['batchcreate']         = (object)array('format' => 'productID=%d', 'args' => array('product' => 1), 'app' => 'product');
 $config->ai->targetFormVars['story']['totask']              = (object)array('format' => 'executionID=%d&storyID=%d', 'args' => array('execution' => 1, 'story' => 0), 'app' => 'execution');
 $config->ai->targetFormVars['story']['testcasecreate']      = (object)array('format' => 'productID=%d&branch=&moduleID=%d&from=&param=&storyID=%d', 'args' => array('product' => 1, 'module' => 0, 'story' => 0), 'app' => 'qa');
-/*
-  TODO【研发需求批量建用例-跳转参数】
-  现状：testcase.batchcreate 的通用参数只有 productID，不能携带当前需求。
-  设计（伪代码）：
-    新增 story.testcasebatchcreate 的 targetFormVars；
-    format = 'productID=%d&branch=&moduleID=%d&storyID=%d'；
-    args = array('product' => 1, 'module' => 0, 'story' => 1)，app = 'qa'。
-  备注：按 testcase::batchCreate 参数顺序生成链接；验证关联需求和产品、模块缺省及无权限场景。
-*/
+$config->ai->targetFormVars['story']['testcasebatchcreate'] = (object)array('format' => 'productID=%d&branch=&moduleID=%d&storyID=%d', 'args' => array('product' => 1, 'module' => 0, 'story' => 1), 'app' => 'qa');
 $config->ai->targetFormVars['story']['edit']                = (object)array('format' => 'storyID=%d', 'args' => array('story' => 1), 'app' => 'product');
 $config->ai->targetFormVars['story']['batchedit']           = (object)array('format' => 'productID=%d&executionID=%d&branch=&storyType=story&from=', 'args' => array('product' => 1, 'execution' => 0), 'app' => 'product');
 $config->ai->targetFormVars['story']['change']              = (object)array('format' => 'storyID=%d', 'args' => array('story' => 1), 'app' => 'product');

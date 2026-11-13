@@ -522,7 +522,7 @@ $lang->ai->targetForm['story']['create']            = 'Create ' . $lang->SRCommo
 $lang->ai->targetForm['story']['batchcreate']       = 'Batch Create ' . $lang->SRCommon;
 $lang->ai->targetForm['story']['totask']            = $lang->SRCommon . ' to Task';
 $lang->ai->targetForm['story']['testcasecreate']    = $lang->SRCommon . ' to Test Case';
-/* TODO【研发需求批量建用例-文案】现状：仅有单条建用例；设计（伪代码）：新增 story.testcasebatchcreate，显示批量建用例；备注：与各语言选项顺序一致。 */
+$lang->ai->targetForm['story']['testcasebatchcreate'] = 'Créer des cas de test en lot';
 $lang->ai->targetForm['story']['edit']              = 'Edit ' . $lang->SRCommon;
 $lang->ai->targetForm['story']['batchedit']         = 'Batch Edit ' . $lang->SRCommon;
 $lang->ai->targetForm['story']['change']            = 'Change ' . $lang->SRCommon;
@@ -1239,13 +1239,6 @@ $lang->ai->formSchema['risk']['batchcreate']->properties->risks->type        = '
 $lang->ai->formSchema['risk']['batchcreate']->properties->risks->description = 'Risks';
 $lang->ai->formSchema['risk']['batchcreate']->properties->risks->items       = $lang->ai->formSchema['risk']['create'];
 
-/*
-  TODO【研发需求批量建用例-输出结构】
-  现状：testcase.create 定义单条用例和步骤，testcase.batchcreate 没有 schema。
-  设计（伪代码）：新增 testcase.batchcreate 的 object schema，properties.cases 为用例对象数组；
-    每项包含 title、type、stage、precondition、steps 和 expects，步骤与预期按批量表单文本格式输出。
-  备注：与 formBatchPanel 回填协议一致；四种语言均补齐，并验证多条、空数组和必填字段。
-*/
 $lang->ai->formSchema['testcase']['create'] = new stdclass();
 $lang->ai->formSchema['testcase']['create']->title = 'Test Case';
 $lang->ai->formSchema['testcase']['create']->type  = 'object';
@@ -1281,6 +1274,18 @@ $lang->ai->formSchema['testcase']['create']->properties->steps->items->propertie
 $lang->ai->formSchema['testcase']['create']->properties->steps->items->properties->expect->description  = 'Expectation of step';
 $lang->ai->formSchema['testcase']['create']->required = array('type', 'title', 'steps');
 $lang->ai->formSchema['testcase']['edit'] = $lang->ai->formSchema['testcase']['create'];
+
+$lang->ai->formSchema['testcase']['batchcreate'] = new stdclass();
+$lang->ai->formSchema['testcase']['batchcreate']->title = 'Cas de test';
+$lang->ai->formSchema['testcase']['batchcreate']->type  = 'object';
+$lang->ai->formSchema['testcase']['batchcreate']->properties = new stdclass();
+$lang->ai->formSchema['testcase']['batchcreate']->properties->cases = new stdclass();
+$lang->ai->formSchema['testcase']['batchcreate']->properties->cases->type = 'array';
+$lang->ai->formSchema['testcase']['batchcreate']->properties->cases->items = clone $lang->ai->formSchema['testcase']['create'];
+$lang->ai->formSchema['testcase']['batchcreate']->properties->cases->items->properties = clone $lang->ai->formSchema['testcase']['create']->properties;
+$lang->ai->formSchema['testcase']['batchcreate']->properties->cases->items->properties->steps = (object)array('type' => 'string', 'description' => 'Étapes, une ligne numérotée par étape, par exemple 1. et 1.1.');
+$lang->ai->formSchema['testcase']['batchcreate']->properties->cases->items->properties->expects = (object)array('type' => 'string', 'description' => 'Résultats attendus numérotés comme les étapes');
+$lang->ai->formSchema['testcase']['batchcreate']->required = array('cases');
 
 $lang->ai->formSchema['testreport']['create'] = new stdclass();
 $lang->ai->formSchema['testreport']['create']->title = 'Test Report';
