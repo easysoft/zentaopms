@@ -58,7 +58,7 @@ class editor extends wg
 
         return btnGroup
         (
-            setClass('absolute right-0'),
+            setClass('absolute right-0 z-10'),
             btn
             (
                 $lang->user->saveTemplate,
