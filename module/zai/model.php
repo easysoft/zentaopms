@@ -147,6 +147,7 @@ class zaiModel extends model
             unset($setting->apiKey);
         }
         $setting->userAgent   = $this->getUserAgent();
+        $setting->codingAgent = $this->getUserAgent('runner');
         $setting->canAddSkill = common::hasPriv('ai', 'addSkill');
 
         return $setting;
@@ -205,7 +206,7 @@ class zaiModel extends model
      * Get ZAI agent of current user.
      *
      * @access public
-     * @param string $type '' | 'executor'
+     * @param string $type '' | 'runner'
      * @return string
      */
     public function getUserAgent($type = ''): string
