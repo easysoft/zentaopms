@@ -34,8 +34,11 @@ su('admin');
 
 $pivotTest = new pivotZenTest();
 
-r($pivotTest->workloadTest('', '', 0, 0, 0, 'assign')) && p('assign,workhour') && e('assign,7.0');
-r($pivotTest->workloadTest('2025-10-01', '2025-10-31', 0, 0, 0, 'assign')) && p('begin,end') && e('2025-10-01,2025-10-31');
-r($pivotTest->workloadTest('2025-11-01', '2025-11-15', 10, 8, 0, 'assign')) && p('days,workhour') && e('10,8');
-r($pivotTest->workloadTest('', '', 0, 0, 1, 'assign')) && p('dept,assign') && e('1,assign');
-r($pivotTest->workloadTest('', '', 0, 0, 0, 'finishedBy')) && p('assign') && e('finishedBy');
+global $config;
+$config->execution->defaultWorkhours = '7.0';
+
+r($pivotTest->workloadTest('', '', 0, 0, 0, 'assign'))                      && p('assign,workhour') && e('assign,7.0');
+r($pivotTest->workloadTest('2025-10-01', '2025-10-31', 0, 0, 0, 'assign'))  && p('begin,end')       && e('2025-10-01,2025-10-31');
+r($pivotTest->workloadTest('2025-11-01', '2025-11-15', 10, 8, 0, 'assign')) && p('days,workhour')   && e('10,8');
+r($pivotTest->workloadTest('', '', 0, 0, 1, 'assign'))                      && p('dept,assign')     && e('1,assign');
+r($pivotTest->workloadTest('', '', 0, 0, 0, 'finishedBy'))                  && p('assign')          && e('finishedBy');
