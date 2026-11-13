@@ -280,199 +280,133 @@ MARKDOWN;
 $lang->aiapp->toolkitItems['mcp']['image']    = 'static/images/zentao-mcp.png';
 $lang->aiapp->toolkitItems['mcp']['subtitle'] = '让Agents工具通过MCP协议来使用禅道';
 $lang->aiapp->toolkitItems['mcp']['intro']    = <<<'MARKDOWN'
-禅道MCP是基于MCP模型上下文协议实现的桥接代理服务。可将禅道API2.0等遵循OpenAPI规范的REST接口，自动转为MCP标准工具，供Claude、Cursor、CodeBuddy等AI助手统一调用，实现跟禅道数据的相互调用（可以从禅道中获取数据，也可以更新禅道中的数据）。
+禅道MCP服务由禅道CLI实现，通过`zentao mcp-server`将禅道API 2.0以MCP（Model Context Protocol）服务的形式提供给Agent。管理员统一部署一次，用户在自己的Agent中填写服务地址和个人Token即可使用，本机无需安装zentao-cli。服务不保存账号、密码或Token，每个请求都按用户本人在禅道中的权限执行。
 
 #### 核心特性
 
-* **自动转换能力**：从OpenAPI/Swagger文档自动生成MCP工具，无需人工编写适配逻辑，适配所有遵循该规范的REST API。
-* **传输协议支持**：同时兼容Streamable HTTP和SSE（Server-Sent Events），兼顾兼容（HTTP）和实时性（SSE），适配不同AI客户端的通信需求。
-* **链路追踪**：内置OpenTelemetry链路追踪和指标收集，能监控服务调用链路、收集运行指标，方便问题排查和服务优化。
-* **多服务代理**：单个禅道MCP实例可同时代理多个不同的API服务，不仅支持禅道API，还能适配其他遵循OpenAPI规范的系统API，扩展性强。
-* **跨平台部署**：支持Linux、macOS、Windows主流系统，部署灵活。
+* **统一部署**：通过Streamable HTTP为支持远程MCP的Agent提供禅道工具。
+* **个人权限**：每个请求携带用户自己的禅道Token，沿用禅道中的访问权限。
+* **按需开放**：可限制为只读、指定开放模块，或将读写工具拆分以便分别授权。
+* **引导接入**：自带`/start`页面，引导用户获取Token并生成各Agent的配置。
 
-#### 快速开始
+#### 管理员部署
 
-##### （一）配置MCP服务（四选一即可）
+服务器需能访问禅道站点，并安装Node.js 18.14.1或更新版本（也可使用Bun）。Agent需能访问服务的HTTPS地址；部署在内网时，运行在厂商云端的Agent无法访问。
 
-###### 1. Windows用户配置方式
+以下使用`https://zentao.example.com`作为禅道站点、`https://mcp.example.com`作为MCP服务域名，请替换为实际地址。禅道部署在子目录时，站点地址需保留子目录。
 
-**第一步：下载安装包**
-
-* [AMD 64位包](https://pkg.zentao.net/zentao-mcp/1.0.1/zentao-mcp-windows-amd64.zip)
-* [ARM 64位包](https://pkg.zentao.net/zentao-mcp/1.0.1/zentao-mcp-windows-arm64.zip)
-
-**第二步：解压包**
-
-以AMD-64位为例，将下载的包解压到目录 `D:\zentao-mcp`。
-
-**第三步：修改MCP配置**
+##### 第一步：安装并试运行
 
 ```sh
-# 复制配置模板：
-copy D:\zentao-mcp\config.example.yaml D:\zentao-mcp\config.yaml
-
-# 修改配置文件：
-D:\zentao-mcp\config.yaml
-schema_url: "D:/zentao-mcp/docs/zentao-openapi.json" # 更新为实际文件路径
-base_url: "https://禅道域名/api.php/v2"               # 修改您的禅道访问域名
+npm install -g zentao-cli
+zentao mcp-server https://zentao.example.com
 ```
 
-**第四步：启动MCP服务**
+服务默认在前台监听`127.0.0.1:9090`。服务器上无需执行`zentao login`，也无需配置管理员账号或共享Token。另开终端检查进程：
 
 ```sh
-# 在cmd命令行执行启动命令：
-D:\zentao-mcp\bin\zentao-mcp-windows-amd64.exe -config D:\zentao-mcp\config.yaml
+curl http://127.0.0.1:9090/healthz
 ```
 
-###### 2. Linux用户配置方式
+返回`{"status":"ok"}`只表示进程正常，不验证禅道连接或Token。
 
-**第一步：下载包**
+| 参数 | 用途 |
+| --- | --- |
+| `--host <host>`、`--port <port>` | 修改监听地址和端口，默认`127.0.0.1:9090` |
+| `--read-only` | 只开放查询操作 |
+| `--modules product,story,task,bug` | 只开放指定模块，默认开放全部模块 |
+| `--split-tools` | 将每个模块拆成`_read`和`_write`工具，便于分别授权 |
+
+全局选项需放在`mcp-server`之前；启动参数修改后需重启。例如设置请求超时并限制开放范围：
 
 ```sh
-# AMD-64位：
-curl -k -L -O https://pkg.zentao.net/zentao-mcp/1.0.1/zentao-mcp-linux-amd64.tar.gz
-# ARM-64位：
-curl -k -L -O https://pkg.zentao.net/zentao-mcp/1.0.1/zentao-mcp-linux-arm64.tar.gz
+zentao --timeout 20000 mcp-server https://zentao.example.com --read-only --modules product,story,task,bug
 ```
 
-**第二步：解压包**
+##### 第二步：配置常驻运行
 
-以AMD-64位为例：
+试运行通过后，使用systemd等进程管理工具配置开机启动和失败重启。服务账号需能执行zentao和Node.js；systemd配置示例见[部署指南](https://github.com/easysoft/zentao-cli/blob/main/docs/mcp-server-standalone.md)。
+
+##### 第三步：配置HTTPS反向代理
+
+让MCP进程监听本机，由Nginx等反向代理对外提供HTTPS，并转发`/mcp`、`/start`和`/start/token`。
+
+* 保留`token`、`Authorization`、`Host`、`Origin`和`X-Zentao-Start`请求头，不在代理中写死Token或记录认证头、请求体和响应体。
+* `/mcp`以SSE流返回结果，需关闭代理缓冲；读取超时应大于60秒和`--timeout`中的较大值。
+* `/start/token`会用用户提交的账号密码获取Token，需按IP限流。
+* 服务挂在子路径时，转发整个前缀并去掉前缀；同一站点使用多个实例时，确保`/start`和`/start/token`到达同一实例。每个禅道站点需单独运行服务实例。
+
+完整Nginx配置见部署指南。禅道使用自签名或内部CA证书时，用`NODE_EXTRA_CA_CERTS`指定CA证书文件。
+
+##### 第四步：验证并发布
+
+从外部网络打开`https://mcp.example.com/start`，确认禅道地址正确，并用普通用户账号获取Token。按下方“用户接入”完成一次Agent查询，返回实际业务数据后，再向用户发布接入页面、MCP地址、网络要求和开放功能。
+
+##### 第五步：升级与维护
+
+将`<version>`替换为要安装的版本号：
 
 ```sh
-# 建目录：
-mkdir -p /opt/zentao-mcp
-# 解压包：
-tar -zxvf zentao-mcp-linux-amd64.tar.gz -C /opt/zentao-mcp
+npm install -g zentao-cli@<version>
+sudo systemctl restart zentao-mcp
+curl http://127.0.0.1:9090/healthz
 ```
 
-**第三步：修改MCP配置**
+以上重启命令适用于部署指南中的systemd服务。升级或修改参数后，重新验证一次只读调用；重启后，用户需刷新已打开的接入页面。
 
-```sh
-# 复制配置模板：
-cp /opt/zentao-mcp/config.example.yaml /opt/zentao-mcp/config.yaml
+#### 用户接入
 
-# 修改配置文件：
-/opt/zentao-mcp/config.yaml
-schema_url: "/opt/zentao-mcp/docs/zentao-openapi.json" # 更新为实际文件路径
-base_url: "https://禅道域名/api.php/v2"                 # 修改您的禅道访问域名
-```
+##### 第一步：打开接入页面
 
-**第四步：启动MCP服务**
+打开管理员提供的`https://mcp.example.com/start`，按提示用自己的禅道账号获取Token。页面会生成各Agent的配置或可直接发给Agent的接入说明，本机无需安装CLI。
 
-```sh
-/opt/zentao-mcp/bin/zentao-mcp-linux-amd64 -config /opt/zentao-mcp/config.yaml
-```
+Token相当于您的禅道密码，只填写在本机的Agent配置中，不要发给AI，也不要提交到项目仓库。Token失效后，在接入页面重新获取并更新配置。
 
-###### 3. Mac用户配置方式
+##### 第二步：配置Agent
 
-**第一步：下载包**
-
-```sh
-# AMD-64位：
-curl -k -L -O https://pkg.zentao.net/zentao-mcp/1.0.1/zentao-mcp-darwin-amd64.tar.gz
-# ARM-64位：
-curl -k -L -O https://pkg.zentao.net/zentao-mcp/1.0.1/zentao-mcp-darwin-arm64.tar.gz
-```
-
-**第二步：解压包**
-
-以AMD-64位为例：
-
-```sh
-# 建目录：
-mkdir /opt/zentao-mcp
-# 解压包：
-tar -zxvf zentao-mcp-darwin-amd64.tar.gz -C /opt/zentao-mcp
-```
-
-**第三步：修改MCP配置**
-
-```sh
-# 复制配置模板：
-cp /opt/zentao-mcp/config.example.yaml /opt/zentao-mcp/config.yaml
-
-# 修改配置文件：
-/opt/zentao-mcp/config.yaml
-schema_url: "/opt/zentao-mcp/docs/zentao-openapi.json" # 更新为实际文件路径
-base_url: "https://禅道域名/api.php/v2"                 # 修改您的禅道访问域名
-```
-
-**第四步：启动MCP服务**
-
-```sh
-/opt/zentao-mcp/bin/zentao-mcp-darwin-amd64 -config /opt/zentao-mcp/config.yaml
-```
-
-###### 4. 源代码启动（面向开发者）
-
-**第一步：克隆代码**
-
-```sh
-git clone https://github.com/easysoft/zentao-mcp.git
-```
-
-**第二步：启动项目**
-
-```sh
-# 进入项目：
-cd zentao-mcp
-# 下载依赖：
-go mod tidy
-# 启动命令：
-go build -o zentao-mcp ./cmd/app
-```
-
-##### （二）配置MCP客户端（AI助手）
-
-**第一步：调用禅道API V2接口获取Token**
-
-```sh
-curl -X POST "http://您的禅道域名/api.php/v2/user/login" \
-   -H "Content-Type: application/json" \
-   -d '{"account":"用户名","password":"密码"}'
-```
-
-该请求返回的 JSON 对象中 `token` 属性即为 Token。
-
-**第二步：在AI助手中配置MCP**
+连接方式选择**Streamable HTTP**，服务地址必须包含`/mcp`，认证使用请求头`token`。以Cursor的`~/.cursor/mcp.json`和Claude Code的`~/.claude.json`为例，将以下配置合并到用户级配置文件，并替换服务地址和Token：
 
 ```json
 {
   "mcpServers": {
-    "zentao": {
-      "disabled": false,
-      "type": "mcp",
-      "url": "http://127.0.0.1:9090/zentao/mcp",
-      "timeout": 60000,
-      "headers": {
-        "token": "禅道API V2 Token",
-        "Authorization": ""
-      }
-    },
-    "gitfox": {
-      "disabled": false,
-      "type": "sse",
-      "url": "http://127.0.0.1:9090/gitfox/sse",
-      "timeout": 60000,
-      "headers": {
-        "Authorization": "GitFox Token"
-      }
+    "zentao-remote": {
+      "type": "http",
+      "url": "https://mcp.example.com/mcp",
+      "headers": { "token": "<your-zentao-token>" }
     }
   }
 }
 ```
 
-#### 场景示例
+保留配置文件中的其他服务。其他Agent的配置格式见接入页面的“手动配置”。每个请求只能带一个非空的`token`头或一个`Authorization: Bearer <token>`头，不能同时配置两者。
 
-* **创建产品**：在禅道中创建一个名为“运维监控平台”的产品。
-* **创建需求**：在禅道xxx产品中的产品创建一个xxxx需求。
-* **创建代码库**：在GitFox创建名为example-repo的代码库。
-* **生成代码并推送至仓库**：在GitFox代码库生成一份脚手架代码并推送。
+##### 第三步：验证查询
+
+重载Agent后发送：
+
+```text
+请通过zentao-remote MCP查询我有权访问的产品列表，只显示ID和名称。
+```
+
+Agent实际调用禅道工具并返回业务数据，才表示配置成功；显示“已连接”或能列出工具不能证明Token有效。未开放产品模块时，改为查询已开放的模块。
+
+创建、修改或删除前，先让Agent展示拟操作内容，确认后再执行。写入超时后先查询结果，再决定是否重试。MCP服务不支持上传本地附件，需要时请在本机使用禅道CLI。
+
+#### 常见问题
+
+| 现象 | 处理方法 |
+| --- | --- |
+| 无法连接或HTTP 502 | 检查完整的`/mcp`地址、内网或VPN、服务进程和反向代理 |
+| HTTP 401 | 只配置一个认证头，去掉多余空白和URL查询参数，并确认代理转发了认证头 |
+| HTTP 405或`/sse`返回404 | 选择Streamable HTTP并使用`/mcp`；浏览器直接打开`/mcp`返回405属于正常现象 |
+| 工具返回`E1004` | Token无效或已失效，从接入页面重新获取 |
+| 工具返回`E2006`或缺少工具 | 检查账号权限，以及服务的`--read-only`、`--modules`限制 |
+| 工具返回`E2010` | 当前禅道版本不支持该操作 |
+| 工具返回`E5001`或`E5002` | 检查服务到禅道的网络、请求超时或CA证书配置 |
+| 接入页面提示来源不正确或服务已重启 | 刷新页面；仍失败时联系管理员检查代理请求头和多实例的会话保持 |
 
 #### 相关链接
 
-* 禅道API手册：https://www.zentao.net/book/api/2309.html
-* GitFox介绍：https://www.gitfox.net/
-* 项目源码：https://github.com/easysoft/zentao-mcp
+* [禅道MCP服务部署指南](https://github.com/easysoft/zentao-cli/blob/main/docs/mcp-server-standalone.md)
+* [禅道CLI开源仓库](https://github.com/easysoft/zentao-cli)
 MARKDOWN;

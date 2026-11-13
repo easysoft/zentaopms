@@ -52,7 +52,8 @@ div
         markdown
         (
             set::assetBaseUrl($app->getWebRoot()),
-            $current['intro']
+            set::fixQuote(false),
+            set::content($current['intro'])
         )
     )
 );

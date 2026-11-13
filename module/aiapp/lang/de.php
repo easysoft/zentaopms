@@ -281,199 +281,133 @@ MARKDOWN;
 $lang->aiapp->toolkitItems['mcp']['image']    = 'static/images/zentao-mcp.png';
 $lang->aiapp->toolkitItems['mcp']['subtitle'] = 'Agents-Tools über das MCP-Protokoll ZenTao nutzen lassen';
 $lang->aiapp->toolkitItems['mcp']['intro']    = <<<'MARKDOWN'
-ZenTao MCP ist ein Bridge-Proxy-Dienst, der auf dem MCP-Protokoll (Model Context Protocol) basiert. Er konvertiert automatisch ZenTao API 2.0 und andere OpenAPI-konforme REST-Schnittstellen in Standard-MCP-Tools, sodass KI-Assistenten wie Claude, Cursor und CodeBuddy diese einheitlich aufrufen können – für eine bidirektionale Interaktion mit ZenTao-Daten (Daten aus ZenTao lesen und in ZenTao schreiben).
+Der ZenTao-MCP-Dienst wird von ZenTao CLI bereitgestellt. Der Befehl `zentao mcp-server` stellt die ZenTao API 2.0 über MCP (Model Context Protocol) für Agenten bereit. Ein Administrator richtet den Dienst einmal ein. Anschließend verbinden Benutzer ihre Agenten mit der Dienst-URL und ihrem persönlichen Token, ohne zentao-cli lokal installieren zu müssen. Der Dienst speichert weder Konten noch Passwörter oder Tokens. Jede Anfrage wird mit den eigenen Berechtigungen des Benutzers in ZenTao ausgeführt.
 
 #### Kernfunktionen
 
-* **Automatische Konvertierung**: Generiert MCP-Tools automatisch aus OpenAPI/Swagger-Dokumenten, ohne manuellen Adapter-Code. Kompatibel mit allen REST-APIs, die dieser Spezifikation entsprechen.
-* **Transportprotokoll-Unterstützung**: Unterstützt sowohl Streamable HTTP als auch SSE (Server-Sent Events) – für Kompatibilität (HTTP) und Echtzeit (SSE) bei verschiedenen KI-Clients.
-* **Verteiltes Tracing**: Integriertes OpenTelemetry-Tracing und Metrik-Erfassung zur Überwachung von Serviceaufrufketten und Laufzeitmetriken, um Fehler einfacher zu beheben und Dienste zu optimieren.
-* **Multi-Service-Proxy**: Eine einzige ZenTao MCP-Instanz kann mehrere verschiedene API-Dienste gleichzeitig vermitteln – nicht nur die ZenTao API, sondern jedes andere OpenAPI-konforme System. Hochgradig erweiterbar.
-* **Plattformübergreifend**: Unterstützt Linux, macOS und Windows.
+* **Zentrale Bereitstellung**: Stellt ZenTao-Tools über Streamable HTTP für Agenten bereit, die entfernte MCP-Dienste unterstützen.
+* **Persönliche Berechtigungen**: Jede Anfrage enthält das eigene ZenTao-Token des Benutzers und berücksichtigt dessen Zugriffsrechte.
+* **Konfigurierbarer Umfang**: Beschränken Sie den Dienst auf Lesezugriffe oder ausgewählte Module, oder trennen Sie Lese- und Schreibtools, um sie einzeln zu autorisieren.
+* **Geführte Einrichtung**: Die integrierte Seite `/start` hilft Benutzern, ein Token abzurufen und die Konfiguration für ihre Agenten zu erstellen.
 
-#### Schnellstart
+#### Bereitstellung durch Administratoren
 
-##### (1) MCP-Dienst konfigurieren (eine von vier Optionen wählen)
+Der Server muss die ZenTao-Website erreichen können. Node.js 18.14.1 oder neuer muss installiert sein (Bun wird ebenfalls unterstützt). Die Agenten müssen die HTTPS-Adresse des Dienstes erreichen können. Agenten, die in der Cloud eines Anbieters laufen, können einen ausschließlich im internen Netzwerk bereitgestellten Dienst nicht erreichen.
 
-###### 1. Windows-Konfiguration
+Die Beispiele verwenden `https://zentao.example.com` für die ZenTao-Website und `https://mcp.example.com` für den MCP-Dienst. Ersetzen Sie diese durch Ihre tatsächlichen Adressen. Wenn ZenTao in einem Unterverzeichnis installiert ist, muss dieses in der Website-URL enthalten sein.
 
-**Schritt 1: Paket herunterladen**
-
-* [AMD 64-Bit-Paket](https://pkg.zentao.net/zentao-mcp/1.0.1/zentao-mcp-windows-amd64.zip)
-* [ARM 64-Bit-Paket](https://pkg.zentao.net/zentao-mcp/1.0.1/zentao-mcp-windows-arm64.zip)
-
-**Schritt 2: Paket entpacken**
-
-Am Beispiel AMD-64: Das heruntergeladene Paket nach `D:\zentao-mcp` entpacken.
-
-**Schritt 3: MCP-Konfiguration anpassen**
+##### Schritt 1: Installieren und testen
 
 ```sh
-# Konfigurationsvorlage kopieren:
-copy D:\zentao-mcp\config.example.yaml D:\zentao-mcp\config.yaml
-
-# Konfigurationsdatei bearbeiten:
-D:\zentao-mcp\config.yaml
-schema_url: "D:/zentao-mcp/docs/zentao-openapi.json" # Auf tatsächlichen Dateipfad aktualisieren
-base_url: "https://ihre-zentao-domain/api.php/v2"    # Ihre ZenTao-Domain eintragen
+npm install -g zentao-cli
+zentao mcp-server https://zentao.example.com
 ```
 
-**Schritt 4: MCP-Dienst starten**
+Der Dienst läuft standardmäßig im Vordergrund auf `127.0.0.1:9090`. Auf dem Server sind weder `zentao login` noch ein Administratorkonto oder ein gemeinsames Token erforderlich. Prüfen Sie den Prozess in einem weiteren Terminal:
 
 ```sh
-# Folgenden Befehl in der cmd-Konsole ausführen:
-D:\zentao-mcp\bin\zentao-mcp-windows-amd64.exe -config D:\zentao-mcp\config.yaml
+curl http://127.0.0.1:9090/healthz
 ```
 
-###### 2. Linux-Konfiguration
+Die Antwort `{"status":"ok"}` bestätigt nur, dass der Prozess läuft. Sie prüft weder die Verbindung zu ZenTao noch ein Token.
 
-**Schritt 1: Paket herunterladen**
+| Option | Zweck |
+| --- | --- |
+| `--host <host>`, `--port <port>` | Adresse und Port ändern; Standard ist `127.0.0.1:9090` |
+| `--read-only` | Nur Abfragen bereitstellen |
+| `--modules product,story,task,bug` | Nur ausgewählte Module bereitstellen; standardmäßig sind alle Module aktiviert |
+| `--split-tools` | Jedes Modul in `_read`- und `_write`-Tools zur getrennten Autorisierung aufteilen |
+
+Globale Optionen müssen vor `mcp-server` stehen. Nach Änderungen an den Startoptionen muss der Dienst neu gestartet werden. Beispiel für ein Anfragezeitlimit und eingeschränkte Funktionen:
 
 ```sh
-# AMD-64:
-curl -k -L -O https://pkg.zentao.net/zentao-mcp/1.0.1/zentao-mcp-linux-amd64.tar.gz
-# ARM-64:
-curl -k -L -O https://pkg.zentao.net/zentao-mcp/1.0.1/zentao-mcp-linux-arm64.tar.gz
+zentao --timeout 20000 mcp-server https://zentao.example.com --read-only --modules product,story,task,bug
 ```
 
-**Schritt 2: Paket entpacken**
+##### Schritt 2: Dauerbetrieb einrichten
 
-Am Beispiel AMD-64:
+Richten Sie nach einem erfolgreichen Test mit einem Prozessmanager wie systemd den Start beim Hochfahren und den Neustart bei Fehlern ein. Das Dienstkonto muss zentao und Node.js ausführen können. Ein Beispiel für die systemd-Konfiguration finden Sie in der [Bereitstellungsanleitung](https://github.com/easysoft/zentao-cli/blob/main/docs/mcp-server-standalone.md).
+
+##### Schritt 3: HTTPS-Reverse-Proxy konfigurieren
+
+Lassen Sie den MCP-Prozess auf localhost lauschen und stellen Sie den HTTPS-Zugang über einen Reverse-Proxy wie Nginx bereit. Leiten Sie `/mcp`, `/start` und `/start/token` weiter.
+
+* Behalten Sie die Anfrage-Header `token`, `Authorization`, `Host`, `Origin` und `X-Zentao-Start` bei. Hinterlegen Sie kein festes Token im Proxy und protokollieren Sie weder Authentifizierungs-Header noch Anfrage- oder Antwortinhalte.
+* `/mcp` liefert Ergebnisse als SSE-Stream. Deaktivieren Sie die Proxy-Pufferung und setzen Sie das Lesezeitlimit höher als 60 Sekunden und den Wert von `--timeout`.
+* `/start/token` ruft mit dem übermittelten Konto und Passwort ein Token ab. Begrenzen Sie die Anfragerate pro IP-Adresse.
+* Bei einem URL-Präfix leiten Sie alle Pfade unter diesem Präfix weiter und entfernen es dabei. Bei mehreren Instanzen für dieselbe Website müssen `/start` und `/start/token` dieselbe Instanz erreichen. Betreiben Sie für jede ZenTao-Website eine eigene Dienstinstanz.
+
+Die vollständige Nginx-Konfiguration finden Sie in der Bereitstellungsanleitung. Verwendet ZenTao ein selbstsigniertes Zertifikat oder eine interne Zertifizierungsstelle, geben Sie mit `NODE_EXTRA_CA_CERTS` die CA-Zertifikatsdatei an.
+
+##### Schritt 4: Prüfen und bekanntgeben
+
+Öffnen Sie `https://mcp.example.com/start` aus einem externen Netzwerk, prüfen Sie die ZenTao-Adresse und rufen Sie mit einem normalen Benutzerkonto ein Token ab. Führen Sie mit einem Agenten eine Abfrage wie unter „Einrichtung für Benutzer“ beschrieben aus. Sobald tatsächliche Geschäftsdaten zurückgegeben werden, teilen Sie den Benutzern die Einrichtungsseite, die MCP-URL, die Netzwerkanforderungen und die verfügbaren Funktionen mit.
+
+##### Schritt 5: Aktualisieren und warten
+
+Ersetzen Sie `<version>` durch die gewünschte Versionsnummer:
 
 ```sh
-# Verzeichnis erstellen:
-mkdir -p /opt/zentao-mcp
-# Paket entpacken:
-tar -zxvf zentao-mcp-linux-amd64.tar.gz -C /opt/zentao-mcp
+npm install -g zentao-cli@<version>
+sudo systemctl restart zentao-mcp
+curl http://127.0.0.1:9090/healthz
 ```
 
-**Schritt 3: MCP-Konfiguration anpassen**
+Der obige Neustartbefehl gilt für den systemd-Dienst aus der Bereitstellungsanleitung. Prüfen Sie nach einer Aktualisierung oder Konfigurationsänderung erneut einen Lesezugriff. Benutzer müssen nach einem Neustart bereits geöffnete Einrichtungsseiten neu laden.
 
-```sh
-# Konfigurationsvorlage kopieren:
-cp /opt/zentao-mcp/config.example.yaml /opt/zentao-mcp/config.yaml
+#### Einrichtung für Benutzer
 
-# Konfigurationsdatei bearbeiten:
-/opt/zentao-mcp/config.yaml
-schema_url: "/opt/zentao-mcp/docs/zentao-openapi.json" # Auf tatsächlichen Dateipfad aktualisieren
-base_url: "https://ihre-zentao-domain/api.php/v2"       # Ihre ZenTao-Domain eintragen
-```
+##### Schritt 1: Einrichtungsseite öffnen
 
-**Schritt 4: MCP-Dienst starten**
+Öffnen Sie die vom Administrator bereitgestellte Adresse `https://mcp.example.com/start` und folgen Sie den Anweisungen, um mit Ihrem eigenen ZenTao-Konto ein Token abzurufen. Die Seite erzeugt die Agentenkonfiguration oder Einrichtungsanweisungen, die Sie direkt an Ihren Agenten senden können. Eine lokale CLI-Installation ist nicht erforderlich.
 
-```sh
-/opt/zentao-mcp/bin/zentao-mcp-linux-amd64 -config /opt/zentao-mcp/config.yaml
-```
+Behandeln Sie Ihr Token wie Ihr ZenTao-Passwort. Tragen Sie es nur in die lokale Agentenkonfiguration ein. Senden Sie es nicht an die KI und nehmen Sie es nicht in ein Projekt-Repository auf. Wenn das Token abläuft, rufen Sie auf der Einrichtungsseite ein neues ab und aktualisieren Sie die Konfiguration.
 
-###### 3. macOS-Konfiguration
+##### Schritt 2: Agenten konfigurieren
 
-**Schritt 1: Paket herunterladen**
-
-```sh
-# AMD-64:
-curl -k -L -O https://pkg.zentao.net/zentao-mcp/1.0.1/zentao-mcp-darwin-amd64.tar.gz
-# ARM-64:
-curl -k -L -O https://pkg.zentao.net/zentao-mcp/1.0.1/zentao-mcp-darwin-arm64.tar.gz
-```
-
-**Schritt 2: Paket entpacken**
-
-Am Beispiel AMD-64:
-
-```sh
-# Verzeichnis erstellen:
-mkdir /opt/zentao-mcp
-# Paket entpacken:
-tar -zxvf zentao-mcp-darwin-amd64.tar.gz -C /opt/zentao-mcp
-```
-
-**Schritt 3: MCP-Konfiguration anpassen**
-
-```sh
-# Konfigurationsvorlage kopieren:
-cp /opt/zentao-mcp/config.example.yaml /opt/zentao-mcp/config.yaml
-
-# Konfigurationsdatei bearbeiten:
-/opt/zentao-mcp/config.yaml
-schema_url: "/opt/zentao-mcp/docs/zentao-openapi.json" # Auf tatsächlichen Dateipfad aktualisieren
-base_url: "https://ihre-zentao-domain/api.php/v2"       # Ihre ZenTao-Domain eintragen
-```
-
-**Schritt 4: MCP-Dienst starten**
-
-```sh
-/opt/zentao-mcp/bin/zentao-mcp-darwin-amd64 -config /opt/zentao-mcp/config.yaml
-```
-
-###### 4. Aus dem Quellcode starten (für Entwickler)
-
-**Schritt 1: Repository klonen**
-
-```sh
-git clone https://github.com/easysoft/zentao-mcp.git
-```
-
-**Schritt 2: Projekt starten**
-
-```sh
-# Projektverzeichnis aufrufen:
-cd zentao-mcp
-# Abhängigkeiten herunterladen:
-go mod tidy
-# Kompilieren:
-go build -o zentao-mcp ./cmd/app
-```
-
-##### (2) MCP-Client (KI-Assistent) konfigurieren
-
-**Schritt 1: Token über die ZenTao API V2 abrufen**
-
-```sh
-curl -X POST "http://ihre-zentao-domain/api.php/v2/user/login" \
-   -H "Content-Type: application/json" \
-   -d '{"account":"Benutzername","password":"Passwort"}'
-```
-
-Das Feld `token` im zurückgegebenen JSON-Objekt ist der Token.
-
-**Schritt 2: MCP im KI-Assistenten konfigurieren**
+Wählen Sie **Streamable HTTP**, verwenden Sie eine Dienst-URL mit `/mcp` und authentifizieren Sie sich über den Anfrage-Header `token`. Ergänzen Sie für Cursor (`~/.cursor/mcp.json`) und Claude Code (`~/.claude.json`) die benutzerweite Konfigurationsdatei um Folgendes und ersetzen Sie Dienst-URL und Token:
 
 ```json
 {
   "mcpServers": {
-    "zentao": {
-      "disabled": false,
-      "type": "mcp",
-      "url": "http://127.0.0.1:9090/zentao/mcp",
-      "timeout": 60000,
-      "headers": {
-        "token": "ZenTao API V2 Token",
-        "Authorization": ""
-      }
-    },
-    "gitfox": {
-      "disabled": false,
-      "type": "sse",
-      "url": "http://127.0.0.1:9090/gitfox/sse",
-      "timeout": 60000,
-      "headers": {
-        "Authorization": "GitFox Token"
-      }
+    "zentao-remote": {
+      "type": "http",
+      "url": "https://mcp.example.com/mcp",
+      "headers": { "token": "<your-zentao-token>" }
     }
   }
 }
 ```
 
-#### Anwendungsbeispiele
+Behalten Sie andere bereits konfigurierte Dienste bei. Konfigurationsformate für weitere Agenten finden Sie unter „Manuelle Konfiguration“ auf der Einrichtungsseite. Jede Anfrage darf entweder einen nicht leeren `token`-Header oder einen `Authorization: Bearer <token>`-Header enthalten, niemals beide.
 
-* **Produkt erstellen**: Ein Produkt mit dem Namen „Betriebsüberwachungsplattform" in ZenTao erstellen.
-* **Anforderung erstellen**: Eine Anforderung in einem bestimmten ZenTao-Produkt erstellen.
-* **Repository erstellen**: Ein Repository mit dem Namen example-repo in GitFox erstellen.
-* **Code generieren und pushen**: Scaffold-Code in einem GitFox-Repository generieren und pushen.
+##### Schritt 3: Abfrage prüfen
 
-#### Verwandte Links
+Laden Sie den Agenten neu und senden Sie:
 
-* ZenTao API-Dokumentation: https://www.zentao.net/book/api/2309.html
-* GitFox-Einführung: https://www.gitfox.net/
-* Projektquellcode: https://github.com/easysoft/zentao-mcp
+```text
+Liste über den MCP-Dienst zentao-remote die Produkte auf, auf die ich zugreifen darf. Zeige nur IDs und Namen.
+```
+
+Die Einrichtung ist erst erfolgreich, wenn der Agent ein ZenTao-Tool aufruft und tatsächliche Geschäftsdaten zurückgibt. Der Status „Verbunden“ oder eine Werkzeugliste bestätigt nicht die Gültigkeit des Tokens. Ist das Produktmodul nicht aktiviert, fragen Sie stattdessen ein verfügbares Modul ab.
+
+Lassen Sie den Agenten vor dem Erstellen, Ändern oder Löschen von Daten die geplanten Änderungen anzeigen und auf Ihre Bestätigung warten. Prüfen Sie bei einem Zeitlimitfehler während eines Schreibvorgangs zuerst das Ergebnis, bevor Sie den Vorgang wiederholen. Der MCP-Dienst unterstützt das Hochladen lokaler Anhänge nicht. Verwenden Sie dafür bei Bedarf ZenTao CLI auf Ihrem Rechner.
+
+#### Häufige Fragen
+
+| Symptom | Maßnahme |
+| --- | --- |
+| Keine Verbindung oder HTTP 502 | Vollständige `/mcp`-URL, internes Netzwerk oder VPN, Dienstprozess und Reverse-Proxy prüfen |
+| HTTP 401 | Nur einen Authentifizierungs-Header konfigurieren, zusätzliche Leerzeichen und URL-Abfrageparameter entfernen und die Weiterleitung des Headers durch den Proxy prüfen |
+| HTTP 405 oder `/sse` liefert 404 | Streamable HTTP auswählen und `/mcp` verwenden; ein direkter Aufruf von `/mcp` im Browser liefert normalerweise 405 |
+| Ein Tool liefert `E1004` | Das Token ist ungültig oder abgelaufen; auf der Einrichtungsseite ein neues abrufen |
+| Ein Tool liefert `E2006` oder Tools fehlen | Kontoberechtigungen sowie die Einschränkungen durch `--read-only` und `--modules` prüfen |
+| Ein Tool liefert `E2010` | Die aktuelle ZenTao-Version unterstützt den Vorgang nicht |
+| Ein Tool liefert `E5001` oder `E5002` | Netzwerkverbindung vom Dienst zu ZenTao, Anfragezeitlimit oder CA-Zertifikatskonfiguration prüfen |
+| Die Einrichtungsseite meldet einen falschen Ursprung oder einen Dienstneustart | Seite neu laden; besteht das Problem weiter, den Administrator um Prüfung der Proxy-Header und der Sitzungsbindung zwischen Instanzen bitten |
+
+#### Weiterführende Links
+
+* [Bereitstellungsanleitung für den ZenTao-MCP-Dienst](https://github.com/easysoft/zentao-cli/blob/main/docs/mcp-server-standalone.md)
+* [ZenTao-CLI-Quellcode](https://github.com/easysoft/zentao-cli)
 MARKDOWN;
