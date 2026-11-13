@@ -17,6 +17,7 @@ cid=19591
 - 执行userTest模块的checkProjectPrivTest方法  @1
 - 执行userTest模块的checkProjectPrivTest方法  @1
 - 执行userTest模块的checkProjectPrivTest方法  @1
+- 私有迭代缺少所属项目时返回无权限 @0
 
 */
 
@@ -70,3 +71,4 @@ r($userTest->checkProjectPrivTest((object)array('id' => 1, 'acl' => 'private', '
 r($userTest->checkProjectPrivTest((object)array('id' => 1, 'acl' => 'private', 'PO' => '', 'PM' => '', 'QD' => '', 'RD' => '', 'type' => 'project', 'parent' => 0, 'path' => ',1,'), 'stakeholder1', array('stakeholder1' => 'stakeholder1'), array(), array(), array())) && p() && e('1');
 r($userTest->checkProjectPrivTest((object)array('id' => 1, 'acl' => 'private', 'PO' => '', 'PM' => '', 'QD' => '', 'RD' => '', 'type' => 'project', 'parent' => 0, 'path' => ',1,'), 'team1', array(), array('team1' => 'team1'), array(), array())) && p() && e('1');
 r($userTest->checkProjectPrivTest((object)array('id' => 1, 'acl' => 'private', 'PO' => '', 'PM' => '', 'QD' => '', 'RD' => '', 'type' => 'project', 'parent' => 0, 'path' => ',1,'), 'white1', array(), array(), array('white1' => 'white1'), array())) && p() && e('1');
+r($userTest->checkProjectPrivTest((object)array('id' => 11, 'acl' => 'private', 'PO' => '', 'PM' => '', 'QD' => '', 'RD' => '', 'type' => 'sprint', 'parent' => 1, 'path' => ',1,11,', 'project' => 0), 'normal1', array(), array(), array(), array())) && p() && e('0'); // 私有迭代缺少所属项目时返回无权限
