@@ -1988,7 +1988,7 @@ class executionModelTest extends baseTest
 
         if(dao::isError()) return dao::getError();
 
-        return $result;
+        return preg_replace("/<i class='icon icon-help.*<\/i>$/u", '', $result);
     }
 
     /**

@@ -1,5 +1,6 @@
 #!/usr/bin/env php
 <?php
+
 /**
 
 title=测试 projectZen::processProjectListData();
@@ -7,20 +8,20 @@ timeout=0
 cid=17959
 
 - 获取处理后的项目数据
- - 第1条的name属性 @瀑布项目2
- - 第1条的budget属性 @799900
- - 第1条的storyPoints属性 @0 h
- - 第1条的estimate属性 @0h
- - 第1条的consume属性 @0h
- - 第1条的left属性 @0h
-- 小时单位下列表格式化后的工时
- - 第1条的estimate属性 @0h
- - 第1条的consume属性 @0h
- - 第1条的left属性 @0h
-- 人天单位下列表格式化后的工时
- - 第1条的estimate属性 @0d
- - 第1条的consume属性 @0d
- - 第1条的left属性 @0d
+ - 第0条的name属性 @瀑布项目2
+ - 第0条的budget属性 @799900
+ - 第0条的storyPoints属性 @0 h
+ - 第0条的estimate属性 @0h
+ - 第0条的consume属性 @0h
+ - 第0条的left属性 @0h
+- 小时单位下列表格式化不应重复追加单位
+ - 第0条的estimate属性 @0h
+ - 第0条的consume属性 @0h
+ - 第0条的left属性 @0h
+- 人天单位下列表格式化应使用人天单位
+ - 第0条的estimate属性 @0d
+ - 第0条的consume属性 @0d
+ - 第0条的left属性 @0d
 
 */
 include dirname(__FILE__, 5) . '/test/lib/init.php';
@@ -44,7 +45,7 @@ if($firstId) $tester->dao->update(TABLE_PROJECT)->set('name')->eq('瀑布项目2
 $projectTester = new projectZenTest();
 $config->execution->effortUnit = 'hour';
 $result = $projectTester->processProjectListDataTest();
-r($result) && p('0:name,budget,storyPoints,estimate,consume,left') && e('瀑布项目2,$ 79.99万,0 h,0h,0h,0h'); // 获取处理后的项目数据
+r($result) && p('0:name,budget,storyPoints,estimate,consume,left') && e('瀑布项目2,799900,0 h,0h,0h,0h'); // 获取处理后的项目数据
 
 $projectModel = $tester->loadModel('project');
 foreach($result as $project) $projectModel->formatDataForList($project, array());

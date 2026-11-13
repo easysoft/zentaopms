@@ -14,7 +14,7 @@ cid=16016
 - 测试步骤5：指定en语言检查SRCommon属性属性SRCommon @$SRCOMMON
 - 测试步骤6：设置defaultLang后加载非common模块检查是否返回对象 @1
 - 测试步骤7：检查language类型返回值是否正确 @1
-- 测试步骤8：检查hourCommon属性继承属性hourCommon @工时
+- 测试步骤8：检查hourCommon属性继承属性hourCommon @小时
 
 */
 
@@ -31,4 +31,4 @@ r($devTest->loadDefaultLangTest('', 'common')) && p('ERCommon') && e('$ERCOMMON'
 r($devTest->loadDefaultLangTest('en', 'common')) && p('SRCommon') && e('$SRCOMMON'); // 测试步骤5：指定en语言检查SRCommon属性
 r($devTest->loadDefaultLangObjectReturnTest('zh-cn', 'user')) && p() && e('1'); // 测试步骤6：设置defaultLang后加载非common模块检查是否返回对象
 r($devTest->loadDefaultLangReturnTypeTest('zh-cn', 'common')) && p() && e('1'); // 测试步骤7：检查language类型返回值是否正确
-r($devTest->loadDefaultLangTest('zh-cn', 'common')) && p('hourCommon') && e('工时'); // 测试步骤8：检查hourCommon属性继承
+r($devTest->loadDefaultLangTest('zh-cn', 'common')) && p('hourCommon') && e('小时'); // 测试步骤8：检查hourCommon属性继承

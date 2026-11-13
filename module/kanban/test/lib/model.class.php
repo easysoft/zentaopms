@@ -401,14 +401,15 @@ class kanbanModelTest extends baseTest
         $columnCount = 0;
         $laneCount   = 0;
         $cardCount   = 0;
-        foreach($objects as $regions)
+        foreach($objects as $region)
         {
-            foreach($regions->groups as $group)
+            foreach($region['items'] as $item)
             {
-                foreach($group->lanes as $lane) $cardCount += count($lane->items);
+                $group = $item['data'];
+                foreach($group['lanes'] as $lane) $cardCount += count($lane['items'] ?? array());
 
-                $columnCount += count($group->columns);
-                $laneCount += count($group->lanes);
+                $columnCount += count($group['cols']);
+                $laneCount += count($group['lanes']);
             }
         }
         return 'columns:' . $columnCount . ', lanes:' . $laneCount . ', cards:' . $cardCount;

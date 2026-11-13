@@ -1431,10 +1431,9 @@ class metricModelTest extends baseTest
     {
         $restore = $this->setEffortUnitForTest($effortUnit);
 
-        $metric = null;
+        $metric = new stdClass();
         if(!$emptyMetric)
         {
-            $metric = new stdClass();
             $metric->purpose = $purpose;
             $metric->unit    = $unit;
         }
