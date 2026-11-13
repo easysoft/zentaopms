@@ -28,6 +28,9 @@ cid=15031
 - 步骤19：批量预期为文本 @string
 - 步骤20：单条建用例步骤保持数组 @array
 - 步骤21：批量用例数组必填 @1
+- 步骤22：批量用例不支持单元测试类型 @0
+- 步骤23：单条用例仍支持单元测试类型 @1
+- 步骤24：批量用例保留其他类型 @1
 
 */
 
@@ -74,3 +77,6 @@ r($caseSchema->properties->steps->type) && p() && e('string');                  
 r($caseSchema->properties->expects->type) && p() && e('string');                                   // 步骤19：批量预期为文本
 r($createSchema->properties->steps->type) && p() && e('array');                                    // 步骤20：单条建用例步骤保持数组
 r(in_array('cases', $batchSchema->required)) && p() && e('1');                                     // 步骤21：批量用例数组必填
+r(in_array('unit', $caseSchema->properties->type->enum)) && p() && e('0');                           // 步骤22：批量用例不支持单元测试类型
+r(in_array('unit', $createSchema->properties->type->enum)) && p() && e('1');                         // 步骤23：单条用例仍支持单元测试类型
+r(in_array('feature', $caseSchema->properties->type->enum)) && p() && e('1');                        // 步骤24：批量用例保留其他类型

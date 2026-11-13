@@ -244,7 +244,7 @@ $config->ai->targetFormVars['story']['create']              = (object)array('for
 $config->ai->targetFormVars['story']['batchcreate']         = (object)array('format' => 'productID=%d', 'args' => array('product' => 1), 'app' => 'product');
 $config->ai->targetFormVars['story']['totask']              = (object)array('format' => 'executionID=%d&storyID=%d', 'args' => array('execution' => 1, 'story' => 0), 'app' => 'execution');
 $config->ai->targetFormVars['story']['testcasecreate']      = (object)array('format' => 'productID=%d&branch=&moduleID=%d&from=&param=&storyID=%d', 'args' => array('product' => 1, 'module' => 0, 'story' => 0), 'app' => 'qa');
-$config->ai->targetFormVars['story']['testcasebatchcreate'] = (object)array('format' => 'productID=%d&branch=&moduleID=%d&storyID=%d', 'args' => array('product' => 1, 'module' => 0, 'story' => 1), 'app' => 'qa');
+$config->ai->targetFormVars['story']['testcasebatchcreate'] = (object)array('format' => 'productID=%d&branch=%s&moduleID=%d&storyID=%d', 'args' => array('product' => 1, 'branch' => 0, 'module' => 0, 'story' => 1), 'app' => 'qa');
 $config->ai->targetFormVars['story']['edit']                = (object)array('format' => 'storyID=%d', 'args' => array('story' => 1), 'app' => 'product');
 $config->ai->targetFormVars['story']['batchedit']           = (object)array('format' => 'productID=%d&executionID=%d&branch=&storyType=story&from=', 'args' => array('product' => 1, 'execution' => 0), 'app' => 'product');
 $config->ai->targetFormVars['story']['change']              = (object)array('format' => 'storyID=%d', 'args' => array('story' => 1), 'app' => 'product');

@@ -1283,6 +1283,8 @@ $lang->ai->formSchema['testcase']['batchcreate']->properties->cases = new stdcla
 $lang->ai->formSchema['testcase']['batchcreate']->properties->cases->type = 'array';
 $lang->ai->formSchema['testcase']['batchcreate']->properties->cases->items = clone $lang->ai->formSchema['testcase']['create'];
 $lang->ai->formSchema['testcase']['batchcreate']->properties->cases->items->properties = clone $lang->ai->formSchema['testcase']['create']->properties;
+$lang->ai->formSchema['testcase']['batchcreate']->properties->cases->items->properties->type = clone $lang->ai->formSchema['testcase']['create']->properties->type;
+$lang->ai->formSchema['testcase']['batchcreate']->properties->cases->items->properties->type->enum = array_values(array_diff($lang->ai->formSchema['testcase']['create']->properties->type->enum, array('unit')));
 $lang->ai->formSchema['testcase']['batchcreate']->properties->cases->items->properties->steps = (object)array('type' => 'string', 'description' => 'Steps, one numbered line per step, e.g. 1. and 1.1.');
 $lang->ai->formSchema['testcase']['batchcreate']->properties->cases->items->properties->expects = (object)array('type' => 'string', 'description' => 'Expected results, numbered to match the steps');
 $lang->ai->formSchema['testcase']['batchcreate']->required = array('cases');
