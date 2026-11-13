@@ -382,23 +382,12 @@ class story extends control
         $fields = $this->storyZen->getFormFieldsForEdit($storyID);
         $fields = $this->storyZen->hiddenFormFieldsForEdit($fields, $storyType);
 
-        /*
-          TODO【需求编辑-1.5级导航-分支上下文】
-          现状：story::edit() 未向视图注入 branch，zin 的 1.5 级导航部件
-                (lib/zin/wg/dropmenu/v1.php::buildBranchDropMenu()) 读取 data('branch')/data('branchID')
-                均为 null，branchID 兜底为空字符串并被当作 all，导致分支下拉显示“所有”而不是需求所属分支。
-          设计（伪代码）：
-            $this->view->branch = $story->branch;   // 与 story::view() 保持一致，向 1.5 级导航提供需求所属分支
-            // 其余赋值与展示逻辑保持现有行为
-          备注：
-            - 必须在 $this->display() 之前赋值，视图数据会注入 zin 上下文供 dropmenu 读取。
-            - 主干分支值为 0，buildBranchDropMenu() 会据此显示 $lang->branch->main（主干）。
-        */
         $this->view->title        = $this->lang->story->edit . "STORY" . $this->lang->hyphen . $this->view->story->title;
         $this->view->story        = $story;
         $this->view->showGrade    = !empty($this->config->showStoryGrade);
         $this->view->twins        = empty($story->twins) ? array() : $this->story->getByList($story->twins);
         $this->view->fields       = $fields;
+        $this->view->branch       = $story->branch;
         $this->view->branches     = $this->view->product->type == 'normal' ? array() : $this->loadModel('branch')->getPairs($story->product);
         $this->view->lastReviewer = $this->story->getLastReviewer($story->id);
 
