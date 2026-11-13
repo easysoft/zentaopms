@@ -8,7 +8,6 @@ $reviewissue = zenData('reviewissue');
 $reviewissue->project->range('1');
 $reviewissue->review->range('1-5');
 $reviewissue->type->range('review');
-$reviewissue->opinionDate->range('`2025-01-01`');
 $reviewissue->resolutionDate->range('`2025-01-01`');
 $reviewissue->createdDate->range('`2025-01-01`');
 $reviewissue->assignedTo->range('admin,user1,user2');
