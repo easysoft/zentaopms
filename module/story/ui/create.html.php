@@ -97,6 +97,9 @@ $pinnedItems = !empty($this->config->{$type}->custom->createFields) ? $this->con
 $createFields->autoLoad('product', array('items' => 'product,module,twinsStory,plan,parent,grade,reviewer,region,lane,assignedTo,' . (!empty($lang->{$type}->flowExtraFields) ? implode(',', $lang->{$type}->flowExtraFields) : ''), 'updateOrders' => true));
 if($type != 'story') $createFields->autoLoad('branch', 'module,plan');
 
+$autoSave = array('extraFields' => array('branches', 'modules', 'plans'));
+if($copyStoryID) $autoSave['objectID'] = $copyStoryID;
+
 formGridPanel
 (
     set::ajax(array('beforeSubmit' => jsRaw('clickSubmit'))),
@@ -115,17 +118,7 @@ formGridPanel
     set::fields($createFields),
     set::pinnedItems($pinnedItems),
     set::data($story),
-    /*
-     * TODO【story-create 孪生需求缓存-autoSave配置】
-     * 改动：为父表单 autoSave 增加 extraFields，纳入 branches、modules、plans 的索引字段
-     * 逻辑：当前只配置 objectID，孪生需求的索引字段未进入缓存；复制需求时还需保留 objectID
-     * 设计（伪代码）：
-     *   $autoSave = array('extraFields' => array('branches', 'modules', 'plans'));
-     *   if($copyStoryID) $autoSave['objectID'] = $copyStoryID;
-     *   set::autoSave($autoSave);
-     * 影响：仅 story/create 父表单缓存字段；其他页面和提交报文不变
-     */
-    set::autoSave($copyStoryID ? array('objectID' => $copyStoryID) : null),
+    set::autoSave($autoSave),
     on::click('#loadProductPlans', "loadProductPlans('{$productID}')"),
     on::change('[name=parent]', 'loadGrade'),
     on::change('[name=source]', "toggleFeedback(e.target)"),
