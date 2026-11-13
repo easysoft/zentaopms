@@ -150,132 +150,109 @@ $lang->aiapp->toolkitItems['mcp']    = array('title' => 'MCP Service');
 $lang->aiapp->toolkitItems['cli']['image']    = 'static/images/zentao-cli.png';
 $lang->aiapp->toolkitItems['cli']['subtitle'] = 'Let Agents tools use ZenTao through command line';
 $lang->aiapp->toolkitItems['cli']['intro']    = <<<'MARKDOWN'
-ZenTao CLI is more than a command-line tool. It connects AI agents with your R&D management data.
+The ZenTao CLI skill lets agents query products, stories, tasks, and bugs through the command line, and create or update data after your confirmation. It uses ZenTao API 2.0, with every operation subject to the current account's ZenTao permissions.
 
-After installing the ZenTao skill, AI agents such as Cursor and Claude Code can check project status, assess bug risks, and even generate requirements documents. The skill reads and writes ZenTao data through ZenTao CLI, turning your LLM-powered tools into practical R&D management assistants.
+#### Prerequisites
 
-#### Key Features
-
-* Built on ZenTao RESTful API 2.0
-* Run instantly with a single command: `npx zentao-cli`
-* Secure authentication with multi-user switching
-* Filter, sort, and process data with automatic HTML-to-Markdown conversion
-* AI Agent-friendly with built-in help documentation and native Markdown output
-* Use as an AI skill — install to any Agent with `zentao add-skill`
-* Built-in MCP service — start with `npx zentao-cli mcp`
-
-#### Supported Agent Tools
-
-ZenTao CLI can be used in all agent tools that support skills or MCP. The table below lists common options sorted by ease of use, from easiest to most advanced:
-
-| Beginner-Friendly | Developer-Friendly | Advanced/Premium |
-|:-----------------:|:------------------:|:----------------:|
-| [Cursor](https://www.cursor.com/) | [Cline](https://cline.bot/) | [Trae](https://www.trae.ai/) |
-| [VS Code Copilot](https://code.visualstudio.com/docs/copilot/overview) | [OpenClaw](https://www.openclaw.ai/) | [Codex](https://openai.com/codex/) |
-| [Cherry Studio](https://www.cherry-ai.com/) | [OpenCode](https://www.opencode.ai/) | [Antigravity](https://antigravity.google/) |
-| | [Claude Code](https://docs.anthropic.com/en/docs/claude-code.md) | [Codex CLI](https://developers.openai.com/codex/cli/reference) |
+* Install Node.js 18 or later in the environment where your agent runs commands, and ensure that environment can reach your ZenTao site.
+* Use ZenTao Open Source 22.0, Enterprise 13.0, Max 8.0, or IPD 5.0 or later. Some operations require newer versions; check the command's `--help` for details.
+* The commands below apply to zentao-cli 0.4.4 and later.
 
 #### Quick Start
 
-##### Step 1: Install the Skill
+##### Step 1: Install the CLI and Skills
 
-**1. Let your agent install it automatically**: Most modern Agent tools support automatic discovery and installation of skills. Simply send the following message to the Agent:
-
-```
-Please install the ZenTao CLI skill from https://cn.clawhub-mirror.com/catouse/zentao-cli and set up the required zentao-cli command-line tool.
-```
-
-**2. Manual installation**: Developers can also install directly via the terminal:
-
-```
-# Install zentao-cli globally
-$ npm install -g zentao-cli
-# Other installation and runtime options
-# bun install -g zentao-cli  # ← Install with bun
-# npx zentao-cli             # ← Run without installation via npx
-# pnpm dlx zentao-cli        # ← Run without installation via pnpm
-
-# After installation, install the skill to the Agent with one command
-$ zentao add-skill
-Please select the AI Agent to install:
-  1) Claude Code
-  2) Cursor
-  3) Cherry Studio
-  4) Codex
-  5) OpenCode
-  6) VS Code
-  7) Antigravity
-  8) Gemini
-  9) Install all
-Enter a number (1-9):9
-```
-
-##### Step 2: Account Login and Authentication
-
-After installation, you need to log in once. For account security, it is strongly recommended not to share your account credentials with AI Agents. Instead, use the following local configuration methods:
-
-1. Environment variables (recommended): Set the ZenTao URL, username, and password as environment variables. The tool will automatically log in and refresh tokens.
+Run these commands in a terminal and select your agent when prompted:
 
 ```sh
-export ZENTAO_URL=https://zentao.example.com
-export ZENTAO_ACCOUNT=admin
-export ZENTAO_PASSWORD=123456
+npm install -g zentao-cli
+zentao skill install
 ```
 
-2. Command-line login: You can also log in manually via the command line:
+The installer supports Claude Code, Cursor, Cherry Studio, Codex, OpenCode, VS Code, Antigravity, and Gemini. You can also specify a target directly, for example `zentao skill install codex`.
+
+The installation includes the `zentao-cli` skill for everyday operations and the `zentao-tour` skill for guided onboarding. For other agents that support skills, export them with `zentao skill export ./skills`, then import them using that agent's procedure.
+
+##### Step 2: Log In through Your Browser
+
+Run this yourself or ask your agent to run it:
 
 ```sh
-zentao login -s https://zentao.example.com -u admin -p 123456
+zentao login --web
 ```
 
-##### Step 3: Conversations in Practice
+Enter your ZenTao site address, account, and password on the page that opens. The CLI saves the site, account, and Token, but not your password, and selects that account as the current one. When an agent starts the login, it should keep the command running until you finish signing in.
 
-Once configured, you can use ZenTao in the corresponding Agent tool just like chatting with a colleague. Here are some practical examples:
+If the browser does not open automatically, visit the local link printed by the command. When the CLI runs on a remote server or in a container, that link refers to the CLI host; you can instead run `zentao login --no-browser` in a terminal in the same execution environment and follow the prompts.
 
-* Requirements & Planning: "I want to create a product to collect user information online. Please help me organize my thoughts and generate the first version of requirements and plans. Feel free to ask me any questions."
-* Progress Tracking: "What new requirements were added last week? Which ones are more challenging? I'd like to develop plans for the difficult ones in advance."
-* Defect Analysis: "What is Bug 329 about? What are the possible causes? Are there any solutions?"
-* Risk Analysis: "How is Sprint 10 progressing? What are the risks?"
-
-#### Upgrades and Maintenance
-
-When new versions of ZenTao CLI or the skill are available, you can upgrade as follows:
+##### Step 3: Verify Access and Start a Conversation
 
 ```sh
-# Upgrade the CLI itself
-zentao upgrade
-# Reinstall the skill with the add-skill command
-zentao add-skill
+zentao auth status --format=json
+zentao product list --fields=id,name --page-size=5
 ```
 
-You can also ask the Agent to help you upgrade:
+The first command shows the effective authentication source, account, and configuration path without exposing a Token or password or verifying them online. The second queries one page of products from ZenTao to check connectivity and permissions.
 
+Once the query succeeds, you can ask your agent:
+
+* "Review the stories under development in product 1, list the main risks, and state the scope of the query."
+* "Analyze the reproduction steps and possible causes of Bug 329, and suggest an investigation plan."
+* "Draft tasks for execution 10. Show me what you plan to create, and wait for my confirmation before saving them in ZenTao."
+
+Replace the example IDs with real ones. If you are new to ZenTao, try: "Use zentao-tour to introduce me to ZenTao, starting with viewing products."
+
+#### Common Commands and Query Scope
+
+The command format is `zentao <resource> <action> [target] [options]`. Use `list` for lists and `get` for details; omitting the action displays help.
+
+| Purpose | Command |
+| --- | --- |
+| List product names and IDs | `zentao product list --fields=id,name` |
+| Filter active bugs in product 1 | `zentao bug list --product=1 --filter 'status=active'` |
+| Read bug details and convert rich text to Markdown | `zentao bug get 329 --format=markdown --html-to-markdown` |
+| Return structured JSON | `zentao product list --format=json` |
+
+Lists fetch only one page by default. `--filter`, `--search`, and `--sort` process only the fetched data. For complete results, first narrow the scope using server-side criteria such as product or project, then use `--all` on commands that support pagination. Fetching all pages increases the number of requests and the time required.
+
+The terminal defaults to a compact table. `--format=markdown` preserves full text; `--format=json` returns `{ok,data,meta}` with original field types and HTML. Add `--html-to-markdown` explicitly when you need rich text converted.
+
+Before creating, updating, or deleting data, ask the agent to show the targets and proposed changes for confirmation. If a write request times out or is cancelled, check the result before retrying to avoid duplicate submissions.
+
+#### Multiple Accounts and Automation
+
+```sh
+zentao profile list
+zentao profile use '<key>'
 ```
-Please help me upgrade zentao-cli and reinstall the latest skill using the zentao add-skill command.
+
+Replace `<key>` with the full account key from the list. `--profile <key>` selects an account for the current command only. Business commands choose credentials in this order: explicit `--profile`, complete environment credentials, then the saved current account.
+
+For CI or containers, inject `ZENTAO_URL`, `ZENTAO_ACCOUNT`, and `ZENTAO_TOKEN` (or `ZENTAO_PASSWORD`) through the environment's secret configuration. Run login and agent commands in the same execution environment. If you use a custom configuration, keep `--config` or `ZENTAO_CONFIG_FILE` consistent.
+
+#### Updates and Help
+
+After updating the CLI, reinstall the skills to refresh their content:
+
+```sh
+zentao self update
+zentao skill install
+```
+
+You can check supported commands, parameters, and minimum ZenTao versions directly in the terminal:
+
+```sh
+zentao help
+zentao bug --help
+zentao bug resolve --help
 ```
 
 #### FAQ
 
-##### Q: How is the ZenTao CLI skill different from the earlier ZenTao API skill? Which one should I use?
-
-A: We strongly recommend the ZenTao CLI skill. It wraps the lower-level API details, supports more capabilities such as data filtering and Markdown conversion, and uses tokens more efficiently. With the CLI skill, LLMs can focus on solving real tasks instead of managing API calls directly. The ZenTao API skill gives the model direct access to the APIs, but that approach is more error-prone.
-
-##### Q: I'm not familiar with agents or skills. How should I get started?
-
-A: No worries. You don't need to master everything on day one. Given the current limitations of AI agents, they cannot fully replace the ZenTao GUI yet. We recommend starting with simple queries first, or trying the built-in ZenTao Tour skill, which guides you through common workflows step by step.
-
-##### Q: Can I use this in ZenTao AI?
-
-A: Direct CLI usage inside ZenTao is not supported yet. ZenTao [Biz 13.5](https://www.zentao.net/download/biz13.5-86523.html), [Max 8.5](https://www.zentao.net/download/max8.5-86524.html), and [IPD 5.5](https://www.zentao.net/download/ipd5.5-86525.html) already include built-in AI capabilities to access and manage ZenTao data. You can use these capabilities, equivalent to those of the CLI, directly in the ZenTao web interface.
-
-##### Q: Why can't I perform certain operations, such as module operations or reading and writing documents?
-
-A: The CLI currently relies on ZenTao API 2.0, and some API endpoints are still being improved. More capabilities will be added in future updates.
-
-#### Related Resources
-
-* ZenTao Official Skill Library: https://github.com/easysoft/zentao-skills
-* ZenTao CLI Open Source Repository: https://github.com/easysoft/zentao-cli
+* **The agent cannot find the command or skill:** Check that the CLI is installed where the agent runs commands, that `zentao` is available on PATH, and that the skills are installed and loaded for that agent.
+* **Not logged in (`E1006`) or expired Token (`E1004`):** Check the authentication source with `zentao auth status --format=json`. For a saved account, log in again using the same configuration path. For environment credentials, update the corresponding credentials in the runtime environment.
+* **Permission denied (`E2006`) or unsupported version (`E2010`):** Check the current account's ZenTao permissions and the minimum version shown in the operation's `--help`.
+* **Prefer to connect without installing the CLI locally?** If your administrator has deployed a remote MCP service, follow the "MCP Service" instructions on the left to connect a compatible agent using the service address and your personal Token.
 MARKDOWN;
 
 $lang->aiapp->toolkitItems['mcp']['image']    = 'static/images/zentao-mcp.png';

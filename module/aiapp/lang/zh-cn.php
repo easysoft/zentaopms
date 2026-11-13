@@ -150,131 +150,109 @@ $lang->aiapp->toolkitItems['mcp']    = array('title' => 'MCP服务');
 $lang->aiapp->toolkitItems['cli']['image']    = 'static/images/zentao-cli.png';
 $lang->aiapp->toolkitItems['cli']['subtitle'] = '让Agents工具通过命令行来使用禅道';
 $lang->aiapp->toolkitItems['cli']['intro']    = <<<'MARKDOWN'
-禅道全新发布了命令行工具，支持通过命令行的方式来访问禅道数据和操作禅道。
-命令行工具同时提供开箱即用的技能供Agents使用，安装禅道命令行技能后，您可以让AI Agent（如Cursor、Claude Code等）直接查询项目进度、分析Bug风险，甚至自动生成需求文档。技能会调用禅道命令行工具读写禅道数据，让大模型变身您的研发管理助手。
+禅道CLI技能让Agent通过命令行查询产品、需求、任务和Bug，也可以在您确认后创建或更新数据。技能调用禅道API 2.0，所有操作沿用当前账号在禅道中的权限。
 
-#### 主要特性
+#### 使用前准备
 
-* 基于禅道"RESTful API 2.0"
-* 一行命令即可运行：`npx zentao-cli`
-* 安全认证，支持多用户切换
-* 支持数据筛选、过滤、排序，自动将HTML转为Markdown
-* 对AI Agent友好，内置完善帮助信息，原生支持Markdown输出
-* 支持作为AI技能使用，`zentao add-skill`一键安装到Agent
-* 内置MCP服务，`npx zentao-cli mcp`即可启动
-
-#### 支持的Agents工具
-
-禅道CLI可在所有支持技能或MCP的Agent工具中使用。下表按上手难度从易到难列出常见选择：
-
-| 新手推荐 | 开发者推荐 | 进阶/付费推荐 |
-|:----------:|:----------:|:------------:|
-| [Cursor](https://www.cursor.com/) | [Cline](https://cline.bot/) | [Trae](https://www.trae.ai/) |
-| [VS Code Copilot](https://code.visualstudio.com/docs/copilot/overview) | [OpenClaw](https://www.openclaw.ai/) | [Codex](https://openai.com/codex/) |
-| [Cherry Studio](https://www.cherry-ai.com/) | [OpenCode](https://www.opencode.ai/) | [Antigravity](https://antigravity.google/) |
-| | [Claude Code](https://docs.anthropic.com/en/docs/claude-code.md) | [Codex CLI](https://developers.openai.com/codex/cli/reference) |
+* 在Agent实际执行命令的环境中安装Node.js 18或更新版本，并确保该环境能访问禅道站点。
+* 禅道需为开源版22.0、企业版13.0、旗舰版8.0或IPD版5.0及以上。部分操作需要更高版本，可通过对应命令的`--help`查看。
+* 以下命令适用于zentao-cli 0.4.4及以上版本。
 
 #### 快速开始
 
-##### 第一步：安装技能
+##### 第一步：安装CLI和技能
 
-**1. 让Agent自动安装**：现代Agent工具大都支持自动发现并安装技能，把下面这段话发给Agent即可：
-
-```
-安装https://cn.clawhub-mirror.com/catouse/zentao-cli技能，并安装技能所需的zentao-cli命令行工具。
-```
-
-**2. 手动安装**：开发者也可以直接在终端里执行命令安装：
-
-```
-# 全局安装zentao-cli工具
-$ npm install -g zentao-cli
-# 其他安装与运行方式
-# bun install -g zentao-cli  # ← 使用bun安装
-# npx zentao-cli             # ← 通过npx免安装运行
-# pnpm dlx zentao-cli        # ← 通过pnpm免安装运行
-
-# 安装完成后，一键把技能装到Agent中
-$ zentao add-skill
-请选择要安装的AI Agent:
-  1) Claude Code
-  2) Cursor
-  3) Cherry Studio
-  4) Codex
-  5) OpenCode
-  6) VS Code
-  7) Antigravity
-  8) Gemini
-  9) 全部安装
-请输入编号 (1-9):9
-```
-
-##### 第二步：账号登录与鉴权
-
-装好后需要先登录一次。出于账号安全考虑，强烈建议不要把账号密码发给AI Agent，请改用以下本地配置方式：
-
-1. 环境变量（推荐）：把禅道URL、用户名和密码写到环境变量里，工具会自动登录并续期Token。
+在终端执行以下命令，并按提示选择您使用的Agent：
 
 ```sh
-export ZENTAO_URL=https://zentao.example.com
-export ZENTAO_ACCOUNT=admin
-export ZENTAO_PASSWORD=123456
+npm install -g zentao-cli
+zentao skill install
 ```
 
-2. 命令行登录：也可以用命令行手动登录：
+安装器支持Claude Code、Cursor、Cherry Studio、Codex、OpenCode、VS Code、Antigravity和Gemini，也可以直接指定目标，例如`zentao skill install codex`。
+
+安装内容包括用于日常操作的`zentao-cli`技能和引导新手上手的`zentao-tour`技能。其他支持技能的Agent可先用`zentao skill export ./skills`导出，再按该Agent的方式导入。
+
+##### 第二步：在浏览器中登录
+
+由您或Agent执行：
 
 ```sh
-zentao login -s https://zentao.example.com -u admin -p 123456
+zentao login --web
 ```
 
-##### 第三步：对话与实战
+在打开的页面中填写禅道地址、账号和密码。CLI保存站点、账号和Token，不保存密码，并将登录账号设为当前账号。由Agent发起登录时，应保持命令进程运行，等您完成登录后再继续。
 
-配置好后，您就能在对应的Agent工具里像和同事聊天一样使用禅道了。下面是几个实战示例：
+浏览器未自动打开时，可访问命令输出的本机链接。若CLI运行在远程服务器或容器中，该链接指向CLI执行端；可以在同一执行环境的终端中运行`zentao login --no-browser`，按提示登录。
 
-* 需求与规划：“我想创建一个产品，用来在线收集用户信息，请帮我整理思路，并生成第一版需求和计划，有问题尽管问我。”
-* 进度追踪：“上周新增了哪些需求？哪些比较难？我想针对难点提前制定方案。”
-* 缺陷分析：“BUG 329 是什么问题？可能的原因是什么？有解决方案吗？”
-* 风险分析：“迭代10的执行情况如何？有哪些风险？”
-
-#### 升级与维护
-
-ZenTao CLI或技能有新版本时，可以这样升级：
+##### 第三步：验证并开始对话
 
 ```sh
-# 升级CLI本身
-zentao upgrade
-# 再用add-skill命令升级技能
-zentao add-skill
+zentao auth status --format=json
+zentao product list --fields=id,name --page-size=5
 ```
 
-也可以直接让Agent帮您升级：
+第一条命令显示实际使用的认证来源、账号和配置路径，不输出Token或密码，也不联网验证；第二条命令访问禅道，查询一页产品以验证连接和权限。
 
+确认查询成功后，可以直接向Agent提出需求：
+
+* “查看产品1的研发中需求，列出主要风险，并注明查询范围。”
+* “分析Bug 329的复现步骤和可能原因，给出排查建议。”
+* “为执行10整理任务草稿，先列出准备创建的内容，等我确认后再写入禅道。”
+
+示例编号需替换为实际编号。初次使用也可以说：“用zentao-tour带我了解禅道，先从查看产品开始。”
+
+#### 常用命令与查询范围
+
+命令格式为`zentao <resource> <action> [target] [options]`。`list`查看列表，`get`查看详情，省略操作时显示帮助。
+
+| 用途 | 命令 |
+| --- | --- |
+| 查看产品名称和编号 | `zentao product list --fields=id,name` |
+| 筛选产品1的未解决Bug | `zentao bug list --product=1 --filter 'status=active'` |
+| 读取Bug详情并将富文本转为Markdown | `zentao bug get 329 --format=markdown --html-to-markdown` |
+| 输出结构化JSON | `zentao product list --format=json` |
+
+列表默认只取一页，`--filter`、`--search`和`--sort`只处理已获取的数据。需要完整结果时，先用产品、项目等服务端条件缩小范围，再对支持分页的命令使用`--all`；全量读取会增加请求次数和等待时间。
+
+终端默认输出精简表格。`--format=markdown`保留完整文本；`--format=json`返回`{ok,data,meta}`，保留原始字段类型和HTML，需要转换富文本时显式添加`--html-to-markdown`。
+
+创建、修改或删除前，先让Agent列出目标和变更内容供您确认。写入请求超时或被取消后，先查询结果，再决定是否重试，避免重复提交。
+
+#### 多账号与自动化
+
+```sh
+zentao profile list
+zentao profile use '<key>'
 ```
-请帮我升级zentao-cli，并通过zentao add-skill命令重新安装最新的技能。
+
+将`<key>`替换为列表中的完整账号标识。`--profile <key>`仅为当前命令选择账号；业务命令按显式`--profile`、完整环境凭据、保存的当前账号依次选择身份。
+
+CI或容器可通过运行环境的机密配置注入`ZENTAO_URL`、`ZENTAO_ACCOUNT`和`ZENTAO_TOKEN`（或`ZENTAO_PASSWORD`）。登录和Agent调用应使用同一执行环境；使用自定义配置时，保持`--config`或`ZENTAO_CONFIG_FILE`一致。
+
+#### 升级与帮助
+
+升级CLI后，重新安装技能以同步内容：
+
+```sh
+zentao self update
+zentao skill install
 ```
 
-#### 常见问题 (FAQ)
+无需跳转外部文档，可以在终端查看当前版本支持的命令、参数和最低禅道版本：
 
-##### Q：这个CLI技能和之前发布的ZenTao-API技能有什么不同？该用哪个？
+```sh
+zentao help
+zentao bug --help
+zentao bug resolve --help
+```
 
-A：强烈推荐CLI技能。它把复杂的API细节封装好了，支持更多功能（如数据过滤、Markdown转换），还更省Token，大模型不用操心API调用，可以专注解决真实问题；而ZenTao API技能要大模型自己处理API，容易出错。
+#### 常见问题
 
-##### Q：我不懂Agent、技能这些概念，怎么上手？
-
-A：在AI接管地球之前，先别着急。受限于Agent能力，目前还不能完全替代禅道GUI。建议先从简单查询开始，或者试试内置的ZenTao Tour技能，它会用有趣的方式带您体验。
-
-##### Q：可以在禅道AI里使用吗？
-
-A：暂时还不支持在禅道内直接用CLI，禅道[企业版13.5](https://www.zentao.net/download/biz13.5-86523.html)、[旗舰版8.5](https://www.zentao.net/download/max8.5-86524.html)、[IPD版5.5](https://www.zentao.net/download/ipd5.5-86525.html)已经内置AI访问和操作禅道数据的能力，可以直接在禅道网页端使用等同CLI的能力。
-
-##### Q：为什么有些操作（比如操作模块、读写文档）实现不了？
-
-A：CLI目前依赖禅道API 2.0，部分接口还在完善中，敬请期待后续更新。
-
-#### 相关内容
-
-* 禅道官方技能库：https://github.com/easysoft/zentao-skills
-* 禅道CLI开源仓库：https://github.com/easysoft/zentao-cli
+* **Agent找不到命令或技能**：确认CLI安装在Agent执行命令的环境中，`zentao`可通过PATH找到，并已为对应Agent安装、加载技能。
+* **未登录（`E1006`）或Token失效（`E1004`）**：先用`zentao auth status --format=json`核对认证来源。使用本地账号时，在相同配置路径下重新登录；使用环境凭据时，更新运行环境中的对应凭据。
+* **无权限（`E2006`）或版本不支持（`E2010`）**：核对当前账号的禅道权限，并通过操作的`--help`查看最低版本要求。
+* **不想在本机安装CLI**：如果管理员已部署远程MCP服务，可按左侧“MCP服务”中的说明，用服务地址和个人Token接入支持远程MCP的Agent。
 MARKDOWN;
 
 $lang->aiapp->toolkitItems['mcp']['image']    = 'static/images/zentao-mcp.png';
