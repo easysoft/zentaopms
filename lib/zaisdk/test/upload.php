@@ -44,6 +44,38 @@ $formData = zaiFakeTransport::last()['request']['formData'] ?? array();
 zaiTest::assertSame('output/result.txt', $formData['path'] ?? '', 'content 写法同样保留 path 字段');
 zaiTest::assertSame(array('filename' => 'result.txt', 'mime_type' => 'application/octet-stream', 'content' => 'hello'), $formData['file'] ?? array(), 'content 写法组装 file 字段');
 
+/* 技能压缩包使用 bundle 字段，不能被序列化为普通 JSON 文本。 */
+foreach(array('v8' => zaiTestClient(), 'v1/zai' => zaiTestV1Client()) as $profile => $skillClient)
+{
+    $bundle = new CURLFile($specFile, 'application/zip', 'skill.zip');
+    foreach(array('validateBundle', 'publishRevision') as $method)
+    {
+        zaiFakeTransport::reset();
+        $body = array('bundle' => $bundle, 'changelog' => '变更说明');
+        if($method === 'validateBundle') $skillClient->skills->validateBundle($body);
+        else $skillClient->skills->publishRevision('skill-1', $body);
+
+        $request  = zaiFakeTransport::last()['request'];
+        $formData = $request['formData'];
+        zaiTest::assertTrue(!empty($request['multipart']), "{$profile} {$method} 使用 multipart");
+        zaiTest::assertSame($bundle, $formData['bundle'], "{$profile} {$method} 保留 CURLFile 文件对象");
+        zaiTest::assertSame('变更说明', $formData['changelog'], "{$profile} {$method} 保留普通表单字段");
+    }
+
+    $skillClient->skills->validateBundle(array('bundle' => $specFile));
+    $formData = zaiFakeTransport::last()['request']['formData'];
+    zaiTest::assertSame(array('path' => $specFile, 'filename' => 'spec_module.yaml'), $formData['bundle'], "{$profile} bundle 支持本地文件路径");
+
+    $inlineBundle = array('filename' => 'skill.zip', 'mime_type' => 'application/zip', 'content' => "PK\0\xff");
+    $skillClient->skills->publishRevision('skill-1', array('bundle' => $inlineBundle));
+    $formData = zaiFakeTransport::last()['request']['formData'];
+    zaiTest::assertSame($inlineBundle, $formData['bundle'], "{$profile} bundle 保留二进制内容及文件元数据");
+
+    zaiTest::assertThrows(zaiClientError::INVALID_INPUT, function() use ($skillClient) {
+        $skillClient->skills->validateBundle(array('bundle' => false));
+    }, "{$profile} bundle 拒绝不支持的文件类型");
+}
+
 unlink($specFile);
 rmdir($workDir . '/spec/v1');
 rmdir($workDir . '/spec');
