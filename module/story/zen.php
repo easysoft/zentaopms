@@ -1934,6 +1934,23 @@ class storyZen extends story
         if($hiddenPlan) unset($customFields['plan']);
         if($this->app->tab == 'project' || $this->app->tab == 'execution') unset($customFields['parent']);
 
+        /*
+         * TODO【批量创建自定义字段-按需求类型取配置】
+         * 改动：覆盖批量创建字段配置时优先取当前需求类型配置，为空回退 story 配置；多分支产品补充分支字段。
+         * 逻辑：现固定用 story 配置覆盖 requirement、epic 配置，导致这两种类型保存的自定义表单项不生效。
+         * 设计（伪代码）：
+         *   $batchCreateFields = $config->{$storyType}->custom->batchCreateFields ?? '';（当前类型配置优先）
+         *   if(empty($batchCreateFields)) $batchCreateFields = $config->story->custom->batchCreateFields;（回退 story）
+         *   $hasBranchField = strpos(",{$batchCreateFields},", ",{$product->type},") !== false;
+         *   if($product->type != 'normal' && strpos($batchCreateFields, '%s') === false && !$hasBranchField)
+         *   {
+         *       $batchCreateFields = $product->type . ',' . $batchCreateFields;（补充分支字段）
+         *   }
+         *   if($product->type != 'normal') 保持现有行为，sprintf 用分支字段替换 %s
+         *   else                           保持现有行为，trim 去掉多余逗号
+         * 影响：story、requirement、epic 三类批量创建页的自定义表单项展示；多分支产品的分支列显示。
+         */
+
         if($product->type != 'normal')
         {
             $config->{$storyType}->custom->batchCreateFields = sprintf($config->story->custom->batchCreateFields, $product->type);
