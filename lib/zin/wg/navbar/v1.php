@@ -295,20 +295,9 @@ class navbar extends wg
         $activeMenuID     = data('activeMenuID');
         $items            = array();
         $flows            = $config->edition != 'open' ? $app->control->loadModel('my')->getFlowPairs() : array();
-        /*
-          TODO【项目-二级导航-自定义菜单分组】
-          现状：项目菜单通过 project/index 项反推项目模式，无迭代项目菜单不含该项，保存时分组键退化为 project，刷新读取 project-<model>，隐藏和排序失效。
-          设计（伪代码）：
-            $projectID = (int)zget($_SESSION, 'project', 0);                                      // 使用与 customModel::getModuleMenu 相同的当前项目来源
-            if($tab == 'project' && $projectID) $project = $app->dbh->query(...TABLE_PROJECT...)->fetch(); // 按项目 ID 读取真实 model
-            $projectModel = $project ? $project->model : '';
-            ...原菜单项中的 project/index 反推逻辑保留为兜底...
-            $menuGroup = !empty($projectModel) ? "project-$projectModel" : $tab;                  // 保存和读取统一使用 project-<model>
-          备注：
-            - 无迭代项目的菜单项均为 execution 页面，不能从 project/index 菜单项判断模式。
-            - 查询项目 ID 必须转为整数，避免直接拼接会话值。
-        */
-        $projectModel     = '';
+        $projectID        = (int)zget($_SESSION, 'project', 0);
+        $project          = $tab == 'project' && $projectID ? $app->control->loadModel('project')->fetchByID($projectID) : null;
+        $projectModel     = $project ? $project->model : '';
         $navbarInMainMenu = [];
         $activeInMainMenu = '';
         $getMenuIcon      = function($menuItem) use ($lang)
