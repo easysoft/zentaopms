@@ -2,6 +2,10 @@
 declare(strict_types = 1);
 class projectzenTest
 {
+    public $objectModel = null;
+    public $objectTao   = null;
+    public $objectZen   = null;
+
     public function __construct()
     {
         global $tester, $app;

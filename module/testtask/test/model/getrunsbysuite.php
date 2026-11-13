@@ -2,6 +2,7 @@
 <?php
 include dirname(__FILE__, 5) . '/test/lib/init.php';
 
+$tester->dao->delete()->from(TABLE_CASESPEC)->exec();
 zenData('story')->gen(2);
 zenData('testsuite')->gen(1);
 $case = zenData('case')->loadYaml('case');

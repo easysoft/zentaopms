@@ -2,6 +2,7 @@
 <?php
 include dirname(__FILE__, 5) . '/test/lib/init.php';
 
+$tester->dao->delete()->from(TABLE_CASESPEC)->exec();
 $case = zenData('case');
 $case->id->range('1-10');
 $case->product->range('1{10}');
@@ -45,6 +46,7 @@ $module->root->range('1');
 $module->name->range('模块1');
 $module->gen(1);
 
+zenData('user')->gen(1);
 su('admin');
 
 /**
@@ -227,6 +229,7 @@ $app->loadClass('pager', true);
 $null     = new stdclass();
 $pager    = new pager(0, 5, 1);
 $testtask = $tester->loadModel('testtask');
+$tester->session->set('testtaskTestcaseQuery', '1 = 1');
 
 $task1 = (object)array('id' => 0, 'branch' => 0);
 $task2 = (object)array('id' => 1, 'branch' => 0);

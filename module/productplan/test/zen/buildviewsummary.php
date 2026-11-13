@@ -7,13 +7,13 @@ title=测试 productplanZen::buildViewSummary();
 timeout=0
 cid=17665
 
-- 执行productplanTest模块的buildViewSummaryTest方法，参数是$stories1  @本页共 <strong>0</strong> 个，<strong>0</strong> 个， <strong>0</strong> 个，预计 <strong>0</strong> 个工时， 用例覆盖率 <strong>0%</strong> 。
-- 执行productplanTest模块的buildViewSummaryTest方法，参数是$stories2  @本页共 <strong>0</strong> 个，<strong>0</strong> 个， <strong>2</strong> 个，预计 <strong>8</strong> 个工时， 用例覆盖率 <strong>0%</strong> 。
-- 执行productplanTest模块的buildViewSummaryTest方法，参数是$stories3  @本页共 <strong>1</strong> 个，<strong>2</strong> 个， <strong>2</strong> 个，预计 <strong>30</strong> 个工时， 用例覆盖率 <strong>0%</strong> 。
-- 执行productplanTest模块的buildViewSummaryTest方法，参数是$stories4  @本页共 <strong>0</strong> 个，<strong>0</strong> 个， <strong>3</strong> 个，预计 <strong>15</strong> 个工时， 用例覆盖率 <strong>0%</strong> 。
-- 执行productplanTest模块的buildViewSummaryTest方法，参数是$stories5  @本页共 <strong>0</strong> 个，<strong>0</strong> 个， <strong>4</strong> 个，预计 <strong>18</strong> 个工时， 用例覆盖率 <strong>0%</strong> 。
-- 执行productplanTest模块的buildViewSummaryTest方法，参数是$stories6  @本页共 <strong>0</strong> 个，<strong>1</strong> 个， <strong>1</strong> 个，预计 <strong>15</strong> 个工时， 用例覆盖率 <strong>0%</strong> 。
-- 执行productplanTest模块的buildViewSummaryTest方法，参数是$stories7  @本页共 <strong>0</strong> 个，<strong>0</strong> 个， <strong>1</strong> 个，预计 <strong>0</strong> 个工时， 用例覆盖率 <strong>0%</strong> 。
+- 执行productplanTest模块的buildViewSummaryTest方法，参数是$stories1  @本页共 <strong>0</strong> 个，<strong>0</strong> 个， <strong>0</strong> 个，预计 <strong>0</strong> 个小时， 用例覆盖率 <strong>0%</strong> 。
+- 执行productplanTest模块的buildViewSummaryTest方法，参数是$stories2  @本页共 <strong>0</strong> 个，<strong>0</strong> 个， <strong>2</strong> 个，预计 <strong>8</strong> 个小时， 用例覆盖率 <strong>0%</strong> 。
+- 执行productplanTest模块的buildViewSummaryTest方法，参数是$stories3  @本页共 <strong>1</strong> 个，<strong>2</strong> 个， <strong>2</strong> 个，预计 <strong>30</strong> 个小时， 用例覆盖率 <strong>0%</strong> 。
+- 执行productplanTest模块的buildViewSummaryTest方法，参数是$stories4  @本页共 <strong>0</strong> 个，<strong>0</strong> 个， <strong>3</strong> 个，预计 <strong>15</strong> 个小时， 用例覆盖率 <strong>0%</strong> 。
+- 执行productplanTest模块的buildViewSummaryTest方法，参数是$stories5  @本页共 <strong>0</strong> 个，<strong>0</strong> 个， <strong>4</strong> 个，预计 <strong>18</strong> 个小时， 用例覆盖率 <strong>0%</strong> 。
+- 执行productplanTest模块的buildViewSummaryTest方法，参数是$stories6  @本页共 <strong>0</strong> 个，<strong>1</strong> 个， <strong>1</strong> 个，预计 <strong>15</strong> 个小时， 用例覆盖率 <strong>0%</strong> 。
+- 执行productplanTest模块的buildViewSummaryTest方法，参数是$stories7  @本页共 <strong>0</strong> 个，<strong>0</strong> 个， <strong>1</strong> 个，预计 <strong>0</strong> 个小时， 用例覆盖率 <strong>0%</strong> 。
 
 */
 
@@ -21,6 +21,8 @@ include dirname(__FILE__, 5) . '/test/lib/init.php';
 include dirname(__FILE__, 2) . '/lib/zen.class.php';
 
 su('admin');
+
+zenData('case')->gen(0);
 
 $productplanTest = new productplanZenTest();
 
@@ -193,10 +195,10 @@ $parentStory2->status = 'active';
 $parentStory2->closedReason = '';
 $stories7[] = $parentStory2;
 
-r($productplanTest->buildViewSummaryTest($stories1)) && p() && e('本页共 <strong>0</strong> 个，<strong>0</strong> 个， <strong>0</strong> 个，预计 <strong>0</strong> 个工时， 用例覆盖率 <strong>0%</strong> 。');
-r($productplanTest->buildViewSummaryTest($stories2)) && p() && e('本页共 <strong>0</strong> 个，<strong>0</strong> 个， <strong>2</strong> 个，预计 <strong>8</strong> 个工时， 用例覆盖率 <strong>0%</strong> 。');
-r($productplanTest->buildViewSummaryTest($stories3)) && p() && e('本页共 <strong>1</strong> 个，<strong>2</strong> 个， <strong>2</strong> 个，预计 <strong>30</strong> 个工时， 用例覆盖率 <strong>0%</strong> 。');
-r($productplanTest->buildViewSummaryTest($stories4)) && p() && e('本页共 <strong>0</strong> 个，<strong>0</strong> 个， <strong>3</strong> 个，预计 <strong>15</strong> 个工时， 用例覆盖率 <strong>0%</strong> 。');
-r($productplanTest->buildViewSummaryTest($stories5)) && p() && e('本页共 <strong>0</strong> 个，<strong>0</strong> 个， <strong>4</strong> 个，预计 <strong>18</strong> 个工时， 用例覆盖率 <strong>0%</strong> 。');
-r($productplanTest->buildViewSummaryTest($stories6)) && p() && e('本页共 <strong>0</strong> 个，<strong>1</strong> 个， <strong>1</strong> 个，预计 <strong>15</strong> 个工时， 用例覆盖率 <strong>0%</strong> 。');
-r($productplanTest->buildViewSummaryTest($stories7)) && p() && e('本页共 <strong>0</strong> 个，<strong>0</strong> 个， <strong>1</strong> 个，预计 <strong>0</strong> 个工时， 用例覆盖率 <strong>0%</strong> 。');
+r($productplanTest->buildViewSummaryTest($stories1)) && p() && e('本页共 <strong>0</strong> 个，<strong>0</strong> 个， <strong>0</strong> 个，预计 <strong>0</strong> 个小时， 用例覆盖率 <strong>0%</strong> 。');
+r($productplanTest->buildViewSummaryTest($stories2)) && p() && e('本页共 <strong>0</strong> 个，<strong>0</strong> 个， <strong>2</strong> 个，预计 <strong>8</strong> 个小时， 用例覆盖率 <strong>0%</strong> 。');
+r($productplanTest->buildViewSummaryTest($stories3)) && p() && e('本页共 <strong>1</strong> 个，<strong>2</strong> 个， <strong>2</strong> 个，预计 <strong>30</strong> 个小时， 用例覆盖率 <strong>0%</strong> 。');
+r($productplanTest->buildViewSummaryTest($stories4)) && p() && e('本页共 <strong>0</strong> 个，<strong>0</strong> 个， <strong>3</strong> 个，预计 <strong>15</strong> 个小时， 用例覆盖率 <strong>0%</strong> 。');
+r($productplanTest->buildViewSummaryTest($stories5)) && p() && e('本页共 <strong>0</strong> 个，<strong>0</strong> 个， <strong>4</strong> 个，预计 <strong>18</strong> 个小时， 用例覆盖率 <strong>0%</strong> 。');
+r($productplanTest->buildViewSummaryTest($stories6)) && p() && e('本页共 <strong>0</strong> 个，<strong>1</strong> 个， <strong>1</strong> 个，预计 <strong>15</strong> 个小时， 用例覆盖率 <strong>0%</strong> 。');
+r($productplanTest->buildViewSummaryTest($stories7)) && p() && e('本页共 <strong>0</strong> 个，<strong>0</strong> 个， <strong>1</strong> 个，预计 <strong>0</strong> 个小时， 用例覆盖率 <strong>0%</strong> 。');

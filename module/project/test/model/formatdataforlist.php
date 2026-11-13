@@ -9,9 +9,9 @@ cid=17812
 
 - 执行projectTest模块的formatDataForListTest方法，参数是$project1, $PMList1
  - 属性budget @¥ 5万
- - 属性estimate @120h
-- 属性consume @80h
-- 属性surplus @40h
+ - 属性estimate @120
+- 属性consume @80
+- 属性surplus @40
 - 属性PM @pm1
 - 属性PMName @项目经理1
 - 属性PMAvatar @avatar1.jpg
@@ -71,7 +71,7 @@ $project1->end = '2024-12-31';
 $project1->PM = 'pm1';
 $project1->status = 'doing';
 $PMList1 = array('pm1' => (object)array('id' => 6, 'realname' => '项目经理1', 'avatar' => 'avatar1.jpg'));
-r($projectTest->formatDataForListTest($project1, $PMList1)) && p('budget,estimate,consume,surplus,PM,PMName,PMAvatar') && e('¥ 5万,120h,80h,40h,pm1,项目经理1,avatar1.jpg');
+r($projectTest->formatDataForListTest($project1, $PMList1)) && p('budget,estimate,consume,surplus,PM,PMName,PMAvatar') && e('¥ 5万,120,80,40,pm1,项目经理1,avatar1.jpg');
 
 // 测试步骤2：预算为0的项目格式化
 $project2 = new stdClass();

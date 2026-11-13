@@ -2902,9 +2902,8 @@ class projectModel extends model
 
         $project->budget      = $project->budget != 0 ? zget($this->lang->project->currencySymbol, $project->budgetUnit) . ' ' . $projectBudget : $this->lang->project->future;
         $project->statusTitle = $this->processStatus('project', $project);
-        $project->estimate    = $project->estimate . $this->lang->project->workHourUnit;
-        $project->consume     = $project->consumed . $this->lang->project->workHourUnit;
-        $project->surplus     = $project->left     . $this->lang->project->workHourUnit;
+        if(!isset($project->consume)) $project->consume = $project->consumed;
+        if(!isset($project->surplus)) $project->surplus = $project->left;
         $project->progress    = $project->progress;
         $project->end         = $project->end == LONG_TIME ? $this->lang->project->longTime : $project->end;
         $project->invested    = !empty($this->config->execution->defaultWorkhours) ? round($project->consumed / $this->config->execution->defaultWorkhours, 2) : 0;

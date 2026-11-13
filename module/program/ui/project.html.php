@@ -39,7 +39,6 @@ $waitCount      = 0;
 $doingCount     = 0;
 $suspendedCount = 0;
 $closedCount    = 0;
-$isEffortDay    = helper::isEffortDay();
 $projectIdList  = array_column($projectStats, 'id');
 $storyGroup     = $this->loadModel('story')->fetchStoriesByProjectIdList($projectIdList);
 $executionGroup = $this->loadModel('execution')->fetchExecutionsByProjectIdList($projectIdList);
@@ -67,12 +66,9 @@ foreach($projectStats as $project)
     }
 
     $project = $this->project->formatDataForList($project, $PMList);
-    if($isEffortDay)
-    {
-        $project->estimate = helper::formatEffort((float)$project->estimate);
-        $project->consume  = helper::formatEffort((float)$project->consumed);
-        $project->left     = helper::formatEffort((float)$project->left);
-    }
+    $project->estimate = helper::formatEffort((float)$project->estimate);
+    $project->consume  = helper::formatEffort((float)$project->consumed);
+    $project->left     = helper::formatEffort((float)$project->left);
 }
 
 $canBatchEdit = hasPriv('project', 'batchEdit');
