@@ -934,7 +934,9 @@ class upgradeModel extends model
         preg_match_all('/CREATE TABLE [^`]*`([^`]*)`/', $createHead, $out);
         if(!isset($out[1][0])) return $changes;
 
-        $table = str_replace($this->config->db->defaultPrefix, $this->config->db->prefix, $out[1][0]);
+        /* 标准 SQL 已在 getStandardSQLs() 中完成实际前缀替换。 */
+        /* Standard SQL has already been normalized to the configured prefix in getStandardSQLs(). */
+        $table = $out[1][0];
         if($table == $this->config->db->prefix . 'metriclib') return $changes; // 度量库表数据量过大，检查到表结构不一致执行升级会导致长时间卡死，跳过检查。Skip checking metriclib table because it has too much data and checking it will cause long time stuck.
 
         $fields = array();
