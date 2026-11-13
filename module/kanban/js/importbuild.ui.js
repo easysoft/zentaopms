@@ -50,7 +50,22 @@ window.onSearchBuilds = function(result)
 // #   - result[0] 不是链接元素（无 build 查看权限）-> 直接跳过，不补充 data-app
 // # 前端：仅影响点击构建名称后打开详情页所属的应用（项目/执行），不改变表格数据、排序与分页
 // #endregion
+/**
+ * 渲染导入构建列表的单元格。
+ * Render the cell of the import build list.
+ *
+ * @param  array  result
+ * @param  object col
+ * @param  object row
+ * @access public
+ * @return array
+ */
 window.renderCell = function(result, {col, row})
 {
-    // TODO: 按上方设计实现
+    /* 集成构建和无迭代型项目下的构建，详情页在“项目”应用下打开。Builds of integrated or no-multiple project should be opened in project app. */
+    if(col.name == 'name' && row.data.isProjectBuild && result[0] && result[0].props)
+    {
+        result[0].props['data-app'] = 'project';
+    }
+    return result;
 };
