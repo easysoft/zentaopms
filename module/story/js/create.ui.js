@@ -194,10 +194,17 @@ window.afterFormRestore = function(formData)
         finish();
     }, 2000);
 
+    const twinsTimeout = setTimeout(function()
+    {
+        twinsDone = true;
+        finish();
+    }, 10000);
+
     window.restoreSourceLinkage(formData);
     window.restoreGradeLinkage(formData);
     window.restoreTwinsStoryRows(formData, function()
     {
+        clearTimeout(twinsTimeout);
         twinsDone = true;
         finish();
     });
@@ -246,11 +253,11 @@ window.restoreTwinsStoryRows = function(formData, callback)
     }
 
     const rows = [];
-    for(const index in rowData)
+    rowData.forEach(function(row)
     {
-        rows.push(rowData[index]);
-    }
-    if(rows.length == 0)
+        rows.push(row);
+    });
+    if(rows.length === 0)
     {
         finish();
         return;
@@ -298,6 +305,8 @@ window.ensureTwinsStoryRows = function(count)
     const parentPicker = $('[name=parent]').zui('picker');
     if(!parentPicker) return 0;
 
+    const parentValue = parentPicker.$.value;
+
     const getRows = function()
     {
         return $('.twinsStoryBox .switchBranch, .twinsStoryBox .newLine');
@@ -313,8 +322,42 @@ window.ensureTwinsStoryRows = function(count)
         if(getRows().length === before) break;
     }
 
+    const restoredPicker = $('[name=parent]').zui('picker');
+    if(restoredPicker && parentValue !== undefined) restoredPicker.$.changeState({value: parentValue});
+
     return getRows().length;
 };
+
+/**
+ * 等待元素出现并在超时后执行回调
+ * @param selector - 元素选择器
+ * @param callback - 元素出现或超时后的回调
+ * @param timeout - 超时时间，单位毫秒，默认 5000
+ */
+function waitDomOrTimeout(selector, callback, timeout)
+{
+    let finished = false;
+    const done = function()
+    {
+        if(finished) return;
+        finished = true;
+        callback();
+    };
+
+    const timer = setTimeout(done, timeout || 5000);
+    if(typeof window.waitDom !== 'function')
+    {
+        clearTimeout(timer);
+        done();
+        return;
+    }
+
+    window.waitDom(selector, function()
+    {
+        clearTimeout(timer);
+        done();
+    });
+}
 
 // #region
 // 入参：index（行索引）、rowData（该行数据）、callback（完成回调）
@@ -358,42 +401,40 @@ window.restoreTwinsStoryRow = function(index, rowData, callback)
         branchPicker.$.setValue(rowData.branches, true);
 
         const productID = $('[name=product]').val();
-        let pending = 2;
-        const done = function()
+        const loads = [
+            function(done)
+            {
+                window.loadModuleForTwins(productID, rowData.branches, index, function(picker)
+                {
+                    if(picker) picker.$.setValue(rowData.modules === undefined ? '' : rowData.modules, true);
+                    done();
+                });
+            },
+            function(done)
+            {
+                window.loadPlanForTwins(productID, rowData.branches, index, function(picker)
+                {
+                    if(picker) picker.$.setValue(rowData.plans === undefined ? '' : rowData.plans, true);
+                    done();
+                });
+            }
+        ];
+
+        let pending = loads.length;
+        const markDone = function()
         {
             if(--pending === 0) finish();
         };
 
-        window.loadModuleForTwins(productID, rowData.branches, index, function(picker)
+        loads.forEach(function(load)
         {
-            if(picker)
-            {
-                picker.$.setValue(rowData.modules === undefined ? '' : rowData.modules, true);
-            }
-            done();
-        });
-        window.loadPlanForTwins(productID, rowData.branches, index, function(picker)
-        {
-            if(picker)
-            {
-                picker.$.setValue(rowData.plans === undefined ? '' : rowData.plans, true);
-            }
-            done();
+            load(markDone);
         });
     };
 
-    let wait = window.waitDom;
-    if(typeof wait !== 'function')
+    waitDomOrTimeout(`#modules_${index} .pick-value`, function()
     {
-        wait = function(_selector, callback)
-        {
-            callback();
-        };
-    }
-
-    wait(`#modules_${index} .pick-value`, function()
-    {
-        wait(`#plans_${index} .pick-value`, restoreValue);
+        waitDomOrTimeout(`#plans_${index} .pick-value`, restoreValue);
     });
 };
 
