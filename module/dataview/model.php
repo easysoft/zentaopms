@@ -113,44 +113,22 @@ class dataviewModel extends model
     public function getAliasNames(object $statement, array $moduleNames): array
     {
         $aliasNames = array();
-        /*
-         * TODO【dataview-getAliasNames-跳过空表名】
-         * 现状：遍历 statement 的 from、join 时，直接把 table、alias 当作数组下标。子查询没有真实表名时这两个值为 null，PHP 8 报 Using null as an array offset is deprecated。表名能在 moduleNames 中匹配时，才写入别名映射。
-         * 设计（伪代码）：
-         *   foreach($statement->from as $from)
-         *   {
-         *       if(table 或 alias 未设置或为空字符串) continue;   // 子查询，不能作为数组下标
-         *       if(isset($moduleNames[$from->table])) $aliasNames[$from->alias] = $from->table;   // 保持现有行为
-         *   }
-         *   foreach($statement->join as $join)
-         *   {
-         *       if(expr->table 或 expr->alias 未设置或为空字符串) continue;   // 子查询，不能作为数组下标
-         *       if(isset($moduleNames[$join->expr->table])) $aliasNames[$join->expr->alias] = $join->expr->table;   // 保持现有行为
-         *   }
-         *   return $aliasNames;
-         * 备注：
-         *   - 表名、别名来自 sqlparser 解析出的 statement。子查询的 table 为 null，alias 仍可能有值（如 t），不能用来查 moduleNames。
-         *   - 先用 isset 判断再取值，避免把 null 传进数组下标。
-         *   - 空表名不写入 aliasNames。调用方 pivot::processFieldSettings 仍按原逻辑合并字段。无写库、无 action。
-         */
         if(isset($statement->from))
         {
             foreach($statement->from as $from)
             {
-                if(isset($moduleNames[$from->table]))
-                {
-                    $aliasNames[$from->alias] = $from->table;
-                }
+                /* 子查询没有表名或别名，不能作为数组下标。 */
+                if(empty($from->table) || empty($from->alias)) continue;
+                if(isset($moduleNames[$from->table])) $aliasNames[$from->alias] = $from->table;
             }
         }
         if(isset($statement->join))
         {
             foreach($statement->join as $join)
             {
-                if(isset($moduleNames[$join->expr->table]))
-                {
-                    $aliasNames[$join->expr->alias] = $join->expr->table;
-                }
+                /* 子查询没有表名或别名，不能作为数组下标。 */
+                if(empty($join->expr->table) || empty($join->expr->alias)) continue;
+                if(isset($moduleNames[$join->expr->table])) $aliasNames[$join->expr->alias] = $join->expr->table;
             }
         }
 
