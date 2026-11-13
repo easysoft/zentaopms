@@ -679,6 +679,23 @@ $config->featureGroup->other    = array('program', 'devops', 'kanban', 'setCode'
 
 $config->db->sqliteBlacklist    = array('sqlite_queue', 'cron');
 $config->hasDropmenuApps        = array('program', 'project', 'product', 'execution', 'qa', 'admin', 'bi', 'feedback', 'demandpool', 'devops');
+/*
+  TODO【需求详情-1.5级导航-分支下拉】
+  现状：用户需求、业务需求详情页分别由 requirement::view / epic::view 路由，内部通过
+        fetch('story', 'view') 复用需求详情页。1.5 级导航在 lib/zin/wg/dropmenu/v1.php::buildSubDropMenu()
+        中按 $app->rawModule 校验分支菜单白名单，而 rawModule 仍是 requirement / epic，
+        本白名单未包含这两个模块，导致多分支产品下详情页不展示分支下拉菜单。
+  设计（伪代码）：
+    将 requirement、epic 加入 $config->hasBranchMenuModules。
+        - buildSubDropMenu() 通过白名单校验后，按 $tab == 'product' 构建分支下拉菜单；// 保持现有行为
+        - 分支菜单链接由 product::getProductLink() 生成，该方法已支持 requirement/epic 的 view 等方法
+          （见 module/product/model.php 中 in_array($module, array('story', 'epic', 'requirement')) 分支），无需改动；
+        - story（软件需求）详情页现有行为保持不变。// 保持现有行为
+  备注：
+    - 不能把模块名归一化为 story：产品切换、分支切换链接的 storyType 会变成 story，
+      偏离当前页面的需求类型。
+    - 该配置仅被 buildSubDropMenu() 使用，新增模块不会影响其他页面。
+*/
 $config->hasBranchMenuModules   = array('product', 'story', 'release', 'bug', 'testcase', 'testtask', 'branch', 'tree', 'workflowgroup', 'deliverable', 'process', 'activity', 'review', 'reviewcl', 'stage', 'auditcl');
 $config->excludeBranchMenu      = array('product-dashboard', 'product-view', 'product-whitelist', 'product-addwhitelist', 'branch-manage', 'branch-batchedit');
 $config->excludeDropmenuList    = array('program-browse', 'program-productview', 'program-kanban', 'product-all', 'product-index', 'product-kanban', 'project-kanban', 'execution-all', 'execution-executionkanban', 'project-browse', 'project-template', 'project-createtemplate', 'project-batchedit', 'product-batchedit', 'admin-index', 'product-create', 'project-create', 'execution-create', 'program-create', 'execution-batchedit', 'metric-preview', 'metric-browse', 'metric-view', 'metriclib-browse', 'qa-index', 'caselib-create', 'feedback-batchedit', 'feedback-batchclose', 'feedback-showimport', 'dimension-browse', 'dataview-browse', 'dataview-create', 'dataview-query', 'ticket-batchedit', 'ticket-batchfinish', 'ticket-batchactivate', 'ticket-showimport', 'file-download', 'feedback-products');
