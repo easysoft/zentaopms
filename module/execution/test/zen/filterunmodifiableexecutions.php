@@ -33,6 +33,7 @@ su('admin');
 
 global $config, $tester;
 
+$tester->app->user->admin = true;
 $executionTest = new executionZenTest();
 
 $closedExecution = new stdclass();
