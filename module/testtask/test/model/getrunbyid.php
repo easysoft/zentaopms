@@ -3,6 +3,7 @@
 include dirname(__FILE__, 5) . '/test/lib/init.php';
 
 zenData('case')->loadYaml('case')->gen(5);
+zenData('casespec')->gen(0);
 zenData('testrun')->gen(5);
 
 /**
