@@ -4,6 +4,7 @@ include dirname(__FILE__, 5) . '/test/lib/init.php';
 include dirname(__FILE__, 2) . '/lib/model.class.php';
 
 su('admin');
+zenData('bug')->gen(0);
 
 /**
 
@@ -11,11 +12,11 @@ title=测试 codescanModel->getLinkedBugList();
 timeout=0
 cid=0
 
-- 测试默认空参数返回数组 >> 0
-- 测试空问题列表返回0 >> empty,0,empty,0
-- 测试带status参数 >> 0
-- 测试带int参数 >> 0
-- 测试单个问题active状态返回0 >> 1,1,active,0
+- 执行test模块的getlinkedbuglistTest方法  @0
+- 执行test模块的getlinkedbuglistTest方法，参数是array  @0
+- 执行test模块的getlinkedbuglistTest方法，参数是array  @0
+- 执行test模块的getlinkedbuglistTest方法，参数是1, 'active'  @0
+- 执行test模块的getlinkedbuglistTest方法，参数是0, 'resolved'  @0
 
 */
 
