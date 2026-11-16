@@ -38,6 +38,7 @@ foreach($issues as $issue) $tester->dao->insert(TABLE_SCANISSUE)->data((object)$
 
 /* 造一条已转Bug的缺陷，issueKey 存的是扫描问题 ID。 */
 $tester->dao->delete()->from(TABLE_BUG)->where('id')->eq(1)->exec();
+$tester->dao->delete()->from(TABLE_BUG)->where('issueKey')->eq('2')->exec();
 $tester->dao->insert(TABLE_BUG)->data((object)array('id' => 1, 'product' => 1, 'issueKey' => '2', 'deleted' => 0))->exec();
 
 su('admin');

@@ -2,8 +2,11 @@
 <?php
 include dirname(__FILE__, 5) . '/test/lib/init.php';
 include dirname(__FILE__, 2) . '/lib/model.class.php';
-zenData('entry')->loadYaml('entry', false, 2)->gen(1, true, false);
-zenData('action')->gen(0);
+
+global $tester;
+$tester->dao->query('TRUNCATE TABLE ' . TABLE_ACTION);
+$tester->dao->query('TRUNCATE TABLE ' . TABLE_ACTIONRECENT);
+$tester->dao->query('TRUNCATE TABLE ' . TABLE_SCANISSUE);
 
 /**
 
@@ -23,10 +26,40 @@ cid=0
 
 su('admin');
 $test = new codescanModelTest();
-global $tester;
 
-r($test->changeIssueStateTest(1, 'solved', 'fixed', '2026-07-01', 0)) && p() && e('1');
-r($test->changeIssueStateTest(array(3, 4, 5), 'solved', 'duplicate', '2026-07-02', 0)) && p() && e('1');
+$model = new class extends codescanModel
+{
+    public function loadModel($moduleName, $appName = ''): object|bool
+    {
+        if($moduleName != 'gitfox') return parent::loadModel($moduleName, $appName);
+
+        $gitfox = new class
+        {
+            public function request($url, $method = 'GET', $data = array(), $parseResponse = true, string $account = '')
+            {
+                return new stdclass();
+            }
+        };
+        $this->gitfox = $gitfox;
+        return $gitfox;
+    }
+
+    public function getScanIssue(int $issueID, bool $showBug = true): object|array|bool
+    {
+        $issue = new stdclass();
+        $issue->repoID = 24;
+        return $issue;
+    }
+};
+
+$changeIssueState = function($issueIdList, string $status, string $solution = '', string $solutionDate = '', int $ignoreDate = 0) use ($model)
+{
+    $result = $model->changeIssueState($issueIdList, $status, $solution, $solutionDate, $ignoreDate);
+    return dao::isError() ? array() : $result;
+};
+
+r($changeIssueState(1, 'solved', 'fixed', '2026-07-01', 0)) && p() && e('1');
+r($changeIssueState(array(3, 4, 5), 'solved', 'duplicate', '2026-07-02', 0)) && p() && e('1');
 
 $batchActions = $tester->dao->select('`id`,`action`')->from(TABLE_ACTION)
     ->where('objectType')->eq('codescanissue')
@@ -35,6 +68,6 @@ $batchActions = $tester->dao->select('`id`,`action`')->from(TABLE_ACTION)
 r(count($batchActions)) && p() && e('3');
 r(reset($batchActions)->action) && p() && e('solvedscanissue');
 
-r($test->changeIssueStateTest(6, 'wait')) && p() && e('1');
-r($test->changeIssueStateTest(0, 'wait')) && p() && e('1');
-r($test->changeIssueStateTest(7, 'fixed')) && p() && e('1');
+r($changeIssueState(6, 'wait')) && p() && e('1');
+r($changeIssueState(0, 'wait')) && p() && e('1');
+r($changeIssueState(7, 'fixed')) && p() && e('1');
