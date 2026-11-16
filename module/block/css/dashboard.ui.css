@@ -28,7 +28,7 @@ body {padding-bottom: 20px;}
 #dashboard .dashboard-block-header {padding-left: 16px;}
 #dashboard .has-content .dashboard-block-title {width: 0; overflow: hidden; opacity: 0; height: 1em;}
 
-#featureNoticeModal .modal-body {padding: 24px 0;}
+#featureNoticeModal .modal-body {padding: 30px;}
 #featureNoticeModal .modal-dialog, #featureNoticeModal .modal-content {max-height: 100vh;}
 #featureNoticeModal .page-block img {width: 800px; height: 460px;}
 #featureNoticeModal .page-block > img {margin: 0 auto;}
