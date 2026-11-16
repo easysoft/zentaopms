@@ -18,9 +18,6 @@ cid=16922
 include dirname(__FILE__, 5) . '/test/lib/init.php';
 include dirname(__FILE__, 2) . '/lib/model.class.php';
 
-zendata('kanban')->loadYaml('kanban_getkanbancallback', false, 2)->gen(10);
-zendata('kanbanregion')->loadYaml('kanbanregion_getkanbancallback', false, 2)->gen(10);
-
 su('admin');
 
 $kanbanTest = new kanbanModelTest();

@@ -104,4 +104,16 @@ class taskZenTest extends baseTest
 
         return $result;
     }
+
+    /**
+     * Test applyEffortDayReportLang method.
+     *
+     * @access public
+     * @return object
+     */
+    public function applyEffortDayReportLangTest(): object
+    {
+        $this->invokeArgs('applyEffortDayReportLang');
+        return $this->instance->lang->task->report;
+    }
 }

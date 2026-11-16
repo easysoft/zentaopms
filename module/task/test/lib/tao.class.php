@@ -51,6 +51,22 @@ class taskTaoTest extends baseTest
     }
 
     /**
+     * Test formatTeamHistoryLine method.
+     *
+     * @param  string $account
+     * @param  mixed  $estimate
+     * @param  mixed  $consumed
+     * @param  mixed  $left
+     * @param  array  $userPairs
+     * @access public
+     * @return string
+     */
+    public function formatTeamHistoryLineTest(string $account, mixed $estimate, mixed $consumed, mixed $left, array $userPairs): string
+    {
+        return $this->invokeArgs('formatTeamHistoryLine', [$account, $estimate, $consumed, $left, $userPairs]);
+    }
+
+    /**
      * 测试根据父任务状态更新父任务信息。
      * Test update parent by status and child.
      *
@@ -587,7 +603,7 @@ class taskTaoTest extends baseTest
      * @access public
      * @return array
      */
-    public function updateTeamByEffortTest(int $effortID, object $record, int $taskID, mixed $task = null, string $lastDate): array
+    public function updateTeamByEffortTest(int $effortID, object $record, int $taskID, mixed $task = null, string $lastDate = ''): array
     {
         $task        = $this->instance->getByID($taskID);
         $currentTeam = $this->instance->getTeamByAccount($task->team);
