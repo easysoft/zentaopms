@@ -132,11 +132,27 @@ class installModel extends model
         if(empty($defaultPrefix)) $defaultPrefix = $this->config->db->defaultPrefix;
         if(empty($prefix))        $prefix        = $this->config->db->prefix;
 
-        $dbName = in_array($driver, $this->config->pgsqlDriverList) ? $schema : $name;
-        $sql    = str_replace("`{$defaultPrefix}", $dbName . ".`{$defaultPrefix}", $sql);
-        $sql    = str_replace('`ztv_', $dbName . '.`ztv_', $sql);
-        $sql    = str_replace($defaultPrefix, $prefix, $sql);
-        $sql    = str_replace('__DATABASE__', $name, $sql);
+        $dbName      = in_array($driver, $this->config->pgsqlDriverList) ? $schema : $name;
+        $useCustom   = $prefix !== $defaultPrefix;
+        $placeholder = '__ZENTAO_CUSTOM_TABLE_PREFIX__';
+
+        /* 先保护已经存在的自定义前缀，避免自定义前缀包含默认前缀时被二次替换。 */
+        /* Protect existing custom prefixes so a custom prefix containing the default prefix is not replaced twice. */
+        if($useCustom) $sql = str_replace($prefix, $placeholder, $sql);
+
+        /* 只给未带数据库限定的默认前缀表名追加数据库，保证重复处理时结果不变。 */
+        /* Qualify only unqualified default-prefix table names so repeated processing remains idempotent. */
+        $sql = preg_replace('/(?<!\.)`' . preg_quote($defaultPrefix, '/') . '/', $dbName . '.`' . $defaultPrefix, $sql);
+        $sql = preg_replace('/(?<!\.)`ztv_/', $dbName . '.`ztv_', $sql);
+        $sql = str_replace($defaultPrefix, $prefix, $sql);
+        if($useCustom)
+        {
+            /* 恢复已有的自定义前缀表名，并仅在尚未限定时追加数据库。 */
+            /* Restore existing custom-prefix table names and qualify them only when not already qualified. */
+            $sql = preg_replace('/(?<!\.)`' . preg_quote($placeholder, '/') . '/', $dbName . '.`' . $placeholder, $sql);
+            $sql = str_replace($placeholder, $prefix, $sql);
+        }
+        $sql = str_replace('__DATABASE__', $name, $sql);
         return $sql;
     }
 

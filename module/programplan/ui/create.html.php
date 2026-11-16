@@ -198,21 +198,11 @@ $fnGenerateFields = function() use ($lang, $requiredFields, $showFields, $fields
         }
         if($name == 'defaultPoint') $field['hidden'] = true;
 
-        /*
-          TODO【项目阶段-设置阶段-不并行关闭日期同上】
-          现状：计划开始、计划完成的 defaultDitto 只看是否已有负责人或计划日期。IPD 一级阶段默认不并行时，仍会默认打开同上。
-          设计（伪代码）：
-            if(字段开启了 ditto)
-            {
-                defaultDitto = 已有负责人或计划日期 ? 'off' : 'on'; // 保持现有行为
-                if(项目是 ipd 且 planID 为空 且 project.parallel 为空 且字段是 begin 或 end)
-                    defaultDitto = 'off'; // 不并行时不默认同上，避免打开页面就按上一行覆盖日期
-            }
-          备注：
-            - 按钮显隐不在这里做。max 版本计划完成列会被 hook 改成 endBox，并原样带走 defaultDitto。
-            - parallel 用 empty 判断，0 和 "0" 都视为不并行。
-        */
-        if(isset($field['ditto']) && $field['ditto']) $field['defaultDitto'] = $defaultDitto;
+        if(isset($field['ditto']) && $field['ditto'])
+        {
+            $field['defaultDitto'] = $defaultDitto;
+            if($project->model == 'ipd' && empty($planID) && empty($project->parallel) && in_array($name, array('begin', 'end'))) $field['defaultDitto'] = 'off';
+        }
 
         if($name == 'name') $field['width'] = '240px';
         if(!isset($field['width'])) $field['width'] = '120px';
