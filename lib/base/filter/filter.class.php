@@ -524,6 +524,20 @@ class baseValidater
     public static function checkFieldName($var): bool
     {
         if(!is_string($var)) return false;
+
+        /*
+         * TODO【大屏-年度筛选-字段名校验】
+         * 现状：只接受字母、数字、下划线和点。公司年度汇总大屏的年份、月份字段是 t1.`year`、t1.`month`，反引号被判非法后 setFilterSQL 直接跳过条件，投入产出比就会把各年按月份叠在一起。
+         * 设计（伪代码）：
+         *   // 每一段要么是不带引号的标识符，要么是一对反引号完整包住的标识符，段与段用点连接
+         *   // 允许 year、t1.year、t1.`year`、`t1`.`year`
+         *   // 只开一边反引号的 t1.`year、year` 不通过
+         *   return 匹配 /^(?:[A-Za-z_][A-Za-z0-9_]*|`[A-Za-z_][A-Za-z0-9_]*`)(?:\.(?:[A-Za-z_][A-Za-z0-9_]*|`[A-Za-z_][A-Za-z0-9_]*`))*$/
+         *   // 空格、分号、括号、运算符仍然拒绝
+         * 备注：
+         *   - screen2/4/6/1001 的 filterCharts.field 就是 t1.`year`。校验通过后，setFilterSQL 才能拼出 WHERE t1.`year` = '年份'。
+         *   - 不要放宽到任意字符。t1.`year`; DROP、year OR 1=1 仍须返回 false。
+         */
         return preg_match('/^[A-Za-z_][A-Za-z0-9_.]*$/', $var) === 1;
     }
 
