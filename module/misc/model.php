@@ -251,26 +251,18 @@ class miscModel extends model
             }
             $moreLink = $linkItem ? 'https://api.zentao.net/goto.php?item=' . $linkItem : '';
 
-            /*
-             * TODO【新功能提醒-弹窗布局-按图文案】
-             * 现状：buildFeatureNoticePages() 只把 images 每项展开为图片页，不支持图片级 title/desc。
-             * 设计（伪代码）：
-             *   foreach($images as $image)
-             *   {
-             *       if(is_array($image)) $src = $image['src'] ?? ''; $title = $image['title'] ?? ''; $desc = $image['desc'] ?? '';
-             *       else                 $src = $image; $title = ''; $desc = '';
-             *       if(empty($src)) continue;
-             *       ...生成 page，并带入 title/desc...
-             *   }
-             * 备注：
-             *   - 仅数组项支持文案，旧字符串图片保持纯图片页。
-             *   - title/desc 分别可选，任一非空时由视图切换左文右图。
-             */
             foreach($images as $image)
             {
+                $title = is_array($image) ? ($image['title'] ?? '') : '';
+                $desc  = is_array($image) ? ($image['desc']  ?? '') : '';
+                $src   = is_array($image) ? ($image['src']   ?? '') : $image;
+                if(empty($src)) continue;
+
                 $pages[] = array(
                     'code'     => $feature['code'],
-                    'src'      => str_replace('{lang}', $clientLang, $image),
+                    'src'      => str_replace('{lang}', $clientLang, $src),
+                    'title'    => $title,
+                    'desc'     => $desc,
                     'moreLink' => $moreLink
                 );
             }
