@@ -522,6 +522,7 @@ $lang->ai->targetForm['story']['create']            = 'Create ' . $lang->SRCommo
 $lang->ai->targetForm['story']['batchcreate']       = 'Batch Create ' . $lang->SRCommon;
 $lang->ai->targetForm['story']['totask']            = $lang->SRCommon . ' to Task';
 $lang->ai->targetForm['story']['testcasecreate']    = $lang->SRCommon . ' to Test Case';
+$lang->ai->targetForm['story']['testcasebatchcreate'] = 'Testfälle gesammelt erstellen';
 $lang->ai->targetForm['story']['edit']              = 'Edit ' . $lang->SRCommon;
 $lang->ai->targetForm['story']['batchedit']         = 'Batch Edit ' . $lang->SRCommon;
 $lang->ai->targetForm['story']['change']            = 'Change ' . $lang->SRCommon;
@@ -1273,6 +1274,20 @@ $lang->ai->formSchema['testcase']['create']->properties->steps->items->propertie
 $lang->ai->formSchema['testcase']['create']->properties->steps->items->properties->expect->description  = 'Expectation of step';
 $lang->ai->formSchema['testcase']['create']->required = array('type', 'title', 'steps');
 $lang->ai->formSchema['testcase']['edit'] = $lang->ai->formSchema['testcase']['create'];
+
+$lang->ai->formSchema['testcase']['batchcreate'] = new stdclass();
+$lang->ai->formSchema['testcase']['batchcreate']->title = 'Testfälle';
+$lang->ai->formSchema['testcase']['batchcreate']->type  = 'object';
+$lang->ai->formSchema['testcase']['batchcreate']->properties = new stdclass();
+$lang->ai->formSchema['testcase']['batchcreate']->properties->cases = new stdclass();
+$lang->ai->formSchema['testcase']['batchcreate']->properties->cases->type = 'array';
+$lang->ai->formSchema['testcase']['batchcreate']->properties->cases->items = clone $lang->ai->formSchema['testcase']['create'];
+$lang->ai->formSchema['testcase']['batchcreate']->properties->cases->items->properties = clone $lang->ai->formSchema['testcase']['create']->properties;
+$lang->ai->formSchema['testcase']['batchcreate']->properties->cases->items->properties->type = clone $lang->ai->formSchema['testcase']['create']->properties->type;
+$lang->ai->formSchema['testcase']['batchcreate']->properties->cases->items->properties->type->enum = array_values(array_diff($lang->ai->formSchema['testcase']['create']->properties->type->enum, array('unit')));
+$lang->ai->formSchema['testcase']['batchcreate']->properties->cases->items->properties->steps = (object)array('type' => 'string', 'description' => 'Schritte, eine nummerierte Zeile pro Schritt, z. B. 1. und 1.1.');
+$lang->ai->formSchema['testcase']['batchcreate']->properties->cases->items->properties->expects = (object)array('type' => 'string', 'description' => 'Erwartete Ergebnisse, passend zu den Schritten nummeriert');
+$lang->ai->formSchema['testcase']['batchcreate']->required = array('cases');
 
 $lang->ai->formSchema['testreport']['create'] = new stdclass();
 $lang->ai->formSchema['testreport']['create']->title = 'Test Report';
