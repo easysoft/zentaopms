@@ -12,6 +12,7 @@ cid=19629
 - 步骤3：项目集内公开项目属性user4 @user4
 - 步骤4：私有迭代项目属性user7 @user7
 - 步骤5：各种用户组合并测试属性team1 @team1
+- 步骤6：私有迭代缺少所属项目时返回自身关系人属性user11 @user11
 
 */
 
@@ -78,9 +79,19 @@ $sprintProject->PO = 'po7';
 $sprintProject->QD = 'qd7';
 $sprintProject->RD = 'rd7';
 
+$sprintWithoutParent = clone $sprintProject;
+$sprintWithoutParent->id = 11;
+$sprintWithoutParent->openedBy = 'user11';
+$sprintWithoutParent->PM = 'pm11';
+$sprintWithoutParent->PO = 'po11';
+$sprintWithoutParent->QD = 'qd11';
+$sprintWithoutParent->RD = 'rd11';
+unset($sprintWithoutParent->project);
+
 // 5. 🔴 强制要求：必须包含至少5个测试步骤
 r($userTest->getProjectAuthedUsersTest($basicProject, array(), array(), array())) && p('user1') && e('user1'); // 步骤1：基本项目角色获取
 r($userTest->getProjectAuthedUsersTest($basicProject, array('stakeholder1' => 'stakeholder1'), array(), array())) && p('stakeholder1') && e('stakeholder1'); // 步骤2：包含利益相关者
 r($userTest->getProjectAuthedUsersTest($programProject, array(), array(), array())) && p('user4') && e('user4'); // 步骤3：项目集内公开项目
 r($userTest->getProjectAuthedUsersTest($sprintProject, array(), array(), array())) && p('user7') && e('user7'); // 步骤4：私有迭代项目
 r($userTest->getProjectAuthedUsersTest($basicProject, array(), array('team1' => 'team1'), array('whitelist1' => 'whitelist1'), array('customAdmin' => 'customAdmin'))) && p('team1') && e('team1'); // 步骤5：各种用户组合并测试
+r($userTest->getProjectAuthedUsersTest($sprintWithoutParent, array(), array(), array())) && p('user11') && e('user11'); // 步骤6：私有迭代缺少所属项目时返回自身关系人
