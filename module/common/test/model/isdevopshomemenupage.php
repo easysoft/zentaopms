@@ -9,7 +9,7 @@ cid=0
 
 - 步骤1：评审请求列表页属于应用二级菜单页面 @1
 - 步骤2：扫描任务列表页属于应用二级菜单页面 @1
-- 步骤3：静态扫描问题页属于应用二级菜单页面 @1
+- 步骤3：静态扫描问题页不属于应用二级菜单页面 @0
 - 步骤4：代码库内的人工审查问题页属于代码库菜单页面 @0
 - 步骤5：代码库内的代码评审页属于代码库菜单页面 @0
 - 步骤6：代码库列表页属于应用二级菜单页面 @1
@@ -24,6 +24,13 @@ zenData('company')->gen(1);
 zenData('user')->gen(1);
 su('admin');
 
+global $lang;
+$lang->devops->homeMenu = new stdclass();
+$lang->devops->homeMenu->ppmList  = array('link' => '评审请求|ppm|browse|');
+$lang->devops->homeMenu->repos    = array('link' => '代码库|repo|maintain');
+$lang->devops->homeMenu->codescan = array('link' => '代码扫描|codescan|task', 'subMenu' => new stdclass());
+$lang->devops->homeMenu->codescan['subMenu']->scanTask = array('link' => '扫描任务|codescan|task');
+
 $commonTester = new commonModelTest();
 
 $commonTester->setDevopsRequestTest('ppm', 'browse', array('repoID' => 0));
@@ -31,7 +38,7 @@ r($commonTester->isDevopsHomeMenuPageTest()) && p() && e('1'); // 步骤1：评�
 $commonTester->setDevopsRequestTest('codescan', 'task', array('repoID' => 0));
 r($commonTester->isDevopsHomeMenuPageTest()) && p() && e('1'); // 步骤2：扫描任务列表页属于应用二级菜单页面
 $commonTester->setDevopsRequestTest('codescan', 'issue', array('repoID' => 0));
-r($commonTester->isDevopsHomeMenuPageTest()) && p() && e('1'); // 步骤3：静态扫描问题页属于应用二级菜单页面
+r($commonTester->isDevopsHomeMenuPageTest()) && p() && e('0'); // 步骤3：静态扫描问题页不属于应用二级菜单页面
 $commonTester->setDevopsRequestTest('repo', 'review', array('repoID' => 5));
 r($commonTester->isDevopsHomeMenuPageTest()) && p() && e('0'); // 步骤4：代码库内的人工审查问题页属于代码库菜单页面
 $commonTester->setDevopsRequestTest('ppm', 'browse', array('repoID' => 5));

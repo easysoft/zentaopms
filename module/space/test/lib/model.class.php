@@ -1030,14 +1030,34 @@ class spaceModelTest extends baseTest
     {
         global $lang;
 
+        $oldHomeMenu = isset($lang->devops->homeMenu) ? $lang->devops->homeMenu : null;
+
         /* 重新加载菜单定义，保证每个步骤从同一份菜单开始。 */
         include dirname(__FILE__, 5) . '/module/common/lang/menu.php';
+
+        /* 固定菜单夹具，避免不同版本或扩展是否保留独立问题菜单影响测试结果。 */
+        $homeMenu = new stdclass();
+        $homeMenu->space    = array('link' => '空间|space|browse');
+        $homeMenu->configure = array('link' => '配置|repobranchtype|browse');
+        $homeMenu->codescan = array('link' => '代码扫描|codescan|task');
+        $homeMenu->ppmList  = array('link' => '评审请求|ppm|browse');
+        $homeMenu->issue    = array('link' => '问题|repo|review');
+        $homeMenu->pipeline = array('link' => '流水线|pipeline|browse|spaceID=%s');
+        $homeMenu->artifact = array('link' => '制品库|artifact|browse|spaceID=%s');
+        $homeMenu->spaceSetting = array('link' => '空间设置|space|view|spaceID=%s', 'subMenu' => new stdclass());
+        $homeMenu->spaceSetting['subMenu']->overview = array('link' => '概览|space|view|spaceID=%s');
+        $homeMenu->spaceSetting['subMenu']->member   = array('link' => '成员|space|members|spaceID=%s');
+        $homeMenu->spaceSetting['subMenu']->group    = array('link' => '权限|space|group|spaceID=%s');
+        $lang->devops->homeMenu = $homeMenu;
 
         $this->instance->setMenu($spaceID);
 
         $result  = 'pipeline:' . (isset($lang->devops->homeMenu->pipeline) ? 1 : 0) . '|artifact:' . (isset($lang->devops->homeMenu->artifact) ? 1 : 0);
         $result .= '|spaceSetting:' . (isset($lang->devops->homeMenu->spaceSetting) ? 1 : 0);
         $result .= '|ppmList:' . (isset($lang->devops->homeMenu->ppmList) ? 1 : 0) . '|issue:' . (isset($lang->devops->homeMenu->issue) ? 1 : 0);
+
+        if($oldHomeMenu === null) unset($lang->devops->homeMenu);
+        else                      $lang->devops->homeMenu = $oldHomeMenu;
 
         return $result;
     }
