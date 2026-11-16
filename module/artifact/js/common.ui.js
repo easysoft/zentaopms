@@ -185,7 +185,7 @@ window.copyCommand = function(commandDom)
 
 window.renderArtifactCell = function(result, {col, row})
 {
-    if(col.name != 'name') return result;
+    if(col.name !== 'name') return result;
 
     const name = row.data.downloadName || row.data.name || '';
     const url  = row.data.downloadLink || '';
@@ -194,7 +194,7 @@ window.renderArtifactCell = function(result, {col, row})
     const actionAttrs = canCopy ? 'data-on="click" data-call="copyArtifactDownloadLink" data-params="event"' : 'disabled aria-disabled="true"';
 
     result.push({
-        html: `<span class="inline-flex flex-none" title="${copyDownloadLink}"><button type="button" class="btn square size-sm ${buttonClass}" title="${copyDownloadLink}" aria-label="${copyDownloadLink}" ${actionAttrs} data-artifact-name="${copyArtifactEscapeAttribute(name)}" data-download-url="${copyArtifactEscapeAttribute(url)}"><i class="icon icon-copy"></i></button></span>`,
+        html: `<span class="inline-flex flex-none" title="${copyArtifactEscapeAttribute(copyDownloadLink)}"><button type="button" class="btn square size-sm ${buttonClass}" title="${copyArtifactEscapeAttribute(copyDownloadLink)}" aria-label="${copyArtifactEscapeAttribute(copyDownloadLink)}" ${actionAttrs} data-artifact-name="${copyArtifactEscapeAttribute(name)}" data-download-url="${copyArtifactEscapeAttribute(url)}"><i class="icon icon-copy"></i></button></span>`,
         className: 'flex-none'
     });
 

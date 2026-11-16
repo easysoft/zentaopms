@@ -75,7 +75,7 @@ if(!empty($breadCrumbs))
     }
 }
 
-$artifactDownloadBaseURL = empty($assetList) ? '' : rtrim((string)$this->loadModel('gitfox')->getServer()->url, '/');
+$artifactDownloadBaseURL = empty($assetList) ? '' : rtrim((string)$config->devops->gitfoxURL, '/') . ($config->devops->gitfoxPort ? ':' . $config->devops->gitfoxPort : '');
 foreach($assetList as $asset)
 {
     $asset->downloadName    = basename(str_replace('\\', '/', (string)$asset->name));
