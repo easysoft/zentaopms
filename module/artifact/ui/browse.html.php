@@ -40,7 +40,7 @@ featureBar
     set::current($type),
     set::link($this->createLink('artifact', 'browse', "spaceID={$spaceID}&repoID={$linkRepoID}&type={key}{$allRepoParam}")),
 );
-$canCreate = hasPriv('artifact', 'create') && $app->tab != 'artifact';
+$canCreate = hasPriv('artifact', 'create') && $app->tab != 'artifact' && !$devopsAllRepos;
 $canEdit   = hasPriv('artifact', 'edit');
 $canDelete = hasPriv('artifact', 'delete');
 
