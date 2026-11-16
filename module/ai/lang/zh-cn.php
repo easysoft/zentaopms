@@ -523,6 +523,7 @@ $lang->ai->targetForm['story']['create']            = '提' . $lang->SRCommon;
 $lang->ai->targetForm['story']['batchcreate']       = '批量提' . $lang->SRCommon;
 $lang->ai->targetForm['story']['totask']            = $lang->SRCommon . '建任务';
 $lang->ai->targetForm['story']['testcasecreate']    = $lang->SRCommon . '建用例';
+$lang->ai->targetForm['story']['testcasebatchcreate'] = '批量建用例';
 $lang->ai->targetForm['story']['edit']              = '编辑' . $lang->SRCommon;
 $lang->ai->targetForm['story']['batchedit']         = '批量编辑' . $lang->SRCommon;
 $lang->ai->targetForm['story']['change']            = '变更' . $lang->SRCommon;
@@ -1274,6 +1275,20 @@ $lang->ai->formSchema['testcase']['create']->properties->steps->items->propertie
 $lang->ai->formSchema['testcase']['create']->properties->steps->items->properties->expect->description  = '步骤的预期结果';
 $lang->ai->formSchema['testcase']['create']->required = array('type', 'title', 'steps');
 $lang->ai->formSchema['testcase']['edit'] = $lang->ai->formSchema['testcase']['create'];
+
+$lang->ai->formSchema['testcase']['batchcreate'] = new stdclass();
+$lang->ai->formSchema['testcase']['batchcreate']->title = '用例列表';
+$lang->ai->formSchema['testcase']['batchcreate']->type  = 'object';
+$lang->ai->formSchema['testcase']['batchcreate']->properties = new stdclass();
+$lang->ai->formSchema['testcase']['batchcreate']->properties->cases = new stdclass();
+$lang->ai->formSchema['testcase']['batchcreate']->properties->cases->type = 'array';
+$lang->ai->formSchema['testcase']['batchcreate']->properties->cases->items = clone $lang->ai->formSchema['testcase']['create'];
+$lang->ai->formSchema['testcase']['batchcreate']->properties->cases->items->properties = clone $lang->ai->formSchema['testcase']['create']->properties;
+$lang->ai->formSchema['testcase']['batchcreate']->properties->cases->items->properties->type = clone $lang->ai->formSchema['testcase']['create']->properties->type;
+$lang->ai->formSchema['testcase']['batchcreate']->properties->cases->items->properties->type->enum = array_values(array_diff($lang->ai->formSchema['testcase']['create']->properties->type->enum, array('unit')));
+$lang->ai->formSchema['testcase']['batchcreate']->properties->cases->items->properties->steps = (object)array('type' => 'string', 'description' => '步骤，每行用数字和点编号，例如 1. 和 1.1.');
+$lang->ai->formSchema['testcase']['batchcreate']->properties->cases->items->properties->expects = (object)array('type' => 'string', 'description' => '预期，每行用对应步骤的数字和点编号');
+$lang->ai->formSchema['testcase']['batchcreate']->required = array('cases');
 
 $lang->ai->formSchema['testreport']['create'] = new stdclass();
 $lang->ai->formSchema['testreport']['create']->title = '测试报告';
