@@ -22,6 +22,11 @@ su('admin');
 $tester->loadModel('misc');
 
 $testObj = new miscModelTest();
+
+global $app, $config;
+$originalEdition    = $config->edition;
+$originalClientLang = $app->clientLang;
+
 /**
 
 title=测试 miscModel::buildFeatureNoticePages()
@@ -30,8 +35,17 @@ cid=0
 
 - 步骤1：空配置返回空数组 @[]
 - 步骤2：旧图片路径写法生成普通图片页 @plain,a.png,,
+
 - 步骤3：每张图片独立携带标题和描述 @标题1,描述1,1.png|标题2,描述2,2.png
+
 - 步骤4：标题和描述可分别省略 @标题1,描述1,1.png|,描述2,2.png|标题3,,3.png
+
+- 步骤5：当前版本图片覆盖通用图片并生成版本链接 @1,edition,biz.png|https://api.zentao.net/goto.php?item=releasebiz10
+
+- 步骤6：字符串 linkItem 生成了解更多链接 @1|https://api.zentao.net/goto.php?item=release20
+- 步骤7：非中文语言替换语言占位符 @guide-en.png
+- 步骤8：中文语言替换语言占位符 @guide-cn.png
+- 步骤9：跳过无图片功能和无 src 图片 @1,valid.png
 
 */
 
@@ -65,3 +79,50 @@ $result = $testObj->buildFeatureNoticePagesTest(array(
     )
 ));
 r(implode('|', array_map(fn($page) => $page['title'] . ',' . $page['desc'] . ',' . $page['src'], $result))) && p() && e('标题1,描述1,1.png|,描述2,2.png|标题3,,3.png'); // 步骤4：标题和描述可分别省略
+
+$config->edition = 'biz';
+$result = $testObj->buildFeatureNoticePagesTest(array(
+    array(
+        'code'          => 'edition',
+        'images'        => array('default.png'),
+        'editionImages' => array('biz' => array('biz.png')),
+        'linkItem'      => array('open' => 'release20', 'biz' => 'releasebiz10')
+    )
+));
+r(count($result) . ',' . $result[0]['code'] . ',' . $result[0]['src'] . '|' . $result[0]['moreLink']) && p() && e('1,edition,biz.png|https://api.zentao.net/goto.php?item=releasebiz10'); // 步骤5：当前版本图片覆盖通用图片并生成版本链接
+
+$result = $testObj->buildFeatureNoticePagesTest(array(
+    array(
+        'code'     => 'link',
+        'images'   => array('link.png'),
+        'linkItem' => 'release20'
+    )
+));
+r(count($result) . '|' . $result[0]['moreLink']) && p() && e('1|https://api.zentao.net/goto.php?item=release20'); // 步骤6：字符串 linkItem 生成了解更多链接
+
+$app->clientLang = 'en';
+$result = $testObj->buildFeatureNoticePagesTest(array(
+    array('code' => 'lang', 'images' => array('guide-{lang}.png'))
+));
+r($result[0]['src']) && p() && e('guide-en.png'); // 步骤7：非中文语言替换语言占位符
+
+$app->clientLang = 'zh-cn';
+$result = $testObj->buildFeatureNoticePagesTest(array(
+    array('code' => 'lang', 'images' => array('guide-{lang}.png'))
+));
+r($result[0]['src']) && p() && e('guide-cn.png'); // 步骤8：中文语言替换语言占位符
+
+$result = $testObj->buildFeatureNoticePagesTest(array(
+    array('code' => 'empty'),
+    array(
+        'code'   => 'partial',
+        'images' => array(
+            array('title' => '没有图片'),
+            array('src' => 'valid.png')
+        )
+    )
+));
+r(count($result) . ',' . $result[0]['src']) && p() && e('1,valid.png'); // 步骤9：跳过无图片功能和无 src 图片
+
+$config->edition    = $originalEdition;
+$app->clientLang    = $originalClientLang;
