@@ -20,7 +20,7 @@ class projectPage extends page
             'doingNum'      => '//*[@id="featureBar"]/menu/li[4]/a/span[2]',
             'suspendedNum'  => '//*[@id="featureBar"]/menu/li[5]/a/span[2]',
             'closedNum'     => '//*[@id="featureBar"]/menu/li[6]/a/span[2]',
-            'firstProject'  => '//*[@id="table-product-project"]/div[2]/div[1]/div/div[3]/div/a'
+            'firstProject'  => '//*[@id="table-product-project-cell-0-2"]/div/a'
         );
         $this->dom->xpath = array_merge($this->dom->xpath, $xpath);
     }
