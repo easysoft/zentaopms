@@ -49,8 +49,9 @@ dashboard
 $featurePages = $this->loadModel('misc')->getFeatureNotices();
 if($featurePages)
 {
-    $pageCount   = count($featurePages);
-    $pageBlocks = array();
+    $pageCount            = count($featurePages);
+    $pageBlocks           = array();
+    $hasFeatureNoticeCopy = false;
     foreach($featurePages as $index => $page)
     {
         $isFirst = $index === 0;
@@ -86,22 +87,47 @@ if($featurePages)
             );
         }
 
+        $hasCopy      = !empty($page['title']) || !empty($page['desc']);
+        $learnMore    = !empty($page['moreLink']) ? div(setClass('learn-more-link flex justify-end text-root text-primary-600'), a(set::href($page['moreLink']), set::target('_blank'), $lang->block->learnMore . ' >')) : null;
+        $pageActions  = div(setClass('my-6 text-center'), $buttons);
+        $pageImage    = img(set::src($page['src']));
+        $pageContent  = array($pageImage, $learnMore, $pageActions);
+        if($hasCopy)
+        {
+            $hasFeatureNoticeCopy = true;
+            $pageContent = array
+            (
+                div
+                (
+                    setClass('feature-notice-split'),
+                    div
+                    (
+                        setClass('feature-notice-copy'),
+                        !empty($page['title']) ? div(setClass('feature-notice-title'), $page['title']) : null,
+                        !empty($page['desc'])  ? div(setClass('feature-notice-desc'), html($page['desc'])) : null
+                    ),
+                    div
+                    (
+                        setClass('feature-notice-media'),
+                        $pageImage,
+                        $learnMore
+                    )
+                ),
+                $pageActions
+            );
+        }
+
         $pageBlocks[] = div
         (
             setClass('page-block page-' . $index . ($isFirst ? '' : ' hidden')),
-            img(set::src($page['src'])),
-            !empty($page['moreLink']) ? div(setClass('learn-more-link flex justify-end text-root text-primary-600'), a(set::href($page['moreLink']), set::target('_blank'), $lang->block->learnMore . ' >')) : null,
-            div
-            (
-                setClass('my-6 text-center'),
-                $buttons
-            )
+            $pageContent
         );
     }
 
     modal
     (
         setID('featureNoticeModal'),
+        $hasFeatureNoticeCopy ? set::size('lg') : null,
         $pageBlocks
     );
 }

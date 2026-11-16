@@ -13,7 +13,7 @@ class auditPage extends page
             'SRNum'     => '//*[@id="featureBar"]/menu/li[2]/a/span[2]',
             'ERNum'     => '//*[@id="featureBar"]/menu/li[3]/a/span[2]',
             'URNum'     => '//*[@id="featureBar"]/menu/li[4]/a/span[2]',
-            'reviewBtn' => '//*[@id="table-my-audit"]/div[2]/div[3]/div/div/div/nav/a'
+            'reviewBtn' => '//*[@id="table-my-audit-cell-0-7"]/div/nav/a'
         );
         $this->dom->xpath = array_merge($this->dom->xpath, $xpath);
     }

@@ -16,7 +16,7 @@ class createProgramTester extends tester
         $browsePage->wait(2);
         $browsePage->dom->fstStartBtn->click();
         $browsePage->wait(2);
-        $browsePage->dom->startProgramBtn->click();
+        $browsePage->dom->activateBtn->click();
         $browsePage->wait(2);
         if($browsePage->dom->fstStatus->getText() != '进行中') return $this->failed('激活项目集失败');
         return $this->success('激活项目集成功');

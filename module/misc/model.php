@@ -253,9 +253,16 @@ class miscModel extends model
 
             foreach($images as $image)
             {
+                $title = is_array($image) ? ($image['title'] ?? '') : '';
+                $desc  = is_array($image) ? ($image['desc']  ?? '') : '';
+                $src   = is_array($image) ? ($image['src']   ?? '') : $image;
+                if(empty($src)) continue;
+
                 $pages[] = array(
                     'code'     => $feature['code'],
-                    'src'      => str_replace('{lang}', $clientLang, $image),
+                    'src'      => str_replace('{lang}', $clientLang, $src),
+                    'title'    => $title,
+                    'desc'     => $desc,
                     'moreLink' => $moreLink
                 );
             }
