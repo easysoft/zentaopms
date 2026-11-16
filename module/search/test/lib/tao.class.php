@@ -252,6 +252,80 @@ class searchTaoTest extends baseTest
     }
 
     /**
+     * Test fetchFileRecords method.
+     *
+     * @param  array $results
+     * @access public
+     * @return array
+     */
+    public function fetchFileRecordsTest(array $results): array
+    {
+        $result = $this->invokeArgs('fetchFileRecords', [$results]);
+        if(dao::isError()) return dao::getError();
+        return $result;
+    }
+
+    /**
+     * Test resolveFileParents method.
+     *
+     * @param  array $fileCache
+     * @access public
+     * @return array
+     */
+    public function resolveFileParentsTest(array $fileCache): array
+    {
+        $result = $this->invokeArgs('resolveFileParents', [$fileCache]);
+        if(dao::isError()) return dao::getError();
+        return $result;
+    }
+
+    /**
+     * Test fetchParentTitles method.
+     *
+     * @param  array $resolvedFileParents
+     * @access public
+     * @return array
+     */
+    public function fetchParentTitlesTest(array $resolvedFileParents): array
+    {
+        $result = $this->invokeArgs('fetchParentTitles', [$resolvedFileParents]);
+        if(dao::isError()) return dao::getError();
+        return $result;
+    }
+
+    /**
+     * Test fetchParentObjects method.
+     *
+     * @param  array $resolvedFileParents
+     * @access public
+     * @return array
+     */
+    public function fetchParentObjectsTest(array $resolvedFileParents): array
+    {
+        $result = $this->invokeArgs('fetchParentObjects', [$resolvedFileParents]);
+        if(dao::isError()) return dao::getError();
+        return $result;
+    }
+
+    /**
+     * Test processFileRecord method.
+     *
+     * @param  object $record
+     * @param  array  $fileCache
+     * @param  array  $resolvedFileParents
+     * @param  array  $parentTitles
+     * @param  array  $parentObjectList
+     * @access public
+     * @return object
+     */
+    public function processFileRecordTest(object $record, array $fileCache, array $resolvedFileParents, array $parentTitles, array $parentObjectList): object
+    {
+        $result = $this->invokeArgs('processFileRecord', [$record, $fileCache, $resolvedFileParents, $parentTitles, $parentObjectList]);
+        if(dao::isError()) return dao::getError();
+        return $result;
+    }
+
+    /**
      * Test processDocRecord method.
      *
      * @param  object $record
