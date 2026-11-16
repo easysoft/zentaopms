@@ -12,6 +12,7 @@ declare(strict_types=1);
 namespace zin;
 jsVar('copyMessage', $lang->artifact->copied);
 jsVar('copyFail', $lang->artifact->copyFail);
+jsVar('copyDownloadLink', $lang->artifact->copyDownloadLink);
 if($repoID)
 {
     dropmenu(set::objectID($repoID), set::text($repo->name), set::tab('repo'));
@@ -72,6 +73,15 @@ if(!empty($breadCrumbs))
         }
         $breadCrumbsBox[] = span(ltrim($breadCrumb, '>'), set::title($last), setStyle('margin', '5px'), setStyle('color', 'var(--color-text)'));
     }
+}
+
+$artifactDownloadBaseURL = empty($assetList) ? '' : rtrim((string)$this->loadModel('gitfox')->getServer()->url, '/');
+foreach($assetList as $asset)
+{
+    $asset->downloadName    = basename(str_replace('\\', '/', (string)$asset->name));
+    $asset->downloadLink    = !empty($asset->link) ? $artifactDownloadBaseURL . '/' . ltrim((string)$asset->link, '/') : '';
+    $asset->canCopyDownload = hasPriv('artifact', 'downloadArtifact', $asset) && $this->artifact->isClickable($asset, 'downloadartifact') && !empty($asset->downloadLink);
+    if(!$asset->canCopyDownload) $asset->downloadLink = '';
 }
 
 $cols              = $artifact->type == 'file' ? $this->loadModel('datatable')->getSetting('artifact') : $config->artifact->dtable->fieldList;
@@ -293,6 +303,7 @@ div
             set::data($data),
             set::userMap($users),
             set::orderBy($orderBy),
+            set::onRenderCell(jsRaw('window.renderArtifactCell')),
             set::checkable($canDeleteArtifact),
             $canDeleteArtifact ? set::onCheckChange(jsRaw('window.toggleArtifactBatchDelete')) : null,
             $canDeleteArtifact ? set::footToolbar(array
