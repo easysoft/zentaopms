@@ -55,3 +55,16 @@ $config->featureNotice[] = array(
         'static/png/aiskill_guide3_22.4.png'
     )
 );
+
+$config->featureNotice[] = array(
+    'code'   => 'aipro',
+    'images' => array(
+        'static/svg/ai-chat1.svg',
+        'static/svg/ai-skills1.svg',
+        'static/svg/ai-agent.svg',
+        'static/svg/ai-auto.svg',
+        'static/svg/ai-digital.svg',
+        'static/svg/ai-platform.svg',
+        'static/svg/ai-knowledge.svg',
+    )
+);

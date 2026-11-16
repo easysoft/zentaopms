@@ -31,4 +31,18 @@ body {padding-bottom: 20px;}
 #featureNoticeModal .modal-body {padding: 0;}
 #featureNoticeModal .modal-dialog, #featureNoticeModal .modal-content {max-height: 100vh;}
 #featureNoticeModal .page-block img {width: 800px; height: 460px;}
+/*
+ * TODO【新功能提醒-弹窗布局-样式】
+ * 现状：featureNoticeModal 仅支持 800x460 纯图片页。
+ * 设计（伪代码）：
+ *   .feature-notice-split {display: flex; align-items: stretch;}
+ *   .feature-notice-copy {width: 400px; padding: 48px 40px 88px; flex column; justify-content: space-between;}
+ *   .feature-notice-title {font-size: 32px; font-weight: 600; line-height: 1.3;}
+ *   .feature-notice-desc {font-size: 16px; line-height: 1.8; white-space: pre-wrap;}
+ *   .feature-notice-media {flex: none; width: 800px;}
+ *   .page-block > img {margin: 0 auto;} // 混合 notice 时居中纯图片页
+ * 备注：
+ *   - 全部选择器限定在 #featureNoticeModal 下。
+ *   - 描述需支持长文本换行，并由 modal-body 负责滚动。
+ */
 #featureNoticeModal .learn-more-link > a {margin-top: -3rem; margin-right: 1.5rem; color: unset;}

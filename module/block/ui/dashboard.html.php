@@ -86,6 +86,19 @@ if($featurePages)
             );
         }
 
+        /*
+         * TODO【新功能提醒-弹窗布局-页面渲染】
+         * 现状：每个 page-block 固定渲染图片、了解更多和翻页按钮，未根据图片级 title/desc 切换布局。
+         * 设计（伪代码）：
+         *   $hasCopy = !empty($page['title']) || !empty($page['desc']); $hasFeatureNoticeCopy ||= $hasCopy;
+         *   if($hasCopy) ...feature-notice-split(copy(title/desc) + media(img/learnMore/actions))...
+         *   else ...保持现有 img/learnMore/actions...
+         *   modal(setID(), $hasFeatureNoticeCopy ? set::size('lg') : null, $pageBlocks);
+         * 备注：
+         *   - actions/learnMore 先构造一次，两种布局复用，翻页行为不变。
+         *   - title/desc 分别可选，缺失项不输出。
+         *   - 混合 notice 中的纯图片页需要居中。
+         */
         $pageBlocks[] = div
         (
             setClass('page-block page-' . $index . ($isFirst ? '' : ' hidden')),
