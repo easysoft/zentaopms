@@ -6,11 +6,12 @@ class allPage extends page
         parent::__construct($webdriver);
         $xpath = array(
             /* 列表字段 */
-            'firstCheckbox' => "//*[@id='table-execution-all']/div[2]/div[1]/div/div[1]/div/div",
-            'firstId'       => "//*[@id='table-execution-all']/div[2]/div[1]/div/div[1]/div",
-            'firstName'     => "//*[@id='table-execution-all']/div[2]/div[1]/div/div[2]/div/div/div/a",
-            'firstBegin'    => "//*[@id='table-execution-all']/div[2]/div[2]/div/div[4]/div",
-            'firstEnd'      => "//*[@id='table-execution-all']/div[2]/div[2]/div/div[5]/div",
+            'allCheckbox'   => "(//*[@id='table-execution-all']//div[@class='dtable-footer']/div[1]/div)",
+            'firstCheckbox' => "(//*[@id='table-execution-all']//div[@data-col='rawID'])[2]/div/div",
+            'firstId'       => "(//*[@id='table-execution-all']//div[@data-col='rawID'])[2]/div",
+            'firstName'   => "(//*[@id='table-execution-all']//div[@data-col='nameCol'])[2]//a",
+            'firstBegin'  => "(//*[@id='table-execution-all']//div[@data-col='begin'])[2]",
+            'firstEnd'    => "(//*[@id='table-execution-all']//div[@data-col='end'])[2]",
             /* 标签 */
             'allTab'       => "//*[@id='featureBar']/menu/li[1]/a",
             'undoneTab'    => "//*[@id='featureBar']/menu/li[2]/a",
