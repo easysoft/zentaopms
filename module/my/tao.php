@@ -316,6 +316,12 @@ class myTao extends myModel
                 $data->id       = $object->id;
                 $data->title    = !empty($flow) && !empty($dataPairs[$flow->module][$object->id]) ? $dataPairs[$flow->module][$object->id] : zget($object, $titleFieldName, $object->id);
                 $data->type     = $objectType;
+                /* TODO
+                 *
+                 *  bug#77034 地盘审批列表有报错研发界面和OR界面都有报错报错不一样
+                 *  增加数据校验，防止查询对象不存在的键值。
+                 *
+                 */
                 $data->time     = $object->{$openedDateField};
                 $data->status   = $objectType == 'charter' ? $object->reviewStatus : 'doing';
                 $data->app      = isset($flows[$objectType]->app) ? $flows[$objectType]->app : zget($this->lang->navGroup, $objectType, '');
