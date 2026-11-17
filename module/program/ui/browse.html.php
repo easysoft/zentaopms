@@ -199,52 +199,34 @@ featureBar
     li(searchToggle(set::module('program'), set::open($browseType == 'bysearch')))
 );
 
-/*
- * TODO【项目视角-工具栏-添加项目收进添加项目集下拉菜单】
- * 现状：工具栏并排渲染「添加项目」(btn secondary, class=create-project-btn, url=project/createGuide, data-toggle=modal)
- *      与「添加项目集」(btn primary, class=create-program-btn, url=program/create)两个独立按钮，按权限各自渲染。
- * 设计（伪代码）：
- *   // 参照 program/ui/productview.html.php 的 $fnGenerateCreateProgramBtns。
- *   $createItems = array();
- *   if($canCreateProgram) $createItems[] = array('text' => $lang->program->create,        'icon' => 'plus', 'url' => createLink('program', 'create'),      'class' => 'create-program-btn');
- *   if($canCreateProject) $createItems[] = array('text' => $lang->program->createProject, 'icon' => 'plus', 'url' => createLink('project', 'createGuide'), 'data-toggle' => 'modal', 'class' => 'create-project-btn');
- *
- *   toolbar(
- *       empty($createItems) ? null :
- *       count($createItems) > 1 ? btnGroup(                                  // 两个权限都有
- *           btn(setClass('btn primary'), set(reset($createItems))),          // 主按钮固定为「添加项目集」
- *           dropdown(
- *               btn(setClass('btn primary dropdown-toggle'), setStyle(array('padding' => '6px', 'border-radius' => '0 2px 2px 0'))),
- *               set::placement('bottom-end'),
- *               set::items($createItems)                                     // 下拉含「添加项目集」「添加项目」
- *           )
- *       ) : btn(setClass('btn primary'), set(reset($createItems)))           // 仅一种权限时保持单按钮
- *   );
- * 备注：
- *   - 项目项必须保留 data-toggle=modal，createGuide 的模型选择弹窗依赖该属性。
- *   - 下拉项的 class 与产品视角一致，落在 li 上，tutorial 用 li.create-project-btn a 定位。
- *   - $canCreateProject/$canCreateProgram 两个权限变量保留，实现时用于组装 $createItems。
- */
 $canCreateProject = hasPriv('project', 'create');
 $canCreateProgram = hasPriv('program', 'create');
 
+/* Build create items: program as the main button, project in the dropdown menu. */
+$createItems = array();
+if($canCreateProgram) $createItems[] = array('text' => $lang->program->create,        'icon' => 'plus', 'url' => createLink('program', 'create'),      'class' => 'create-program-btn');
+if($canCreateProject) $createItems[] = array('text' => $lang->program->createProject, 'icon' => 'plus', 'url' => createLink('project', 'createGuide'), 'data-toggle' => 'modal', 'class' => 'create-project-btn');
+
 toolbar
 (
-    $canCreateProject ? item(set
-    ([
-        'text'  => $lang->program->createProject,
-        'icon'  => 'plus',
-        'class' => 'btn secondary create-project-btn',
-        'url'   => createLink('project', 'createGuide'),
-        'data-toggle' => 'modal'
-    ])) : null,
-    $canCreateProgram ? item(set
-    ([
-        'text' => $lang->program->create,
-        'icon' => 'plus',
-        'class'=> 'btn primary create-program-btn',
-        'url'  => createLink('program', 'create')
-    ])) : null
+    empty($createItems) ? null : (count($createItems) > 1 ? btnGroup
+    (
+        btn
+        (
+            setClass('btn primary'),
+            set(reset($createItems))
+        ),
+        dropdown
+        (
+            btn(setClass('btn primary dropdown-toggle'), setStyle(array('padding' => '6px', 'border-radius' => '0 2px 2px 0'))),
+            set::placement('bottom-end'),
+            set::items($createItems)
+        )
+    ) : btn
+    (
+        setClass('btn primary'),
+        set(reset($createItems))
+    ))
 );
 
 $canBatchEdit = common::hasPriv('project', 'batchEdit');
