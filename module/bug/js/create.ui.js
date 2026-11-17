@@ -82,6 +82,11 @@ window.waitFormReloaded = function(oldExecution, callback)
             return;
         }
 
+        /*
+         * TODO【等待表单重绘频率调整】
+         * 改动：轮询间隔由 100ms 调整为 500ms，最大次数由 50 调整为 10。
+         * 逻辑：降低轮询频率，总等待时长保持约 5 秒。
+         */
         if(retry++ >= 50)
         {
             callback();
@@ -158,6 +163,11 @@ window.waitPickerItems = function(name, callback)
             return;
         }
 
+        /*
+         * TODO【等待选项就绪频率调整】
+         * 改动：轮询间隔由 100ms 调整为 500ms，最大次数由 40 调整为 20。
+         * 逻辑：降低轮询频率，超时后按现有逻辑回填可用选项。
+         */
         if(retry++ >= 40)
         {
             if(picker && picker.$ && Array.isArray(picker.$.state.items)) callback(picker);
