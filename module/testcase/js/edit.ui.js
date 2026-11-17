@@ -289,40 +289,13 @@ window.applyEditFieldValue = function(name, value)
 {
     if(value === undefined || value === null || value === '') return;
 
-    /*
-     * TODO【字段回填改为同步】
-     * 改动：移除 100ms 轮询，改为取当前选项直接校验并回填。
-     * 逻辑：调用点均在选项请求返回并渲染后，选项已就绪，无需轮询。
-     * 设计（伪代码）：
-     *   picker = field.zui('picker');
-     *   if(!picker || !Array.isArray(picker.$.state.items)) return;
-     *   exists = items.some(item => String(item.value) === String(value));
-     *   picker.$.setValue(exists ? value : '');
-     */
-    let retry = 0;
-    const check = function()
+    const field  = $(`[name="${name}"]`);
+    const picker = field.length ? field.zui('picker') : null;
+    if(!picker || !picker.$ || !Array.isArray(picker.$.state.items)) return;
+
+    const exists = picker.$.state.items.some(function(item)
     {
-        const field  = $(`[name="${name}"]`);
-        const picker = field.length ? field.zui('picker') : null;
-        const items  = picker && picker.$ ? picker.$.state.items : null;
-
-        if(Array.isArray(items) && items.length > 0)
-        {
-            const exists = items.some(function(item)
-            {
-                return String(item.value) === String(value);
-            });
-
-            if(exists || retry >= 40)
-            {
-                picker.$.setValue(exists ? value : '');
-                return;
-            }
-        }
-
-        if(retry++ >= 40) return;
-        setTimeout(check, 100);
-    };
-
-    check();
+        return String(item.value) === String(value);
+    });
+    picker.$.setValue(exists ? value : '');
 };

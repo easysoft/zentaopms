@@ -65,6 +65,8 @@ window.handleRenderRow = function($row, index, row)
  */
 window.beforeFormRestore = function()
 {
+    const formGrid = $('.form-grid').zui('FormGrid');
+    if(formGrid) formGrid.disableAutoLoad();
 };
 
 // #region
@@ -85,6 +87,31 @@ window.beforeFormRestore = function()
  */
 window.afterFormRestore = function(formData)
 {
+    const formGrid = $('.form-grid').zui('FormGrid');
+    if(!Array.isArray(formData) || !formData.length)
+    {
+        if(formGrid) formGrid.enableAutoLoad();
+        return;
+    }
+
+    let pending = formData.length;
+    const done = function()
+    {
+        pending--;
+        if(pending > 0) return;
+        if(formGrid) formGrid.enableAutoLoad();
+    };
+
+    formData.forEach(function(row)
+    {
+        if(!row || row.id === undefined)
+        {
+            done();
+            return;
+        }
+
+        window.restoreBatchEditScene(row, done);
+    });
 };
 
 // #region
@@ -107,4 +134,31 @@ window.afterFormRestore = function(formData)
  */
 window.restoreBatchEditScene = function(row, callback)
 {
+    const rowID     = row.id;
+    const productID = row.product !== undefined ? row.product : $(`[name="product[${rowID}]"]`).val();
+    const branchID  = row.branch !== undefined ? row.branch : ($(`[name="branch[${rowID}]"]`).val() || 0);
+    const moduleID  = row.module !== undefined ? row.module : ($(`[name="module[${rowID}]"]`).val() || 0);
+    const sceneID   = row.scene !== undefined ? row.scene : '';
+
+    const sceneParams = `productID=${productID}&branch=${branchID}&moduleID=${moduleID}&sceneID=0`;
+    const sceneLink   = $.createLink('testcase', 'ajaxGetScenes', sceneParams);
+    $.getJSON(sceneLink, function(items)
+    {
+        const picker = $(`[name="scene[${rowID}]"]`).closest('.picker-box').zui('picker');
+        if(picker)
+        {
+            picker.render({items: items});
+
+            const sceneExists = items.some(function(item)
+            {
+                return String(item.value) === String(sceneID);
+            });
+            picker.$.setValue(sceneExists ? sceneID : '');
+        }
+
+        if(callback) callback();
+    }).fail(function()
+    {
+        if(callback) callback();
+    });
 };
