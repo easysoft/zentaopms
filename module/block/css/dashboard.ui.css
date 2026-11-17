@@ -28,6 +28,19 @@ body {padding-bottom: 20px;}
 #dashboard .dashboard-block-header {padding-left: 16px;}
 #dashboard .has-content .dashboard-block-title {width: 0; overflow: hidden; opacity: 0; height: 1em;}
 
+/*
+  TODO【区块-功能提示弹窗-视觉重构】
+  现状：弹窗使用 30px 内边距和固定 800x460 图片，说明区与媒体区横向排列，底部按钮居中，缺少统一页头和响应式布局。
+  设计（伪代码）：
+    .modal-content/.modal-body -> 限制为视口高度并裁剪，关闭操作固定右上角
+    .page-block -> 顶栏(品牌/步骤) + 内容区(文案/截图) + 底栏(页码/圆点/翻页) 的纵向三段布局
+    .feature-notice-content -> 356px 文案列 + 自适应截图列，截图保持 671/379 比例
+    .feature-notice-desc li -> 使用 01/02 序号替代圆点
+    @media(max-width:1080px/820px) -> 收窄列宽和间距；820px 以下单列并隐藏步骤/圆点
+  备注：
+    - 沿用现有 color tokens，并为旧浏览器提供灰阶和主色兜底值。
+    - 固定内容区最小高度，避免翻页时弹窗高度跳动。
+*/
 #featureNoticeModal .modal-body {padding: 30px;}
 #featureNoticeModal .modal-dialog, #featureNoticeModal .modal-content {max-height: 100vh;}
 #featureNoticeModal .page-block img {width: 800px; height: 460px;}
