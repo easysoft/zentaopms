@@ -12,6 +12,7 @@ cid=16729
 - 步骤3：异常输入 @1
 - 步骤4：权限验证 @1
 - 步骤5：业务规则 @1
+- 步骤6：修改计划日期归入项目阶段权限包 @programplan,1
 
 */
 
@@ -44,3 +45,6 @@ r(isset($result['packages']) ? 1 : 0) && p() && e('1'); // 步骤3：异常输�
 r(count((array)$result['subsets']) > 0 ? 1 : 0) && p() && e('1'); // 步骤4：权限验证
 
 r(count((array)$result['packages']) > 0 ? 1 : 0) && p() && e('1'); // 步骤5：业务规则
+
+$programPlanPackage = $result['packages']->programPlan;
+r($programPlanPackage->subset . ',' . (isset($programPlanPackage->privs['project-batchChangePlanDate']) ? 1 : 0)) && p() && e('programplan,1'); // 步骤6：修改计划日期归入项目阶段权限包

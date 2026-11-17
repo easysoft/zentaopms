@@ -49,8 +49,24 @@ dashboard
 $featurePages = $this->loadModel('misc')->getFeatureNotices();
 if($featurePages)
 {
-    $pageCount   = count($featurePages);
-    $pageBlocks = array();
+    $pageCount            = count($featurePages);
+    $pageBlocks           = array();
+    $hasFeatureNoticeCopy = false;
+    /*
+      TODO【区块-功能提示弹窗-页面结构】
+      现状：每页仅输出图片、可选文案和底部按钮，没有统一顶栏/底栏、页码或圆点；弹窗只有存在文案时才使用大尺寸。
+      设计（伪代码）：
+        pageNumber/pageTotal = 当前页和总页数补齐两位
+        $pageTopbar = AI 标记 + featureNoticeBrand + featureNoticeStep
+        $pageFooter = 页码 + 可选分页圆点 + 上一页/下一页按钮
+        首页上一页 disabled；末页下一页改为 dismiss=modal 的“开始体验”
+        $pageContent = $pageTopbar + content(有文案时文案列, 截图 + learnMore) + $pageFooter
+        page-block 根据 hidden 状态同步 aria-hidden
+        modal 固定 lg，并设置 feature-notice-modal-body
+      备注：
+        - hasCopy 只控制文案列；无文案时内容区使用 feature-notice-content-single。
+        - 截图 alt 使用当前页 title，title 为空时传空字符串。
+    */
     foreach($featurePages as $index => $page)
     {
         $isFirst = $index === 0;
@@ -86,22 +102,47 @@ if($featurePages)
             );
         }
 
+        $hasCopy      = !empty($page['title']) || !empty($page['desc']);
+        $learnMore    = !empty($page['moreLink']) ? div(setClass('learn-more-link flex justify-end text-root text-primary-600'), a(set::href($page['moreLink']), set::target('_blank'), $lang->block->learnMore . ' >')) : null;
+        $pageActions  = div(setClass('my-6 text-center'), $buttons);
+        $pageImage    = img(set::src($page['src']));
+        $pageContent  = array($pageImage, $learnMore, $pageActions);
+        if($hasCopy)
+        {
+            $hasFeatureNoticeCopy = true;
+            $pageContent = array
+            (
+                div
+                (
+                    setClass('feature-notice-split'),
+                    div
+                    (
+                        setClass('feature-notice-copy'),
+                        !empty($page['title']) ? div(setClass('feature-notice-title'), $page['title']) : null,
+                        !empty($page['desc'])  ? div(setClass('feature-notice-desc'), html($page['desc'])) : null
+                    ),
+                    div
+                    (
+                        setClass('feature-notice-media'),
+                        $pageImage,
+                        $learnMore
+                    )
+                ),
+                $pageActions
+            );
+        }
+
         $pageBlocks[] = div
         (
             setClass('page-block page-' . $index . ($isFirst ? '' : ' hidden')),
-            img(set::src($page['src'])),
-            !empty($page['moreLink']) ? div(setClass('learn-more-link flex justify-end text-root text-primary-600'), a(set::href($page['moreLink']), set::target('_blank'), $lang->block->learnMore . ' >')) : null,
-            div
-            (
-                setClass('my-6 text-center'),
-                $buttons
-            )
+            $pageContent
         );
     }
 
     modal
     (
         setID('featureNoticeModal'),
+        $hasFeatureNoticeCopy ? set::size('lg') : null,
         $pageBlocks
     );
 }

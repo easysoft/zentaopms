@@ -14,9 +14,9 @@ class createProgramTester extends tester
         $browsePage = $this->loadpage('program', 'browse');
         $browsePage->dom->allTab->click();
         $browsePage->wait(2);
-        $browsePage->dom->fstStartBtn->click();
+        $browsePage->dom->closeBtn->click();
         $browsePage->wait(3);
-        $browsePage->dom->startProgramBtn->click();
+        $browsePage->dom->closeConfirm->click();
         $browsePage->wait(3);
         if($browsePage->dom->fstStatus->getText() != '已关闭') return $this->failed('关闭项目集失败');
         return $this->success('关闭项目集成功');

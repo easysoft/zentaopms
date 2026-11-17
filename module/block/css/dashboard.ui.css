@@ -28,7 +28,31 @@ body {padding-bottom: 20px;}
 #dashboard .dashboard-block-header {padding-left: 16px;}
 #dashboard .has-content .dashboard-block-title {width: 0; overflow: hidden; opacity: 0; height: 1em;}
 
-#featureNoticeModal .modal-body {padding: 0;}
+/*
+  TODO【区块-功能提示弹窗-视觉重构】
+  现状：弹窗使用 30px 内边距和固定 800x460 图片，说明区与媒体区横向排列，底部按钮居中，缺少统一页头和响应式布局。
+  设计（伪代码）：
+    .modal-content/.modal-body -> 限制为视口高度并裁剪，关闭操作固定右上角
+    .page-block -> 顶栏(品牌/步骤) + 内容区(文案/截图) + 底栏(页码/圆点/翻页) 的纵向三段布局
+    .feature-notice-content -> 356px 文案列 + 自适应截图列，截图保持 671/379 比例
+    .feature-notice-desc li -> 使用 01/02 序号替代圆点
+    @media(max-width:1080px/820px) -> 收窄列宽和间距；820px 以下单列并隐藏步骤/圆点
+  备注：
+    - 沿用现有 color tokens，并为旧浏览器提供灰阶和主色兜底值。
+    - 固定内容区最小高度，避免翻页时弹窗高度跳动。
+*/
+#featureNoticeModal .modal-body {padding: 30px;}
 #featureNoticeModal .modal-dialog, #featureNoticeModal .modal-content {max-height: 100vh;}
 #featureNoticeModal .page-block img {width: 800px; height: 460px;}
+#featureNoticeModal .page-block > img {margin: 0 auto;}
+#featureNoticeModal .feature-notice-split {display: flex; align-items: stretch;}
+#featureNoticeModal .feature-notice-copy {box-sizing: border-box; display: flex; flex-direction: column; justify-content: center; gap: 28px; width: 400px; padding: 40px 36px;}
+#featureNoticeModal .feature-notice-title {margin: 0; color: var(--color-gray-900); font-size: 28px; font-weight: 600; line-height: 1.3;}
+#featureNoticeModal .feature-notice-desc {margin: 0; color: var(--color-gray-500); font-size: 13px; line-height: 1.6; overflow-wrap: anywhere;}
+#featureNoticeModal .feature-notice-desc ul {margin: 0; padding: 0; list-style: none;}
+#featureNoticeModal .feature-notice-desc li {position: relative; margin-top: 14px; padding-left: 12px;}
+#featureNoticeModal .feature-notice-desc li:first-child {margin-top: 0;}
+#featureNoticeModal .feature-notice-desc li::before {content: ''; position: absolute; left: 0; top: 0.55em; width: 5px; height: 5px; border-radius: 50%; background: var(--color-primary-500, #2e7fff);}
+#featureNoticeModal .feature-notice-desc strong {display: block; margin-bottom: 2px; color: var(--color-gray-800); font-size: 14px; font-weight: 600; line-height: 1.4;}
+#featureNoticeModal .feature-notice-media {flex: none; width: 800px;}
 #featureNoticeModal .learn-more-link > a {margin-top: -3rem; margin-right: 1.5rem; color: unset;}

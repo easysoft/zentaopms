@@ -324,7 +324,7 @@ class zaiClient
         $form = array();
         foreach($body as $key => $value)
         {
-            if($key === 'file' || $key === 'files')
+            if($key === 'file' || $key === 'files' || $key === 'bundle')
             {
                 $form[$key] = $this->normalizeFile($value);
                 continue;

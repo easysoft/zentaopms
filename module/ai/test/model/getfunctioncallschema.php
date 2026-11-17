@@ -20,6 +20,17 @@ cid=15031
 - 步骤11：客户需求编辑保留原页面路由 @epic
 - 步骤12：用户需求编辑保留原页面路由 @requirement
 - 步骤13：优先使用客户需求专属表单结构属性title @自定义客户需求
+- 步骤14：批量动作指向用例模块 @testcase
+- 步骤15：批量动作指向批量创建 @batchcreate
+- 步骤16：批量动作适用于研发需求 @story
+- 步骤17：批量用例为数组 @array
+- 步骤18：批量步骤为文本 @string
+- 步骤19：批量预期为文本 @string
+- 步骤20：单条建用例步骤保持数组 @array
+- 步骤21：批量用例数组必填 @1
+- 步骤22：批量用例不支持单元测试类型 @0
+- 步骤23：单条用例仍支持单元测试类型 @1
+- 步骤24：批量用例保留其他类型 @1
 
 */
 
@@ -54,3 +65,18 @@ $lang->ai->formSchema['epic']['edit'] = (object)array('title' => '自定义客�
 r($aiTest->getFunctionCallSchemaTest('epic.edit')) && p('title') && e('自定义客户需求');     // 步骤13：优先使用客户需求专属表单结构
 if($originalEpicSchema === null) unset($lang->ai->formSchema['epic']['edit']);
 else $lang->ai->formSchema['epic']['edit'] = $originalEpicSchema;
+
+$batchSchema = $aiTest->getFunctionCallSchemaTest('story.testcasebatchcreate');
+$caseSchema  = $batchSchema->properties->cases->items;
+$createSchema = $aiTest->getFunctionCallSchemaTest('story.testcasecreate');
+r($config->ai->targetForm['story']['testcasebatchcreate']->m) && p() && e('testcase');              // 步骤14：批量动作指向用例模块
+r($config->ai->targetForm['story']['testcasebatchcreate']->f) && p() && e('batchcreate');           // 步骤15：批量动作指向批量创建
+r($config->ai->targetForm['story']['testcasebatchcreate']->for) && p() && e('story');               // 步骤16：批量动作适用于研发需求
+r($batchSchema->properties->cases->type) && p() && e('array');                                      // 步骤17：批量用例为数组
+r($caseSchema->properties->steps->type) && p() && e('string');                                     // 步骤18：批量步骤为文本
+r($caseSchema->properties->expects->type) && p() && e('string');                                   // 步骤19：批量预期为文本
+r($createSchema->properties->steps->type) && p() && e('array');                                    // 步骤20：单条建用例步骤保持数组
+r(in_array('cases', $batchSchema->required)) && p() && e('1');                                     // 步骤21：批量用例数组必填
+r(in_array('unit', $caseSchema->properties->type->enum)) && p() && e('0');                           // 步骤22：批量用例不支持单元测试类型
+r(in_array('unit', $createSchema->properties->type->enum)) && p() && e('1');                         // 步骤23：单条用例仍支持单元测试类型
+r(in_array('feature', $caseSchema->properties->type->enum)) && p() && e('1');                        // 步骤24：批量用例保留其他类型

@@ -28,7 +28,7 @@ class storyPage extends page
             /* 移除需求 */
             'unlinkFirBtn'   => "//*[@id='stories']/div[2]/div[3]/div/div[1]/div/nav/a[6]/i",
             'batchUnlinkBtn' => "//*[@id='stories']/div[3]/nav[1]/button[1]/span",
-            'selectAllBtn'   => "//*[@id='stories']/div[3]/div/div/label",
+            'selectAllBtn'   => "//*[@id='stories']/div[4]/div[1]/div/label",
             /* 指派 */
             'firstAssignTo'  => "//*[@id='stories']/div[2]/div[2]/div/div[7]/div/a/span",
             'assignBtn'      => "//*[@class='panel-body']/form/div[3]/div/button",
@@ -48,7 +48,7 @@ class storyPage extends page
             'firstStory'       => '//*[@id="stories"]/div[2]/div[1]/div/div[2]/div/a',
             'firstCheckbox'    => '//*[@id="stories"]/div[2]/div[1]/div/div[1]/div/div',
             'batchEdit'        => '//*[@id="stories"]/div[3]/nav[1]/nav/button[1]',
-            'batchAssignlite'  => '//*[@id="stories"]/div[3]/nav[1]/button[3]',
+            'batchAssignlite'  => '//*[@id="stories"]/div[4]/nav[1]/button[3]',
             'batchAssignInput' => '/html/body/div[2]/menu/footer/div/input'
         );
         $this->dom->xpath = array_merge($this->dom->xpath, $xpath);

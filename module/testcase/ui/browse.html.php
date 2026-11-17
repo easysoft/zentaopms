@@ -191,6 +191,13 @@ div(
         ($isFromDoc || $isFromAI) ? null : set::sortLink(createLink($app->rawModule, $app->rawMethod, $linkParams)),
         ($isFromDoc || $isFromAI) ? null : set::createTip($lang->testcase->create),
         ($isFromDoc || $isFromAI) ? null : set::createLink($caseCreateLink),
+        /* TODO
+         *
+         * bug#77247 测试用例不支持按照页面手动排序后的导出
+         * dtable排序时只动态加载了dtable区域，没有更新export按钮的链接.
+         * 增加set::loadOptions(array('zui-command' => 'updateLazyContent'))来更新整个页面.
+         *
+         */
         set::userMap($users),
         set::cols($cols),
         set::nested(true),

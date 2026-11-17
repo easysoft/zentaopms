@@ -53,6 +53,15 @@ $lang->block->prevPage        = '上一页';
 $lang->block->nextPage        = '下一页';
 $lang->block->experience      = '开始体验';
 
+/*
+  TODO【区块-功能提示弹窗-文案补充】
+  现状：弹窗缺少品牌名和页码步骤文案。
+  设计（伪代码）：
+    $lang->block->featureNoticeBrand = '禅道智能研发工厂'
+    $lang->block->featureNoticeStep  = '功能展示 · %s / %s'
+  备注：
+    - featureNoticeStep 的 %s 依次传入两位页码和总页数。
+*/
 $lang->block->leftToday           = '今天剩余工作总计';
 $lang->block->myTask              = '我的任务';
 $lang->block->myStory             = "我的{$lang->SRCommon}";

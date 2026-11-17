@@ -92,6 +92,20 @@ window.handleClickBlockMenu = function(info, block)
  */
 window.togglePage = function(target)
 {
+    /*
+      TODO【区块-功能提示弹窗-翻页交互】
+      现状：直接隐藏全部 page-block 后显示目标页，目标不存在时无兜底，也未同步可访问状态或滚动位置。
+      设计（伪代码）：
+        $modal = $('#featureNoticeModal')
+        $target = $modal.find(`.${target}`)
+        if(!$target.length) return
+        $modal.find('.page-block').addClass('hidden').attr('aria-hidden', 'true')
+        $target.removeClass('hidden').attr('aria-hidden', 'false')
+        $modal.find('.modal-body')[0].scrollTop = 0
+      备注：
+        - 保留现有 togglePage(target) 调用方式，HTML 无需改变参数格式。
+        - 目标页选择器来自固定 page-N 类名，仍需防止空选择器导致整页隐藏。
+    */
     $('#featureNoticeModal .page-block').addClass('hidden');
     $(`#featureNoticeModal .${target}`).removeClass('hidden');
 }
