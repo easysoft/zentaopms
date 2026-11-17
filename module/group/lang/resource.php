@@ -1990,6 +1990,8 @@ $lang->resource->pivot->projectDeviation = 'projectDeviation';
 $lang->resource->pivot->bugCreate        = 'bugCreate';
 $lang->resource->pivot->bugAssign        = 'bugAssign';
 $lang->resource->pivot->workload         = 'workload';
+$lang->resource->pivot->versions         = 'versions';
+$lang->resource->pivot->drillModal       = 'drillModal';
 
 $lang->pivot->methodOrder[2]  = 'preview';
 $lang->pivot->methodOrder[10] = 'productSummary';
@@ -1997,6 +1999,8 @@ $lang->pivot->methodOrder[15] = 'projectDeviation';
 $lang->pivot->methodOrder[20] = 'bugCreate';
 $lang->pivot->methodOrder[25] = 'bugAssign';
 $lang->pivot->methodOrder[30] = 'workload';
+$lang->pivot->methodOrder[35] = 'versions';
+$lang->pivot->methodOrder[40] = 'drillModal';
 
 /* Chart. */
 $lang->resource->chart = new stdclass();
