@@ -57,16 +57,12 @@ window.afterFormRestore = function(formData)
         {
             return value === '' || items.some(function(item){return String(item.value) === String(value);});
         });
-        /*
-         * TODO【影响版本回填重试频率调整】
-         * 改动：轮询间隔由 100ms 调整为 500ms，新增最多 10 次上限；超时后按当前选项回填。
-         * 逻辑：降低轮询频率并避免无上限重试。
-         */
-        if(!ready) return setTimeout(applyValue, 100);
+        if(!ready && retry++ < 10) return setTimeout(applyValue, 500);
 
         picker.$.setValue(openedBuild);
     };
-    setTimeout(applyValue, 100);
+    let retry = 0;
+    setTimeout(applyValue, 500);
 
     window.restoreAssignedToLinkage(formData);
 };
