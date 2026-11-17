@@ -80,6 +80,12 @@ formPanel
             )
         )
     ),
+    /*
+     * TODO【执行看板创建泳道颜色控件改用 checkColorGroup】
+     * 改动：将泳道颜色表单项的 colorPicker 替换为 checkColorGroup，items 由 $config->kanban->laneColorList 改为 array_flip($config->kanban->laneColorList)。
+     * 逻辑：checkColorGroup 以数组键作为单选值与色块背景色、值作为文本，翻转后提交值即十六进制色值，与 form->createLane['color'] 及 createLane 保存逻辑一致，控件表现与独立看板 createlane.html.php 一致。
+     * 影响：仅执行看板创建泳道弹窗（kanban-createLane-*-execution）；提交字段 color 不变，后端无需改动；module/execution/css/kanban.ui.css 需补充 #laneBackgroundColor 的选中图标与未选中外环样式，并清理 colorPicker 专用样式。
+     */
     formRow
     (
         setID('laneBackgroundColor'),
