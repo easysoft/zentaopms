@@ -2100,8 +2100,9 @@
         {
             return zui.Modal.alert(data.alert).then(function()
             {
-                if(data.modal)  loadModal(data.modal);
-                if(data.locate) openUrl(data.locate);
+                if(data.modal) loadModal(data.modal);
+                if(data.locate === true) return loadCurrentPage();
+                if(data.locate) return openUrl(data.locate);
             });
         }
         if(data.modal) return loadModal(data.modal);
