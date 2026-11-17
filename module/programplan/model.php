@@ -472,8 +472,9 @@ class programplanModel extends model
                     if((int)$targetStageID === (int)$parentStageID) $stageMap[$sourceStageID] = $stageID;
                 }
             }
-            $nextPlan = isset($planList[$planIndex + 1]) ? $planList[$planIndex + 1] : null;
-            $isLeaf   = !$nextPlan || (int)$nextPlan->level <= $level;
+            $nextPlan  = isset($planList[$planIndex + 1]) ? $planList[$planIndex + 1] : null;
+            $nextLevel = isset($nextPlan->level) ? (int)$nextPlan->level : 0;
+            $isLeaf    = !$nextPlan || $nextLevel <= $level;
             if($totalSyncData && $parentID && !$parentDataSynced && $isLeaf)
             {
                 $this->programplanTao->syncParentData($stageID, $parentID);
