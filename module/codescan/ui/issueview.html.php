@@ -11,7 +11,9 @@ declare(strict_types=1);
 namespace zin;
 jsVar('codescanLang', $lang->codescan);
 $app->loadLang('bug');
-if(!empty($repoID)) dropmenu(set::objectID($repoID), set::tab('repo'));
+$isInModal   = isInModal();
+if($isInModal) set::size('xl');
+if(!$isInModal && !empty($repoID)) dropmenu(set::objectID($repoID), set::tab('repo'));
 $canViewRule = hasPriv('codescan', 'view');
 $canViewBug  = hasPriv('bug', 'view');
 
@@ -34,6 +36,7 @@ if(!empty($fileIssueList))
                 $fileIssue->id == $issueID ? setClass('secondary-pale') : null,
                 set('data-id', $fileIssue->id),
                 set('data-url', inLink('issueview', "issueID={$fileIssue->id}&repoID={$issueRepoID}")),
+                $isInModal ? setData('load', 'modal') : null,
                 div
                 (
                     p
@@ -79,12 +82,12 @@ detailHeader
     )
 );
 
-div
+detailBody
 (
+    setID('issueDetailBody'),
     sectionList
     (
         setID('basicInfo'),
-        setClass('border-r'),
         set::title($lang->basicInfo),
         div
         (
@@ -275,34 +278,33 @@ div
             )
         )
     ),
-);
-
-$setItems ? sidebar
-(
-    set::side('right'),
-    set::width(370),
-    set::maxWidth(370),
-    set::preserve(false),
-    div
+    $setItems ? detailSide
     (
-        setClass('issue-view-list overflow-scroll px-2 pb-2 overflow-x-hidden canvas'),
+        setStyle(array(
+            'height'         => 'auto',
+            'min-height'     => '0',
+            'align-self'     => 'stretch',
+            'display'        => 'flex',
+            'flex-direction' => 'column',
+            'border-left'    => '1px solid var(--color-border-strong)'
+        )),
         div
         (
-            setClass('mx-2 h-12'),
+            setClass('issue-view-list flex-auto min-h-0 overflow-y-auto overflow-x-hidden px-2 pb-2'),
             div
             (
-                setClass('absolute font-bold issue-file-title text-md clip canvas w-full h-12 px-2 pt-4'),
+                setClass('sticky top-0 z-10 font-bold issue-file-title text-md clip canvas h-12 px-2 pt-4'),
                 basename($issue->path) . $lang->codescan->fileIssueList,
                 label(setClass('size-sm rounded-full ml-1'), count($setItems))
             ),
-        ),
-        div
-        (
-            setClass('flex flex-wrap solution-block'),
-            $setItems
+            div
+            (
+                setClass('flex flex-wrap solution-block'),
+                $setItems
+            )
         )
-    )
-) : null;
+    ) : null
+);
 
 $actionList = $this->loadModel('common')->buildOperateMenu($issue);
 div

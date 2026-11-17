@@ -5,6 +5,7 @@ window.artifactUploadRunning = false;
 window.artifactUploadRequesting = false;
 window.artifactExists = false;
 window.artifactUploadGeneration = 0;
+window.artifactUploadXHR = null;
 const ARTIFACT_UPLOAD_MAX_COUNT = 50;
 
 // 文件选择时预先检查数量；如果加上这次选择的文件会超过上限，就提示并拒绝。
@@ -169,16 +170,16 @@ window.processArtifactUploadQueue = async function(generation)
 
     if(result.status === 'exists')
     {
-        window.showArtifactExistsBlock(file);
+        window.showArtifactExistsBlock(file, result.availableName);
         return;
     }
 
     window.artifactUploadFailed(result);
 };
 
-window.submitArtifactUpload = async function(file, fileName, overwrite)
+window.submitArtifactUpload = function(file, fileName, overwrite)
 {
-    if(!file) return {status: 'error', message: window.artifactField('artifactUploadError')};
+    if(!file) return Promise.resolve({status: 'error', message: window.artifactField('artifactUploadError')});
 
     const formData = new FormData();
     formData.append('file', file, fileName);
@@ -186,36 +187,56 @@ window.submitArtifactUpload = async function(file, fileName, overwrite)
     if(overwrite) formData.append('overwrite', 'true');
 
     const url = window.artifactField('artifactFormUrl') || $('#artifactUploadForm').attr('action');
-    if(!url) return {status: 'error', message: window.artifactField('artifactUploadError')};
+    if(!url) return Promise.resolve({status: 'error', message: window.artifactField('artifactUploadError')});
 
-    try
+    return new Promise(function(resolve)
     {
-        const response = await $.ajaxSubmit({
+        const xhr = $.ajax({
             url: url,
+            method: 'POST',
             data: formData,
-            closeModal: false,
-            onSuccess: function() { return false; },
-            onFail: function() { return false; }
+            dataType: 'json',
+            contentType: false,
+            processData: false,
+            headers: {'X-ZUI-Modal': 'true'}
         });
-        const result  = Array.isArray(response) ? response[0] : response;
-        const error   = Array.isArray(response) ? response[1] : null;
-        const message = result && result.message ? result.message : (error && error.message ? error.message : '');
+        window.artifactUploadXHR = xhr;
 
-        if(result && result.result === 'success') return {status: 'success'};
-        if(result && result.result === 'exists') return {status: 'exists', message: message};
-        return {status: 'error', message: message || window.artifactField('artifactUploadError')};
-    }
-    catch(error)
-    {
-        return {status: 'error', message: error && error.message ? error.message : window.artifactField('artifactUploadError')};
-    }
+        xhr.done(function(response)
+        {
+            const message = response && response.message ? response.message : '';
+            if(response && response.result === 'success') resolve({status: 'success'});
+            else if(response && response.result === 'exists') resolve({status: 'exists', message: message, availableName: response.availableName || ''});
+            else resolve({status: 'error', message: message || window.artifactField('artifactUploadError')});
+        });
+
+        xhr.fail(function(jqXHR, textStatus)
+        {
+            if(textStatus === 'abort')
+            {
+                resolve({status: 'aborted', message: ''});
+                return;
+            }
+
+            let response = null;
+            try { response = JSON.parse(jqXHR.responseText || '{}'); }
+            catch(error) {}
+            const message = response && response.message ? response.message : window.artifactField('artifactUploadError');
+            resolve({status: 'error', message: message});
+        });
+
+        xhr.always(function()
+        {
+            if(window.artifactUploadXHR === xhr) window.artifactUploadXHR = null;
+        });
+    });
 };
 
-window.showArtifactExistsBlock = function(file)
+window.showArtifactExistsBlock = function(file, availableName)
 {
     const name = file ? (file.name || '') : '';
     const dotIndex = name.lastIndexOf('.');
-    const defaultRename = dotIndex > 0 ? name.slice(0, dotIndex) + '(1)' + name.slice(dotIndex) : name + '(1)';
+    const defaultRename = availableName || (dotIndex > 0 ? name.slice(0, dotIndex) + '(1)' + name.slice(dotIndex) : name + '(1)');
     $('#artifactNewName').val(defaultRename);
     $('#artifactNameError').addClass('hidden');
     $('input[name=artifactHandleType][value=overwrite]').prop('checked', true);
@@ -272,6 +293,7 @@ window.resolveArtifactExists = async function(file, fileName, overwrite)
 
     if(result.status === 'exists')
     {
+        if(result.availableName) $('#artifactNewName').val(result.availableName);
         $('#artifactNameError').text(window.artifactField('artifactRenameExists')).removeClass('hidden');
         $('#artifactRenameForm').removeClass('hidden');
         return;
@@ -282,7 +304,10 @@ window.resolveArtifactExists = async function(file, fileName, overwrite)
 
 window.cancelArtifactUpload = function()
 {
+    /* 只中止当前请求并停止后续队列，前面已经上传成功的制品不回滚。 */
     window.artifactUploadGeneration++;
+    if(window.artifactUploadXHR && typeof window.artifactUploadXHR.abort === 'function') window.artifactUploadXHR.abort();
+    window.artifactUploadXHR = null;
     window.artifactUploadRunning = false;
     window.artifactUploadRequesting = false;
     window.artifactUploadFiles = [];

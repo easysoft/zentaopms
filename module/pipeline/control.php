@@ -1124,13 +1124,14 @@ class pipeline extends control
             $this->session->set('repoID', '');
         }
 
-        $this->view->title     = $this->lang->pipeline->pipeline . $this->lang->hyphen . $this->lang->pipeline->execView;
-        $this->view->execution = $execution;
-        $this->view->pipeline  = $pipeline;
-        $this->view->repoID    = $repoID;
-        $this->view->type      = $type;
-        $this->view->repo      = $this->loadModel('repo')->getByID($repoID);
-        $this->view->canCancel = $this->pipeline->hasCancelPriv();
+        $this->view->title      = $this->lang->pipeline->pipeline . $this->lang->hyphen . $this->lang->pipeline->execView;
+        $this->view->execution  = $execution;
+        $this->view->pipeline   = $pipeline;
+        $this->view->repoID     = $repoID;
+        $this->view->type       = $type;
+        $this->view->repo       = $this->loadModel('repo')->getByID($repoID);
+        $this->view->canCancel  = $this->pipeline->hasCancelPriv();
+        $this->view->canArrange = !empty($pipeline) && $this->pipeline->isClickable($pipeline, 'arrange') && common::hasPriv('pipeline', 'arrange', $pipeline);
 
         $this->display();
     }

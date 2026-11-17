@@ -202,6 +202,8 @@ $lang->action->desc->syncexecution    = '$date, 系統判斷由於任務開始�
 $lang->action->desc->importfromgitlab = '$date, 由 <strong>$actor</strong> 從Gitlab的Issue關聯創建。' . "\n";
 $lang->action->desc->archived         = '$date, 由 <strong>$actor</strong> 歸檔。' . "\n";
 $lang->action->desc->restore          = '$date, 由 <strong>$actor</strong> 還原。' . "\n";
+$lang->action->desc->solvedscanissue  = '$date, 由 <strong>$actor</strong> 解決問題。' . "\n";
+$lang->action->desc->closedscanissue  = '$date, 由 <strong>$actor</strong> 關閉問題。' . "\n";
 
 /* 用來描述和父子任務相關的操作歷史記錄。*/
 $lang->action->desc->createchildren     = '$date, 由 <strong>$actor</strong> 創建子任務 <strong>$extra</strong>。' . "\n";
@@ -288,6 +290,7 @@ $lang->action->label->changed                 = '變更了';
 $lang->action->label->edited                  = '編輯了';
 $lang->action->label->assigned                = '指派了';
 $lang->action->label->closed                  = '關閉了';
+$lang->action->label->closedscanissue         = '關閉了';
 $lang->action->label->deleted                 = '刪除了';
 $lang->action->label->deletedfile             = '刪除附件';
 $lang->action->label->editfile                = '編輯附件';
@@ -299,6 +302,7 @@ $lang->action->label->communicated            = '溝通了';
 $lang->action->label->activated               = '激活了';
 $lang->action->label->blocked                 = '阻塞了';
 $lang->action->label->resolved                = '解決了';
+$lang->action->label->solvedscanissue         = '解決了';
 $lang->action->label->reviewed                = '評審了';
 $lang->action->label->recalled                = '撤銷評審';
 $lang->action->label->moved                   = '移動了';

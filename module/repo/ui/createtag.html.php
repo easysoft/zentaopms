@@ -15,6 +15,7 @@ jsVar('linkParams', "objectID={$objectID}&repoID=%s");
 jsVar('tagLang', $lang->repo->tag);
 jsVar('branchLang', $lang->repo->branch);
 jsVar('commitLang', $lang->repo->info);
+$isRepoFixed = $app->tab == 'devops' || $config->edition === 'gitfox';
 
 if(!$canCreate)
 {
@@ -69,9 +70,9 @@ $canCreate ? formPanel
     setID('tagCreateForm'),
     set::title($lang->repo->createTagAction),
     set::titleClass('panel-title text-md'),
-    $app->tab == 'devops' ?  formGroup
+    $isRepoFixed ? formGroup
     (
-        set::name('devopsCodeRepo'),
+        set::name('codeRepo'),
         set::label($lang->repo->codeRepo),
         set::required(true),
         set::control('hidden'),
@@ -82,8 +83,8 @@ $canCreate ? formPanel
         setID('repoID'),
         set::label($lang->repo->codeRepo),
         set::required(true),
-        $app->tab == 'devops' ? set::control('static') : null,
-        $app->tab == 'devops' ? set::value(zget($repoPairs, $repoID)): picker
+        $isRepoFixed ? set::control('static') : null,
+        $isRepoFixed ? set::value(zget($repoPairs, $repoID)) : picker
         (
             set::required(true),
             set::name('codeRepo'),
