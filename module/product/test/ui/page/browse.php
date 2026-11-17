@@ -9,10 +9,9 @@ class browsePage extends page
             'settings'        => "//*[@id='navbar']//a[@data-id='settings']/span",
             'browseStoryName' => "//*[@id='stories']/div[2]/div[1]/div/div[2]/div/a",
             /*业务需求列表中可点击的拆分按钮*/
-            'decompose'       => "//*[@id='stories']/div[2]/div[3]/div/div[1]/div/nav/a[4]",
+            'decompose'       => "//*[@id='stories']//nav[contains(@class, 'toolbar')]/a[./i[contains(@class, 'icon-split')]]",
             /*业务需求列表中不可点击的拆分按钮*/
-            'decompose'       => "//*[@id='stories']/div[2]/div[3]/div/div[1]/div/nav/a[4]",
-            'subdivide'       => "//*[@id='stories']/div[2]/div[3]/div/div/div/nav/button[4]",
+            'subdivide'       => "//*[@id='stories']//nav[contains(@class, 'toolbar')]/button[./i[contains(@class,'icon-split')]]",
             /*批量操作*/
             'firstSelect'       => "//*[@id='stories']/div[2]/div[1]/div/div[1]/div/div",
             'batchEdit'         => "//*[@id='stories']/div[3]/nav[1]/nav/button[1]",
