@@ -31,15 +31,12 @@ class chartModel extends model
      *
      * @param  int    $chartID
      * @access public
-     * @return array
+     * @return bool
      */
-    public function checkAccess($chartID, $method = 'preview')
+    public function checkAccess(int $chartID): bool
     {
         $viewableObjects = $this->bi->getViewableObject('chart');
-        if(!in_array($chartID, $viewableObjects))
-        {
-            return $this->app->control->sendError($this->lang->chart->accessDenied, helper::createLink('chart', $method));
-        }
+        return in_array($chartID, $viewableObjects);
     }
 
     /**

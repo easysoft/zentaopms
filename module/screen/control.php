@@ -88,7 +88,7 @@ class screen extends control
      */
     public function view(int $screenID, int $year = 0, int $month = 0, int $dept = 0, string $account = '')
     {
-        $this->screen->checkAccess($screenID);
+        if(!$this->screen->checkAccess($screenID)) return $this->sendError($this->lang->screen->accessDenied, inlink('browse'));
 
         if(empty($year))  $year  = date('Y');
         if(empty($month)) $month = date('m');
@@ -134,7 +134,7 @@ class screen extends control
      */
     public function viewOld(int $screenID, int $year = 0, int $month = 0, int $dept = 0, string $account = '')
     {
-        $this->screen->checkAccess($screenID);
+        if(!$this->screen->checkAccess($screenID)) return $this->sendError($this->lang->screen->accessDenied, inlink('browse'));
 
         if(empty($year))  $year  = date('Y');
         if(empty($month)) $month = date('m');
@@ -178,7 +178,7 @@ class screen extends control
     {
         if(!empty($_POST))
         {
-            if($screenID) $this->screen->checkAccess($screenID);
+            if($screenID && !$this->screen->checkAccess($screenID)) return $this->sendError($this->lang->screen->accessDenied);
 
             $sourceID = $this->post->sourceID;
             $type     = $this->post->type;
@@ -211,14 +211,16 @@ class screen extends control
 
             if($type == 'pivot')
             {
-                $this->loadModel('pivot')->checkAccess($sourceID);
+                if(!$this->loadModel('pivot')->checkAccess((int)$sourceID)) return $this->sendError($this->lang->pivot->accessDenied);
+
                 $chartOrPivot = $this->loadModel('pivot')->getPivotDataByID($sourceID);
             }
             else
             {
-                $table = $this->config->objectTables[$type];
+                if(!$this->loadModel('chart')->checkAccess((int)$sourceID)) return $this->sendError($this->lang->chart->accessDenied);
+
+                $table        = $this->config->objectTables[$type];
                 $chartOrPivot = $this->dao->select('*')->from($table)->where('id')->eq($sourceID)->fetch();
-                if(!empty($chartOrPivot)) $this->loadModel('chart')->checkAccess($sourceID);
             }
 
             $filterFormat = array();
