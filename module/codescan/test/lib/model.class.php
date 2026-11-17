@@ -9,6 +9,27 @@ class codescanModelTest extends baseTest
     protected $className  = 'model';
 
     /**
+     * Prepare codescan language labels required by custom configuration.
+     *
+     * @param  string $moduleName
+     * @param  string $className
+     * @access public
+     */
+    public function __construct($moduleName = '', $className = '')
+    {
+        global $app, $lang;
+        $app->loadLang('codescan');
+        if(!isset($lang->codescan->notice))                $lang->codescan->notice = new stdclass();
+        if(!isset($lang->codescan->createBug))             $lang->codescan->createBug = '转Bug';
+        if(!isset($lang->codescan->ignoreIssue))           $lang->codescan->ignoreIssue = '忽略扫描问题';
+        if(!isset($lang->codescan->aiIgnoreIssue))         $lang->codescan->aiIgnoreIssue = '忽略AI扫描问题';
+        if(!isset($lang->codescan->activeIssue))           $lang->codescan->activeIssue = '激活扫描问题';
+        if(!isset($lang->codescan->notice->confirmActivateIssue)) $lang->codescan->notice->confirmActivateIssue = '确认激活扫描问题？';
+
+        parent::__construct($moduleName, $className);
+    }
+
+    /**
      * Test isClickable method.
      *
      * @param  object $codeScan
@@ -671,14 +692,15 @@ class codescanModelTest extends baseTest
      * @param  string    $solution
      * @param  string    $solutionDate
      * @param  int       $ignoreDate
+     * @param  string    $comment
+     * @param  string    $actionType
      * @access public
-     * @return bool
+     * @return array
      */
-    public function changeIssueStateTest($issueIdList = 0, string $status = '', string $solution = '', string $solutionDate = '', int $ignoreDate = 0)
+    public function changeIssueStateTest($issueIdList = 0, string $status = '', string $solution = '', string $solutionDate = '', int $ignoreDate = 0, string $comment = '', string $actionType = ''): array
     {
-        $result = $this->instance->changeIssueState($issueIdList, $status, $solution, $solutionDate, $ignoreDate);
-        if(dao::isError()) return array();
-        return $result;
+        $result = $this->instance->changeIssueState($issueIdList, $status, $solution, $solutionDate, $ignoreDate, $comment, $actionType);
+        return array('result' => (int)$result, 'error' => dao::isError() ? 1 : 0);
     }
 
     /**
