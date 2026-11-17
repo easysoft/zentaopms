@@ -15,7 +15,7 @@ class browsePage extends page
             /*批量操作*/
             'firstSelect'       => "//*[@id='stories']/div[2]/div[1]/div/div[1]/div/div",
             'batchEdit'         => "//*[@id='stories']/div[3]/nav[1]/nav/button[1]",
-            'batchMore'         => "//*[@id='stories']/div[3]/nav[1]/nav/button[2]",
+            'batchMore'         => "//*[@id='stories']//div[@class='dtable-footer']//button[./span[@class='caret-up']]",
             'batchAssign'       => "//*[@id='stories']/div[3]/nav[1]/button[3]",
             'batchAssignSearch' => "//*[@type='text']",
             'batchAssignAdmin'  => "//*[@data-page='product-browse']//menu/menu//a[@data-account= 'admin']",
