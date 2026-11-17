@@ -9,7 +9,7 @@ class browsePage extends page
             'settings'         => "//*[@id='navbar']//a[@data-id='settings']/span",
             'editBtn'          => "//*[@id='table-project-browse']/div[2]/div[3]/div/div[1]/div/nav/a[2]/i",
             'projectName'      => "//*[@id='table-project-browse']/div[2]/div[1]/div/div[2]/div/a",
-            'scrumName'        => "//*[@id='mainContent']/div[2]/div/div/div[2]/div/div/div[2]/div/a",
+            'scrumName'        => "//*[@id='mainContentCell']/div[2]/div/div[3]/div[1]/div/div[2]/div/a",
             'moreBtn'          => "//*[@id='table-project-browse']/div[2]/div[3]/div/div[1]/div/nav/button[1]/span",
             'closeBtn'         => "//*[@id='table-project-browse']/div[2]/div[3]/div/div[1]/div/nav/a[1]/i",
             'closeProject'     => "//*[@class='modal modal-async load-indicator modal-trans show in']/div/div/div[3]/div/div/form/div[3]/div/button",
@@ -52,7 +52,7 @@ class browsePage extends page
             'num'        => "//*[@id='table-project-browse']/div[3]/div[2]/strong",
             'delayedNum' => "//*[@id='featureBar']/menu/li[5]/a/span[2]",
             /*创建看板项目*/
-            'kanbanName' => "//*[@id='mainContent']/div[2]/div/div/div[2]/div[1]/div/div[2]/div/a",
+            'kanbanName' => "//*[@id='mainContentCell']/div[2]/div/div[3]/div[1]/div/div[2]/div/a",
             /*运营界面项目列表*/
             'projectNameLite' => "//*[@id='table-project-browse']/div[2]/div[1]/div/div[2]/div/a",
             'exportBtnLite'   => "//*[@id='mainMenu']/div[2]/a[1]/span",
