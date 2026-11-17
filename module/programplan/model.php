@@ -470,6 +470,20 @@ class programplanModel extends model
                     if((int)$targetStageID === (int)$parentStageID) $stageMap[$sourceStageID] = $stageID;
                 }
             }
+            /*
+              TODO【项目计划-细分阶段-数据转移】
+              现状：拆分已有阶段时，无论首个新阶段是否还有下级都会同步父阶段数据，任务会停在仍为父节点的阶段。
+              设计（伪代码）：
+                $planList = array_values($plans);                                    // 需要查看下一行的 level
+                $isLeaf   = 下一行不存在 || 下一行 level <= 当前 level;
+                if(totalSyncData && parentID && !isLeaf) 暂不转移，继续处理后续行;
+                if(totalSyncData && parentID && isLeaf) syncParentData(当前 stageID, parentID)，且只执行一次;
+                非 totalSyncData 的复制阶段逐级同步逻辑保持原样;
+              备注：
+                - 行按树的前序排列，下一行 level 大于当前行才表示当前行仍有子阶段。
+                - 不能只看第一行，否则父子阶段会在首个子阶段被误判为叶子。
+                - syncParentData 会同时迁移任务、工时、用例等数据，不要另写任务 update。
+            */
             if($totalSyncData  && $prevSyncData === null && $parentID) $this->programplanTao->syncParentData($stageID, $parentID);
 
             $prevSyncData = $syncData;
