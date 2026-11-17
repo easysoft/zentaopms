@@ -386,6 +386,30 @@ class baseDAO
     }
 
     /**
+     * 检查缓存是否有效。
+     * Check if the cache is valid.
+     *
+     * @param  mixed $cache
+     * @access private
+     * @return bool
+     */
+    private function checkCache(mixed $cache): bool
+    {
+        if(!is_array($cache)) return false;
+        if(count($cache) < 3) return false;
+
+        for($index = 0; $index < 3; $index++)
+        {
+            if(!isset($cache[$index])) return false;
+        }
+
+        if(!is_float($cache[0])) return false;
+        if(!is_string($cache[1])) return false;
+
+        return true;
+    }
+
+    /**
      * 获取缓存。
      * Get the cache.
      *
@@ -398,8 +422,8 @@ class baseDAO
         if(!$this->app->isServing() || empty($this->cache)) return self::CACHE_MISS;
 
         $cache = $this->cache->getByKey($key);
-        if($cache === null)   return self::CACHE_MISS;
-        if(count($cache) < 3) return self::CACHE_MISS;
+        if($cache === null)            return self::CACHE_MISS;
+        if(!$this->checkCache($cache)) return self::CACHE_MISS;
 
         /* 解析缓存的更新时间和值到变量中。 */
         /* Parse the cache time and value to variables. */
@@ -432,7 +456,8 @@ class baseDAO
             $tableCache = $this->cache->getByKey($tableKey);
             if($tableCache === null) continue;
 
-            if($tableCache[0] > $cachedTime) return self::CACHE_MISS;
+            if(!$this->checkCache($tableCache)) return self::CACHE_MISS;
+            if($tableCache[0] > $cachedTime)    return self::CACHE_MISS;
         }
 
         /* 检查是否可以使用客户端缓存。*/
