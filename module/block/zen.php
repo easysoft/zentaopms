@@ -419,6 +419,22 @@ class blockZen extends block
 
         $usageDays = '';
         $dateUsed  = $this->loadModel('admin')->genDateUsed();
+
+        /*
+         * TODO【欢迎区块-陪伴天数-月份描述】
+         * 现状：$usageDays 通过拼接 lang->year/month/day 生成；中文月份仅使用 $lang->month（“月”），所以时长会被显示成“x年11月1天”，容易被理解为 11 月日期，而不是“11 个月”。
+         * 设计（伪代码）：
+         *   $dateUsed = $this->loadModel('admin')->genDateUsed(); // 复用已有方法：返回 year/month/day 时长分量
+         *   $isZh = strpos($this->app->getClientLang(), 'zh') !== false;
+         *   $monthDesc = $isZh ? $this->lang->number . $this->lang->month : $this->lang->month; // 中文为“个月”，其他语言保持现有 month(s)
+         *   if(!empty($dateUsed->year))  $usageDays .= $dateUsed->year . ' ' . $this->lang->year . ' ';
+         *   if(!empty($dateUsed->month)) $usageDays .= $dateUsed->month . ' ' . $monthDesc . ' ';
+         *   if(!empty($dateUsed->day))   $usageDays .= $dateUsed->day . ' ' . $this->lang->day . ' ';
+         *   if(!$usageDays) $usageDays = "0 {$this->lang->day}"; // 保持现有兜底
+         *   if($isZh) $usageDays = str_replace(' ', '', $usageDays); // 保持现有中文紧凑展示
+         * 备注：
+         *   - 只调整月份单位，不改变英文及其他语言的 year/day 文案；welcomeSummary 与 view->usageDays 共用该结果。
+         */
         if(!empty($dateUsed->year))  $usageDays .= $dateUsed->year  . ' ' . $this->lang->year  . ' ';
         if(!empty($dateUsed->month)) $usageDays .= $dateUsed->month . ' ' . $this->lang->month . ' ';
         if(!empty($dateUsed->day))   $usageDays .= $dateUsed->day   . ' ' . $this->lang->day   . ' ';
