@@ -640,7 +640,7 @@ class fileModel extends model
     public function setImgSize(string|null $content, int $maxSize = 0): string
     {
         $content = (string)$content;
-        if(empty($content)) return $content;
+        if(empty($content) || $this->app->apiVersion == 'v2') return $content;
 
         static $fileLink, $imageLink;
         if(empty($fileLink))  $fileLink  = helper::createLink('file', 'read', 'fileID=(%fileID%)', '\w+');
