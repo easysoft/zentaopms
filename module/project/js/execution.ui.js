@@ -248,19 +248,26 @@ window.finishBatchPlanDate = function(res)
         loadCurrentPage();
     };
 
-    if(res && res.message)
-    {
-        zui.Modal.alert(res.message).then(closeModal);
-    }
-    else
+    if(res && res.result === 'success')
     {
         closeModal();
+        return false;
     }
+
+    $('#submitBatchChangePlanDate').prop('disabled', false).removeClass('disabled');
+    if(res && res.message)
+    {
+        zui.Modal.alert(res.message);
+    }
+
     return false;
 };
 
 window.submitBatchChangePlanDate = function()
 {
+    const $submit = $('#submitBatchChangePlanDate');
+    if($submit.prop('disabled')) return;
+
     const beginDays = String($('#beginDays').val());
     const endDays   = String($('#endDays').val());
     if(!/^\d+$/.test(beginDays) || !/^\d+$/.test(endDays))
@@ -279,6 +286,12 @@ window.submitBatchChangePlanDate = function()
     picked.execIDs.forEach((id) => form.append('executionIDList[]', id));
     picked.taskIDs.forEach((id) => form.append('taskIDList[]', id));
 
+    $submit.prop('disabled', true).addClass('disabled');
+    const restoreSubmit = function()
+    {
+        $submit.prop('disabled', false).removeClass('disabled');
+    };
+
     const done = function(res)
     {
         return window.finishBatchPlanDate(res);
@@ -288,7 +301,12 @@ window.submitBatchChangePlanDate = function()
         url: $.createLink('project', 'batchChangePlanDate', 'projectID=' + projectID),
         data: form,
         onSuccess: done,
-        onFail: done
+        onFail: done,
+        onError: function(error)
+        {
+            restoreSubmit();
+            if(error && error.message) zui.Modal.alert(error.message);
+        }
     });
 };
 

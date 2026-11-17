@@ -1,0 +1,41 @@
+---
+title: 扫描问题表数据配置 - getIssueList方法测试
+desc: 为测试 ppmModel::getIssueList() 方法提供独立的扫描问题数据
+author: Codex
+version: 1.0
+
+fields:
+- field: id
+  note: 问题ID
+  range: 1-4
+- field: issueKey
+  note: 问题唯一标识
+  range: 'ppm-list-check,ppm-list-smell,ppm-list-ai,ppm-list-manual'
+- field: repoID
+  note: 仓库ID
+  range: 42
+- field: ppmID
+  note: 合并请求ID
+  range: 81
+- field: scanMethod
+  note: 扫描方式
+  range: 'check,smell,ai,manual'
+- field: status
+  note: 问题状态
+  range: 'wait,solved,wait,wait'
+- field: path
+  note: 文件路径
+  range: '/src/a.php,/src/b.php,/src/c.php,/src/d.php'
+- field: startLine
+  note: 起始行
+  range: '10,20,30,10'
+- field: endLine
+  note: 结束行
+  range: '12,22,32,9'
+- field: content
+  note: 问题内容
+  range: 'check,smell,ai,&lt;p&gt;人工问题&lt;/p&gt;'
+- field: deleted
+  note: 是否删除
+  range: 0
+...

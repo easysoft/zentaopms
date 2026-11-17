@@ -37,6 +37,27 @@ window.toggleDuplicateBox = function(e)
     $currentRow.find('[data-name="duplicateStory"]').toggleClass('hidden', $target.val() != 'duplicate');
 };
 
+/* 选「重复」时关掉下一行同上，且必须早于批量表单 syncDitto，避免把重复原因向下复制。 */
+if(!window.batchCloseDuplicateDittoBound)
+{
+    window.batchCloseDuplicateDittoBound = true;
+    document.addEventListener('change', function(event)
+    {
+        const extra = event.___td;
+        if(typeof extra === 'symbol' && extra.description === 'batch-form') return;
+
+        const target = event.target;
+        if(!target || !target.classList || !target.classList.contains('pick-value')) return;
+        if(!target.closest('[data-name="closedReason"]')) return;
+        if(target.value !== 'duplicate') return;
+
+        const row     = target.closest('tr');
+        const nextRow = row ? row.nextElementSibling : null;
+        const cell    = nextRow ? nextRow.querySelector('td[data-name="closedReasonBox"]') : null;
+        if(cell) cell.setAttribute('data-ditto', 'off');
+    }, true);
+}
+
 window.getDuplicateStories = function(obj)
 {
     var $this   = $(obj);

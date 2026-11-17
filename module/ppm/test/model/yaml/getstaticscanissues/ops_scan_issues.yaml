@@ -1,0 +1,29 @@
+---
+title: 扫描问题表数据配置 - getStaticScanIssues方法测试
+desc: 为测试 ppmModel::getStaticScanIssues() 方法提供独立的扫描问题数据
+author: Codex
+version: 1.0
+
+fields:
+- field: id
+  note: 问题ID
+  range: 1-8
+- field: issueKey
+  note: 问题唯一标识
+  range: 'ppm-static-1,ppm-static-2,ppm-static-3,ppm-ai-1,ppm-manual-1,ppm-static-4,ppm-static-5,ppm-static-deleted'
+- field: repoID
+  note: 仓库ID
+  range: '42,42,42,42,42,42,99,42'
+- field: ppmID
+  note: 合并请求ID
+  range: '81,81,81,81,81,82,81,81'
+- field: scanMethod
+  note: 扫描方式
+  range: 'check,smell,smell,ai,manual,check,check,check'
+- field: status
+  note: 问题状态
+  range: 'wait,solved,wait,wait,wait,wait,wait,wait'
+- field: deleted
+  note: 是否删除
+  range: '0,0,0,0,0,0,0,1'
+...

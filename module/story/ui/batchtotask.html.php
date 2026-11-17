@@ -21,6 +21,9 @@ jsVar('errorParentSplitTask', $lang->story->errorParentSplitTask);
 jsVar('errorERURSplitTask', $lang->story->errorERURSplitTask);
 jsVar('copyStoryTitleTip', $lang->task->copyStoryTitle);
 
+$taskEffortUnit = (string)zget($config->execution, 'effortUnit', 'hour');
+$workhours      = !empty($config->execution->defaultWorkhours) ? (float)$config->execution->defaultWorkhours : 8.0;
+
 $fields = array();
 $fields['id']         = array('name' => 'id', 'label' => $lang->idAB, 'control' => 'index', 'width' => '32px');
 $fields['module']     = array_merge(array('name' => 'module',     'label' => $lang->task->module,     'width' => '200px', 'ditto' => true,  'defaultDitto' => 'off', 'items'  => $modules,              'control' => 'picker'), $config->task->form->batchcreate['module']);
@@ -28,7 +31,7 @@ $fields['story']      = array_merge(array('name' => 'story',      'label' => $la
 $fields['name']       = array_merge(array('name' => 'name',       'label' => $lang->task->name,       'width' => '250px', 'ditto' => false, 'defaultDitto' => 'off', 'filter' => 'trim',                'control' => 'text'),   $config->task->form->batchcreate['name']);
 $fields['type']       = array_merge(array('name' => 'type',       'label' => $lang->typeAB,           'width' => '140px', 'ditto' => true,  'defaultDitto' => 'off', 'items'  => $lang->task->typeList, 'control' => 'picker'), $config->task->form->batchcreate['type']);
 $fields['assignedTo'] = array_merge(array('name' => 'assignedTo', 'label' => $lang->task->assignedTo, 'width' => '200px', 'ditto' => true,  'defaultDitto' => 'on',  'items'  => $members,              'control' => array('control' => 'taskAssignedTo', 'manageLink' => ($manageLink ? $manageLink : ''))), $config->task->form->batchcreate['assignedTo']);
-$fields['estimate']   = array_merge(array('name' => 'estimate',   'label' => $lang->task->estimateAB, 'width' => '120px', 'ditto' => true,  'defaultDitto' => 'off', 'filter' => 'trim',                'control' => 'text'),      $config->task->form->batchcreate['estimate']);
+$fields['estimate']   = array_merge(array('name' => 'estimate',   'label' => $lang->task->estimateAB, 'width' => '140px', 'ditto' => true,  'defaultDitto' => 'off', 'filter' => 'trim',                'control' => 'effortInput'),      $config->task->form->batchcreate['estimate']);
 $fields['estStarted'] = array_merge(array('name' => 'estStarted', 'label' => $lang->task->estStarted, 'width' => '120px', 'ditto' => true,  'defaultDitto' => 'on',  'filter' => 'trim',                'control' => 'date'),      $config->task->form->batchcreate['estStarted']);
 $fields['deadline']   = array_merge(array('name' => 'deadline',   'label' => $lang->task->deadline,   'width' => '120px', 'ditto' => true,  'defaultDitto' => 'on',  'filter' => 'trim',                'control' => 'date'),      $config->task->form->batchcreate['deadline']);
 $fields['pri']        = array_merge(array('name' => 'pri',        'label' => $lang->task->pri,        'width' => '110px', 'ditto' => true,  'defaultDitto' => 'off', 'items'  => $lang->task->priList,  'control' => 'priPicker'), $config->task->form->batchcreate['pri']);
@@ -45,6 +48,7 @@ foreach($stories as $storyID => $story)
     $task->name         = $story->title;
     $task->pri          = 3;
     $task->estimate     = $hourPointValue ? $story->estimate * $hourPointValue : $story->estimate;
+    if($taskEffortUnit === 'day') $task->estimate *= $workhours;
     $task->type         = $taskType;
     $task->assignedTo   = '';
     $task->estStarted   = '';

@@ -1,6 +1,13 @@
 window.renderRowData = function($row, index, row)
 {
     index += 1;
+
+    const $estimate = $row.find('[data-name="estimate"] input.effort-input-value');
+    if($estimate.length && typeof row != 'undefined' && typeof row.estimate != 'undefined' && typeof setEffortInputValue == 'function')
+    {
+        setEffortInputValue($estimate, row.estimate);
+    }
+
     $row.find('[data-name="story"]').find('.picker-box').on('inited', function(e, info)
     {
         let $story = $(info[0].element);

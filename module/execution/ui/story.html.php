@@ -36,6 +36,11 @@ jsVar('hasBatchCreateTaskPriv', hasPriv('task', 'batchcreate'));
 $isFromDoc = $from === 'doc';
 $isFromAI  = $from === 'ai';
 
+$storyEstimateUnit   = (int)zget($config->custom, 'hourPoint', 0);
+$taskEffortUnit      = (string)zget($config->execution, 'effortUnit', 'hour');
+$sameEstimateUnit    = ($storyEstimateUnit === 0 && $taskEffortUnit === 'hour') || ($storyEstimateUnit === DAYPOINT_KEY && $taskEffortUnit === 'day');
+$taskEffortUnitLabel = $taskEffortUnit === 'day' ? $lang->project->manDay : $lang->workingHour;
+
 if($isFromDoc || $isFromAI)
 {
     $this->app->loadLang('doc');
@@ -371,7 +376,7 @@ modal
                 set::items($lang->task->typeList)
             )
         ),
-        $lang->hourCommon !== $lang->workingHour ? formGroup
+        !$sameEstimateUnit ? formGroup
         (
             set::label($lang->story->one . $lang->hourCommon),
             set::required(true),
@@ -387,7 +392,7 @@ modal
                 span
                 (
                     setClass('input-group-addon'),
-                    $lang->workingHour
+                    $taskEffortUnitLabel
                 )
             )
         ) : null,

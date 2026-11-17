@@ -1032,8 +1032,10 @@ class bugModel extends model
 
             $bugs = $this->dao->select("t1.*, IF(t1.`pri` = 0, {$this->config->maxPriValue}, t1.`pri`) AS `priOrder`, IF(t1.`severity` = 0, {$this->config->maxPriValue}, t1.`severity`) AS `severityOrder`")->from(TABLE_BUG)->alias('t1')
                 ->leftJoin(TABLE_MODULE)->alias('t2')->on('t1.module=t2.id')
+                ->leftJoin(TABLE_PRODUCT)->alias('t4')->on('t1.product=t4.id')
                 ->beginIF($type == 'needconfirm')->leftJoin(TABLE_STORY)->alias('t3')->on('t1.story=t3.id')->fi()
                 ->where('t1.deleted')->eq(0)
+                ->andWhere('t4.deleted')->eq(0)
                 ->beginIF(empty($build))->andWhere('t1.project')->eq($projectID)->fi()
                 ->beginIF(!empty($productID))->andWhere('t1.product')->eq($productID)->fi()
                 ->beginIF(!empty($productID) and $branchID != 'all')->andWhere('t1.branch')->eq($branchID)->fi()
@@ -1117,8 +1119,10 @@ class bugModel extends model
 
             $bugs = $this->dao->select("t1.*, IF(t1.`pri` = 0, {$this->config->maxPriValue}, t1.`pri`) AS `priOrder`, IF(t1.`severity` = 0, {$this->config->maxPriValue}, t1.`severity`) AS `severityOrder`, INSTR('active,resolved,closed,', t1.status) as `statusOrder`")->from(TABLE_BUG)->alias('t1')
                 ->leftJoin(TABLE_MODULE)->alias('t2')->on('t1.module = t2.id')
+                ->leftJoin(TABLE_PRODUCT)->alias('t4')->on('t1.product = t4.id')
                 ->beginIF($type == 'needconfirm')->leftJoin(TABLE_STORY)->alias('t3')->on('t1.story = t3.id')->fi()
                 ->where('t1.deleted')->eq('0')
+                ->andWhere('t4.deleted')->eq('0')
                 ->beginIF(!empty($productID) && $branchID !== 'all')->andWhere('t1.branch')->eq($branchID)->fi()
                 ->beginIF(empty($builds))->andWhere('t1.execution')->eq($executionID)->fi()
                 ->beginIF(!empty($productID))->andWhere('t1.product')->eq($productID)->fi()

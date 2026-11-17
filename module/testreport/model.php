@@ -101,12 +101,17 @@ class testreportModel extends model
         $reportQuery = '';
         if($browseType == 'bysearch') $reportQuery = $this->testreportTao->processSearchQuery($queryID);
 
-        return $this->dao->select('*')->from(TABLE_TESTREPORT)
-            ->where('deleted')->eq(0)
-            ->beginIF($objectType == 'execution')->andWhere('execution')->eq($objectID)->fi()
-            ->beginIF($objectType == 'project')->andWhere('project')->eq($objectID)->fi()
-            ->beginIF($objectType == 'product' && $extra)->andWhere('`objectID`')->eq($extra)->andWhere('`objectType`')->eq('testtask')->fi()
-            ->beginIF($objectType == 'product' && !$extra)->andWhere('product')->eq($objectID)->fi()
+        if($browseType == 'bysearch') $reportQuery = preg_replace('/`(\w+)`/', 't1.`$1`', $reportQuery);
+        $orderBy = preg_replace('/(^|,\s*)([a-zA-Z]\w*)_(asc|desc)/', '$1t1.$2_$3', $orderBy);
+
+        return $this->dao->select('t1.*')->from(TABLE_TESTREPORT)->alias('t1')
+            ->leftJoin(TABLE_PRODUCT)->alias('t2')->on('t1.product = t2.id')
+            ->where('t1.deleted')->eq(0)
+            ->andWhere('t2.deleted')->eq(0)
+            ->beginIF($objectType == 'execution')->andWhere('t1.execution')->eq($objectID)->fi()
+            ->beginIF($objectType == 'project')->andWhere('t1.project')->eq($objectID)->fi()
+            ->beginIF($objectType == 'product' && $extra)->andWhere('t1.`objectID`')->eq($extra)->andWhere('t1.`objectType`')->eq('testtask')->fi()
+            ->beginIF($objectType == 'product' && !$extra)->andWhere('t1.product')->eq($objectID)->fi()
             ->beginIF($browseType == 'bysearch')->andWhere($reportQuery)->fi()
             ->orderBy($orderBy)
             ->page($pager)

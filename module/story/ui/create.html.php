@@ -97,6 +97,9 @@ $pinnedItems = !empty($this->config->{$type}->custom->createFields) ? $this->con
 $createFields->autoLoad('product', array('items' => 'product,module,twinsStory,plan,parent,grade,reviewer,region,lane,assignedTo,' . (!empty($lang->{$type}->flowExtraFields) ? implode(',', $lang->{$type}->flowExtraFields) : ''), 'updateOrders' => true));
 if($type != 'story') $createFields->autoLoad('branch', 'module,plan');
 
+$autoSave = array('extraFields' => array('branches', 'modules', 'plans'));
+if($copyStoryID) $autoSave['objectID'] = $copyStoryID;
+
 formGridPanel
 (
     set::ajax(array('beforeSubmit' => jsRaw('clickSubmit'))),
@@ -115,7 +118,7 @@ formGridPanel
     set::fields($createFields),
     set::pinnedItems($pinnedItems),
     set::data($story),
-    set::autoSave($copyStoryID ? array('objectID' => $copyStoryID) : null),
+    set::autoSave($autoSave),
     on::click('#loadProductPlans', "loadProductPlans('{$productID}')"),
     on::change('[name=parent]', 'loadGrade'),
     on::change('[name=source]', "toggleFeedback(e.target)"),

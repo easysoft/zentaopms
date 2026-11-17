@@ -1,0 +1,28 @@
+---
+title: 评审流程表数据配置 - getCheckResult方法测试
+desc: 为测试 ppmZen::getCheckResult() 方法提供独立的缺陷和性能问题规则
+author: Codex
+version: 1.0
+
+fields:
+- field: id
+  note: 评审流程ID
+  range: 9301-9302
+- field: repo
+  note: 仓库ID
+  range: 42
+- field: name
+  note: 评审流程名称
+  range: '问题类型检查流程-缺陷,问题类型检查流程-性能'
+- field: definition
+  note: 评审规则
+  range: 'defect,performance'
+  prefix: '{"reviewFlow":{"issues":{"addressOption":"specificMustBeSolved","mandatoryType":["'
+  postfix: '"]}}}'
+- field: status
+  note: 评审流程状态
+  range: enable
+- field: deleted
+  note: 是否删除
+  range: 0
+...

@@ -3,14 +3,23 @@
 include dirname(__FILE__, 5) . '/test/lib/init.php';
 include dirname(__FILE__, 2) . '/lib/model.class.php';
 zenData('entry')->loadYaml('entry', false, 2)->gen(1, true, false);
+zenData('ops_scan_issues')->loadYaml('scanissue', false, 2)->gen(2);
 $zd_company = zenData('company');
 $zd_company->id->range('1');
 $zd_company->name->range('禅道软件');
-$zd_company->admins->range('admin');
+$zd_company->admins->prefix(',')->range('admin')->postfix(',');
 $zd_company->guest->range('0');
 $zd_company->gen(1);
-$dbh->exec("UPDATE zt_company SET admins = ',admin,' WHERE id = 1");
-global $app;
+global $app, $lang;
+$app->rawModule = 'codescan';
+$app->rawMethod = 'getScanIssueListByIdList';
+$app->setMethodName('getScanIssueListByIdList');
+$app->loadLang('codescan');
+$lang->codescan->createBug       = '转Bug';
+$lang->codescan->ignoreIssue     = '忽略扫描问题';
+$lang->codescan->aiIgnoreIssue   = '忽略AI扫描问题';
+$lang->codescan->activeIssue     = '激活扫描问题';
+$lang->codescan->notice->confirmActivateIssue = '确认激活扫描问题？';
 $app->company = $dbh->query('SELECT * FROM zt_company WHERE id = 1')->fetch(PDO::FETCH_OBJ);
 
 $zd_user = zenData('user');
@@ -28,19 +37,36 @@ title=测试 codescanModel->getScanIssueListByIdList();
 timeout=0
 cid=0
 
-- 查询单个问题 ID 返回空列表 @0
-- 查询两个问题 ID 返回空列表 @0
-- 查询空问题 ID 列表直接返回成功 @1
-- 查询不存在的问题 ID 返回空列表 @0
-- 查询零号问题 ID 返回空列表 @0
+- 单个问题 ID @1
+- 字符串问题 ID @1
+- 存在与不存在的问题 ID @1
+- 空列表 @1
+- 零号和不存在的问题 ID @1
 
 */
 
 su('admin');
 $test = new codescanModelTest();
+$getIssueIDs = function($result)
+{
+    if(!is_array($result)) return array();
 
-r($test->getScanIssueListByIdListTest(array(1))) && p() && e('0');
-r($test->getScanIssueListByIdListTest(array(1, 2))) && p() && e('0');
-r($test->getScanIssueListByIdListTest(array())) && p() && e('1');
-r($test->getScanIssueListByIdListTest(array(100, 101, 102))) && p() && e('0');
-r($test->getScanIssueListByIdListTest(array(0))) && p() && e('0');
+    $issueIDs = array();
+    foreach($result as $issue)
+    {
+        if(isset($issue->id)) $issueIDs[] = (int)$issue->id;
+    }
+
+    sort($issueIDs);
+    return $issueIDs;
+};
+$isEmptyResponse = function($result)
+{
+    return $result === true || $result === array();
+};
+
+r(implode(',', $getIssueIDs($test->getScanIssueListByIdListTest(array(1))))) && p() && e('1'); // 单个问题 ID
+r(implode(',', $getIssueIDs($test->getScanIssueListByIdListTest(array('1'))))) && p() && e('1'); // 字符串问题 ID
+r(implode(',', $getIssueIDs($test->getScanIssueListByIdListTest(array(1, 999999))))) && p() && e('1'); // 存在与不存在的问题 ID
+r($isEmptyResponse($test->getScanIssueListByIdListTest(array()))) && p() && e('1'); // 空列表
+r($isEmptyResponse($test->getScanIssueListByIdListTest(array(0, 999999)))) && p() && e('1'); // 零号和不存在的问题 ID

@@ -1,0 +1,37 @@
+---
+title: 扫描问题表数据配置 - getScanIssueListByIdList方法测试
+desc: 为测试 codescanModel::getScanIssueListByIdList() 方法提供独立的扫描问题数据
+author: Codex
+version: 1.0
+
+fields:
+- field: id
+  note: 问题ID
+  range: 1-2
+- field: issueKey
+  note: 问题唯一标识
+  range: 'issue-1,issue-2'
+- field: title
+  note: 问题标题
+  range: '问题1,问题2'
+- field: path
+  note: 文件路径
+  range: '/src/a.php,/src/b.php'
+- field: repoID
+  note: 仓库ID
+  range: '24'
+- field: status
+  note: 问题状态
+  range: 'wait'
+- field: scanMethod
+  note: 扫描方式
+  range: 'manual,check'
+- field: category
+  note: 问题类别
+  range: 'other'
+- field: payload
+  note: 扩展数据，GitFox按JSON解析
+  range: 'null'
+- field: deleted
+  note: 是否删除
+  range: '0'

@@ -446,7 +446,7 @@ class adminModel extends model
         curl_setopt($curl, CURLOPT_SSL_VERIFYPEER, false);
         curl_setopt($curl, CURLOPT_SSL_VERIFYHOST, false);
         $connected = curl_exec($curl);
-        curl_close($curl);
+        helper::closeCurl($curl);
 
         return (bool)$connected;
     }

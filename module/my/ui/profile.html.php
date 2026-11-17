@@ -59,7 +59,7 @@ div
         div
         (
             userAvatar(set::user($user), set::size('lg')),
-            formbase(set::id('avatarForm'), set::className('hidden'), set::url(createLink('my', 'uploadAvatar')), upload())
+            formbase(set::id('avatarForm'), set::className('hidden'), set::url(createLink('my', 'uploadAvatar')), input(set::type('file'), set::name('files')))
         ),
         div
         (

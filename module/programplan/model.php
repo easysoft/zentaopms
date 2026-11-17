@@ -403,8 +403,10 @@ class programplanModel extends model
         $parents              = array();
         $prevSyncData         = null;
         $prevLevel            = 0;
+        $parentDataSynced     = false;
         $addNewStage          = false;
-        foreach($plans as $plan)
+        $planList             = array_values($plans);
+        foreach($planList as $planIndex => $plan)
         {
             if(!empty($plan->schedule))
             {
@@ -459,8 +461,25 @@ class programplanModel extends model
                 $addNewStage = true;
             }
 
-            if(!$totalSyncData && $prevSyncData && $prevLevel == $level - 1)  $this->programplanTao->syncParentData($stageID, $parents[$prevLevel]);
-            if($totalSyncData  && $prevSyncData === null && $parentID) $this->programplanTao->syncParentData($stageID, $parentID);
+            if(!$totalSyncData && $prevSyncData && $prevLevel == $level - 1)
+            {
+                $parentStageID = $parents[$prevLevel];
+                $this->programplanTao->syncParentData($stageID, $parentStageID);
+
+                /* 复制阶段时任务尚未写入父阶段，把来源映射改到第一个子阶段，后续按映射复制。 */
+                foreach($stageMap as $sourceStageID => $targetStageID)
+                {
+                    if((int)$targetStageID === (int)$parentStageID) $stageMap[$sourceStageID] = $stageID;
+                }
+            }
+            $nextPlan  = isset($planList[$planIndex + 1]) ? $planList[$planIndex + 1] : null;
+            $nextLevel = isset($nextPlan->level) ? (int)$nextPlan->level : 0;
+            $isLeaf    = !$nextPlan || $nextLevel <= $level;
+            if($totalSyncData && $parentID && !$parentDataSynced && $isLeaf)
+            {
+                $this->programplanTao->syncParentData($stageID, $parentID);
+                $parentDataSynced = true;
+            }
 
             $prevSyncData = $syncData;
             $prevLevel    = $level;

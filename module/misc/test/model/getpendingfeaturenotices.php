@@ -29,21 +29,21 @@ title=测试 miscModel::getPendingFeatureNotices()
 timeout=0
 cid=0
 
-- 步骤1：正常输入 @2
-- 步骤2：边界值输入 @2
-- 步骤3：无效输入 @2
-- 步骤4：大值输入 @2
-- 步骤5：业务规则验证 @2
+- 步骤1：正常输入 @3
+- 步骤2：边界值输入 @3
+- 步骤3：无效输入 @3
+- 步骤4：大值输入 @3
+- 步骤5：业务规则验证 @3
 
 */
 
 $result = $testObj->getPendingFeatureNoticesTest();
-r(count($result)) && p() && e('2'); // 步骤1：正常输入
+r(count($result)) && p() && e('3'); // 步骤1：正常输入
 $result = $testObj->getPendingFeatureNoticesTest();
-r(count($result)) && p() && e('2'); // 步骤2：边界值输入
+r(count($result)) && p() && e('3'); // 步骤2：边界值输入
 $result = $testObj->getPendingFeatureNoticesTest();
-r(count($result)) && p() && e('2'); // 步骤3：无效输入
+r(count($result)) && p() && e('3'); // 步骤3：无效输入
 $result = $testObj->getPendingFeatureNoticesTest();
-r(count($result)) && p() && e('2'); // 步骤4：大值输入
+r(count($result)) && p() && e('3'); // 步骤4：大值输入
 $result = $testObj->getPendingFeatureNoticesTest();
-r(count($result)) && p() && e('2'); // 步骤5：业务规则验证
+r(count($result)) && p() && e('3'); // 步骤5：业务规则验证

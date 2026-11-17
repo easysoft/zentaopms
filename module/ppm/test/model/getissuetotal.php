@@ -21,23 +21,21 @@ cid=0
 include dirname(__FILE__, 5) . '/test/lib/init.php';
 include dirname(__FILE__, 2) . '/lib/model.class.php';
 
-global $app, $config;
+global $app, $config, $lang;
 $app->rawModule = 'ppm';
 $app->rawMethod = 'view';
 $app->setMethodName('view');
+$app->loadLang('ppm');
+$app->loadLang('codescan');
+$lang->codescan->createBug       = '转Bug';
+$lang->codescan->ignoreIssue     = '忽略扫描问题';
+$lang->codescan->aiIgnoreIssue   = '忽略AI扫描问题';
+$lang->codescan->activeIssue     = '激活扫描问题';
+$lang->codescan->notice->confirmActivateIssue = '确认激活扫描问题？';
 $app->loadConfig('ppm');
 
-zendata('ops_scan_issues')->gen(0);
-
-$scanIssue = zendata('ops_scan_issues');
-$scanIssue->id->range('1-10');
-$scanIssue->issueKey->range('ppm-total-1,ppm-total-2,ppm-total-3,ppm-total-4,ppm-total-5,ppm-total-6,ppm-total-7,ppm-total-8,ppm-total-9,ppm-total-10');
-$scanIssue->repoID->range('42,42,42,42,42,42,42,99,42,42');
-$scanIssue->ppmID->range('81,81,81,81,81,81,81,81,82,81');
-$scanIssue->scanMethod->range('check,smell,check,check,manual,manual,ai,check,check,check');
-$scanIssue->status->range('wait,solved,ignore,todo,closed,ignore,wait,wait,wait,wait');
-$scanIssue->deleted->range('0,0,0,0,0,0,0,0,0,1');
-$scanIssue->gen(10);
+zenData('ops_scan_issues')->gen(0);
+zenData('ops_scan_issues')->loadYaml('ops_scan_issues', false, 2)->gen(10);
 
 $config->ppm->issueScanMethods['ai'] = array('ai');
 

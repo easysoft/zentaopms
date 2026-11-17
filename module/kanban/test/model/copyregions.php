@@ -51,11 +51,11 @@ cid=16884
 - 查看复制出来的区域下的泳道数量 @13
 - 查看复制出来的区域下的泳道数量 @13
 - 查看复制出来的区域下的泳道数量 @13
-- 查看复制出来的区域下的看板列数量 @178
-- 查看复制出来的区域下的看板列数量 @178
-- 查看复制出来的区域下的看板列数量 @178
-- 查看复制出来的区域下的看板列数量 @178
-- 查看复制出来的区域下的看板列数量 @178
+- 查看复制出来的区域下的看板列数量 @186
+- 查看复制出来的区域下的看板列数量 @186
+- 查看复制出来的区域下的看板列数量 @186
+- 查看复制出来的区域下的看板列数量 @186
+- 查看复制出来的区域下的看板列数量 @186
 
 */
 
@@ -88,8 +88,8 @@ r(count($tester->kanban->getLaneGroupByRegions(array(8)),  true)) && p() && e('1
 r(count($tester->kanban->getLaneGroupByRegions(array(9)),  true)) && p() && e('13'); // 查看复制出来的区域下的泳道数量
 r(count($tester->kanban->getLaneGroupByRegions(array(10)), true)) && p() && e('13'); // 查看复制出来的区域下的泳道数量
 
-r(count($tester->kanban->getColumnGroupByRegions(array(6)),  true)) && p() && e('178'); // 查看复制出来的区域下的看板列数量
-r(count($tester->kanban->getColumnGroupByRegions(array(7)),  true)) && p() && e('178'); // 查看复制出来的区域下的看板列数量
-r(count($tester->kanban->getColumnGroupByRegions(array(8)),  true)) && p() && e('178'); // 查看复制出来的区域下的看板列数量
-r(count($tester->kanban->getColumnGroupByRegions(array(9)),  true)) && p() && e('178'); // 查看复制出来的区域下的看板列数量
-r(count($tester->kanban->getColumnGroupByRegions(array(10)), true)) && p() && e('178'); // 查看复制出来的区域下的看板列数量
+r(count($tester->kanban->getColumnGroupByRegions(array(6)),  true)) && p() && e('186'); // 查看复制出来的区域下的看板列数量
+r(count($tester->kanban->getColumnGroupByRegions(array(7)),  true)) && p() && e('186'); // 查看复制出来的区域下的看板列数量
+r(count($tester->kanban->getColumnGroupByRegions(array(8)),  true)) && p() && e('186'); // 查看复制出来的区域下的看板列数量
+r(count($tester->kanban->getColumnGroupByRegions(array(9)),  true)) && p() && e('186'); // 查看复制出来的区域下的看板列数量
+r(count($tester->kanban->getColumnGroupByRegions(array(10)), true)) && p() && e('186'); // 查看复制出来的区域下的看板列数量

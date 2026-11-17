@@ -54,24 +54,6 @@ if($config->edition != 'gitfox')
     $config->my->audit->dtable->fieldList['product']['show']     = true;
 }
 
-$config->my->audit->dtable->fieldList['reviewer']['name']     = 'reviewer';
-$config->my->audit->dtable->fieldList['reviewer']['title']    = $lang->my->auditField->reviewer;
-$config->my->audit->dtable->fieldList['reviewer']['type']     = 'user';
-$config->my->audit->dtable->fieldList['reviewer']['sortType'] = true;
-$config->my->audit->dtable->fieldList['reviewer']['show']     = false;
-
-$config->my->audit->dtable->fieldList['opinion']['name']     = 'opinion';
-$config->my->audit->dtable->fieldList['opinion']['title']    = $lang->my->auditField->opinion;
-$config->my->audit->dtable->fieldList['opinion']['type']     = 'text';
-$config->my->audit->dtable->fieldList['opinion']['sortType'] = false;
-$config->my->audit->dtable->fieldList['opinion']['show']     = false;
-
-$config->my->audit->dtable->fieldList['result']['name']     = 'result';
-$config->my->audit->dtable->fieldList['result']['title']    = $lang->my->auditField->result;
-$config->my->audit->dtable->fieldList['result']['type']     = 'text';
-$config->my->audit->dtable->fieldList['result']['sortType'] = true;
-$config->my->audit->dtable->fieldList['result']['show']     = true;
-
 $config->my->audit->dtable->fieldList['openedBy']['name']     = 'openedBy';
 $config->my->audit->dtable->fieldList['openedBy']['title']    = $lang->my->auditField->openedBy;
 $config->my->audit->dtable->fieldList['openedBy']['type']     = 'user';
@@ -83,12 +65,6 @@ $config->my->audit->dtable->fieldList['time']['title']    = $lang->my->auditFiel
 $config->my->audit->dtable->fieldList['time']['type']     = 'datetime';
 $config->my->audit->dtable->fieldList['time']['sortType'] = true;
 $config->my->audit->dtable->fieldList['time']['show']     = true;
-
-$config->my->audit->dtable->fieldList['reviewTime']['name']     = 'reviewTime';
-$config->my->audit->dtable->fieldList['reviewTime']['title']    = $lang->my->auditField->reviewTime;
-$config->my->audit->dtable->fieldList['reviewTime']['type']     = 'datetime';
-$config->my->audit->dtable->fieldList['reviewTime']['sortType'] = true;
-$config->my->audit->dtable->fieldList['reviewTime']['show']     = false;
 
 $config->my->audit->dtable->fieldList['actions']['name']     = 'actions';
 $config->my->audit->dtable->fieldList['actions']['title']    = $lang->actions;
@@ -105,6 +81,30 @@ $config->my->contributeAudit->actionList = $config->my->audit->actionList;
 $config->my->contributeAudit->dtable = new stdclass();
 $config->my->contributeAudit->dtable->fieldList = $config->my->audit->dtable->fieldList;
 
+$config->my->contributeAudit->dtable->fieldList['reviewer']['name']     = 'reviewer';
+$config->my->contributeAudit->dtable->fieldList['reviewer']['title']    = $lang->my->auditField->reviewer;
+$config->my->contributeAudit->dtable->fieldList['reviewer']['type']     = 'user';
+$config->my->contributeAudit->dtable->fieldList['reviewer']['sortType'] = true;
+$config->my->contributeAudit->dtable->fieldList['reviewer']['show']     = false;
+
+$config->my->contributeAudit->dtable->fieldList['opinion']['name']     = 'opinion';
+$config->my->contributeAudit->dtable->fieldList['opinion']['title']    = $lang->my->auditField->opinion;
+$config->my->contributeAudit->dtable->fieldList['opinion']['type']     = 'text';
+$config->my->contributeAudit->dtable->fieldList['opinion']['sortType'] = false;
+$config->my->contributeAudit->dtable->fieldList['opinion']['show']     = false;
+
+$config->my->contributeAudit->dtable->fieldList['result']['name']     = 'result';
+$config->my->contributeAudit->dtable->fieldList['result']['title']    = $lang->my->auditField->result;
+$config->my->contributeAudit->dtable->fieldList['result']['type']     = 'text';
+$config->my->contributeAudit->dtable->fieldList['result']['sortType'] = false;
+$config->my->contributeAudit->dtable->fieldList['result']['show']     = true;
+
+$config->my->contributeAudit->dtable->fieldList['reviewTime']['name']     = 'reviewTime';
+$config->my->contributeAudit->dtable->fieldList['reviewTime']['title']    = $lang->my->auditField->reviewTime;
+$config->my->contributeAudit->dtable->fieldList['reviewTime']['type']     = 'datetime';
+$config->my->contributeAudit->dtable->fieldList['reviewTime']['sortType'] = true;
+$config->my->contributeAudit->dtable->fieldList['reviewTime']['show']     = false;
+
 $config->my->contributeAudit->dtable->fieldList['title']['sortType']      = false;
 $config->my->contributeAudit->dtable->fieldList['status']['sortType']     = false;
 $config->my->contributeAudit->dtable->fieldList['project']['sortType']    = false;
@@ -114,8 +114,6 @@ $config->my->contributeAudit->dtable->fieldList['openedBy']['sortType']   = fals
 $config->my->contributeAudit->dtable->fieldList['reviewer']['show']       = true;
 $config->my->contributeAudit->dtable->fieldList['reviewer']['sortType']   = false;
 $config->my->contributeAudit->dtable->fieldList['opinion']['show']        = true;
-$config->my->contributeAudit->dtable->fieldList['result']['show']         = true;
-$config->my->contributeAudit->dtable->fieldList['result']['sortType']     = false;
 $config->my->contributeAudit->dtable->fieldList['reviewTime']['show']     = true;
 $config->my->contributeAudit->dtable->fieldList['reviewTime']['sortType'] = false;
 $config->my->contributeAudit->dtable->fieldList['actions']['show']        = true;

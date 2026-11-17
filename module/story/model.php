@@ -288,10 +288,11 @@ class storyModel extends model
      * @param  string       $storyType
      * @param  array|string $excludeStories
      * @param  object|null  $pager
+     * @param  bool         $onlyLinkable
      * @access public
      * @return array
      */
-    public function getExecutionStories(int|array $executionID = 0, int $productID = 0, string $orderBy = 't1.`order`_desc', string $browseType = 'byModule', string $param = '0', string $storyType = 'story', array|string $excludeStories = '', ?object $pager = null): array
+    public function getExecutionStories(int|array $executionID = 0, int $productID = 0, string $orderBy = 't1.`order`_desc', string $browseType = 'byModule', string $param = '0', string $storyType = 'story', array|string $excludeStories = '', ?object $pager = null, bool $onlyLinkable = false): array
     {
         if(commonModel::isTutorialMode()) return $this->loadModel('tutorial')->getExecutionStories();
 
@@ -333,7 +334,12 @@ class storyModel extends model
         $browseType = strtolower($browseType);
         if(is_string($excludeStories)) $excludeStories = array_filter(explode(',', $excludeStories));
 
+        /* 仅查询可关联的需求：激活状态，或已关闭且关闭原因为已完成。 */
+        $linkableCondition = '';
+        if($onlyLinkable) $linkableCondition = "(t2.`status` = 'active' OR (t2.`status` = 'closed' AND t2.`closedReason` = 'done'))";
+
         /* 获取需求。 */
+        if($browseType == 'bysearch' && $linkableCondition) $sqlCondition = $sqlCondition ? $sqlCondition . ' AND ' . $linkableCondition : $linkableCondition;
         if($browseType == 'bysearch') $stories = $this->storyTao->getExecutionStoriesBySearch($executionID, (int)$param, $productID, $orderBy, $storyType, $sqlCondition, $excludeStories, $pager);
         if($browseType != 'bysearch')
         {
@@ -345,6 +351,7 @@ class storyModel extends model
 
             /* 设置查询需求的公共 DAO 变量。 */
             $browseType = (!empty($browseType) and strpos('bymodule|byproduct', $browseType) !== false and $this->session->storyBrowseType) ? $this->session->storyBrowseType : $browseType;
+
             $storyDAO = $this->dao->select("DISTINCT t1.*, t2.*, t2.`path`, t2.`plan`, IF(t2.`pri` = 0, {$this->config->maxPriValue}, t2.`pri`) as `priOrder`, t3.type as `productType`, t2.version as version, " . $this->storyTao->getStageOrderSQL('t2') . " as `stageOrder`")->from(TABLE_PROJECTSTORY)->alias('t1')
                 ->leftJoin(TABLE_STORY)->alias('t2')->on('t1.story = t2.id')
                 ->leftJoin(TABLE_PRODUCT)->alias('t3')->on('t2.product = t3.id')
@@ -353,6 +360,7 @@ class storyModel extends model
                 ->andWhere('t3.deleted')->eq(0)
                 ->beginIF(strpos('withoutparent', $browseType) !== false)->andWhere('t2.`isParent`')->eq('0')->fi()
                 ->beginIF($storyType != 'all')->andWhere('t2.type')->in($storyType)->fi()
+                ->beginIF($linkableCondition)->andWhere($linkableCondition)->fi()
                 ->beginIF($sqlCondition)->andWhere($sqlCondition)->fi()
                 ->beginIF($excludeStories)->andWhere('t2.id')->notIN($excludeStories)->fi()
                 ->beginIF($this->session->storyBrowseType and strpos('changing|', $this->session->storyBrowseType) !== false)->andWhere('t2.status')->in($this->storyTao->getUnclosedStatusKeys())->fi()
@@ -2956,10 +2964,11 @@ class storyModel extends model
      * @param  string      $excludeStories
      * @param  string      $excludeStatus
      * @param  object      $pager
+     * @param  bool        $onlyLinkable
      * @access public
      * @return array
      */
-    public function getBySearch(int|string $productID, int|string $branch = '', int $queryID = 0, string $orderBy = '', int|array $executionID = 0, string $type = 'story', array|string $excludeStories = '', string $excludeStatus = '', ?object $pager = null): array
+    public function getBySearch(int|string $productID, int|string $branch = '', int $queryID = 0, string $orderBy = '', int|array $executionID = 0, string $type = 'story', array|string $excludeStories = '', string $excludeStatus = '', ?object $pager = null, bool $onlyLinkable = false): array
     {
         $this->loadModel('product');
         $executionID = empty($executionID) ? 0 : $executionID;
@@ -3006,6 +3015,8 @@ class storyModel extends model
         if($excludeStatus) $storyQuery = $storyQuery . ' AND `status` NOT ' . helper::dbIN($excludeStatus);
         if($this->app->moduleName == 'productplan') $storyQuery .= " AND `status` NOT IN ('closed') AND `parent` >= 0 ";
         if(in_array($this->app->rawModule, array('build', 'release', 'projectrelease')) && $this->app->rawMethod == 'linkstory') $storyQuery .= " AND `parent` != '-1'";
+        if($onlyLinkable) $storyQuery .= " AND (`status` = 'active' OR (`status` = 'closed' AND `closedReason` = 'done'))";
+
         $allBranch = "`branch` = 'all'";
         if(!empty($executionID))
         {

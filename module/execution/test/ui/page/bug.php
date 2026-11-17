@@ -8,12 +8,12 @@ class bugPage extends page
             /* 标签 */
             'allTab'        => "//*[@id='featureBar']/menu/li[1]/a",
             'unresolvedTab' => "//*[@id='featureBar']/menu/li[2]/a",
-            'num'           => "//*[@id='table-execution-bug']/div[3]/div[2]/strong[1]",
+            'num'           => "//*[@id='table-execution-bug']/div[@class='dtable-footer']/div[2]/strong[1]",
             /* 列表 */
-            'firstCheckbox'   => "//*[@id='table-execution-bug']/div[2]/div[1]/div/div[1]/div/div",
-            'firstAssignedTo' => "//*[@id='table-execution-bug']/div[2]/div[2]/div/div[7]/div/a/span",
+            'firstCheckbox'   => "(//*[@id='table-execution-bug']//div[@data-col='id'])[2]/div/div",
+            'firstAssignedTo' => "(//*[@id='table-execution-bug']//div[@data-col='assignedTo'])[2]/div/a",
             /* 批量操作按钮 */
-            'batchAssignBtn' => "//*[@id='table-execution-bug']/div[3]/nav[1]/button",
+            'batchAssignBtn' => "//*[@id='table-execution-bug']/div[@class='dtable-footer']/nav[1]/button",
             'assignToAdmin'  => "//li//div[text() = 'admin']",
             /* bug指派弹窗 */
             'submitBtn' => "//div[contains(@id,'modal')]//button[@type='submit']",

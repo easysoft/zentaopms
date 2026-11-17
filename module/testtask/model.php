@@ -210,6 +210,7 @@ class testtaskModel extends model
             ->where('t1.project')->eq((int)$projectID)
             ->andWhere('t1.auto')->ne('unit')
             ->andWhere('t1.deleted')->eq('0')
+            ->andWhere('t4.deleted')->eq('0')
             ->beginIF($productID)->andWhere('t1.product')->eq($productID)->fi()
             ->beginIF($testtaskQuery)->andWhere($testtaskQuery)->fi()
             ->orderBy('`productOrder`_asc, ' . $orderBy)
@@ -244,6 +245,7 @@ class testtaskModel extends model
             ->leftJoin(TABLE_BUILD)->alias('t2')->on('t1.build = t2.id')
             ->leftJoin(TABLE_PRODUCT)->alias('t3')->on('t1.product = t3.id')
             ->where('t1.deleted')->eq('0')
+            ->andWhere('t3.deleted')->eq('0')
             ->beginIF($objectType == 'execution')->andWhere('t1.execution')->eq((int)$executionID)->fi()
             ->beginIF($objectType == 'project')->andWhere('t1.project')->eq((int)$executionID)->fi()
             ->beginIF($productID)->andWhere('t1.product')->eq($productID)->fi()
@@ -940,32 +942,19 @@ class testtaskModel extends model
         if(!empty($testtask->execution))
         {
             $execution          = $this->loadModel('execution')->fetchByID((int)$testtask->execution);
-            $executionLastOrder = $this->dao->select('MAX(`order`) AS `order`')->from(TABLE_PROJECTCASE)->where('project')->eq((int)$execution->id)->fetch('order');
-            $projectLastOrder   = $this->dao->select('MAX(`order`) AS `order`')->from(TABLE_PROJECTCASE)->where('project')->eq((int)$execution->project)->fetch('order');
+            $executionLastOrder = (int)$this->dao->select('MAX(`order`) AS `order`')->from(TABLE_PROJECTCASE)->where('project')->eq((int)$execution->id)->fetch('order');
+            $projectLastOrder   = (int)$this->dao->select('MAX(`order`) AS `order`')->from(TABLE_PROJECTCASE)->where('project')->eq((int)$execution->project)->fetch('order');
         }
         elseif(!empty($testtask->project))
         {
-            $lastOrder = $this->dao->select('MAX(`order`) AS `order`')->from(TABLE_PROJECTCASE)->where('project')->eq((int)$testtask->project)->fetch('order');
+            $lastOrder = (int)$this->dao->select('MAX(`order`) AS `order`')->from(TABLE_PROJECTCASE)->where('project')->eq((int)$testtask->project)->fetch('order');
         }
 
         $case = new stdclass();
         $case->product = $this->session->product;
         $case->version = 1;
 
-        /*
-         * TODO【测试单用例-关联用例-追加顺序】
-         * 现状：写入 testrun 时不记录顺序，新关联的用例无法排到列表末尾。
-         * 设计（伪代码）：
-         *   $runLastOrder = 本测试单 MAX(order)，没有记录时为 0
-         *   foreach($runs as $run)
-         *   {
-         *       $run->order = ++$runLastOrder     // 按本次关联顺序依次追加
-         *       replace testrun                   // 保持现有行为：task、status、assignedTo 等照旧写入
-         *   }
-         * 备注：
-         *   - replace 命中已存在的 (task, case) 时，该行 order 会被改到末尾。
-         *   - 与上面 projectcase.order 分开计算，互不影响。
-         */
+        $runLastOrder = (int)$this->dao->select('MAX(`order`) AS `order`')->from(TABLE_TESTRUN)->where('task')->eq($taskID)->fetch('order');
 
         $this->loadModel('action');
         foreach($runs as $run)
@@ -973,6 +962,7 @@ class testtaskModel extends model
             $run->task       = $taskID;
             $run->status     = 'normal';
             $run->assignedTo = zget($users, $run->case, '');
+            $run->order      = ++$runLastOrder;
             $this->dao->replace(TABLE_TESTRUN)->data($run)->exec();
 
             if(!empty($testtask->joint)) continue;
@@ -1111,16 +1101,7 @@ class testtaskModel extends model
      */
     private function addPrefixToOrderBy(string $orderBy): string
     {
-        /*
-         * TODO【测试单用例-排序前缀-order 归 testrun】
-         * 现状：assignedTo、status、lastRun* 走 t1，其余字段走 t2（zt_case）。
-         * 设计（伪代码）：
-         *   specialFields 增加 order
-         *   排序字段是 order 时改为 t1.order_asc 或 t1.order_desc
-         *   // 其它字段保持现有行为
-         * 备注：漏加时会拼成 t2.order，zt_case 无此列，列表排序 SQL 失败。
-         */
-        $specialFields = ',assignedTo,status,lastRunResult,lastRunner,lastRunDate,';
+        $specialFields = ',assignedTo,status,lastRunResult,lastRunner,lastRunDate,order,';
         $fieldToSort   = strpos($orderBy, '_') ? substr($orderBy, 0, strpos($orderBy, '_')) : $orderBy;
         $orderBy       = strpos($specialFields, ',' . $fieldToSort . ',') !== false ? ('t1.' . $orderBy) : ('t2.' . $orderBy);
         return $orderBy;
@@ -2172,19 +2153,14 @@ class testtaskModel extends model
         $testRunInfo = $this->dao->select('id')->from(TABLE_TESTRUN)->where('case')->eq($caseID)->andWhere('task')->eq($testRun->task)->fetch();
         if(isset($testRunInfo->id))
         {
-            $this->dao->update(TABLE_TESTRUN)->data($testRun)->where('id')->eq($testRunInfo->id)->exec();
+            /* $testRun 在循环外复用，order 只属于新增。更新时跳过，避免把上一轮的顺序写到已有记录上。 */
+            $this->dao->update(TABLE_TESTRUN)->data($testRun, 'order')->where('id')->eq($testRunInfo->id)->exec();
             return  $testRunInfo->id;
         }
-        /*
-         * TODO【测试单用例-单元结果导入-追加顺序】
-         * 现状：已有 testrun 只更新结果；新插入不写 order。
-         * 设计（伪代码）：
-         *   if(该 case 在本测试单已有 testrun) 更新并 return    // 保持现有行为，不改 order
-         *   $testRun->order = 本测试单 MAX(order) + 1           // 新结果追加到末尾
-         *   insert testrun
-         * 备注：单条插入，每次现查 MAX；批量关联走 linkCase 的循环自增。
-         */
+
+        $testRun->order = (int)$this->dao->select('MAX(`order`) AS `order`')->from(TABLE_TESTRUN)->where('task')->eq($testRun->task)->fetch('order') + 1;
         $this->dao->insert(TABLE_TESTRUN)->data($testRun)->exec();
+        unset($testRun->order);
         return dao::isError() ? 0 : $this->dao->lastInsertID();
     }
 
@@ -2721,24 +2697,7 @@ class testtaskModel extends model
         return arrayUnion(array(BRANCH_MAIN => $this->lang->branch->main), $branchPairs);
     }
 
-    /*
-     * TODO【测试单用例-拖拽排序-重排】
-     * 现状：没有按拖拽结果回写 zt_testrun.order 的方法。
-     * 设计（伪代码）：
-     *   读取 source、target 的 id 和 task
-     *   if(任一不存在 || source.task != target.task) return false
-     *   $sortList = 该测试单全部 testrun id，按 order_asc,id_asc
-     *   从 $sortList 取出 source
-     *   if(type == 'before') 插到 target 前面
-     *   else                 插到 target 后面
-     *   foreach 按新下标把 order 写成 1..n
-     *   return !dao::isError()
-     * 备注：
-     *   - 重排范围是整个测试单，不按场景或父级拆分；跨父级由前端 canSortTo 拦住。
-     *   - 场景行不是 testrun，本方法不处理场景。
-     *   - 相同 order 用 id_asc 断开平局，与列表排序一致。
-     *   - 参照 testcase::updateOrder 的 array_splice；这里不接收前端传来的 order，避免分页时只有当前页序号。
-     *
+    /**
      * 更新测试单中用例的排序。
      * Update the order of cases in a testtask.
      *
@@ -2748,4 +2707,29 @@ class testtaskModel extends model
      * @access public
      * @return bool
      */
+    public function updateOrder(int $sourceID, int $targetID, string $type): bool
+    {
+        $source = $this->dao->select('id,task')->from(TABLE_TESTRUN)->where('id')->eq($sourceID)->fetch();
+        $target = $this->dao->select('id,task')->from(TABLE_TESTRUN)->where('id')->eq($targetID)->fetch();
+        if(!$source || !$target || $source->task != $target->task) return false;
+
+        $sortList = $this->dao->select('id')->from(TABLE_TESTRUN)
+            ->where('task')->eq($source->task)
+            ->orderBy('order_asc,id_asc')
+            ->fetchPairs('id', 'id');
+
+        $sortList    = array_keys($sortList);
+        $sourceIndex = array_search($sourceID, $sortList);
+        if($sourceIndex === false) return false;
+
+        $sourceData  = array_splice($sortList, $sourceIndex, 1);
+        $targetIndex = array_search($targetID, $sortList);
+        if($targetIndex === false) return false;
+
+        array_splice($sortList, $type == 'before' ? $targetIndex : ($targetIndex + 1), 0, $sourceData);
+
+        foreach($sortList as $order => $runID) $this->dao->update(TABLE_TESTRUN)->set('`order`')->eq($order + 1)->where('id')->eq($runID)->exec();
+
+        return !dao::isError();
+    }
 }

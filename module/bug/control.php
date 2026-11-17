@@ -894,7 +894,8 @@ class bug extends control
 
             $this->loadModel('score')->create('ajax', 'batchCreate');
 
-            return $this->bugZen->responseAfterBatchCreate($productID, $branch, $executionID, $bugIdList, $message);
+            $projectID = !empty($output['projectID']) ? (int)$output['projectID'] : 0;
+            return $this->bugZen->responseAfterBatchCreate($productID, $branch, $executionID, $bugIdList, $message, $projectID);
         }
 
         /* 把访问的产品ID等状态信息保存到session和cookie中。*/

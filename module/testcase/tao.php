@@ -67,6 +67,7 @@ class testcaseTao extends testcaseModel
             ->leftJoin(TABLE_CASE)->alias('t2')->on('t1.case = t2.id')
             ->leftJoin(TABLE_PROJECTSTORY)->alias('t3')->on('t3.story = t2.story')
             ->leftJoin(TABLE_STORY)->alias('t4')->on('t3.story = t4.id')
+            ->leftJoin(TABLE_PRODUCT)->alias('t5')->on('t2.product = t5.id')
             ->where('t1.project')->eq((int)$this->session->project)
             ->beginIF(!empty($productID))->andWhere('t2.product')->in($productID)->fi()
             ->beginIF(!empty($productID) && $branch !== 'all')->andWhere('t2.branch')->eq($branch)->fi()
@@ -76,6 +77,7 @@ class testcaseTao extends testcaseModel
             ->beginIF($auto != 'auto' && $auto != 'unit')->andWhere('t2.auto')->ne('unit')->fi()
             ->beginIF($caseType)->andWhere('t2.type')->eq($caseType)->fi()
             ->andWhere('t2.deleted')->eq('0')
+            ->andWhere('t5.deleted')->eq('0')
             ->orderBy($orderBy)
             ->page($pager, 't1.`case`')
             ->fetchAll('id');

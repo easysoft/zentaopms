@@ -2,6 +2,8 @@
 <?php
 include dirname(__FILE__, 5) . '/test/lib/init.php';
 
+$tester->dao->delete()->from(TABLE_CASESPEC)->exec();
+zenData('user')->gen(1);
 zenData('case')->loadYaml('case')->gen(10);
 zenData('testrun')->loadYaml('testrun')->gen(10);
 zenData('story')->gen(2);
@@ -98,12 +100,12 @@ cid=19191
  - 第0条的caseStatus属性 @wait
  - 第0条的storyTitle属性 @用户需求1
 - 按模块 1、2 过滤并按状态倒序排列，查看测试单 1 包含的第 2 条用例。
- - 第1条的id属性 @7
- - 第1条的title属性 @测试用例7
+ - 第1条的id属性 @4
+ - 第1条的title属性 @测试用例4
  - 第1条的version属性 @1
  - 第1条的status属性 @normal
- - 第1条的caseStatus属性 @blocked
- - 第1条的storyTitle属性 @用户需求1
+ - 第1条的caseStatus属性 @investigate
+ - 第1条的storyTitle属性 @软件需求2
 - 按模块 1 过滤并按状态正序排列，每页限制查询 5 条，查看测试单 1 包含的用例数。 @4
 - 按模块 1 过滤并按状态正序排列，每页限制查询 5 条，查看测试单 1 包含的第 1 条用例。
  - 第0条的id属性 @3
@@ -128,12 +130,12 @@ cid=19191
  - 第0条的caseStatus属性 @wait
  - 第0条的storyTitle属性 @用户需求1
 - 按模块 1、2 过滤并按状态倒序排列，每页限制查询 5 条，查看测试单 1 包含的第 2 条用例。
- - 第1条的id属性 @7
- - 第1条的title属性 @测试用例7
+ - 第1条的id属性 @4
+ - 第1条的title属性 @测试用例4
  - 第1条的version属性 @1
  - 第1条的status属性 @normal
- - 第1条的caseStatus属性 @blocked
- - 第1条的storyTitle属性 @用户需求1
+ - 第1条的caseStatus属性 @investigate
+ - 第1条的storyTitle属性 @软件需求2
 
 */
 su('admin');
@@ -184,7 +186,7 @@ $runs = $testtask->getRuns(1, array(1,2), 'status_desc', null);
 $runs = array_values($runs);
 r(count($runs)) && p() && e(8); // 按模块 1、2 过滤并按状态倒序排列，查看测试单 1 包含的用例数。
 r($runs) && p('0:id,title,version,status,caseStatus,storyTitle') && e('1,测试用例1,1,normal,wait,用户需求1');    // 按模块 1、2 过滤并按状态倒序排列，查看测试单 1 包含的第 1 条用例。
-r($runs) && p('1:id,title,version,status,caseStatus,storyTitle') && e('7,测试用例7,1,normal,blocked,用户需求1'); // 按模块 1、2 过滤并按状态倒序排列，查看测试单 1 包含的第 2 条用例。
+r($runs) && p('1:id,title,version,status,caseStatus,storyTitle') && e('4,测试用例4,1,normal,investigate,软件需求2'); // 按模块 1、2 过滤并按状态倒序排列，查看测试单 1 包含的第 2 条用例。
 
 $runs = $testtask->getRuns(1, array(1), 'status_asc', $pager);
 $runs = array_values($runs);
@@ -196,4 +198,4 @@ $runs = $testtask->getRuns(1, array(1,2), 'status_desc', $pager);
 $runs = array_values($runs);
 r(count($runs)) && p() && e(5); // 按模块 1、2 过滤并按状态倒序排列，每页限制查询 5 条，查看测试单 1 包含的用例数。
 r($runs) && p('0:id,title,version,status,caseStatus,storyTitle') && e('1,测试用例1,1,normal,wait,用户需求1');    // 按模块 1、2 过滤并按状态倒序排列，每页限制查询 5 条，查看测试单 1 包含的第 1 条用例。
-r($runs) && p('1:id,title,version,status,caseStatus,storyTitle') && e('7,测试用例7,1,normal,blocked,用户需求1'); // 按模块 1、2 过滤并按状态倒序排列，每页限制查询 5 条，查看测试单 1 包含的第 2 条用例。
+r($runs) && p('1:id,title,version,status,caseStatus,storyTitle') && e('4,测试用例4,1,normal,investigate,软件需求2'); // 按模块 1、2 过滤并按状态倒序排列，每页限制查询 5 条，查看测试单 1 包含的第 2 条用例。

@@ -137,7 +137,9 @@ class zaiTransport
         $errno  = curl_errno($ch);
         $error  = curl_error($ch);
         $status = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
-        curl_close($ch);
+        if(class_exists('helper')) helper::closeCurl($ch);
+        elseif(PHP_VERSION_ID < 80000) curl_close($ch);
+        else $ch = null;
         $this->cleanup($tempFiles);
 
         if($errno) throw $this->curlError($errno, $error, $method, $url);
@@ -264,7 +266,7 @@ class zaiTransport
             $errno = curl_errno($ch);
             curl_multi_remove_handle($multi, $ch);
             curl_multi_close($multi);
-            curl_close($ch);
+            helper::closeCurl($ch);
             $this->cleanup($tempFiles);
             if($errno && !$errorMode) throw $this->curlError($errno, '', $method, $url);
         }

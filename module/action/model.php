@@ -232,6 +232,7 @@ class actionModel extends model
             if($action->objectType == 'projectchange' && $actionName == 'unlinktask') $this->actionTao->processCreateChildrenActionExtra($action);
             if($actionName == 'moved' && $action->objectType != 'module') $this->actionTao->processActionExtra(TABLE_PROJECT, $action, 'name', 'execution', 'task');
             if($actionName == 'frombug' && common::hasPriv('bug', 'view')) $action->extra = html::a(helper::createLink('bug', 'view', "bugID={$action->extra}"), $action->extra);
+            if(in_array($actionName, array('linkedrelation', 'unlinkedrelation', 'linkedrelationby', 'unlinkedrelationby'))) $this->actionTao->processRelationActionExtra($action);
             if($actionName == 'fromissue') $this->actionTao->processActionExtra(TABLE_ISSUE, $action, 'title', 'issue', 'view');
             if($actionName == 'importedcard') $this->actionTao->processActionExtra(TABLE_KANBAN, $action, 'name', 'kanban', 'view', true);
             if($actionName == 'createchildren') $this->actionTao->processCreateChildrenActionExtra($action);
@@ -727,6 +728,12 @@ class actionModel extends model
         $objectType = $action->objectType;
         $actionType = strtolower($action->action);
 
+        if(in_array($actionType, array('linkedrelation', 'unlinkedrelation', 'linkedrelationby', 'unlinkedrelationby'), true))
+        {
+            $this->actionTao->processRelationActionExtra($action);
+            if(!isset($action->relationName)) $action->relationName = '';
+        }
+
         /* Merge for convert to object name. */
         if(isset($action->from) and $action->from == 'feedback')
         {
@@ -893,6 +900,7 @@ class actionModel extends model
         foreach($action as $key => $value)
         {
             if($key == 'history') continue;
+            if($key == 'relationName') $value = htmlspecialchars((string)$value, ENT_QUOTES, 'UTF-8');
 
             /* 如果desc是数组，替换变量。 */
             /* Desc can be an array or string. */

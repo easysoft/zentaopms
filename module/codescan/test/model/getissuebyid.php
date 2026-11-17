@@ -18,16 +18,7 @@ cid=0
 
 */
 
-global $tester;
-
-$tester->dao->query('TRUNCATE TABLE ' . TABLE_SCANISSUE);
-
-$issues = array(
-    array('id' => 1, 'issueKey' => 'issue-1', 'title' => '人工审查问题', 'path' => '/src/a.php', 'startLine' => 10, 'repoID' => 24, 'status' => 'wait', 'scanMethod' => 'manual', 'deleted' => 0),
-    array('id' => 2, 'issueKey' => 'issue-2', 'title' => '静态扫描问题', 'path' => '/src/b.php', 'startLine' => 3,  'repoID' => 24, 'status' => 'wait', 'scanMethod' => 'check',  'deleted' => 0),
-    array('id' => 3, 'issueKey' => 'issue-3', 'title' => '已删除的问题', 'path' => '/src/c.php', 'startLine' => 0,  'repoID' => 24, 'status' => 'wait', 'scanMethod' => 'manual', 'deleted' => 1)
-);
-foreach($issues as $issue) $tester->dao->insert(TABLE_SCANISSUE)->data((object)$issue)->exec();
+zenData('ops_scan_issues')->loadYaml('scanissue', false, 2)->gen(3);
 
 su('admin');
 $test = new codescanModelTest();

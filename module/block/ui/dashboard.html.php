@@ -49,59 +49,91 @@ dashboard
 $featurePages = $this->loadModel('misc')->getFeatureNotices();
 if($featurePages)
 {
-    $pageCount   = count($featurePages);
+    $pageCount  = count($featurePages);
     $pageBlocks = array();
     foreach($featurePages as $index => $page)
     {
-        $isFirst = $index === 0;
-        $isLast  = $index === $pageCount - 1;
-        $buttons = array();
+        $isFirst    = $index === 0;
+        $isLast     = $index === $pageCount - 1;
+        $pageNumber = str_pad((string)($index + 1), 2, '0', STR_PAD_LEFT);
+        $pageTotal  = str_pad((string)$pageCount, 2, '0', STR_PAD_LEFT);
+        $hasCopy    = !empty($page['title']) || !empty($page['desc']);
+        $pageTitle  = !empty($page['title']) ? $page['title'] : '';
+        $pageStep   = sprintf($lang->block->featureNoticeStep, $pageNumber, $pageTotal);
 
-        if(!$isFirst)
+        $prevButton = $isFirst
+            ? btn(setClass('feature-notice-nav-button'), set::icon('angle-left'), set::disabled(true), $lang->block->prevPage)
+            : btn(setClass('feature-notice-nav-button'), set::icon('angle-left'), on::click('togglePage("page-' . ($index - 1) . '")'), $lang->block->prevPage);
+        $nextButton = $isLast
+            ? btn(setClass('feature-notice-nav-button primary'), setData('dismiss', 'modal'), $lang->block->experience, set::trailingIcon('check'))
+            : btn(setClass('feature-notice-nav-button primary'), on::click('togglePage("page-' . ($index + 1) . '")'), $lang->block->nextPage, set::trailingIcon('angle-right'));
+
+        $paginationDots = array();
+        foreach($featurePages as $dotIndex => $dotPage)
         {
-            $buttons[] = btn
+            $paginationDots[] = button
             (
-                setClass('mr-4'),
-                on::click('togglePage("page-' . ($index - 1) . '")'),
-                $lang->block->prevPage
+                setClass('feature-notice-dot', $dotIndex === $index ? 'active' : ''),
+                set('aria-current', $dotIndex === $index ? 'true' : 'false'),
+                on::click('togglePage("page-' . $dotIndex . '")')
             );
         }
 
-        if($isLast)
-        {
-            $buttons[] = btn
+        $learnMore   = !empty($page['moreLink']) ? div(setClass('feature-notice-learn-more'), a(set::href($page['moreLink']), set::target('_blank'), $lang->block->learnMore . ' >')) : null;
+        $pageImage   = div(setClass('feature-notice-image'), img(set::src($page['src']), set('alt', $pageTitle)));
+        $pageTopbar  = div
+        (
+            setClass('feature-notice-topbar'),
+            div(setClass('feature-notice-brand'), span(setClass('feature-notice-brand-mark'), 'AI'), span($lang->block->featureNoticeBrand)),
+            span(setClass('feature-notice-step'), $pageStep)
+        );
+        $pageFooter  = div
+        (
+            setClass('feature-notice-footer'),
+            div
             (
-                setClass('primary'),
-                setData('dismiss', 'modal'),
-                $lang->block->experience
-            );
-        }
-        else
-        {
-            $buttons[] = btn
+                setClass('feature-notice-pagination'),
+                span(setClass('feature-notice-counter'), strong($pageNumber), ' / ' . $pageTotal),
+                $pageCount > 1 ? div(setClass('feature-notice-dots'), $paginationDots) : null
+            ),
+            div(setClass('feature-notice-actions'), $prevButton, $nextButton)
+        );
+
+        $pageContent = array
+        (
+            $pageTopbar,
+            div
             (
-                setClass('primary'),
-                on::click('togglePage("page-' . ($index + 1) . '")'),
-                $lang->block->nextPage
-            );
-        }
+                setClass('feature-notice-content', $hasCopy ? '' : 'feature-notice-content-single'),
+                $hasCopy ? div
+                (
+                    setClass('feature-notice-copy'),
+                    !empty($page['title']) ? h2(setClass('feature-notice-title'), $page['title']) : null,
+                    !empty($page['desc'])  ? div(setClass('feature-notice-desc'), html($page['desc'])) : null
+                ) : null,
+                div
+                (
+                    setClass('feature-notice-media'),
+                    $pageImage,
+                    $learnMore
+                )
+            ),
+            $pageFooter
+        );
 
         $pageBlocks[] = div
         (
             setClass('page-block page-' . $index . ($isFirst ? '' : ' hidden')),
-            img(set::src($page['src'])),
-            !empty($page['moreLink']) ? div(setClass('learn-more-link flex justify-end text-root text-primary-600'), a(set::href($page['moreLink']), set::target('_blank'), $lang->block->learnMore . ' >')) : null,
-            div
-            (
-                setClass('my-6 text-center'),
-                $buttons
-            )
+            set('aria-hidden', $isFirst ? 'false' : 'true'),
+            $pageContent
         );
     }
 
     modal
     (
         setID('featureNoticeModal'),
+        set::size('lg'),
+        set::bodyClass('feature-notice-modal-body'),
         $pageBlocks
     );
 }

@@ -524,7 +524,8 @@ class baseValidater
     public static function checkFieldName($var): bool
     {
         if(!is_string($var)) return false;
-        return preg_match('/^[A-Za-z_][A-Za-z0-9_.]*$/', $var) === 1;
+
+        return preg_match('/^(?:[A-Za-z_][A-Za-z0-9_]*|`[A-Za-z_][A-Za-z0-9_]*`)(?:\.(?:[A-Za-z_][A-Za-z0-9_]*|`[A-Za-z_][A-Za-z0-9_]*`))*$/', $var) === 1;
     }
 
     /**

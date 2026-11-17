@@ -68,6 +68,7 @@ $lang->testtask->closeAction    = "關閉測試單";
 $lang->testtask->startAction    = "開始測試單";
 $lang->testtask->resultsAction  = "用例結果";
 $lang->testtask->reportAction   = '用例報表統計';
+$lang->testtask->updateOrder    = '拖動排序';
 
 $lang->testtask->id               = '編號';
 $lang->testtask->common           = '測試單';

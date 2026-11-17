@@ -18,13 +18,15 @@ window.handleClickBatchFormAction = function(action, $row, rowIndex)
     if(action !== 'addSub' && action !== 'addSibling') return;
 
     $this = this;
-    if(action == 'addSub' && $row.find('td[data-name="id"] input[name^=id]').val() > 0)
+    const stageID  = $row.find('td[data-name="id"] input[name^=id]').val();
+    const sourceID = $row.find('td[data-name="sourceID"] input[name^=sourceID]').val();
+    const checkID  = stageID > 0 ? stageID : sourceID;
+    if(action == 'addSub' && checkID > 0)
     {
         const $syncData = $row.find('td[data-name="syncData"] input[name^=syncData]');
         if($syncData.val() == '0')
         {
-            const executionID = $row.find('td[data-name="id"] input[name^=id]').val();
-            $.get($.createLink('project', 'ajaxCheckHasStageData', `executionID=${executionID}`), function(hasData)
+            $.get($.createLink('project', 'ajaxCheckHasStageData', `executionID=${checkID}`), function(hasData)
             {
                 if(!hasData) return window.clickToAddRow($this, action, $row, rowIndex);
 
@@ -268,11 +270,12 @@ window.handleRenderRow = function($row, index, data)
 
             if(typeof data != 'undefined' && typeof data.attribute != 'undefined' && !disabled)
             {
-                const stageID = data.stageID;
-                for(let point in ipdStagePoint[stageID])
+                const stageID     = data.stageID;
+                const stagePoints = data.pointItems || ipdStagePoint[stageID] || {};
+                for(let point in stagePoints)
                 {
                     let disabled = false
-                    let text     = ipdStagePoint[stageID][point];
+                    let text     = stagePoints[point];
                     let hint     = text;
 
                     /* 如果已经评审过，则置灰不能选。*/
@@ -346,6 +349,8 @@ window.handleRenderRow = function($row, index, data)
     }
 
     if(typeof data == "undefined" || !data.begin || !data.end || data.enabled == "off") $row.find(".btn-calendar").addClass("disabled");
+
+    window.applyStageDateDitto($row);
 };
 
 window.onChangeExecutionType = function(event)
@@ -353,10 +358,42 @@ window.onChangeExecutionType = function(event)
     loadPage($.createLink('programplan', 'create', `projectID=${projectID}&productID=${productID}&planID=${planID}&type=` + $(event.target).val() + `&from=&syncData=${syncData}`));
 };
 
+window.stageParallel = project.parallel;
+window.applyStageDateDitto = function($row, parallel)
+{
+    if(project.model != 'ipd' || planID) return;
+
+    if(parallel === undefined) parallel = window.stageParallel;
+    const allow = parallel == '1';
+    $row.find('td[data-name="begin"],td[data-name="end"],td[data-name="endBox"]').each(function()
+    {
+        const $td  = $(this);
+        const $btn = $td.find('.form-batch-ditto-btn');
+        if(!$btn.length) return;
+
+        if(allow)
+        {
+            $td.addClass('form-batch-ditto-control');
+            $btn.show();
+            $td.css('--form-batch-ditto-width', $btn.outerWidth() + 'px');
+        }
+        else
+        {
+            $td.attr('data-ditto', 'off').removeClass('form-batch-ditto-control');
+            $btn.hide();
+        }
+    });
+};
+
 window.onChangeParallel = function(event)
 {
     const parallel = $(event.target).val();
+    window.stageParallel = parallel;
     $('input[name^="parallel"]').val(parallel);
+    $('#dataform tbody tr').each(function()
+    {
+        window.applyStageDateDitto($(this), parallel);
+    });
 }
 
 window.changeEnabled = function(obj)

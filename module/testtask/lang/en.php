@@ -69,6 +69,7 @@ $lang->testtask->reportAction           = 'Report';
 $lang->testtask->ignoreCaseChange       = 'Ignore Case Change';
 $lang->testtask->batchConfirmCaseChange = 'Batch Confirm Case Change';
 $lang->testtask->batchIgnoreCaseChange  = 'Batch Ingore Case Change';
+$lang->testtask->updateOrder            = 'Drag Sort';
 
 $lang->testtask->id                = 'ID';
 $lang->testtask->common            = 'Request';

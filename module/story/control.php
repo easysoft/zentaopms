@@ -87,7 +87,7 @@ class story extends control
                 $fileList = $this->post->fileList;
                 if($fileList) $fileList = json_decode($fileList, true);
                 foreach($fileList as $file) $file['extra'] = is_numeric($file['extra']) ? 1 : $file['extra'];
-                $this->loadModel('file')->saveDefaultFiles($fileList, 'story', $storyID);
+                $this->loadModel('file')->saveDefaultFiles($fileList, $storyType, $storyID);
             }
 
             $productID = $this->post->product ? $this->post->product : $productID;
@@ -387,6 +387,7 @@ class story extends control
         $this->view->showGrade    = !empty($this->config->showStoryGrade);
         $this->view->twins        = empty($story->twins) ? array() : $this->story->getByList($story->twins);
         $this->view->fields       = $fields;
+        $this->view->branch       = $story->branch;
         $this->view->branches     = $this->view->product->type == 'normal' ? array() : $this->loadModel('branch')->getPairs($story->product);
         $this->view->lastReviewer = $this->story->getLastReviewer($story->id);
 

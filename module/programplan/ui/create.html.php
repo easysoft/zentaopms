@@ -198,7 +198,11 @@ $fnGenerateFields = function() use ($lang, $requiredFields, $showFields, $fields
         }
         if($name == 'defaultPoint') $field['hidden'] = true;
 
-        if(isset($field['ditto']) && $field['ditto']) $field['defaultDitto'] = $defaultDitto;
+        if(isset($field['ditto']) && $field['ditto'])
+        {
+            $field['defaultDitto'] = $defaultDitto;
+            if($project->model == 'ipd' && empty($planID) && empty($project->parallel) && in_array($name, array('begin', 'end'))) $field['defaultDitto'] = 'off';
+        }
 
         if($name == 'name') $field['width'] = '240px';
         if(!isset($field['width'])) $field['width'] = '120px';

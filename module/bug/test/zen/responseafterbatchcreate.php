@@ -12,6 +12,7 @@ cid=15470
 - 执行$result3['result']) && $result3['result'] @1
 - 执行$result4['result']) && $result4['result'] @1
 - 执行$result5['result']) && $result5['result'] @1
+- 执行$result6['result']) && $result6['result'] @1
 
 */
 
@@ -60,3 +61,8 @@ r(isset($result4['result']) && $result4['result']) && p() && e('1');
 // 测试5:测试空bug ID列表,返回成功
 $result5 = $bugTest->responseAfterBatchCreateTest(5, '0', 0, array(), '');
 r(isset($result5['result']) && $result5['result']) && p() && e('1');
+
+// 测试6:项目Bug列表批量创建后返回项目Bug列表
+$app->tab = 'project';
+$result6 = $bugTest->responseAfterBatchCreateTest(1, '0', 0, array(10), '', 1);
+r(isset($result6['result']) && $result6['result']) && p() && e('1');

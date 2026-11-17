@@ -45,6 +45,8 @@ $lang->block->welcome      = '歡迎總覽';
 $lang->block->lblTesttask  = '查看測試詳情';
 $lang->block->contribute   = '我的貢獻';
 
+$lang->block->featureNoticeBrand  = '禪道智能研發工廠';
+$lang->block->featureNoticeStep   = '功能展示 · %s / %s';
 $lang->block->leftToday           = '今天剩餘工作總計';
 $lang->block->myTask              = '我的任務';
 $lang->block->myStory             = "我的{$lang->SRCommon}";

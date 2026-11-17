@@ -1458,6 +1458,47 @@ class baseHelper
         }
         return $data;
     }
+
+    #region
+    #
+    # 入参：&$curl（curl 句柄，PHP 5.x/7.x 为 resource，PHP 8.0+ 为 CurlHandle；必须按引用传入，才能置空调用方的变量引用）
+    # 权限：无（框架内部工具方法）
+    # 参照：module/common/model.php、module/webhook/model.php 中原有的 PHP_VERSION_ID < 80000 兼容分支
+    #
+    # 处理流程（伪代码）：
+    #   if(PHP_VERSION_ID < 80000)
+    #   {
+    #       curl_close($curl);   // PHP 5.x/7.x：保持原有行为，显式释放 curl 资源
+    #   }
+    #   else
+    #   {
+    #       $curl = null;        // PHP 8.0 及以上（含 8.5）：curl_close 已无效果且自 8.5 起废弃，置空引用以释放句柄
+    #   }
+    #
+    # 边界：
+    #   - $curl 为空（null/false）时：低版本 curl_close 不执行，高版本置空无副作用，均不报错。
+    #   - 必须按引用传参（&$curl），且用赋值置空而非 unset：unset 引用参数只作用于局部别名，无法释放调用方持有的句柄。
+    # 前端：无（纯后端）。
+    #endregion
+    /**
+     * 关闭 curl 句柄（兼容 PHP 8.0+ 已无效、8.5 起废弃的 curl_close）。
+     * Close a curl handle (compatible with curl_close, deprecated since PHP 8.5).
+     *
+     * @param  resource|\CurlHandle $curl
+     * @access public
+     * @return void
+     */
+    public static function closeCurl(&$curl): void
+    {
+        if(PHP_VERSION_ID < 80000)
+        {
+            curl_close($curl);
+        }
+        else
+        {
+            $curl = null;
+        }
+    }
 }
 
 //------------------------------- 常用函数。Some tool functions.-------------------------------//

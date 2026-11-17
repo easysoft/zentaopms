@@ -43,6 +43,13 @@ class relatedObjectList extends relatedList
                             return zui.Modal.alert({message});
                         }
 
+                        if(result && result.load)
+                        {
+                            if(typeof loadCurrentPage == 'function') loadCurrentPage();
+                            else location.reload();
+                            return;
+                        }
+
                         obj.closest('li').remove();
                         if(!isNaN(count)) group.find('.relation-count').text(Math.max(count - 1, 0));
                         if(ul.find('li').length == 0) group.remove();
@@ -82,7 +89,12 @@ class relatedObjectList extends relatedList
         {
             /* 系统根据关闭原因自动建立的重复关联（relation = repetition && system = 1）与内置关系一样不能解除。*/
             $disabled        = ($relationType == 'default' || !empty($relatedObjectInfo['system'])) ? 'disabled' : '';
-            $removeObjectUrl = createLink('custom', 'removeObjects', "objectID=$objectID&objectType=$objectType&relationName=$relationName&relatedObjectID=$relatedObjectID&relatedObjectType=$relatedObjectType");
+
+            /* 外部数据不支持按记录 ID 删除：removeRelationByID() 不会清理关系对应的外部数据。*/
+            /* Do not remove external data by relation ID: removeRelationByID() won't clean up zt_relationexternaldata. */
+            $relationID      = $relatedObjectType == 'external' ? 0 : (int)zget($relatedObjectInfo, 'relationID', 0);
+            $relationIDParam = $relationID > 0 ? "&relationID=$relationID" : '';
+            $removeObjectUrl = createLink('custom', 'removeObjects', "objectID=$objectID&objectType=$objectType&relationName=$relationName&relatedObjectID=$relatedObjectID&relatedObjectType=$relatedObjectType$relationIDParam");
 
             $btn = array
             (

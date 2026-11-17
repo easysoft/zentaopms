@@ -1,0 +1,22 @@
+---
+title: 缺陷表数据配置 - getManualIssues方法测试
+desc: 为测试 codescanModel::getManualIssues() 方法提供已转缺陷的问题关联
+author: Codex
+version: 1.0
+
+fields:
+- field: id
+  note: 缺陷ID
+  range: 1
+- field: product
+  note: 产品ID
+  range: 1
+- field: issueKey
+  note: 关联扫描问题ID
+  range: '2'
+- field: title
+  note: 缺陷标题
+  range: '人工问题转缺陷'
+- field: deleted
+  note: 是否删除
+  range: '0'

@@ -649,6 +649,7 @@ class storyZen extends story
         $storyBranch    = $story->branch > 0 ? $story->branch : '0';
         $branch         = $product->type == 'branch' ? $storyBranch : 'all';
         $productStories = $this->story->getProductStoryPairs($story->product, $branch, 0, 'all', 'id_desc', 0, '', $story->type);
+        unset($productStories[$storyID]);
 
         /* 追加字段的name、title属性，展开user数据。 */
         foreach($fields as $field => $attr)
@@ -1933,13 +1934,22 @@ class storyZen extends story
         if($hiddenPlan) unset($customFields['plan']);
         if($this->app->tab == 'project' || $this->app->tab == 'execution') unset($customFields['parent']);
 
+        $batchCreateFields = $config->{$storyType}->custom->batchCreateFields ?? '';
+        if(empty($batchCreateFields)) $batchCreateFields = $config->story->custom->batchCreateFields;
+
+        $hasBranchField = strpos(",{$batchCreateFields},", ",{$product->type},") !== false;
+        if($product->type != 'normal' && strpos($batchCreateFields, '%s') === false && !$hasBranchField)
+        {
+            $batchCreateFields = $product->type . ',' . $batchCreateFields;
+        }
+
         if($product->type != 'normal')
         {
-            $config->{$storyType}->custom->batchCreateFields = sprintf($config->story->custom->batchCreateFields, $product->type);
+            $config->{$storyType}->custom->batchCreateFields = sprintf($batchCreateFields, $product->type);
         }
         else
         {
-            $config->{$storyType}->custom->batchCreateFields = trim(sprintf($config->story->custom->batchCreateFields, ''), ',');
+            $config->{$storyType}->custom->batchCreateFields = trim(sprintf($batchCreateFields, ''), ',');
         }
 
         return $customFields;

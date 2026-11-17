@@ -2515,14 +2515,14 @@ class biModel extends model
 
         if (curl_errno($ch))
         {
-            curl_close($ch);
+            helper::closeCurl($ch);
             return false;
         }
 
         $result = json_decode($fileContents, true);
         if(isset($result['error']))
         {
-            curl_close($ch);
+            helper::closeCurl($ch);
             return false;
         }
 
@@ -2531,11 +2531,11 @@ class biModel extends model
         $result   = file_put_contents($filename, $fileContents);
         if($result === false)
         {
-            curl_close($ch);
+            helper::closeCurl($ch);
             return false;
         }
 
-        curl_close($ch);
+        helper::closeCurl($ch);
         chmod($filename, 0755);
 
         if(pathinfo($filename, PATHINFO_EXTENSION) === 'zip')

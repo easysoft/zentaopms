@@ -187,15 +187,7 @@ $runs = array_map(
     $runs
 );
 
-/*
- * TODO【测试单用例-拖拽排序-开启条件】
- * 现状：dtable 不能拖拽。
- * 设计（伪代码）：
- *   $canSort = 测试单可修改 && 当前排序包含 order_asc
- *   sortable、onSortEnd、canSortTo 仅在 $canSort 时挂上
- *   // 按其它字段排序时保持现有行为，关闭拖拽，避免拖完又被列排序盖掉
- * 备注：order_desc 同样关闭拖拽，只认 order_asc。
- */
+$canSort = $canBeChanged && strpos($orderBy, 'order_asc') !== false;
 
 dtable
 (
@@ -204,6 +196,10 @@ dtable
     set::nested(true),
     set::cols($cols),
     set::data($runs),
+    set::plugins(array('sortable')),
+    set::sortable($canSort),
+    set::onSortEnd($canSort ? jsRaw('window.onSortEnd') : null),
+    set::canSortTo($canSort ? jsRaw('window.canSortTo') : null),
     set::orderBy($orderBy),
     set::sortLink(createLink('testtask', 'cases', "taskID={$task->id}&browseType={$browseType}&param={$param}&order={name}_{sortType}&recTotal={$pager->recTotal}&recPerPage={$pager->recPerPage}&pageID={$pager->pageID}")),
     set::checkable($canBatchAction),

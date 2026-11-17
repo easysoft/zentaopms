@@ -401,14 +401,15 @@ class kanbanModelTest extends baseTest
         $columnCount = 0;
         $laneCount   = 0;
         $cardCount   = 0;
-        foreach($objects as $regions)
+        foreach($objects as $region)
         {
-            foreach($regions->groups as $group)
+            foreach($region['items'] as $item)
             {
-                foreach($group->lanes as $lane) $cardCount += count($lane->items);
+                $group = $item['data'];
+                foreach($group['lanes'] as $lane) $cardCount += count($lane['items'] ?? array());
 
-                $columnCount += count($group->columns);
-                $laneCount += count($group->lanes);
+                $columnCount += count($group['cols']);
+                $laneCount += count($group['lanes']);
             }
         }
         return 'columns:' . $columnCount . ', lanes:' . $laneCount . ', cards:' . $cardCount;
@@ -1522,6 +1523,28 @@ class kanbanModelTest extends baseTest
         if(dao::isError()) return dao::getError();
 
         return $this->invokeArgs('getCardByID', [$cardID]);
+    }
+
+    /**
+     * Test delete a card.
+     *
+     * @param  int    $cardID
+     * @access public
+     * @return array
+     */
+    public function deleteCardTest($cardID)
+    {
+        $result = $this->invokeArgs('deleteCard', [$cardID]);
+
+        if(dao::isError()) return dao::getError();
+
+        $card = $this->invokeArgs('getCardByID', [$cardID]);
+
+        $cellList = $this->instance->dao->select('kanban,cards')->from(TABLE_KANBANCELL)->where('type')->eq('common')->orderBy('id')->fetchAll();
+        $cells    = array();
+        foreach($cellList as $cell) $cells[] = $cell->kanban . ':' . $cell->cards;
+
+        return array('result' => $result ? 1 : 0, 'exists' => $card ? 1 : 0, 'deleted' => $card ? $card->deleted : '', 'cells' => implode(';', $cells));
     }
 
     public function processCardsTest($columnID)

@@ -19,7 +19,7 @@ class spacePage extends page
             'privateNum'     => '//*[@id="featureBar"]/menu/li[4]/a/span[2]',
             /*看板*/
             'createKanbanBtn' => '//*[@id="mainContent"]/div[1]/div[1]/div[2]/div/a',
-            'saveKanbanBtn'   => '//*[@id="zin_kanban_create_form"]/div[16]/div/button',
+            'saveKanbanBtn'   => '//*[@id="zin_kanban_create_form"]/div[18]/div/button',
             'kanbanName'      => '//*[@id="kanban-1"]/div[1]/div[1]',
             'kanbanStatus'    => '//*[@id="kanban-1"]/div[1]/div[2]',
             'moreBtn'         => '//*[@id="kanban-1"]/div/div[last()]/button',

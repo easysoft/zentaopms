@@ -117,20 +117,18 @@ class dataviewModel extends model
         {
             foreach($statement->from as $from)
             {
-                if(isset($moduleNames[$from->table]))
-                {
-                    $aliasNames[$from->alias] = $from->table;
-                }
+                /* 子查询没有表名或别名，不能作为数组下标。 */
+                if(empty($from->table) || empty($from->alias)) continue;
+                if(isset($moduleNames[$from->table])) $aliasNames[$from->alias] = $from->table;
             }
         }
         if(isset($statement->join))
         {
             foreach($statement->join as $join)
             {
-                if(isset($moduleNames[$join->expr->table]))
-                {
-                    $aliasNames[$join->expr->alias] = $join->expr->table;
-                }
+                /* 子查询没有表名或别名，不能作为数组下标。 */
+                if(empty($join->expr->table) || empty($join->expr->alias)) continue;
+                if(isset($moduleNames[$join->expr->table])) $aliasNames[$join->expr->alias] = $join->expr->table;
             }
         }
 

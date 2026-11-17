@@ -2465,6 +2465,7 @@ class executionZenTest
 
         $result['storyList']  = !empty($result['stories']) ? implode('|', $result['stories']) : 'none';
         $result['hasMessage'] = empty($result['message']) ? 'no' : 'yes';
+        return $result;
     }
 
     /**
@@ -2477,7 +2478,6 @@ class executionZenTest
     public function filterUnmodifiableExecutionsTest(array $executions = array()): array
     {
         $method = $this->executionZenTest->getMethod('filterUnmodifiableExecutions');
-        $method->setAccessible(true);
 
         $result = $method->invokeArgs($this->executionZenTest->newInstance(), [$executions]);
         if(dao::isError()) return dao::getError();

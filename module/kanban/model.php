@@ -3926,9 +3926,12 @@ class kanbanModel extends model
 
         if($WIP->limit != -1)
         {
-            $region    = $this->getRegionByID($oldColumn->region);
-            $cardCount = $this->getColumnCardCount($region->kanban, $columnID);
-            if($cardCount > $WIP->limit) dao::$errors['limit'] = sprintf($this->lang->kanban->error->limitLtCardCount, $cardCount, $cardCount, $cardCount - $WIP->limit);
+            $region = $this->getRegionByID($oldColumn->region);
+            if($region)
+            {
+                $cardCount = $this->getColumnCardCount($region->kanban, $columnID);
+                if($cardCount > $WIP->limit) dao::$errors['limit'] = sprintf($this->lang->kanban->error->limitLtCardCount, $cardCount, $cardCount, $cardCount - $WIP->limit);
+            }
         }
 
         if(dao::isError()) return false;
@@ -4470,6 +4473,62 @@ class kanbanModel extends model
         }
 
         return true;
+    }
+
+    #region
+    #
+    # 入参：int $cardID（待删除的看板卡片 ID，来自 kanban::deleteCard() 的路由参数）
+    # 权限：无（内部方法，权限校验由调用方 kanban::deleteCard() 入口负责）
+    # 参照：kanbanModel::archiveCard()、kanbanModel::restoreCard()（卡片生命周期方法，返回 bool 并自行处理 dao 错误）
+    #
+    # 处理流程（伪代码）：
+    #   $card = $this->getCardByID($cardID);
+    #   if(empty($card)) return false;                                                       // 卡片不存在 -> 失败，不写库
+    #
+    #   if($card->fromType == '')                                                            // 看板自建卡片
+    #   {
+    #       $this->delete(TABLE_KANBANCARD, $cardID);                                        // 沿用基类软删除（deleted=1）
+    #   }
+    #   else                                                                                 // 从任务/需求/Bug 等导入的卡片
+    #   {
+    #       $this->dao->delete()->from(TABLE_KANBANCARD)->where('id')->eq($cardID)->exec();  // 物理删除卡片记录
+    #       if(!dao::isError()) $this->removeKanbanCell('common', $cardID, array($cardID => $card->kanban)); // 同步从 zt_kanbancell 的 cards 中移除该 ID，避免残留
+    #   }
+    #
+    #   return !dao::isError();
+    #
+    # 边界：
+    #   - $cardID 不存在 -> 返回 false，不产生任何写入。
+    #   - 导入卡片删除时 dao 出错 -> 不再清理 kanbancell，返回 false（保持原有行为）。
+    #   - 自建卡片 -> 只软删除，无需清理 kanbancell。
+    # 前端：无（纯后端；调用方根据返回值决定是否回传看板区域数据）。
+    #endregion
+    /**
+     * 删除看板卡片。
+     * Delete a kanban card.
+     *
+     * @param  int    $cardID
+     * @access public
+     * @return bool
+     */
+    public function deleteCard(int $cardID): bool
+    {
+        $card = $this->getCardByID($cardID);
+        if(empty($card)) return false;
+
+        if($card->fromType == '')
+        {
+            $this->delete(TABLE_KANBANCARD, $cardID);
+        }
+        else
+        {
+            $this->dao->delete()->from(TABLE_KANBANCARD)->where('id')->eq($cardID)->exec();
+
+            /* 卡片删除后，需要同步从看板格子中移除，避免格子中残留不存在的卡片 ID。 */
+            if(!dao::isError()) $this->removeKanbanCell('common', $cardID, array($cardID => $card->kanban));
+        }
+
+        return !dao::isError();
     }
 
     /**

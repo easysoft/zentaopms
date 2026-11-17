@@ -1025,7 +1025,20 @@ class kanban extends control
      */
     public function viewCard(int $cardID)
     {
-        $card   = $this->kanban->getCardByID($cardID);
+        $card = $this->kanban->getCardByID($cardID);
+        if($card && !empty($card->fromID) && !empty($card->fromType))
+        {
+            $files         = zget($card, 'files', array());
+            $importedCards = $this->kanban->getImportedCards((int)$card->kanban, array(), $card->fromType, (int)$card->archived);
+
+            if(isset($importedCards[$cardID]))
+            {
+                $card = $importedCards[$cardID];
+                $card->files = $files;
+                if(empty($card->name) && !empty($card->title)) $card->name = $card->title;
+            }
+        }
+
         $kanban = $this->kanban->getByID($card->kanban);
         $space  = $this->kanban->getSpaceById($kanban->space);
 
@@ -1342,6 +1355,19 @@ class kanban extends control
         $this->view->projects          = $projects;
         $this->view->selectedProjectID = $selectedProjectID;
         $this->view->builds2Imported   = $browseType == 'bysearch' ? $this->build->getProjectBuildsBySearch($selectedProjectID, $queryID, 't1.date_desc,t1.id_desc', $pager, $importedBuildIdList) : $this->build->getProjectBuilds($selectedProjectID, $browseType, '', 't1.date_desc,t1.id_desc', $pager, $importedBuildIdList);
+
+        /* 集成构建和无迭代型项目下的构建，详情页在“项目”应用下打开。Builds of integrated or no-multiple project should be opened in project app. */
+        $executionIdList = array();
+        foreach($this->view->builds2Imported as $build)
+        {
+            if(!empty($build->execution)) $executionIdList[$build->execution] = $build->execution;
+        }
+        $executions = $executionIdList ? $this->loadModel('execution')->getByIdList($executionIdList, 'all') : array();
+        foreach($this->view->builds2Imported as $build)
+        {
+            $build->isProjectBuild = empty($build->execution) || (isset($executions[$build->execution]) && empty($executions[$build->execution]->multiple));
+        }
+
         $this->view->lanePairs         = $lanePairs;
         $this->view->laneID            = $laneID;
         $this->view->users             = $this->loadModel('user')->getPairs('noletter|nodeleted');
@@ -1878,6 +1904,11 @@ class kanban extends control
         unset($this->config->ticket->search['fields']['product']);
         unset($this->config->ticket->search['params']['product']);
 
+        /* 状态下拉选项中去掉已处理、已关闭。*/
+        $statusList = $this->lang->ticket->statusList;
+        unset($statusList['done'], $statusList['closed']);
+        $this->config->ticket->search['params']['status']['values'] = $statusList;
+
         $lanePairs = $this->kanban->getLanePairsByGroup($groupID);
         if(empty($laneID) || !isset($lanePairs[$laneID])) $laneID = (int)key($lanePairs);
 
@@ -2016,16 +2047,14 @@ class kanban extends control
     public function deleteCard(int $cardID)
     {
         $card = $this->kanban->getCardByID($cardID);
-        if($card->fromType == '') $this->kanban->delete(TABLE_KANBANCARD, $cardID);
-        if($card->fromType != '')
-        {
-            $this->dao->delete()->from(TABLE_KANBANCARD)->where('id')->eq($cardID)->exec();
+        if(empty($card)) return $this->send(array('result' => 'fail', 'message' => $this->lang->notFound));
 
-            /* 卡片删除后，需要同步从看板格子中移除，避免格子中残留不存在的卡片 ID。 */
-            if(!dao::isError()) $this->kanban->removeKanbanCell('common', $cardID, array($cardID => $card->kanban));
-        }
+        /* 数据库改动统一由模型层处理。 */
+        if(!$this->kanban->deleteCard($cardID)) return $this->send(array('result' => 'fail', 'message' => dao::getError()));
 
-        return $this->send(array('result' => 'success', 'message' => $this->lang->saveSuccess, 'closeModal' => true, 'load' => true, 'callback' => array('name' => 'updateKanbanRegion', 'params' => array('region' . $card->region, array('items' => array(array('key' => 'group' . $card->group, 'data' => array('items' => array(array('id' => $cardID, 'name' => $cardID, 'deleted' => true))))))))));
+        /* 回传整个区域的最新数据，列的在制品数量（cols[].cards）随之立即刷新。 */
+        $callback = $this->kanban->getKanbanCallback($card->kanban, $card->region);
+        return $this->send(array('result' => 'success', 'message' => $this->lang->saveSuccess, 'closeModal' => true, 'load' => true, 'callback' => $callback));
     }
 
     /**

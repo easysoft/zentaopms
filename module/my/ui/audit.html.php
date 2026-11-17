@@ -61,8 +61,7 @@ featureBar
     set::linkParams($linkParam)
 );
 
-if($rawMethod != 'audit') unset($config->my->audit->dtable->fieldList['actions']);
-if($rawMethod != 'contribute') unset($config->my->audit->dtable->fieldList['result']);
+if($rawMethod != 'audit') unset($config->my->{$tableMethod}->dtable->fieldList['actions']);
 
 foreach($reviewList as $review)
 {
@@ -79,11 +78,11 @@ foreach($reviewList as $review)
     if($type == 'story')
     {
         $typeName = $lang->SRCommon;
-        if($review->storyType == 'epic')
+        if(!empty($review->storyType) && $review->storyType == 'epic')
         {
             $typeName = $lang->ERCommon;
         }
-        elseif($review->storyType == 'requirement')
+        elseif(!empty($review->storyType) && $review->storyType == 'requirement')
         {
             $typeName = $lang->URCommon;
         }

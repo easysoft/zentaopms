@@ -712,7 +712,7 @@ class aiModel extends model
                 $response = new stdclass();
                 $response->result  = 'fail';
                 $response->message = curl_error($ch);
-                curl_close($ch);
+                helper::closeCurl($ch);
                 return $response;
             }
             $result = json_decode($result);
@@ -721,7 +721,7 @@ class aiModel extends model
                 $response = new stdclass();
                 $response->result  = 'fail';
                 $response->message = 'JSON decode error: ' . json_last_error_msg();
-                curl_close($ch);
+                helper::closeCurl($ch);
                 return $response;
             }
             if(empty($result->access_token)) return (object)array('result' => 'fail', 'message' => $this->lang->ai->models->authFailure);
@@ -777,7 +777,7 @@ class aiModel extends model
             $response->content = $result;
         }
 
-        curl_close($ch);
+        helper::closeCurl($ch);
         return $response;
     }
 
@@ -4464,10 +4464,10 @@ class aiModel extends model
         if(curl_errno($curl))
         {
             dao::$errors[] = sprintf($this->lang->zai->callZaiAPIFailed, $url, curl_error($curl));
-            curl_close($curl);
+            helper::closeCurl($curl);
             return false;
         }
-        curl_close($curl);
+        helper::closeCurl($curl);
 
         if($httpCode < 200 || $httpCode >= 300)
         {

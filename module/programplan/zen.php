@@ -250,6 +250,7 @@ class programplanZen extends programplan
 
             $copyPlan->status       = 'wait';
             $copyPlan->setMilestone = false;
+            if(!empty($copyPlan->enabledPoints)) $copyPlan->pointItems = $copyPlan->enabledPoints;
             foreach(array('begin', 'end') as $field)
             {
                 if(empty($copyPlan->{$field}) || helper::isZeroDate($copyPlan->{$field})) continue;

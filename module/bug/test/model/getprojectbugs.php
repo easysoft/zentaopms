@@ -7,6 +7,8 @@ su('admin');
 
 function initData()
 {
+    zenData('product')->gen(10);
+
     $bug = zenData('bug');
     $bug->id->range('1-10');
     $bug->product->range('1,2,3,4');
