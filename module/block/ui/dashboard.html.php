@@ -49,9 +49,8 @@ dashboard
 $featurePages = $this->loadModel('misc')->getFeatureNotices();
 if($featurePages)
 {
-    $pageCount            = count($featurePages);
-    $pageBlocks           = array();
-    $hasFeatureNoticeCopy = false;
+    $pageCount  = count($featurePages);
+    $pageBlocks = array();
     foreach($featurePages as $index => $page)
     {
         $isFirst    = $index === 0;
@@ -121,11 +120,6 @@ if($featurePages)
             ),
             $pageFooter
         );
-
-        if($hasCopy)
-        {
-            $hasFeatureNoticeCopy = true;
-        }
 
         $pageBlocks[] = div
         (
