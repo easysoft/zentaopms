@@ -61,7 +61,7 @@ class demandBasicInfo extends wg
             ) : zget($demands, $demand->parent);
             $items[$lang->demand->parent] = array
             (
-                'control' => 'div',
+                'control' => 'html',
                 'content' => $demandHtml
             );
         }

@@ -15,6 +15,7 @@ $lang->artifact->moveArtifact        = 'Move Artifact';
 $lang->artifact->deleteArtifact      = 'Delete Artifact';
 $lang->artifact->batchDeleteArtifact = 'Batch Delete Artifacts';
 $lang->artifact->copyCMD             = 'Copy Command';
+$lang->artifact->copyDownloadLink    = 'Copy Download Link';
 $lang->artifact->copied              = 'Copied Successfully';
 $lang->artifact->copyFail            = 'Copy failed, please copy manually';
 $lang->artifact->allSpace            = 'All Space';

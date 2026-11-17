@@ -84,8 +84,6 @@ window.restoreStoryAndScene = function(formData)
     const storyID   = formData.story !== undefined ? formData.story : '';
     const sceneID   = formData.scene !== undefined ? formData.scene : '';
 
-    window.applyFieldValue('module', moduleID);
-
     const afterOptions = function()
     {
         window.restoreStoryAndSceneOptions(productID, branchID, moduleID, storyID, sceneID, function()
@@ -99,6 +97,8 @@ window.restoreStoryAndScene = function(formData)
     {
         const modulePicker = $('[name=module]').closest('.picker-box').zui('picker');
         if(modulePicker) modulePicker.render({items: items});
+
+        window.applyFieldValue('module', moduleID);
 
         afterOptions();
     }).fail(afterOptions);
@@ -162,35 +162,20 @@ window.applyFieldValue = function(name, value, callback)
         return;
     }
 
-    let retry = 0;
-    const check = function()
+    const field  = $(`[name="${name}"]`);
+    const picker = field.length ? field.closest('.picker-box').zui('picker') : null;
+    if(!picker || !picker.$ || !Array.isArray(picker.$.state.items))
     {
-        const field  = $(`[name="${name}"]`);
-        const picker = field.length ? field.closest('.picker-box').zui('picker') : null;
-        const items  = picker && picker.$ ? picker.$.state.items : null;
+        finish();
+        return;
+    }
 
-        if(Array.isArray(items) && items.length > 0)
-        {
-            const exists = items.some(function(item)
-            {
-                return String(item.value) === String(value);
-            });
-
-            picker.$.setValue(exists ? value : '');
-            finish();
-            return;
-        }
-
-        if(retry++ >= 40)
-        {
-            finish();
-            return;
-        }
-
-        setTimeout(check, 100);
-    };
-
-    check();
+    const exists = picker.$.state.items.some(function(item)
+    {
+        return String(item.value) === String(value);
+    });
+    picker.$.setValue(exists ? value : '');
+    finish();
 };
 
 window.showUploadScriptBtn = function()

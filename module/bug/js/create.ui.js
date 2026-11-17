@@ -82,13 +82,13 @@ window.waitFormReloaded = function(oldExecution, callback)
             return;
         }
 
-        if(retry++ >= 50)
+        if(retry++ >= 10)
         {
             callback();
             return;
         }
 
-        setTimeout(check, 100);
+        setTimeout(check, 500);
     };
 
     check();
@@ -158,13 +158,13 @@ window.waitPickerItems = function(name, callback)
             return;
         }
 
-        if(retry++ >= 40)
+        if(retry++ >= 20)
         {
             if(picker && picker.$ && Array.isArray(picker.$.state.items)) callback(picker);
             return;
         }
 
-        setTimeout(check, 100);
+        setTimeout(check, 500);
     };
 
     check();

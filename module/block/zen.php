@@ -419,11 +419,13 @@ class blockZen extends block
 
         $usageDays = '';
         $dateUsed  = $this->loadModel('admin')->genDateUsed();
+        $isZh      = strpos($this->app->getClientLang(), 'zh') !== false;
+        $monthDesc = $isZh ? $this->lang->number . $this->lang->month : $this->lang->month;
         if(!empty($dateUsed->year))  $usageDays .= $dateUsed->year  . ' ' . $this->lang->year  . ' ';
-        if(!empty($dateUsed->month)) $usageDays .= $dateUsed->month . ' ' . $this->lang->month . ' ';
+        if(!empty($dateUsed->month)) $usageDays .= $dateUsed->month . ' ' . $monthDesc . ' ';
         if(!empty($dateUsed->day))   $usageDays .= $dateUsed->day   . ' ' . $this->lang->day   . ' ';
         if(!$usageDays) $usageDays = "0 {$this->lang->day}";
-        if(strpos($this->app->getClientLang(), 'zh') !== false) $usageDays = str_replace(' ', '', $usageDays);
+        if($isZh) $usageDays = str_replace(' ', '', $usageDays);
 
         /* GitFox独立版本不存在任务相关功能，欢迎总览区域展示代码评审相关的统计数据。 */
         if($this->config->edition == 'gitfox' || $this->config->vision == 'gitfox')

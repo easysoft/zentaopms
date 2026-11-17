@@ -6,7 +6,7 @@ class allPage extends page
         parent::__construct($webdriver);
         $xpath = array(
             /* 列表字段 */
-            'allCheckbox'   => "(//*[@id='table-execution-all']//div[@class='dtable-footer']/div[1]/div)",
+            'allCheckbox'   => "//*[@id='table-execution-all']//div[@class='dtable-footer']/div[1]/div",
             'firstCheckbox' => "(//*[@id='table-execution-all']//div[@data-col='rawID'])[2]/div/div",
             'firstId'       => "(//*[@id='table-execution-all']//div[@data-col='rawID'])[2]/div",
             'firstName'   => "(//*[@id='table-execution-all']//div[@data-col='nameCol'])[2]//a",

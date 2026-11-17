@@ -1,0 +1,31 @@
+---
+title: 扫描问题表数据配置 - getManualIssues方法测试
+desc: 为测试 codescanModel::getManualIssues() 方法提供独立的人工审查问题数据
+author: Codex
+version: 1.0
+
+fields:
+- field: id
+  note: 问题ID
+  range: 1-6
+- field: issueKey
+  note: 问题唯一标识
+  range: 'manual-1,manual-2,manual-3,manual-4,manual-5,manual-6'
+- field: repoID
+  note: 仓库ID
+  range: '24,24,24,24,24,99'
+- field: ppmID
+  note: 合并请求ID
+  range: '5,5,5,0,8,5'
+- field: scanMethod
+  note: 扫描方式
+  range: 'manual,manual,manual,manual,check,manual'
+- field: status
+  note: 问题状态
+  range: 'wait,solved,closed,wait,wait,closed'
+- field: content
+  note: 人工问题正文
+  range: '&lt;p&gt;人工问题正文&lt;/p&gt;'
+- field: deleted
+  note: 是否删除
+  range: '0'

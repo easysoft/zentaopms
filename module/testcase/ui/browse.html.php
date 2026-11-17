@@ -191,6 +191,7 @@ div(
         ($isFromDoc || $isFromAI) ? null : set::sortLink(createLink($app->rawModule, $app->rawMethod, $linkParams)),
         ($isFromDoc || $isFromAI) ? null : set::createTip($lang->testcase->create),
         ($isFromDoc || $isFromAI) ? null : set::createLink($caseCreateLink),
+        set::loadOptions(array('zui-command' => 'updateLazyContent')),
         set::userMap($users),
         set::cols($cols),
         set::nested(true),
