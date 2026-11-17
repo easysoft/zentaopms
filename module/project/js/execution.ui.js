@@ -242,51 +242,32 @@ $(document).off('click', '.batch-change-plan-date').on('click', '.batch-change-p
 
 window.finishBatchPlanDate = function(res)
 {
-    /*
-     * TODO【项目-修改计划日期-保存反馈】
-     * 现状：finishBatchPlanDate() 仅按 message 判断是否提示，成功也会弹提示，失败也未恢复保存按钮。
-     * 设计（伪代码）：
-     *   if(res?.result === 'success') { closeModal(); return false; }          // 成功直接关闭并刷新，不弹提示
-     *   $('#submitBatchChangePlanDate').prop('disabled', false).removeClass('disabled'); // 失败恢复保存按钮
-     *   if(res?.message) zui.Modal.alert(res.message);                          // 失败时展示后端错误
-     *   return false;                                                          // 阻止 ajaxSubmit 默认提示和关闭逻辑
-     * 备注：
-     *   - 成功与失败必须按 result 区分，不能按 message 是否存在判断。
-     *   - 返回值必须保持 false，避免默认消息提示与弹窗关闭重复执行。
-     */
     const closeModal = function()
     {
         zui.Modal.hide('#batchChangePlanDateModal');
         loadCurrentPage();
     };
 
-    if(res && res.message)
-    {
-        zui.Modal.alert(res.message).then(closeModal);
-    }
-    else
+    if(res && res.result === 'success')
     {
         closeModal();
+        return false;
     }
+
+    $('#submitBatchChangePlanDate').prop('disabled', false).removeClass('disabled');
+    if(res && res.message)
+    {
+        zui.Modal.alert(res.message);
+    }
+
     return false;
 };
 
 window.submitBatchChangePlanDate = function()
 {
-    /*
-     * TODO【项目-修改计划日期-防重复提交】
-     * 现状：提交请求期间保存按钮仍可点击，快速双击会重复提交。
-     * 设计（伪代码）：
-     *   const $submit = $('#submitBatchChangePlanDate');
-     *   if($submit.prop('disabled')) return;                                    // 提交中直接忽略再次触发
-     *   ...本地校验和勾选项校验保持原行为...
-     *   $submit.prop('disabled', true).addClass('disabled');                    // 校验通过后立即置灰
-     *   const restoreSubmit = () => $submit.prop('disabled', false).removeClass('disabled');
-     *   $.ajaxSubmit({ ...onFail: done, onError: (error) => { restoreSubmit(); if(error?.message) zui.Modal.alert(error.message); }});
-     * 备注：
-     *   - 只在本地校验通过且已有勾选项后置灰，校验失败不得锁定按钮。
-     *   - 传输或解析失败由 onError 恢复按钮，业务失败由 finishBatchPlanDate() 恢复。
-     */
+    const $submit = $('#submitBatchChangePlanDate');
+    if($submit.prop('disabled')) return;
+
     const beginDays = String($('#beginDays').val());
     const endDays   = String($('#endDays').val());
     if(!/^\d+$/.test(beginDays) || !/^\d+$/.test(endDays))
@@ -305,6 +286,12 @@ window.submitBatchChangePlanDate = function()
     picked.execIDs.forEach((id) => form.append('executionIDList[]', id));
     picked.taskIDs.forEach((id) => form.append('taskIDList[]', id));
 
+    $submit.prop('disabled', true).addClass('disabled');
+    const restoreSubmit = function()
+    {
+        $submit.prop('disabled', false).removeClass('disabled');
+    };
+
     const done = function(res)
     {
         return window.finishBatchPlanDate(res);
@@ -314,7 +301,12 @@ window.submitBatchChangePlanDate = function()
         url: $.createLink('project', 'batchChangePlanDate', 'projectID=' + projectID),
         data: form,
         onSuccess: done,
-        onFail: done
+        onFail: done,
+        onError: function(error)
+        {
+            restoreSubmit();
+            if(error && error.message) zui.Modal.alert(error.message);
+        }
     });
 };
 

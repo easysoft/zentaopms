@@ -46,7 +46,16 @@ $programManage->tasks['addProgram']['steps'][] = array(
 
 $programManage->tasks['addProgram']['steps'][] = array(
     'type'   => 'click',
-    'target' => '#actionBar a.create-project-btn',
+    'target' => '#actionBar div.btn-group button[type="button"]',
+    'page'   => 'program-browse',
+    'url'    => array('program', 'browse'),
+    'title'  => $lang->tutorial->programManage->addProgram->expandDropdown->name,
+    'desc'   => $lang->tutorial->programManage->addProgram->expandDropdown->desc
+);
+
+$programManage->tasks['addProgram']['steps'][] = array(
+    'type'   => 'click',
+    'target' => 'li.create-project-btn a',
     'page'   => 'program-browse',
     'url'    => array('program', 'browse'),
     'title'  => $lang->tutorial->programManage->addProgram->step5->name,

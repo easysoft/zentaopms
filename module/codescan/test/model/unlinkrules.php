@@ -7,10 +7,9 @@ zenData('entry')->loadYaml('entry', false, 2)->gen(1, true, false);
 $zd_company = zenData('company');
 $zd_company->id->range('1');
 $zd_company->name->range('禅道软件');
-$zd_company->admins->range('admin');
+$zd_company->admins->prefix(',')->range('admin')->postfix(',');
 $zd_company->guest->range('0');
 $zd_company->gen(1);
-$dbh->exec("UPDATE zt_company SET admins = ',admin,' WHERE id = 1");
 global $app;
 $app->company = $dbh->query('SELECT * FROM zt_company WHERE id = 1')->fetch(PDO::FETCH_OBJ);
 

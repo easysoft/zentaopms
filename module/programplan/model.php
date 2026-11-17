@@ -403,8 +403,10 @@ class programplanModel extends model
         $parents              = array();
         $prevSyncData         = null;
         $prevLevel            = 0;
+        $parentDataSynced     = false;
         $addNewStage          = false;
-        foreach($plans as $plan)
+        $planList             = array_values($plans);
+        foreach($planList as $planIndex => $plan)
         {
             if(!empty($plan->schedule))
             {
@@ -470,7 +472,14 @@ class programplanModel extends model
                     if((int)$targetStageID === (int)$parentStageID) $stageMap[$sourceStageID] = $stageID;
                 }
             }
-            if($totalSyncData  && $prevSyncData === null && $parentID) $this->programplanTao->syncParentData($stageID, $parentID);
+            $nextPlan  = isset($planList[$planIndex + 1]) ? $planList[$planIndex + 1] : null;
+            $nextLevel = isset($nextPlan->level) ? (int)$nextPlan->level : 0;
+            $isLeaf    = !$nextPlan || $nextLevel <= $level;
+            if($totalSyncData && $parentID && !$parentDataSynced && $isLeaf)
+            {
+                $this->programplanTao->syncParentData($stageID, $parentID);
+                $parentDataSynced = true;
+            }
 
             $prevSyncData = $syncData;
             $prevLevel    = $level;

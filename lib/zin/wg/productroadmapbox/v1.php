@@ -152,6 +152,7 @@ class productRoadmapBox extends wg
                     set::className('assignedTo'),
                     set::width('1/5'),
                     set::label($lang->demand->assignTo),
+                    $index != 0 ? set::labelClass('hidden') : null,
                     picker
                     (
                         set::name("assignedTo[$index]"),

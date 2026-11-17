@@ -18,9 +18,7 @@ cid=0
 
 */
 
-global $tester;
-
-$tester->dao->query('TRUNCATE TABLE ' . TABLE_SCANISSUE);
+zenData('ops_scan_issues')->gen(0);
 
 su('admin');
 $test = new codescanModelTest();
