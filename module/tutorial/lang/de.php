@@ -1647,6 +1647,10 @@ $lang->tutorial->programManage->addProgram->step4 = new stdClass();
 $lang->tutorial->programManage->addProgram->step4->name = 'Save the form';
 $lang->tutorial->programManage->addProgram->step4->desc = 'Once saved, you can view it in the program and product perspectives lists.';
 
+$lang->tutorial->programManage->addProgram->expandDropdown = new stdClass();
+$lang->tutorial->programManage->addProgram->expandDropdown->name = 'Click to expand';
+$lang->tutorial->programManage->addProgram->expandDropdown->desc = 'Click the dropdown arrow to expand the create project menu.';
+
 $lang->tutorial->programManage->addProgram->step5 = new stdClass();
 $lang->tutorial->programManage->addProgram->step5->name = 'Click on Create Project';
 $lang->tutorial->programManage->addProgram->step5->desc = 'Click to manage projects under the program portfolio.';

@@ -44,24 +44,18 @@ $programManage->tasks['addProgram']['steps'][] = array(
     'desc'   => $lang->tutorial->programManage->addProgram->step4->desc
 );
 
-/*
- * TODO【项目视角新手引导-添加项目收进下拉菜单】
- * 现状：addProgram 任务 step5 直接高亮/点击 #actionBar a.create-project-btn（按钮在工具栏一级位置）。
- * 设计（伪代码）：
- *   // 在原 step5 之前插入一个步骤：点击工具栏下拉箭头，展开「添加项目集」下拉菜单。
- *   $steps[] = array('type' => 'click', 'target' => '#actionBar div.btn-group button[type="button"]', 'page' => 'program-browse',
- *                    'title' => $lang->tutorial->programManage->addProgram->expandDropdown->name,
- *                    'desc'  => $lang->tutorial->programManage->addProgram->expandDropdown->desc);
- *   // 原 step5 保留编号、文案（点击添加项目），仅将 target 由 '#actionBar a.create-project-btn' 改为 'li.create-project-btn a'
- *   // 原 step6 ~ step13 的数组顺序、target、lang key 全部保持现有行为
- * 备注：
- *   - 步骤顺序由数组顺序决定，stepN 只是 lang key，因此新增步骤不需要给后续步骤重新编号。
- *   - 需在 zh-cn/en/de/fr 的 tutorial lang 中新增 expandDropdown（name：点击展开 / Click to expand，desc 可选）；zh-tw 缺省回退 zh-cn。
- *   - 下拉箭头是 dropdown 内的 <button type="button">，沿用本文件第 89 行产品视角教程的同类选择器。
- */
 $programManage->tasks['addProgram']['steps'][] = array(
     'type'   => 'click',
-    'target' => '#actionBar a.create-project-btn',
+    'target' => '#actionBar div.btn-group button[type="button"]',
+    'page'   => 'program-browse',
+    'url'    => array('program', 'browse'),
+    'title'  => $lang->tutorial->programManage->addProgram->expandDropdown->name,
+    'desc'   => $lang->tutorial->programManage->addProgram->expandDropdown->desc
+);
+
+$programManage->tasks['addProgram']['steps'][] = array(
+    'type'   => 'click',
+    'target' => 'li.create-project-btn a',
     'page'   => 'program-browse',
     'url'    => array('program', 'browse'),
     'title'  => $lang->tutorial->programManage->addProgram->step5->name,

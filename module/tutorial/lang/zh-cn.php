@@ -1647,6 +1647,10 @@ $lang->tutorial->programManage->addProgram->step4 = new stdClass();
 $lang->tutorial->programManage->addProgram->step4->name = '保存表单';
 $lang->tutorial->programManage->addProgram->step4->desc = '保存后在项目视角和产品视角列表中均可查看';
 
+$lang->tutorial->programManage->addProgram->expandDropdown = new stdClass();
+$lang->tutorial->programManage->addProgram->expandDropdown->name = '点击展开';
+$lang->tutorial->programManage->addProgram->expandDropdown->desc = '点击下拉箭头，展开添加项目下拉菜单';
+
 $lang->tutorial->programManage->addProgram->step5 = new stdClass();
 $lang->tutorial->programManage->addProgram->step5->name = '点击添加项目';
 $lang->tutorial->programManage->addProgram->step5->desc = '点击维护项目集下的项目';
