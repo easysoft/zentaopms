@@ -53,6 +53,8 @@ $lang->block->prevPage        = 'Back';
 $lang->block->nextPage        = 'Next';
 $lang->block->experience      = 'Go';
 
+$lang->block->featureNoticeBrand  = 'Usine de R&D intelligente de ZenTao';
+$lang->block->featureNoticeStep   = 'Présentation des fonctionnalités · %s / %s';
 $lang->block->leftToday           = 'Reste à faire';
 $lang->block->myTask              = 'Tâches';
 $lang->block->myStory             = 'Stories';
