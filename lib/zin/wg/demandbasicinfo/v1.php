@@ -61,13 +61,7 @@ class demandBasicInfo extends wg
             ) : zget($demands, $demand->parent);
             $items[$lang->demand->parent] = array
             (
-                /* TODO
-                 *
-                 * bug#77157 需求池子需求详情页，父需求显示为空
-                 * control为div时无效 应该修改为html
-                 *
-                 */
-                'control' => 'div',
+                'control' => 'html',
                 'content' => $demandHtml
             );
         }
