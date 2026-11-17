@@ -452,7 +452,8 @@ $routes['/depts/:deptID'] = array('redirect' => '/depts/browse?deptID=:deptID', 
 $routes['/users']         = array('redirect' => '/companies/browse', 'response' => 'users,pager', 'search' => array('enabled' => true, 'searchModule' => 'user', 'querySessionKey' => 'user'));
 $routes['/users/:userID'] = array('redirect' => '/users/:userID/profile', 'response' => 'user');
 
-$routes['/files/:fileID'] = array('redirect' => '/files/:fileID/ajaxQuery');
+$routes['/files/:fileID/'] = array('get' => array('redirect' => '/file/ajaxQuery'));
+$routes['/files/:fileID/read'] = array('get' => array('redirect' => '/file/read'));
 $routes['/files/:fileID/download'] = array('method' => 'download');
 
 /* Modules. */

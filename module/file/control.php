@@ -529,6 +529,7 @@ class file extends control
      * Read file.
      *
      * @param  int    $fileID
+     * @param  int    $stream
      * @access public
      * @return void
      */
@@ -537,14 +538,31 @@ class file extends control
         if(!($this->app->company->guest and $this->app->user->account == 'guest') and !$this->loadModel('user')->isLogon()) return print(js::locate($this->createLink('user', 'login')));
 
         $file = $this->file->getById($fileID);
-        if(empty($file) or !$this->file->fileExists($file)) return $this->send(array('result' => 'fail', 'message' => $this->lang->file->fileNotFound, 'load' => helper::createLink('my', 'index'), 'closeModal' => true));
-        if(!$this->file->checkPriv($file)) return $this->send(array('result' => 'fail', 'load' => array('alert' => $this->lang->file->accessDenied, 'locate' => helper::createLink('my', 'index')), 'closeModal' => true));
+        if(empty($file) or !$this->file->fileExists($file))
+        {
+            if($this->app->apiVersion == 'v2')
+            {
+                http_response_code(404);
+                return $this->sendError($this->lang->file->fileNotFound);
+            }
+            return $this->send(array('result' => 'fail', 'message' => $this->lang->file->fileNotFound, 'load' => helper::createLink('my', 'index'), 'closeModal' => true));
+        }
+        if(!$this->file->checkPriv($file))
+        {
+            if($this->app->apiVersion == 'v2')
+            {
+                http_response_code(403);
+                return $this->sendError($this->lang->file->accessDenied);
+            }
+            return $this->send(array('result' => 'fail', 'load' => array('alert' => $this->lang->file->accessDenied, 'locate' => helper::createLink('my', 'index')), 'closeModal' => true));
+        }
 
         $obLevel = ob_get_level();
         for($i = 0; $i < $obLevel; $i++) ob_end_clean();
 
         $mime = (isset($file->extension) and in_array($file->extension, $this->config->file->imageExtensions)) ? "image/{$file->extension}" : $this->config->file->mimes['default'];
         if(!$stream) helper::header('Content-type', $mime);
+        elseif($this->app->apiVersion == 'v2') helper::header('Content-type', 'text/plain; charset=UTF-8');
 
         $cacheMaxAge = 10 * 365 * 24 * 3600;
         helper::header('Cache-Control', "private, max-age=$cacheMaxAge");
