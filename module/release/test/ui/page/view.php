@@ -11,7 +11,7 @@ class viewPage extends page
             'basicreleasename' => "//*[@id='releaseInfo']/div[2]/div[1]/table/tbody/tr[3]/td",
             'basicstatus'      => "//*[@id='releaseInfo']/div[2]/div[1]/table/tbody/tr[4]/td",
             'basicplandate'    => "//*[@id='releaseInfo']/div[2]/div[1]/table/tbody/tr[5]/td",
-            'releaseInfo'      => "//*[@id='releaseTabs']/div[1]/ul/li[4]/a",
+            'releaseInfo'      => "//*[@data-key='releaseInfo']",
             'releasedStatus'   => "//*[@id='releaseInfo']/div[2]/div[1]/table/tbody/tr[4]/td",
             'planedDate'       => "//*[@id='releaseInfo']/div[2]/div[1]/table/tbody/tr[5]/td",
             'releasedDate'     => "//*[@id='releaseInfo']/div[2]/div[1]/table/tbody/tr[6]/td",
