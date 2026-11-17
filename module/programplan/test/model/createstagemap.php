@@ -12,6 +12,7 @@ cid=0
 - 未勾选同步时，来源阶段仍映射到父阶段 @1
 - 首轮阶段映射只包含来源父阶段和来源子阶段 @11,22
 - 新建子阶段与来源子阶段均挂在复制父阶段下 @1
+- 拆分子阶段时任务同步到第一个叶子阶段 @1
 
 */
 include dirname(__FILE__, 5) . '/test/lib/init.php';
@@ -48,13 +49,13 @@ global $tester;
 $programplan = $tester->loadModel('programplan');
 
 $date = date('Y-m-d');
-$makePlan = function($name, $level, $syncData, $sourceID) use ($date)
+$makePlan = function($name, $level, $syncData, $sourceID, $parent = 1) use ($date)
 {
     $plan = new stdclass();
     $plan->id        = 0;
     $plan->type      = 'stage';
     $plan->name      = $name;
-    $plan->parent    = 1;
+    $plan->parent    = $parent;
     $plan->PM        = '';
     $plan->percent   = '0';
     $plan->attribute = 'request';
@@ -97,3 +98,25 @@ $result   = $programplan->create(array(
 
 $keepParentID = (int)$tester->dao->select('id')->from(TABLE_PROJECT)->where('name')->eq('不同步父阶段')->fetch('id');
 r($result && (int)$stageMap[31] === $keepParentID) && p() && e('1');
+
+$stageMap = array();
+$programplan->create(array($makePlan('待细分开发阶段', 0, 0, 0)), 1, 0, 0, 0, $stageMap);
+$developmentStage = $tester->dao->select('id')->from(TABLE_PROJECT)->where('name')->eq('待细分开发阶段')->fetch();
+
+$task = zenData('task');
+$task->id->range('1');
+$task->execution->range((string)$developmentStage->id);
+$task->name->range('开发任务');
+$task->deleted->range('0');
+$task->gen(1);
+
+$stageMap = array();
+$result   = $programplan->create(array(
+    $makePlan('开发子阶段', 0, 1, 0, (int)$developmentStage->id),
+    $makePlan('开发子子阶段', 1, 1, 0, (int)$developmentStage->id),
+), 1, 0, (int)$developmentStage->id, 1, $stageMap);
+
+$childStage    = $tester->dao->select('id,parent')->from(TABLE_PROJECT)->where('name')->eq('开发子阶段')->fetch();
+$leafStage     = $tester->dao->select('id,parent')->from(TABLE_PROJECT)->where('name')->eq('开发子子阶段')->fetch();
+$taskExecution = (int)$tester->dao->select('execution')->from(TABLE_TASK)->where('name')->eq('开发任务')->fetch('execution');
+r($result && $taskExecution === (int)$leafStage->id && (int)$leafStage->parent === (int)$childStage->id) && p() && e('1');
