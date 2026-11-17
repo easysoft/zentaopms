@@ -828,6 +828,7 @@ class api extends router
             $_GET['field']      = 'file';
             $_GET['objectType'] = zget($_POST, 'objectType', '');
             $_GET['objectID']   = zget($_POST, 'objectID', '');
+            $_GET['extra']      = zget($_POST, 'extra', zget($_GET, 'extra', ''));
         }
 
         if(isset($this->originRouteInfo['rawModule'])) $this->rawModule = (string)$this->originRouteInfo['rawModule'];

@@ -69,6 +69,7 @@ class file extends control
         $_FILES = validater::filterFiles();
 
         /* extra 只允许空值或 editor，editor 由文档应用(docApp)编辑器图片上传使用，禁止客户端写入其他值。Only allow empty or editor extra. */
+        if($this->app->apiVersion == 'v2' && empty($extra)) $extra = zget($this->app->rawGet, 'extra', '');
         if(!in_array($extra, array('', 'editor'))) $extra = '';
 
         $file = $this->file->getUpload($field);
