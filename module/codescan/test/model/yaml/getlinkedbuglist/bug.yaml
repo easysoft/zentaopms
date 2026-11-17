@@ -1,0 +1,22 @@
+---
+title: 缺陷表数据配置 - getLinkedBugList方法测试
+desc: 为测试 codescanModel::getLinkedBugList() 方法提供独立的缺陷数据
+author: Codex
+version: 1.0
+
+fields:
+- field: id
+  note: 缺陷ID
+  range: '100-102'
+- field: issueKey
+  note: 关联问题唯一标识
+  range: '1,2,3'
+- field: title
+  note: 缺陷标题
+  range: '活动缺陷,已解决缺陷,已删除缺陷'
+- field: status
+  note: 缺陷状态
+  range: 'active,resolved,active'
+- field: deleted
+  note: 是否删除
+  range: '0,0,1'
