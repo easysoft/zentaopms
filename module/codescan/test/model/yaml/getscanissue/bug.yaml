@@ -1,0 +1,19 @@
+---
+title: 缺陷表数据配置 - getScanIssue方法测试
+desc: 为测试 codescanModel::getScanIssue() 方法提供独立的缺陷关联数据
+author: Codex
+version: 1.0
+
+fields:
+- field: id
+  note: 缺陷ID
+  range: 101
+- field: issueKey
+  note: 关联问题唯一标识
+  range: '1'
+- field: title
+  note: 缺陷标题
+  range: '扫描问题关联缺陷'
+- field: deleted
+  note: 是否删除
+  range: '0'

@@ -1,0 +1,55 @@
+---
+title: 扫描问题表数据配置 - changeIssueState方法测试
+desc: 为测试 codescanModel::changeIssueState() 方法提供独立的扫描问题数据
+author: Codex
+version: 1.0
+
+fields:
+- field: id
+  note: 问题ID
+  range: 1-6
+- field: issueKey
+  note: 问题唯一标识
+  range: 'issue-1,issue-2,issue-3,issue-4,issue-5,issue-6'
+- field: title
+  note: 问题标题
+  range: '问题1,问题2,问题3,问题4,问题5,问题6'
+- field: path
+  note: 文件路径
+  range: '/src/a.php,/src/b.php,/src/c.php,/src/d.php,/src/e.php,/src/f.php'
+- field: startLine
+  note: 起始行
+  range: '10,20,30,40,50,60'
+- field: endLine
+  note: 结束行
+  range: '10,20,30,40,50,60'
+- field: repoID
+  note: 仓库ID
+  range: '24'
+- field: repoBranch
+  note: 仓库分支
+  range: 'main'
+- field: status
+  note: 问题状态
+  range: 'wait{6}'
+- field: scanMethod
+  note: 扫描方式
+  range: 'check,check,check,check,check,manual'
+- field: category
+  note: 问题类别
+  range: 'other'
+- field: severity
+  note: 严重程度
+  range: 'bug'
+- field: payload
+  note: 扩展数据
+  range: 'null'
+- field: createdBy
+  note: 创建人
+  range: 'admin'
+- field: createdDate
+  note: 创建时间
+  range: '[2026-07-01 00:00:00]'
+- field: deleted
+  note: 是否删除
+  range: '0'

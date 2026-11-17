@@ -202,23 +202,31 @@ featureBar
 $canCreateProject = hasPriv('project', 'create');
 $canCreateProgram = hasPriv('program', 'create');
 
+/* Build create items: program as the main button, project in the dropdown menu. */
+$createItems = array();
+if($canCreateProgram) $createItems[] = array('text' => $lang->program->create,        'icon' => 'plus', 'url' => createLink('program', 'create'),      'class' => 'create-program-btn');
+if($canCreateProject) $createItems[] = array('text' => $lang->program->createProject, 'icon' => 'plus', 'url' => createLink('project', 'createGuide'), 'data-toggle' => 'modal', 'class' => 'create-project-btn');
+
 toolbar
 (
-    $canCreateProject ? item(set
-    ([
-        'text'  => $lang->program->createProject,
-        'icon'  => 'plus',
-        'class' => 'btn secondary create-project-btn',
-        'url'   => createLink('project', 'createGuide'),
-        'data-toggle' => 'modal'
-    ])) : null,
-    $canCreateProgram ? item(set
-    ([
-        'text' => $lang->program->create,
-        'icon' => 'plus',
-        'class'=> 'btn primary create-program-btn',
-        'url'  => createLink('program', 'create')
-    ])) : null
+    empty($createItems) ? null : (count($createItems) > 1 ? btnGroup
+    (
+        btn
+        (
+            setClass('btn primary'),
+            set(reset($createItems))
+        ),
+        dropdown
+        (
+            btn(setClass('btn primary dropdown-toggle'), setStyle(array('padding' => '6px', 'border-radius' => '0 2px 2px 0'))),
+            set::placement('bottom-end'),
+            set::items($createItems)
+        )
+    ) : btn
+    (
+        setClass('btn primary'),
+        set(reset($createItems))
+    ))
 );
 
 $canBatchEdit = common::hasPriv('project', 'batchEdit');

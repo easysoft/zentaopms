@@ -92,6 +92,13 @@ window.handleClickBlockMenu = function(info, block)
  */
 window.togglePage = function(target)
 {
-    $('#featureNoticeModal .page-block').addClass('hidden');
-    $(`#featureNoticeModal .${target}`).removeClass('hidden');
+    const $modal = $('#featureNoticeModal');
+    const $target = $modal.find(`.${target}`);
+    if(!$target.length) return;
+
+    $modal.find('.page-block').addClass('hidden').attr('aria-hidden', 'true');
+    $target.removeClass('hidden').attr('aria-hidden', 'false');
+
+    const body = $modal.find('.modal-body')[0];
+    if(body) body.scrollTop = 0;
 }
