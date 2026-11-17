@@ -1,4 +1,4 @@
-a:374:{i:0;O:8:"stdClass":24:{s:2:"id";i:1;s:7:"product";s:0:"";s:3:"lib";i:11;s:6:"module";i:369;s:5:"title";s:11:"获取Token";s:4:"path";s:12:"/users/login";s:8:"protocol";s:4:"HTTP";s:6:"method";s:4:"POST";s:11:"requestType";s:16:"application/json";s:12:"responseType";s:16:"application/json";s:6:"status";s:4:"done";s:5:"owner";s:0:"";s:4:"desc";s:11:"获取Token";s:7:"version";i:1;s:6:"params";s:400:"{
+a:375:{i:0;O:8:"stdClass":24:{s:2:"id";i:1;s:7:"product";s:0:"";s:3:"lib";i:11;s:6:"module";i:369;s:5:"title";s:11:"获取Token";s:4:"path";s:12:"/users/login";s:8:"protocol";s:4:"HTTP";s:6:"method";s:4:"POST";s:11:"requestType";s:16:"application/json";s:12:"responseType";s:16:"application/json";s:6:"status";s:4:"done";s:5:"owner";s:0:"";s:4:"desc";s:11:"获取Token";s:7:"version";i:1;s:6:"params";s:400:"{
     "header": [],
     "params": [
         {
@@ -80574,4 +80574,100 @@ a:374:{i:0;O:8:"stdClass":24:{s:2:"id";i:1;s:7:"product";s:0:"";s:3:"lib";i:11;s
             }
         ]
     }
-]";s:12:"commonParams";N;s:7:"addedBy";s:5:"admin";s:9:"addedDate";s:19:"2026-01-01 00:00:00";s:8:"editedBy";s:5:"admin";s:10:"editedDate";s:19:"2026-01-01 00:00:00";s:7:"deleted";i:0;}}
+]";s:12:"commonParams";N;s:7:"addedBy";s:5:"admin";s:9:"addedDate";s:19:"2026-01-01 00:00:00";s:8:"editedBy";s:5:"admin";s:10:"editedDate";s:19:"2026-01-01 00:00:00";s:7:"deleted";i:0;}i:374;O:8:"stdClass":24:{s:2:"id";i:375;s:7:"product";s:0:"";s:3:"lib";i:11;s:6:"module";i:395;s:5:"title";s:18:"我的基础资料";s:4:"path";s:8:"/my/info";s:8:"protocol";s:4:"HTTP";s:6:"method";s:3:"GET";s:11:"requestType";s:16:"application/json";s:12:"responseType";s:16:"application/json";s:6:"status";s:4:"done";s:5:"owner";s:0:"";s:4:"desc";s:173:"获取当前登录用户的基础资料，仅返回 id、dept、account、realname、nickname、avatar、role、type。请求参数不能切换用户或扩展返回字段。";s:7:"version";i:1;s:6:"params";s:234:"{
+    "header": [
+        {
+            "field": "Token",
+            "paramsType": "string",
+            "required": true,
+            "desc": "API凭证"
+        }
+    ],
+    "params": [],
+    "paramsType": "json",
+    "query": []
+}";s:13:"paramsExample";s:0:"";s:15:"responseExample";s:246:"{
+    "status": "success",
+    "user": {
+        "id": 2,
+        "dept": 1,
+        "account": "developer",
+        "realname": "开发人员",
+        "nickname": "",
+        "avatar": "",
+        "role": "dev",
+        "type": "inside"
+    }
+}";s:8:"response";s:1998:"[
+    {
+        "field": "status",
+        "paramsType": "string",
+        "required": true,
+        "desc": "状态(success 成功 | fail 失败)"
+    },
+    {
+        "field": "user",
+        "paramsType": "object",
+        "required": true,
+        "desc": "当前用户的基础资料",
+        "level": 1,
+        "children": [
+            {
+                "field": "id",
+                "paramsType": "int",
+                "required": true,
+                "desc": "用户编号",
+                "level": 2
+            },
+            {
+                "field": "dept",
+                "paramsType": "int",
+                "required": true,
+                "desc": "部门编号",
+                "level": 2
+            },
+            {
+                "field": "account",
+                "paramsType": "string",
+                "required": true,
+                "desc": "账号",
+                "level": 2
+            },
+            {
+                "field": "realname",
+                "paramsType": "string",
+                "required": true,
+                "desc": "姓名",
+                "level": 2
+            },
+            {
+                "field": "nickname",
+                "paramsType": "string",
+                "required": true,
+                "desc": "昵称",
+                "level": 2
+            },
+            {
+                "field": "avatar",
+                "paramsType": "string",
+                "required": true,
+                "desc": "头像地址，未设置时为空字符串或 null",
+                "level": 2
+            },
+            {
+                "field": "role",
+                "paramsType": "string",
+                "required": true,
+                "desc": "职位代码",
+                "level": 2
+            },
+            {
+                "field": "type",
+                "paramsType": "string",
+                "required": true,
+                "desc": "用户类型",
+                "level": 2
+            }
+        ]
+    }
+]";s:12:"commonParams";N;s:7:"addedBy";s:5:"admin";s:9:"addedDate";s:19:"2026-11-17 00:00:00";s:8:"editedBy";s:5:"admin";s:10:"editedDate";s:19:"2026-11-17 00:00:00";s:7:"deleted";i:0;}}

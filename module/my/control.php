@@ -1678,6 +1678,42 @@ class my extends control
     }
 
     /**
+     * 获取当前用户的基础资料。
+     * Get the current user's basic information.
+     *
+     * @access public
+     * @return void
+     */
+    public function info()
+    {
+        if($this->server->request_method != 'GET')
+        {
+            header('Allow: GET');
+            http_response_code(405);
+            return $this->sendError('Method not allowed.');
+        }
+
+        $user = $this->user->isLogon() ? $this->user->getById($this->app->user->account) : false;
+        if(!$user || !empty($user->deleted))
+        {
+            http_response_code(401);
+            return $this->sendError('Unauthorized.');
+        }
+
+        $info = (object)array(
+            'id'       => (int)$user->id,
+            'dept'     => (int)$user->dept,
+            'account'  => $user->account,
+            'realname' => $user->realname,
+            'nickname' => $user->nickname,
+            'avatar'   => $user->avatar,
+            'role'     => $user->role,
+            'type'     => $user->type
+        );
+        return $this->send(array('user' => $info));
+    }
+
+    /**
      * 查看我的个人档案。
      * View my profile.
      *
