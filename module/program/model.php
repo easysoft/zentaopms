@@ -323,19 +323,8 @@ class programModel extends model
         /* Get all releases under products. */
         $releaseGroup = $this->loadModel('release')->getGroupByProduct($productIdList);
 
-        /*
-          TODO【项目集看板-执行卡片进度】
-          现状：查询进行中执行时未取 progress；getKanbanList() 已透传该字段，前端也已按项目卡片相同位置绘制进度环，但实际拿到的是空值。
-          设计（伪代码）：
-            $doingExecutions = $this->dao->select('id, project, name, begin, end, progress')->from(TABLE_EXECUTION)
-              ...原有过滤条件及排序保持不变...
-              ->fetchAll('project');
-          备注：
-            - 只补充查询字段，不改变执行筛选范围和项目关联逻辑。
-            - 前端继续复用现有 ProgressCircle 渲染，无需调整位置或样式。
-        */
         /* Get doing executions. */
-        $doingExecutions = $this->dao->select('id, project, name, begin, end')->from(TABLE_EXECUTION)
+        $doingExecutions = $this->dao->select('id, project, name, begin, end, status, progress')->from(TABLE_EXECUTION)
             ->where('type')->in('sprint,stage,kanban')
             ->andWhere('status')->eq('doing')
             ->andWhere('deleted')->eq(0)
