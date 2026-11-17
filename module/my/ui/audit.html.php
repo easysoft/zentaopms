@@ -78,11 +78,11 @@ foreach($reviewList as $review)
     if($type == 'story')
     {
         $typeName = $lang->SRCommon;
-        if($review->storyType == 'epic')
+        if(!empty($review->storyType) && $review->storyType == 'epic')
         {
             $typeName = $lang->ERCommon;
         }
-        elseif($review->storyType == 'requirement')
+        elseif(!empty($review->storyType) && $review->storyType == 'requirement')
         {
             $typeName = $lang->URCommon;
         }

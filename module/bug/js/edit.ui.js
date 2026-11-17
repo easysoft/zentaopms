@@ -57,11 +57,12 @@ window.afterFormRestore = function(formData)
         {
             return value === '' || items.some(function(item){return String(item.value) === String(value);});
         });
-        if(!ready) return setTimeout(applyValue, 100);
+        if(!ready && retry++ < 10) return setTimeout(applyValue, 500);
 
         picker.$.setValue(openedBuild);
     };
-    setTimeout(applyValue, 100);
+    let retry = 0;
+    setTimeout(applyValue, 500);
 
     window.restoreAssignedToLinkage(formData);
 };

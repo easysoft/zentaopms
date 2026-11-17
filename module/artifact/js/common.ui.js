@@ -180,6 +180,59 @@ window.copyCommand = function(commandDom)
     const command  = $command.val();
     if(!command) return;
 
+    copyArtifactTextToClipboard(command);
+};
+
+window.renderArtifactCell = function(result, {col, row})
+{
+    if(col.name !== 'name') return result;
+
+    const name = row.data.downloadName || row.data.name || '';
+    const url  = row.data.downloadLink || '';
+    const canCopy = row.data.canCopyDownload === true && !!url;
+    const buttonClass = canCopy ? 'ghost text-primary' : 'ghost text-gray cursor-not-allowed';
+    const actionAttrs = canCopy ? 'data-on="click" data-call="copyArtifactDownloadLink" data-params="event"' : 'disabled aria-disabled="true"';
+
+    result.push({
+        html: `<span class="inline-flex flex-none" title="${copyArtifactEscapeAttribute(copyDownloadLink)}"><button type="button" class="btn square size-sm ${buttonClass}" title="${copyArtifactEscapeAttribute(copyDownloadLink)}" aria-label="${copyArtifactEscapeAttribute(copyDownloadLink)}" ${actionAttrs} data-artifact-name="${copyArtifactEscapeAttribute(name)}" data-download-url="${copyArtifactEscapeAttribute(url)}"><i class="icon icon-copy"></i></button></span>`,
+        className: 'flex-none'
+    });
+
+    return result;
+};
+
+function copyArtifactEscapeAttribute(value)
+{
+    return String(value === undefined || value === null ? '' : value).replace(/[&<>"']/g, function(char)
+    {
+        return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[char];
+    });
+}
+
+window.copyArtifactDownloadLink = function(event)
+{
+    const button = event && event.currentTarget ? event.currentTarget : event;
+    if(!button || button.disabled) return;
+
+    const name = button.getAttribute('data-artifact-name') || '';
+    const link = button.getAttribute('data-download-url') || '';
+    if(!name || !link) return;
+
+    let absoluteLink = link;
+    try
+    {
+        absoluteLink = new URL(link, window.location.href).href;
+    }
+    catch(error)
+    {
+        console.warn('[artifact] Failed to create absolute download link.', error);
+    }
+
+    copyArtifactTextToClipboard(`${name} ${absoluteLink}`);
+};
+
+function copyArtifactTextToClipboard(command)
+{
     if(navigator.clipboard && window.isSecureContext)
     {
         navigator.clipboard.writeText(command).then(function()

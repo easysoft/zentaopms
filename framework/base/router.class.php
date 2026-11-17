@@ -3489,6 +3489,13 @@ class baseRouter
             /* Show non-serious errors to classic page. */
             if($level == E_NOTICE or $level == E_WARNING or $level == 8192)
             {
+                /*
+                 * API 请求的响应体必须是纯 JSON，调试信息只写入日志，不能输出到页面。
+                 * The response of an API request must be pure JSON, so only write the debug info to the log.
+                 **/
+                $isApiRequest = $this->apiVersion || (defined('RUN_MODE') and RUN_MODE == 'api');
+                if($isApiRequest) return true;
+
                 $cmd  = "vim +$line $file";
                 $size = strlen($cmd);
 

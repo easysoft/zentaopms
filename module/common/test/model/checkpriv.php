@@ -17,7 +17,7 @@ cid=15660
 - 不需要判断权限的，返回TRUE @1
 - GitFox空间管理员数据准备正确 @manager
 - 空间权限中包含代码库review权限 @1
-- GitFox空间管理员在空间内鉴权应合并空间权限 @1
+- GitFox空间管理员未配置空间权限时鉴权拒绝 @{"load":"user-deny-repo-review.html"}没有权限
 - GitFox空间普通成员没有问题权限时鉴权拒绝 @{"load":"user-deny-repo-review.html"}没有权限
 
 */
@@ -144,7 +144,8 @@ $repo->spaceID->range('1');
 $repo->acl->range('open');
 $repo->gen(1);
 
-$config->vision = 'gitfox';
+$config->edition = 'gitfox';
+$config->vision  = 'gitfox';
 su('user1');
 
 $app->tab        = 'repo';
@@ -165,7 +166,7 @@ catch (Exception $e)
     $result = '没有权限';
 }
 
-r($result) && p() && e('1'); // GitFox空间管理员在空间内鉴权应合并空间权限
+r($result) && p() && e('{"load":"user-deny-repo-review.html"}没有权限'); // GitFox空间管理员未配置空间权限时鉴权拒绝
 
 // 7. 空间普通成员在分组没有问题权限时，鉴权仍然拒绝。
 $tester->dao->update(TABLE_DEVOPSSPACEUSER)->set('role')->eq('member')->where('id')->eq(1)->exec();
