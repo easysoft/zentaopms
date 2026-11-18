@@ -132,7 +132,7 @@ $task->story->range('1, 0{99}');
 $task->storyVersion->range('1');
 $task->name->range('1-100');
 $task->type->range('devel');
-$task->deadline->range(' (-5D)-(-4D):1D, []{11}')->type('timestamp')->format('YY/MM/DD');
+$task->deadline->range('(-5D)-(-4D):1D, (+3D)-(+4D):2h')->type('timestamp')->format('YY/MM/DD');
 $task->status->range('wait{3}, doing{3}, done{2}, cancel, closed{3}');
 $task->openedBy->range('admin{6}, user1{6}');
 $task->assignedTo->range('[]{3}, user1{4}, admin{2}, closed{3}');
