@@ -192,9 +192,9 @@ class pivotZen extends pivot
      * @access public
      * @return void
      */
-    public function show(int $groupID, int $pivotID, string $mark = '', ?string $version = null): void
+    public function show(int $groupID, int $pivotID, string $mark = '', ?string $version = null)
     {
-        $this->pivot->checkAccess($pivotID, 'preview');
+        if(!$this->pivot->checkAccess($pivotID)) return $this->sendError($this->lang->pivot->accessDenied, $this->createLink('pivot', 'preview'));
 
         if(is_null($version))
         {

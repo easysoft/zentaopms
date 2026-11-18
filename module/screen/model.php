@@ -47,17 +47,14 @@ class screenModel extends model
      * 判断是否有权限访问。
      * Check screen access.
      *
-     * @param  int    $dimensionID
+     * @param  int    $screenID
      * @access public
-     * @return array
+     * @return bool
      */
-    public function checkAccess($screenID)
+    public function checkAccess(int $screenID): bool
     {
         $viewableObjects = $this->bi->getViewableObject('screen');
-        if(!in_array($screenID, $viewableObjects))
-        {
-            return $this->app->control->sendError($this->lang->screen->accessDenied, helper::createLink('screen', 'browse'));
-        }
+        return in_array($screenID, $viewableObjects);
     }
 
     /**

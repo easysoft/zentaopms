@@ -6,7 +6,6 @@ include dirname(__FILE__, 2) . '/lib/model.class.php';
 zenData('bug')->loadYaml('bug', false, 2)->gen(3);
 
 su('admin');
-zenData('bug')->gen(0);
 
 /**
 

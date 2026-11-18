@@ -7,11 +7,11 @@ title=测试 pivotModel::checkAccess();
 timeout=0
 cid=0
 
-- 执行pivotTest模块的checkAccessTest方法，参数是901  @access_granted
-- 执行pivotTest模块的checkAccessTest方法，参数是902  @access_granted
-- 执行pivotTest模块的checkAccessTest方法，参数是903  @access_granted
-- 执行pivotTest模块的checkAccessTest方法，参数是904  @access_denied
-- 执行pivotTest模块的checkAccessTest方法，参数是999  @access_denied
+- 执行pivotTest模块的checkAccessTest方法，参数是901  @1
+- 执行pivotTest模块的checkAccessTest方法，参数是902  @1
+- 执行pivotTest模块的checkAccessTest方法，参数是903  @1
+- 执行pivotTest模块的checkAccessTest方法，参数是904  @0
+- 执行pivotTest模块的checkAccessTest方法，参数是999  @0
 
 */
 
@@ -38,16 +38,16 @@ foreach($pivotList as $pivot) $dao->insert(TABLE_PIVOT)->data($pivot)->exec();
 $pivotTest = new pivotModelTest();
 
 su('admin');
-r($pivotTest->checkAccessTest(901)) && p() && e('access_granted');
+r($pivotTest->checkAccessTest(901)) && p() && e(1);
 
 su('user1');
-r($pivotTest->checkAccessTest(902)) && p() && e('access_granted');
+r($pivotTest->checkAccessTest(902)) && p() && e(1);
 
 su('user2');
-r($pivotTest->checkAccessTest(903)) && p() && e('access_granted');
+r($pivotTest->checkAccessTest(903)) && p() && e(1);
 
 su('user1');
-r($pivotTest->checkAccessTest(904)) && p() && e('access_denied');
+r($pivotTest->checkAccessTest(904)) && p() && e(0);
 
 su('admin');
-r($pivotTest->checkAccessTest(999)) && p() && e('access_denied');
+r($pivotTest->checkAccessTest(999)) && p() && e(0);

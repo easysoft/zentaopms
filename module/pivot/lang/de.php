@@ -30,6 +30,8 @@ $lang->pivot->new          = 'New';
 $lang->pivot->newVersion   = 'New version';
 $lang->pivot->version      = 'Version';
 $lang->pivot->viewVersion  = 'View version';
+$lang->pivot->versions     = 'Versions';
+$lang->pivot->drillModal   = 'Drill';
 
 $lang->pivot->accessDenied  = 'You do not have access to this pivot';
 $lang->pivot->acl = 'Access Control';

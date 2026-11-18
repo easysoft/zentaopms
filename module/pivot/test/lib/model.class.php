@@ -32,27 +32,14 @@ class pivotModelTest extends baseTest
      * Test checkAccess method.
      *
      * @param  int    $pivotID
-     * @param  string $method
      * @access public
-     * @return mixed
+     * @return bool|array
      */
-    public function checkAccessTest(int $pivotID, string $method = 'preview'): mixed
+    public function checkAccessTest(int $pivotID): bool|array
     {
-        try
-        {
-            $result = $this->instance->checkAccess($pivotID, $method);
-            if(dao::isError()) return dao::getError();
-
-            return $result ?? 'access_granted';
-        }
-        catch(EndResponseException $e)
-        {
-            return 'access_denied';
-        }
-        catch(Throwable $e)
-        {
-            return 'access_denied';
-        }
+        $result = $this->instance->checkAccess($pivotID);
+        if(dao::isError()) return dao::getError();
+        return $result;
     }
 
     /**

@@ -4,41 +4,50 @@
 include dirname(__FILE__, 5) . '/test/lib/init.php';
 include dirname(__FILE__, 2) . '/lib/model.class.php';
 
-error_reporting(E_ERROR);
+zenData('user')->gen(5);
 
-$zd_user = zenData('user');
-$zd_user->id->range('1-1');
-$zd_user->account->range('1-1');
-$zd_user->last->range('(M)-(w)')->type('timestamp')->format('YYYY-MM-DD hh:mm:ss');
-$zd_user->feedback->range('0');
-$zd_user->scoreLevel->range('0');
-$zd_user->resetExpired->range('0');
-$zd_user->jira->range('0');
-$zd_user->deleted->range('0');
-$zd_user->gen(1);
+global $tester;
+$dao = $tester->dao;
 
-su('admin');
+$chartIDList = array(901, 902, 903, 904);
+$dao->delete()->from(TABLE_CHART)->where('id')->in($chartIDList)->exec();
 
-$tester->loadModel('chart');
+$chartList = array(
+    array('id' => 901, 'name' => '开放图表', 'createdBy' => 'admin', 'acl' => 'open',    'whitelist' => '',      'deleted' => '0'),
+    array('id' => 902, 'name' => '用户私有图', 'createdBy' => 'user1', 'acl' => 'private', 'whitelist' => '',      'deleted' => '0'),
+    array('id' => 903, 'name' => '白名单图表', 'createdBy' => 'admin', 'acl' => 'private', 'whitelist' => 'user2', 'deleted' => '0'),
+    array('id' => 904, 'name' => '受限图表',   'createdBy' => 'admin', 'acl' => 'private', 'whitelist' => 'admin', 'deleted' => '0')
+);
 
+foreach($chartList as $chart) $dao->insert(TABLE_CHART)->data($chart)->exec();
 
-$testObj = new chartModelTest();
 /**
 
 title=测试 chartModel::checkAccess()
 timeout=0
 cid=0
 
-- 步骤1：正常输入 @error:Error
-- 步骤2：边界值输入 @error:Error
-- 步骤3：无效输入 @error:Error
-- 步骤4：大值输入 @error:Error
-- 步骤5：业务规则验证 @error:Error
+- 执行chartModelTest模块的checkAccessTest方法，参数是901  @1
+- 执行chartModelTest模块的checkAccessTest方法，参数是902  @1
+- 执行chartModelTest模块的checkAccessTest方法，参数是903  @1
+- 执行chartModelTest模块的checkAccessTest方法，参数是904  @0
+- 执行chartModelTest模块的checkAccessTest方法，参数是999  @0
 
 */
 
-r($testObj->checkAccessTest(1, 'preview')) && p() && e('error:Error'); // 步骤1：正常输入
-r($testObj->checkAccessTest(0, 'preview')) && p() && e('error:Error'); // 步骤2：边界值输入
-r($testObj->checkAccessTest('abc', 'preview')) && p() && e('error:Error'); // 步骤3：无效输入
-r($testObj->checkAccessTest(999999, 'preview')) && p() && e('error:Error'); // 步骤4：大值输入
-r($testObj->checkAccessTest('test', 'test')) && p() && e('error:Error'); // 步骤5：业务规则验证
+$chartModelTest = new chartModelTest();
+
+su('admin');
+r($chartModelTest->checkAccessTest(901)) && p() && e(1);
+
+su('user1');
+r($chartModelTest->checkAccessTest(902)) && p() && e(1);
+
+su('user2');
+r($chartModelTest->checkAccessTest(903)) && p() && e(1);
+
+su('user1');
+r($chartModelTest->checkAccessTest(904)) && p() && e(0);
+
+su('admin');
+r($chartModelTest->checkAccessTest(999)) && p() && e(0);
