@@ -168,7 +168,6 @@ class createBugTester extends tester
     public function directAssign($assignee)
     {
         $form = $this->initForm('bug', 'browse', array('productID' => '1'), 'appIframe-qa');
-        $form->dom->firstAssignTo->scrollToElement();
         $form->dom->firstAssignTo->click();
         $form->wait(2);
         $form->dom->assignedTo->picker($assignee);

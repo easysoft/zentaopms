@@ -56,7 +56,7 @@ class kanbanTao extends kanbanModel
             $cols  = zget($columnGroup, $group->id, array());
             $items = zget($cardGroup, $group->id, array());
 
-            /* 计算各个列上的卡片数量。 */
+            /* 计算各个列上的卡片数量，来源数据已删除的导入卡片不计入在制品数量。 */
             $columnCount = array();
             $parentCols  = array();
             foreach($cols as $col) $parentCols[$col['id']] = $col['parent'];
@@ -64,13 +64,20 @@ class kanbanTao extends kanbanModel
             {
                 foreach($colGroup as $colID => $cards)
                 {
+                    $cardCount = 0;
+                    foreach($cards as $card)
+                    {
+                        if(!empty($card['fromType']) && !empty($card['deleted'])) continue;
+                        $cardCount ++;
+                    }
+
                     if(!isset($columnCount[$colID])) $columnCount[$colID] = 0;
-                    $columnCount[$colID] += count($cards);
+                    $columnCount[$colID] += $cardCount;
 
                     if(isset($parentCols[$colID]) && $parentCols[$colID] > 0)
                     {
                         if(!isset($columnCount[$parentCols[$colID]])) $columnCount[$parentCols[$colID]] = 0;
-                        $columnCount[$parentCols[$colID]] += count($cards);
+                        $columnCount[$parentCols[$colID]] += $cardCount;
                     }
                 }
             }

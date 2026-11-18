@@ -24,27 +24,8 @@ cid=0
 global $app;
 $app->loadClass('pager', true);
 
-<<<<<<< HEAD
-$tester->dao->query('TRUNCATE TABLE ' . TABLE_SCANISSUE);
-
-$issues = array(
-    array('id' => 1, 'issueKey' => 'manual-1', 'repoID' => 24, 'ppmID' => 5, 'scanMethod' => 'manual', 'status' => 'wait',   'deleted' => 0, 'content' => '&lt;p&gt;人工问题正文&lt;/p&gt;'),
-    array('id' => 2, 'issueKey' => 'manual-2', 'repoID' => 24, 'ppmID' => 5, 'scanMethod' => 'manual', 'status' => 'solved', 'deleted' => 0),
-    array('id' => 3, 'issueKey' => 'manual-3', 'repoID' => 24, 'ppmID' => 5, 'scanMethod' => 'manual', 'status' => 'closed', 'deleted' => 0),
-    array('id' => 4, 'issueKey' => 'manual-4', 'repoID' => 24, 'ppmID' => 0, 'scanMethod' => 'manual', 'status' => 'wait',   'deleted' => 0),
-    array('id' => 5, 'issueKey' => 'manual-5', 'repoID' => 24, 'ppmID' => 8, 'scanMethod' => 'check',  'status' => 'wait',   'deleted' => 0),
-    array('id' => 6, 'issueKey' => 'manual-6', 'repoID' => 99, 'ppmID' => 5, 'scanMethod' => 'manual', 'status' => 'closed', 'deleted' => 0)
-);
-foreach($issues as $issue) $tester->dao->insert(TABLE_SCANISSUE)->data((object)$issue)->exec();
-
-/* 造一条已转Bug的缺陷，issueKey 存的是扫描问题 ID。 */
-$tester->dao->delete()->from(TABLE_BUG)->where('id')->eq(1)->exec();
-$tester->dao->delete()->from(TABLE_BUG)->where('issueKey')->eq('2')->exec();
-$tester->dao->insert(TABLE_BUG)->data((object)array('id' => 1, 'product' => 1, 'issueKey' => '2', 'deleted' => 0))->exec();
-=======
 zenData('ops_scan_issues')->loadYaml('scanissue', false, 2)->gen(6);
 zenData('bug')->loadYaml('bug', false, 2)->gen(1);
->>>>>>> 5a107c5a4f5b3e13c67400125790b69fbcf92aab
 
 su('admin');
 $test = new codescanModelTest();
