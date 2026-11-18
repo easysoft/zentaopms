@@ -1471,8 +1471,9 @@ class api extends router
         $_POST    = is_array($postData) ? $postData : array();
         $this->normalizeBatchPostData();
 
-        /* Avoid empty post body. */
-        $_POST['uid'] = '1';
+        /* 保留客户端传入的上传 uid，缺省回落为 apiv2，同时避免 POST 为空。Keep the client upload uid, fall back to apiv2 and avoid an empty post body. */
+        $uid = $_POST['uid'] ?? ($this->rawGet['uid'] ?? '');
+        $_POST['uid'] = is_string($uid) && preg_match('/^[A-Za-z0-9_-]+$/', $uid) ? $uid : 'apiv2';
 
         /*
          * API 没有真实密码，只有 user/my 等密码相关逻辑需要 verifyPassword。
