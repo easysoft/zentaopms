@@ -54,7 +54,6 @@ $lang->block->nextPage        = 'Next';
 $lang->block->experience      = 'Go';
 
 $lang->block->featureNoticeBrand  = 'ZenTao Intelligent R&D Factory';
-$lang->block->featureNoticeStep   = 'Feature Showcase · %s / %s';
 $lang->block->leftToday           = 'Total Work Remaining Today';
 $lang->block->myTask              = 'My Tasks';
 $lang->block->myStory             = "My {$lang->SRCommon}";
