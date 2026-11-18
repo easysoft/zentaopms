@@ -34927,7 +34927,7 @@ a:377:{i:0;O:8:"stdClass":24:{s:2:"id";i:1;s:7:"product";s:0:"";s:3:"lib";i:11;s
             }
         ]
     }
-]";s:12:"commonParams";N;s:7:"addedBy";s:5:"admin";s:9:"addedDate";s:19:"2026-01-01 00:00:00";s:8:"editedBy";s:5:"admin";s:10:"editedDate";s:19:"2026-01-01 00:00:00";s:7:"deleted";i:0;}i:150;O:8:"stdClass":24:{s:2:"id";i:151;s:7:"product";s:0:"";s:3:"lib";i:11;s:6:"module";i:391;s:5:"title";s:69:"上传附件，使用【表单formdata】方式提交，不支持json";s:4:"path";s:6:"/files";s:8:"protocol";s:4:"HTTP";s:6:"method";s:4:"POST";s:11:"requestType";s:19:"multipart/form-data";s:12:"responseType";s:16:"application/json";s:6:"status";s:4:"done";s:5:"owner";s:0:"";s:4:"desc";s:69:"上传附件，使用【表单formdata】方式提交，不支持json";s:7:"version";i:1;s:6:"params";s:1738:"{
+]";s:12:"commonParams";N;s:7:"addedBy";s:5:"admin";s:9:"addedDate";s:19:"2026-01-01 00:00:00";s:8:"editedBy";s:5:"admin";s:10:"editedDate";s:19:"2026-01-01 00:00:00";s:7:"deleted";i:0;}i:150;O:8:"stdClass":24:{s:2:"id";i:151;s:7:"product";s:0:"";s:3:"lib";i:11;s:6:"module";i:391;s:5:"title";s:69:"上传附件，使用【表单formdata】方式提交，不支持json";s:4:"path";s:6:"/files";s:8:"protocol";s:4:"HTTP";s:6:"method";s:4:"POST";s:11:"requestType";s:19:"multipart/form-data";s:12:"responseType";s:16:"application/json";s:6:"status";s:4:"done";s:5:"owner";s:0:"";s:4:"desc";s:69:"上传附件，使用【表单formdata】方式提交，不支持json";s:7:"version";i:1;s:6:"params";s:2078:"{
     "header": [
         {
             "field": "Token",
@@ -34969,7 +34969,14 @@ a:377:{i:0;O:8:"stdClass":24:{s:2:"id";i:1;s:7:"product";s:0:"";s:3:"lib";i:11;s
         }
     ],
     "paramsType": "formData",
-    "query": []
+    "query": [
+        {
+            "field": "uid",
+            "paramsType": "string",
+            "required": false,
+            "desc": "\u672c\u6b21\u7f16\u8f91\u7684\u4e0a\u4f20\u6279\u6b21\u6807\u8bc6\u3002\u672a\u63d0\u4f9b\u8868\u5355 uid \u65f6\u4f7f\u7528\uff0c\u4e24\u5904\u5747\u7701\u7565\u65f6\u9ed8\u8ba4\u4e3a apiv2\u3002"
+        }
+    ]
 }";s:13:"paramsExample";s:99:"{
     "file": "\/tmp\/zentao-apidoc-test.png",
     "extra": "editor",
