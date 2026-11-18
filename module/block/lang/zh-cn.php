@@ -54,7 +54,6 @@ $lang->block->nextPage        = '下一页';
 $lang->block->experience      = '开始体验';
 
 $lang->block->featureNoticeBrand  = '禅道智能研发工厂';
-$lang->block->featureNoticeStep   = '功能展示 · %s / %s';
 $lang->block->leftToday           = '今天剩余工作总计';
 $lang->block->myTask              = '我的任务';
 $lang->block->myStory             = "我的{$lang->SRCommon}";
