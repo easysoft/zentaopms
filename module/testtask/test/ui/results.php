@@ -2,7 +2,7 @@
 <?php
 
 /**
-title=检查测试单下的分组视图
+title=检查测试单下测试用例结果
 timeout=0
 cid=1
  */
