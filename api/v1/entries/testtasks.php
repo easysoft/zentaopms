@@ -25,13 +25,7 @@ class testtasksEntry extends entry
         /* Get all testtasks. */
         $control   = $this->loadController('testtask', 'browse');
         $productID = $this->param('product', 0);
-        /* TODO
-         *
-         * bug#77296  REST API GET /api.php/v1/testtasks 报错
-         * control层的browse增加了两个参数，这边并没有处理
-         *
-         */
-        $control->browse((int)$productID, $this->param('branch', ''), ($productID > 0 ? 'local' : 'all') . ',' . $this->param('status', 'totalStatus'), $this->param('order', 'id_desc'), (int)$this->param('total', 0), (int)$this->param('limit', 20), (int)$this->param('page', 1), $this->param('begin', ''), $this->param('end', ''));
+        $control->browse((int)$productID, $this->param('branch', ''), ($productID > 0 ? 'local' : 'all') . ',' . $this->param('status', 'totalStatus'), $this->param('browseType', 'all'), (int)$this->param('param', 0), $this->param('order', 'id_desc'), (int)$this->param('total', 0), (int)$this->param('limit', 20), (int)$this->param('page', 1), $this->param('begin', ''), $this->param('end', ''));
         $data = $this->getData();
 
         if(!isset($data->status)) return $this->sendError(400, 'error');
