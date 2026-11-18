@@ -1656,7 +1656,7 @@ class my extends control
 
         $this->user->deleteContactList($listID);
         if(dao::isError()) return $this->send(array('result' => 'fail', 'message' => dao::getError()));
-        return $this->send(array('result' => 'success', 'load' => true));
+        return $this->send(array('result' => 'success', 'message' => $this->lang->deleteSuccess, 'load' => inlink('manageContacts')));
     }
 
     /**
