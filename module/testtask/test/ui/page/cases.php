@@ -30,6 +30,8 @@ class casesPage extends page
             'close'     => "//*[@id='runCaseModal']/div/div[2]/button/span",
             /* 批量执行modal */
             'modalText' => "//*[@data-key='__alert']/div/div/div[2]",
+            /* 概况按钮 */
+            'viewBtn' => "//*[@id='actionBar']/a[contains(@href, 'view')]",
         );
         $this->dom->xpath = array_merge($this->dom->xpath, $xpath);
     }
