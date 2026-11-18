@@ -2360,6 +2360,9 @@ eof;
         $currentMethod = strtolower((string)$app->rawMethod);
         if(!empty($app->params['repoID']) && empty($app->params['allRepo'])) return false;
 
+        /* 全局列表通过 allRepo 保留应用菜单；显式进入空间时切换到空间上下文。 */
+        if(empty($app->params['allRepo']) && (!empty($app->params['inSpace']) || !empty($app->params['space']) || !empty($app->params['spaceID']))) return false;
+
         foreach($lang->devops->homeMenu as $menu)
         {
             if(!is_array($menu) || empty($menu['link'])) continue;

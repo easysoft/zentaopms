@@ -44,7 +44,7 @@ class pipeline extends control
         $this->loadModel('space')->setMenu($menuSpaceID);
 
         $this->view->spaceID = $spaceID;
-        $this->view->inSpace = !empty($spaceID);
+        $this->view->inSpace = !empty($menuSpaceID);
     }
 
     /**
