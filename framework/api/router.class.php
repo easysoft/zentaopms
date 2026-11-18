@@ -1466,13 +1466,14 @@ class api extends router
      */
     public function setFormData()
     {
+        $uploadUID   = $this->moduleName == 'file' && $this->action == 'post' ? ($_POST['uid'] ?? null) : null;
         $requestBody = $this->getRequestBody();
         $postData = json_decode($requestBody, true);
         $_POST    = is_array($postData) ? $postData : array();
         $this->normalizeBatchPostData();
 
         /* 保留客户端传入的上传 uid，缺省回落为 apiv2，同时避免 POST 为空。Keep the client upload uid, fall back to apiv2 and avoid an empty post body. */
-        $uid = $_POST['uid'] ?? ($this->rawGet['uid'] ?? '');
+        $uid = $_POST['uid'] ?? $uploadUID ?? $this->rawGet['uid'] ?? '';
         $_POST['uid'] = is_string($uid) && preg_match('/^[A-Za-z0-9_-]+$/', $uid) ? $uid : 'apiv2';
 
         /*
