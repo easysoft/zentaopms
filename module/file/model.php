@@ -640,18 +640,22 @@ class fileModel extends model
     public function setImgSize(string|null $content, int $maxSize = 0): string
     {
         $content = (string)$content;
-        if(empty($content) || $this->app->apiVersion == 'v2') return $content;
+        if(empty($content)) return $content;
 
-        static $fileLink, $imageLink;
-        if(empty($fileLink))  $fileLink  = helper::createLink('file', 'read', 'fileID=(%fileID%)', '\w+');
-        if(empty($imageLink)) $imageLink = helper::createLink('file', 'read', "fileID=$1", "$3");
+        $onload = '';
+        if($this->app->apiVersion != 'v2')
+        {
+            static $fileLink;
+            if(empty($fileLink)) $fileLink = helper::createLink('file', 'read', 'fileID=(%fileID%)', '\w+');
+            $readLinkReg = str_replace(array('%fileID%', '/', '.', '?'), array('[0-9]+', '\/', '\.', '\?'), $fileLink);
+            $onload      = ' onload="setImageSize(this,' . $maxSize . ')"';
+            $content     = preg_replace('/ src="(' . $readLinkReg . ')" /', $onload . ' src="$1" ', $content) ?? $content;
+            $content     = str_replace(' src="data/upload', $onload . ' src="data/upload', $content);
+        }
 
-        $readLinkReg = str_replace(array('%fileID%', '/', '.', '?'), array('[0-9]+', '\/', '\.', '\?'), $fileLink);
-
-        $content = preg_replace('/ src="(' . $readLinkReg . ')" /', ' onload="setImageSize(this,' . $maxSize . ')" src="$1" ', $content);
-        $content = preg_replace('/ src="{([0-9]+)(\.(\w+))?}" /', ' onload="setImageSize(this,' . $maxSize . ')" src="' . $imageLink . '" ', $content);
-
-        return str_replace(' src="data/upload', ' onload="setImageSize(this,' . $maxSize . ')" src="data/upload', $content);
+        if(!str_contains($content, 'src="{')) return $content;
+        $imageLink = helper::createLink('file', 'read', 'fileID=$1', '$2');
+        return preg_replace('/\ssrc="{([0-9]+)(?:\.(\w+))?}"(?=\s|\/?>)/', $onload . ' src="' . $imageLink . '"', $content) ?? $content;
     }
 
     /**
