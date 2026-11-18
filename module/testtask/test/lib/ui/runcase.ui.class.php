@@ -16,7 +16,7 @@ class runCaseTester extends tester
         $form = $this->initForm('testtask', 'cases', array('taskID' => '1'), 'appIframe-qa');
         if($hasStep)  $form->dom->firstRunBtn->click();
         if(!$hasStep) $form->dom->lastRunBtn->click();
-        $form->wait(1);
+        $form->wait(3);
         $form->dom->result->picker($this->lang->testcase->resultList->$expectRusult);
         $form->dom->submitBtn->click();
         $form->wait(2);
