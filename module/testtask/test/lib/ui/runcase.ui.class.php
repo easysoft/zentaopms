@@ -23,7 +23,7 @@ class runCaseTester extends tester
         if(is_object($form->dom->close)) $form->dom->close->click();
         $form->wait(1);
 
-        if($hasStep)  $result = $form->dom->fitstResult->getText();
+        if($hasStep)  $result = $form->dom->firstResult->getText();
         if(!$hasStep) $result = $form->dom->lastResult->getText();
         if($expectRusult == 'n/a' && $result == $this->lang->testcase->resultList->pass) return $this->success('用例执行成功');
         if($result == $this->lang->testcase->resultList->$expectRusult) return $this->success('用例执行成功');
