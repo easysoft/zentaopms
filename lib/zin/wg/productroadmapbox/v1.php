@@ -149,12 +149,13 @@ class productRoadmapBox extends wg
                 ),
                 formGroup
                 (
-                    set::className('assignedTo'),
+                    set::className('assignedToBox'),
                     set::width('1/5'),
                     set::label($lang->demand->assignTo),
                     $index != 0 ? set::labelClass('hidden') : null,
                     picker
                     (
+                        set::className('assignedTo'),
                         set::name("assignedTo[$index]"),
                         set::items($users)
                     )
