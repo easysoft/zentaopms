@@ -2471,6 +2471,17 @@ class aiModel extends model
             return isset($this->lang->ai->prompts->noRedirect) ? $this->lang->ai->prompts->noRedirect : '';
         }
 
+        /*
+          TODO【AI智能体-操作目的-coding展示】
+          现状：不含“.”的目标值会直接返回原值，因此 coding 在列表、详情和审计页按原值展示。
+          设计（伪代码）：
+            $label = $this->lang->ai->prompts->typeList['coding'] ?? 'Coding';
+            if($targetForm === 'coding') return $label;
+            ...保留 empty.empty、module.action 等现有逻辑...
+          备注：
+            - 列表、详情和审计页均复用此方法，无需在各视图重复判断。
+            - 数据库及 actionPurpose 的存储值仍保持 coding。
+        */
         $targetFormPath = explode('.', $targetForm, 2);
         if(count($targetFormPath) != 2) return $targetForm;
 
