@@ -14,6 +14,9 @@ cid=0
 - 步骤5：代码库内的代码评审页属于代码库菜单页面 @0
 - 步骤6：代码库列表页属于应用二级菜单页面 @1
 - 步骤7：按空间和代码库筛选的全部代码库列表属于应用二级菜单页面 @1
+- 步骤8：空间内的流水线列表不属于应用二级菜单页面 @0
+- 步骤9：空间内的制品库列表不属于应用二级菜单页面 @0
+- 步骤10：全局列表按空间筛选时仍属于应用二级菜单页面 @1
 
 */
 
@@ -30,6 +33,8 @@ $lang->devops->homeMenu->ppmList  = array('link' => '评审请求|ppm|browse|');
 $lang->devops->homeMenu->repos    = array('link' => '代码库|repo|maintain');
 $lang->devops->homeMenu->codescan = array('link' => '代码扫描|codescan|task', 'subMenu' => new stdclass());
 $lang->devops->homeMenu->codescan['subMenu']->scanTask = array('link' => '扫描任务|codescan|task');
+$lang->devops->homeMenu->pipeline = array('link' => '流水线|pipeline|browse|spaceID=%s&repoID=0&type=space');
+$lang->devops->homeMenu->artifact = array('link' => '制品库|artifact|browse|spaceID=%s&repoID=0&type=space');
 
 $commonTester = new commonModelTest();
 
@@ -47,3 +52,9 @@ $commonTester->setDevopsRequestTest('repo', 'maintain', array('repoID' => 0));
 r($commonTester->isDevopsHomeMenuPageTest()) && p() && e('1'); // 步骤6：代码库列表页属于应用二级菜单页面
 $commonTester->setDevopsRequestTest('ppm', 'browse', array('repoID' => 5, 'spaceID' => 2, 'allRepo' => 1));
 r($commonTester->isDevopsHomeMenuPageTest()) && p() && e('1'); // 步骤7：按空间和代码库筛选的全部代码库列表属于应用二级菜单页面
+$commonTester->setDevopsRequestTest('pipeline', 'browse', array('repoID' => 0, 'space' => 2, 'inSpace' => 1));
+r($commonTester->isDevopsHomeMenuPageTest()) && p() && e('0'); // 步骤8：空间内的流水线列表不属于应用二级菜单页面
+$commonTester->setDevopsRequestTest('artifact', 'browse', array('repoID' => 0, 'space' => 2, 'inSpace' => 1));
+r($commonTester->isDevopsHomeMenuPageTest()) && p() && e('0'); // 步骤9：空间内的制品库列表不属于应用二级菜单页面
+$commonTester->setDevopsRequestTest('pipeline', 'browse', array('repoID' => 0, 'space' => 2, 'allRepo' => 1));
+r($commonTester->isDevopsHomeMenuPageTest()) && p() && e('1'); // 步骤10：全局列表按空间筛选时仍属于应用二级菜单页面

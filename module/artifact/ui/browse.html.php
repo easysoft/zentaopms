@@ -13,7 +13,7 @@ namespace zin;
 $linkRepoID   = empty($repo) ? 0 : $repo->id;
 $spaceItems   = array();
 
-$devopsAllRepos = common::isDevopsHomeMenuPage();
+$devopsAllRepos = common::isDevopsHomeMenuPage() && !$inSpace;
 $allRepoParam   = $devopsAllRepos ? '&recTotal=0&recPerPage=20&pageID=1&allRepo=1' : '';
 
 $spaceItems[] = array('text' => $lang->artifact->allSpace, 'url' => createLink('artifact', 'browse', "spaceID=0&repoID=0&type={$type}{$allRepoParam}"));
@@ -27,9 +27,10 @@ if($repoID)
     if($app->tab != 'artifact') unset($lang->artifact->featureBar);
 }
 
+$showSpaceDropdown = !$inSpace && ($app->tab == 'artifact' || $devopsAllRepos);
 featureBar
 (
-    !($app->tab == 'artifact' || $devopsAllRepos) ? null : to::before
+    !$showSpaceDropdown ? null : to::before
     (
         dropdown
         (

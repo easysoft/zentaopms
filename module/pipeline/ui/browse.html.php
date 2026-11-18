@@ -19,7 +19,7 @@ h::css('.status-canceled, .status-killed {color: var(--color-gray-400, #b2b9c5);
 jsVar('repoID', $repoID);
 jsVar('type', $type);
 
-$devopsAllRepos = common::isDevopsHomeMenuPage();
+$devopsAllRepos = common::isDevopsHomeMenuPage() && !$inSpace;
 $allRepoParam   = $devopsAllRepos ? "&queryID={$queryID}&orderBy={$orderBy}&recTotal=0&recPerPage={$pager->recPerPage}&pageID=1&allRepo=1" : '';
 
 /* 空间级别的代码库流水线或镜像代码库的流水线需显示服务器列。 */
@@ -34,7 +34,7 @@ foreach($spaces as $id => $spaceName)
 
 /* 流水线应用会显示空间切换下拉菜单，从空间或代码库进入时不显示。 */
 $dropdown = null;
-if($app->tab == 'pipeline' || $devopsAllRepos)
+if(!$inSpace && ($app->tab == 'pipeline' || $devopsAllRepos))
 {
     $config->pipeline->dtable->fieldList['space']['map'] = $spaces;
     $dropdown = dropdown
@@ -78,7 +78,7 @@ if($type == 'space') unset($config->pipeline->dtable->fieldList['repo']);
 
 /* zin: Define the toolbar on main menu. */
 $isMirror      = $repoID && !empty($repo->mirror);
-$canCreate     = hasPriv('pipeline', 'create') && $app->tab != 'pipeline';
+$canCreate     = hasPriv('pipeline', 'create') && $app->tab != 'pipeline' && !$devopsAllRepos;
 $runnerPriv    = hasPriv('runner', 'browse');
 $executionPriv = hasPriv('pipeline', 'execution');
 
