@@ -1207,6 +1207,37 @@ class repoZenTest extends baseTest
     }
 
     /**
+     * Test repo view request parameters survive global filtering.
+     *
+     * @param  array $get
+     * @access public
+     * @return array
+     */
+    public function filterViewParamsTest(array $get): array
+    {
+        global $app;
+        $oldModule = $app->getModuleName();
+        $oldMethod = $app->getMethodName();
+
+        $app->setModuleName('repo');
+        $app->setMethodName('view');
+        try
+        {
+            $filtered = validater::filterParam($get, 'get');
+        }
+        finally
+        {
+            $app->setModuleName($oldModule);
+            $app->methodName = $oldMethod;
+        }
+
+        return array(
+            'path'   => isset($filtered['path']) ? helper::safe64Decode($filtered['path']) : '',
+            'branch' => isset($filtered['branch']) ? helper::safe64Decode($filtered['branch']) : ''
+        );
+    }
+
+    /**
      * Test isBinary method.
      *
      * @param  string $content
