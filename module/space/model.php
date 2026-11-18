@@ -1,8 +1,6 @@
 <?php
 declare(strict_types=1);
 
-use function zin\img;
-
 /**
  * The model file of space module of ZenTaoPMS.
  *
