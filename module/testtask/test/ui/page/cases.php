@@ -24,6 +24,7 @@ class casesPage extends page
             'lastId'             => "(//*[@id='table-testtask-cases']//div[@data-col='case'])[last()]/div",
             'lastResult'         => "(//*[@id='table-testtask-cases']//div[@data-col='lastRunResult'])[last()]//span",
             'lastRunBtn'         => "(//*[@id='table-testtask-cases']//div[@data-col='actions']//a[contains(@href, 'runCase')])[last()]",
+            'lastresultsBtn'     => "(//*[@id='table-testtask-cases']//div[@data-col='actions']//a[contains(@href, 'results')])[last()]",
             /* 执行弹窗 */
             'result'    => "//*[@id='zin_testtask_runcase_picker']/div/input",
             'submitBtn' => "//*[@id='caseStepForm']//button[@type='submit']",
