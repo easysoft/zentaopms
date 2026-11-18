@@ -17,16 +17,6 @@ class editExecutionTester extends tester
         $form->wait(1);
         $form = $this->loadPage();
         $form->wait(1);
-        /* 取消底部 Sticky 工具条的悬浮定位，避免遮挡 picker。 */
-        $form->dom->driver->executeScript("
-            document.querySelectorAll(
-                '.toolbar.form-actions[zui-create=\"sticky\"][data-side=\"bottom\"]'
-            ).forEach(function(bar)
-            {
-                bar.style.setProperty('position', 'static', 'important');
-                bar.style.setProperty('bottom', 'auto', 'important');
-            });
-        ");
         if(isset($execution['name']))     $form->dom->name->setValue($execution['name']);
         if(isset($execution['begin']))    $form->dom->begin->datePicker($execution['begin']);
         if(isset($execution['end']))      $form->dom->end->datePicker($execution['end']);

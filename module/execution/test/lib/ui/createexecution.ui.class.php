@@ -16,13 +16,6 @@ class createExecutionTester extends tester
         if(isset($execution['project'])) $form->dom->project->picker($execution['project']);
         $form = $this->loadPage();
         $form->wait(1);
-        /* 隐藏底部性能状态栏，避免遮挡 picker。 */
-        $form->dom->driver->executeScript("
-            document.querySelectorAll('.zinbar').forEach(function(bar)
-            {
-                bar.style.setProperty('display', 'none', 'important');
-            });
-        ");
         if(isset($execution['name']))     $form->dom->name->setValue($execution['name']);
         if(isset($execution['begin']))    $form->dom->begin->datePicker($execution['begin']);
         if(isset($execution['end']))      $form->dom->end->datePicker($execution['end']);
