@@ -246,15 +246,17 @@ class userModel extends model
      *
      * @param  array  $accounts
      * @param  string $keyField
+     * @param  bool   $showDeleted
      * @access public
      * @return array
      */
-    public function getListByAccounts(array $accounts, string $keyField = 'id'): array
+    public function getListByAccounts(array $accounts, string $keyField = 'id', bool $showDeleted = true): array
     {
         if(empty($accounts)) return array();
 
         return $this->dao->select('id,account,realname,avatar,role')->from(TABLE_USER)
             ->where('account')->in($accounts)
+            ->beginIF(!$showDeleted)->andWhere('`deleted`')->eq('0')->fi()
             ->fetchAll($keyField);
     }
 

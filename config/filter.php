@@ -541,6 +541,7 @@ $filter->repo->view    = new stdclass();
 
 $filter->repo->default->get['repoPath'] = 'reg::base64';
 $filter->repo->default->get['path']     = 'reg::base64';
+$filter->repo->default->get['branch']   = 'reg::base64';
 $filter->repo->default->get['entry']    = 'reg::base64';
 
 $filter->repo->apigetrepobyurl->get['url'] = 'reg::any';
