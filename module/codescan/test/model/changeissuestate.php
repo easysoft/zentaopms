@@ -2,64 +2,25 @@
 <?php
 include dirname(__FILE__, 5) . '/test/lib/init.php';
 include dirname(__FILE__, 2) . '/lib/model.class.php';
-zenData('entry')->loadYaml('entry', false, 2)->gen(1, true, false);
-zenData('ops_scan_issues')->loadYaml('scanissue', false, 2)->gen(6);
 
-$company = zenData('company');
-$company->id->range('1');
-$company->name->range('禅道软件');
-$company->admins->prefix(',')->range('admin')->postfix(',');
-$company->guest->range('0');
-$company->gen(1);
+global $tester;
+$tester->dao->query('TRUNCATE TABLE ' . TABLE_ACTION);
+$tester->dao->query('TRUNCATE TABLE ' . TABLE_ACTIONRECENT);
+$tester->dao->query('TRUNCATE TABLE ' . TABLE_SCANISSUE);
 
-global $app, $lang;
-$app->rawModule = 'codescan';
-$app->rawMethod = 'changeIssueState';
-$app->setMethodName('changeIssueState');
-$app->loadLang('codescan');
-$lang->codescan->createBug                   = '转Bug';
-$lang->codescan->ignoreIssue                 = '忽略扫描问题';
-$lang->codescan->aiIgnoreIssue               = '忽略AI扫描问题';
-$lang->codescan->activeIssue                 = '激活扫描问题';
-$lang->codescan->notice->confirmActivateIssue = '确认激活扫描问题？';
-$app->company = $dbh->query('SELECT * FROM zt_company WHERE id = 1')->fetch(PDO::FETCH_OBJ);
-
-$user = zenData('user');
-$user->id->range('1');
-$user->account->range('admin');
-$user->realname->range('admin');
-$user->password->range('e10adc3949ba59abbe56e057f20f883e');
-$user->visions->range('rnd');
-$user->deleted->range('0');
-$user->gen(1);
-
-$space = zenData('ops_space');
-$space->id->range('1');
-$space->name->range('codescan-space');
-$space->code->range('codescan-space');
-$space->acl->range('open');
-$space->auth->range('extend');
-$space->deleted->range('0');
-$space->gen(1);
-
-$spaceUser = zenData('ops_spaceuser');
-$spaceUser->space->range('1');
-$spaceUser->account->range('admin');
-$spaceUser->role->range('manager');
-$spaceUser->gen(1);
-
-$repo = zenData('ops_repo');
-$repo->id->range('24');
-$repo->spaceID->range('1');
-$repo->product->range('1');
-$repo->name->range('codescan-repo');
-$repo->gitUID->range('codescan-repo-uid');
-$repo->status->range('active');
-$repo->deleted->range('0');
-$repo->gen(1);
-
-zenData('action')->gen(0);
-zenData('actionrecent')->gen(0);
+for($issueID = 1; $issueID <= 6; $issueID++)
+{
+    $issue = array(
+        'id'         => $issueID,
+        'issueKey'   => "issue-{$issueID}",
+        'title'      => "问题{$issueID}",
+        'repoID'     => 24,
+        'status'     => 'wait',
+        'scanMethod' => $issueID == 6 ? 'manual' : 'check',
+        'deleted'    => 0
+    );
+    $tester->dao->insert(TABLE_SCANISSUE)->data((object)$issue)->exec();
+}
 
 /**
 
@@ -81,8 +42,46 @@ cid=0
 su('admin');
 $test = new codescanModelTest();
 
-r($test->changeIssueStateTest(1, 'solved', 'fixed', '2026-07-01 00:00:00')) && p('result,error') && e('1,0');
-r($test->changeIssueStateTest(array(3, 4, 5), 'solved', 'duplicate', '2026-07-02 00:00:00')) && p('result,error') && e('1,0');
+$model = new class extends codescanModel
+{
+    public function loadModel($moduleName, $appName = ''): object|bool
+    {
+        if($moduleName != 'gitfox') return parent::loadModel($moduleName, $appName);
+
+        $gitfox = new class
+        {
+            public function request($url, $method = 'GET', $data = array(), $parseResponse = true, string $account = '')
+            {
+                if($url == '/scan/issues/status' && !in_array($data->status, array('wait', 'solved', 'closed', 'ignore')))
+                {
+                    dao::$errors['status'][] = 'invalid status';
+                    return false;
+                }
+                return new stdclass();
+            }
+        };
+        $this->gitfox = $gitfox;
+        return $gitfox;
+    }
+
+    public function getScanIssue(int $issueID, bool $showBug = true): object|array|bool
+    {
+        $issue = new stdclass();
+        $issue->repoID = 24;
+        $issue->title  = "问题{$issueID}";
+        return $issue;
+    }
+};
+
+$changeIssueState = function($issueIdList, string $status, string $solution = '', string $solutionDate = '', int $ignoreDate = 0) use ($model)
+{
+    dao::$errors = array();
+    $result = $model->changeIssueState($issueIdList, $status, $solution, $solutionDate, $ignoreDate);
+    return array('result' => (int)$result, 'error' => dao::isError() ? 1 : 0);
+};
+
+r($changeIssueState(1, 'solved', 'fixed', '2026-07-01 00:00:00')) && p('result,error') && e('1,0');
+r($changeIssueState(array(3, 4, 5), 'solved', 'duplicate', '2026-07-02 00:00:00')) && p('result,error') && e('1,0');
 
 $batchActions = $tester->dao->select('`id`,`action`')->from(TABLE_ACTION)
     ->where('objectType')->eq('codescanissue')
@@ -91,9 +90,9 @@ $batchActions = $tester->dao->select('`id`,`action`')->from(TABLE_ACTION)
 r(count($batchActions)) && p() && e('4');
 r(implode(',', array_unique(array_column($batchActions, 'action')))) && p() && e('solvedscanissue');
 
-r($test->changeIssueStateTest(2, 'wait')) && p('result,error') && e('1,0');
-r($test->changeIssueStateTest(2, 'wait', '', '', 7)) && p('result,error') && e('1,0');
+r($changeIssueState(2, 'wait')) && p('result,error') && e('1,0');
+r($changeIssueState(2, 'wait', '', '', 7)) && p('result,error') && e('1,0');
 r(count($tester->dao->select('id')->from(TABLE_ACTION)->where('objectID')->eq(2)->andWhere('action')->eq('ignorescanissue')->fetchAll())) && p() && e('1');
-r($test->changeIssueStateTest(6, 'wait')) && p('result,error') && e('1,0');
+r($changeIssueState(6, 'wait')) && p('result,error') && e('1,0');
 r($tester->dao->select('objectType')->from(TABLE_ACTION)->where('objectID')->eq(6)->fetch('objectType')) && p() && e('scanissue');
-r($test->changeIssueStateTest(6, 'fixed')) && p('result,error') && e('0,1');
+r($changeIssueState(6, 'fixed')) && p('result,error') && e('0,1');
