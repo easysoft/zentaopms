@@ -19,7 +19,6 @@ $config->misc->featureLimit = '2024-06-14';
 $config->featureNotice = array();
 $config->featureNotice[] = array(
     'code'     => 'aipro',
-    'editions' => array('biz', 'max', 'ipd'),
     'images'   => array(
         array('src' => 'static/svg/ai-chat1.svg',      'title' => $lang->misc->featureNotice['aipro']['aichat']['title'],       'desc' => $lang->misc->featureNotice['aipro']['aichat']['desc']),
         array('src' => 'static/svg/ai-coding.svg',     'title' => $lang->misc->featureNotice['aipro']['aicode']['title'],       'desc' => $lang->misc->featureNotice['aipro']['aicode']['desc']),
