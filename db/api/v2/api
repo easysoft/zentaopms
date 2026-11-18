@@ -80738,21 +80738,20 @@ Content-Type: application/json
     "params": [],
     "paramsType": "json",
     "query": []
-}";s:13:"paramsExample";s:0:"";s:15:"responseExample";s:363:"{
+}";s:13:"paramsExample";s:0:"";s:15:"responseExample";s:290:"{
     "status": "success",
     "file": {
         "id": 1,
         "title": "example.png",
         "extension": "png",
         "size": 1024,
-        "realPath": "/apps/zentao/www/data/upload/1/202611/example.png",
         "gid": "",
         "addedBy": "admin",
         "addedDate": "2026-11-17 00:00:00",
         "objectType": "task",
         "objectID": 1
     }
-}";s:8:"response";s:2133:"[
+}";s:8:"response";s:1933:"[
     {
         "field": "status",
         "paramsType": "string",
@@ -80788,12 +80787,6 @@ Content-Type: application/json
                 "paramsType": "int",
                 "required": true,
                 "desc": "文件大小，单位为字节"
-            },
-            {
-                "field": "realPath",
-                "paramsType": "string",
-                "required": true,
-                "desc": "服务器上的文件绝对路径"
             },
             {
                 "field": "gid",
