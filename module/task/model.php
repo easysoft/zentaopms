@@ -1358,6 +1358,14 @@ class taskModel extends model
         $task = $this->getById($effort->objectID);
         $data = $this->taskTao->getTaskAfterDeleteWorkhour($effort, $task);
 
+        /* TODO
+         *
+         * bug#77274 回收站展示的已删除的工时日志数据不正确
+         * 删除任务的日志的时候没有记录历史记录，导致回收站无法恢复日志。
+         * 优化代码，使用effort->delete的函数调用来删除日志。
+         *
+         */
+
         /* 删除工时；如果任务是多人任务，则重新计算工时。*/
         $this->dao->update(TABLE_EFFORT)->set('deleted')->eq('1')->where('id')->eq($effort->id)->exec();
         if(!empty($task->team)) $data = $this->computeMultipleHours($task, $data) ?? $data;
