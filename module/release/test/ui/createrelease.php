@@ -3,7 +3,7 @@
 declare(strict_types=1);
 /**
 
-title=创建发布页面字段检查
+title=创建发布测试
 timeout=0
 cid=80
 

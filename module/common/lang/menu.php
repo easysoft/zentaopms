@@ -536,6 +536,7 @@ $lang->devops->homeMenu->space    = array('link' => "{$lang->space->common}|spac
 $lang->devops->homeMenu->repos    = array('link' => "{$lang->devops->repo}|repo|maintain", 'alias' => 'create,edit,import,createrepo,binduser', 'exclude' => 'repo-setrules');
 $lang->devops->homeMenu->ppmList  = array('link' => "{$lang->ppm->common}|ppm|browse|", 'alias' => 'view,edit,create');
 $lang->devops->homeMenu->codescan = array('link' => "{$lang->devops->codescan}|codescan|task", 'subModule' => 'codescan', 'exclude' => 'codescan-issue,codescan-issueview');
+$lang->devops->homeMenu->issue    = array('link' => "{$lang->devops->issue}|repo|review|", 'subModule' => 'bug,codescan', 'exclude' => 'codescan-task,codescan-taskview,codescan-tasklog,codescan-plan,codescan-planview,codescan-solution,codescan-solutionview,codescan-ruleset,codescan-rulesetview,codescan-browse');
 $lang->devops->homeMenu->pipeline = array('link' => "{$lang->pipeline->common}|pipeline|browse|spaceID=%s&repoID=0&type=space", 'subModule' => 'pipeline');
 $lang->devops->homeMenu->runner   = array('link' => "{$lang->runner->common}|runner|browse|", 'subModule' => 'runner');
 $lang->devops->homeMenu->artifact = array('link' => "{$lang->artifact->common}|artifact|browse|spaceID=%s&repoID=0&type=space", 'subModule' => 'artifact');
@@ -553,6 +554,13 @@ $lang->devops->homeMenu->spaceSetting['subMenu'] = new stdclass();
 $lang->devops->homeMenu->spaceSetting['subMenu']->overview = array('link' => "{$lang->devops->overview}|space|view|spaceID=%s");
 $lang->devops->homeMenu->spaceSetting['subMenu']->member   = array('link' => "{$lang->devops->member}|space|members|spaceID=%s", 'alias' => 'managemembers');
 $lang->devops->homeMenu->spaceSetting['subMenu']->group    = array('link' => "{$lang->devops->group}|space|group|spaceID=%s", 'alias' => 'managepriv');
+
+$lang->devops->homeMenu->issue['subMenu'] = new stdclass();
+$lang->devops->homeMenu->issue['subMenu']->review   = array('link' => "{$lang->devops->reviewIssue}|repo|review|", 'subModule' => 'bug');
+$lang->devops->homeMenu->issue['subMenu']->codescan = array('link' => "{$lang->devops->scanIssue}|codescan|issue|", 'alias' => 'issueview', 'subModule' => 'bug', 'exclude' => 'bug-view');
+
+$lang->devops->homeMenu->issue['menuOrder'][5]  = 'review';
+$lang->devops->homeMenu->issue['menuOrder'][10] = 'codescan';
 
 $lang->devops->homeMenu->codescan['subMenu'] = new stdclass();
 //$lang->devops->homeMenu->codescan['subMenu']->overview     = array('link' => "{$lang->devops->overview}|codescan|overview");

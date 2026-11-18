@@ -4005,6 +4005,79 @@ class kanbanModel extends model
         return $columns;
     }
 
+    #region
+    #
+    # 入参：array $cardIDList（待校验的看板卡片 ID 列表，来自 zt_kanbancell.cards）；int $kanbanID（可选，大于 0 时限定看板）
+    # 权限：无（内部方法，权限校验由调用方入口负责）
+    # 参照：getColumnCardCount()（同模块在制品数量统计）、getCards2Import()（同模块卡片有效性过滤）
+    #
+    # 处理流程（伪代码）：
+    #   $cardIDList = array_values(array_unique(array_filter($cardIDList)));
+    #   if(empty($cardIDList)) return array();
+    #
+    #   // 1. 查询看板卡片本身：未删除、未归档（$kanbanID > 0 时限定看板）。
+    #   $cards = $this->dao->select('id,fromID,fromType')->from(TABLE_KANBANCARD)
+    #       ->where('id')->in($cardIDList)
+    #       ->andWhere('deleted')->eq('0')
+    #       ->andWhere('archived')->eq('0')
+    #       ->beginIF($kanbanID)->andWhere('kanban')->eq($kanbanID)->fi()
+    #       ->fetchAll('id');
+    #   if(empty($cards)) return array();
+    #
+    #   // 2. 按来源类型汇总导入卡片的来源对象 ID：$objectIDList[$fromType][] = $fromID。
+    #   $objectIDList = array();
+    #   foreach($cards as $card)
+    #   {
+    #       if(empty($card->fromID) || empty($card->fromType)) continue;
+    #       $objectIDList[$card->fromType][] = $card->fromID;
+    #   }
+    #
+    #   // 3. 逐来源类型查询来源表：来源对象仍存在且 deleted = '0' 的 ID 视为有效。
+    #   $validObjectIDList = array();
+    #   foreach($objectIDList as $fromType => $fromIDList)
+    #   {
+    #       $table = zget($this->config->objectTables, $fromType);
+    #       if(empty($table)) continue;                                  // 未知来源类型不做过滤，保持原行为
+    #       $validObjectIDList[$fromType] = $this->dao->select('id')->from($table)
+    #           ->where('id')->in($fromIDList)
+    #           ->andWhere('deleted')->eq('0')
+    #           ->fetchPairs('id', 'id');
+    #   }
+    #
+    #   // 4. 汇总有效卡片 ID：自建卡片（fromID/fromType 为空）直接有效；
+    #   //    导入卡片要求来源对象在 $validObjectIDList 中（来源已删除或不存在则剔除）。
+    #   $validCardIDList = array();
+    #   foreach($cards as $cardID => $card)
+    #   {
+    #       if(empty($card->fromID) || empty($card->fromType)) { $validCardIDList[] = $cardID; continue; }
+    #       if(isset($validObjectIDList[$card->fromType][$card->fromID])) $validCardIDList[] = $cardID;
+    #   }
+    #
+    #   return $validCardIDList;
+    #
+    # 边界：
+    #   - $cardIDList 为空 -> 返回空数组，不查库。
+    #   - 卡片已删除/已归档 -> 不计入（保持现有过滤）。
+    #   - 导入卡片的来源对象已软删除（deleted = 1）或物理不存在 -> 不计入。
+    #   - fromType 不在 config->objectTables 中 -> 无法判断来源状态，按有效处理（保持现有行为）。
+    #   - 同一卡片 ID 重复传入 -> 去重后只计一次。
+    # 前端：无（纯后端，仅供在制品数量统计使用）。
+    #endregion
+    /**
+     * 获取有效卡片 ID 列表，卡片未删除、未归档且导入卡片的来源数据未删除。
+     * Get valid card ID list, excluding deleted/archived cards and imported cards whose source objects are deleted.
+     *
+     * @param  array  $cardIDList
+     * @param  int    $kanbanID
+     * @access public
+     * @return array
+     */
+    public function getValidCardIDList(array $cardIDList, int $kanbanID = 0): array
+    {
+        // TODO: 按上方设计实现
+        return array();
+    }
+
     /**
      * 获取看板列所有泳道上的卡片数量，已删除和已归档的卡片不计入。
      * Get the card count of the kanban column on all lanes, excluding the deleted and archived cards.
@@ -4028,6 +4101,21 @@ class kanbanModel extends model
         $cardIDList = array_unique(array_filter($cardIDList));
         if(empty($cardIDList)) return 0;
 
+        /*
+         * TODO【通用看板-在制品数量-过滤来源已删除的导入卡片】
+         * 现状：直接按卡片 ID 统计 zt_kanbancard，只过滤卡片自身的 deleted/archived；
+         *       导入卡片（fromID/fromType）对应的来源数据已删除时仍计入，导致在制品数量偏大，无法继续创建/导入卡片。
+         * 设计（伪代码）：
+         *   $cardIDList = ...;                          // 保持现有行为：从单元格中收集去重后的卡片 ID
+         *   if(empty($cardIDList)) return 0;            // 保持现有行为
+         *
+         *   // 复用新增方法统一过滤：卡片未删除未归档，且导入卡片的来源数据未删除。
+         *   return count($this->getValidCardIDList($cardIDList, $kanbanID));
+         * 备注：
+         *   - 新增方法 getValidCardIDList() 内部保留 kanban 维度限定，与原查询 andWhere('kanban') 的语义一致。
+         *   - checkWIPLimit()/setWIP()/checkRestoreCard() 均通过本方法取数，修改后自动生效。
+         *   - 本次仅调整在制品数量统计，看板列展示的卡片数量及其他 WIP 使用点暂不调整。
+         */
         return (int)$this->dao->select('id')->from(TABLE_KANBANCARD)
             ->where('id')->in($cardIDList)
             ->andWhere('kanban')->eq($kanbanID)

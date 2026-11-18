@@ -86,10 +86,10 @@ formPanel
         formGroup
         (
             set::label($lang->kanbanlane->color),
-            colorPicker
+            checkColorGroup
             (
                 set::name('color'),
-                set::items($config->kanban->laneColorList),
+                set::items(array_flip($config->kanban->laneColorList)),
                 set::value('#e2e3e5')
             )
         )

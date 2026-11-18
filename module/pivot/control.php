@@ -79,6 +79,8 @@ class pivot extends control
      */
     public function versions(int $groupID, int $pivotID, string $version = 'newest')
     {
+        if(!$this->pivot->checkAccess($pivotID)) return $this->sendError($this->lang->pivot->accessDenied);
+
         $pivot = $this->pivot->getByID($pivotID);
 
         if($version == 'newest')  $version = $this->pivot->getMaxVersion($pivotID);
@@ -126,6 +128,8 @@ class pivot extends control
      */
     public function drillModal(int $pivotID, string $version, string $colName, string $status, string $conditions, string $filterValues, string $value)
     {
+        if(!$this->pivot->checkAccess($pivotID)) return $this->sendError($this->lang->pivot->accessDenied);
+
         $drill        = $this->pivotZen->getDrill($pivotID, $version, $colName, $status);
         $conditions   = json_decode(base64_decode($conditions), true);
         $filterValues = json_decode(base64_decode($filterValues), true);
@@ -172,9 +176,10 @@ class pivot extends control
         /* SQL 必须来自服务端保存的透视表或设计缓存，忽略客户端传入的 sql，防止任意 SQL 执行。
            The SQL is always loaded from the saved pivot or the design cache, client sql is ignored. */
         $pivotID = (int)zget($_POST, 'pivotID', 0);
-        $pivot   = $this->pivot->getByID($pivotID, true, 'published', false);
-        if(empty($pivot)) return $this->send(array('result' => 'fail', 'message' => $this->lang->pivot->accessDenied));
-        $this->pivot->checkAccess($pivotID, 'preview');
+        if(!$this->pivot->checkAccess($pivotID)) return $this->sendError($this->lang->pivot->accessDenied);
+
+        $pivot = $this->pivot->getByID($pivotID, true, 'published', false);
+        if(empty($pivot)) return $this->sendError($this->lang->pivot->accessDenied);
 
         /* 处理 SQL 中的过滤器变量，与 show 流程一致。Process filter vars as the show flow does. */
         $sql = $this->loadModel('bi')->processVars($pivot->sql, (array)$pivot->filters);

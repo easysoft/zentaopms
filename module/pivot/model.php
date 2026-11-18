@@ -31,15 +31,12 @@ class pivotModel extends model
      *
      * @param  int    $pivotID
      * @access public
-     * @return array
+     * @return bool
      */
-    public function checkAccess($pivotID, $method = 'preview')
+    public function checkAccess(int $pivotID): bool
     {
         $viewableObjects = $this->bi->getViewableObject('pivot');
-        if(!in_array($pivotID, $viewableObjects))
-        {
-            return $this->app->control->sendError($this->lang->pivot->accessDenied, helper::createLink('pivot', $method));
-        }
+        return in_array($pivotID, $viewableObjects);
     }
 
     /**
