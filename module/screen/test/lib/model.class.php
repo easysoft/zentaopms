@@ -822,25 +822,13 @@ class screenModelTest extends baseTest
      *
      * @param  int $screenID
      * @access public
-     * @return mixed
+     * @return bool|array
      */
-    public function checkAccessTest(int $screenID): mixed
+    public function checkAccessTest(int $screenID): bool|array
     {
-        try {
-            // 实际调用checkAccess方法
-            $result = $this->instance->checkAccess($screenID);
-            if(dao::isError()) return dao::getError();
-
-            // checkAccess方法没有明确返回值时，表示权限验证通过
-            return $result ?? 'access_granted';
-        } catch (EndResponseException $e) {
-            // checkAccess方法通过抛出EndResponseException来拒绝访问
-            return 'access_denied';
-        } catch (Exception $e) {
-            return 'access_denied';
-        } catch (Error $e) {
-            return 'access_denied';
-        }
+        $result = $this->instance->checkAccess($screenID);
+        if(dao::isError()) return dao::getError();
+        return $result;
     }
 
     /**

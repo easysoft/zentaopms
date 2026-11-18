@@ -2146,11 +2146,7 @@ class kanbanModelTest extends baseTest
     public function buildRegionDataTest($regionData, $groups, $laneGroup, $columnGroup, $cardGroup)
     {
         // 使用反射来调用protected方法
-        $reflection = new ReflectionClass($this->objectTao);
-        $method = $reflection->getMethod('buildRegionData');
-        $method->setAccessible(true);
-
-        $result = $method->invoke($this->objectTao, $regionData, $groups, $laneGroup, $columnGroup, $cardGroup);
+        $result = $this->invokeArgs('buildRegionData', array($regionData, $groups, $laneGroup, $columnGroup, $cardGroup), 'kanban', 'tao');
         if(dao::isError()) return dao::getError();
 
         return $result;
@@ -3336,6 +3332,23 @@ class kanbanModelTest extends baseTest
     public function getColumnCardCountTest($kanbanID, $columnID)
     {
         $result = $this->invokeArgs('getColumnCardCount', [$kanbanID, $columnID]);
+
+        if(dao::isError()) return dao::getError();
+
+        return $result;
+    }
+
+    /**
+     * Test get the valid card id list.
+     *
+     * @param  array $cardIDList
+     * @param  int   $kanbanID
+     * @access public
+     * @return mixed
+     */
+    public function getValidCardIDListTest($cardIDList, $kanbanID = 0)
+    {
+        $result = $this->invokeArgs('getValidCardIDList', [$cardIDList, $kanbanID]);
 
         if(dao::isError()) return dao::getError();
 

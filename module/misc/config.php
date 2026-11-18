@@ -22,6 +22,7 @@ $config->featureNotice[] = array(
     'editions' => array('biz', 'max', 'ipd'),
     'images'   => array(
         array('src' => 'static/svg/ai-chat1.svg',      'title' => $lang->misc->featureNotice['aipro']['aichat']['title'],       'desc' => $lang->misc->featureNotice['aipro']['aichat']['desc']),
+        array('src' => 'static/svg/ai-coding.svg',     'title' => $lang->misc->featureNotice['aipro']['aicode']['title'],       'desc' => $lang->misc->featureNotice['aipro']['aicode']['desc']),
         array('src' => 'static/svg/ai-skills1.svg',    'title' => $lang->misc->featureNotice['aipro']['aiskills']['title'],     'desc' => $lang->misc->featureNotice['aipro']['aiskills']['desc']),
         array('src' => 'static/svg/ai-agent.svg',      'title' => $lang->misc->featureNotice['aipro']['aiagent']['title'],      'desc' => $lang->misc->featureNotice['aipro']['aiagent']['desc']),
         array('src' => 'static/svg/ai-auto.svg',       'title' => $lang->misc->featureNotice['aipro']['aiauto']['title'],       'desc' => $lang->misc->featureNotice['aipro']['aiauto']['desc']),

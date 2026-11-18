@@ -52,6 +52,8 @@ $lang->misc->zentao->service['custom']      = '禅道定制开发';
 
 $lang->misc->featureNotice['aipro']['aichat']['title']      = '智能会话';
 $lang->misc->featureNotice['aipro']['aichat']['desc']       = '<ul><li><strong>上下文引用与数据访问</strong>@引用需求、任务、Bug、当前页面、选中内容、知识库；实时访问和操作禅道数据。</li><li><strong>多轮对话与内容处理</strong>多轮对话承接上下文；支持翻译、润色、总结、图文生成等内容智能处理。</li><li><strong>结果写回与后续审计</strong>对话结果确认后直接写回禅道对象，不用复制粘贴；后续还可通过历史记录追溯。</li><li><strong>模型切换与技能调用</strong>支持选择/切换语言模型；可调用技能完成特定任务。</li></ul>';
+$lang->misc->featureNotice['aipro']['aicode']['title']      = 'AI 编码';
+$lang->misc->featureNotice['aipro']['aicode']['desc']       = '<ul><li><strong>一键分派代码智能体</strong>一键将任务、Bug 分配给代码生成智能体，从任务 / Bug 直接进入编码流程。</li><li><strong>沙盒自动编码测试</strong>自动在后台沙盒中制定计划、生成代码、运行测试并生成 PR，全流程自动化。</li><li><strong>人工审查与结果回写</strong>开发人员审查 PR、人工确认后合并提交，结果回写任务 / Bug 状态，闭环可追溯。</li><li><strong>扩展能力</strong>查看代码仓库文件、评审 AI 修改、连接更多编码工具，与智能工作台及研发流程衔接。</li></ul>';
 $lang->misc->featureNotice['aipro']['aiskills']['title']    = 'Skills 技能';
 $lang->misc->featureNotice['aipro']['aiskills']['desc']     = '<ul><li><strong>把好方法留下来</strong>把专业经验固化为可执行技能，按需加载，避免每次临时写提示词，结果稳定可复现。</li><li><strong>一人沉淀全队复用</strong>上架技能广场，成员一键添加；方法更新只改一处，全员同步。</li><li><strong>结果稳定</strong>对话里随选随用，也能交给智能体、数字员工和工作台工序，输出始终不走样。</li></ul>';
 $lang->misc->featureNotice['aipro']['aiagent']['title']     = '禅道智能体';

@@ -107,3 +107,6 @@ REPLACE INTO `zt_ai_procedurestep` (`id`, `procedure`, `agent`, `name`, `inputs`
 (88,	2,	122,	'Bug修改方案',	NULL,	2),
 (89,	2,	120,	'Bug修改',	'{\"1\":88}',	3),
 (90,	2,	121,	'Bug自测清单',	NULL,	4);
+
+REPLACE INTO `zt_grouppriv` (`group`, `module`, `method`) SELECT DISTINCT `group`, 'pivot', 'drillModal' FROM `zt_grouppriv` WHERE (`module` = 'pivot' AND `method` IN ('preview', 'design')) OR (`module` = 'screen' AND `method` = 'view');
+REPLACE INTO `zt_grouppriv` (`group`, `module`, `method`) SELECT `group`, 'pivot', 'versions' FROM `zt_grouppriv` WHERE `module` = 'pivot' AND `method` = 'browse';

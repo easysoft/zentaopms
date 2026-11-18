@@ -1120,7 +1120,8 @@ class testtaskModel extends model
      */
     public function getRuns(int $taskID, array $modules, string $orderBy, ?object $pager = null): array
     {
-        $orderBy = $this->addPrefixToOrderBy($orderBy);
+        $orderBy  = $this->addPrefixToOrderBy($orderBy);
+        $orderBy .= ',t1.id_asc';
 
         $runs = $this->dao->select("t2.*, t1.*, IF(t1.`caseVersion` = 0, t2.version, t1.`caseVersion`) AS `caseVersion`, COALESCE(t3.title, '') AS `storyTitle`, t2.status AS `caseStatus`, IF(t4.title IS NULL, t2.title, t4.title) AS title")->from(TABLE_TESTRUN)->alias('t1')
             ->leftJoin(TABLE_CASE)->alias('t2')->on('t1.case = t2.id')

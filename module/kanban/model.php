@@ -4045,11 +4045,12 @@ class kanbanModel extends model
     #   }
     #
     #   // 4. 汇总有效卡片 ID：自建卡片（fromID/fromType 为空）直接有效；
+    #   //    未知来源类型（不在 $validObjectIDList 中）无法判断来源状态，按有效处理；
     #   //    导入卡片要求来源对象在 $validObjectIDList 中（来源已删除或不存在则剔除）。
     #   $validCardIDList = array();
     #   foreach($cards as $cardID => $card)
     #   {
-    #       if(empty($card->fromID) || empty($card->fromType)) { $validCardIDList[] = $cardID; continue; }
+    #       if(empty($card->fromID) || empty($card->fromType) || !isset($validObjectIDList[$card->fromType])) { $validCardIDList[] = $cardID; continue; }
     #       if(isset($validObjectIDList[$card->fromType][$card->fromID])) $validCardIDList[] = $cardID;
     #   }
     #
@@ -4074,13 +4075,57 @@ class kanbanModel extends model
      */
     public function getValidCardIDList(array $cardIDList, int $kanbanID = 0): array
     {
-        // TODO: 按上方设计实现
-        return array();
+        $cardIDList = array_values(array_unique(array_filter($cardIDList)));
+        if(empty($cardIDList)) return array();
+
+        /* 查询未删除、未归档的看板卡片。 */
+        $cards = $this->dao->select('id,fromID,fromType')->from(TABLE_KANBANCARD)
+            ->where('id')->in($cardIDList)
+            ->andWhere('deleted')->eq('0')
+            ->andWhere('archived')->eq('0')
+            ->beginIF($kanbanID)->andWhere('kanban')->eq($kanbanID)->fi()
+            ->fetchAll('id');
+        if(empty($cards)) return array();
+
+        /* 按来源类型汇总导入卡片的来源对象 ID。 */
+        $objectIDList = array();
+        foreach($cards as $card)
+        {
+            if(empty($card->fromID) || empty($card->fromType)) continue;
+            $objectIDList[$card->fromType][] = $card->fromID;
+        }
+
+        /* 查询来源数据未删除的对象 ID。 */
+        $validObjectIDList = array();
+        foreach($objectIDList as $fromType => $fromIDList)
+        {
+            $table = zget($this->config->objectTables, $fromType, '');
+            if(empty($table)) continue;    /* 未知来源类型不做过滤，保持原行为。 */
+
+            $validObjectIDList[$fromType] = $this->dao->select('id')->from($table)
+                ->where('id')->in($fromIDList)
+                ->andWhere('deleted')->eq('0')
+                ->fetchPairs('id', 'id');
+        }
+
+        /* 汇总有效卡片 ID：自建卡片直接有效，导入卡片要求来源对象未被删除。 */
+        $validCardIDList = array();
+        foreach($cards as $cardID => $card)
+        {
+            if(empty($card->fromID) || empty($card->fromType) || !isset($validObjectIDList[$card->fromType]))
+            {
+                $validCardIDList[] = $cardID;
+                continue;
+            }
+            if(isset($validObjectIDList[$card->fromType][$card->fromID])) $validCardIDList[] = $cardID;
+        }
+
+        return $validCardIDList;
     }
 
     /**
-     * 获取看板列所有泳道上的卡片数量，已删除和已归档的卡片不计入。
-     * Get the card count of the kanban column on all lanes, excluding the deleted and archived cards.
+     * 获取看板列所有泳道上的有效卡片数量，已删除和已归档的卡片、来源数据已删除的导入卡片不计入。
+     * Get the valid card count of the kanban column on all lanes, excluding the deleted and archived cards and imported cards whose source objects are deleted.
      *
      * @param  int    $kanbanID
      * @param  int    $columnID
@@ -4101,27 +4146,7 @@ class kanbanModel extends model
         $cardIDList = array_unique(array_filter($cardIDList));
         if(empty($cardIDList)) return 0;
 
-        /*
-         * TODO【通用看板-在制品数量-过滤来源已删除的导入卡片】
-         * 现状：直接按卡片 ID 统计 zt_kanbancard，只过滤卡片自身的 deleted/archived；
-         *       导入卡片（fromID/fromType）对应的来源数据已删除时仍计入，导致在制品数量偏大，无法继续创建/导入卡片。
-         * 设计（伪代码）：
-         *   $cardIDList = ...;                          // 保持现有行为：从单元格中收集去重后的卡片 ID
-         *   if(empty($cardIDList)) return 0;            // 保持现有行为
-         *
-         *   // 复用新增方法统一过滤：卡片未删除未归档，且导入卡片的来源数据未删除。
-         *   return count($this->getValidCardIDList($cardIDList, $kanbanID));
-         * 备注：
-         *   - 新增方法 getValidCardIDList() 内部保留 kanban 维度限定，与原查询 andWhere('kanban') 的语义一致。
-         *   - checkWIPLimit()/setWIP()/checkRestoreCard() 均通过本方法取数，修改后自动生效。
-         *   - 本次仅调整在制品数量统计，看板列展示的卡片数量及其他 WIP 使用点暂不调整。
-         */
-        return (int)$this->dao->select('id')->from(TABLE_KANBANCARD)
-            ->where('id')->in($cardIDList)
-            ->andWhere('kanban')->eq($kanbanID)
-            ->andWhere('deleted')->eq('0')
-            ->andWhere('archived')->eq('0')
-            ->count();
+        return count($this->getValidCardIDList($cardIDList, $kanbanID));
     }
 
     /**
