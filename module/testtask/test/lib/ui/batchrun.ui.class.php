@@ -42,7 +42,8 @@ class batchRunTester extends tester
         $batchRunForm->dom->submitBtn->click();
         $batchRunForm->wait(1);
         $form = $this->loadPage('testtask', 'cases');
-        $form->wait(1);
+        $form->wait(2);
+        if(!is_object($form->dom->firstResult)) return $this->failed('没有获取result');
         if($form->dom->firstResult->getText() == $this->lang->testcase->resultList->$expectRusult) return $this->success('批量执行测试用例成功');
         return $this->failed('批量执行测试用例失败');
     }
