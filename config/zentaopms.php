@@ -512,6 +512,7 @@ define('TABLE_PPM',              '`ops_ppm`');
 define('TABLE_PPMREVIEWERS',     '`ops_request_reviewers`');
 define('TABLE_SCANISSUE',        '`ops_scan_issues`');
 define('TABLE_SCANRULE',         '`ops_scan_rules`');
+define('TABLE_SCANTASK',         '`ops_scan_tasks`');
 define('TABLE_REPO',             '`ops_repo`');
 define('TABLE_DEVOPSREPOUSER',   '`ops_repouser`');
 define('TABLE_REPOHISTORY',      '`ops_repohistory`');

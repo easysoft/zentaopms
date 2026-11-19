@@ -1094,11 +1094,47 @@ class codescanModel extends model
      */
     public function getScanIssueListByIdList(array $issueIdList): object|array|bool
     {
-        $IdList = array();
-        foreach($issueIdList as $issueID) $IdList[] = (int)$issueID;
+        if(empty($issueIdList)) return array();
+        $idList = array_map('intval', $issueIdList);
 
-        $params = array('ids' => $IdList);
-        return $this->loadModel('gitfox')->request('/scan/issues/batch', 'POST', $params);
+        $issues = $this->dao->select('i.*, r.priority AS `rulePriority`, r.type AS `ruleType`, t.`triggerID`, t.`triggerType`')
+            ->from(TABLE_SCANISSUE)->alias('i')
+            ->leftJoin(TABLE_SCANRULE)->alias('r')->on('i.`ruleID` = r.id')
+            ->leftJoin(TABLE_SCANTASK)->alias('t')->on('i.`updatedByTaskID` = t.id')
+            ->where('i.id')->in($idList)
+            ->andWhere('i.deleted')->eq(0)
+            ->fetchAll('id', false);
+
+        $issueMap = array();
+        foreach($issues as $issueID => $issue)
+        {
+            $issue->key         = $issue->issueKey;
+            $issue->executionID = (int)$issue->pipelineExecutionID;
+            $issue->canAccept   = false;
+
+            $payload = json_decode((string)$issue->payload);
+            $issue->payload = json_last_error() === JSON_ERROR_NONE ? $payload : null;
+
+            $trigger = new stdclass();
+            $trigger->triggerID   = in_array($issue->triggerType, array('action', 'cron')) ? (int)$issue->triggerID : 0;
+            $trigger->triggerType = in_array($issue->triggerType, array('action', 'cron')) ? $issue->triggerType : 'manual';
+            $issue->trigger = $trigger;
+
+            $issue = $this->processIssueData($issue);
+            if(empty($issue->priority)) $issue->priority = zget($issue, 'severity', '');
+            if(empty($issue->type))     $issue->type     = zget($issue, 'category', '');
+            $issue->planID   = 0;
+            $issue->planName = '';
+
+            $issueMap[(int)$issueID] = $issue;
+        }
+
+        $issueList = array();
+        foreach($idList as $issueID)
+        {
+            if(isset($issueMap[$issueID])) $issueList[] = $issueMap[$issueID];
+        }
+        return $issueList;
     }
 
     /**
