@@ -301,6 +301,15 @@ class screenModel extends model
 
         list($component, $typeChanged) = $this->initComponent($chart, $type, $component);
 
+        /* TODO
+         *
+         * bug#77329 健康大屏加载速度慢
+         * 内置图表使用旧版 settings 对象格式，普通表格也需要 header/dataset 格式。
+         * 这两类图表继续使用 buildChart 的原有构建逻辑。
+         * 非内置图表和 pivot 来源的表格仍使用异步加载的新版数据构建逻辑。
+         * 判断如果type为chart并且是内置图表则使用buildChart来构建图表。
+         *
+         */
         $component = $this->getChartOption($chart, $component, $filters);
         if($type == 'chart') $component = $this->getAxisRotateOption($chart, $component);
 
