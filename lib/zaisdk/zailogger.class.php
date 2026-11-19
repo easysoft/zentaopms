@@ -3,14 +3,14 @@ declare(strict_types=1);
 /**
  * The zaiLogger class file of ZenTaoPMS.
  *
- * ZAI 请求日志：把每次 ZAI 请求与响应追加写入一个日志文件，便于排查与 ZAI 交互时的问题。
+ * ZAI 请求日志：把每次 ZAI 请求与响应整理为统一 JSONL 事件，便于排查与 ZAI 交互时的问题。
  * 记录内容上的约定：
  *
  *   - 一条请求一段：请求行（时间 / 方法 / 地址 / 状态码 / 耗时 / 调用入口）+ 请求头 + 请求体 + 响应体 + 错误；
  *   - 请求头里的凭据（Authorization / Cookie / X-Api-Key 等）只保留前缀，其余用 * 掩码；
  *   - 上传的 multipart 只记录字段与文件信息（文件名 / 类型 / 大小），不落文件内容；
  *   - 请求体与响应体超过长度上限时截断并标注原长度；
- *   - 追加写用 FILE_APPEND | LOCK_EX，日志文件首次创建时写入 `<?php die();?>`，避免被直接访问。
+ *   - 应用内写入统一 logService，不再自行创建普通文本日志文件。
  *
  * @package zaisdk
  */
@@ -28,6 +28,9 @@ class zaiLogger
     private int $bodyLimit;
     /** @var string 调用入口（页面地址或命令行），只影响日志的第一行 */
     private string $context;
+
+    /** @var string 本次请求日志级别 */
+    private string $level = 'info';
 
     /**
      * 构造函数。
@@ -70,6 +73,7 @@ class zaiLogger
     public function log(string $method, string $url, array $request, ?array $response = null, string $error = '', float $elapsed = 0.0): void
     {
         $status = isset($response['status']) ? (int)$response['status'] : 0;
+        $this->level = $error !== '' || $status >= 400 ? 'warning' : 'info';
 
         $block  = date('Ymd H:i:s') . " [{$method}] {$url}";
         if($status > 0)   $block .= " {$status}";
@@ -93,7 +97,7 @@ class zaiLogger
     }
 
     /**
-     * 追加写入日志文件，文件不存在时先创建。
+     * 写入统一 JSONL 日志。
      *
      * @param  string $block
      * @access private
@@ -101,12 +105,33 @@ class zaiLogger
      */
     private function write(string $block): void
     {
-        $dir = dirname($this->file);
-        if(!is_dir($dir)) @mkdir($dir, 0777, true);
-        if(!is_dir($dir)) return;
+        $app = $GLOBALS['app'] ?? null;
+        if(is_object($app) && method_exists($app, 'service'))
+        {
+            $app->service('log')->send(trim($block), array(
+                'topic'  => 'zai',
+                'level'  => $this->level,
+                'fields' => array('client' => 'zai'),
+            ));
+            return;
+        }
 
-        if(!is_file($this->file)) file_put_contents($this->file, "<?php die();?>\n");
-        @file_put_contents($this->file, $block, FILE_APPEND | LOCK_EX);
+        $loader = dirname(__DIR__, 2) . DIRECTORY_SEPARATOR . 'service' . DIRECTORY_SEPARATOR . 'log' . DIRECTORY_SEPARATOR . 'service.loader.php';
+        if(is_file($loader) && !class_exists('logService'))
+        {
+            require_once $loader;
+            logServiceLoader::register();
+        }
+        if(class_exists('logService'))
+        {
+            $root = dirname(__DIR__, 2);
+            $logRoot = rtrim($this->file, '/\\') . '.jsonl' . DIRECTORY_SEPARATOR;
+            logService::forCli($logRoot, $root)->send(trim($block), array(
+                'topic'  => 'zai',
+                'level'  => $this->level,
+                'fields' => array('client' => 'zai'),
+            ));
+        }
     }
 
     /**

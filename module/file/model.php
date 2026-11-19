@@ -975,7 +975,11 @@ class fileModel extends model
      */
     private function sendEditorImageError(string $editorID): never
     {
-        error_log(json_encode(array('event' => 'file.editor_images.parse_failed', 'level' => 'error', 'field' => $editorID, 'pcreError' => preg_last_error())));
+        $this->app->service('log')->send('file.editor_images.parse_failed', array(
+            'topic'  => 'error',
+            'level'  => 'error',
+            'fields' => array('field' => $editorID, 'pcreError' => (string)preg_last_error()),
+        ));
         $code    = 'editor_image_parse_failed';
         $message = 'Could not process images in "' . $editorID . '". Simplify the image formatting and retry saving.';
         if(helper::isApiRequest()) helper::end(helper::response(array('error' => $message, 'code' => $code), 400));

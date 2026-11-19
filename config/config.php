@@ -130,7 +130,7 @@ $config->framework->filterTrojan    = true;  // 是否过滤木马攻击代码�
 $config->framework->filterXSS       = true;  // 是否过滤XSS攻击代码。             Whether strip xss code or not.
 $config->framework->filterParam     = 2;     // 1=>默认过滤，2=>开启过滤参数功能。0=>default filter 2=>Whether strip param.
 $config->framework->purifier        = true;  // 是否对数据做purifier处理。        Whether purifier data or not.
-$config->framework->logDays         = 14;    // 日志文件保存的天数。              The days to save log files.
+$config->framework->logDays         = 30;    // 兼容旧配置，统一 JSONL 保留期以 service/log/config.php 为准。Legacy value; the JSONL retention policy is defined in service/log/config.php.
 $config->framework->autoRepairTable = true;
 $config->framework->autoLang        = false;
 $config->framework->filterCSRF      = true;

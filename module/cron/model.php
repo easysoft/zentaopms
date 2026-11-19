@@ -110,22 +110,17 @@ class cronModel extends model
      *
      * @param  string $log
      * @param  bool   $isDebugMode
+     * @param  string $level
      * @access public
      * @return void
      */
-    public function logCron(string $log, bool $isDebugMode = false)
+    public function logCron(string $log, bool $isDebugMode = false, string $level = 'info')
     {
-        if($isDebugMode && !$this->config->debug)  return false;
-        if(!is_writable($this->app->getLogRoot())) return false;
-
-        $runMode = PHP_SAPI == 'cli' ? '_cli' : '';
-
-        $file = $this->app->getLogRoot() . "cron$runMode." . date('Ymd') . '.log.php';
-        if(!is_file($file)) $log = "<?php\n die();\n" . $log;
-
-        $fp = fopen($file, "a");
-        fwrite($fp, $log);
-        fclose($fp);
+        if($isDebugMode && !$this->config->debug) return false;
+        return $this->app->service('log')->send(trim($log), array(
+            'topic' => 'cron',
+            'level' => $isDebugMode ? 'debug' : $level,
+        ));
     }
 
     /**

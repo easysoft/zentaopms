@@ -1040,7 +1040,7 @@ class metricModel extends model
      */
     public function getLogFile(): string
     {
-        return $this->app->getTmpRoot() . 'log/metriclib.' . date('Ymd') . '.log.php';
+        return logFileBackend::path('metric', $this->app->service('log')->nodeID());
     }
 
     /**
@@ -1053,11 +1053,7 @@ class metricModel extends model
      */
     public function saveLogs(string $log): void
     {
-        $logFile = $this->getLogFile();
-        $log     = date('Y-m-d H:i:s') . ' ' . trim($log) . "\n";
-        if(!file_exists($logFile)) $log = "<?php\ndie();\n?" . ">\n" . $log;
-
-        file_put_contents($logFile, $log, FILE_APPEND);
+        $this->app->service('log')->send(trim($log), array('topic' => 'metric', 'level' => 'info'));
     }
 
     /**

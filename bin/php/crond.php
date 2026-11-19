@@ -15,6 +15,8 @@ $zentaoPath = dirname(dirname(dirname(__FILE__))) . "/";
 $cronPath   = $zentaoPath . 'bin/cron';
 include $zentaoPath . 'config/config.php';
 include $zentaoPath . 'lib/crontab/crontab.class.php';
+include $zentaoPath . 'service/log/service.loader.php';
+logServiceLoader::register();
 date_default_timezone_set($config->timezone);
 
 /* Parase crons. */
@@ -102,11 +104,8 @@ function printCrons($crons)
 function logCron($log)
 {
     $path = dirname(dirname(dirname(__FILE__))) . '/tmp/log/';
-    $file = $path . 'cron.' . date('Ymd') . '.log';
-
-    $fp = fopen($file, "a");
-    fwrite($fp, $log);
-    fclose ($fp);
+    $root = dirname(dirname(dirname(__FILE__)));
+    logService::forCli($path, $root)->send(trim($log), array('topic' => 'cron', 'level' => 'info'));
 }
 
 /* Need parse cron files again? */

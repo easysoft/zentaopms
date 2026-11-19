@@ -25,7 +25,7 @@ foreach($config->admin->metricLib->updateSQLs as $key => $sql)
 panel
 (
     setClass('m-auto w-2/3'),
-    set::title($lang->metriclib->common),
+    set::title($lang->admin->metricLib->common),
     set::headingClass('justify-start border-b'),
     div
     (
