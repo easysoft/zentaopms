@@ -319,4 +319,7 @@ $lang->admin->community->uxPlan->cancel = 'Canceled';
 $lang->admin->community->unBind = new stdclass();
 $lang->admin->community->unBind->success = 'Disconnect';
 
+$lang->admin->metricLib = new stdclass();
+$lang->admin->metricLib->common = 'Metrikbibliothek';
+
 include dirname(__FILE__) . '/menu.php';
