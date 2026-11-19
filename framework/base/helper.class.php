@@ -1391,7 +1391,6 @@ class baseHelper
         return rtrim(rtrim(number_format((float)$hours, $decimals, $characters, ''), '0'), $characters);
     }
 
-
     /**
      * 将小时拆成人天和剩余小时。
      * 按执行默认每日工时（config->execution->defaultWorkhours，未配置时按 8 小时）把传入的总小时数拆成「整天数 + 剩余小时」。

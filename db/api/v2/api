@@ -80586,7 +80586,7 @@ a:377:{i:0;O:8:"stdClass":24:{s:2:"id";i:1;s:7:"product";s:0:"";s:3:"lib";i:11;s
             }
         ]
     }
-]";s:12:"commonParams";N;s:7:"addedBy";s:5:"admin";s:9:"addedDate";s:19:"2026-01-01 00:00:00";s:8:"editedBy";s:5:"admin";s:10:"editedDate";s:19:"2026-01-01 00:00:00";s:7:"deleted";i:0;}i:374;O:8:"stdClass":24:{s:2:"id";i:375;s:7:"product";s:0:"";s:3:"lib";i:11;s:6:"module";i:395;s:5:"title";s:18:"我的基础资料";s:4:"path";s:8:"/my/info";s:8:"protocol";s:4:"HTTP";s:6:"method";s:3:"GET";s:11:"requestType";s:16:"application/json";s:12:"responseType";s:16:"application/json";s:6:"status";s:4:"done";s:5:"owner";s:0:"";s:4:"desc";s:173:"获取当前登录用户的基础资料，仅返回 id、dept、account、realname、nickname、avatar、role、type。请求参数不能切换用户或扩展返回字段。";s:7:"version";i:1;s:6:"params";s:234:"{
+]";s:12:"commonParams";N;s:7:"addedBy";s:5:"admin";s:9:"addedDate";s:19:"2026-01-01 00:00:00";s:8:"editedBy";s:5:"admin";s:10:"editedDate";s:19:"2026-01-01 00:00:00";s:7:"deleted";i:0;}i:374;O:8:"stdClass":24:{s:2:"id";i:375;s:7:"product";s:0:"";s:3:"lib";i:11;s:6:"module";i:395;s:5:"title";s:18:"我的基础资料";s:4:"path";s:11:"/my/profile";s:8:"protocol";s:4:"HTTP";s:6:"method";s:3:"GET";s:11:"requestType";s:16:"application/json";s:12:"responseType";s:16:"application/json";s:6:"status";s:4:"done";s:5:"owner";s:0:"";s:4:"desc";s:173:"获取当前登录用户的基础资料，仅返回 id、dept、account、realname、nickname、avatar、role、type。请求参数不能切换用户或扩展返回字段。";s:7:"version";i:1;s:6:"params";s:234:"{
     "header": [
         {
             "field": "Token",

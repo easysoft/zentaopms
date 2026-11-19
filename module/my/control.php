@@ -1678,42 +1678,6 @@ class my extends control
     }
 
     /**
-     * 获取当前用户的基础资料。
-     * Get the current user's basic information.
-     *
-     * @access public
-     * @return void
-     */
-    public function info()
-    {
-        if($this->server->request_method != 'GET')
-        {
-            header('Allow: GET');
-            http_response_code(405);
-            return $this->sendError('Method not allowed.');
-        }
-
-        $user = $this->user->isLogon() ? $this->user->getById($this->app->user->account) : false;
-        if(!$user || !empty($user->deleted))
-        {
-            http_response_code(401);
-            return $this->sendError('Unauthorized.');
-        }
-
-        $info = (object)array(
-            'id'       => (int)$user->id,
-            'dept'     => (int)$user->dept,
-            'account'  => $user->account,
-            'realname' => $user->realname,
-            'nickname' => $user->nickname,
-            'avatar'   => $user->avatar,
-            'role'     => $user->role,
-            'type'     => $user->type
-        );
-        return $this->send(array('user' => $info));
-    }
-
-    /**
      * 查看我的个人档案。
      * View my profile.
      *
@@ -1722,13 +1686,36 @@ class my extends control
      */
     public function profile()
     {
-        if($this->app->user->account == 'guest') return print(js::alert('guest') . js::locate('back'));
+        $isApiV2 = $this->app->apiVersion == 'v2';
+        if($isApiV2)
+        {
+            if($this->app->action != 'get')
+            {
+                header('Allow: GET');
+                http_response_code(405);
+                return $this->sendError($this->lang->error->unsupportedReq);
+            }
 
-        $user = $this->user->getById($this->app->user->account);
+            /* An implicit route has no profile field selection. */
+            if($this->app->responseExtractor == '*')
+            {
+                http_response_code(404);
+                return $this->sendError($this->lang->notFound);
+            }
+        }
+        elseif($this->app->user->account == 'guest') return print(js::alert('guest') . js::locate('back'));
+
+        $user = ($isApiV2 && !$this->user->isLogon()) ? false : $this->user->getById($this->app->user->account);
+        if($isApiV2 && (!$user || !empty($user->deleted)))
+        {
+            http_response_code(401);
+            return $this->sendError($this->lang->error->accessDenied);
+        }
         unset($user->password);
+        $this->view->user = $user;
+        if($isApiV2) return $this->display();
 
         $this->view->title    = $this->lang->my->common . $this->lang->hyphen . $this->lang->my->profile;
-        $this->view->user     = $user;
         $this->view->groups   = $this->loadModel('group')->getByAccount($this->app->user->account);
         $this->view->deptPath = $this->dept->getParents($user->dept);
         $this->display();

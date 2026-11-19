@@ -341,7 +341,7 @@ $routes['/relations/:relationID']                                         = arra
 $routes['/todos/my']      = array('redirect' => '/my/todo', 'response' => 'todos(array),pager');
 $routes['/todos/:todoID'] = array('response' => 'todo');
 
-$routes['/my/info']         = array('get' => array('rawMethod' => 'profile'));
+$routes['/my/profile']      = array('get' => array('response' => 'user:{id(int),dept(int),account,realname,nickname,avatar,role,type}'));
 $routes['/my/todos']        = array('redirect' => '/my/todo',                   'response' => 'todos(array),pager');
 $routes['/my/tasks']        = array('redirect' => '/my/task',                   'response' => 'tasks(array),pager',         'rawMethod' => 'work', 'mode' => 'task', 'search' => array('enabled' => true, 'searchModule' => 'my', 'querySessionKey' => 'workTask'));
 $routes['/my/bugs']         = array('redirect' => '/my/work?mode=bug',          'response' => 'bugs(array),pager',          'search' => array('enabled' => true, 'searchModule' => 'my', 'querySessionKey' => 'workBug'));
