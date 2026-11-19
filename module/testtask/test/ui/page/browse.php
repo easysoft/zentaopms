@@ -17,11 +17,11 @@ class browsePage extends page
             /* 标签后统计数据 */
             'totalNum' => "//*[@data-id='totalStatus']/span[2]",
             /* 列表下方统计数据 */
-            'num' => "//*[@id='table-testtask-browse']/div[3]/div[1]/strong[1]",
+            'num' => "//*[@id='table-testtask-browse']/div[@class='dtable-footer']/div[1]/strong[1]",
             /* 列表 */
-            'firstID'        => "//*[@id='table-testtask-browse']/div[2]/div[1]/div/div[1]/div",
-            'firstName'      => "//*[@id='table-testtask-browse']/div[2]/div[1]/div/div[2]/div/a",
-            'firstDeleteBtn' => "//*[@id='table-testtask-browse']/div[2]/div[3]/div/div[1]/div/nav/a[last()]"
+            'firstID'        => "(//*[@id='table-testtask-browse']//div[@data-col='id'])[2]/div",
+            'firstName'      => "(//*[@id='table-testtask-browse']//div[@data-col='name'])[2]//a",
+            'firstDeleteBtn' => "(//*[@id='table-testtask-browse']//div[@data-col='actions'])[2]//a[contains(@href, 'delete')]"
         );
         $this->dom->xpath = array_merge($this->dom->xpath, $xpath);
     }

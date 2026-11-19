@@ -1,128 +1,92 @@
 #!/usr/bin/env php
 <?php
-
 error_reporting(E_ERROR);
 
 include dirname(__FILE__, 5) . '/test/lib/init.php';
 include dirname(__FILE__, 2) . '/lib/model.class.php';
 
-$zd_user = zenData('user');
-$zd_user->id->range('1');
-$zd_user->account->range('admin');
-$zd_user->realname->range('admin');
-$zd_user->last->range('(M)-(w)')->type('timestamp')->format('YYYY-MM-DD hh:mm:ss');
-$zd_user->feedback->range('0');
-$zd_user->scoreLevel->range('0');
-$zd_user->resetExpired->range('0');
-$zd_user->jira->range('0');
-$zd_user->deleted->range('0');
-$zd_user->gen(1);
+error_reporting(E_ERROR);
 
-$zd_company = zenData('company');
-$zd_company->id->range('1');
-$zd_company->name->range('禅道软件');
-$zd_company->admins->range('admin');
-$zd_company->guest->range('0');
-$zd_company->gen(1);
-$dbh->exec("UPDATE zt_company SET admins = ',admin,' WHERE id = 1");
-global $app;
-$app->company = $dbh->query('SELECT * FROM zt_company WHERE id = 1')->fetch(PDO::FETCH_OBJ);
-
-su('admin');
 $tester->loadModel('artifact');
 
-zenData('ops_artifact_libs')->gen(0);
-$lib = zenData('ops_artifact_libs');
-$lib->id->range('1');
-$lib->spaceID->range('1');
-$lib->repoID->range('0');
-$lib->name->range('重命名测试库');
-$lib->code->range('rename-test');
-$lib->desc->range('测试制品重命名');
-$lib->type->range('file');
-$lib->scope->range('space');
-$lib->createdBy->range('admin');
-$lib->createdDate->range('`2026-01-01 00:00:00`');
-$lib->editedBy->range('admin');
-$lib->editedDate->range('`2026-01-01 00:00:00`');
-$lib->deleted->range('0');
-$lib->gen(1);
-
-zenData('ops_artifact_groups')->gen(0);
-$group = zenData('ops_artifact_groups');
-$group->id->range('1');
-$group->artifactLibID->range('1');
-$group->parentID->range('0');
-$group->name->range('release');
-$group->type->range('file');
-$group->createdBy->range('admin');
-$group->createdDate->range('`2026-01-01 00:00:00`');
-$group->editedBy->range('admin');
-$group->editedDate->range('`2026-01-01 00:00:00`');
-$group->deleted->range('0');
-$group->gen(1);
-
-$group = zenData('ops_artifact_groups');
-$group->id->range('2');
-$group->artifactLibID->range('1');
-$group->parentID->range('1');
-$group->name->range('build');
-$group->type->range('file');
-$group->createdBy->range('admin');
-$group->createdDate->range('`2026-01-01 00:00:00`');
-$group->editedBy->range('admin');
-$group->editedDate->range('`2026-01-01 00:00:00`');
-$group->deleted->range('0');
-$group->gen(1);
-
-$group = zenData('ops_artifact_groups');
-$group->id->range('3');
-$group->artifactLibID->range('1');
-$group->parentID->range('2');
-$group->name->range('linux');
-$group->type->range('file');
-$group->createdBy->range('admin');
-$group->createdDate->range('`2026-01-01 00:00:00`');
-$group->editedBy->range('admin');
-$group->editedDate->range('`2026-01-01 00:00:00`');
-$group->deleted->range('0');
-$group->gen(1);
-
-zenData('ops_artifact_assets')->gen(0);
-$assetList = array(
-    array('id' => 1, 'groupID' => 3, 'basename' => 'demo.jar', 'deleted' => '0'),
-    array('id' => 2, 'groupID' => 3, 'basename' => 'demo(1).jar', 'deleted' => '0'),
-    array('id' => 3, 'groupID' => 3, 'basename' => 'demo(2).jar', 'deleted' => '0'),
-    array('id' => 4, 'groupID' => 3, 'basename' => 'demo(3).jar', 'deleted' => '1'),
-    array('id' => 5, 'groupID' => 3, 'basename' => 'demo.tar.gz', 'deleted' => '0'),
-    array('id' => 6, 'groupID' => 3, 'basename' => 'demo(1).tar.gz', 'deleted' => '0'),
-    array('id' => 7, 'groupID' => 3, 'basename' => '.bashrc', 'deleted' => '0'),
-    array('id' => 8, 'groupID' => 2, 'basename' => 'report.zip', 'deleted' => '0')
-);
-
-foreach($assetList as $assetData)
+class artifactNameTestDao
 {
-    $asset = zenData('ops_artifact_assets');
-    $asset->id->range((string)$assetData['id']);
-    $asset->artifactLibID->range('1');
-    $asset->groupID->range((string)$assetData['groupID']);
-    $asset->packageID->range('0');
-    $asset->versionID->range('0');
-    $asset->blobID->range('0');
-    $asset->type->range('file');
-    $asset->basename->range($assetData['basename']);
-    $asset->contentType->range('application/octet-stream');
-    $asset->rank->range('main');
-    $asset->checksum->range('');
-    $asset->createdBy->range('admin');
-    $asset->createdDate->range('`2026-01-01 00:00:00`');
-    $asset->editedBy->range('admin');
-    $asset->editedDate->range('`2026-01-01 00:00:00`');
-    $asset->deleted->range($assetData['deleted']);
-    $asset->gen(1);
+    public $table      = '';
+    public $conditions = array();
+    public $lastField  = '';
+
+    public function select($fields = '*')
+    {
+        return $this;
+    }
+
+    public function from($table)
+    {
+        $this->table      = $table;
+        $this->conditions = array();
+        return $this;
+    }
+
+    public function where($field)
+    {
+        $this->lastField = trim($field, '`');
+        return $this;
+    }
+
+    public function andWhere($field)
+    {
+        return $this->where($field);
+    }
+
+    public function eq($value)
+    {
+        $this->conditions[$this->lastField] = $value;
+        return $this;
+    }
+
+    public function fetchAll()
+    {
+        if($this->table === TABLE_ARTIFACTGROUPS)
+        {
+            return array(
+                (object)array('id' => 1, 'parentID' => 0, 'name' => 'release'),
+                (object)array('id' => 2, 'parentID' => 1, 'name' => 'build'),
+                (object)array('id' => 3, 'parentID' => 2, 'name' => 'linux')
+            );
+        }
+
+        if($this->table === TABLE_ARTIFACTASSET)
+        {
+            $assets = array(
+                (object)array('groupID' => 3, 'basename' => 'demo.jar', 'deleted' => 0),
+                (object)array('groupID' => 3, 'basename' => 'demo(1).jar', 'deleted' => 0),
+                (object)array('groupID' => 3, 'basename' => 'demo(2).jar', 'deleted' => 0),
+                (object)array('groupID' => 3, 'basename' => 'demo(3).jar', 'deleted' => 1),
+                (object)array('groupID' => 3, 'basename' => 'demo.tar.gz', 'deleted' => 0),
+                (object)array('groupID' => 3, 'basename' => 'demo(1).tar.gz', 'deleted' => 0),
+                (object)array('groupID' => 3, 'basename' => '.bashrc', 'deleted' => 0),
+                (object)array('groupID' => 2, 'basename' => 'report.zip', 'deleted' => 0)
+            );
+            return array_values(array_filter($assets, function($asset) {
+                if($asset->groupID != $this->conditions['groupID']) return false;
+                if(isset($this->conditions['deleted']) && $asset->deleted != $this->conditions['deleted']) return false;
+                return true;
+            }));
+        }
+
+        return array();
+    }
 }
 
-$testObj = new artifactModelTest();
+$model = new class extends artifactModel
+{
+    public function fetchByID(int $objectID, string $moduleName = ''): object|bool
+    {
+        if($objectID != 1) return false;
+        return (object)array('id' => 1, 'type' => 'file');
+    }
+};
+$model->dao = new artifactNameTestDao();
 /**
 
 title=测试 artifactModel::getNextArtifactName()
@@ -139,10 +103,10 @@ cid=0
 
 */
 
-r($testObj->getNextArtifactNameTest(999, 'release/build/linux', 'demo.jar') === '') && p() && e('1');       // 步骤1：制品库不存在时返回空
-r($testObj->getNextArtifactNameTest(1, 'missing/linux', 'demo.jar') === '') && p() && e('1');              // 步骤2：目录不存在时返回空
-r($testObj->getNextArtifactNameTest(1, 'release/build/linux', 'demo.jar')) && p() && e('demo(3).jar');     // 步骤3：连续名称和已删除记录处理
-r($testObj->getNextArtifactNameTest(1, 'release/build/linux', 'DEMO.JAR')) && p() && e('DEMO(3).JAR');     // 步骤4：文件名大小写不敏感
-r($testObj->getNextArtifactNameTest(1, 'release/build/linux', 'demo.tar.gz')) && p() && e('demo(2).tar.gz'); // 步骤5：复合扩展名处理
-r($testObj->getNextArtifactNameTest(1, 'release/build/linux', '.bashrc')) && p() && e('.bashrc(1)');       // 步骤6：隐藏文件处理
-r($testObj->getNextArtifactNameTest(1, 'release/build', 'report.zip')) && p() && e('report(1).zip');       // 步骤7：只查询当前目录
+r($model->getNextArtifactName(999, 'release/build/linux', 'demo.jar') === '') && p() && e('1');       // 步骤1：制品库不存在时返回空
+r($model->getNextArtifactName(1, 'missing/linux', 'demo.jar') === '') && p() && e('1');              // 步骤2：目录不存在时返回空
+r($model->getNextArtifactName(1, 'release/build/linux', 'demo.jar')) && p() && e('demo(3).jar');     // 步骤3：连续名称和已删除记录处理
+r($model->getNextArtifactName(1, 'release/build/linux', 'DEMO.JAR')) && p() && e('DEMO(3).JAR');     // 步骤4：文件名大小写不敏感
+r($model->getNextArtifactName(1, 'release/build/linux', 'demo.tar.gz')) && p() && e('demo(2).tar.gz'); // 步骤5：复合扩展名处理
+r($model->getNextArtifactName(1, 'release/build/linux', '.bashrc')) && p() && e('.bashrc(1)');       // 步骤6：隐藏文件处理
+r($model->getNextArtifactName(1, 'release/build', 'report.zip')) && p() && e('report(1).zip');       // 步骤7：只查询当前目录

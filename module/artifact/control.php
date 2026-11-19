@@ -65,7 +65,7 @@ class artifact extends control
 
         $this->view->spaceID = $spaceID;
         $this->view->repoID  = $repoID;
-        $this->view->inSpace = !empty($spaceID);
+        $this->view->inSpace = !empty($menuSpaceID);
     }
 
     /**

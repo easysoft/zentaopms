@@ -19,8 +19,7 @@ class viewTester extends tester
         $form->wait(1);
         /* 测试单用例列表页点击概况按钮 */
         $caseForm = $this->loadPage('testtask', 'cases');
-        $caseForm->dom->xpath['viewXpath'] = "//span[text()='{$this->lang->testtask->view}']/..";
-        $caseForm->dom->viewXpath->click();
+        $caseForm->dom->viewBtn->click();
         $caseForm->wait(1);
         /* 检查测试单概况页面 */
         $viewForm = $this->loadPage('testtask', 'view');

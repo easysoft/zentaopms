@@ -1245,6 +1245,13 @@ class fileModel extends model
         }
         else
         {
+            /* TODO
+             *
+             * bug#77306 上传文档名称有&的符号，再下载下来文档名称就会有多余其他的符号
+             * 将文件名中的 HTML 实体编码转换回原始字符
+             * $fileName = html_entity_decode($fileName, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+             *
+             */
             $fileName   = str_replace("+", "%20", urlencode($fileName));
             $attachment = "attachment; filename=\"{$fileName}\";";
         }

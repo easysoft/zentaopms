@@ -45,7 +45,7 @@ class artifactModel extends model
         return $this->dao->select('*')->from(TABLE_ARTIFACT)
             ->where('deleted')->eq(0)
             ->beginIF($scope != 'all')->andWhere('scope')->eq($scope)->fi()
-            ->beginIF($this->app->tab != 'artifact' || $spaceID != 0)->andWhere('`spaceID`')->eq($spaceID)->fi()
+            ->beginIF($spaceID != 0)->andWhere('`spaceID`')->eq($spaceID)->fi()
             ->beginIF($repoID && $scope != 'all')->andWhere('`repoID`')->eq($repoID)->fi()
             ->beginIF(!empty($privCondition))->andWhere($privCondition)->fi()
             ->orderBy($orderBy)

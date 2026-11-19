@@ -327,6 +327,7 @@ $lang->admin->code    = '短信验证码';
 $lang->admin->agreeUX = '用户体验计划';
 
 $lang->admin->metricLib = new stdclass();
+$lang->admin->metricLib->common      = '度量库';
 $lang->admin->metricLib->startUpdate = '开始更新';
 $lang->admin->metricLib->updating    = '正在更新';
 $lang->admin->metricLib->updated     = '更新完成';

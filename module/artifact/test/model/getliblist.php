@@ -10,6 +10,7 @@ cid=0
 - 管理员可以查看全部制品库 @5
 - 管理员查看空间级制品库 @2
 - 管理员查看代码库级制品库 @3
+- DevOps 全部代码库页面可以查看代码库级制品库 @3
 - 用户1查看空间级制品库时只保留有权限的空间 @1
 - 用户1查看代码库级制品库时只保留有权限的代码库 @1
 - 用户1查看全部制品库时同时保留有权限的空间和代码库制品库 @2
@@ -82,6 +83,11 @@ $tester = new artifactModelTest();
 r(count($tester->getLibListTest(0, 0, 'all')))   && p() && e('5'); // 管理员可以查看全部制品库
 r(count($tester->getLibListTest(0, 0, 'space'))) && p() && e('2'); // 管理员查看空间级制品库
 r(count($tester->getLibListTest(0, 0, 'repo')))  && p() && e('3'); // 管理员查看代码库级制品库
+$app->tab    = 'devops';
+$app->params = array('repoID' => 0, 'allRepo' => 1);
+r(count($tester->getLibListTest(0, 0, 'repo')))  && p() && e('3'); // DevOps 全部代码库页面可以查看代码库级制品库
+$app->tab    = 'artifact';
+$app->params = array();
 
 su('user1');
 
