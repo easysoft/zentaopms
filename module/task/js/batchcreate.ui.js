@@ -71,7 +71,31 @@ window.loadCreateStories = function(moduleID, zeroTaskStory, renderStories)
  */
 function setZeroTaskStory(zeroTask, resetStory)
 {
-    // TODO【任务批量创建-筛选状态】实现阶段补全
+    $('#zeroTaskStory').toggleClass('checked', zeroTask).prop('checked', zeroTask);
+    $.cookie.set('zeroTask', zeroTask, {expires:config.cookieLife, path:config.webRoot});
+    $('input[name^="autoSaveZeroTaskStory"]').val(zeroTask ? '1' : '0');
+
+    $('td[data-name="story"]').each(function()
+    {
+        const moduleID     = $(this).closest('tr').find('input[name^=module]').val();
+        const params       = `executionID=${executionID}&moduleID=${moduleID}&zeroTaskStory=${zeroTask}`;
+        const getStoryLink = $.createLink('task', 'ajaxGetStories', params);
+        const storyTd      = $(this);
+        const storyID      = storyTd.find('[name^=story]').val();
+        loadCachedRequest(getStoryLink, function(stories)
+        {
+            const storyPicker = storyTd.find('[name^=story]').zui('picker');
+            storyPicker.render({items: stories});
+            if(resetStory)
+            {
+                storyPicker.$.setValue(0);
+            }
+            else
+            {
+                storyPicker.$.setValue(storyID, true);
+            }
+        });
+    });
 }
 
 /**
@@ -82,29 +106,7 @@ function setZeroTaskStory(zeroTask, resetStory)
  */
 function toggleZeroTaskStory()
 {
-    /*
-     * TODO【任务批量创建-筛选切换到状态设置方法】
-     * 改动：将当前内联逻辑改为调用 setZeroTaskStory()，切换时重置需求选择。
-     * 逻辑：复选框状态由 setZeroTaskStory() 统一写入隐藏字段并刷新需求列表。
-     * 设计（伪代码）：setZeroTaskStory(!$('#zeroTaskStory').hasClass('checked'), true);
-     * 影响：仅切换入口；缓存写入由隐藏字段变化触发。
-     */
-    let $toggle = $('#zeroTaskStory').toggleClass('checked');
-    let zeroTask = $toggle.hasClass('checked');
-    $.cookie.set('zeroTask', zeroTask, {expires:config.cookieLife, path:config.webRoot});
-
-    $('td[data-name="story"]').each(function()
-    {
-        const moduleID     = $(this).closest('tr').find('input[name^=module]').val();
-        const getStoryLink = $.createLink('task', 'ajaxGetStories', 'executionID=' + executionID + '&moduleID=' + moduleID + '&zeroTaskStory=' + zeroTask);
-        const $storyTd     = $(this);
-        loadCachedRequest(getStoryLink, function(stories)
-        {
-            const $storyPicker = $storyTd.find('[name^=story]').zui('picker');
-            $storyPicker.render({items: stories});
-            $storyPicker.$.setValue(0);
-        });
-    });
+    setZeroTaskStory(!$('#zeroTaskStory').hasClass('checked'), true);
 }
 
 /** 设置需求关联的模块与预览信息 */
@@ -305,15 +307,9 @@ window.handleRenderRow = function($row, index)
 {
     window._taskBatchForm = this;
 
-    /*
-     * TODO【任务批量创建-新增行同步筛选状态】
-     * 改动：行渲染时把隐藏字段 autoSaveZeroTaskStory 同步为当前复选框状态。
-     * 逻辑：新增行默认值为 0，需要继承当前筛选状态，避免缓存行间不一致。
-     * 设计（伪代码）：
-     *   const zeroTaskStoryState = $('#zeroTaskStory').hasClass('checked') ? '1' : '0';
-     *   $row.find('input[name^="autoSaveZeroTaskStory"]').val(zeroTaskStoryState);
-     * 影响：新增行、缓存采集、恢复时的行状态一致性。
-     */
+    const zeroTaskStoryState = $('#zeroTaskStory').hasClass('checked') ? '1' : '0';
+    $row.find('input[name^="autoSaveZeroTaskStory"]').val(zeroTaskStoryState);
+
     if(!this.nestedLevelMap) this.nestedLevelMap = {};
 
     /* 上一行： */
@@ -441,18 +437,11 @@ window.afterFormRestore = function(formData)
         row.find('input[data-name="isParent"]').val(isParent ? '1' : '0');
     });
 
-    /*
-     * TODO【任务批量创建-恢复筛选状态】
-     * 改动：恢复缓存后读取行数据中的 autoSaveZeroTaskStory，更新复选框并刷新需求列表。
-     * 逻辑：仅新缓存包含该字段；旧缓存不处理，保持原恢复行为。
-     * 设计（伪代码）：
-     *   const firstRow = formData[0];
-     *   if(firstRow && firstRow.autoSaveZeroTaskStory !== undefined)
-     *   {
-     *       setZeroTaskStory(firstRow.autoSaveZeroTaskStory === '1', false);
-     *   }
-     * 影响：复选框状态、隐藏字段、需求列表请求；需求值按缓存保留。
-     */
+    const firstRow = formData[0];
+    if(firstRow && firstRow.autoSaveZeroTaskStory !== undefined)
+    {
+        setZeroTaskStory(firstRow.autoSaveZeroTaskStory === '1', false);
+    }
 };
 
 $(function()
