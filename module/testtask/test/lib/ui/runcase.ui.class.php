@@ -23,8 +23,16 @@ class runCaseTester extends tester
         if(is_object($form->dom->close)) $form->dom->close->click();
         $form->wait(1);
 
-        if($hasStep)  $result = $form->dom->firstResult->getText();
-        if(!$hasStep) $result = $form->dom->lastResult->getText();
+        if($hasStep)
+        {
+            if(!is_object($form->dom->firstResult)) return $this->failed('有步骤的用例执行后没有获取到result。');
+                $result = $form->dom->firstResult->getText();
+        }
+        if(!$hasStep)
+        {
+            if(!is_object($form->dom->lastResult)) return $this->failed('没有步骤的用例执行后没有获取到result。');
+            $result = $form->dom->lastResult->getText();
+        }
         if($expectRusult == 'n/a' && $result == $this->lang->testcase->resultList->pass) return $this->success('用例执行成功');
         if($result == $this->lang->testcase->resultList->$expectRusult) return $this->success('用例执行成功');
         return $this->failed('用例执行失败');
