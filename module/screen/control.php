@@ -202,15 +202,15 @@ class screen extends control
 
             $type = $this->screen->getChartType($type);
 
-            /* TODO
-             *
-             * bug#77329 健康大屏加载速度慢
-             *
-             * 兼容旧版大屏中的表格类型图表。
-             * 旧版图表的 category 也是 Tables，但数据实际保存在 chart 表；新版透视表才保存在 pivot 表。
-             * 判断如果图表数据保存在chart且不存在pivot表，则修改type为chart。
-             *
-             */
+            if($type == 'pivot' && $sourceID)
+            {
+                $chart = $this->dao->select('id')->from(TABLE_CHART)->where('id')->eq((int)$sourceID)->fetch();
+                if($chart)
+                {
+                    $pivot = $this->dao->select('id')->from(TABLE_PIVOT)->where('id')->eq((int)$sourceID)->fetch();
+                    if(!$pivot || !isset($component->type) || $component->type != 'table') $type = 'chart';
+                }
+            }
 
             if($type == 'metric')
             {
