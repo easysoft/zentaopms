@@ -3,7 +3,7 @@
 
 /**
 
-title=测试 logModel::save();
+title=测试 syslogModel::save();
 timeout=0
 cid=0
 
@@ -28,7 +28,7 @@ $tester->app->logRoot = $logRoot;
 logFileBackend::setRoot($logRoot);
 
 su('admin');
-$log = new logModelTest();
+$log = new syslogModelTest();
 $savedWebhook = $log->saveTest(array('objectType' => 'webhook', 'objectID' => 11, 'action' => 101, 'url' => 'https://example.test', 'result' => 'ok'));
 $savedEntry   = $log->saveTest(array('objectType' => 'entry', 'objectID' => 22, 'action' => 'access', 'result' => 'entry ok'));
 $savedReport  = $log->saveTest(array('objectType' => 'reporttemplate', 'objectID' => 33, 'action' => 'generate', 'result' => 'report ok'));

@@ -7,19 +7,19 @@ if(isInModal()) set::size('lg');
 $moduleMethod = trim(($log->module ?? '') . (($log->method ?? '') !== '' ? '/' . $log->method : ''));
 $fileLine     = ($log->file ?? '') . (($log->line ?? '') !== '' ? ':' . $log->line : '');
 $items = array(
-    array($lang->log->topic, $log->topicName ?? $log->topic ?? ''),
-    array($lang->log->nodeID, $log->nodeID ?? ''),
-    array($lang->log->requestID, $log->requestID ?? ''),
-    array($lang->log->account, $log->account ?? ''),
-    array($lang->log->moduleMethod, $moduleMethod),
-    array($lang->log->url, $log->uri ?? ''),
-    array($lang->log->file, $fileLine),
+    array($lang->syslog->topic, $log->topicName ?? $log->topic ?? ''),
+    array($lang->syslog->nodeID, $log->nodeID ?? ''),
+    array($lang->syslog->requestID, $log->requestID ?? ''),
+    array($lang->syslog->account, $log->account ?? ''),
+    array($lang->syslog->moduleMethod, $moduleMethod),
+    array($lang->syslog->url, $log->uri ?? ''),
+    array($lang->syslog->file, $fileLine),
 );
 if(isset($log->count))
 {
-    $items[] = array($lang->log->count, (string)$log->count);
-    $items[] = array($lang->log->firstTime, $log->firstTimeLabel ?? $log->firstTime ?? '');
-    $items[] = array($lang->log->lastTime, $log->lastTimeLabel ?? $log->lastTime ?? '');
+    $items[] = array($lang->syslog->count, (string)$log->count);
+    $items[] = array($lang->syslog->firstTime, $log->firstTimeLabel ?? $log->firstTime ?? '');
+    $items[] = array($lang->syslog->lastTime, $log->lastTimeLabel ?? $log->lastTime ?? '');
 }
 
 $fieldRows = array();
@@ -33,7 +33,7 @@ foreach($items as $item)
     );
 }
 
-modalHeader(set::title($lang->log->view));
+modalHeader(set::title($lang->syslog->view));
 div
 (
     setClass('px-4 pt-3 pb-5'),
@@ -51,13 +51,13 @@ div
         div
         (
             setClass('flex gap-2'),
-            div(setClass('w-28 flex-none text-muted'), $lang->log->message),
+            div(setClass('w-28 flex-none text-muted'), $lang->syslog->message),
             div(setClass('flex-auto break-all whitespace-pre-wrap'), $log->message ?? '')
         ),
         div
         (
             setClass('flex gap-2'),
-            div(setClass('w-28 flex-none text-muted'), $lang->log->trace),
+            div(setClass('w-28 flex-none text-muted'), $lang->syslog->trace),
             div
             (
                 setClass('flex-auto'),

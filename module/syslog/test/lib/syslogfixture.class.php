@@ -2,9 +2,9 @@
 declare(strict_types=1);
 
 /**
- * log 模块 JSONL 测试数据。
+ * syslog 模块 JSONL 测试数据。
  */
-class logTestFixture
+class syslogTestFixture
 {
     /**
      * 初始化独立日志目录。

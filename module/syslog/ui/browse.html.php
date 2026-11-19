@@ -3,10 +3,10 @@ declare(strict_types=1);
 namespace zin;
 
 $dedupe = $dedupeSupported && !empty($filters['dedupe']);
-if(!$dedupe) unset($this->config->log->dtable->fieldList['count']);
+if(!$dedupe) unset($this->config->syslog->dtable->fieldList['count']);
 if(empty($canSort))
 {
-    foreach($this->config->log->dtable->fieldList as &$field) unset($field['sortType']);
+    foreach($this->config->syslog->dtable->fieldList as &$field) unset($field['sortType']);
     unset($field);
 }
 
@@ -21,15 +21,15 @@ if(!empty($capped))
     $cappedLimit = (int)($cappedInfo['limit'] ?? 0);
     $cappedTotal = (int)($cappedInfo['total'] ?? 0);
     $cappedNotice = ($cappedLimit > 0 && $cappedTotal > $cappedLimit)
-        ? sprintf($lang->log->truncatedNotice, number_format($cappedTotal), number_format($cappedLimit), number_format($cappedLimit))
-        : sprintf($lang->log->truncatedNoticePartial, number_format($cappedLimit));
+        ? sprintf($lang->syslog->truncatedNotice, number_format($cappedTotal), number_format($cappedLimit), number_format($cappedLimit))
+        : sprintf($lang->syslog->truncatedNoticePartial, number_format($cappedLimit));
 }
 jsVar('logCappedNotice', $cappedNotice);
 
 $dedupeValue = $dedupe ? 1 : '';
 $fromParam   = str_replace('-', '', $fromDate);
 $toParam     = str_replace('-', '', $toDate);
-$queryMenuLink = createLink('log', 'browse', array(
+$queryMenuLink = createLink('syslog', 'browse', array(
     'type'     => 'bysearch',
     'queryID'  => '{queryID}',
     'topic'    => $topic,
@@ -67,7 +67,7 @@ featureBar
             on::change('changeLogDate')
         )
     ),
-    li(setClass('ml-4'), searchToggle(set::module('log'), set::open($type === 'bysearch')))
+    li(setClass('ml-4'), searchToggle(set::module('syslog'), set::open($type === 'bysearch')))
 );
 
 $showDedupe = $dedupeSupported && ($dedupe || $topic === 'error');
@@ -77,8 +77,8 @@ toolbar
     (
         set::name('dedupe'),
         set::value(1),
-        set::text($lang->log->dedupe),
-        set::title($lang->log->dedupeHint ?? ''),
+        set::text($lang->syslog->dedupe),
+        set::title($lang->syslog->dedupeHint ?? ''),
         set::checked((bool)$dedupe),
         set::rootClass('mr-4'),
         on::change('changeLogDedupe')
@@ -86,8 +86,8 @@ toolbar
     btn
     (
         set::icon('refresh'),
-        set::url(helper::createLink('log', 'browse', $queryVars + array('orderBy' => $orderBy))),
-        $lang->log->refresh
+        set::url(helper::createLink('syslog', 'browse', $queryVars + array('orderBy' => $orderBy))),
+        $lang->syslog->refresh
     )
 );
 
@@ -97,16 +97,16 @@ $sortParams = $queryVars + array(
     'recPerPage' => $pager->recPerPage,
     'pageID'     => $pager->pageID,
 );
-$tableData = initTableData($logList, $this->config->log->dtable->fieldList, $this->log);
+$tableData = initTableData($logList, $this->config->syslog->dtable->fieldList, $this->syslog);
 dtable
 (
     set::id('table-log-browse'),
-    set::cols($this->config->log->dtable->fieldList),
+    set::cols($this->config->syslog->dtable->fieldList),
     set::data($tableData),
     set::orderBy($orderBy),
-    set::sortLink(createLink('log', 'browse', $sortParams)),
+    set::sortLink(createLink('syslog', 'browse', $sortParams)),
     set::onRenderCell(jsRaw('window.renderLogCell')),
-    set::emptyTip($lang->log->empty),
+    set::emptyTip($lang->syslog->empty),
     set::footPager(usePager())
 );
 

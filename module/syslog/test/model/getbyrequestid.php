@@ -3,7 +3,7 @@
 
 /**
 
-title=测试 logModel::getByRequestID();
+title=测试 syslogModel::getByRequestID();
 timeout=0
 cid=0
 
@@ -19,35 +19,35 @@ cid=0
 
 include dirname(__FILE__, 5) . '/test/lib/init.php';
 include dirname(__FILE__, 2) . '/lib/model.class.php';
-require_once dirname(__FILE__, 2) . '/lib/logfixture.class.php';
+require_once dirname(__FILE__, 2) . '/lib/syslogfixture.class.php';
 
 error_reporting(E_ERROR);
 
-$logRoot = logTestFixture::init('getbyrequestid');
-logTestFixture::write(array(
-    logTestFixture::event('event-request-admin', array(
+$logRoot = syslogTestFixture::init('getbyrequestid');
+syslogTestFixture::write(array(
+    syslogTestFixture::event('event-request-admin', array(
         'time'      => gmdate('Y-m-d\TH:i:s\Z', time() - 10),
         'requestID' => 'request-1',
         'fields'    => array('account' => 'admin'),
     )),
-    logTestFixture::event('event-request-empty', array(
+    syslogTestFixture::event('event-request-empty', array(
         'time'      => gmdate('Y-m-d\TH:i:s\Z', time() - 20),
         'requestID' => 'request-1',
         'level'     => 'notice',
         'fields'    => array('account' => ''),
     )),
-    logTestFixture::event('event-request-user', array(
+    syslogTestFixture::event('event-request-user', array(
         'time'      => gmdate('Y-m-d\TH:i:s\Z', time() - 30),
         'requestID' => 'request-1',
         'level'     => 'info',
         'fields'    => array('account' => 'user1'),
     )),
-    logTestFixture::event('event-other-request', array(
+    syslogTestFixture::event('event-other-request', array(
         'time'      => gmdate('Y-m-d\TH:i:s\Z', time() - 40),
         'requestID' => 'request-2',
         'fields'    => array('account' => 'admin'),
     )),
-    logTestFixture::event('event-prefix-request', array(
+    syslogTestFixture::event('event-prefix-request', array(
         'time'      => gmdate('Y-m-d\TH:i:s\Z', time() - 50),
         'requestID' => 'request-10',
         'fields'    => array('account' => 'admin'),
@@ -55,7 +55,7 @@ logTestFixture::write(array(
 ));
 
 su('admin');
-$log = new logModelTest();
+$log = new syslogModelTest();
 
 $adminLogs      = $log->getByRequestIDTest('request-1');
 $userLogs       = $log->getByRequestIDTest('request-1', 'user1');
@@ -73,4 +73,4 @@ r(count($notFoundLogs)) && p() && e('0');
 r(count($accountless)) && p() && e('1');
 r(count($prefixLogs)) && p() && e('1');
 
-logTestFixture::cleanup($logRoot);
+syslogTestFixture::cleanup($logRoot);

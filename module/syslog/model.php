@@ -3,7 +3,7 @@ declare(strict_types=1);
 /**
  * 统一 JSONL 日志模型。
  */
-class logModel extends model
+class syslogModel extends model
 {
     /**
      * 业务/集成日志允许写入和查询的字段。
@@ -236,7 +236,7 @@ class logModel extends model
      */
     public function topicName(string $topic): string
     {
-        $list = isset($this->lang->log->topicList) && is_array($this->lang->log->topicList) ? $this->lang->log->topicList : array();
+        $list = isset($this->lang->syslog->topicList) && is_array($this->lang->syslog->topicList) ? $this->lang->syslog->topicList : array();
         return (string)($list[$topic] ?? $topic);
     }
 

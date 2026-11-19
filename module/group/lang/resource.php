@@ -72,7 +72,7 @@ $lang->moduleOrder[190] = 'file';
 $lang->moduleOrder[195] = 'misc';
 $lang->moduleOrder[200] = 'backup';
 $lang->moduleOrder[205] = 'cron';
-$lang->moduleOrder[206] = 'log';
+$lang->moduleOrder[206] = 'syslog';
 $lang->moduleOrder[210] = 'dev';
 $lang->moduleOrder[215] = 'editor';
 $lang->moduleOrder[220] = 'message';
@@ -2057,10 +2057,10 @@ $lang->admin->methodOrder[40] = 'tableEngine';
 $lang->admin->methodOrder[45] = 'charset';
 $lang->admin->methodOrder[50] = 'dbview';
 
-/* Log. */
-$lang->resource->log = new stdclass();
-$lang->resource->log->browse = 'browseAbbr';
-$lang->resource->log->view   = 'viewAbbr';
+/* System log. */
+$lang->resource->syslog = new stdclass();
+$lang->resource->syslog->browse = 'browseAbbr';
+$lang->resource->syslog->view   = 'viewAbbr';
 
 /* Cache. */
 $lang->resource->cache = new stdclass();

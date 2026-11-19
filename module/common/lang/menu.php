@@ -902,7 +902,7 @@ $lang->navGroup->system        = 'system';
 $lang->navGroup->serverroom    = 'devops';
 $lang->navGroup->holiday       = 'admin';
 $lang->navGroup->cache         = 'admin';
-$lang->navGroup->log           = 'admin';
+$lang->navGroup->syslog        = 'admin';
 
 $lang->navGroup->aiapp = 'aiapp';
 
