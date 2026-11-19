@@ -392,6 +392,16 @@ class upgradeModel extends model
         /* Means open source/pro upgrade to biz or max. */
         if($this->config->edition != 'open' && $this->config->edition != 'gitfox' && ($fromEdition == 'open' || $fromEdition == 'pro'))
         {
+            /*
+              TODO【升级-跨版本内置流程数据-补齐】
+              现状：open/pro 升到付费版时未执行付费版内置流程初始化；但 21.7.9 已可能写入流程主记录，直接调用 initAllWorkflowGroup() 会产生两套同 code 流程。
+              设计（伪代码）：
+                ...原 importBuildinModules/importLiteModules/addSubStatus/processDataset 保持...
+                $methods['syncMissingWorkflowGroupData'] = []; // 按 code 复用流程组，再补齐缺失过程和活动
+              备注：
+                - 新方法只补缺失数据，不重建已有流程组；检查单和交付物也按 workflowGroup 查询后补齐。
+                - executeUpgradeMethod() 已记录方法执行状态；仍需保证中断后重试幂等。
+            */
             $methods['importBuildinModules'] = [];
             $methods['importLiteModules']    = [];
             $methods['addSubStatus']         = [];
@@ -406,6 +416,39 @@ class upgradeModel extends model
         $methods['deletePatch']                = [];
 
         return $methods;
+    }
+
+    #region
+    #
+    # 入参：无（升级上下文调用；来源 upgradeModel::getOtherMethods）
+    # 权限：无（内部方法；仅升级流程 executeOthers 调用）
+    # 参照：install::step5 的 workflowGroup::initAllWorkflowGroup；upgradeModel::upgradeProcessAndActivity。
+    #
+    # 处理流程（伪代码）：
+    #   if($this->config->edition == 'open' || $this->config->edition == 'gitfox') return true;
+    #   $groupMap = 查询 TABLE_WORKFLOWGROUP 中 type=project、deleted=0 的 code:id；
+    #   foreach(付费版 workflowGroup 提供的内置模板 as $code => $template)
+    #   {
+    #       $group = $groupMap[$code] ?? 按模板创建流程组;          // 已有 code 必须复用，禁止重复创建
+    #       if(该流程组没有过程) workflowGroup->addProcessAndActivity(...); // 复用付费版模板初始化
+    #       foreach($template 的活动、检查单、交付物 as $item) 按 workflowGroup 和稳定名称查重后只插入缺失项;
+    #       if(dao::isError()) return false;
+    #   }
+    #   return true;
+    #
+    # 副作用：仅插入缺失流程数据；不更新用户已有流程、不改项目与流程关联。
+    # 边界：无模板 -> 直接成功；已有 code -> 复用；重复执行 -> 不新增记录；中途失败 -> 返回 false，重试仍幂等。
+    # 前端：无（纯后端升级方法）。
+    #endregion
+    /**
+     * 补齐跨版本升级缺失的内置项目流程数据。
+     * Sync missing built-in project workflow data during cross-edition upgrades.
+     *
+     * @access public
+     * @return bool
+     */
+    public function syncMissingWorkflowGroupData(): bool
+    {
     }
 
     /**
