@@ -190,7 +190,7 @@ $lang->install->groupList['LIMITED']['desc']      = '受限用戶分組(只能�
 $lang->install->groupList['PROJECTADMIN']['name'] = '項目管理員';
 $lang->install->groupList['PROJECTADMIN']['desc'] = '項目管理員可以維護項目的權限';
 
-$lang->install->cronList[''] = '監控定時任務';
+$lang->install->cronList['']                                            = '監控定時任務';
 $lang->install->cronList['moduleName=execution&methodName=computeBurn'] = '更新燃盡圖';
 $lang->install->cronList['moduleName=report&methodName=remind']         = '每日任務提醒';
 $lang->install->cronList['moduleName=svn&methodName=run']               = '同步SVN';
@@ -199,7 +199,7 @@ $lang->install->cronList['moduleName=backup&methodName=backup']         = '備�
 $lang->install->cronList['moduleName=mail&methodName=asyncSend']        = '非同步發信';
 $lang->install->cronList['moduleName=webhook&methodName=asyncSend']     = '非同步發送Webhook';
 $lang->install->cronList['moduleName=admin&methodName=deleteLog']       = '刪除過期日誌';
-$lang->install->cronList['moduleName=log&methodName=deleteExpired']     = '刪除過期日誌';
+$lang->install->cronList['moduleName=syslog&methodName=deleteExpired']  = '刪除過期日誌';
 $lang->install->cronList['moduleName=todo&methodName=createCycle']      = '生成周期性待辦';
 $lang->install->cronList['moduleName=ci&methodName=initQueue']          = '創建周期性任務';
 $lang->install->cronList['moduleName=ci&methodName=checkCompileStatus'] = '同步Jenkins任務狀態';

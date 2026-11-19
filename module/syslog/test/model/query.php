@@ -3,7 +3,7 @@
 
 /**
 
-title=测试 logModel 查看器查询与能力；
+title=测试 syslogModel 查看器查询与能力；
 timeout=0
 cid=0
 
@@ -18,28 +18,28 @@ cid=0
 
 include dirname(__FILE__, 5) . '/test/lib/init.php';
 include dirname(__FILE__, 2) . '/lib/model.class.php';
-require_once dirname(__FILE__, 2) . '/lib/logfixture.class.php';
+require_once dirname(__FILE__, 2) . '/lib/syslogfixture.class.php';
 
 error_reporting(E_ERROR);
 
-$logRoot = logTestFixture::init('query');
-logTestFixture::write(array(
-    logTestFixture::event('event-warning-1', array(
+$logRoot = syslogTestFixture::init('query');
+syslogTestFixture::write(array(
+    syslogTestFixture::event('event-warning-1', array(
         'time'  => gmdate('Y-m-d\TH:i:s\Z', time() - 10),
         'level' => 'warning',
     )),
-    logTestFixture::event('event-warning-2', array(
+    syslogTestFixture::event('event-warning-2', array(
         'time'  => gmdate('Y-m-d\TH:i:s\Z', time() - 20),
         'level' => 'warning',
     )),
-    logTestFixture::event('event-info', array(
+    syslogTestFixture::event('event-info', array(
         'time'  => gmdate('Y-m-d\TH:i:s\Z', time() - 30),
         'level' => 'info',
     )),
 ));
 
 su('admin');
-$log     = new logModelTest();
+$log     = new syslogModelTest();
 $filters = array('topics' => array('error'), 'levels' => array('warning'), 'fromDate' => date('Ymd'), 'toDate' => date('Ymd'));
 $result  = $log->browseLogsTest($filters, 0, 1);
 $caps    = $log->capabilitiesTest();
@@ -51,4 +51,4 @@ r(count($result['list'])) && p() && e('1');
 r($result['list'][0]['eventID']) && p() && e('event-warning-1');
 r($log->countLogsTest($filters)) && p() && e('2');
 
-logTestFixture::cleanup($logRoot);
+syslogTestFixture::cleanup($logRoot);

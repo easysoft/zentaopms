@@ -80,7 +80,7 @@ class entryModel extends model
     {
         $limit  = $pager ? (int)$pager->recPerPage : 20;
         $offset = $pager ? max(0, ((int)$pager->pageID - 1) * $limit) : 0;
-        $result = $this->loadModel('log')->getList(array('fields' => array('objectType' => 'entry', 'objectID' => (string)$id)), $offset, $limit, $orderBy);
+        $result = $this->loadModel('syslog')->getList(array('fields' => array('objectType' => 'entry', 'objectID' => (string)$id)), $offset, $limit, $orderBy);
         if($pager) $pager->recTotal = $result['total'];
         $logs = array();
         foreach($result['list'] as $log) $logs[$log->id] = $log;
@@ -163,7 +163,7 @@ class entryModel extends model
      */
     public function saveLog(int $entryID, string $url): bool
     {
-        return $this->loadModel('log')->save(array(
+        return $this->loadModel('syslog')->save(array(
             'objectType' => 'entry',
             'objectID'   => $entryID,
             'url'        => $url,

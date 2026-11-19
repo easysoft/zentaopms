@@ -3,9 +3,9 @@ declare(strict_types=1);
 
 require_once dirname(__FILE__, 5) . '/test/lib/test.class.php';
 
-class logModelTest extends baseTest
+class syslogModelTest extends baseTest
 {
-    protected $moduleName = 'log';
+    protected $moduleName = 'syslog';
     protected $className  = 'model';
 
     /**

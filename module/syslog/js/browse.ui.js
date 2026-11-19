@@ -22,7 +22,7 @@ window.logBrowseLink = function(dedupe)
     const toDate   = ($('[name="toDate"]').val() || '').replace(/-/g, '');
     const type     = logBrowseType === 'bysearch' ? 'bysearch' : 'all';
     const queryID  = logBrowseType === 'bysearch' ? logQueryID : '';
-    return $.createLink('log', 'browse', 'type=' + type + '&queryID=' + queryID + '&topic=' + logTopic + '&fromDate=' + fromDate + '&toDate=' + toDate + '&dedupe=' + dedupe);
+    return $.createLink('syslog', 'browse', 'type=' + type + '&queryID=' + queryID + '&topic=' + logTopic + '&fromDate=' + fromDate + '&toDate=' + toDate + '&dedupe=' + dedupe);
 };
 
 window.changeLogDate = function()

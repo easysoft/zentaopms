@@ -3142,26 +3142,13 @@ class taskModel extends model
         $taskTeams = $this->getTeamMembersByIdList(array_keys($workhourList));
 
         /* 检查所有任务的工时数据，避免部分任务记录成功、部分任务记录失败。*/
-        /*
-          TODO【任务-批量记工时-按行日期】
-          现状：批量记录时忽略每条工时记录提交的 date，统一覆盖为 helper::today()。
-          设计（伪代码）：
-            ...
-            保留任务和团队读取；
-            if(empty($workhour->date)) $workhour->date = helper::today(); // 默认当天
-            $this->checkWorkhour($task, array($taskID => $workhour));
-          备注：
-            - 有提交日期时必须保留原值，后续 recordWorkhour 按该日期写入 effort。
-            - 未来日期校验继续由 checkWorkhour 负责。
-        */
-        $today = helper::today();
         foreach($workhourList as $taskID => $workhour)
         {
             $task = zget($tasks, $taskID);
             if(empty($task)) continue;
 
             $task->team = zget($taskTeams, $taskID, array());
-            $workhour->date = $today;
+            if(empty($workhour->date)) $workhour->date = helper::today();
 
             $this->checkWorkhour($task, array($taskID => $workhour));
         }
