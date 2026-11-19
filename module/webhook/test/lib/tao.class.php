@@ -356,7 +356,7 @@ class webhookTaoTest extends baseTest
 
         if($result)
         {
-            $logs = $this->objectModel->loadModel('log')->getList(array('fields' => array('objectType' => 'webhook', 'objectID' => (string)$webhook->id, 'action' => (string)$actionID)), 0, 1, 'time_desc');
+            $logs = $this->objectModel->loadModel('syslog')->getList(array('fields' => array('objectType' => 'webhook', 'objectID' => (string)$webhook->id, 'action' => (string)$actionID)), 0, 1, 'time_desc');
             return $logs['list'][0] ?? false;
         }
 

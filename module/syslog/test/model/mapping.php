@@ -3,7 +3,7 @@
 
 /**
 
-title=测试 logModel topic 与级别映射；
+title=测试 syslogModel topic 与级别映射；
 timeout=0
 cid=0
 
@@ -22,7 +22,7 @@ include dirname(__FILE__, 5) . '/test/lib/init.php';
 include dirname(__FILE__, 2) . '/lib/model.class.php';
 
 su('admin');
-$log = new logModelTest();
+$log = new syslogModelTest();
 
 r($log->topicForObjectTypeTest('webhook')) && p() && e('webhook');
 r($log->topicForObjectTypeTest('entry')) && p() && e('entry_access');

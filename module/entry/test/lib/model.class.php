@@ -102,7 +102,7 @@ class entryModelTest extends baseTest
         $this->instance->saveLog($entryID, $url);
         if(dao::isError()) return dao::getError();
 
-        $result = $this->instance->loadModel('log')->getList(array('fields' => array('objectType' => 'entry', 'objectID' => (string)$entryID)), 0, 1, 'time_desc');
+        $result = $this->instance->loadModel('syslog')->getList(array('fields' => array('objectType' => 'entry', 'objectID' => (string)$entryID)), 0, 1, 'time_desc');
         return $result['list'][0] ?? false;
     }
 

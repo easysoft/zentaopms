@@ -3,20 +3,20 @@ declare(strict_types=1);
 /**
  * 日志查看器辅助逻辑。
  */
-class logZen extends log
+class syslogZen extends syslog
 {
     protected function buildSearchForm(array $searchConfig, string|int $queryID, string $actionURL)
     {
         $searchConfig['queryID']   = (int)$queryID;
         $searchConfig['actionURL'] = $actionURL;
-        if(isset($searchConfig['params']['level'])) $searchConfig['params']['level']['values'] = $this->lang->log->levelNameList;
+        if(isset($searchConfig['params']['level'])) $searchConfig['params']['level']['values'] = $this->lang->syslog->levelNameList;
         $this->loadModel('search')->setSearchParams($searchConfig);
     }
 
     public function buildBrowseMenu(string $currentTopic)
     {
-        $topicList = isset($this->lang->log->topicList) && is_array($this->lang->log->topicList) ? $this->lang->log->topicList : array();
-        $mainTabs  = isset($this->config->log->browseTabs) && is_array($this->config->log->browseTabs) ? $this->config->log->browseTabs : array();
+        $topicList = isset($this->lang->syslog->topicList) && is_array($this->lang->syslog->topicList) ? $this->lang->syslog->topicList : array();
+        $mainTabs  = isset($this->config->syslog->browseTabs) && is_array($this->config->syslog->browseTabs) ? $this->config->syslog->browseTabs : array();
         $topics    = $this->getBrowseTopics();
 
         $featureBar = array();
@@ -34,22 +34,22 @@ class logZen extends log
         if(!empty($moreItems))
         {
             $featureBar['more'] = $this->lang->more;
-            if(!isset($this->lang->log->moreSelects)) $this->lang->log->moreSelects = array();
-            $this->lang->log->moreSelects['browse']['more'] = $moreItems;
+            if(!isset($this->lang->syslog->moreSelects)) $this->lang->syslog->moreSelects = array();
+            $this->lang->syslog->moreSelects['browse']['more'] = $moreItems;
         }
-        $this->lang->log->featureBar['browse'] = $featureBar;
+        $this->lang->syslog->featureBar['browse'] = $featureBar;
     }
 
     public function getBrowseTopics(): array
     {
         $topics = array_keys($this->app->service('log')->topicConfig());
-        $hidden = isset($this->config->log->browseHiddenTopics) && is_array($this->config->log->browseHiddenTopics) ? $this->config->log->browseHiddenTopics : array();
+        $hidden = isset($this->config->syslog->browseHiddenTopics) && is_array($this->config->syslog->browseHiddenTopics) ? $this->config->syslog->browseHiddenTopics : array();
         return array_values(array_diff($topics, $hidden));
     }
 
     public function getLogSearchFilters(int $queryID): array
     {
-        $queryName = 'logForm';
+        $queryName = 'syslogForm';
         if($queryID)
         {
             $query = $this->loadModel('search')->getQuery($queryID);

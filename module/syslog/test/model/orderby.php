@@ -3,7 +3,7 @@
 
 /**
 
-title=测试 logModel 排序参数兼容；
+title=测试 syslogModel 排序参数兼容；
 timeout=0
 cid=0
 
@@ -19,7 +19,7 @@ include dirname(__FILE__, 5) . '/test/lib/init.php';
 include dirname(__FILE__, 2) . '/lib/model.class.php';
 
 su('admin');
-$log = new logModelTest();
+$log = new syslogModelTest();
 
 r($log->normalizeOrderByTest('id_asc')) && p() && e('time_asc');
 r($log->normalizeOrderByTest('date_asc')) && p() && e('time_asc');

@@ -3,7 +3,7 @@ declare(strict_types=1);
 /**
  * 统一 JSONL 日志查看器。
  */
-class log extends control
+class syslog extends control
 {
     /**
      * 浏览 JSONL 日志。
@@ -28,13 +28,13 @@ class log extends control
         $pager = new pager($recTotal, $recPerPage, $pageID);
 
         $queryID = $type === 'bysearch' ? (int)$queryID : 0;
-        $caps    = $this->log->capabilities();
+        $caps    = $this->syslog->capabilities();
         $orderBy = $this->normalizeOrderBy($orderBy);
         $topic   = $this->getBrowseTopic($topic);
         $window  = $this->getBrowseWindow($fromDate, $toDate);
         $dedupe  = $topic === 'error' && !empty($caps['dedupe']) && $this->hasDedupe($dedupe);
 
-        $actionURL = $this->createLink('log', 'browse', array(
+        $actionURL = $this->createLink('syslog', 'browse', array(
             'type'     => 'bysearch',
             'queryID'  => 'myQueryID',
             'topic'    => $topic,
@@ -43,11 +43,11 @@ class log extends control
             'dedupe'   => $dedupe ? 1 : '',
             'orderBy'  => $orderBy,
         ));
-        $this->logZen->buildSearchForm($this->config->log->search, $queryID, $actionURL);
-        $this->logZen->buildBrowseMenu($topic);
+        $this->syslogZen->buildSearchForm($this->config->syslog->search, $queryID, $actionURL);
+        $this->syslogZen->buildBrowseMenu($topic);
 
         $filters = $this->getBrowseFilters();
-        if($type === 'bysearch') $filters = array_merge($this->logZen->getLogSearchFilters($queryID), $filters);
+        if($type === 'bysearch') $filters = array_merge($this->syslogZen->getLogSearchFilters($queryID), $filters);
         if($dedupe) $filters['dedupe'] = true;
         $filters['topics']   = array($topic);
         $filters['fromDate'] = str_replace('-', '', $window['from']);
@@ -56,9 +56,9 @@ class log extends control
         $fullScan = !empty($filters['dedupe']) || !in_array($orderBy, array('time_desc', 'time_asc'), true);
         $maxRows  = (int)($caps['maxPageRows'] ?? 0);
         $offset   = max(0, ($pager->pageID - 1) * $pager->recPerPage);
-        $result   = $this->log->browseLogs($filters, $offset, $pager->recPerPage, $orderBy);
+        $result   = $this->syslog->browseLogs($filters, $offset, $pager->recPerPage, $orderBy);
 
-        $realTotal = $fullScan || !empty($caps['exactBrowseTotal']) ? (int)$result['total'] : $this->log->countLogs($filters);
+        $realTotal = $fullScan || !empty($caps['exactBrowseTotal']) ? (int)$result['total'] : $this->syslog->countLogs($filters);
         $pageTotal = $maxRows > 0 && $realTotal > $maxRows ? $maxRows : $realTotal;
         $capped    = $pageTotal < $realTotal || ($fullScan && !empty($result['truncated']));
         $cappedInfo = array(
@@ -74,7 +74,7 @@ class log extends control
             $pager->pageID = max(1, $pager->pageTotal);
             $pager->setPageTotal();
             $offset = max(0, ($pager->pageID - 1) * $pager->recPerPage);
-            $result = $this->log->browseLogs($filters, $offset, $pager->recPerPage, $orderBy);
+            $result = $this->syslog->browseLogs($filters, $offset, $pager->recPerPage, $orderBy);
         }
 
         $queryVars = array(
@@ -91,14 +91,14 @@ class log extends control
         {
             $log = (object)$row;
             $log->levelName    = $this->levelName((string)$log->level);
-            $log->levelType    = $this->log->getLevelType((string)$log->level);
-            $log->topicName    = $this->log->topicName((string)$log->topic);
+            $log->levelType    = $this->syslog->getLevelType((string)$log->level);
+            $log->topicName    = $this->syslog->topicName((string)$log->topic);
             $log->moduleMethod = trim(($log->module ?? '') . (($log->method ?? '') !== '' ? '/' . $log->method : ''));
             $log->timeLabel    = $this->formatTime((string)($log->time ?? ''));
             $logList[] = $log;
         }
 
-        $this->view->title           = $this->lang->log->common . $this->lang->hyphen . $this->lang->log->browse;
+        $this->view->title           = $this->lang->syslog->common . $this->lang->hyphen . $this->lang->syslog->browse;
         $this->view->logList         = $logList;
         $this->view->pager           = $pager;
         $this->view->orderBy         = $orderBy;
@@ -129,18 +129,18 @@ class log extends control
      */
     public function view(string $eventID = '')
     {
-        if($eventID === '') return $this->sendError($this->lang->log->notFound);
-        $log = $this->log->getByEventID($eventID);
-        if(!$log) return $this->sendError($this->lang->log->notFound);
+        if($eventID === '') return $this->sendError($this->lang->syslog->notFound);
+        $log = $this->syslog->getByEventID($eventID);
+        if(!$log) return $this->sendError($this->lang->syslog->notFound);
 
         $log->levelName = $this->levelName((string)$log->level);
-        $log->levelType = $this->log->getLevelType((string)$log->level);
-        $log->topicName = $this->log->topicName((string)$log->topic);
+        $log->levelType = $this->syslog->getLevelType((string)$log->level);
+        $log->topicName = $this->syslog->topicName((string)$log->topic);
         $log->timeLabel = $this->formatTime((string)($log->time ?? ''));
         if(isset($log->firstTime)) $log->firstTimeLabel = $this->formatTime((string)$log->firstTime);
         if(isset($log->lastTime))  $log->lastTimeLabel  = $this->formatTime((string)$log->lastTime);
 
-        $this->view->title = $this->lang->log->view;
+        $this->view->title = $this->lang->syslog->view;
         $this->view->log   = $log;
         $this->display();
     }
@@ -156,17 +156,17 @@ class log extends control
     public function ajaxGetLog(string $requestID = '')
     {
         $requestID = helper::safe64Decode($requestID);
-        if($requestID === '') return $this->send(array('result' => 'fail', 'message' => $this->lang->log->notFound));
+        if($requestID === '') return $this->send(array('result' => 'fail', 'message' => $this->lang->syslog->notFound));
 
         $account = (string)($this->app->user->account ?? '');
         $isAdmin = !empty($this->app->user->admin);
-        $logs    = $this->log->getByRequestID($requestID, $isAdmin ? '' : $account);
-        if(empty($logs)) return $this->send(array('result' => 'fail', 'message' => $this->lang->log->notFound));
+        $logs    = $this->syslog->getByRequestID($requestID, $isAdmin ? '' : $account);
+        if(empty($logs)) return $this->send(array('result' => 'fail', 'message' => $this->lang->syslog->notFound));
         foreach($logs as $log)
         {
             $log->levelName = $this->levelName((string)$log->level);
-            $log->levelType = $this->log->getLevelType((string)$log->level);
-            $log->topicName = $this->log->topicName((string)$log->topic);
+            $log->levelType = $this->syslog->getLevelType((string)$log->level);
+            $log->topicName = $this->syslog->topicName((string)$log->topic);
         }
         return $this->send(array('result' => 'success', 'data' => $logs));
     }
@@ -194,7 +194,7 @@ class log extends control
      */
     protected function levelName(string $level): string
     {
-        return isset($this->lang->log->levelNameList[$level]) ? $this->lang->log->levelNameList[$level] : $level;
+        return isset($this->lang->syslog->levelNameList[$level]) ? $this->lang->syslog->levelNameList[$level] : $level;
     }
 
     /**
@@ -230,7 +230,7 @@ class log extends control
      */
     protected function getBrowseTopic(string $topic = ''): string
     {
-        $topics = $this->logZen->getBrowseTopics();
+        $topics = $this->syslogZen->getBrowseTopics();
         if($topic === '') $topic = (string)zget($_GET, 'topic', '');
         $topic = trim($topic);
         if($topic !== '' && in_array($topic, $topics, true)) return $topic;

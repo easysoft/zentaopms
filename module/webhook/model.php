@@ -92,7 +92,7 @@ class webhookModel extends model
     {
         $limit  = $pager ? (int)$pager->recPerPage : 20;
         $offset = $pager ? max(0, ((int)$pager->pageID - 1) * $limit) : 0;
-        $result = $this->loadModel('log')->getList(array('fields' => array('objectType' => 'webhook', 'objectID' => (string)$id)), $offset, $limit, $orderBy);
+        $result = $this->loadModel('syslog')->getList(array('fields' => array('objectType' => 'webhook', 'objectID' => (string)$id)), $offset, $limit, $orderBy);
         if($pager) $pager->recTotal = $result['total'];
         $logs = array();
         foreach($result['list'] as $log) $logs[$log->id] = $log;
@@ -870,7 +870,7 @@ class webhookModel extends model
      */
     public function saveLog(object $webhook, int $actionID, string $data, string|int $result): bool
     {
-        return $this->loadModel('log')->save(array(
+        return $this->loadModel('syslog')->save(array(
             'objectType'  => 'webhook',
             'objectID'    => $webhook->id,
             'action'      => $actionID,

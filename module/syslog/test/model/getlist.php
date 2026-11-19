@@ -3,7 +3,7 @@
 
 /**
 
-title=测试 logModel::getList();
+title=测试 syslogModel::getList();
 timeout=0
 cid=0
 
@@ -19,40 +19,40 @@ cid=0
 
 include dirname(__FILE__, 5) . '/test/lib/init.php';
 include dirname(__FILE__, 2) . '/lib/model.class.php';
-require_once dirname(__FILE__, 2) . '/lib/logfixture.class.php';
+require_once dirname(__FILE__, 2) . '/lib/syslogfixture.class.php';
 
 error_reporting(E_ERROR);
 
-$logRoot = logTestFixture::init('getlist');
-logTestFixture::write(array(
-    logTestFixture::event('event-webhook', array(
+$logRoot = syslogTestFixture::init('getlist');
+syslogTestFixture::write(array(
+    syslogTestFixture::event('event-webhook', array(
         'time'    => gmdate('Y-m-d\TH:i:s\Z', time() - 30),
         'topic'   => 'webhook',
         'message' => 'webhook message',
         'fields'  => array('objectType' => 'webhook', 'objectID' => '11', 'action' => 'webhookAction'),
     )),
-    logTestFixture::event('event-entry', array(
+    syslogTestFixture::event('event-entry', array(
         'time'    => gmdate('Y-m-d\TH:i:s\Z', time() - 60),
         'topic'   => 'entry_access',
         'message' => 'entry message',
         'fields'  => array('objectType' => 'entry', 'objectID' => '22', 'action' => 'entryAction'),
     )),
-    logTestFixture::event('event-report', array(
+    syslogTestFixture::event('event-report', array(
         'time'    => gmdate('Y-m-d\TH:i:s\Z', time() - 90),
         'topic'   => 'report_generation',
         'message' => 'report message',
         'fields'  => array('objectType' => 'reporttemplate', 'objectID' => '33', 'action' => 'reportAction'),
     )),
-    logTestFixture::event('event-error', array(
+    syslogTestFixture::event('event-error', array(
         'time'    => gmdate('Y-m-d\TH:i:s\Z', time() - 10),
         'topic'   => 'error',
         'message' => 'error message',
-        'fields'  => array('module' => 'log', 'method' => 'browse'),
+        'fields'  => array('module' => 'syslog', 'method' => 'browse'),
     )),
 ));
 
 su('admin');
-$log = new logModelTest();
+$log = new syslogModelTest();
 
 $all       = $log->getListTest(array());
 $webhook   = $log->getListTest(array('fields' => array('objectType' => 'webhook', 'objectID' => '11')));
@@ -67,4 +67,4 @@ r(count($unknown['list'])) && p() && e('0');
 r($paginated['total']) && p() && e('3');
 r(count($paginated['list'])) && p() && e('1');
 
-logTestFixture::cleanup($logRoot);
+syslogTestFixture::cleanup($logRoot);
