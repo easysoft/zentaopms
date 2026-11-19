@@ -50,6 +50,16 @@ if($execution->type == 'kanban')
 }
 $items[] = array('name' => 'name', 'control' => 'colorInput', 'label' => $lang->task->name, 'width' => '240px');
 $items[] = array('name' => 'isParent', 'control' => 'hidden', 'value' => '0');
+/*
+ * TODO【任务批量创建-缓存筛选状态字段】
+ * 现状：批量表单无该字段，复选框状态未进入缓存。
+ * 改动：在 $items 中新增隐藏字段 autoSaveZeroTaskStory。
+ * 逻辑：字段值 0/1，随批量表单每行进入缓存；切换复选框时由页面脚本更新。
+ * 影响：仅任务批量创建页；字段不进入任务提交数据（form::batchData 不采集未配置字段）。
+ * 计划键值与取值：
+ *   'name' => 'autoSaveZeroTaskStory'，'control' => 'hidden'
+ *   'hidden' => true，'value' => '0'
+ */
 $items[] = array('name' => 'type', 'label' => $lang->task->type, 'control' => 'picker', 'items' => $lang->task->typeList, 'value' => 'devel', 'width' => '160px', 'ditto' => true, 'defaultDitto' => !empty($_POST['deliverableIdList']) ? false : true, 'data-on' => 'change', 'data-call' => 'changeType', 'data-params' => 'event');
 $items[] = array('name' => 'assignedTo', 'label' => $lang->task->assignedTo, 'control' => array('control' => 'taskAssignedTo', 'manageLink' => ($manageLink ? $manageLink : '')), 'items' => $members, 'width' => '200px', 'ditto' => true);
 $items[] = array('name' => 'pri', 'label' => $lang->task->pri, 'control' => array('control' => 'priPicker', 'required' => true), 'value' => 3, 'ditto' => true, 'items' => $lang->task->priList, 'width' => '110px');
