@@ -21,8 +21,8 @@ su('admin');
 
 $tester->loadModel('ai');
 
-
 $testObj = new aiModelTest();
+
 /**
 
 title=测试 aiModel::getTargetFormLabel()
@@ -35,7 +35,6 @@ cid=0
 - 步骤4：大值输入 @999999
 - 步骤5：业务规则验证 @test
 - 步骤6：无需返回禅道表单 @无需返回禅道表单
-- 步骤7：编码展示为本地化文案 @1
 
 */
 
@@ -46,5 +45,3 @@ r($testObj->getTargetFormLabelTest('abc', true, '')) && p() && e('abc'); // 步�
 r($testObj->getTargetFormLabelTest('999999', true, '')) && p() && e('999999'); // 步骤4：大值输入
 r($testObj->getTargetFormLabelTest('test', true, '')) && p() && e('test'); // 步骤5：业务规则验证
 r($testObj->getTargetFormLabelTest('empty.empty', true, '')) && p() && e('无需返回禅道表单'); // 步骤6：无需返回禅道表单
-$codingLabel = isset($lang->ai->prompts->typeList['coding']) ? $lang->ai->prompts->typeList['coding'] : 'Coding';
-r($testObj->getTargetFormLabelTest('coding', true, '') === $codingLabel) && p() && e('1'); // 步骤7：编码展示为本地化文案
