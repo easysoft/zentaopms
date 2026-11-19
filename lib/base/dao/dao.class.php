@@ -219,6 +219,26 @@ class baseDAO
     public static $realTimeFile = '';
 
     /**
+     * 将升级期间实时执行的 SQL 写入统一日志。
+     */
+    protected static function logRealtime(string $sql): void
+    {
+        $app = $GLOBALS['app'] ?? null;
+        if(!is_object($app) || !method_exists($app, 'service')) return;
+        try
+        {
+            $app->service('log')->send($sql, array(
+                'topic'  => 'upgrade',
+                'level'  => 'info',
+                'fields' => array('source' => 'dao_realtime'),
+            ));
+        }
+        catch(Throwable $exception)
+        {
+        }
+    }
+
+    /**
      * 缓存已经查询过的表结构。
      * Cache desc tables.
      *
@@ -1081,7 +1101,7 @@ class baseDAO
         try
         {
             /* Real-time save log. */
-            if(dao::$realTimeLog && dao::$realTimeFile) file_put_contents(dao::$realTimeFile, $sql . "\n", FILE_APPEND);
+            if(dao::$realTimeLog) self::logRealtime($sql);
 
             $method = $this->method;
             $this->reset();
@@ -1268,7 +1288,7 @@ class baseDAO
         try
         {
             /* Real-time save log. */
-            if(dao::$realTimeLog && dao::$realTimeFile) file_put_contents(dao::$realTimeFile, $sql . "\n", FILE_APPEND);
+            if(dao::$realTimeLog) self::logRealtime($sql);
 
             $table  = $this->table;
             $method = $this->method;

@@ -1263,38 +1263,23 @@ function getVisions(): array
 }
 
 /**
- * Save debug log to the php log file which prefix with 'debug.<today>'.
+ * Save debug log to the unified JSONL log service.
  *
  * @param  mixed ...$messages
  * @return void
  */
 function debug(mixed ...$messages): void
 {
-    if(count($messages) > 1)
+    $app = $GLOBALS['app'] ?? null;
+    if(is_object($app) && method_exists($app, 'logService'))
     {
-        foreach($messages as $message) debug($message);
+        $app->logService()->debug(...$messages);
         return;
     }
 
-    $message = current($messages);
-
-    static $times = [];
-    $time     = microtime(true);
-    $duration = $times ? $time - end($times) : 0;
-    $times[]  = $time;
-
-    static $counts = [];
-    $count    = $counts ? end($counts) + 1 : 1;
-    $counts[] = $count;
-
-    $logFile  = dirname(__FILE__, 2) . '/tmp/log/debug.' . date('Ymd') . '.log.php';
-    $uid      = $_SERVER['HTTP_X_ZIN_UID'] ?? '';
-    $count    = sprintf('%04d', $count);
-    $time     = date('H:i:s');
-    $duration = round($duration, 3);
-    if($duration < 0.001) $duration = 0.001;
-    if(is_object($message) || is_array($message)) $message = json_encode($message, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE);
-    file_put_contents($logFile, $count . ($uid ? " uid=$uid" : '') . " time=$time duration={$duration}s message=$message\n", FILE_APPEND);
+    if(!class_exists('logService')) return;
+    $root = dirname(__FILE__, 2);
+    logService::forCli($root . DIRECTORY_SEPARATOR . 'tmp' . DIRECTORY_SEPARATOR . 'log' . DIRECTORY_SEPARATOR, $root)->debug(...$messages);
 }
 
 /**

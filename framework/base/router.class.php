@@ -448,6 +448,14 @@ class baseRouter
     public $requestID = '';
 
     /**
+     * 当前请求的 JSONL 日志服务。
+     *
+     * @var logService|null
+     * @access protected
+     */
+    protected $logServiceInstance = null;
+
+    /**
      * 是否正在保存错误日志，防止递归记录。
      * Whether is saving error log, prevent recursion.
      *
@@ -456,16 +464,7 @@ class baseRouter
     public $savingErrorLog = false;
 
     /**
-     * 当前请求已写入主表的错误签名，避免对同一错误本体重复发起插入。
-     * The md5 list of error bodies written in current request, avoid duplicate inserts of the same error body.
-     *
-     * @var array
-     */
-    public $savedErrorLogBodies = array();
-
-    /**
-     * 当前请求已写入关联表的记录，key为requestID|md5，同请求同错误只记录一次。
-     * The records written in current request, key is requestID|md5.
+     * 当前请求已写入的错误签名，key 为 requestID|md5。
      *
      * @var array
      */
@@ -545,6 +544,8 @@ class baseRouter
         $this->setWwwRoot();
         $this->setThemeRoot();
         $this->setDataRoot();
+        require_once $this->basePath . 'service/log/service.loader.php';
+        logServiceLoader::register();
         $this->loadMainConfig();
 
         $this->loadClass('front',  $static = true);
@@ -2827,6 +2828,34 @@ class baseRouter
     }
 
     /**
+     * 获取某个 service。
+     *
+     * @param  string $name
+     * @access public
+     * @return object
+     */
+    public function service(string $name): object
+    {
+        if(strtolower($name) === 'log') return $this->logService();
+        throw new RuntimeException("Unknown service: {$name}");
+    }
+
+    /**
+     * 获取当前请求日志服务。
+     *
+     * @access public
+     * @return logService
+     */
+    public function logService(): logService
+    {
+        if(!$this->logServiceInstance instanceof logService)
+        {
+            $this->logServiceInstance = new logService(logContext::fromApp($this));
+        }
+        return $this->logServiceInstance;
+    }
+
+    /**
      * 加载整个应用公共的配置文件。
      * Load the common config files for the app.
      *
@@ -3324,7 +3353,6 @@ class baseRouter
         if($error)
         {
             $this->saveError($error['type'], $error['message'], $error['file'], $error['line']);
-            if(!empty($this->config->debug) && (!is_dir($this->logRoot) || !is_writable($this->logRoot))) helper::end('ERROR: ' . $error['message']);
         }
     }
 
@@ -3350,15 +3378,8 @@ class baseRouter
         $message = htmlSpecialString($message);
         if(preg_match('/[^\x00-\x80]/', $message)) $message = helper::convertEncoding($message, 'gbk');
 
-        /**
-         * 框架级的错误不会产生 PHP 错误：debug 关闭时下面直接 die；$exit 为 true 时抛出的 EndResponseException 会被 www/index.php 吞掉。
-         * 这两种情况都在这里显式落库，前端才能按 requestID 拉到错误日志。debug 打开且 $exit 为 false 时，下面的
-         * trigger_error(E_USER_WARNING) 会由错误处理句柄落库，无需重复记录。
-         * Framework errors never become PHP errors: the code dies when debug is off, and the $exit branch throws an
-         * EndResponseException which is swallowed by www/index.php. Save them here so the frontend can fetch the log by
-         * requestID. When debug is on and $exit is false, trigger_error() below is recorded by the error handler.
-         */
-        if(!$this->config->debug or $exit) $this->saveErrorLog(E_USER_ERROR, $rawMessage, $file, $line, (new Exception())->getTraceAsString());
+        /* 框架错误不会产生 PHP 错误，需在结束请求前直接写入统一日志。 */
+        if(!$this->config->debug or $exit) $this->logError(E_USER_ERROR, $rawMessage, $file, $line, (new Exception())->getTraceAsString());
 
         /* Only show error when debug is open. */
         if(!$this->config->debug) die;
@@ -3412,26 +3433,9 @@ class baseRouter
             $trace = (new Exception())->getTraceAsString();
         }
 
-        /* 保存错误信息到错误日志表。Save error info to the errorlog table. */
-        $this->saveErrorLog($level, $dbMessage, $file, $line, $trace);
+        $this->logError($level, $dbMessage, $file, $line, $trace);
 
         if(empty($this->config->debug))   return true;
-        if(!is_dir($this->logRoot))       return true;
-        if(!is_writable($this->logRoot))  return true;
-
-        /*
-         * 删除设定时间之前的日志。
-         * Delete the log before the set time.
-         **/
-        if(mt_rand(0, 10) == 1)
-        {
-            $logDays = $this->config->framework->logDays ?? 14;
-            $dayTime = time() - $logDays * 24 * 3600;
-            foreach(glob($this->getLogRoot() . '*') as $logFile)
-            {
-                if(filemtime($logFile) <= $dayTime) unlink($logFile);
-            }
-        }
 
         /*
          * 忽略该错误：Redefining already defined constructor。
@@ -3458,14 +3462,6 @@ class baseRouter
         {
             $errorLog  = str_replace($this->getBasePath(), '', $errorLog);
         }
-
-        /* 保存到日志文件(Save to log file) */
-        $runMode = PHP_SAPI == 'cli' ? '_cli' : '';
-        $errorFile = $this->logRoot . "php$runMode." . date('Ymd') . '.log.php';
-        if(!is_file($errorFile)) file_put_contents($errorFile, "<?php\n die();\n?" . ">\n");
-
-        $fh = fopen($errorFile, 'a');
-        if($fh) fwrite($fh, strip_tags(htmlspecialchars_decode($errorLog))) and fclose($fh);
 
         /*
          * 如果debug > 1，直接在页面显示非严重错误。
@@ -3528,33 +3524,22 @@ class baseRouter
     }
 
     /**
-     * 保存错误信息到错误日志表。
-     * Save error info to the errorlog tables.
-     *
-     * 错误本体（file/line/level/message）以 md5 为唯一键存入 zt_errorlog，
-     * 请求入口属性（requestID/module/method/account/url）存入 zt_errorlogreq。
-     * The error body is saved to zt_errorlog keyed by md5 of file/line/level/message,
-     * while the request entry attributes are saved to zt_errorlogreq.
-     *
-     * @param  int    $level
-     * @param  string $message
-     * @param  string $file
-     * @param  int    $line
-     * @access public
-     * @return void
+     * 兼容旧调用名，将错误写入统一 JSONL 日志。
      */
     public function saveErrorLog(int $level, string $message, string $file, int $line, string $trace = '')
     {
-        $enabled = isset($this->config->errorlog->enabled) ? $this->config->errorlog->enabled : true;
-        if(!$enabled)                       return;
-        if($this->savingErrorLog)           return;
-        if($this->moduleName == 'errorlog') return;
-        if(empty($this->dbh))               return;
+        $this->logError($level, $message, $file, $line, $trace);
+        return;
+    }
 
-        $account = isset($_SESSION['user']->account) ? $_SESSION['user']->account : '';
+    /**
+     * 写入框架或 PHP 错误。
+     */
+    protected function logError(int $level, string $message, string $file, int $line, string $trace = '')
+    {
+        if($this->savingErrorLog) return;
         if(empty($this->requestID)) $this->requestID = 'sid-' . md5(uniqid('', true));
 
-        /* 隐藏安装目录的绝对路径，统一保存为相对路径。Hide absolute base path, store relative paths. */
         $basePath = $this->getBasePath();
         if($basePath)
         {
@@ -3563,50 +3548,21 @@ class baseRouter
             $trace   = str_replace($basePath, '', $trace);
         }
 
-        /* 错误本体签名，不含请求入口属性和堆栈。Signature of the error body, without request entry attributes and trace. */
-        $md5 = md5(implode("\n", array($file, (string)$line, (string)$level, $message)));
-
-        /* 同请求同错误只记录一次，命中后不再发起任何SQL。Skip duplicates in the same request without SQL. */
-        $recordKey = $this->requestID . '|' . $md5;
-        if(isset($this->savedErrorLogRecords[$recordKey])) return;
+        $signature = $this->requestID . '|' . md5(implode("\n", array($file, (string)$line, (string)$level, $message)));
+        if(isset($this->savedErrorLogRecords[$signature])) return;
+        $this->savedErrorLogRecords[$signature] = true;
 
         $this->savingErrorLog = true;
         try
         {
-            if(!isset($this->savedErrorLogBodies[$md5]))
-            {
-                try
-                {
-                    $sql  = $this->dbh->formatSQL('INSERT INTO ' . TABLE_ERRORLOG . ' (`md5`, `file`, `line`, `level`, `message`, `trace`) VALUES (?, ?, ?, ?, ?, ?)');
-                    $stmt = $this->dbh->prepare($sql);
-                    $stmt->execute(array($md5, $file, $line, $level, $message, $trace));
-                    $this->savedErrorLogBodies[$md5] = true;
-                }
-                catch(Throwable $e)
-                {
-                    /* 主键冲突或写库失败均忽略，错误本体可能已由其他请求写入。Ignore duplicate keys and other failures. */
-                }
-            }
-
-            $sql  = $this->dbh->formatSQL('INSERT INTO ' . TABLE_ERRORLOGREQ . ' (`requestID`, `md5`, `module`, `method`, `account`, `url`, `createdDate`) VALUES (?, ?, ?, ?, ?, ?, ?)');
-            $stmt = $this->dbh->prepare($sql);
-            /* module/method 在路由解析之前可能为空，插入 NULL 会因表的 NOT NULL 约束失败（关联记录写不进去，前端就按 requestID 查不到日志），统一转成字符串。module/method may be empty before the router resolves the request; inserting NULL would break the NOT NULL constraint so the request record is lost and the log cannot be fetched by requestID, cast them to string. */
-            $stmt->execute(array((string)$this->requestID, $md5, (string)$this->moduleName, (string)$this->rawMethod, (string)$account, substr((string)$this->getURI(), 0, 255), helper::now()));
-            $this->savedErrorLogRecords[$recordKey] = true;
-
-            /**
-             * 错误日志是直接走 PDO 写库的，不会像 DAO 的写方法那样刷新表缓存时间；这里按 DAO 的约定补一次。
-             * 否则开启 DAO 缓存（后台 → 系统设置 → 缓存）的站点会一直读到写入前的旧快照，表现为「分页计数是新的、列表还是旧的」。
-             * setTableCache() 会按 SQL 里出现的表逐个刷新，所以这里一次把两张表都刷了（多刷只是让这两张表的缓存多失效一次，不会误刷别人的表）。
-             * The error log rows are written with raw PDO, which never refreshes the DAO table cache time; refresh it here,
-             * otherwise sites with the DAO cache enabled keep reading the list as it was before the new logs were saved.
-             * setTableCache() refreshes every table found in the given SQL, so one call covers both tables.
-             */
-            if(!empty($this->dao)) $this->dao->setTableCache('SELECT 1 FROM ' . TABLE_ERRORLOGREQ . ', ' . TABLE_ERRORLOG);
+            $this->logService()->send($message, array(
+                'topic'  => 'error',
+                'level'  => $level,
+                'fields' => array('file' => $file, 'line' => (string)$line, 'trace' => $trace),
+            ));
         }
-        catch(Throwable $e)
+        catch(Throwable $exception)
         {
-            /* 记录失败不影响主流程。If failed to save, do not affect the main flow. */
         }
         finally
         {
@@ -3626,23 +3582,21 @@ class baseRouter
         if(!$this->config->debug) return true;
         if(!class_exists('dao')) return;
 
-        $runMode = PHP_SAPI == 'cli' ? '_cli' : '';
-        $sqlLog = $this->getLogRoot() . "sql$runMode." . date('Ymd') . '.log.php';
-        if(!is_file($sqlLog)) file_put_contents($sqlLog, "<?php\n die();\n?" . ">\n");
-
-        if(!is_writable($sqlLog)) return false;
-
-        $fh = fopen($sqlLog, 'a');
-        fwrite($fh, date('Ymd H:i:s') . ": " . $this->getURI() . "\n");
+        $log = $this->logService();
         foreach(dbh::$queries as $key => $query)
         {
-            if(!empty(dbh::$flags))     fwrite($fh, '  #Flag: '         . (dbh::$flags[$key]     ?? '') . "\n");
-            if(!empty(dbh::$durations)) fwrite($fh, '  #Query_time: '   . (dbh::$durations[$key] ?? '') . "\n");
-            if(!empty(dbh::$traces))    fwrite($fh, '  #Trigger_code: ' . (dbh::$traces[$key]    ?? '') . "\n");
-            fwrite($fh, "  $query\n");
+            $log->send((string)$query, array(
+                'topic' => 'sql',
+                'level' => 'debug',
+                'fields' => array(
+                    'queryIndex'  => (string)$key,
+                    'queryTime'   => (string)(dbh::$durations[$key] ?? ''),
+                    'triggerCode' => (string)(dbh::$traces[$key] ?? ''),
+                    'flag'        => (string)(dbh::$flags[$key] ?? ''),
+                ),
+            ));
         }
-        fwrite($fh, "\n");
-        fclose($fh);
+        return true;
     }
 
     /**

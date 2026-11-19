@@ -239,9 +239,8 @@ class admin extends control
      */
     public function deleteLog()
     {
-        $date = date(DT_DATE1, strtotime("-{$this->config->admin->log->saveDays} days"));
-        $this->dao->delete()->from(TABLE_LOG)->where('date')->lt($date)->exec();
-        return !dao::isError();
+        $this->app->service('log')->prune();
+        return true;
     }
 
     /**
@@ -346,7 +345,7 @@ class admin extends control
             return $this->send(['result' => 'success']);
         }
 
-        $this->view->title = $this->lang->metriclib->common;
+        $this->view->title = $this->lang->admin->metricLib->common;
         $this->display();
     }
 

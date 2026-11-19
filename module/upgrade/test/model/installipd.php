@@ -24,7 +24,7 @@ include dirname(__FILE__, 2) . '/lib/model.class.php';
 $upgrade = new upgradeModelTest();
 
 global $app;
-$logFile = $app->getTmpRoot() . 'log/upgrade.' . date('Ymd') . '.log.php';
+$logFile = $upgrade->getLogFile();
 $upgradeSqlLines = $app->getTmpRoot() . 'upgradeSqlLines';
 
 function initLogFile($logFile, $upgradeSqlLinesFile)
