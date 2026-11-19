@@ -976,6 +976,9 @@ class dom
     public function picker($value, $selectNumber = 0)
     {
         $picker = $this->element->findElement(WebDriverBy::xpath('parent::div'));
+
+        /* Scroll picker to the center of viewport, so fixed bars at the bottom of page (e.g. zinbar) will not intercept the click. */
+        $this->driver->executeScript("arguments[0].scrollIntoView({block: 'center', inline: 'nearest'});", array($picker));
         $picker->click();
         sleep(1);
 
