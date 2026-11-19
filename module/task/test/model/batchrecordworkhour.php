@@ -11,6 +11,8 @@ timeout=0
 cid=1
 
 - 批量记录任务1、2的工时，返回两个任务的变更 @1,2
+- 批量记录工时支持为每条记录指定日期 @2022-01-01,2022-01-02
+- 未指定日期时默认当天记录工时 @1
 
 - 记录工时后任务1的消耗工时更新为2 @2
 - 记录工时后任务1的剩余工时更新为3 @3
@@ -47,16 +49,6 @@ zenData('relationoftasks')->gen(0);
 
 $taskTest = new taskModelTest();
 
-/*
-  TODO【任务-批量记工时-日期测试】
-  现状：用例未覆盖每条记录使用独立日期和缺省日期兜底当天。
-  设计（伪代码）：
-    任务1 date = '2022-01-01'; task2 date = '2022-01-02'；
-    批量记录后查询 effort，断言两条记录日期分别为上述值；
-    再用 date 为空的记录验证实际落库日期等于 helper::today()。
-  备注：
-    - 日期断言应在首次批量记录后执行，避免后续用例数据干扰。
-*/
 $effortList = array();
 foreach(array(1, 2) as $taskID)
 {
@@ -64,11 +56,30 @@ foreach(array(1, 2) as $taskID)
     $effortList[$taskID]->consumed = 2;
     $effortList[$taskID]->left     = 3;
     $effortList[$taskID]->work     = "记录任务{$taskID}的工时";
-    $effortList[$taskID]->date     = '2022-01-01';
+    $effortList[$taskID]->date     = $taskID == 1 ? '2022-01-01' : '2022-01-02';
 }
 
 $batchResult = $taskTest->batchRecordWorkhourTest($effortList);
 r(implode(',', array_keys($batchResult))) && p() && e('1,2'); // 批量记录任务1、2的工时，返回两个任务的变更
+
+$effortDateList = $taskTest->objectModel->dao->select('objectID,date')->from(TABLE_EFFORT)
+    ->where('objectID')->in('1,2')
+    ->andWhere('objectType')->eq('task')
+    ->fetchAll('objectID');
+r($effortDateList[1]->date . ',' . $effortDateList[2]->date) && p() && e('2022-01-01,2022-01-02'); // 批量记录工时支持为每条记录指定日期
+
+$defaultDateEffort = new stdclass();
+$defaultDateEffort->consumed = 1;
+$defaultDateEffort->left     = 2;
+$defaultDateEffort->work     = '未指定日期';
+$taskTest->batchRecordWorkhourTest(array(2 => $defaultDateEffort));
+$defaultDate = $taskTest->objectModel->dao->select('date')->from(TABLE_EFFORT)
+    ->where('objectID')->eq(2)
+    ->andWhere('objectType')->eq('task')
+    ->orderBy('id_desc')
+    ->limit(1)
+    ->fetch('date');
+r($defaultDate == helper::today() ? 1 : 0) && p() && e('1'); // 未指定日期时默认当天记录工时
 
 $task1Consumed = '';
 foreach($batchResult[1] as $change)

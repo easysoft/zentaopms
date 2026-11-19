@@ -211,16 +211,9 @@ $config->task->form->recordWorkhour['work']     = array('type' => 'string', 'req
 $config->task->form->recordWorkhour['consumed'] = array('type' => 'float', 'required' => false, 'default' => array());
 $config->task->form->recordWorkhour['left']     = array('type' => 'string', 'required' => false, 'default' => array()); /* Set required to false as the required field can NOT be 0. */
 
-/*
-  TODO【任务-批量记工时-日期字段】
-  现状：batchRecordWorkhour 表单配置不接收日期，提交后的日期值会被过滤。
-  设计（伪代码）：
-    batchRecordWorkhour['date'] = array('type' => 'date', 'required' => false, 'default' => '');
-  备注：
-    - 前后端必填校验沿用单条记录工时逻辑，日期为空时由模型兜底当天。
-*/
 $config->task->form->batchRecordWorkhour = array();
 $config->task->form->batchRecordWorkhour['id']       = array('type' => 'int',    'required' => false, 'default' => 0, 'base' => true);
+$config->task->form->batchRecordWorkhour['date']     = array('type' => 'date',   'required' => false, 'default' => '');
 $config->task->form->batchRecordWorkhour['work']     = array('type' => 'string', 'required' => false, 'default' => '');
 $config->task->form->batchRecordWorkhour['consumed'] = array('type' => 'float',  'required' => false, 'default' => 0);
 $config->task->form->batchRecordWorkhour['left']     = array('type' => 'string', 'required' => false, 'default' => '');
