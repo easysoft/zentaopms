@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+
 /**
  * The model file of space module of ZenTaoPMS.
  *
@@ -689,7 +690,9 @@ class spaceModel extends model
     {
         return $this->dao->select('t1.*, t2.name AS `repoName`, t2.`spaceID` AS space')->from(TABLE_DEVOPSREPOUSER)->alias('t1')
             ->leftJoin(TABLE_REPO)->alias('t2')->on('t1.repo = t2.id')
+            ->leftJoin(TABLE_USER)->alias('t3')->on('t1.account = t3.account')
             ->where('t2.deleted')->eq(0)
+            ->andWhere('t3.deleted')->eq(0)
             ->beginIF($spaceID)->andWhere('t2.`spaceID`')->eq($spaceID)->fi()
             ->beginIF(!$spaceID)->andWhere('t2.`spaceID`')->ne(0)->fi()
             ->fetchAll();
@@ -754,7 +757,11 @@ class spaceModel extends model
             }
         }
 
-        $spaceUsers = $this->dao->select('*')->from(TABLE_DEVOPSSPACEUSER)->where('space')->eq($spaceID)->fetchAll();
+        $spaceUsers = $this->dao->select('t1.*')->from(TABLE_DEVOPSSPACEUSER)->alias('t1')
+            ->leftJoin(TABLE_USER)->alias('t2')->on('t1.account = t2.account')
+            ->where('t1.space')->eq($spaceID)
+            ->andWhere('t2.deleted')->eq(0)
+            ->fetchAll();
         if(!empty($spaceUsers))
         {
             foreach($spaceUsers as $spaceUser)

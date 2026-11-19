@@ -57,7 +57,7 @@ featureBar
 
 $linkParams   = in_array($app->tab, array('devops', 'repo')) ? "repoID={$repo->id}" : '';
 $isMirrorRepo = (bool)($repoID && !empty($repo->mirror));
-$canCreate    = hasPriv($app->rawModule, 'create') && !$isMirrorRepo;
+$canCreate    = hasPriv($app->rawModule, 'create') && !$isMirrorRepo && !$browseAllRepos;
 $createBtnUrl = createLink($app->rawModule, 'create', $linkParams);
 
 $mirrorRepoAlert = $isMirrorRepo ? div

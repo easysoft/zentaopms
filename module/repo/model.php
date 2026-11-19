@@ -1315,7 +1315,7 @@ class repoModel extends model
      */
     public function createViewLink(int $repoID, string $path = '', string $branch = '', int $objectID = 0, array $extraParams = array()): string
     {
-        $link   = helper::createLink('repo', 'view', "repoID={$repoID}&objectID={$objectID}");
+        $link   = helper::createLink('repo', 'view', "repoID={$repoID}&objectID={$objectID}", 'html');
         $params = $extraParams;
         if($path !== '')   $params['path']   = helper::safe64Encode($path);
         if($branch !== '') $params['branch'] = helper::safe64Encode($branch);
@@ -3107,7 +3107,7 @@ class repoModel extends model
     {
         if(empty($repo->members)) return array();
 
-        $repoMembers = !empty($repo->members) ? $this->loadModel('user')->getListByAccounts(array_keys($repo->members)) : array();
+        $repoMembers = !empty($repo->members) ? $this->loadModel('user')->getListByAccounts(array_keys($repo->members), 'id', false) : array();
 
         return !empty($repoMembers) ? array_column($repoMembers, 'realname', 'account') : array();
     }

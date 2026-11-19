@@ -59,7 +59,6 @@ if($featurePages)
         $pageTotal  = str_pad((string)$pageCount, 2, '0', STR_PAD_LEFT);
         $hasCopy    = !empty($page['title']) || !empty($page['desc']);
         $pageTitle  = !empty($page['title']) ? $page['title'] : '';
-        $pageStep   = sprintf($lang->block->featureNoticeStep, $pageNumber, $pageTotal);
 
         $prevButton = $isFirst
             ? btn(setClass('feature-notice-nav-button'), set::icon('angle-left'), set::disabled(true), $lang->block->prevPage)
@@ -84,8 +83,7 @@ if($featurePages)
         $pageTopbar  = div
         (
             setClass('feature-notice-topbar'),
-            div(setClass('feature-notice-brand'), span(setClass('feature-notice-brand-mark'), 'AI'), span($lang->block->featureNoticeBrand)),
-            span(setClass('feature-notice-step'), $pageStep)
+            div(setClass('feature-notice-brand'), span(setClass('feature-notice-brand-mark'), 'AI'), span($lang->block->featureNoticeBrand))
         );
         $pageFooter  = div
         (

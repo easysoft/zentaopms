@@ -241,9 +241,9 @@ class form extends fixer
                 else
                 {
                     $type = 'string';
-                    if($field->type == 'int')     $type = 'int';
-                    if($field->type == 'decimal') $type = 'float';
-                    $configObject[$field->field] = array('required' => $required, 'type' => $type, 'default' => $field->type == 'int' || $field->type == 'decimal' ? 0 : '', 'label' => $field->name);
+                    if($field->control == 'integer') $type = 'int';
+                    if($field->control == 'decimal') $type = 'float';
+                    $configObject[$field->field] = array('required' => $required, 'type' => $type, 'default' => $type == 'int' || $type == 'float' ? 0 : '', 'label' => $field->name);
                     if($field->control == 'richtext') $configObject[$field->field]['control'] = 'editor';
                 }
             }

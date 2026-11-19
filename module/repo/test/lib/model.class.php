@@ -1160,6 +1160,35 @@ class repoModelTest extends baseTest
     }
 
     /**
+     * Test createViewLink under an API request.
+     *
+     * @access public
+     * @return string
+     */
+    public function createViewLinkApiTest(): string
+    {
+        $oldViewType = $this->instance->app->viewType;
+        $oldWebRoot  = $this->instance->config->webRoot;
+        $oldRequest  = $this->instance->config->requestType;
+
+        $this->instance->app->viewType       = 'json';
+        $this->instance->config->webRoot     = '';
+        $this->instance->config->requestType = 'PATH_INFO';
+        try
+        {
+            $link = $this->instance->createViewLink(1, 'src/index.php', 'main');
+        }
+        finally
+        {
+            $this->instance->app->viewType       = $oldViewType;
+            $this->instance->config->webRoot     = $oldWebRoot;
+            $this->instance->config->requestType = $oldRequest;
+        }
+
+        return pathinfo((string)parse_url($link, PHP_URL_PATH), PATHINFO_EXTENSION);
+    }
+
+    /**
      * Test isCommitRevision method.
      *
      * @param  string $revision
