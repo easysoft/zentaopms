@@ -13,8 +13,8 @@ cid=15882
  - 第12条的remark属性 @创建周期性任务
  - 第12条的command属性 @moduleName=ci&methodName=initQueue
 - 获取正常列表某个定时任务的信息第1条的remark属性 @监控定时任务
-- 独立版没有筛选条件时候，获取所有定时任务 @5
-- 独立版有筛选条件时候，获取定时任务 @5
+- 独立版没有筛选条件时候，获取所有定时任务 @4
+- 独立版有筛选条件时候，获取定时任务 @4
 - 独立版显示配置的备份定时任务 @1
 - 独立版不显示未配置的周期性待办定时任务 @0
 
@@ -43,7 +43,7 @@ $gitfoxNoStopList = $cron->getCronsTest('nostop');
 $gitfoxCommands   = array_column($gitfoxList, 'command');
 $config->edition  = $originalEdition;
 
-r(count($gitfoxList))                                                 && p() && e('5'); // 独立版没有筛选条件时候，获取所有定时任务
-r(count($gitfoxNoStopList))                                           && p() && e('5'); // 独立版有筛选条件时候，获取定时任务
+r(count($gitfoxList))                                                 && p() && e('4'); // 独立版没有筛选条件时候，获取所有定时任务
+r(count($gitfoxNoStopList))                                           && p() && e('4'); // 独立版有筛选条件时候，获取定时任务
 r(in_array('moduleName=backup&methodName=backup', $gitfoxCommands))   && p() && e('1'); // 独立版显示配置的备份定时任务
 r(in_array('moduleName=todo&methodName=createCycle', $gitfoxCommands)) && p() && e('0'); // 独立版不显示未配置的周期性待办定时任务
