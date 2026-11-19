@@ -241,15 +241,9 @@ class form extends fixer
                 else
                 {
                     $type = 'string';
-                    /* TODO
-                     *
-                     * bug#77168 批量创建需求页面扩展整数控件，错误提示未正确显示
-                     * 扩展的字段是type是mediumint，下面的判断条件无法覆盖，应该修改为根据control来判断
-                     *
-                     */
-                    if($field->type == 'int')     $type = 'int';
-                    if($field->type == 'decimal') $type = 'float';
-                    $configObject[$field->field] = array('required' => $required, 'type' => $type, 'default' => $field->type == 'int' || $field->type == 'decimal' ? 0 : '', 'label' => $field->name);
+                    if($field->control == 'integer') $type = 'int';
+                    if($field->control == 'decimal') $type = 'float';
+                    $configObject[$field->field] = array('required' => $required, 'type' => $type, 'default' => $type == 'int' || $type == 'float' ? 0 : '', 'label' => $field->name);
                     if($field->control == 'richtext') $configObject[$field->field]['control'] = 'editor';
                 }
             }

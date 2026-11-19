@@ -162,7 +162,8 @@ class ppmModel extends model
         $this->apiTriggerEvent((int)$ppm->targetRepoID, $ppmID, 'create');
         if(dao::isError()) return false;
 
-        $this->linkObjects($ppm);
+        //暂时先去掉等到需求明确后重构
+        //$this->linkObjects($ppm);
 
         return $ppmID;
     }
@@ -190,7 +191,8 @@ class ppmModel extends model
         if(dao::isError()) return array('result' => 'fail', 'message' => dao::getError());
 
         $ppm = $this->fetchByID($id);
-        $this->linkObjects($ppm);
+        //暂时去掉，等需求明确后重构
+        //$this->linkObjects($ppm);
 
         $actionID = $this->loadModel('action')->create($this->moduleName, $id, 'edited');
         $changes  = common::createChanges($oldPPM, $ppm);

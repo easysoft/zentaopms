@@ -327,6 +327,7 @@ $lang->admin->code    = 'SMS Verification Code';
 $lang->admin->agreeUX = 'User Experience Program';
 
 $lang->admin->metricLib = new stdclass();
+$lang->admin->metricLib->common      = 'Metric Library';
 $lang->admin->metricLib->startUpdate = 'Start Update';
 $lang->admin->metricLib->updating    = 'Updating';
 $lang->admin->metricLib->updated     = 'Update Completed';
