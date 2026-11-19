@@ -52,6 +52,52 @@ window.loadCreateStories = function(moduleID, zeroTaskStory, renderStories)
     xhr.fail(function() { window._taskStoryLinkCache.delete(cacheKey); });
 };
 
+// #region
+// 入参：zeroTask（bool，复选框目标状态）、resetStory（bool，是否重置需求）
+// 权限：无（页面级状态方法，仅登录态）
+// 参照：toggleZeroTaskStory、setStories、loadCachedRequest（module/task/js/common.ui.js）
+// 处理流程（伪代码）：
+//   更新 #zeroTaskStory 的 checked 类与 checked 属性，写入 zeroTask cookie
+//   将所有 autoSaveZeroTaskStory[i] 隐藏字段更新为 1/0
+//   遍历需求单元格，按 moduleID + zeroTask 请求需求列表
+//   渲染 picker；resetStory 为 true 时 setValue(0)，否则静默保留 storyID
+// 边界：无需求行时只更新复选框与隐藏字段；旧缓存无隐藏字段时跳过恢复
+// 前端：更新复选框、隐藏字段和需求列表；隐藏字段变化触发自动保存缓存
+// #endregion
+/**
+ * 设置只列零任务研发需求状态
+ * @param zeroTask - 是否只列零任务研发需求
+ * @param resetStory - 是否重置需求选择
+ */
+function setZeroTaskStory(zeroTask, resetStory)
+{
+    $('#zeroTaskStory').toggleClass('checked', zeroTask).prop('checked', zeroTask);
+    $.cookie.set('zeroTask', zeroTask, {expires:config.cookieLife, path:config.webRoot});
+    $('input[name^="autoSaveZeroTaskStory"]').val(zeroTask ? '1' : '0');
+
+    $('td[data-name="story"]').each(function()
+    {
+        const moduleID     = $(this).closest('tr').find('input[name^=module]').val();
+        const params       = `executionID=${executionID}&moduleID=${moduleID}&zeroTaskStory=${zeroTask}`;
+        const getStoryLink = $.createLink('task', 'ajaxGetStories', params);
+        const storyTd      = $(this);
+        const storyID      = storyTd.find('[name^=story]').val();
+        loadCachedRequest(getStoryLink, function(stories)
+        {
+            const storyPicker = storyTd.find('[name^=story]').zui('picker');
+            storyPicker.render({items: stories});
+            if(resetStory)
+            {
+                storyPicker.$.setValue(0);
+            }
+            else
+            {
+                storyPicker.$.setValue(storyID, true);
+            }
+        });
+    });
+}
+
 /**
  * Toggle zero task story.
  *
@@ -60,22 +106,7 @@ window.loadCreateStories = function(moduleID, zeroTaskStory, renderStories)
  */
 function toggleZeroTaskStory()
 {
-    let $toggle = $('#zeroTaskStory').toggleClass('checked');
-    let zeroTask = $toggle.hasClass('checked');
-    $.cookie.set('zeroTask', zeroTask, {expires:config.cookieLife, path:config.webRoot});
-
-    $('td[data-name="story"]').each(function()
-    {
-        const moduleID     = $(this).closest('tr').find('input[name^=module]').val();
-        const getStoryLink = $.createLink('task', 'ajaxGetStories', 'executionID=' + executionID + '&moduleID=' + moduleID + '&zeroTaskStory=' + zeroTask);
-        const $storyTd     = $(this);
-        loadCachedRequest(getStoryLink, function(stories)
-        {
-            const $storyPicker = $storyTd.find('[name^=story]').zui('picker');
-            $storyPicker.render({items: stories});
-            $storyPicker.$.setValue(0);
-        });
-    });
+    setZeroTaskStory(!$('#zeroTaskStory').hasClass('checked'), true);
 }
 
 /** 设置需求关联的模块与预览信息 */
@@ -276,6 +307,9 @@ window.handleRenderRow = function($row, index)
 {
     window._taskBatchForm = this;
 
+    const zeroTaskStoryState = $('#zeroTaskStory').hasClass('checked') ? '1' : '0';
+    $row.find('input[name^="autoSaveZeroTaskStory"]').val(zeroTaskStoryState);
+
     if(!this.nestedLevelMap) this.nestedLevelMap = {};
 
     /* 上一行： */
@@ -402,6 +436,12 @@ window.afterFormRestore = function(formData)
         row.find('input[data-name="estimate"]').prop('readonly', isParent);
         row.find('input[data-name="isParent"]').val(isParent ? '1' : '0');
     });
+
+    const firstRow = formData[0];
+    if(firstRow && firstRow.autoSaveZeroTaskStory !== undefined)
+    {
+        setZeroTaskStory(firstRow.autoSaveZeroTaskStory === '1', false);
+    }
 };
 
 $(function()

@@ -50,6 +50,7 @@ if($execution->type == 'kanban')
 }
 $items[] = array('name' => 'name', 'control' => 'colorInput', 'label' => $lang->task->name, 'width' => '240px');
 $items[] = array('name' => 'isParent', 'control' => 'hidden', 'value' => '0');
+$items[] = array('name' => 'autoSaveZeroTaskStory', 'control' => 'hidden', 'hidden' => true, 'value' => '0');
 $items[] = array('name' => 'type', 'label' => $lang->task->type, 'control' => 'picker', 'items' => $lang->task->typeList, 'value' => 'devel', 'width' => '160px', 'ditto' => true, 'defaultDitto' => !empty($_POST['deliverableIdList']) ? false : true, 'data-on' => 'change', 'data-call' => 'changeType', 'data-params' => 'event');
 $items[] = array('name' => 'assignedTo', 'label' => $lang->task->assignedTo, 'control' => array('control' => 'taskAssignedTo', 'manageLink' => ($manageLink ? $manageLink : '')), 'items' => $members, 'width' => '200px', 'ditto' => true);
 $items[] = array('name' => 'pri', 'label' => $lang->task->pri, 'control' => array('control' => 'priPicker', 'required' => true), 'value' => 3, 'ditto' => true, 'items' => $lang->task->priList, 'width' => '110px');
@@ -73,16 +74,7 @@ formBatchPanel
     set::pasteField('name'),
     set::customFields(array('list' => $customFields, 'show' => explode(',', $showFields), 'key' => 'batchCreateFields')),
     set::headingActionsClass('flex-auto row-reverse justify-between w-9/12'),
-    /*
-     * TODO【批量创建提示插入位置】
-     * 改动：为 formBatchPanel 增加 autoSave 配置，指定自动保存提示插入到「只列零任务研发需求」复选框之后。
-     * 逻辑：panel-actions 使用 row-reverse 排列，提示追加到 panel-actions 末尾会显示在最左侧；改为追加到复选框外层元素内部末尾，视觉上紧跟复选框。
-     * 设计（伪代码）：
-     *   set::autoSave(array(
-     *       'indicatorTarget' => ':has(> #zeroTaskStory)'   // 目标为直接包含复选框的元素，提示追加到其内部末尾
-     *   ))
-     * 影响：仅本页面生效；其他页面未配置 indicatorTarget，沿用前端按标题栏自动定位的既有逻辑。
-     */
+    set::autoSave(array('indicatorTarget' => ':has(> #zeroTaskStory)')),
     set::batchFormOptions($batchFormOptions),
     to::headingActions
     (

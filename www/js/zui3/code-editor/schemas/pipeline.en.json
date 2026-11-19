@@ -279,13 +279,6 @@
           "type": "boolean",
           "description": "Run container in privileged mode",
           "default": false
-        },
-        "script": {
-          "type": "array",
-          "description": "Script lines",
-          "items": {
-            "type": "string"
-          }
         }
       },
       "additionalProperties": true

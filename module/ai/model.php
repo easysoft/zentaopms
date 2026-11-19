@@ -2472,6 +2472,8 @@ class aiModel extends model
             return isset($this->lang->ai->prompts->noRedirect) ? $this->lang->ai->prompts->noRedirect : '';
         }
 
+        if($targetForm === 'coding') return isset($this->lang->ai->prompts->typeList['coding']) ? $this->lang->ai->prompts->typeList['coding'] : 'Coding';
+
         $targetFormPath = explode('.', $targetForm, 2);
         if(count($targetFormPath) != 2) return $targetForm;
 

@@ -140,6 +140,7 @@ class screenModel extends model
 
         if(!$screen->builtin or in_array($screen->id, $this->config->screen->builtinScreen))
         {
+            $asyncLoad = in_array($screen->id, $this->config->screen->builtinScreen);
             foreach($scheme->componentList as $component)
             {
                 if(!empty($component->isGroup))
@@ -147,12 +148,20 @@ class screenModel extends model
                     foreach($component->groupList as $key => $groupComponent)
                     {
                         if(isset($groupComponent->key) and $groupComponent->key === 'Select') $groupComponent = $this->buildSelect($groupComponent);
+                        if($asyncLoad && !empty($groupComponent->sourceID) && isset($groupComponent->chartConfig) && empty($groupComponent->chartConfig->sourceID))
+                        {
+                            $groupComponent->chartConfig->sourceID = $groupComponent->sourceID;
+                        }
                         $this->setComponentDefaults($groupComponent);
                     }
                 }
                 else
                 {
                     if(isset($component->key) and $component->key === 'Select') $component = $this->buildSelect($component);
+                    if($asyncLoad && !empty($component->sourceID) && isset($component->chartConfig) && empty($component->chartConfig->sourceID))
+                    {
+                        $component->chartConfig->sourceID = $component->sourceID;
+                    }
                     $this->setComponentDefaults($component);
                 }
             }
@@ -301,7 +310,14 @@ class screenModel extends model
 
         list($component, $typeChanged) = $this->initComponent($chart, $type, $component);
 
-        $component = $this->getChartOption($chart, $component, $filters);
+        if($type == 'chart' && ($chart->builtin or (isset($component->type) && $component->type == 'table')))
+        {
+            $component = $this->buildChart($component);
+        }
+        else
+        {
+            $component = $this->getChartOption($chart, $component, $filters);
+        }
         if($type == 'chart') $component = $this->getAxisRotateOption($chart, $component);
 
         $latestFilters = $this->getChartFilters($chart);

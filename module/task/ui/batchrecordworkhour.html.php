@@ -56,10 +56,13 @@ formBatchPanel
     ),
     formBatchItem
     (
-        set::name('moduleName'),
-        set::label($lang->task->module),
-        set::control('static'),
-        set::width('260px')
+        set::required(true),
+        set::name('date'),
+        set::label($lang->task->date),
+        set::width('200px'),
+        set::control(array('control' => 'date', 'id' => '$GID')),
+        set::value(helper::today()),
+        set::ditto(true)
     ),
     formBatchItem
     (

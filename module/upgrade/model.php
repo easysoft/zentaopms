@@ -392,10 +392,11 @@ class upgradeModel extends model
         /* Means open source/pro upgrade to biz or max. */
         if($this->config->edition != 'open' && $this->config->edition != 'gitfox' && ($fromEdition == 'open' || $fromEdition == 'pro'))
         {
-            $methods['importBuildinModules'] = [];
-            $methods['importLiteModules']    = [];
-            $methods['addSubStatus']         = [];
-            $methods['processDataset']       = [];
+            $methods['importBuildinModules']          = [];
+            $methods['importLiteModules']             = [];
+            $methods['addSubStatus']                  = [];
+            $methods['processDataset']                = [];
+            $methods['syncMissingWorkflowGroupData']  = [];
         }
 
         $methods['upgradeScreenAndMetricData'] = [];
@@ -406,6 +407,92 @@ class upgradeModel extends model
         $methods['deletePatch']                = [];
 
         return $methods;
+    }
+
+    #region
+    #
+    # 入参：无（升级上下文调用；来源 upgradeModel::getOtherMethods）
+    # 权限：无（内部方法；仅升级流程 executeOthers 调用）
+    # 参照：install::step5 的 workflowGroup::initAllWorkflowGroup；upgradeModel::upgradeProcessAndActivity。
+    #
+    # 处理流程（伪代码）：
+    #   if(目标版为 open/gitfox) return true;
+    #   $groupList = 查询已有 code 的内置项目流程组 id；
+    #   $missingGroups = 没有过程数据的流程组；
+    #   $this->dao->begin();
+    #   foreach($missingGroups as $groupID)
+    #   {
+    #       workflowGroup->addBuildinData($groupID);       // 复用已有流程组，补齐过程、活动、交付物等
+    #       校验该流程组已生成过程数据；
+    #       stage->addBuiltinPoint($groupID);              // 补齐阶段和评审点
+    #       if(dao::isError()) return rollback + false;
+    #   }
+    #   return commit();
+    #
+    # 副作用：仅向没有过程数据的流程组插入内置数据；不更新用户已有流程、不改项目与流程关联。
+    # 边界：无模板 -> 直接成功；已有 code -> 复用；重复执行 -> 不新增记录；中途失败 -> 返回 false，重试仍幂等。
+    # 前端：无（纯后端升级方法）。
+    #endregion
+    /**
+     * 补齐跨版本升级缺失的内置项目流程数据。
+     * Sync missing built-in project workflow data during cross-edition upgrades.
+     *
+     * @access public
+     * @return bool
+     */
+    public function syncMissingWorkflowGroupData(): bool
+    {
+        if(in_array($this->config->edition, array('open', 'gitfox'))) return true;
+
+        $workflowGroup = $this->loadModel('workflowGroup');
+        if(!is_object($workflowGroup) || !method_exists($workflowGroup, 'addBuildinData')) return true;
+
+        $groupList = $this->dao->select('id')->from(TABLE_WORKFLOWGROUP)
+            ->where('type')->eq('project')
+            ->andWhere('deleted')->eq('0')
+            ->andWhere('code')->ne('')
+            ->andWhere('projectModel')->ne('kanban')
+            ->fetchPairs('id', 'id');
+        if(empty($groupList)) return true;
+
+        $processGroups = $this->dao->select('`workflowGroup`')->from(TABLE_PROCESS)
+            ->where('workflowGroup')->in($groupList)
+            ->andWhere('deleted')->eq('0')
+            ->fetchPairs('workflowGroup', 'workflowGroup');
+
+        $missingGroups = array_diff($groupList, $processGroups);
+        if(empty($missingGroups)) return true;
+
+        $this->loadModel('stage');
+        $this->dao->begin();
+        foreach($missingGroups as $groupID)
+        {
+            $workflowGroup->addBuildinData((int)$groupID);
+            if(dao::isError())
+            {
+                $this->dao->rollback();
+                return false;
+            }
+
+            $processID = $this->dao->select('id')->from(TABLE_PROCESS)
+                ->where('workflowGroup')->eq($groupID)
+                ->andWhere('deleted')->eq('0')
+                ->fetch('id');
+            if(empty($processID))
+            {
+                $this->dao->rollback();
+                return false;
+            }
+
+            $this->stage->addBuiltinPoint((int)$groupID);
+            if(dao::isError())
+            {
+                $this->dao->rollback();
+                return false;
+            }
+        }
+
+        return $this->dao->commit();
     }
 
     /**
