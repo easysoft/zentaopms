@@ -545,10 +545,9 @@ class upgradeModelTest extends baseTest
     {
         $this->instance->saveLogs($log);
         $logFile = $this->getLogFile();
-        $logContent = file_get_contents($logFile);
-        $logContent = explode("\n", $logContent);
-        array_pop($logContent);
-        return substr(array_pop($logContent), 20, 30);
+        $lines = file($logFile, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
+        $event = $lines ? json_decode(end($lines), true) : null;
+        return is_array($event) ? (string)$event['message'] : '';
     }
 
     /**

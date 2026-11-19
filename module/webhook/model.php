@@ -90,12 +90,12 @@ class webhookModel extends model
      */
     public function getLogList(int $id, string $orderBy = 'date_desc', ?object $pager = null): array
     {
-        $logs = $this->dao->select('*')->from(TABLE_LOG)
-            ->where('`objectType`')->eq('webhook')
-            ->andWhere('`objectID`')->eq($id)
-            ->orderBy($orderBy)
-            ->page($pager)
-            ->fetchAll('id', false);
+        $limit  = $pager ? (int)$pager->recPerPage : 20;
+        $offset = $pager ? max(0, ((int)$pager->pageID - 1) * $limit) : 0;
+        $result = $this->loadModel('log')->getList(array('fields' => array('objectType' => 'webhook', 'objectID' => (string)$id)), $offset, $limit, $orderBy);
+        if($pager) $pager->recTotal = $result['total'];
+        $logs = array();
+        foreach($result['list'] as $log) $logs[$log->id] = $log;
 
         $actions = array();
         foreach($logs as $log) $actions[] = $log->action;
@@ -870,18 +870,15 @@ class webhookModel extends model
      */
     public function saveLog(object $webhook, int $actionID, string $data, string|int $result): bool
     {
-        $log = new stdclass();
-        $log->objectType  = 'webhook';
-        $log->objectID    = $webhook->id;
-        $log->action      = $actionID;
-        $log->date        = helper::now();
-        $log->url         = $webhook->url;
-        $log->contentType = $webhook->contentType;
-        $log->data        = $data;
-        $log->result      = (string)$result;
-
-        $this->dao->insert(TABLE_LOG)->data($log)->exec();
-        return !dao::isError();
+        return $this->loadModel('log')->save(array(
+            'objectType'  => 'webhook',
+            'objectID'    => $webhook->id,
+            'action'      => $actionID,
+            'url'         => $webhook->url,
+            'contentType' => $webhook->contentType,
+            'data'        => $data,
+            'result'      => (string)$result,
+        ));
     }
 
     /**

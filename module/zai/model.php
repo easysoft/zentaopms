@@ -274,9 +274,7 @@ class zaiModel extends model
     public function getZaiLogFile(): string
     {
         if(empty($this->config->zai->log) && empty($this->config->debug)) return '';
-
-        $runMode = PHP_SAPI == 'cli' ? '_cli' : '';
-        return $this->app->getLogRoot() . "zai{$runMode}." . date('Ymd') . '.log.php';
+        return logFileBackend::path('zai', $this->app->service('log')->nodeID());
     }
 
     /**

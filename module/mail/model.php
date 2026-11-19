@@ -620,7 +620,7 @@ class mailModel extends model
         $includeMe = $objectType == 'aitask';
         $this->send((string)$toList, (string)$subject, (string)$mailContent, (string)$ccList, (bool)$includeMe, (array)$emails);
 
-        if($this->isError()) error_log(implode("\n", $this->getError()));
+        if($this->isError()) $this->app->service('log')->send(implode("\n", $this->getError()), array('topic' => 'error', 'level' => 'error'));
     }
 
     /**

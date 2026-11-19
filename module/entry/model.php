@@ -78,12 +78,13 @@ class entryModel extends model
      */
     public function getLogs(int $id, string $orderBy = 'date_desc', ?object $pager = null): array
     {
-        return $this->dao->select('*')->from(TABLE_LOG)
-            ->where('`objectType`')->eq('entry')
-            ->andWhere('`objectID`')->eq($id)
-            ->orderBy($orderBy)
-            ->page($pager)
-            ->fetchAll('id');
+        $limit  = $pager ? (int)$pager->recPerPage : 20;
+        $offset = $pager ? max(0, ((int)$pager->pageID - 1) * $limit) : 0;
+        $result = $this->loadModel('log')->getList(array('fields' => array('objectType' => 'entry', 'objectID' => (string)$id)), $offset, $limit, $orderBy);
+        if($pager) $pager->recTotal = $result['total'];
+        $logs = array();
+        foreach($result['list'] as $log) $logs[$log->id] = $log;
+        return $logs;
     }
 
     /**
@@ -162,14 +163,11 @@ class entryModel extends model
      */
     public function saveLog(int $entryID, string $url): bool
     {
-        $log = new stdclass();
-        $log->objectType = 'entry';
-        $log->objectID   = $entryID;
-        $log->url        = $url;
-        $log->date       = helper::now();
-
-        $this->dao->insert(TABLE_LOG)->data($log)->exec();
-        return !dao::isError();
+        return $this->loadModel('log')->save(array(
+            'objectType' => 'entry',
+            'objectID'   => $entryID,
+            'url'        => $url,
+        ));
     }
 
     /**

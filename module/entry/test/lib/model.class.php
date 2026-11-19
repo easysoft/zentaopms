@@ -95,16 +95,15 @@ class entryModelTest extends baseTest
      * @param  int    $entryID
      * @param  string $url
      * @access public
-     * @return object
+     * @return object|false
      */
-    public function saveLogTest(int $entryID, string $url): object
+    public function saveLogTest(int $entryID, string $url): object|false
     {
         $this->instance->saveLog($entryID, $url);
         if(dao::isError()) return dao::getError();
 
-        global $tester;
-        $object = $tester->dbh->query("SELECT * FROM " . TABLE_LOG . " WHERE objectID = $entryID AND objectType = 'entry' ORDER BY id DESC")->fetch();
-        return $object;
+        $result = $this->instance->loadModel('log')->getList(array('fields' => array('objectType' => 'entry', 'objectID' => (string)$entryID)), 0, 1, 'time_desc');
+        return $result['list'][0] ?? false;
     }
 
     /**

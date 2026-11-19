@@ -568,12 +568,11 @@ class cache
     {
         if(!$this->config->debug) return false;
 
-        $runMode = PHP_SAPI == 'cli' ? '_cli' : '';
-        $logFile = $this->app->getLogRoot() . 'cache' . $runMode . '.' . date('Ymd') . '.log.php';
-        if(!file_exists($logFile)) file_put_contents($logFile, '<?php die(); ?' . ">\n");
-
-        $content = date('Ymd H:i:s') . ': ' . $this->getURI() . "\nError: {$message} in $file on line $line\n";
-        file_put_contents($logFile, $content, FILE_APPEND);
+        $this->app->service('log')->send($message, array(
+            'topic'  => 'debug',
+            'level'  => 'debug',
+            'fields' => array('file' => $file, 'line' => (string)$line, 'backend' => 'cache'),
+        ));
 
         if($this->config->debug >= 2) $this->app->triggerError($message, __FILE__, __LINE__, true);
 

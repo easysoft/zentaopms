@@ -1214,11 +1214,8 @@ class devModelTest extends baseTest
     {
         $this->invokeArgs('writeQueryLog', array($sql, $executedSql, $rows, $total, $elapsed, $error));
 
-        $logFile = $this->instance->app->getTmpRoot() . 'log' . DS . 'sqlquery.' . date('Ymd') . '.log.php';
-        if(!file_exists($logFile)) return 'missing';
-
-        $lines = file($logFile);
-        return trim((string)end($lines));
+        $result = logReader::browse(array('topics' => array('sql'), 'fields' => array('source' => 'dev_query')), 0, 1, 'time_desc');
+        return isset($result['list'][0]) ? (string)$result['list'][0]['message'] : 'missing';
     }
 
     /**

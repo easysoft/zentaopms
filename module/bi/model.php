@@ -1451,7 +1451,7 @@ class biModel extends model
      */
     public function getLogFile(): string
     {
-        return $this->app->getTmpRoot() . 'log/syncparquet.' . date('Ymd') . '.log.php';
+        return logFileBackend::path('bi_sync', $this->app->service('log')->nodeID());
     }
 
     /**
@@ -1464,11 +1464,7 @@ class biModel extends model
      */
     public function saveLogs(string $log): void
     {
-        $logFile = $this->getLogFile();
-        $log     = date('Y-m-d H:i:s') . ' ' . trim($log) . "\n";
-        if(!file_exists($logFile)) $log = "<?php\ndie();\n?" . ">\n" . $log;
-
-        file_put_contents($logFile, $log, FILE_APPEND);
+        $this->app->service('log')->send(trim($log), array('topic' => 'bi_sync', 'level' => 'info'));
     }
 
     /**

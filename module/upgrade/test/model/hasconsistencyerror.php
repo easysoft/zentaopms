@@ -17,11 +17,12 @@ include dirname(__FILE__, 5) . '/test/lib/init.php';
 include dirname(__FILE__, 2) . '/lib/model.class.php';
 
 global $app;
-$path     = $app->getTmpRoot() . 'log/';
-$filename = 'consistency.%s.log.php';
+$path     = $app->getTmpRoot() . 'upgrade/';
+$filename = 'consistency.%s.state';
 
 function genFile(string $filename, array $contents)
 {
+    if(!is_dir(dirname($filename))) mkdir(dirname($filename), 0777, true);
     $contents = implode("\n", $contents);
     file_put_contents($filename, $contents);
 }

@@ -356,7 +356,8 @@ class webhookTaoTest extends baseTest
 
         if($result)
         {
-            return $this->objectModel->dao->select('*')->from(TABLE_LOG)->where('objectID')->eq($webhook->id)->andWhere('objectType')->eq('webhook')->andWhere('action')->eq($actionID)->orderBy('id_desc')->limit(1)->fetch();
+            $logs = $this->objectModel->loadModel('log')->getList(array('fields' => array('objectType' => 'webhook', 'objectID' => (string)$webhook->id, 'action' => (string)$actionID)), 0, 1, 'time_desc');
+            return $logs['list'][0] ?? false;
         }
 
         return false;
