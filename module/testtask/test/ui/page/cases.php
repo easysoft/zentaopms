@@ -7,7 +7,7 @@ class casesPage extends page
         $xpath = array(
             /* 标签 */
             'allCasesNum' => "//*[@id='featureBar']/menu/li[1]/a/span[2]",
-            'num'         => "//*[@id='table-testtask-cases']/div[3]/div[2]/strong",
+            'num'         => "//*[@id='table-testtask-cases']/div[@class='dtable-footer']/div[2]/strong",
             'firstSuite'  => "//menu/menu/li[1]/a/div/div",
             /* 列表 */
             'firstCheckbox'      => "(//*[@id='table-testtask-cases']//div[@data-col='case'])[2]/div/div",
@@ -15,7 +15,7 @@ class casesPage extends page
             'firstAssignedTo'    => "(//*[@id='table-testtask-cases']//div[@data-col='assignedTo'])[2]//span",
             'firstResult'        => "(//*[@id='table-testtask-cases']//div[@data-col='lastRunResult'])[2]//span",
             'firstRunBtn'        => "(//*[@id='table-testtask-cases']//div[@data-col='actions']//a[contains(@href, 'runCase')])[1]",
-            'dropDownBtn'        => "//*[@id='table-testtask-cases']/div[3]/nav[1]/nav/button[2]",
+            'dropDownBtn'        => "//*[@id='table-testtask-cases']/div[@class='dtable-footer']/nav[1]/nav/button[2]",
             'batchUnlinkBtn'     => "//menu/menu/li[1]/a/div/div",
             'batchAssignedToBtn' => "//*[@id='table-testtask-cases']//div[@class='dtable-footer']/nav[1]/button[1]",
             'batchRunBtn'        => "//*[@id='table-testtask-cases']//div[@class='dtable-footer']/nav[1]/button[2]",
