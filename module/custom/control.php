@@ -684,6 +684,19 @@ class custom extends control
      */
     public function getWorkHours()
     {
+        $this->app->loadConfig('execution');
+
+        $dailyWorkHours = zget($this->config->execution, 'defaultWorkhours', 8.0);
+        if($dailyWorkHours === '') $dailyWorkHours = 8.0;
+        $dailyWorkHours = (float)$dailyWorkHours;
+
+        $effortUnit = zget($this->config->execution, 'effortUnit', 'hour');
+        if(!in_array($effortUnit, array('hour', 'day'), true)) $effortUnit = 'hour';
+
+        return $this->send(array(
+            'dailyWorkHours' => $dailyWorkHours,
+            'effortUnit'     => $effortUnit
+        ));
     }
 
     /**

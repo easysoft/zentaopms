@@ -626,6 +626,15 @@ class task extends control
             $canRecordTasks[$taskID] = $task;
         }
 
+        /*
+          TODO【任务-批量记工时-移除模块列】
+          现状：为视图中的“所属模块”列逐任务查询模块名称并写入 moduleName。
+          设计（伪代码）：
+            删除 moduleList、loadModel('tree') 及 moduleName 赋值循环；
+            $this->view->tasks = $canRecordTasks; // 其余过滤流程保持不变
+          备注：
+            - 仅移除模块展示所需数据，父任务和多人任务的过滤逻辑不变。
+        */
         $moduleList = array();
         $this->loadModel('tree');
         foreach($canRecordTasks as $task)

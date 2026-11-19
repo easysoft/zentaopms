@@ -54,6 +54,17 @@ formBatchPanel
         set::control('static'),
         set::width('auto')
     ),
+    /*
+      TODO【任务-批量记工时-日期列】
+      现状：批量记录工时展示静态“所属模块”列，未提供日期输入，日期由模型统一覆盖为当天。
+      设计（伪代码）：
+        删除 moduleName 列，并在任务名称后新增 date 列；
+        control = array('control' => 'date', 'id' => '$GID')；
+        value = helper::today(); required = true; ditto = true；
+      备注：
+        - “同上”复用 formBatchPanel 自带的 ditto 同步机制。
+        - 日期字段需同步加入 batchRecordWorkhour 表单配置，否则提交值会被过滤。
+    */
     formBatchItem
     (
         set::name('moduleName'),
