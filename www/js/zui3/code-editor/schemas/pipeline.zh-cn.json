@@ -279,13 +279,6 @@
           "type": "boolean",
           "description": "以特权模式运行容器",
           "default": false
-        },
-        "script": {
-          "type": "array",
-          "description": "脚本命令",
-          "items": {
-            "type": "string"
-          }
         }
       },
       "additionalProperties": true
