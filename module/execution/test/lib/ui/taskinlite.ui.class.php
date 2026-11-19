@@ -16,10 +16,10 @@ class taskExecutionTester extends tester
         $currentVision = $this->page->getCookie('vision');
         if(!isset($currentVision) || $currentVision != 'lite') $this->switchVision('lite');
         $form = $this->initForm('execution', 'task', array('execution' => '2'), 'appIframe-project');
-        $form->wait(1);
+        $form->wait(2);
         $params = array('all', 'unclosed', 'assignedtome', 'myinvolved', 'assignedbyme', 'needconfirm');
         if(!in_array($tab, $params)) $form->dom->more->click();
-        $form->wait(1);
+        $form->wait(2);
         $form->dom->$tab->click();
         $form->wait(3);
         $form->dom->xpath['numInLite'] = $form->dom->xpath[$tab] . '/span[2]';

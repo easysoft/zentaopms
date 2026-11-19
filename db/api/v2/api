@@ -1,4 +1,4 @@
-a:374:{i:0;O:8:"stdClass":24:{s:2:"id";i:1;s:7:"product";s:0:"";s:3:"lib";i:11;s:6:"module";i:369;s:5:"title";s:11:"获取Token";s:4:"path";s:12:"/users/login";s:8:"protocol";s:4:"HTTP";s:6:"method";s:4:"POST";s:11:"requestType";s:16:"application/json";s:12:"responseType";s:16:"application/json";s:6:"status";s:4:"done";s:5:"owner";s:0:"";s:4:"desc";s:11:"获取Token";s:7:"version";i:1;s:6:"params";s:400:"{
+a:377:{i:0;O:8:"stdClass":24:{s:2:"id";i:1;s:7:"product";s:0:"";s:3:"lib";i:11;s:6:"module";i:369;s:5:"title";s:11:"获取Token";s:4:"path";s:12:"/users/login";s:8:"protocol";s:4:"HTTP";s:6:"method";s:4:"POST";s:11:"requestType";s:16:"application/json";s:12:"responseType";s:16:"application/json";s:6:"status";s:4:"done";s:5:"owner";s:0:"";s:4:"desc";s:11:"获取Token";s:7:"version";i:1;s:6:"params";s:400:"{
     "header": [],
     "params": [
         {
@@ -34927,7 +34927,7 @@ a:374:{i:0;O:8:"stdClass":24:{s:2:"id";i:1;s:7:"product";s:0:"";s:3:"lib";i:11;s
             }
         ]
     }
-]";s:12:"commonParams";N;s:7:"addedBy";s:5:"admin";s:9:"addedDate";s:19:"2026-01-01 00:00:00";s:8:"editedBy";s:5:"admin";s:10:"editedDate";s:19:"2026-01-01 00:00:00";s:7:"deleted";i:0;}i:150;O:8:"stdClass":24:{s:2:"id";i:151;s:7:"product";s:0:"";s:3:"lib";i:11;s:6:"module";i:391;s:5:"title";s:69:"上传附件，使用【表单formdata】方式提交，不支持json";s:4:"path";s:6:"/files";s:8:"protocol";s:4:"HTTP";s:6:"method";s:4:"POST";s:11:"requestType";s:16:"application/json";s:12:"responseType";s:16:"application/json";s:6:"status";s:4:"done";s:5:"owner";s:0:"";s:4:"desc";s:69:"上传附件，使用【表单formdata】方式提交，不支持json";s:7:"version";i:1;s:6:"params";s:899:"{
+]";s:12:"commonParams";N;s:7:"addedBy";s:5:"admin";s:9:"addedDate";s:19:"2026-01-01 00:00:00";s:8:"editedBy";s:5:"admin";s:10:"editedDate";s:19:"2026-01-01 00:00:00";s:7:"deleted";i:0;}i:150;O:8:"stdClass":24:{s:2:"id";i:151;s:7:"product";s:0:"";s:3:"lib";i:11;s:6:"module";i:391;s:5:"title";s:69:"上传附件，使用【表单formdata】方式提交，不支持json";s:4:"path";s:6:"/files";s:8:"protocol";s:4:"HTTP";s:6:"method";s:4:"POST";s:11:"requestType";s:19:"multipart/form-data";s:12:"responseType";s:16:"application/json";s:6:"status";s:4:"done";s:5:"owner";s:0:"";s:4:"desc";s:69:"上传附件，使用【表单formdata】方式提交，不支持json";s:7:"version";i:1;s:6:"params";s:2078:"{
     "header": [
         {
             "field": "Token",
@@ -34946,22 +34946,41 @@ a:374:{i:0;O:8:"stdClass":24:{s:2:"id";i:1;s:7:"product";s:0:"";s:3:"lib";i:11;s
         {
             "field": "objectType",
             "paramsType": "string",
-            "required": true,
+            "required": false,
             "desc": "\u5173\u8054\u5bf9\u8c61\u7c7b\u578b(bug \u7f3a\u9677 | story \u9700\u6c42 | task \u4efb\u52a1 | testcase \u7528\u4f8b)"
         },
         {
             "field": "objectID",
             "paramsType": "int",
-            "required": true,
+            "required": false,
             "desc": "\u5173\u8054\u5bf9\u8c61ID"
+        },
+        {
+            "field": "extra",
+            "paramsType": "string",
+            "required": false,
+            "desc": "\u9644\u4ef6\u6807\u8bb0\uff0c\u53ef\u9009\u7a7a\u5b57\u7b26\u4e32\u6216 editor\uff1beditor \u7528\u4e8e\u6587\u6863\u5e94\u7528(docApp)\u7f16\u8f91\u5668\u56fe\u7247\uff0c\u7701\u7565\u65f6\u4e3a\u7a7a\u5b57\u7b26\u4e32\u3002"
+        },
+        {
+            "field": "uid",
+            "paramsType": "string",
+            "required": false,
+            "desc": "\u672c\u6b21\u7f16\u8f91\u7684\u4e0a\u4f20\u6279\u6b21\u6807\u8bc6\u3002\u4e0a\u4f20\u56fe\u7247\u4e0e\u4fdd\u5b58\u6b63\u6587\u4f7f\u7528\u540c\u4e00 uid\u3002\u4e5f\u53ef\u901a\u8fc7 URL \u67e5\u8be2\u53c2\u6570\u4f20\u5165\uff0c\u540c\u540d\u65f6\u8868\u5355\u4f18\u5148\uff0c\u7701\u7565\u65f6\u9ed8\u8ba4\u4e3a apiv2\u3002"
         }
     ],
-    "paramsType": "json",
-    "query": []
-}";s:13:"paramsExample";s:93:"{
-    "file": "\/tmp\/zentao-apidoc-test.txt",
-    "objectType": "story",
-    "objectID": 1
+    "paramsType": "formData",
+    "query": [
+        {
+            "field": "uid",
+            "paramsType": "string",
+            "required": false,
+            "desc": "\u672c\u6b21\u7f16\u8f91\u7684\u4e0a\u4f20\u6279\u6b21\u6807\u8bc6\u3002\u672a\u63d0\u4f9b\u8868\u5355 uid \u65f6\u4f7f\u7528\uff0c\u4e24\u5904\u5747\u7701\u7565\u65f6\u9ed8\u8ba4\u4e3a apiv2\u3002"
+        }
+    ]
+}";s:13:"paramsExample";s:99:"{
+    "file": "\/tmp\/zentao-apidoc-test.png",
+    "extra": "editor",
+    "uid": "story-draft-01"
 }";s:15:"responseExample";s:95:"{
     "status": "success",
     "id": 1,
@@ -80564,6 +80583,247 @@ a:374:{i:0;O:8:"stdClass":24:{s:2:"id";i:1;s:7:"product";s:0:"";s:3:"lib";i:11;s
                 "required": false,
                 "desc": "",
                 "level": 2
+            }
+        ]
+    }
+]";s:12:"commonParams";N;s:7:"addedBy";s:5:"admin";s:9:"addedDate";s:19:"2026-01-01 00:00:00";s:8:"editedBy";s:5:"admin";s:10:"editedDate";s:19:"2026-01-01 00:00:00";s:7:"deleted";i:0;}i:374;O:8:"stdClass":24:{s:2:"id";i:375;s:7:"product";s:0:"";s:3:"lib";i:11;s:6:"module";i:395;s:5:"title";s:18:"我的基础资料";s:4:"path";s:11:"/my/profile";s:8:"protocol";s:4:"HTTP";s:6:"method";s:3:"GET";s:11:"requestType";s:16:"application/json";s:12:"responseType";s:16:"application/json";s:6:"status";s:4:"done";s:5:"owner";s:0:"";s:4:"desc";s:173:"获取当前登录用户的基础资料，仅返回 id、dept、account、realname、nickname、avatar、role、type。请求参数不能切换用户或扩展返回字段。";s:7:"version";i:1;s:6:"params";s:234:"{
+    "header": [
+        {
+            "field": "Token",
+            "paramsType": "string",
+            "required": true,
+            "desc": "API凭证"
+        }
+    ],
+    "params": [],
+    "paramsType": "json",
+    "query": []
+}";s:13:"paramsExample";s:0:"";s:15:"responseExample";s:246:"{
+    "status": "success",
+    "user": {
+        "id": 2,
+        "dept": 1,
+        "account": "developer",
+        "realname": "开发人员",
+        "nickname": "",
+        "avatar": "",
+        "role": "dev",
+        "type": "inside"
+    }
+}";s:8:"response";s:1998:"[
+    {
+        "field": "status",
+        "paramsType": "string",
+        "required": true,
+        "desc": "状态(success 成功 | fail 失败)"
+    },
+    {
+        "field": "user",
+        "paramsType": "object",
+        "required": true,
+        "desc": "当前用户的基础资料",
+        "level": 1,
+        "children": [
+            {
+                "field": "id",
+                "paramsType": "int",
+                "required": true,
+                "desc": "用户编号",
+                "level": 2
+            },
+            {
+                "field": "dept",
+                "paramsType": "int",
+                "required": true,
+                "desc": "部门编号",
+                "level": 2
+            },
+            {
+                "field": "account",
+                "paramsType": "string",
+                "required": true,
+                "desc": "账号",
+                "level": 2
+            },
+            {
+                "field": "realname",
+                "paramsType": "string",
+                "required": true,
+                "desc": "姓名",
+                "level": 2
+            },
+            {
+                "field": "nickname",
+                "paramsType": "string",
+                "required": true,
+                "desc": "昵称",
+                "level": 2
+            },
+            {
+                "field": "avatar",
+                "paramsType": "string",
+                "required": true,
+                "desc": "头像地址，未设置时为空字符串或 null",
+                "level": 2
+            },
+            {
+                "field": "role",
+                "paramsType": "string",
+                "required": true,
+                "desc": "职位代码",
+                "level": 2
+            },
+            {
+                "field": "type",
+                "paramsType": "string",
+                "required": true,
+                "desc": "用户类型",
+                "level": 2
+            }
+        ]
+    }
+]";s:12:"commonParams";N;s:7:"addedBy";s:5:"admin";s:9:"addedDate";s:19:"2026-11-17 00:00:00";s:8:"editedBy";s:5:"admin";s:10:"editedDate";s:19:"2026-11-17 00:00:00";s:7:"deleted";i:0;}i:375;O:8:"stdClass":24:{s:2:"id";i:376;s:7:"product";s:0:"";s:3:"lib";i:11;s:6:"module";i:391;s:5:"title";s:18:"读取附件内容";s:4:"path";s:19:"/files/:fileID/read";s:8:"protocol";s:4:"HTTP";s:6:"method";s:3:"GET";s:11:"requestType";s:16:"application/json";s:12:"responseType";s:24:"application/octet-stream";s:6:"status";s:4:"done";s:5:"owner";s:0:"";s:4:"desc";s:594:"根据文件 ID 读取附件，沿用 file-read 的认证、对象权限和私有缓存策略。stream 省略或为 0 时直接返回原始文件内容，图片使用 file-read 对应的 image/* 类型，其他文件为 application/octet-stream；stream=1 时返回 text/plain; charset=UTF-8 的 Base64 文本。成功响应没有 JSON 包装。文件记录或实物不存在时返回 HTTP 404，对象权限不足时返回 HTTP 403，错误正文为 application/json 格式的 {"status":"fail","message":"错误说明"}。Base64 编码会整文件读取，传输体积约为原文件的 4/3。";s:7:"version";i:1;s:6:"params";s:458:"{
+    "header": [
+        {
+            "field": "Token",
+            "paramsType": "string",
+            "required": true,
+            "desc": "API凭证"
+        }
+    ],
+    "params": [],
+    "paramsType": "json",
+    "query": [
+        {
+            "field": "stream",
+            "paramsType": "int",
+            "required": false,
+            "desc": "输出模式：0 返回原始文件内容（默认）；1 返回 Base64 文本。"
+        }
+    ]
+}";s:13:"paramsExample";s:52:"GET /api.php/v2/files/1/read?stream=1
+Token: <token>";s:15:"responseExample";s:427:"原文件内容为 hello 时：
+
+stream=0
+HTTP/1.1 200 OK
+Content-Type: application/octet-stream
+
+hello
+
+stream=1
+HTTP/1.1 200 OK
+Content-Type: text/plain; charset=UTF-8
+
+aGVsbG8=
+
+文件不存在
+HTTP/1.1 404 Not Found
+Content-Type: application/json
+
+{"status":"fail","message":"文件不存在。"}
+
+对象权限不足
+HTTP/1.1 403 Forbidden
+Content-Type: application/json
+
+{"status":"fail","message":"没有访问权限。"}";s:8:"response";s:280:"[
+    {
+        "field": "(body)",
+        "paramsType": "string",
+        "required": true,
+        "desc": "整个成功响应体，不是 JSON 字段：stream=0 为原始文件字节；stream=1 为 Base64 文本。失败时返回 status、message 两个 JSON 字段。"
+    }
+]";s:12:"commonParams";N;s:7:"addedBy";s:5:"admin";s:9:"addedDate";s:19:"2026-01-01 00:00:00";s:8:"editedBy";s:5:"admin";s:10:"editedDate";s:19:"2026-01-01 00:00:00";s:7:"deleted";i:0;}i:376;O:8:"stdClass":24:{s:2:"id";i:377;s:7:"product";s:0:"";s:3:"lib";i:11;s:6:"module";i:391;s:5:"title";s:18:"获取附件信息";s:4:"path";s:14:"/files/:fileID";s:8:"protocol";s:4:"HTTP";s:6:"method";s:3:"GET";s:11:"requestType";s:16:"application/json";s:12:"responseType";s:16:"application/json";s:6:"status";s:4:"done";s:5:"owner";s:0:"";s:4:"desc";s:368:"根据文件 ID 获取附件信息，路径末尾带或不带斜杠均可。沿用 file-ajaxQuery，也兼容既有的 Base64 编码 gid。成功响应为 JSON，包含 status 和 file；文件内容请使用 GET /files/:fileID/read，下载请使用 GET /files/:fileID/download。文件记录不存在时沿用现有 HTTP 404 响应 {"status":"fail","message":404}。";s:7:"version";i:1;s:6:"params";s:234:"{
+    "header": [
+        {
+            "field": "Token",
+            "paramsType": "string",
+            "required": true,
+            "desc": "API凭证"
+        }
+    ],
+    "params": [],
+    "paramsType": "json",
+    "query": []
+}";s:13:"paramsExample";s:0:"";s:15:"responseExample";s:290:"{
+    "status": "success",
+    "file": {
+        "id": 1,
+        "title": "example.png",
+        "extension": "png",
+        "size": 1024,
+        "gid": "",
+        "addedBy": "admin",
+        "addedDate": "2026-11-17 00:00:00",
+        "objectType": "task",
+        "objectID": 1
+    }
+}";s:8:"response";s:1933:"[
+    {
+        "field": "status",
+        "paramsType": "string",
+        "required": true,
+        "desc": "状态：success 成功；fail 失败"
+    },
+    {
+        "field": "file",
+        "paramsType": "object",
+        "required": false,
+        "desc": "附件信息",
+        "children": [
+            {
+                "field": "id",
+                "paramsType": "int",
+                "required": true,
+                "desc": "文件ID"
+            },
+            {
+                "field": "title",
+                "paramsType": "string",
+                "required": true,
+                "desc": "文件名称"
+            },
+            {
+                "field": "extension",
+                "paramsType": "string",
+                "required": true,
+                "desc": "扩展名"
+            },
+            {
+                "field": "size",
+                "paramsType": "int",
+                "required": true,
+                "desc": "文件大小，单位为字节"
+            },
+            {
+                "field": "gid",
+                "paramsType": "string",
+                "required": true,
+                "desc": "文件全局标识"
+            },
+            {
+                "field": "addedBy",
+                "paramsType": "string",
+                "required": true,
+                "desc": "上传者账号"
+            },
+            {
+                "field": "addedDate",
+                "paramsType": "datetime",
+                "required": true,
+                "desc": "上传时间"
+            },
+            {
+                "field": "objectType",
+                "paramsType": "string",
+                "required": true,
+                "desc": "关联对象类型"
+            },
+            {
+                "field": "objectID",
+                "paramsType": "int",
+                "required": true,
+                "desc": "关联对象ID"
             }
         ]
     }
