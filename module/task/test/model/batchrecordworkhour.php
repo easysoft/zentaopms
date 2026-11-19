@@ -47,6 +47,16 @@ zenData('relationoftasks')->gen(0);
 
 $taskTest = new taskModelTest();
 
+/*
+  TODO【任务-批量记工时-日期测试】
+  现状：用例未覆盖每条记录使用独立日期和缺省日期兜底当天。
+  设计（伪代码）：
+    任务1 date = '2022-01-01'; task2 date = '2022-01-02'；
+    批量记录后查询 effort，断言两条记录日期分别为上述值；
+    再用 date 为空的记录验证实际落库日期等于 helper::today()。
+  备注：
+    - 日期断言应在首次批量记录后执行，避免后续用例数据干扰。
+*/
 $effortList = array();
 foreach(array(1, 2) as $taskID)
 {
