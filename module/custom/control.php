@@ -659,6 +659,33 @@ class custom extends control
         $this->display();
     }
 
+    #region
+    #
+    # 入参：无。
+    # 权限：仅登录态（config/privilege.php 的 logonMethods 增加 custom.getworkhours；不开放 custom.hours，避免普通用户调用后台写接口）。
+    # 参照：custom::hours() 的配置读取；config/apiv2.php 中 response => '*' 的 API2 路由。
+    #
+    # 处理流程（伪代码）：
+    #   $this->app->loadConfig('execution');
+    #   $dailyWorkHours = (float)zget($this->config->execution, 'defaultWorkhours', 8.0);
+    #   $effortUnit     = zget($this->config->execution, 'effortUnit', 'hour');
+    #   if(!in_array($effortUnit, array('hour', 'day'), true)) $effortUnit = 'hour';
+    #   return $this->send(array('dailyWorkHours' => $dailyWorkHours, 'effortUnit' => $effortUnit));
+    #
+    # 边界：未配置每日工时时使用 execution 配置默认值 8.0；effortUnit 非 hour/day 时回退 hour；不写任何配置或业务数据。
+    # 前端：GET /api.php/v2/settings/workhours 返回 status、dailyWorkHours、effortUnit；effortUnit=day 表示人天，hour 表示小时。
+    #endregion
+    /**
+     * 获取后台设置的每天可用工时和任务工时单位。
+     * Get the configured daily work hours and task effort unit.
+     *
+     * @access public
+     * @return void
+     */
+    public function getWorkHours()
+    {
+    }
+
     /**
      * 设置是否限制任务开始和结束时间。
      * Set whether the task begin and end date is limited to the execution begin and end date.
