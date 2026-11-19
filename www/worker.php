@@ -4,6 +4,8 @@ include '../framework/zand/router.class.php';
 include '../framework/control.class.php';
 include '../framework/model.class.php';
 include '../framework/helper.class.php';
+include '../service/log/service.loader.php';
+logServiceLoader::register();
 
 $app = zandRouter::createApp('pms', dirname(dirname(__FILE__)), 'zandRouter');
 
@@ -156,12 +158,6 @@ else
  */
 function logCron($root, $log)
 {
-    if(!is_writable($root)) return false;
-
-    $file = $root . 'cron.' . date('Ymd') . '.log.php';
-    if(!is_file($file)) $log = "<?php\n die();\n" . $log;
-
-    $fp = fopen($file, "a");
-    fwrite($fp, $log);
-    fclose($fp);
+    $basePath = dirname(__DIR__);
+    return logService::forCli($root, $basePath)->send(trim($log), array('topic' => 'cron', 'level' => 'info'));
 }

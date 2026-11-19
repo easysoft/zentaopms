@@ -1686,13 +1686,36 @@ class my extends control
      */
     public function profile()
     {
-        if($this->app->user->account == 'guest') return print(js::alert('guest') . js::locate('back'));
+        $isApiV2 = $this->app->apiVersion == 'v2';
+        if($isApiV2)
+        {
+            if($this->app->action != 'get')
+            {
+                header('Allow: GET');
+                http_response_code(405);
+                return $this->sendError($this->lang->error->unsupportedReq);
+            }
 
-        $user = $this->user->getById($this->app->user->account);
+            /* An implicit route has no profile field selection. */
+            if($this->app->responseExtractor == '*')
+            {
+                http_response_code(404);
+                return $this->sendError($this->lang->notFound);
+            }
+        }
+        elseif($this->app->user->account == 'guest') return print(js::alert('guest') . js::locate('back'));
+
+        $user = ($isApiV2 && !$this->user->isLogon()) ? false : $this->user->getById($this->app->user->account);
+        if($isApiV2 && (!$user || !empty($user->deleted)))
+        {
+            http_response_code(401);
+            return $this->sendError($this->lang->error->accessDenied);
+        }
         unset($user->password);
+        $this->view->user = $user;
+        if($isApiV2) return $this->display();
 
         $this->view->title    = $this->lang->my->common . $this->lang->hyphen . $this->lang->my->profile;
-        $this->view->user     = $user;
         $this->view->groups   = $this->loadModel('group')->getByAccount($this->app->user->account);
         $this->view->deptPath = $this->dept->getParents($user->dept);
         $this->display();

@@ -463,10 +463,6 @@ class upgradeModel extends model
         if(!isset($this->app->user)) $this->loadModel('user')->su();
         $this->dao->exec("SET @@sql_mode=''");
 
-        /* Set real time log file. */
-        dao::$realTimeFile = $this->getLogFile();
-        if(file_exists(dao::$realTimeFile)) unlink(dao::$realTimeFile);
-
         if(strpos($fromVersion, 'lite') !== false) $fromVersion = $this->config->upgrade->liteVersion[$fromVersion];
 
         if(empty($this->config->global->hideUpgradeGuide))
@@ -1168,6 +1164,7 @@ class upgradeModel extends model
     {
         $logFile  = $this->getConsistencyLogFile();
         $lockFile = $logFile . '.lock';
+        if(!is_dir(dirname($logFile))) mkdir(dirname($logFile), 0777, true);
         if(file_exists($lockFile) && (time() - filemtime($lockFile)) < 60) return;
         if(file_exists($logFile)) unlink($logFile);
         touch($lockFile);
@@ -2835,7 +2832,7 @@ class upgradeModel extends model
      */
     public function getConsistencyLogFile(): string
     {
-        return $this->app->getTmpRoot() . 'log/consistency.' . date('Ymd') . '.log.php';
+        return $this->app->getTmpRoot() . 'upgrade/consistency.' . date('Ymd') . '.state';
     }
 
     /**
@@ -2847,7 +2844,7 @@ class upgradeModel extends model
      */
     public function getLogFile(): string
     {
-        return $this->app->getTmpRoot() . 'log/upgrade.' . date('Ymd') . '.log.php';
+        return logFileBackend::path('upgrade', $this->app->service('log')->nodeID());
     }
 
     /**
@@ -4194,11 +4191,7 @@ class upgradeModel extends model
      */
     public function saveLogs(string $log): void
     {
-        $logFile = $this->getLogFile();
-        $log     = date('Y-m-d H:i:s') . ' ' . trim($log) . "\n";
-        if(!file_exists($logFile)) $log = "<?php\ndie();\n?" . ">\n" . $log;
-
-        file_put_contents($logFile, $log, FILE_APPEND);
+        $this->app->service('log')->send(trim($log), array('topic' => 'upgrade', 'level' => 'info'));
     }
 
     /**

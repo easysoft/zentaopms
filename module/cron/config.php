@@ -14,8 +14,7 @@ $config->cron->showCommands['gitfox'] = array();
 $config->cron->showCommands['gitfox'][] = 'moduleName=metric&methodName=updateDashboardMetricLib';
 $config->cron->showCommands['gitfox'][] = 'moduleName=mail&methodName=asyncSend';
 $config->cron->showCommands['gitfox'][] = 'moduleName=webhook&methodName=asyncSend';
-$config->cron->showCommands['gitfox'][] = 'moduleName=admin&methodName=deleteLog';
-$config->cron->showCommands['gitfox'][] = 'moduleName=errorlog&methodName=deleteLog';
+$config->cron->showCommands['gitfox'][] = 'moduleName=log&methodName=deleteExpired';
 $config->cron->showCommands['gitfox'][] = 'moduleName=backup&methodName=backup';
 
 $config->cron->hideCommands = array();

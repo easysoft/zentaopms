@@ -17,7 +17,7 @@ require_once __DIR__ . '/bootstrap.php';
  */
 function zaiLogFile(string $name): string
 {
-    $file = sys_get_temp_dir() . '/zaisdk-logger-' . getmypid() . '-' . $name . '.log.php';
+    $file = sys_get_temp_dir() . '/zaisdk-logger-' . getmypid() . '-' . $name . '.case';
     if(is_file($file)) unlink($file);
     return $file;
 }
@@ -31,7 +31,16 @@ function zaiLogFile(string $name): string
  */
 function zaiLogText(string $file): string
 {
-    return is_file($file) ? (string)file_get_contents($file) : '';
+    $text = '';
+    foreach((array)glob($file . '.jsonl/*.jsonl') as $jsonl)
+    {
+        foreach((array)file($jsonl, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) as $line)
+        {
+            $event = json_decode($line, true);
+            if(is_array($event)) $text .= (string)($event['message'] ?? '') . "\n";
+        }
+    }
+    return $text;
 }
 
 /* 1. 普通请求：请求行、脱敏后的请求头、响应体与调用入口 */
@@ -41,9 +50,9 @@ $client = zaiTestClient(array('logFile' => $file, 'logContext' => 'unit-test'));
 $client->agents->list();
 
 $log = zaiLogText($file);
-zaiTest::assertTrue(strpos($log, '<?php die();?>') === 0, '日志文件带防直接访问的头部');
+zaiTest::assertTrue($log !== '', '请求写入统一 JSONL 日志');
 zaiTest::assertTrue(strpos($log, '[GET] https://zai.test/v8/agents 200') !== false, '请求行记录方法、地址与状态码');
-zaiTest::assertTrue(strpos($log, '"Authorization":"Bearer ek-****"') !== false, '请求头里的密钥只保留前缀并掩码');
+zaiTest::assertTrue(strpos($log, '"Authorization":"Bearer [REDACTED]"') !== false, '请求头里的密钥被统一脱敏');
 zaiTest::assertTrue(strpos($log, 'unit-test') !== false, '请求行记录调用入口');
 zaiTest::assertTrue(strpos($log, 'resp:    {"content-type":"application/json"}') !== false, '记录响应头（便于与 ZAI 服务端日志对请求标识）');
 zaiTest::assertTrue(strpos($log, 'results: {"ok":true}') !== false, '记录响应体');
@@ -114,6 +123,10 @@ zaiTest::assertTrue(substr_count($log, '[POST]') === 1, '流式请求只写一�
 zaiFakeTransport::reset();
 zaiTest::assertTrue(zaiTestClient()->getLogger() === null, '未配置日志时客户端不带日志器');
 
-foreach(glob(sys_get_temp_dir() . '/zaisdk-logger-' . getmypid() . '-*.log.php') as $tempFile) unlink($tempFile);
+foreach(glob(sys_get_temp_dir() . '/zaisdk-logger-' . getmypid() . '-*.case.jsonl') as $logDir)
+{
+    foreach((array)glob($logDir . '/*.jsonl') as $logFile) unlink($logFile);
+    rmdir($logDir);
+}
 
 exit(zaiTest::summary('请求日志'));

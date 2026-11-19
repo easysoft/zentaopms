@@ -624,7 +624,7 @@ class metricModelTest extends baseTest
 
             // 直接模拟getLogFile方法的逻辑
             $tmpRoot = call_user_func($mockApp->getTmpRoot);
-            return $tmpRoot . 'log/metriclib.' . date('Ymd') . '.log.php';
+            return logFileBackend::path('metric', 'test', date('Ymd'));
         }
 
         $result = $this->instance->getLogFile();
@@ -1324,10 +1324,11 @@ class metricModelTest extends baseTest
         $result['fileExists'] = file_exists($logFile);
 
         if($result['fileExists']) {
-            $content = file_get_contents($logFile);
-            $result['hasPhpHeader'] = !$originalExists && strpos($content, "<?php\ndie();\n?>") === 0;
-            $result['hasTimestamp'] = preg_match('/\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}/', $content);
-            $result['hasLogContent'] = strpos($content, trim($log)) !== false;
+            $lines = file($logFile, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
+            $event = $lines ? json_decode(end($lines), true) : null;
+            $result['hasPhpHeader'] = false;
+            $result['hasTimestamp'] = is_array($event) && !empty($event['time']);
+            $result['hasLogContent'] = is_array($event) && (string)$event['message'] === trim($log);
 
             // Clean up: restore original content or remove file
             if($originalExists) {
