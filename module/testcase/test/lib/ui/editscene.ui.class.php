@@ -43,7 +43,7 @@ class editSceneTester extends tester
 
             $browseScenePage = $this->loadPage('testcase', 'browseScene');
             $browseScenePage->wait(1);
-            $sceneName = $browseScenePage->dom->getElement("//*[@id='scenes']/div[2]/div[1]/div/div[2]/div")->element->getText();
+            $sceneName = trim($browseScenePage->dom->getElement("//*[@id='scenes']/div[3]/div[1]/div[1]/div[2]/div")->element->getAttribute('title'));
 
             if($sceneName != $scene['scene']) return $this->failed('场景名称错误');
             return $this->success('场景编辑成功');

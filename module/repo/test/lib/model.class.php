@@ -1189,6 +1189,33 @@ class repoModelTest extends baseTest
     }
 
     /**
+     * Test createAjaxFilesLink method.
+     *
+     * @param  int    $repoID
+     * @param  string $branch
+     * @param  string $path
+     * @param  string $selectFile
+     * @access public
+     * @return array
+     */
+    public function createAjaxFilesLinkTest(int $repoID = 0, string $branch = '', string $path = '', string $selectFile = ''): array
+    {
+        if(!method_exists($this->instance, 'createAjaxFilesLink')) return array();
+
+        $this->instance->config->webRoot     = '';
+        $this->instance->config->requestType = 'PATH_INFO';
+        $link    = $this->instance->createAjaxFilesLink($repoID, $branch, $path, $selectFile);
+        $path    = preg_replace('/\.html$/', '', basename((string)parse_url($link, PHP_URL_PATH)));
+        $segments = explode('-', $path);
+
+        return array(
+            'branch'     => isset($segments[3]) ? helper::safe64Decode($segments[3]) : '',
+            'path'       => isset($segments[4]) ? helper::safe64Decode($segments[4]) : '',
+            'selectFile' => isset($segments[5]) ? helper::safe64Decode($segments[5]) : ''
+        );
+    }
+
+    /**
      * Test isCommitRevision method.
      *
      * @param  string $revision

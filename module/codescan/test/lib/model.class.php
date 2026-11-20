@@ -123,6 +123,50 @@ class codescanModelTest extends baseTest
     }
 
     /**
+     * Test getManualIssues method and summarize the returned issues.
+     *
+     * @param  int     $ppmID
+     * @param  int     $repoID
+     * @param  string  $status
+     * @access public
+     * @return array
+     */
+    public function getManualIssuesSummaryTest(int $ppmID, int $repoID = 0, string $status = ''): array
+    {
+        $issues = $this->getManualIssuesTest($ppmID, $repoID, null, $status);
+        $first  = reset($issues);
+
+        return array(
+            'count'   => count($issues),
+            'ids'     => implode(',', array_keys($issues)),
+            'firstID' => $first ? (int)$first->id : 0,
+            'content' => $first ? (string)$first->content : ''
+        );
+    }
+
+    /**
+     * Test getManualIssues method and summarize its pager result.
+     *
+     * @param  int     $ppmID
+     * @param  int     $repoID
+     * @param  object  $pager
+     * @param  string  $status
+     * @access public
+     * @return array
+     */
+    public function getManualIssuesPageSummaryTest(int $ppmID, int $repoID, object $pager, string $status = ''): array
+    {
+        $issues = $this->getManualIssuesTest($ppmID, $repoID, $pager, $status);
+        $first  = reset($issues);
+
+        return array(
+            'count'   => count($issues),
+            'total'   => (int)$pager->recTotal,
+            'firstID' => $first ? (int)$first->id : 0
+        );
+    }
+
+    /**
      * Test getScanRulesets method.
      *
      * @param  array $params
@@ -239,6 +283,33 @@ class codescanModelTest extends baseTest
     }
 
     /**
+     * Test getScanRules method and summarize the result.
+     *
+     * @param  array $params
+     * @access public
+     * @return array
+     */
+    public function getScanRulesSummaryTest(array $params = array()): array
+    {
+        $result = $this->getScanRulesTest($params);
+        dao::getError();
+
+        $data   = is_object($result) && isset($result->data) && is_array($result->data) ? $result->data : array();
+        $pager  = is_object($result) && isset($result->pager) ? $result->pager : new stdclass();
+        $first  = reset($data);
+
+        return array(
+            'type'      => is_object($result) ? 'object' : gettype($result),
+            'count'     => count($data),
+            'total'     => isset($pager->total) ? (int)$pager->total : 0,
+            'page'      => isset($pager->page) ? (int)$pager->page : 0,
+            'pageSize'  => isset($pager->pageSize) ? (int)$pager->pageSize : 0,
+            'firstID'   => $first ? (int)$first->id : 0,
+            'firstLang' => $first ? (string)$first->lang : ''
+        );
+    }
+
+    /**
      * Test getScanRule method.
      *
      * @param  int $ruleID
@@ -264,6 +335,34 @@ class codescanModelTest extends baseTest
         $result = $this->instance->getScanRulesConfig($type);
         if(dao::isError()) return array();
         return $result;
+    }
+
+    /**
+     * Test getScanRulesConfig method and summarize the returned field values.
+     *
+     * @param  string $type
+     * @access public
+     * @return array
+     */
+    public function getScanRulesConfigSummaryTest(string $type): array
+    {
+        $result = $this->getScanRulesConfigTest($type);
+        dao::getError();
+
+        $fieldMap = array('langs' => 'lang', 'tags' => 'tag', 'plugins' => 'plugin', 'types' => 'type');
+        $field    = zget($fieldMap, $type, '');
+        $values = array();
+        foreach($result as $item)
+        {
+            if($field && !empty($item->$field)) $values[] = (string)$item->$field;
+        }
+        sort($values);
+
+        return array(
+            'type'   => is_array($result) ? 'array' : gettype($result),
+            'count'  => count($values),
+            'values' => implode('|', array_unique($values))
+        );
     }
 
     /**
@@ -730,6 +829,35 @@ class codescanModelTest extends baseTest
         $result = $this->instance->getScanIssueListByIdList($issueIdList);
         if(dao::isError()) return array();
         return $result;
+    }
+
+    /**
+     * Test getScanIssueListByIdList method and summarize the result.
+     *
+     * @param  array $issueIdList
+     * @access public
+     * @return array
+     */
+    public function getScanIssueListByIdListSummaryTest(array $issueIdList = array()): array
+    {
+        $issues        = $this->getScanIssueListByIdListTest($issueIdList);
+        $first         = zget($issues, 0, new stdclass());
+        $second        = zget($issues, 1, new stdclass());
+        $firstTrigger  = zget($first, 'trigger', new stdclass());
+        $secondPayload = zget($second, 'payload', new stdclass());
+
+        return array(
+            'count'              => count($issues),
+            'ids'                => implode('|', array_column($issues, 'id')),
+            'firstID'            => (int)zget($first, 'id', 0),
+            'firstPriority'      => (string)zget($first, 'priority', ''),
+            'firstType'          => (string)zget($first, 'type', ''),
+            'firstPayload'       => is_object(zget($first, 'payload', null)) ? 'object' : 'invalid',
+            'firstTriggerType'   => (string)zget($firstTrigger, 'triggerType', ''),
+            'secondRulePriority' => (string)zget($second, 'rulePriority', ''),
+            'secondRuleType'     => (string)zget($second, 'ruleType', ''),
+            'secondTool'         => (string)zget($secondPayload, 'tool', '')
+        );
     }
 
     /**

@@ -3,7 +3,7 @@
 
 /**
 
-title=建场景
+title=编辑场景
 timeout=0
 cid=73
 
