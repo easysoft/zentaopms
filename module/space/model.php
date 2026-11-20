@@ -537,6 +537,8 @@ class spaceModel extends model
             unset($this->lang->devops->homeMenu->codescan);
             unset($this->lang->devops->homeMenu->ppmList);
             unset($this->lang->devops->homeMenu->issue);
+            unset($this->lang->devops->homeMenu->runner);
+            unset($this->lang->devops->homeMenu->resource);
 
             foreach($this->config->setSpaceMenu as $menu)
             {
