@@ -1,0 +1,28 @@
+---
+title: 扫描规则表数据配置 - getScanIssueListByIdList方法测试
+desc: 为测试 codescanModel::getScanIssueListByIdList() 方法提供独立的扫描规则数据
+author: Codex
+version: 1.0
+
+fields:
+- field: id
+  note: 规则ID
+  range: 9901
+- field: ruleKey
+  note: 规则唯一标识
+  range: local-rule
+- field: name
+  note: 规则名称
+  range: 本地测试规则
+- field: lang
+  note: 语言类型
+  range: php
+- field: priority
+  note: 规则优先级
+  range: high
+- field: type
+  note: 规则类型
+  range: defect
+- field: deleted
+  note: 是否删除
+  range: '0'

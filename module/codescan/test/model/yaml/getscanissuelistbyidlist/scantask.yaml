@@ -1,0 +1,28 @@
+---
+title: 扫描任务表数据配置 - getScanIssueListByIdList方法测试
+desc: 为测试 codescanModel::getScanIssueListByIdList() 方法提供独立的扫描任务数据
+author: Codex
+version: 1.0
+
+fields:
+- field: id
+  note: 任务ID
+  range: 9902
+- field: planID
+  note: 扫描计划ID
+  range: '0'
+- field: executionID
+  note: 执行ID
+  range: '0'
+- field: triggerID
+  note: 触发器ID
+  range: '77'
+- field: triggerType
+  note: 触发类型
+  range: cron
+- field: result
+  note: 任务结果
+  range: pass
+- field: deleted
+  note: 是否删除
+  range: '0'
