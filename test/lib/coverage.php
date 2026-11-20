@@ -330,9 +330,12 @@ class coverage
         if(!$moduleName) $moduleName = $this->moduleName;
 
         $filePath = "{$this->zentaoRoot}/module/{$moduleName}/{$type}.php";
+        $extensionPath = "{$this->zentaoRoot}/extension/{$this->edition}/{$moduleName}/{$type}.php";
+        if($this->edition != 'pms' && file_exists($extensionPath)) return $extensionPath;
+
         if(file_exists($filePath)) return $filePath;
 
-        if($this->edition != 'pms') return "{$this->zentaoRoot}/extension/{$this->edition}/{$moduleName}/{$type}.php";
+        if($this->edition != 'pms') return $extensionPath;
         return '';
     }
 
@@ -552,7 +555,8 @@ EOT;
             else
             {
                 $methodCount = $this->getClassMethodCount($module, $fileType);
-                $summaryTable .= "<td><a href='?module=$module&file=$fileType'>" . round($moduleCoverageList[$fileType] / $methodCount, 2) * 100 . '%</a></td>' . PHP_EOL;
+                $coverage    = $methodCount == 0 ? 0 : round($moduleCoverageList[$fileType] / $methodCount, 2) * 100;
+                $summaryTable .= "<td><a href='?module=$module&file=$fileType'>" . $coverage . '%</a></td>' . PHP_EOL;
             }
         }
         $summaryTable .= '</tr>' . PHP_EOL;
@@ -633,6 +637,10 @@ EOT;
             $tracesInfo = json_decode(file_get_contents($file), true);
             if(empty($tracesInfo['traces'])) continue;
             $traces = $tracesInfo['traces'];
+            if(!is_array($traces) || empty($traces['module']) || empty($traces['type'])) continue;
+
+            $classFile = $this->getClassFile($traces['module'], $traces['type']);
+            if(empty($classFile) || !file_exists($classFile)) continue;
 
             if($type == 'web')
             {
