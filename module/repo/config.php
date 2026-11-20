@@ -50,7 +50,7 @@ $config->repo->repoSyncLog->failed         = array('failed', '失败');
 $config->repo->repoSyncLog->finish         = 'finish';
 $config->repo->repoSyncLog->emptyRepo      = array('empty repository', '空仓库');
 $config->repo->repoSyncLog->finishCount    = array('Counting objects: 100%');
-$config->repo->repoSyncLog->logFilePrefix  = '/log/clone.progress.';
+$config->repo->repoSyncLog->logFilePrefix  = '/repo/clone.progress.';
 $config->repo->repoSyncLog->finishCompress = array('Compressing objects: 100%');
 
 $config->repo->editor = new stdclass();

@@ -31,7 +31,10 @@ cid=19704
 include dirname(__FILE__, 5) . '/test/lib/init.php';
 include dirname(__FILE__, 2) . '/lib/model.class.php';
 
-zenData('log')->gen(0);
+$logRoot = sys_get_temp_dir() . '/zentao-webhook-save-' . getmypid() . DIRECTORY_SEPARATOR;
+if(!is_dir($logRoot)) mkdir($logRoot, 0700, true);
+$tester->app->logRoot = $logRoot;
+logFileBackend::setRoot($logRoot);
 
 su('admin');
 
@@ -66,3 +69,6 @@ r($saveResult) && p('objectID,action') && e('2,105');
 r($webhookTest->saveLogTest($webhook2, 999, 'action test data', 'action test result')) && p('action,objectID') && e('999,2');
 
 r($webhookTest->saveLogTest($webhook3, 106, 'special chars: 中文', 'result with special chars')) && p('data,contentType') && e('special chars: 中文,application/xml');
+
+foreach((array)glob($logRoot . '*.jsonl') as $file) unlink($file);
+rmdir($logRoot);

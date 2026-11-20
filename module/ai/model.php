@@ -752,16 +752,17 @@ class aiModel extends model
         if(isset($this->config->debug) && $this->config->debug >= 1)
         {
             global $app;
-            $logFile = $app->getLogRoot() . 'saas.' . date('Ymd') . '.log.php';
-            if(!file_exists($logFile)) file_put_contents($logFile, '<?php die(); ?' . '>');
-            $fh = @fopen($logFile, 'a');
-            if($fh)
-            {
-                fwrite($fh, date('Ymd H:i:s') . ": " . $app->getURI() . ' AI Request' . "\n");
-                fwrite($fh, "postData:    " . print_r($data, true) . "\n");
-                fwrite($fh, "results:" . print_r($result, true) . "\n");
-                fclose($fh);
-            }
+            $app->service('log')->send('AI request', array(
+                'topic'  => 'http_client',
+                'level'  => 'debug',
+                'fields' => array(
+                    'requestType' => 'AI',
+                    'client'      => 'ai',
+                    'url'         => $url,
+                    'data'        => $data,
+                    'results'     => $result === false ? '' : $result,
+                ),
+            ));
         }
 
         $response = new stdclass();
@@ -2470,6 +2471,8 @@ class aiModel extends model
         {
             return isset($this->lang->ai->prompts->noRedirect) ? $this->lang->ai->prompts->noRedirect : '';
         }
+
+        if($targetForm === 'coding') return isset($this->lang->ai->prompts->typeList['coding']) ? $this->lang->ai->prompts->typeList['coding'] : 'Coding';
 
         $targetFormPath = explode('.', $targetForm, 2);
         if(count($targetFormPath) != 2) return $targetForm;

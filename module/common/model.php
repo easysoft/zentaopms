@@ -2169,30 +2169,30 @@ eof;
 
         if($log or $app->config->debug)
         {
-            $runMode = PHP_SAPI == 'cli' ? '_cli' : '';
-            $logFile = $app->getLogRoot() . 'saas' . $runMode . '.' . date('Ymd') . '.log.php';
-            if(!file_exists($logFile)) file_put_contents($logFile, '<?php die(); ?' . '>');
-
-            $saasLog  = date('Ymd H:i:s') . ': ' . $app->getURI() . "\n";
-            $saasLog .= "{$requestType} url:    {$url}\n";
-
-            if($app->config->debug)
-            {
-                $saasLog .= 'request  header: ' . json_encode($headers) . PHP_EOL;
-                if(isset($newHeader)) $saasLog .= 'response header: ' . json_encode($newHeader) . PHP_EOL;
-            }
-
-            if(!empty($data)) $saasLog .= 'data:   ' . print_r($data, true) . "\n";
-            $saasLog .= 'results:' . print_r($response, true) . "\n";
-
+            $isDebug = !empty($app->config->debug);
+            $fields = array(
+                'requestType' => $requestType,
+                'client'      => 'common',
+                'url'         => $url,
+                'httpCode'    => (string)($info['http_code'] ?? ''),
+            );
             if(!empty($errors))
             {
-                $saasLog .= "errno: {$errno}\n";
-                $saasLog .= "errors: {$errors}\n";
-                $saasLog .= 'info: ' . print_r($info, true) . "\n";
+                $fields['errno']  = (string)$errno;
+                $fields['errors'] = (string)$errors;
+                $fields['info']   = $info;
             }
-
-            file_put_contents($logFile, $saasLog, FILE_APPEND);
+            if($isDebug)
+            {
+                if(!empty($data))     $fields['data']    = $data;
+                if($response !== '')  $fields['results'] = $response;
+                if(isset($newHeader)) $fields['responseHeader'] = $newHeader;
+            }
+            $app->service('log')->send($requestType . ' ' . $url, array(
+                'topic'  => 'http_client',
+                'level'  => empty($errors) ? ($isDebug ? 'debug' : 'info') : 'warning',
+                'fields' => $fields,
+            ));
         }
 
         if($errors) commonModel::$requestErrors[] = $errors;

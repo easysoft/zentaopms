@@ -642,16 +642,20 @@ class fileModel extends model
         $content = (string)$content;
         if(empty($content)) return $content;
 
-        static $fileLink, $imageLink;
-        if(empty($fileLink))  $fileLink  = helper::createLink('file', 'read', 'fileID=(%fileID%)', '\w+');
-        if(empty($imageLink)) $imageLink = helper::createLink('file', 'read', "fileID=$1", "$3");
+        $onload = '';
+        if($this->app->apiVersion != 'v2')
+        {
+            static $fileLink;
+            if(empty($fileLink)) $fileLink = helper::createLink('file', 'read', 'fileID=(%fileID%)', '\w+');
+            $readLinkReg = str_replace(array('%fileID%', '/', '.', '?'), array('[0-9]+', '\/', '\.', '\?'), $fileLink);
+            $onload      = ' onload="setImageSize(this,' . $maxSize . ')"';
+            $content     = preg_replace('/ src="(' . $readLinkReg . ')" /', $onload . ' src="$1" ', $content) ?? $content;
+            $content     = str_replace(' src="data/upload', $onload . ' src="data/upload', $content);
+        }
 
-        $readLinkReg = str_replace(array('%fileID%', '/', '.', '?'), array('[0-9]+', '\/', '\.', '\?'), $fileLink);
-
-        $content = preg_replace('/ src="(' . $readLinkReg . ')" /', ' onload="setImageSize(this,' . $maxSize . ')" src="$1" ', $content);
-        $content = preg_replace('/ src="{([0-9]+)(\.(\w+))?}" /', ' onload="setImageSize(this,' . $maxSize . ')" src="' . $imageLink . '" ', $content);
-
-        return str_replace(' src="data/upload', ' onload="setImageSize(this,' . $maxSize . ')" src="data/upload', $content);
+        if(!str_contains($content, 'src="{')) return $content;
+        $imageLink = helper::createLink('file', 'read', 'fileID=$1', '$2');
+        return preg_replace('/\ssrc="{([0-9]+)(?:\.(\w+))?}"(?=\s|\/?>)/', $onload . ' src="' . $imageLink . '"', $content) ?? $content;
     }
 
     /**
@@ -971,7 +975,11 @@ class fileModel extends model
      */
     private function sendEditorImageError(string $editorID): never
     {
-        error_log(json_encode(array('event' => 'file.editor_images.parse_failed', 'level' => 'error', 'field' => $editorID, 'pcreError' => preg_last_error())));
+        $this->app->service('log')->send('file.editor_images.parse_failed', array(
+            'topic'  => 'error',
+            'level'  => 'error',
+            'fields' => array('field' => $editorID, 'pcreError' => (string)preg_last_error()),
+        ));
         $code    = 'editor_image_parse_failed';
         $message = 'Could not process images in "' . $editorID . '". Simplify the image formatting and retry saving.';
         if(helper::isApiRequest()) helper::end(helper::response(array('error' => $message, 'code' => $code), 400));
@@ -1245,8 +1253,9 @@ class fileModel extends model
         }
         else
         {
-            $fileName   = str_replace("+", "%20", urlencode($fileName));
-            $attachment = "attachment; filename=\"{$fileName}\";";
+            $fileName     = html_entity_decode($fileName, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+            $fallbackName = str_replace('+', '%20', urlencode($fileName));
+            $attachment   = 'attachment; filename="' . $fallbackName . '"; filename*=UTF-8\'\'' . rawurlencode($fileName);
         }
 
         helper::header('Content-type', $contentType);

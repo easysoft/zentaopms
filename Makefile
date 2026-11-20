@@ -46,6 +46,7 @@ common:
 	cp -fr extension zentaopms/
 	cp -fr sdk zentaopms/
 	cp -fr roadrunner zentaopms/
+	cp -fr service zentaopms/
 	cp -fr www zentaopms && rm -fr zentaopms/www/data/ && mkdir -p zentaopms/www/data/upload && mkdir zentaopms/www/data/course
 	# 删除不需要的包和文件
 	cd zentaopms/lib/; rm -fr composer.json composer.lock patches vendor/bin vendor/cweagans vendor/laminas vendor/markbaker vendor/paragonie vendor/phpseclib vendor/symfony

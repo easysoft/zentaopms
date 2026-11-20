@@ -2,7 +2,7 @@
 $filter                    = new stdclass();
 $filter->rules             = new stdclass();
 $filter->rules->md5        = '/^[a-z0-9]{32}$/';
-$filter->rules->base64     = '/^[a-zA-Z0-9\+\/\=\.]+$/';
+$filter->rules->base64     = '/^[a-zA-Z0-9\+\/\=\.\_]+$/';
 $filter->rules->checked    = '/^[0-9,\-]+$/';
 $filter->rules->idList     = '/^[0-9\|]+$/';
 $filter->rules->lang       = '/^[a-zA-Z_\-]+$/';
@@ -605,10 +605,12 @@ $filter->admin->sendcode->cookie['zentaosid']    = 'reg::any';
 $filter->admin->giftpackage->cookie['zentaosid'] = 'reg::any';
 
 $filter->codescan = new stdclass();
-$filter->codescan->issue       = new stdclass();
-$filter->codescan->closeissue  = new stdclass();
-$filter->codescan->issue->cookie['issueFile']         = 'string';
-$filter->codescan->closeissue->get['issueIdList']     = 'string';
+$filter->codescan->issue        = new stdclass();
+$filter->codescan->resolveissue = new stdclass();
+$filter->codescan->closeissue   = new stdclass();
+$filter->codescan->issue->cookie['issueFile']        = 'string';
+$filter->codescan->resolveissue->post['issueIdList'] = 'array';
+$filter->codescan->closeissue->get['issueIdList']    = 'string';
 
 $filter->codescan->closemanualissue = new stdclass();
 $filter->codescan->closemanualissue->get['issueIdList'] = 'string';

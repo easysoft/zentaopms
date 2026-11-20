@@ -3142,14 +3142,13 @@ class taskModel extends model
         $taskTeams = $this->getTeamMembersByIdList(array_keys($workhourList));
 
         /* 检查所有任务的工时数据，避免部分任务记录成功、部分任务记录失败。*/
-        $today = helper::today();
         foreach($workhourList as $taskID => $workhour)
         {
             $task = zget($tasks, $taskID);
             if(empty($task)) continue;
 
             $task->team = zget($taskTeams, $taskID, array());
-            $workhour->date = $today;
+            if(empty($workhour->date)) $workhour->date = helper::today();
 
             $this->checkWorkhour($task, array($taskID => $workhour));
         }

@@ -284,7 +284,7 @@ $lang->install->groupList['DEVOPSADMIN']['name']     = 'DEVOPS ADMIN';
 $lang->install->groupList['DEVOPSINSPECTOR']['name'] = 'DEVOPS INSPECTOR';
 $lang->install->groupList['DEVOPSUSER']['name']      = 'DEVOPS DEVELOPER';
 
-$lang->install->cronList[''] = 'Monitor Cron';
+$lang->install->cronList['']                                            = 'Monitor Cron';
 $lang->install->cronList['moduleName=execution&methodName=computeBurn'] = 'Update Burndown Chart';
 $lang->install->cronList['moduleName=report&methodName=remind']         = 'Daily Task Reminder';
 $lang->install->cronList['moduleName=svn&methodName=run']               = 'Synchronize SVN';
@@ -293,7 +293,7 @@ $lang->install->cronList['moduleName=backup&methodName=backup']         = 'Backu
 $lang->install->cronList['moduleName=mail&methodName=asyncSend']        = 'Asynchronize sending emails';
 $lang->install->cronList['moduleName=webhook&methodName=asyncSend']     = 'Asynchronize sending webhook';
 $lang->install->cronList['moduleName=admin&methodName=deleteLog']       = 'Delete overdue logs';
-$lang->install->cronList['moduleName=errorlog&methodName=deleteLog']    = 'Delete overdue error logs';
+$lang->install->cronList['moduleName=syslog&methodName=deleteExpired']  = 'Delete overdue logs';
 $lang->install->cronList['moduleName=todo&methodName=createCycle']      = 'Create recurring todos';
 $lang->install->cronList['moduleName=ci&methodName=initQueue']          = 'Create recurring tasks';
 $lang->install->cronList['moduleName=ci&methodName=checkCompileStatus'] = 'Synchronize Jenkins Status';

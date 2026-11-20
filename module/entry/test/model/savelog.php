@@ -36,6 +36,11 @@ include dirname(__FILE__, 2) . '/lib/model.class.php';
 zenData('user')->gen(5);
 zenData('entry')->gen(10);
 
+$logRoot = sys_get_temp_dir() . '/zentao-entry-save-' . getmypid() . DIRECTORY_SEPARATOR;
+if(!is_dir($logRoot)) mkdir($logRoot, 0700, true);
+$tester->app->logRoot = $logRoot;
+logFileBackend::setRoot($logRoot);
+
 su('admin');
 
 $entry = new entryModelTest();
@@ -46,3 +51,6 @@ $longUrl = 'http://example.com/very/long/path/with/many/segments/and/parameters?
 r($entry->saveLogTest(3, $longUrl)) && p('objectID,objectType,url') && e('3,entry,http://example.com/very/long/path/with/many/segments/and/parameters?param1=value1&param2=value2&param3=value3&param4=value4&param5=value5');
 r($entry->saveLogTest(4, '')) && p('objectID,objectType,url') && e('4,entry,~~');
 r($entry->saveLogTest(999, 'http://test.com/nonexistent')) && p('objectID,objectType,url') && e('999,entry,http://test.com/nonexistent');
+
+foreach((array)glob($logRoot . '*.jsonl') as $file) unlink($file);
+rmdir($logRoot);

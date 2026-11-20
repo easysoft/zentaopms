@@ -28,8 +28,8 @@ $logDir = dirname($biTest->instance->getLogFile());
 if(!is_dir($logDir)) mkdir($logDir, 0777, true);
 
 // 4. 强制要求：必须包含至少5个测试步骤
-r($biTest->saveLogsTest('Test log message')) && p('fileExists,hasPhpHeader,hasDieStatement,hasLogContent,hasTimestamp') && e('1,1,1,1,1'); // 步骤1：正常情况
-r($biTest->saveLogsTest('')) && p('fileExists,hasPhpHeader,hasDieStatement,hasTimestamp') && e('1,1,1,1'); // 步骤2：空字符串
+r($biTest->saveLogsTest('Test log message')) && p('fileExists,hasPhpHeader,hasDieStatement,hasLogContent,hasTimestamp') && e('1,0,0,1,1'); // 步骤1：正常情况
+r($biTest->saveLogsTest('')) && p('fileExists,hasPhpHeader,hasDieStatement,hasTimestamp') && e('1,0,0,1'); // 步骤2：空字符串
 r($biTest->saveLogsTest('Log with special chars: @#$%^&*()')) && p('fileExists,hasLogContent,hasTimestamp') && e('1,1,1'); // 步骤3：特殊字符
 r($biTest->saveLogsTest("Multi line log message with breaks")) && p('fileExists,hasLogContent,hasTimestamp') && e('1,1,1'); // 步骤4：多行文本
 r($biTest->saveLogsTest('Long log message content test')) && p('fileExists,hasLogContent,hasTimestamp') && e('1,1,1'); // 步骤5：长文本内容

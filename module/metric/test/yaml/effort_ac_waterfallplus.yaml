@@ -1,0 +1,20 @@
+---
+title: zt_effort
+author: zhouxin
+version: "1.0"
+fields:
+- field: id
+  range: 10001
+- field: execution
+  range: 11
+- field: project
+  range: 11
+- field: date
+  range: "20240202 000000"
+  type: timestamp
+  format: YYYY-MM-DD hh:mm:ss
+- field: consumed
+  range: 6
+- field: deleted
+  range: 0
+...

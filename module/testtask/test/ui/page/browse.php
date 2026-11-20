@@ -17,7 +17,7 @@ class browsePage extends page
             /* 标签后统计数据 */
             'totalNum' => "//*[@data-id='totalStatus']/span[2]",
             /* 列表下方统计数据 */
-            'num' => "//*[@id='table-testtask-browse']/div[3]/div[1]/strong[1]",
+            'num' => "//*[@id='table-testtask-browse']/div[@class='dtable-footer']/div[1]/strong[1]",
             /* 列表 */
             'firstID'        => "(//*[@id='table-testtask-browse']//div[@data-col='id'])[2]/div",
             'firstName'      => "(//*[@id='table-testtask-browse']//div[@data-col='name'])[2]//a",

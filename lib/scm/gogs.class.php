@@ -33,7 +33,9 @@ class gogsRepo
             $project = $app->control->loadModel('gogs')->apiGetSingleProject($repo->serviceHost, $repo->serviceProject);
             if(isset($project->tokenCloneUrl))
             {
-                $cmd = 'git clone --progress -v "' . $project->tokenCloneUrl . '" "' . $this->root . '"  > "' . $app->getTmpRoot() . "log/clone.progress." . strtolower($repo->SCM) . ".{$repo->name}.log\" 2>&1 &";
+                $repoLogDir = $app->getTmpRoot() . 'repo';
+                if(!is_dir($repoLogDir)) @mkdir($repoLogDir, 0777, true);
+                $cmd = 'git clone --progress -v "' . $project->tokenCloneUrl . '" "' . $this->root . '"  > "' . $repoLogDir . DIRECTORY_SEPARATOR . 'clone.progress.' . strtolower($repo->SCM) . ".{$repo->name}.log\" 2>&1 &";
                 if(PHP_OS == 'WINNT') $cmd = "start /b $cmd";
                 exec($cmd);
 

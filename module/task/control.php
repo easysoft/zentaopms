@@ -626,15 +626,6 @@ class task extends control
             $canRecordTasks[$taskID] = $task;
         }
 
-        $moduleList = array();
-        $this->loadModel('tree');
-        foreach($canRecordTasks as $task)
-        {
-            if(empty($task->module)) continue;
-            if(!isset($moduleList[$task->execution])) $moduleList[$task->execution] = $this->tree->getTaskOptionMenu($task->execution, 0, !empty($this->config->task->allModule) ? 'allModule' : '');
-            $task->moduleName = zget($moduleList[$task->execution], $task->module, '');
-        }
-
         $this->view->tasks       = $canRecordTasks;
         $this->view->filtered    = $filtered;
         $this->view->executionID = $executionID;

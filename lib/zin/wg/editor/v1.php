@@ -48,33 +48,23 @@ class editor extends wg
         if($this->prop('readonly')) $this->setProp('hideMenubar', true);
     }
 
-    protected function buildTemplate(string $editor, string $type): node
+    protected function buildTemplate(string $editor, string $type): array
     {
-        global $app, $lang;
-        $app->loadLang('user');
+        global $lang;
 
-        jsVar('templateEmpty', $lang->user->tplContentNotEmpty);
-        jsVar('confirmDeleteTemplate', $lang->user->confirmDeleteTemplate);
-
-        return btnGroup
+        return array
         (
-            setClass('absolute right-0 z-10'),
-            btn
+            array('type' => 'space'),
+            array
             (
-                $lang->user->saveTemplate,
-                setClass('ghost border-l border-r border-light'),
-                on::click("window.showSaveModal('$editor', '$type')"),
-                set::hint($lang->user->saveTemplate)
+                'text'    => $lang->user->saveTemplate,
+                'onClick' => jsCallback()->call('window.showTemplateSaveModal', $editor, $type, $lang->user->tplContentNotEmpty)
             ),
-            dropdown
+            array
             (
-                btn
-                (
-                    $lang->user->applyTemplate,
-                    set::hint($lang->user->applyTemplate),
-                    setClass('ghost')
-                ),
-                set::items(array('url' => createLink('user', 'ajaxGetTemplates', "editor=$editor&type=$type")))
+                'type'  => 'dropdown',
+                'text'  => $lang->user->applyTemplate,
+                'items' => array('url' => createLink('user', 'ajaxGetTemplates', "editor=$editor&type=$type"))
             )
         );
     }
@@ -85,10 +75,14 @@ class editor extends wg
 
         $app->loadLang('user');
 
-        $readonly = $this->prop('readonly');
-        $size     = $this->prop('size');
-        $options  = $this->getRestProps();
-        $attrs    = $this->props->pick(array('name', 'id', 'size', 'exposeEditor', 'hideUI', 'bubbleMenu', 'slashMenu', 'locale', 'neglectDefaultTextStyle', 'preferHardBreak'));
+        $readonly     = $this->prop('readonly');
+        $size         = $this->prop('size');
+        $options      = $this->getRestProps();
+        $attrs        = $this->props->pick(array('name', 'id', 'size', 'exposeEditor', 'hideUI', 'bubbleMenu', 'slashMenu', 'locale', 'neglectDefaultTextStyle', 'preferHardBreak'));
+        $templateType = $this->prop('templateType');
+
+        /* 模板按钮需随组件初始化，避免刷新时页面级 options 尚未加载导致按钮丢失。 */
+        if($templateType) $options['extraToolbar'] = $this->buildTemplate($this->prop('name'), $templateType);
 
         $langData = [];
         $langData['saveTemplate']          = $lang->user->saveTemplate;
@@ -109,7 +103,7 @@ class editor extends wg
         $options['uploadUrl']      = $this->prop('uploadUrl');
         $options['injectCssPath']  = $app->getWebRoot() . 'js/zui3/zen-editor/zui-inject-style.css';
         $options['autoInit']       = false;
-        $options['templateType']   = $this->prop('templateType');
+        $options['templateType']   = $templateType;
         $options['mentions']       = $this->prop('mentions');
         $options['$onInited']      = jsCallback()->call('window.initZinEditor', jsRaw('this'), $attrs);
         $options['$options']       = jsRaw('window.setZenEditorOptions');

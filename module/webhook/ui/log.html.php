@@ -45,10 +45,6 @@ panel
             span(setClass('pl-2'), $webhook->name . $lang->webhook->log)
         )
     ),
-    common::hasPriv('admin', 'log') ? to::headingActions
-    (
-        btn(set::url(createLink('admin', 'log')), setClass('primary mr-2'), set('data-toggle', 'modal'), set::icon('cog'), $lang->webhook->setting)
-    ) : null,
     dtable
     (
         set::id('logList'),

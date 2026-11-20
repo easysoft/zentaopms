@@ -762,7 +762,7 @@ class spaceModel extends model
         $spaceUsers = $this->dao->select('t1.*')->from(TABLE_DEVOPSSPACEUSER)->alias('t1')
             ->leftJoin(TABLE_USER)->alias('t2')->on('t1.account = t2.account')
             ->where('t1.space')->eq($spaceID)
-            ->andWhere('t2.deleted')->eq($spaceID)
+            ->andWhere('t2.deleted')->eq(0)
             ->fetchAll();
         if(!empty($spaceUsers))
         {

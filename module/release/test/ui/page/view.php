@@ -21,22 +21,22 @@ class viewPage extends page
             'exportBtnAlert' => "//*[@class='form-row']/div/button",
             /*发布关联需求*/
             'linkStoryBtn'        => "//*[@id='mainContent']/div[2]/div/div/div/div[2]/div/div/button/span",
-            'linkStoryBtnBottom'  => "//*[@id='unlinkStoryList']/div[3]/nav/button/span",
+            'linkStoryBtnBottom'  => "//*[@id='unlinkStoryList']/div[4]/nav/button/span",
             'searchBtn'           => "//*[@class='btn primary']",
-            'selectAllStory'      => "//*[@id='unlinkStoryList']/div[3]/div/div/label",
-            'finishedStoryNum'    => "//*[@id='finishedStoryDTable']/div[3]/div[2]/strong[1]",
-            'unlinkFirBtn'        => "//*[@id='finishedStoryDTable']/div[2]/div[3]/div/div/div/nav/a/i",
-            'allFinishedStoryBtn' => "//*[@id='finishedStoryDTable']/div[3]/div/div/label",
-            'batchUnlinkBtn'      => "//*[@id='finishedStoryDTable']/div[3]/nav[1]/button[1]/span",
+            'selectAllStory'      => "//*[@id='unlinkStoryList']/div[4]/div/div/label",
+            'finishedStoryNum'    => "//*[@id='finishedStoryDTable']/div[4]/div[2]/strong[1]",
+            'unlinkFirBtn'        => "//*[@id='finishedStoryDTable']/div[3]/div[3]/div/div/div/nav/a/i",
+            'allFinishedStoryBtn' => "//*[@id='finishedStoryDTable']/div[4]/div/div/label",
+            'batchUnlinkBtn'      => "//*[@id='finishedStoryDTable']/div[4]/nav[1]/button[1]/span",
             /*发布关联Bug的元素*/
             'resolvedBugTab'    => "//*[@id='mainContent']/div[2]/div/div/div/div/ul/li[2]/a/span",
             'linkBugBtn'        => "//*[@id='mainContent']/div[2]/div/div/div/div[2]/div[2]/div/button/span",
-            'selectAllBug'      => "//*[@id='linkBugList']/div[3]/div/div/label",
-            'linkBugBtnBottom'  => "//*[@id='linkBugList']/div/nav/button/span",
-            'resolvedBugNum'    => "//*[@id='resolvedBugDTable']/div[3]/div[2]/strong",
-            'unlinkFirBugBtn'   => "//*[@id='resolvedBugDTable']/div[2]/div[3]/div/div/div/nav/a/i",
-            'allResolvedBugBtn' => "//*[@id='resolvedBugDTable']/div[3]/div/div/label",
-            'batchUnlinkBugBtn' => "//*[@id='resolvedBugDTable']/div[3]/nav[1]/button[1]/span"
+            'selectAllBug'      => "//*[@id='linkBugList_table']/div/div[4]/div/div/input",
+            'linkBugBtnBottom'  => "//*[@id='linkBugList_table']/div/div[4]/nav/button/span",
+            'resolvedBugNum'    => "//*[@id='resolvedBugDTable']/div[4]/div[2]/strong",
+            'unlinkFirBugBtn'   => "//*[@id='resolvedBugDTable']/div[3]/div[3]/div/div/div/nav/a/i",
+            'allResolvedBugBtn' => "//*[@id='resolvedBugDTable']/div[4]/div/div/label",
+            'batchUnlinkBugBtn' => "//*[@id='resolvedBugDTable']/div[4]/nav[1]/button[1]/span"
         );
         $this->dom->xpath = array_merge($this->dom->xpath, $xpath);
     }

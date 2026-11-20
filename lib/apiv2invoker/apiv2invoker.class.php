@@ -298,7 +298,14 @@ class apiV2Invoker
             }
             catch(\Throwable $throwable)
             {
-                error_log('[apiV2Invoker] ' . $throwable->getMessage());
+                if(is_object($apiApp) && method_exists($apiApp, 'service'))
+                {
+                    $apiApp->service('log')->send($throwable->getMessage(), array(
+                        'topic'  => 'error',
+                        'level'  => 'error',
+                        'fields' => array('source' => 'apiV2Invoker', 'file' => $throwable->getFile(), 'line' => (string)$throwable->getLine()),
+                    ));
+                }
                 while(ob_get_level() > $baseObLevel) ob_end_clean();
                 $output = json_encode(array('status' => 'fail', 'message' => $throwable->getMessage()));
             }
