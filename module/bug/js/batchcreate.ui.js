@@ -144,5 +144,32 @@ function loadProductExecutionsByProject(event)
  */
 window.afterFormRestore = function(formData)
 {
-    // TODO【缺陷批量创建-恢复空项目与执行】实现阶段补全
-}
+    if(!Array.isArray(formData)) return;
+
+    const rows = $('form.form-batch .form-batch-table tbody tr');
+    formData.forEach(function(rowData, index)
+    {
+        if(!rowData || typeof rowData !== 'object') return;
+
+        const row = rows.eq(index);
+        if(!row.length) return;
+
+        if(rowData.project === '')
+        {
+            const projectPicker = row.find('.form-batch-control[data-name="project"] .picker').zui('picker');
+            if(projectPicker)
+            {
+                projectPicker.$.setValue('', true);
+            }
+        }
+
+        if(rowData.execution === '')
+        {
+            const executionPicker = row.find('.form-batch-control[data-name="execution"] .picker').zui('picker');
+            if(executionPicker)
+            {
+                executionPicker.$.setValue('', true);
+            }
+        }
+    });
+};
