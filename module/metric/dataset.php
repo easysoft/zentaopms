@@ -1231,7 +1231,7 @@ class dataset
             ->leftJoin(TABLE_PROJECT)->alias('t2')->on('t1.project = t2.id')
             ->where('t1.deleted')->eq('0')
             ->andWhere('t2.deleted')->eq('0')
-            ->andWhere('t2.model')->eq('waterfall')
+            ->andWhere('t2.model')->in('waterfall,waterfallplus')
             ->andWhere('t2.type')->eq('project');
 
        return $this->defaultWhere($stmt, 't2');

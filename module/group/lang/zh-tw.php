@@ -139,6 +139,6 @@ $lang->group->versions['1_1']        = '禪道1.1';
 $lang->group->versions['1_0_1']      = '禪道1.0.1';
 
 if(!isset($lang->group->package)) $lang->group->package = new stdClass();
-$lang->group->package->log = '日誌';
+$lang->group->package->syslog = '日誌';
 
 include (dirname(__FILE__) . '/resource.php');

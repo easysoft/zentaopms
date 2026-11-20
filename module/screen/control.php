@@ -202,6 +202,16 @@ class screen extends control
 
             $type = $this->screen->getChartType($type);
 
+            if($type == 'pivot' && $sourceID)
+            {
+                $chart = $this->dao->select('id')->from(TABLE_CHART)->where('id')->eq((int)$sourceID)->fetch();
+                if($chart)
+                {
+                    $pivot = $this->dao->select('id')->from(TABLE_PIVOT)->where('id')->eq((int)$sourceID)->fetch();
+                    if(!$pivot || !isset($component->type) || $component->type != 'table') $type = 'chart';
+                }
+            }
+
             if($type == 'metric')
             {
                 $metric     = $this->loadModel('metric')->getByID($sourceID);

@@ -213,6 +213,7 @@ $config->task->form->recordWorkhour['left']     = array('type' => 'string', 'req
 
 $config->task->form->batchRecordWorkhour = array();
 $config->task->form->batchRecordWorkhour['id']       = array('type' => 'int',    'required' => false, 'default' => 0, 'base' => true);
+$config->task->form->batchRecordWorkhour['date']     = array('type' => 'date',   'required' => false, 'default' => '');
 $config->task->form->batchRecordWorkhour['work']     = array('type' => 'string', 'required' => false, 'default' => '');
 $config->task->form->batchRecordWorkhour['consumed'] = array('type' => 'float',  'required' => false, 'default' => 0);
 $config->task->form->batchRecordWorkhour['left']     = array('type' => 'string', 'required' => false, 'default' => '');

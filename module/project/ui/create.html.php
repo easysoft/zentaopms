@@ -88,6 +88,7 @@ formGridPanel
     ),
     formHidden('storyType[]', 'story'),
     on::click('[name=name], [name=code], [data-name=begin] .pick *, [name=days], [data-name="parent"] .pick *, [name=longTime]', 'removeTips'),
+    on::change('[name=days]', 'removeTips'),
     on::click('[type=submit]', 'removeAllTips'),
     on::click('[name=multiple]', $toggleLongTime),
     on::change('[name=multiple]', 'toggleProjectTeam'),

@@ -605,10 +605,12 @@ $filter->admin->sendcode->cookie['zentaosid']    = 'reg::any';
 $filter->admin->giftpackage->cookie['zentaosid'] = 'reg::any';
 
 $filter->codescan = new stdclass();
-$filter->codescan->issue       = new stdclass();
-$filter->codescan->closeissue  = new stdclass();
-$filter->codescan->issue->cookie['issueFile']         = 'string';
-$filter->codescan->closeissue->get['issueIdList']     = 'string';
+$filter->codescan->issue        = new stdclass();
+$filter->codescan->resolveissue = new stdclass();
+$filter->codescan->closeissue   = new stdclass();
+$filter->codescan->issue->cookie['issueFile']        = 'string';
+$filter->codescan->resolveissue->post['issueIdList'] = 'array';
+$filter->codescan->closeissue->get['issueIdList']    = 'string';
 
 $filter->codescan->closemanualissue = new stdclass();
 $filter->codescan->closemanualissue->get['issueIdList'] = 'string';
