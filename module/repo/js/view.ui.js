@@ -38,6 +38,7 @@
         const urlParams = typeof zui.readUrl === 'function' ? zui.readUrl() : {};
         return urlParams.branch || window.editorHubCurrentRef || 'HEAD';
     };
+    const encodeEditorRef = ref => zui.encodeSafe64(ref || 'HEAD');
 
     const blameCache = new Map();
     const loadBlames = (path, ref = getCurrentRef()) =>
@@ -46,7 +47,7 @@
         const cacheKey = ref + '|' + normalizedPath;
         if(!blameCache.has(cacheKey))
         {
-            blameCache.set(cacheKey, zui.loadBlame(window.editorHubRepoID, ref, normalizedPath).then(response =>
+            blameCache.set(cacheKey, zui.loadBlame(window.editorHubRepoID, encodeEditorRef(ref), normalizedPath).then(response =>
             {
                 return response && response.blames ? response.blames : (response || {});
             }).catch(() => ({})));
@@ -71,9 +72,9 @@
 
     window.editorHubApi = {
         loadRefs: () => zui.loadRefs(window.editorHubRepoID),
-        loadDirectory: (ref, path) => zui.loadDirectory(window.editorHubRepoID, ref, path),
-        loadFile: (ref, path) => zui.loadFile(window.editorHubRepoID, ref, path),
-        loadBlame: (ref, path) => zui.loadBlame(window.editorHubRepoID, ref, path),
+        loadDirectory: (ref, path) => zui.loadDirectory(window.editorHubRepoID, encodeEditorRef(ref), path),
+        loadFile: (ref, path) => zui.loadFile(window.editorHubRepoID, encodeEditorRef(ref), path),
+        loadBlame: (ref, path) => zui.loadBlame(window.editorHubRepoID, encodeEditorRef(ref), path),
         getAnnotations: path =>
         {
             return zui.getAnnotations(window.editorHubRepoID, 0).then(async response =>
@@ -113,7 +114,7 @@
             }
 
             return $.createLink('repo', 'ajaxGetFilePreview', 'repoID=' + window.editorHubRepoID, null, null, {
-                branch: encodeURIComponent(ref || 'HEAD'),
+                branch: encodeEditorRef(ref),
                 path: encodeURIComponent(zui.encodeSafe64(path))
             });
         },

@@ -1723,7 +1723,9 @@ class repo extends control
 
         $repo = $this->repo->getByID($repoID);
         if(empty($repo)) return print(json_encode(array()));
-        if($path) $path = helper::safe64Decode($path);
+        if($branch)     $branch     = (string)helper::safe64Decode($branch);
+        if($path)       $path       = (string)helper::safe64Decode($path);
+        if($selectFile) $selectFile = (string)helper::safe64Decode($selectFile);
         if($this->repo->isSvn($repo) && $branch === '') $branch = 'HEAD';
 
         return print(json_encode($this->repoZen->getViewTree($repo, $path, $branch, $selectFile)));
@@ -1751,6 +1753,7 @@ class repo extends control
             return print(json_encode(null));
         }
 
+        if($branch) $branch = (string)helper::safe64Decode($branch);
         $entry = $path ? helper::safe64Decode($path) : '';
         if($entry === false) return print(json_encode(null));
         $entry = trim($entry, '/');
@@ -1784,6 +1787,7 @@ class repo extends control
             return;
         }
 
+        if($branch) $branch = (string)helper::safe64Decode($branch);
         $entry = $path ? helper::safe64Decode($path) : '';
         if($entry === false)
         {
