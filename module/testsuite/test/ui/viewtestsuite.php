@@ -2,7 +2,7 @@
 <?php
 declare(strict_types=1);
 /**
-title=创建套件测试
+title=套件详情页测试
 timeout=0
 cid=70
 */
