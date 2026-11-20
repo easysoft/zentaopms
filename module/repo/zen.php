@@ -1270,7 +1270,7 @@ class repoZen extends repo
             if(!isset($file->key))   $file->key   = $base64Name;
             if(!isset($file->text))  $file->text  = trim($file->name, '/');
             if($selectFile == $file->id) $file->className = 'selected';
-            if($file->kind == 'dir') $file->items = array('url' => helper::createLink('repo', 'ajaxGetFiles', "repoID={$repo->id}&branch={$revision}&path=" . helper::safe64Encode($file->path) . "&selectFile={$selectFile}"));
+            if($file->kind == 'dir') $file->items = array('url' => $this->repo->createAjaxFilesLink($repo->id, $revision, $file->path, $selectFile));
         }
 
         return $tree;
