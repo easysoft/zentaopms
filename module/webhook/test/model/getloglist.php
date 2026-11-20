@@ -9,8 +9,8 @@ cid=19699
 
 - 执行webhook模块的getLogListTest方法，参数是1  @9
 - 执行webhook模块的getLogListTest方法，参数是999  @1
-- 执行webhook模块的getLogListTest方法，参数是1, 'date_asc' 第1条的objectID属性 @1
-- 执行webhook模块的getLogListTest方法，参数是2 第1条的action属性 @10
+- 执行webhook模块的getLogListTest方法，参数是1, 'date_asc'))[0] 属性objectID @1
+- 执行webhook模块的getLogListTest方法，参数是2, 'date_asc'))[0] 属性action @webhook test
 - 执行webhook模块的getLogListTest方法，参数是3  @2
 
 */
@@ -47,13 +47,19 @@ foreach($ids as $index => $objectID)
             'action' => (string)$action,
             'url' => 'http://test.com/' . $objectID,
             'contentType' => 'application/json',
-            'data' => '{"msg":"test"}',
+            'data' => '{"text":"webhook test(http://test.com/' . $objectID . ')"}',
             'result' => 'success',
         ),
     ));
 }
 
-zenData('action')->gen(15);
+$actionTable = zenData('action');
+$actionTable->id->range('1-15');
+$actionTable->objectType->range('story');
+$actionTable->objectID->range('1-15');
+$actionTable->actor->range('admin');
+$actionTable->action->range('opened');
+$actionTable->gen(15);
 zenData('story')->gen(50);
 zenData('task')->gen(50);
 
@@ -64,7 +70,7 @@ $webhook = new webhookModelTest();
 r(count($webhook->getLogListTest(1))) && p() && e('9');
 r(count($webhook->getLogListTest(999))) && p() && e('1');
 r(array_values($webhook->getLogListTest(1, 'date_asc'))[0]) && p('objectID') && e('1');
-r(array_values($webhook->getLogListTest(2, 'date_asc'))[0]) && p('action') && e('10');
+r(array_values($webhook->getLogListTest(2, 'date_asc'))[0]) && p('action') && e('webhook test');
 r(count($webhook->getLogListTest(3))) && p() && e('2');
 
 foreach((array)glob($logRoot . '*.jsonl') as $file) unlink($file);
