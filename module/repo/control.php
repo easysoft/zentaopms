@@ -2717,7 +2717,7 @@ class repo extends control
         $this->view->repo         = $repo;
         $this->view->manualIssues = $manualIssues;
         $this->view->pager        = $pager;
-        $this->view->title        = $this->lang->repo->review;
+        $this->view->title        = $this->lang->repo->reviewAction;
         $this->view->browseType   = $browseType;
         $this->display();
     }
