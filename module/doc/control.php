@@ -2527,6 +2527,7 @@ class doc extends control
         $doc->privs   = array('edit' => common::hasPriv('doc', 'edit', $doc) && $doc->acl == 'open');
         $doc->editors = $this->doc->getEditors($docID);
         $doc->draft   = $doc->status == 'draft' ? $this->doc->getContent($docID, 0) : null;
+        foreach($doc->files as $file) $file->title = htmlspecialchars_decode($file->title);
 
         unset($doc->order); // 防止order覆盖左侧文档树导致乱跳
 

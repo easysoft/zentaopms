@@ -10,15 +10,18 @@ fields:
 - field: name
   range: GitFox
 - field: account
-  range: admin
+  range: ''
 - field: code
   range: gitfox
 - field: key
-  range: gitfox
+  # zt_entry.key 为 char(32)，GitFox 使用 md5('zentao' . account . key) 签名。
+  range: unittest97989fcb1fdb0d82471c3238
 - field: freePasswd
   range: "1"
 - field: ip
   range: '*'
+- field: desc
+  range: 内置Git服务
 - field: createdBy
   range: admin
 - field: createdDate
