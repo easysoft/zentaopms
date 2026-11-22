@@ -23,6 +23,14 @@ $lang->cron->status   = 'Statut';
 $lang->cron->type     = 'Type';
 $lang->cron->remark   = 'Commentaire';
 $lang->cron->lastTime = 'Dernier Run';
+$lang->cron->runHistory    = 'Historique';
+$lang->cron->queueStatus   = 'Statut';
+$lang->cron->attempts      = 'Tentatives';
+$lang->cron->createdAt     = 'Créé';
+$lang->cron->finishedAt    = 'Terminé';
+$lang->cron->duration      = 'Durée';
+$lang->cron->error         = 'Erreur';
+$lang->cron->noQueueRuns   = "Aucun historique d'exécution.";
 
 $lang->cron->turnonList['1'] = 'On';
 $lang->cron->turnonList['0'] = 'Off';
@@ -30,6 +38,13 @@ $lang->cron->turnonList['0'] = 'Off';
 $lang->cron->statusList['normal']  = 'Normal';
 $lang->cron->statusList['running'] = 'Running';
 $lang->cron->statusList['stop']    = 'Stop';
+
+$lang->cron->queueStatusList['queued']    = 'En attente';
+$lang->cron->queueStatusList['running']   = 'En cours';
+$lang->cron->queueStatusList['retrying']  = 'Nouvelle tentative';
+$lang->cron->queueStatusList['succeeded'] = 'Réussi';
+$lang->cron->queueStatusList['failed']    = 'Échec';
+$lang->cron->queueStatusList['canceled']  = 'Annulé';
 
 $lang->cron->typeList['zentao'] = 'Self Call';
 global $config;
