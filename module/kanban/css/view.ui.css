@@ -34,9 +34,6 @@
 .card-remind-soon > .card {
     box-shadow: inset 0 0 0 2px #f59e0b;
 }
-.card-remind-overdue > .card {
-    box-shadow: inset 0 0 0 2px #D75557;
-}
 .color-937c5a > .card {
     background-color: #937c5a !important;
     color: #fff !important;

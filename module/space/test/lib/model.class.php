@@ -1042,6 +1042,8 @@ class spaceModelTest extends baseTest
         $homeMenu->codescan = array('link' => '代码扫描|codescan|task');
         $homeMenu->ppmList  = array('link' => '评审请求|ppm|browse');
         $homeMenu->issue    = array('link' => '问题|repo|review');
+        $homeMenu->runner   = array('link' => '执行器|runner|browse');
+        $homeMenu->resource = array('link' => '资源|provider|browse');
         $homeMenu->pipeline = array('link' => '流水线|pipeline|browse|spaceID=%s');
         $homeMenu->artifact = array('link' => '制品库|artifact|browse|spaceID=%s');
         $homeMenu->spaceSetting = array('link' => '空间设置|space|view|spaceID=%s', 'subMenu' => new stdclass());
@@ -1055,6 +1057,7 @@ class spaceModelTest extends baseTest
         $result  = 'pipeline:' . (isset($lang->devops->homeMenu->pipeline) ? 1 : 0) . '|artifact:' . (isset($lang->devops->homeMenu->artifact) ? 1 : 0);
         $result .= '|spaceSetting:' . (isset($lang->devops->homeMenu->spaceSetting) ? 1 : 0);
         $result .= '|ppmList:' . (isset($lang->devops->homeMenu->ppmList) ? 1 : 0) . '|issue:' . (isset($lang->devops->homeMenu->issue) ? 1 : 0);
+        $result .= '|runner:' . (isset($lang->devops->homeMenu->runner) ? 1 : 0) . '|resource:' . (isset($lang->devops->homeMenu->resource) ? 1 : 0);
 
         if($oldHomeMenu === null) unset($lang->devops->homeMenu);
         else                      $lang->devops->homeMenu = $oldHomeMenu;

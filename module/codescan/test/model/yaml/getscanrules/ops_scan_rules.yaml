@@ -1,0 +1,64 @@
+---
+title: 扫描规则表数据配置 - getScanRules方法测试
+desc: 为测试 codescanModel::getScanRules() 方法提供独立的扫描规则数据
+author: Codex
+version: "1.0"
+
+fields:
+- field: id
+  note: 规则ID
+  range: 9101-9103
+- field: ruleKey
+  note: 规则唯一标识
+  range: 'unit-java-1,unit-php-1,unit-js-1'
+- field: name
+  note: 规则名称
+  range: 'Java空指针规则,PHP注入规则,JS性能规则'
+- field: desc
+  note: 中文描述
+  range: '检测Java空指针,检测PHP注入,检测JS性能问题'
+- field: descEn
+  note: 英文描述
+  range: 'Detect Java null pointer,Detect PHP injection,Detect JS performance issue'
+- field: lang
+  note: 语言类型
+  range: 'java,php,javascript'
+- field: plugin
+  note: 插件名称
+  range: 'sonar,semgrep,eslint'
+- field: tag
+  note: 规则标签
+  range: 'security,convention,performance'
+- field: priority
+  note: 优先级
+  range: 'high,medium,low'
+- field: type
+  note: 规则类型
+  range: 'defect,security,optimize'
+- field: content
+  note: 规则内容
+  range: 'java-content,php-content,js-content'
+- field: contentEn
+  note: 英文规则内容
+  range: 'java-content-en,php-content-en,js-content-en'
+- field: isCustom
+  note: 是否自定义规则
+  range: '0'
+- field: status
+  note: 规则状态
+  range: 'enabled,enabled,disabled'
+- field: createdBy
+  note: 创建人
+  range: admin
+- field: createdDate
+  note: 创建时间
+  range: '[2026-01-01 00:00:00]'
+- field: editedBy
+  note: 编辑人
+  range: admin
+- field: editedDate
+  note: 编辑时间
+  range: '[2026-01-01 00:00:00]'
+- field: deleted
+  note: 是否删除
+  range: '0'

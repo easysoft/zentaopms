@@ -39,6 +39,8 @@ class editExecutionTester extends tester
         $form = $this->loadPage();
         $form->wait(2);
         if(!is_object($form->dom->nameTip)) return $this->failed('执行名称重复没有提示信息');
+        if(!is_object($form->dom->nameTip)) return $this->failed('未获取nameTip');
+        if(!is_object($form->dom->name))    return $this->failed('未获取name');
         $text = $form->dom->nameTip->getText();
         if($type == 'kanban')
         {

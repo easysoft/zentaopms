@@ -116,6 +116,8 @@ REPLACE INTO `zt_ai_procedurestep` (`id`, `procedure`, `agent`, `name`, `inputs`
 REPLACE INTO `zt_grouppriv` (`group`, `module`, `method`) SELECT DISTINCT `group`, 'pivot', 'drillModal' FROM `zt_grouppriv` WHERE (`module` = 'pivot' AND `method` IN ('preview', 'design')) OR (`module` = 'screen' AND `method` = 'view');
 REPLACE INTO `zt_grouppriv` (`group`, `module`, `method`) SELECT `group`, 'pivot', 'versions' FROM `zt_grouppriv` WHERE `module` = 'pivot' AND `method` = 'browse';
 
+UPDATE `zt_workflowaction` SET `name` = '批量激活Bug' WHERE `module` = 'bug' AND `action` = 'batchactivate' AND `name` = 'batchactivate';
+
 DELETE FROM `zt_grouppriv` WHERE `module` = 'ci' AND `method` = 'checkCompileStatus';
 
 ALTER TABLE `zt_queue` MODIFY COLUMN `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '队列任务ID，自增主键';

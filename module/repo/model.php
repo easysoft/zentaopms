@@ -1325,6 +1325,27 @@ class repoModel extends model
     }
 
     /**
+     * 生成 editor-hub 获取目录文件的链接。
+     * Create editor-hub files link.
+     *
+     * @param  int    $repoID
+     * @param  string $branch
+     * @param  string $path
+     * @param  string $selectFile
+     * @access public
+     * @return string
+     */
+    public function createAjaxFilesLink(int $repoID, string $branch = '', string $path = '', string $selectFile = ''): string
+    {
+        $params = "repoID={$repoID}";
+        if($branch !== '')     $params .= '&branch=' . helper::safe64Encode($branch);
+        if($path !== '')       $params .= '&path=' . helper::safe64Encode($path);
+        if($selectFile !== '') $params .= '&selectFile=' . helper::safe64Encode($selectFile);
+
+        return helper::createLink('repo', 'ajaxGetFiles', $params);
+    }
+
+    /**
      * 判断版本号是否为提交 SHA。
      * Check whether the revision is a commit SHA.
      *
@@ -2496,7 +2517,7 @@ class repoModel extends model
             $folder->path = $dir->path;
             $folder->key  = $base64Name;
             $folder->kind = 'dir';
-            $folder->items = array('url' => helper::createLink('repo', 'ajaxGetFiles', "repoID={$repo->id}&branch={$branch}&path=" . helper::safe64Encode($dir->path)));
+            $folder->items = array('url' => $this->createAjaxFilesLink($repo->id, $branch, $dir->path));
 
             $folders[] = $folder;
             $dirSort[] = $dir->name;

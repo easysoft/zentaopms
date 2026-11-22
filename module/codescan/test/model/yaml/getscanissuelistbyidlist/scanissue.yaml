@@ -7,16 +7,25 @@ version: 1.0
 fields:
 - field: id
   note: 问题ID
-  range: 1-2
+  range: 9904-9905
 - field: issueKey
   note: 问题唯一标识
-  range: 'issue-1,issue-2'
+  range: 'local-manual-issue,local-scan-issue'
 - field: title
   note: 问题标题
-  range: '问题1,问题2'
+  range: 'Local manual issue,Local scan issue'
+- field: content
+  note: 问题内容
+  range: 'Local manual content,Local scan content'
 - field: path
   note: 文件路径
-  range: '/src/a.php,/src/b.php'
+  range: '/src/manual.php,/src/scan.php'
+- field: startLine
+  note: 开始行
+  range: '10,0'
+- field: endLine
+  note: 结束行
+  range: '12,0'
 - field: repoID
   note: 仓库ID
   range: '24'
@@ -28,10 +37,22 @@ fields:
   range: 'manual,check'
 - field: category
   note: 问题类别
-  range: 'other'
+  range: 'defect,other'
+- field: severity
+  note: 问题等级
+  range: 'medium,low'
+- field: ruleID
+  note: 扫描规则ID
+  range: '0,9901'
+- field: ppmID
+  note: 合并请求ID
+  range: '9903,0'
 - field: payload
   note: 扩展数据，GitFox按JSON解析
-  range: 'null'
+  range: '`{"tool":"phpstan"}`'
+- field: updatedByTaskID
+  note: 更新任务ID
+  range: '9902'
 - field: deleted
   note: 是否删除
   range: '0'

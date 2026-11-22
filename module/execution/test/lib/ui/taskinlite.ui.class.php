@@ -6,26 +6,42 @@ class taskExecutionTester extends tester
      * 检查Tab标签下的数据。
      * Check the data of the Tab tag.
      *
-     * @param  string $tab
-     * @param  string $expectNum
      * @access public
      * @return object
      */
-    public function checkTab($tab, $expectNum)
+    public function checkTab()
     {
         $currentVision = $this->page->getCookie('vision');
         if(!isset($currentVision) || $currentVision != 'lite') $this->switchVision('lite');
         $form = $this->initForm('execution', 'task', array('execution' => '2'), 'appIframe-project');
         $form->wait(2);
-        $params = array('all', 'unclosed', 'assignedtome', 'myinvolved', 'assignedbyme', 'needconfirm');
-        if(!in_array($tab, $params)) $form->dom->more->click();
-        $form->wait(2);
-        $form->dom->$tab->click();
-        $form->wait(3);
-        $form->dom->xpath['numInLite'] = $form->dom->xpath[$tab] . '/span[2]';
-        if(!in_array($tab, $params)) $form->dom->xpath['numInLite'] =  "//*[@id='featureBar']/menu/li[7]/a/span[2]";
-        if($form->dom->numInLite->getText() == $expectNum) return $this->success($tab . '下显示条数正确');
-        return $this->failed($tab . '下显示条数不正确');
+        $tabList = array(
+            array('all', '11'),
+            array('unclosed', '9'),
+            array('assignedtome', '2'),
+            array('myinvolved', '4'),
+            array('assignedbyme', '1'),
+            array('needconfirm', '1'),
+            array('wait', '3'),
+            array('doing', '3'),
+            array('undone', '7'),
+            array('finishedbyme', '2'),
+            array('done', '2'),
+            array('closed', '2'),
+            array('cancel', '1'),
+            array('delayed', '1')
+        );
+        $params     = array('all', 'unclosed', 'assignedtome', 'myinvolved', 'assignedbyme', 'needconfirm');
+        foreach($tabList as list($tab, $expectNum))
+        {
+            if(!in_array($tab, $params)) $form->dom->more->click();
+            $form->wait(1);
+            $form->dom->$tab->click();
+            $form->wait(1);
+            if($form->dom->num->getText() != $expectNum) $failedTabs[] = $tab;
+        }
+        if(!empty($failedTabs)) return $this->failed('以下标签显示条数不正确：' . implode('、',$failedTabs));
+        return $this->success('各标签下显示条数正确');
     }
 
     /**
