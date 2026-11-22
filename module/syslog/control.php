@@ -32,7 +32,7 @@ class syslog extends control
         $orderBy = $this->normalizeOrderBy($orderBy);
         $topic   = $this->getBrowseTopic($topic);
         $window  = $this->getBrowseWindow($fromDate, $toDate);
-        $dedupe  = $topic === 'error' && !empty($caps['dedupe']) && $this->hasDedupe($dedupe);
+        $dedupe  = !empty($caps['dedupe']) && $this->hasDedupe($dedupe);
 
         $actionURL = $this->createLink('syslog', 'browse', array(
             'type'     => 'bysearch',

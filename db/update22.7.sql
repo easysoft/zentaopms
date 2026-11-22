@@ -115,3 +115,141 @@ REPLACE INTO `zt_ai_procedurestep` (`id`, `procedure`, `agent`, `name`, `inputs`
 
 REPLACE INTO `zt_grouppriv` (`group`, `module`, `method`) SELECT DISTINCT `group`, 'pivot', 'drillModal' FROM `zt_grouppriv` WHERE (`module` = 'pivot' AND `method` IN ('preview', 'design')) OR (`module` = 'screen' AND `method` = 'view');
 REPLACE INTO `zt_grouppriv` (`group`, `module`, `method`) SELECT `group`, 'pivot', 'versions' FROM `zt_grouppriv` WHERE `module` = 'pivot' AND `method` = 'browse';
+
+DELETE FROM `zt_grouppriv` WHERE `module` = 'ci' AND `method` = 'checkCompileStatus';
+
+ALTER TABLE `zt_queue` MODIFY COLUMN `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '队列任务ID，自增主键';
+ALTER TABLE `zt_queue` MODIFY COLUMN `cron` int unsigned NOT NULL DEFAULT 0 COMMENT '关联的定时任务ID，0表示非定时任务';
+ALTER TABLE `zt_queue` MODIFY COLUMN `startedDate` datetime DEFAULT NULL COMMENT '首次开始执行时间';
+ALTER TABLE `zt_queue` ADD COLUMN `uuid` char(36) NULL COMMENT '队列任务全局唯一标识';
+ALTER TABLE `zt_queue` ADD COLUMN `channel` varchar(64) NOT NULL DEFAULT '' COMMENT '任务所属队列通道';
+ALTER TABLE `zt_queue` ADD COLUMN `handler` varchar(128) NOT NULL DEFAULT '' COMMENT '任务处理器标识';
+ALTER TABLE `zt_queue` ADD COLUMN `payload` text NULL COMMENT '任务载荷，JSON格式，包含任务类型和命令';
+ALTER TABLE `zt_queue` ADD COLUMN `priority` smallint NOT NULL DEFAULT 0 COMMENT '任务优先级，数值越大越优先';
+ALTER TABLE `zt_queue` ADD COLUMN `attempts` int NOT NULL DEFAULT 0 COMMENT '当前已领取执行次数';
+ALTER TABLE `zt_queue` ADD COLUMN `maxAttempts` int NOT NULL DEFAULT 3 COMMENT '最大允许执行次数';
+ALTER TABLE `zt_queue` ADD COLUMN `availableDate` datetime NULL COMMENT '任务最早可被领取的时间';
+ALTER TABLE `zt_queue` ADD COLUMN `leaseOwner` varchar(128) NULL COMMENT '当前执行租约的持有者标识';
+ALTER TABLE `zt_queue` ADD COLUMN `leaseToken` char(36) NULL COMMENT '当前执行租约令牌';
+ALTER TABLE `zt_queue` ADD COLUMN `leaseEnd` datetime NULL COMMENT '当前执行租约的到期时间';
+ALTER TABLE `zt_queue` ADD COLUMN `heartbeatTime` datetime NULL COMMENT '当前执行租约的心跳时间';
+ALTER TABLE `zt_queue` ADD COLUMN `timeoutSeconds` int NOT NULL DEFAULT 60 COMMENT '单次执行超时时间，单位秒';
+ALTER TABLE `zt_queue` ADD COLUMN `idempotencyKey` varchar(191) NULL COMMENT '幂等键，用于防止同一计划任务重复入队';
+ALTER TABLE `zt_queue` ADD COLUMN `traceID` varchar(64) NULL COMMENT '链路追踪ID';
+ALTER TABLE `zt_queue` ADD COLUMN `cancelRequested` tinyint NOT NULL DEFAULT 0 COMMENT '是否请求取消，0否1是';
+ALTER TABLE `zt_queue` ADD COLUMN `lastErrorCode` varchar(64) NULL COMMENT '最近一次失败的错误码';
+ALTER TABLE `zt_queue` ADD COLUMN `lastError` text NULL COMMENT '最近一次失败的错误信息';
+ALTER TABLE `zt_queue` ADD COLUMN `createdBy` varchar(64) NOT NULL DEFAULT '' COMMENT '任务创建者';
+ALTER TABLE `zt_queue` ADD COLUMN `finishedDate` datetime NULL COMMENT '任务最终结束时间';
+ALTER TABLE `zt_queue` ADD COLUMN `editedDate` datetime NULL COMMENT '任务最后更新时间';
+ALTER TABLE `zt_queue` ADD COLUMN `version` int NOT NULL DEFAULT 1 COMMENT '乐观锁版本号，用于并发领取和结果写入';
+
+UPDATE `zt_queue`
+SET `uuid`           = UUID(),
+    `channel`        = 'default',
+    `handler`        = 'cron',
+    `payload`        = JSON_OBJECT('type', `type`, 'command', `command`),
+    `attempts`       = CASE WHEN `status` = 'doing' THEN 1 ELSE 0 END,
+    `status`         = CASE `status`
+                           WHEN 'wait'  THEN 'queued'
+                           WHEN 'doing' THEN 'retrying'
+                           WHEN 'done'  THEN 'succeeded'
+                           ELSE COALESCE(NULLIF(`status`, ''), 'queued')
+                       END,
+    `maxAttempts`    = 3,
+    `availableDate`  = COALESCE(`createdDate`, NOW()),
+    `timeoutSeconds` = 300,
+    `idempotencyKey` = CONCAT('legacy-queue-', `id`),
+    `traceID`        = UUID(),
+    `createdBy`      = 'system',
+    `editedDate`     = COALESCE(`createdDate`, NOW());
+
+UPDATE `zt_queue` SET `createdDate` = COALESCE(`createdDate`, NOW()) WHERE `createdDate` IS NULL;
+
+ALTER TABLE `zt_queue` MODIFY COLUMN `uuid` char(36) NOT NULL DEFAULT '' COMMENT '队列任务全局唯一标识';
+ALTER TABLE `zt_queue` MODIFY COLUMN `status` varchar(16) NOT NULL DEFAULT 'queued' COMMENT '任务状态：queued待执行，retrying待重试，running执行中，succeeded成功，failed失败，canceled已取消';
+ALTER TABLE `zt_queue` MODIFY COLUMN `createdDate` datetime NOT NULL COMMENT '任务创建时间';
+ALTER TABLE `zt_queue` MODIFY COLUMN `editedDate` datetime NOT NULL COMMENT '任务最后更新时间';
+ALTER TABLE `zt_queue` DROP INDEX `uk_cron_pending`;
+ALTER TABLE `zt_queue` DROP COLUMN `type`;
+ALTER TABLE `zt_queue` DROP COLUMN `command`;
+ALTER TABLE `zt_queue` DROP COLUMN `pending`;
+ALTER TABLE `zt_queue` DROP COLUMN `execId`;
+ALTER TABLE `zt_queue` DROP COLUMN `deleted`;
+
+CREATE UNIQUE INDEX `uuid` ON `zt_queue`(`uuid`);
+CREATE UNIQUE INDEX `channel_idempotencyKey` ON `zt_queue`(`channel`, `idempotencyKey`);
+CREATE INDEX `channel_status_availableDate` ON `zt_queue`(`channel`, `status`, `availableDate`, `priority`, `id`);
+CREATE INDEX `status_leaseEnd` ON `zt_queue`(`status`, `leaseEnd`, `id`);
+CREATE INDEX `cron_id` ON `zt_queue`(`cron`, `id`);
+CREATE INDEX `status_createdDate` ON `zt_queue`(`status`, `createdDate`, `id`);
+ALTER TABLE `zt_queue` COMMENT = '持久化任务队列表';
+
+CREATE TABLE IF NOT EXISTS `zt_queueexec` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '执行记录ID，自增主键',
+  `queueID` bigint unsigned NOT NULL DEFAULT 0 COMMENT '关联的队列任务ID',
+  `attempt` int NOT NULL DEFAULT 0 COMMENT '执行尝试次数',
+  `leaseToken` char(36) NOT NULL DEFAULT '' COMMENT '本次执行使用的租约令牌',
+  `nodeID` varchar(64) DEFAULT NULL COMMENT '执行任务的节点标识',
+  `instanceID` varchar(64) DEFAULT NULL COMMENT '执行实例标识',
+  `workerID` varchar(64) DEFAULT NULL COMMENT '执行进程标识',
+  `startedDate` datetime DEFAULT NULL COMMENT '本次执行开始时间',
+  `finishedDate` datetime DEFAULT NULL COMMENT '本次执行结束时间',
+  `result` varchar(16) NOT NULL DEFAULT '' COMMENT '本次执行结果',
+  `errorCode` varchar(64) DEFAULT NULL COMMENT '本次执行的错误码',
+  `errorMessage` text DEFAULT NULL COMMENT '本次执行的错误信息',
+  `retryAfterSeconds` int NOT NULL DEFAULT 0 COMMENT '失败后延迟重试的秒数',
+  `durationMs` int NOT NULL DEFAULT 0 COMMENT '本次执行耗时，单位毫秒',
+  `outputSummary` text DEFAULT NULL COMMENT '本次执行输出摘要',
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB COMMENT='任务队列执行记录表';
+CREATE INDEX `queueID_attempt` ON `zt_queueexec`(`queueID`, `attempt`);
+
+CREATE TABLE IF NOT EXISTS `zt_servernode` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT COMMENT '节点记录ID，自增主键',
+  `nodeID` varchar(64) NOT NULL DEFAULT '' COMMENT '节点唯一标识，也用于控制类保留节点',
+  `nodeType` varchar(16) NOT NULL DEFAULT 'runtime' COMMENT '节点类型：runtime运行时节点，control控制节点，consumer消费节点',
+  `instanceID` varchar(64) NOT NULL DEFAULT '' COMMENT '节点实例标识',
+  `bootID` varchar(64) NOT NULL DEFAULT '' COMMENT '节点本次启动标识',
+  `tokenHash` char(64) NOT NULL DEFAULT '' COMMENT '租约持有者标识的哈希值',
+  `heartbeatTime` datetime DEFAULT NULL COMMENT '节点最近心跳时间',
+  `state` varchar(16) NOT NULL DEFAULT 'active' COMMENT '节点状态：active活动，stopped停止',
+  `role` varchar(32) NOT NULL DEFAULT '' COMMENT '节点角色：scheduler调度器，consumer消费者，web网页执行，runtime新运行时',
+  `leaderEnd` datetime DEFAULT NULL COMMENT '节点租约或领导权到期时间',
+  `profileVersion` int NOT NULL DEFAULT 0 COMMENT '节点配置版本号',
+  `profileDigest` char(64) NOT NULL DEFAULT '' COMMENT '节点配置摘要',
+  `profileData` mediumtext DEFAULT NULL COMMENT '节点配置数据',
+  `profileTime` datetime DEFAULT NULL COMMENT '节点配置更新时间',
+  `startedDate` datetime DEFAULT NULL COMMENT '节点启动时间',
+  `version` varchar(32) NOT NULL DEFAULT '' COMMENT '节点记录乐观锁版本号',
+  `editedDate` datetime NOT NULL COMMENT '节点记录最后更新时间',
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB COMMENT='服务节点与任务租约表';
+CREATE UNIQUE INDEX `nodeID` ON `zt_servernode`(`nodeID`);
+CREATE INDEX `nodeType_profile` ON `zt_servernode`(`nodeType`, `profileTime`);
+
+INSERT INTO `zt_servernode` (`nodeID`, `nodeType`, `tokenHash`, `state`, `role`, `version`, `startedDate`, `editedDate`) VALUES
+('__cron_mode__', 'control', '', 'stopped', '', '0', NOW(), NOW()),
+('__runtime_scheduler__', 'control', '', 'stopped', '', '0', NOW(), NOW());
+
+INSERT INTO `zt_cron` (`m`, `h`, `dom`, `mon`, `dow`, `command`, `remark`, `type`, `buildin`, `status`, `lastTime`, `timeout`)
+SELECT '30', '*', '*', '*', '*', 'moduleName=cron&methodName=pruneQueueHistory', '清理定时任务执行历史', 'zentao', 1, 'normal', NULL, 300
+WHERE NOT EXISTS (SELECT 1 FROM `zt_cron` WHERE `command` = 'moduleName=cron&methodName=pruneQueueHistory');
+
+UPDATE `zt_queueexec`
+SET `result` = 'failed',
+    `errorCode` = 'framework_error'
+WHERE `result` = 'success'
+  AND `errorMessage` LIKE '%ERROR:% in % on line %'
+  AND `errorMessage` LIKE '%last called by %';
+
+UPDATE `zt_queue` AS `q`
+INNER JOIN `zt_queueexec` AS `e` ON `e`.`queueID` = `q`.`id`
+SET `q`.`status` = 'failed',
+    `q`.`lastErrorCode` = 'framework_error',
+    `q`.`lastError` = LEFT(`e`.`errorMessage`, 8000),
+    `q`.`finishedDate` = COALESCE(`q`.`finishedDate`, `q`.`editedDate`),
+    `q`.`version` = `q`.`version` + 1
+WHERE `q`.`status` = 'succeeded'
+  AND `e`.`result` = 'failed'
+  AND `e`.`errorCode` = 'framework_error';

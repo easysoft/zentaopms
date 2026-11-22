@@ -56,7 +56,7 @@ class syslogZen extends syslog
             if($query) $this->session->set($queryName, $query->form);
         }
 
-        $form = isset($this->session->$queryName) ? $this->session->$queryName : array();
+        $form = $this->session->$queryName;
         if(!is_array($form)) return array();
 
         $knownLevels = array('debug', 'info', 'notice', 'warning', 'error');
@@ -65,10 +65,22 @@ class syslogZen extends syslog
         $filters = array();
         foreach($form as $item)
         {
-            if(!is_array($item) || empty($item['value'])) continue;
+            if(!is_array($item) || !isset($item['value'])) continue;
             $field    = (string)($item['field'] ?? '');
             $operator = (string)($item['operator'] ?? '=');
-            $value    = trim((string)$item['value']);
+            $value    = $item['value'];
+            if(is_array($value))
+            {
+                $values = array();
+                foreach($value as $part)
+                {
+                    if(!is_scalar($part)) continue;
+                    $part = trim((string)$part);
+                    if($part !== '') $values[] = $part;
+                }
+                $value = implode(',', $values);
+            }
+            $value = trim((string)$value);
             if($value === '') continue;
 
             if($field === 'level')

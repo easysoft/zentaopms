@@ -295,6 +295,7 @@ $lang->install->cronList['moduleName=webhook&methodName=asyncSend']     = 'Async
 $lang->install->cronList['moduleName=admin&methodName=deleteLog']       = 'Delete overdue logs';
 $lang->install->cronList['moduleName=syslog&methodName=deleteExpired']  = 'Delete overdue logs';
 $lang->install->cronList['moduleName=todo&methodName=createCycle']      = 'Create recurring todos';
+$lang->install->cronList['moduleName=cron&methodName=pruneQueueHistory'] = 'Prune cron execution history';
 $lang->install->cronList['moduleName=ci&methodName=initQueue']          = 'Create recurring tasks';
 $lang->install->cronList['moduleName=ci&methodName=checkCompileStatus'] = 'Synchronize Jenkins Status';
 $lang->install->cronList['moduleName=ci&methodName=exec']               = 'Execute Jenkins';

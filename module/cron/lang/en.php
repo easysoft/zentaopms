@@ -23,6 +23,14 @@ $lang->cron->status   = 'Status';
 $lang->cron->type     = 'Task Type';
 $lang->cron->remark   = 'Comment';
 $lang->cron->lastTime = 'Last Run';
+$lang->cron->runHistory    = 'Run History';
+$lang->cron->queueStatus   = 'Run Status';
+$lang->cron->attempts      = 'Attempts';
+$lang->cron->createdAt     = 'Created';
+$lang->cron->finishedAt    = 'Finished';
+$lang->cron->duration      = 'Duration';
+$lang->cron->error         = 'Error';
+$lang->cron->noQueueRuns   = 'No run history.';
 
 $lang->cron->turnonList['1'] = 'On';
 $lang->cron->turnonList['0'] = 'Off';
@@ -30,6 +38,13 @@ $lang->cron->turnonList['0'] = 'Off';
 $lang->cron->statusList['normal']  = 'Active';
 $lang->cron->statusList['running'] = 'Running';
 $lang->cron->statusList['stop']    = 'Stopped';
+
+$lang->cron->queueStatusList['queued']    = 'Queued';
+$lang->cron->queueStatusList['running']   = 'Running';
+$lang->cron->queueStatusList['retrying']  = 'Retrying';
+$lang->cron->queueStatusList['succeeded'] = 'Succeeded';
+$lang->cron->queueStatusList['failed']    = 'Failed';
+$lang->cron->queueStatusList['canceled']  = 'Canceled';
 
 $lang->cron->typeList['zentao'] = 'ZenTao Self Call';
 global $config;
@@ -53,6 +68,6 @@ $lang->cron->notice->h    = 'Range:0-23';
 $lang->cron->notice->dom  = 'Range:1-31';
 $lang->cron->notice->mon  = 'Range:1-12';
 $lang->cron->notice->dow  = 'Range:0-6';
-$lang->cron->notice->help = 'Note: If the server is restarted or you notice that scheduled tasks are not running properly, it means the scheduler has stopped. You need to manually click the Restart button, or refresh the page after one minute, to resume the scheduled tasks. If the “Last Run” of the first record in the task list changes, it indicates that the scheduler has started successfully.';
+$lang->cron->notice->help = 'Run bin/php/cron-runner.php continuously under systemd, Supervisor, or another process manager. Without a dedicated runner, click Restart or refresh this page after one minute to use the PHP-FPM fallback. A changing Last Run value means the scheduler is working.';
 $lang->cron->notice->errorRule = '"%s" is not a valid value.';
 $lang->cron->notice->errorType = 'Cannot create a scheduled task of the “Operating System Command” type.';
