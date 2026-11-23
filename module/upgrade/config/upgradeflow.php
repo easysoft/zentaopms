@@ -122,15 +122,7 @@ $config->upgrade->execFlow['22_3']        = array('functions' => 'migrateDevOpsD
 $config->upgrade->execFlow['22_4']        = array('functions' => 'dropCompanyField');
 $config->upgrade->execFlow['22_5']        = array('functions' => 'processPIRiskData,repo-backfillGitFoxWebhookSecret,fixCronAndQueueTables');
 $config->upgrade->execFlow['22_6']        = array('functions' => 'modifyOtherDeliverable,upgradeDecisionDeliverableSnapshot,importBuildinWorkflow,updateFieldOptions', 'params' => array('importBuildinWorkflow' => array('all', 'story,task,requirement,epic,ticket,feedback', 'ticket-batchcreate'), 'updateFieldOptions' => array('22.6')));
-/*
- * TODO【看板背景色升级迁移挂载】
- * 改动：在 execFlow['22_7'] 的 functions 中追加 kanban-upgradeBackgroundColors。
- * 计划取值：'functions' => 'importBuildinWorkflow,kanban-upgradeBackgroundColors'，params 保持原值。
- * 逻辑：升级到 23.0 会执行 22_7 步骤，迁移需在 db/update22.7.sql 之后执行；
- *       保留原有 importBuildinWorkflow 与 params 不变。
- * 影响：升级流程多执行一次 kanbanModel::upgradeBackgroundColors()；方法失败会中断升级，成功后由 executedChanges 去重。
- */
-$config->upgrade->execFlow['22_7']        = array('functions' => 'importBuildinWorkflow', 'params' => array('importBuildinWorkflow' => array('all', 'projectchange', 'projectchange-accept')));
+$config->upgrade->execFlow['22_7']        = array('functions' => 'importBuildinWorkflow,kanban-upgradeBackgroundColors', 'params' => array('importBuildinWorkflow' => array('all', 'projectchange', 'projectchange-accept')));
 
 if(!empty($config->isINT))
 {
