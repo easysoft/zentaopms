@@ -131,6 +131,26 @@ $lang->aiapp->langData->formResultGenerated = 'Form data has been generated.';
 $lang->aiapp->langData->formCurrentTarget   = 'Current';
 $lang->aiapp->langData->stepDescription     = 'Step description';
 $lang->aiapp->langData->expectDescription   = 'Expected result';
+$lang->aiapp->langData->batchEditExpired    = 'This batch edit result has expired. Generate a new result on the original page.';
+$lang->aiapp->langData->batchEditReport     = 'Applied {applied} fields; skipped {skipped} items; failed {failed} items.';
+$lang->aiapp->langData->batchEditSkipped    = 'Some changes could not be applied. Check the form and try again.';
+$lang->aiapp->langData->batchEditStepsTip   = 'Keep matching numbered steps and expected results (1., 1.1., 1.2.). Preserve groups and line breaks.';
+$lang->aiapp->langData->batchEditReasons = array
+(
+    'expired'           => 'The original form was closed or changed. Generate a new result.',
+    'invalidResult'     => 'The returned data has an invalid format.',
+    'missingID'         => 'Some records have no identity.',
+    'unknownID'         => 'Some records are no longer in the original form.',
+    'duplicateID'       => 'The returned records contain duplicate identities.',
+    'notEditable'       => 'Some fields cannot currently be edited.',
+    'invalidValue'      => 'Some values do not meet the field requirements.',
+    'unconfirmedOption' => 'Some choices are unconfirmed. Wait for them to load and generate a new result.',
+    'dependencyError'   => 'Related choices failed to load. Later fields were not applied. Check the form and try again.',
+    'pendingOptions'    => 'Related choices did not finish loading in time. Wait for loading to complete and try again.',
+    'unsupportedControl'=> 'Some controls do not support automatic filling.',
+    'rejected'          => 'Some values were rejected by the form controls.',
+    'controlError'      => 'Some controls failed to update. Check the form.'
+);
 
 $lang->aiapp->langData->submitFormDisplayName = 'Submit Form Data';
 $lang->aiapp->langData->submitFormDescription = 'Return the filled form data to the user';
