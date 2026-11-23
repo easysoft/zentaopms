@@ -325,11 +325,8 @@ class pivotModel extends model
         /* 检测sql是否有效。 */
         /* Check if the sql is valid. */
         $querySQL = $this->loadModel('bi')->parseSqlVars($sql, $filters);
-        $this->dbh->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_SILENT);
-        $stmt = $this->dbh->query($querySQL);
-        if(!$stmt) return;
-
-        $columns      = $this->bi->getColumnsType($querySQL);
+        $columns      = $this->bi->getColumnsType($querySQL, (string)$this->config->db->driver);
+        if(!$columns || !get_object_vars($columns)) return;
         $columnFields = array();
         foreach(array_keys(get_object_vars($columns)) as $type) $columnFields[$type] = $type;
 
@@ -2005,8 +2002,16 @@ class pivotModel extends model
         /* Validate the executable sql as genSheet does through queryWithDriver. */
         $this->bi->checkExecutableSql($sql);
 
-        $dbh          = $this->app->loadDriver($driver);
-        $rows         = $dbh->query($sql)->fetchAll();
+        $driver = $this->app->service('olap')->resolveQueryDriverForSQL($driver, $sql);
+        if($driver === 'duckdb')
+        {
+            $rows = $this->bi->queryWithDriver('duckdb', $sql);
+        }
+        else
+        {
+            $dbh  = $this->app->loadDriver($driver);
+            $rows = $dbh->query($sql)->fetchAll();
+        }
         $rows         = $this->filterSpecialChars($rows);
         $fieldOptions = $this->getFieldsOptions($fields, $rows);
 

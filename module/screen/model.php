@@ -860,6 +860,7 @@ class screenModel extends model
      */
     public function getChartOption($chart, $component, $filters = '')
     {
+        $chart = olapSqlResolver::resolveObject($chart, (string)($chart->driver ?: $this->config->db->driver), (string)$this->config->db->prefix, $this->app->service('olap')->engine());
         switch($component->type)
         {
             case 'line':
@@ -1691,7 +1692,7 @@ class screenModel extends model
         $this->loadModel('bi')->checkExecutableSql((string)$sql);
 
         $options = array();
-        $cols    = $this->dbh->query($sql)->fetchAll();
+        $cols    = $this->loadModel('bi')->queryWithDriver((string)$this->config->db->driver, $sql);
         $sample  = current($cols);
 
         if(!isset($sample->$keyField) or !isset($sample->$valueField)) return $options;
@@ -2387,7 +2388,7 @@ class screenModel extends model
                 if($settings and isset($settings->metric))
                 {
                     $sql        = $this->setFilterSQL($chart);
-                    $result     = $this->dao->query($sql)->fetch();
+                    $result     = $this->bi->queryWithDriver($chart->driver, $sql, false);
                     $group      = $settings->group[0]->field;
                     $sourceData = zget($result, $group, 0);
                     if(empty($sourceData)) $sourceData = 0;

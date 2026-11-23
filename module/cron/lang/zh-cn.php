@@ -69,6 +69,6 @@ $lang->cron->notice->h    = '取值范围:0-23';
 $lang->cron->notice->dom  = '取值范围:1-31';
 $lang->cron->notice->mon  = '取值范围:1-12';
 $lang->cron->notice->dow  = '取值范围:0-6';
-$lang->cron->notice->help = '生产环境建议使用 systemd、Supervisor 等进程管理器常驻运行 bin/php/cron-runner.php。若未配置独立进程，可点击【重启】或在一分钟后刷新页面使用 PHP-FPM 后备方式。任务列表中第一条记录的最后执行时间改变，说明调度器工作正常。';
+$lang->cron->notice->help = '生产环境建议使用 systemd、Supervisor 等进程管理器常驻运行 bin/php/cron-runner.php。若未配置独立进程，点击【重启】后 PHP-FPM 后备调度会持续运行，直到 PHP-FPM 重启。任务列表中第一条记录的最后执行时间改变，说明调度器工作正常。';
 $lang->cron->notice->errorRule = '"%s" 填写的不是合法的值';
 $lang->cron->notice->errorType = '不能创建操作系统命令类型的计划任务';

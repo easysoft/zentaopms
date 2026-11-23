@@ -69,6 +69,6 @@ $lang->cron->notice->h    = 'Range:0-23';
 $lang->cron->notice->dom  = 'Range:1-31';
 $lang->cron->notice->mon  = 'Range:1-12';
 $lang->cron->notice->dow  = 'Range:0-6';
-$lang->cron->notice->help = "Note ： Si le serveur est redémarré ou que le Cron ne fonctionne pas, cela signifie que le Cron s'est arrêté. Vous pouvez le redémarrer en cliquant sur 【Restart】 ou en rafraichissant cette page. Si la dernière heure d'exécution est modifiée, cela signifie que le Cron est en cours d'exécution.";
+$lang->cron->notice->help = "Exécutez bin/php/cron-runner.php en continu avec systemd, Supervisor ou un autre gestionnaire de processus. Sans runner dédié, un clic sur 【Redémarrer】 lance le mode de secours PHP-FPM jusqu'au prochain redémarrage de PHP-FPM. Une heure de dernière exécution qui change indique que le planificateur fonctionne.";
 $lang->cron->notice->errorRule = '"%s" invalide';
 $lang->cron->notice->errorType = 'You cannot create scheduled tasks of operating system command types';

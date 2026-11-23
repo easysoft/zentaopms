@@ -127,6 +127,24 @@ $config->bi->duckSQLTemp['dm']    = '{EXTENSIONPATH} --driver="{DRIVER}" --db="h
 $config->bi->drivers       = array('mysql', 'duckdb', 'dm');
 $config->bi->defaultDriver = 'mysql';
 
+$config->bi->olap = new stdclass();
+$config->bi->olap->engine   = 'business';
+$config->bi->olap->enabled  = 0;
+
+include __DIR__ . '/config/duckdb.php';
+$config->bi->olap->port     = 8083;
+$config->bi->olap->syncInterval = 15;
+$olapDataRoot = trim((string)getenv('ZT_DATA_ROOT'));
+if($olapDataRoot !== '')
+{
+    $config->bi->olap->dataRoot = $olapDataRoot . DIRECTORY_SEPARATOR . 'olap';
+}
+else
+{
+    $config->bi->olap->dataRoot = dirname(__DIR__, 2) . DIRECTORY_SEPARATOR . 'tmp' . DIRECTORY_SEPARATOR . 'olap';
+}
+unset($olapDataRoot);
+
 $config->bi->columnTypes = new stdclass();
 $config->bi->columnTypes->mysql['TINY']       = 'number';
 $config->bi->columnTypes->mysql['SHORT']      = 'number';
