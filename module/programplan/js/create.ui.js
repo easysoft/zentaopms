@@ -77,10 +77,10 @@ window.handleRenderRow = function($row, index, data)
 {
     if(!this.nestedLevelMap) this.nestedLevelMap = {};
 
-    if(project.model == 'ipd' && planID == 0)
+    /* 行内并行值跟随当前页面设置。 */
+    if(project.model === 'ipd' && planID === 0)
     {
-        const parallel = window.stageParallel === undefined ? project.parallel : window.stageParallel;
-        $row.find('input[name^="parallel["]').val(parallel);
+        $row.find('input[name^="parallel["]').val(window.stageParallel ?? project.parallel);
     }
 
     /* 上一行： */
@@ -257,9 +257,10 @@ window.handleRenderRow = function($row, index, data)
         if(typeof data != 'undefined' && typeof data.hasDeliverable != 'undefined') info[0].render({disabled: true});
     });
 
-    if(project.model == 'ipd')
+    if(project.model === 'ipd')
     {
-        if(planID == 0 && level == 0)
+        /* 复制项目与普通创建使用相同的一级 IPD 阶段编辑规则。 */
+        if(planID === 0 && level === 0)
         {
             $row.find('[data-name="ACTIONS"]').find('[data-type="sort"]').addClass('disabled').attr('title', sortableTip);
             $row.find('[data-name="ACTIONS"]').find('[data-type="addSibling"]').prop('disabled', true).attr('title', addSiblingTip);

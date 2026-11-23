@@ -275,7 +275,7 @@ $fnGenerateDefaultData = function() use ($config, $plans, $planID, $stages, $exe
         $plan->setMilestone = isset($plan->setMilestone) ? $plan->setMilestone : false;
         $plan->point        = implode(',', $points);
         $plan->readonly     = !common::canModify('execution', $plan);
-        if($project->model == 'ipd' && empty($planID)) $item->parallel = $plan->parallel = $project->parallel;
+        if($project->model == 'ipd' && empty($planID)) $plan->parallel = $project->parallel;
         if(in_array($config->edition, array('max', 'ipd')) && $executionType == 'stage')
         {
             $plan->output = empty($plan->output) ? $plan->output : explode(',', $plan->output);
