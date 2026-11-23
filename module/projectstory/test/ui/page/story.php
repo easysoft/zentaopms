@@ -45,9 +45,9 @@ class storyPage extends page
             'draftTabNum'      => '//*[@data-id="draft"]/span[2]',
             'reviewingTabNum'  => '//*[@data-id="reviewing"]/span[2]',
             'changingTabNum'   => '//*[@data-id="changing"]/span[2]',
-            'firstStory'       => '//*[@id="stories"]/div[2]/div[1]/div/div[2]/div/a',
+            'firstStory'       => '//*[@id="stories"]//div[@title="运营界面目标1"]/a',
             'firstCheckbox'    => '//*[@id="stories"]/div[2]/div[1]/div/div[1]/div/div',
-            'batchEdit'        => '//*[@id="stories"]/div[3]/nav[1]/nav/button[1]',
+            'batchEdit'        => '//*[@id="stories"]//button[contains(@data-formaction, "batchEdit")]',
             'batchAssignlite'  => '//*[@id="stories"]/div[4]/nav[1]/button[3]',
             'batchAssignInput' => '/html/body/div[2]/menu/footer/div/input'
         );
