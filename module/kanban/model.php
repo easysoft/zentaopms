@@ -397,6 +397,193 @@ class kanbanModel extends model
         return $colorList[$index % count($colorList)];
     }
 
+    // #region
+    // 入参：无（升级流程内部调用）
+    // 权限：无（内部方法，仅升级流程调用）
+    // 参照：upgradeModel::migrateDevOpsData、upgradeModel::upgradeScreenAndMetricData（升级方法内使用事务）
+    // 处理流程（伪代码）：
+    //   $oldThrowError = $this->app->throwError;
+    //   $this->app->throwError = true;
+    //   try
+    //   {
+    //       $this->dao->begin();
+    //       $piKanbanIDList = $this->getPIKanbanIDList();
+    //       $this->upgradeSpaceKanbanColumns($piKanbanIDList);
+    //       $this->upgradeKanbanLaneColors();
+    //       $this->upgradeExecutionLaneColors();
+    //       if(dao::isError()) { $this->dao->rollBack(); return false; }
+    //       $this->dao->commit();
+    //       return true;
+    //   }
+    //   catch(Throwable $e)
+    //   {
+    //       if($this->dao->inTransaction()) $this->dao->rollBack();
+    //       throw $e;
+    //   }
+    //   finally
+    //   {
+    //       $this->app->throwError = $oldThrowError;
+    //   }
+    // 边界：无看板、无列或无泳道 -> 辅助方法直接返回，事务提交成功；重复执行 -> 颜色按固定规则重算，结果一致。
+    // 前端：无（升级流程内部调用）。
+    // 影响：升级流程 22_7 步骤；新增 6 个 model 方法各需一个测试文件。
+    // #endregion
+    /**
+     * 升级看板背景色。
+     * Upgrade kanban background colors.
+     *
+     * @access public
+     * @return bool
+     */
+    public function upgradeBackgroundColors(): bool
+    {
+        // TODO 实现事务、三步迁移、失败回滚与 throwError 恢复。
+        return false;
+    }
+
+    // #region
+    // 入参：无
+    // 权限：无（内部方法）
+    // 参照：无，新增 PI 看板 ID 读取逻辑
+    // 处理流程（伪代码）：
+    //   $planKanbanIDList = dao->select('plankanban')->from(TABLE_PI)->where('deleted')->eq(0)->andWhere('plankanban')->gt(0)->fetchPairs();
+    //   $teamKanbanIDList = dao->select('teamkanban')->from(TABLE_PI)->where('deleted')->eq(0)->andWhere('teamkanban')->gt(0)->fetchPairs();
+    //   return array_values(array_unique(array_merge($planKanbanIDList, $teamKanbanIDList)));
+    // 边界：zt_pi 为空 -> 返回空数组；同一看板同时作为规划与团队看板 -> 去重；已删除 PI -> 不读取。
+    // 前端：无（内部方法）。
+    // #endregion
+    /**
+     * 获取 PI 看板 ID。
+     * Get PI kanban id list.
+     *
+     * @access protected
+     * @return array
+     */
+    protected function getPIKanbanIDList(): array
+    {
+        // TODO 读取 zt_pi 中未删除的规划看板与团队看板 ID，合并去重。
+        return array();
+    }
+
+    // #region
+    // 入参：$piKanbanIDList（PI 看板 ID 数组，来源 getPIKanbanIDList）
+    // 权限：无（内部方法）
+    // 参照：upgradeBackgroundColors 调用；getDefaultBackgroundColor 取色
+    // 处理流程（伪代码）：
+    //   $kanbanIDList = 查询未删除看板，存在 PI ID 时排除；
+    //   if(empty($kanbanIDList)) return;
+    //   $columns = 关联区域查询列，限制 r.space > 0、r.deleted = 0、c.deleted = 0；
+    //   foreach($columns as $column)
+    //   {
+    //       $index = (int)$column->order - 1;
+    //       if($index < 0) $index = 0;
+    //       $colorIDList[$this->getDefaultBackgroundColor($index)][] = (int)$column->id;
+    //   }
+    //   $this->updateColorsByIDList(TABLE_KANBANCOLUMN, 'backgroundColor', $colorIDList);
+    // 边界：无空间看板 -> 直接返回；order 为 0 -> 按索引 0 取色；已归档列 -> 包含；已有背景色 -> 覆盖；PI 看板列 -> 不处理。
+    // 前端：无（升级流程内部调用）。
+    // #endregion
+    /**
+     * 覆盖空间看板列背景色。
+     * Overwrite column background colors of space kanbans.
+     *
+     * @param  array $piKanbanIDList PI 看板 ID 列表
+     * @access protected
+     * @return void
+     */
+    protected function upgradeSpaceKanbanColumns(array $piKanbanIDList): void
+    {
+        // TODO 查询空间看板列，按 order 取色并批量更新 backgroundColor。
+    }
+
+    // #region
+    // 入参：无
+    // 权限：无（内部方法）
+    // 参照：upgradeExecutionLaneColors；getDefaultBackgroundColor
+    // 处理流程（伪代码）：
+    //   $lanes = 查询泳道，关联区域与看板，限制 r.space > 0、k/r/l.deleted = 0、l.execution = 0；
+    //   orderBy('r.kanban,r.`order`,r.id,l.`order`,l.id')；
+    //   foreach($lanes as $lane)
+    //   {
+    //       if((int)$lane->kanban !== $kanbanID) { $kanbanID = (int)$lane->kanban; $index = 0; }
+    //       $colorIDList[$this->getDefaultBackgroundColor($index)][] = (int)$lane->id;
+    //       $index ++;
+    //   }
+    //   $this->updateColorsByIDList(TABLE_KANBANLANE, 'color', $colorIDList);
+    // 边界：无空间或 PI 泳道 -> 直接返回；同一看板跨区域 -> 索引不重置；看板切换 -> 索引重置；执行泳道 -> 不处理。
+    // 前端：无（升级流程内部调用）。
+    // #endregion
+    /**
+     * 覆盖空间与 PI 看板泳道颜色。
+     * Overwrite lane colors of space and PI kanbans.
+     *
+     * @access protected
+     * @return void
+     */
+    protected function upgradeKanbanLaneColors(): void
+    {
+        // TODO 查询空间与 PI 泳道，按看板重置索引并批量更新 color。
+    }
+
+    // #region
+    // 入参：无
+    // 权限：无（内部方法）
+    // 参照：upgradeKanbanLaneColors
+    // 处理流程（伪代码）：
+    //   $lanes = 查询 deleted = 0、execution > 0 的泳道，orderBy('execution,region,`order`,id')；
+    //   foreach($lanes as $lane)
+    //   {
+    //       if((int)$lane->execution !== $executionID) { $executionID = (int)$lane->execution; $index = 0; }
+    //       $colorIDList[$this->getDefaultBackgroundColor($index)][] = (int)$lane->id;
+    //       $index ++;
+    //   }
+    //   $this->updateColorsByIDList(TABLE_KANBANLANE, 'color', $colorIDList);
+    // 边界：无执行泳道 -> 直接返回；执行切换 -> 索引重置；已删除泳道 -> 不处理。
+    // 前端：无（升级流程内部调用）。
+    // #endregion
+    /**
+     * 覆盖执行看板泳道颜色。
+     * Overwrite lane colors of execution kanbans.
+     *
+     * @access protected
+     * @return void
+     */
+    protected function upgradeExecutionLaneColors(): void
+    {
+        // TODO 查询执行泳道，按执行重置索引并批量更新 color。
+    }
+
+    // #region
+    // 入参：$table（表名）、$field（颜色字段名）、$colorIDList（颜色 => ID 列表）
+    // 权限：无（内部方法）
+    // 参照：无，新增批量更新逻辑
+    // 处理流程（伪代码）：
+    //   foreach($colorIDList as $color => $idList)
+    //   {
+    //       foreach(array_chunk($idList, 500) as $chunk)
+    //       {
+    //           dao->update($table)->set($field)->eq($color)->where('id')->in($chunk)->exec();
+    //           if(dao::isError()) return;
+    //       }
+    //   }
+    // 边界：颜色分组为空 -> 不执行 SQL；ID 超过 500 -> 分批；SQL 失败 -> 返回，由入口方法检查并回滚。
+    // 前端：无（升级流程内部调用）。
+    // #endregion
+    /**
+     * 按颜色分批更新记录。
+     * Update records by color in batches.
+     *
+     * @param  string $table       表名
+     * @param  string $field       字段名
+     * @param  array  $colorIDList 颜色与 ID 列表
+     * @access protected
+     * @return void
+     */
+    protected function updateColorsByIDList(string $table, string $field, array $colorIDList): void
+    {
+        // TODO 按颜色分组、每 500 个 ID 分批更新，并在每次 exec 后检查 dao::isError()。
+    }
+
     /**
      * 获取分组下的看板列数量。
      * Get the number of columns in a group.
