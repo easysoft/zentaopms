@@ -2387,8 +2387,11 @@ class repo extends control
      */
     public function ajaxGetSpaceMembers(int $spaceID)
     {
+        $space = $this->loadModel('space');
+        if(!$space->canAccess($spaceID)) return print(json_encode(array()));
+
         $users     = $this->loadModel('user')->getPairs('noletter');
-        $spaceUser = $this->loadModel('space')->getSpaceUsers($spaceID);
+        $spaceUser = $space->getSpaceUsers($spaceID);
 
         $userList = array();
         foreach($spaceUser as $user) $userList[] = array('text' => $users[$user], 'value' => $user);

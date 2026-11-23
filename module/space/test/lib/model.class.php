@@ -100,6 +100,20 @@ class spaceModelTest extends baseTest
     }
 
     /**
+     * 检查用户是否可以访问空间。
+     * Check whether the user can access the space.
+     *
+     * @param  int    $spaceID
+     * @param  string $account
+     * @access public
+     * @return int
+     */
+    public function canAccessTest(int $spaceID, string $account = ''): int
+    {
+        return $this->instance->canAccess($spaceID, $account) ? 1 : 0;
+    }
+
+    /**
      * 创建默认空间。
      * Create default space.
      *
