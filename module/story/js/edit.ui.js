@@ -73,10 +73,7 @@ window.changeReviewer = function()
     const filteredArray = reviewedBy.filter(value => value !== '');
     const isContained   = filteredArray.every(element => $value.includes(element));
 
-    /* TODO【task-169683】仅在需求评审中禁止移除已评审人；撤回后允许调整评审人。
-     * 保留评审中评审人非空的现有校验，并回归评审中和撤回后的编辑场景。
-     */
-    if(!isContained)
+    if(storyStatus == 'reviewing' && !isContained)
     {
         zui.Modal.alert(notDeleted);
         $reviewer.zui('picker').$.setValue($value.concat(reviewedBy));

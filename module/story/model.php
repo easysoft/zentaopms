@@ -1016,12 +1016,8 @@ class storyModel extends model
         unset($oldStory->parent, $story->parent);
         if($this->config->edition != 'open' && $oldStory->feedback) $this->loadModel('feedback')->updateStatus('story', $oldStory->feedback, $story->status, $oldStory->status, $storyID);
 
-        /* TODO【task-169683】评审人历史设计：
-         * 当前撤回后评审明细已删除，编辑时直接读取明细会丢失历史旧值；清空评审人也没有记录变更。
-         * 在删除或更新明细前读取当前版本评审人；无明细时使用原需求的 prevReviewers 作为历史旧值。
-         * 保持现有评审明细的更新流程；提交了 reviewer 时，用过滤空值后的评审人构造历史新值。
-         * 验证撤回后删减、不变、清空评审人，以及评审中以当前明细为旧值的场景。
-         */
+        $oldReviewersForHistory = $this->getReviewerPairs($storyID, $oldStory->version);
+        $oldReviewersForHistory = !empty($oldReviewersForHistory) ? implode(',', array_keys($oldReviewersForHistory)) : $oldStory->prevReviewers;
         if(!empty($story->reviewer))
         {
             if(strpos(',draft,changing,', ",{$oldStory->status},") !== false && $story->status == 'reviewing') $this->dao->delete()->from(TABLE_STORYREVIEW)->where('story')->eq($storyID)->andWhere('version')->eq($oldStory->version)->exec();
@@ -1042,6 +1038,11 @@ class storyModel extends model
             $this->dao->delete()->from(TABLE_STORYREVIEW)->where('story')->eq($storyID)->andWhere('version')->eq($oldStory->version)->exec(); // 勾选了不需要评审，要将评审人删除。
         }
 
+        if(isset($story->reviewer))
+        {
+            $oldStory->reviewers = $oldReviewersForHistory;
+            $story->reviewers    = implode(',', array_filter($story->reviewer));
+        }
         unset($story->prevReviewers);
 
         $story   = $this->loadModel('file')->replaceImgURL($story, 'spec,verify');
@@ -1534,15 +1535,10 @@ class storyModel extends model
         $isChanged   = $oldStory->changedBy ? true : false;
         $twinsIdList = $storyID . ($oldStory->twins ? ",{$oldStory->twins}" : '');
 
-        /* TODO【task-169683】撤回评审设计：
-         * 当前仅恢复状态并删除当前版本评审明细，已评审人 reviewedBy 仍保留。
-         * 按现有规则恢复 draft 或 changing，同时清空需求及孪生需求的 reviewedBy。
-         * 保留 prevReviewers 和旧版本评审明细，并将清空字段纳入孪生需求变更同步。
-         * 验证普通需求、变更需求、孪生需求及历史评审明细。
-         */
         $story = new stdclass();
-        $story->status = $isChanged ? 'changing' : 'draft';
-        $this->dao->update(TABLE_STORY)->set('status')->eq($story->status)->where('id')->in($twinsIdList)->exec();
+        $story->status     = $isChanged ? 'changing' : 'draft';
+        $story->reviewedBy = '';
+        $this->dao->update(TABLE_STORY)->data($story)->where('id')->in($twinsIdList)->exec();
 
         $this->dao->delete()->from(TABLE_STORYREVIEW)->where('story')->in($twinsIdList)->andWhere('version')->eq($oldStory->version)->exec();
 
