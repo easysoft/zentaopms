@@ -169,7 +169,7 @@ $lang->testtask->noImportData      = 'The imported XML does not parse the data.'
 $lang->testtask->unitXMLFormat     = 'Please select a file in JUnit XML format.';
 $lang->testtask->titleOfAuto       = "%s automated testing";
 $lang->testtask->cannotBeParsed    = 'The content of the imported XML file is in the wrong format and cannot be parsed.';
-$lang->testtask->finishedDateLess  = 'Actual Finished Date cannot be <= Begin Date %s';
+$lang->testtask->finishedDateLess  = 'Actual Finished Date cannot be > Actual Start Date %s';
 $lang->testtask->finishedDateMore  = 'Actual Finished Date cannot be > Today';
 $lang->testtask->emptyUnitTip      = 'No unit test results.';
 $lang->testtask->caseChangeTip     = 'The content of this test case will be synchronized to version #%s in the test case list. Do you want to continue?';
