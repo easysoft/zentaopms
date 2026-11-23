@@ -1918,6 +1918,7 @@ class projectModel extends model
         /* Update shadow product's status if need .*/
         if(isset($project->status) && $oldProject->status != $project->status && str_contains('doing,closed', $project->status))
         {
+            $this->loadModel('product');
             if($project->status == 'doing')  $this->product->activate($productID);
             if($project->status == 'closed') $this->product->close($productID);
         }
