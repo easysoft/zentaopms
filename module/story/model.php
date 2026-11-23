@@ -1016,6 +1016,8 @@ class storyModel extends model
         unset($oldStory->parent, $story->parent);
         if($this->config->edition != 'open' && $oldStory->feedback) $this->loadModel('feedback')->updateStatus('story', $oldStory->feedback, $story->status, $oldStory->status, $storyID);
 
+        $oldReviewersForHistory = $this->getReviewerPairs($storyID, $oldStory->version);
+        $oldReviewersForHistory = !empty($oldReviewersForHistory) ? implode(',', array_keys($oldReviewersForHistory)) : $oldStory->prevReviewers;
         if(!empty($story->reviewer))
         {
             if(strpos(',draft,changing,', ",{$oldStory->status},") !== false && $story->status == 'reviewing') $this->dao->delete()->from(TABLE_STORYREVIEW)->where('story')->eq($storyID)->andWhere('version')->eq($oldStory->version)->exec();
@@ -1036,6 +1038,11 @@ class storyModel extends model
             $this->dao->delete()->from(TABLE_STORYREVIEW)->where('story')->eq($storyID)->andWhere('version')->eq($oldStory->version)->exec(); // 勾选了不需要评审，要将评审人删除。
         }
 
+        if(isset($story->reviewer))
+        {
+            $oldStory->reviewers = $oldReviewersForHistory;
+            $story->reviewers    = implode(',', array_filter($story->reviewer));
+        }
         unset($story->prevReviewers);
 
         $story   = $this->loadModel('file')->replaceImgURL($story, 'spec,verify');
@@ -1529,8 +1536,9 @@ class storyModel extends model
         $twinsIdList = $storyID . ($oldStory->twins ? ",{$oldStory->twins}" : '');
 
         $story = new stdclass();
-        $story->status = $isChanged ? 'changing' : 'draft';
-        $this->dao->update(TABLE_STORY)->set('status')->eq($story->status)->where('id')->in($twinsIdList)->exec();
+        $story->status     = $isChanged ? 'changing' : 'draft';
+        $story->reviewedBy = '';
+        $this->dao->update(TABLE_STORY)->data($story)->where('id')->in($twinsIdList)->exec();
 
         $this->dao->delete()->from(TABLE_STORYREVIEW)->where('story')->in($twinsIdList)->andWhere('version')->eq($oldStory->version)->exec();
 

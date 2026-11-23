@@ -73,7 +73,7 @@ window.changeReviewer = function()
     const filteredArray = reviewedBy.filter(value => value !== '');
     const isContained   = filteredArray.every(element => $value.includes(element));
 
-    if(!isContained)
+    if(storyStatus == 'reviewing' && !isContained)
     {
         zui.Modal.alert(notDeleted);
         $reviewer.zui('picker').$.setValue($value.concat(reviewedBy));
