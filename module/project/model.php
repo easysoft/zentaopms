@@ -1714,6 +1714,17 @@ class projectModel extends model
 
             if(!dao::isError())
             {
+                /*
+                  TODO【项目型项目-批量编辑保存-同步影子产品负责人】
+                  现状：batchUpdate() 仅在名称、项目集或 ACL 变化时调用 updateShadowProduct()，只调整 PM 时会漏掉影子产品同步。
+                  设计（伪代码）：
+                    if(!$oldProject->hasProduct) $this->updateShadowProduct($project, $oldProject);
+                    // 由 updateShadowProduct() 内部统一判断字段并同步 product.PO
+                    其他产品集、权限、缓存与迭代同步逻辑保持不变。
+                  备注：
+                    - buildBatchUpdateProjects() 构造的 $project 已包含 PM，无需从 $_POST 重复读取。
+                    - 不要在此处复制字段判断，后续新增同步字段时仍由 updateShadowProduct() 统一维护。
+                */
                 /* 无产品项目信息变更后更新影子产品的相关字段. */
                 if(!$oldProject->hasProduct and ($oldProject->name != $project->name or $oldProject->parent != $project->parent or $oldProject->acl != $project->acl)) $this->updateShadowProduct($project, $oldProject);
 
@@ -1891,6 +1902,20 @@ class projectModel extends model
         /* If this is a project without product, update shadow product's info. */
         if($oldProject->hasProduct) return true;
 
+        /*
+          TODO【项目型项目-编辑保存-同步影子产品负责人】
+          现状：项目型项目（hasProduct=0）编辑时仅在名称/项目集/ACL变化时同步影子产品，PM 变化不会更新 product.PO。
+          设计（伪代码）：
+            ... 保留名称/项目集/ACL 与状态的原有分支 ...
+            if(isset($project->PM) && $oldProject->PM != $project->PM)
+            {
+                $productID = ...; // 沿用 projectproduct 关联查询影子产品 ID
+                if($productID) UPDATE zt_product SET PO = $project->PM WHERE id = $productID; // 无关联产品时跳过
+            }
+          备注：
+            - 必须用 update() 传入的 $oldProject 比较旧负责人，doUpdate 后回查已拿不到旧值。
+            - 只同步 product.PO；PM 未提交时不进入分支，避免内部调用误清空现有负责人。
+        */
         /* If oldProject has no product and name or parent or acl has changed, update shadow product. */
         if($oldProject->name != $project->name || $oldProject->parent != $project->parent || $oldProject->acl != $project->acl)
         {

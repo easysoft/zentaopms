@@ -277,8 +277,8 @@ $lang->custom->weekendList[2] = '2-Day Off';
 $lang->custom->restDayList[6] = 'Saturday rest';
 $lang->custom->restDayList[0] = 'Sunday rest';
 
-$lang->custom->effortUnitList['hour'] = 'Hour (h)';
-$lang->custom->effortUnitList['day']  = 'Day (d)';
+$lang->custom->effortUnitList['day']  = 'Personentag (d)';
+$lang->custom->effortUnitList['hour'] = 'Arbeitsstunde (h)';
 
 global $config;
 $lang->custom->sprintConceptList[0] = 'Project Product Iteration';
@@ -368,8 +368,8 @@ $lang->custom->conceptOptions->URAndSR['1'] = 'Yes';
 $lang->custom->conceptOptions->URAndSR['0'] = 'No';
 
 $lang->custom->conceptOptions->hourPoint      = array();
-$lang->custom->conceptOptions->hourPoint['3'] = 'Stunde (Tag)';
-$lang->custom->conceptOptions->hourPoint['0'] = 'Stunde (Stunde)';
+$lang->custom->conceptOptions->hourPoint['3'] = 'Personentage (d)';
+$lang->custom->conceptOptions->hourPoint['0'] = 'Arbeitsstunden (h)';
 $lang->custom->conceptOptions->hourPoint['1'] = 'Story Point (SP)';
 $lang->custom->conceptOptions->hourPoint['2'] = 'Function Point (FP)';
 
