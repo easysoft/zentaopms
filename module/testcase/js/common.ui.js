@@ -107,6 +107,13 @@ window.loadScenes = function(productID, sceneName = 'scene')
  */
 window.onBranchChangedForBatch = function(event)
 {
+    /*
+      TODO【批量编辑-用例选项初始化】
+      现状：重开页面命中缓存时，模块、场景或需求 Picker 可能尚未初始化。
+      设计：批量更新三类选项前检查对应 Picker 实例，存在时才 render 和 setValue；
+            未初始化的行继续按原有同上规则遍历，保留原有请求与缓存逻辑。
+      备注：分别覆盖 onBranchChangedForBatch、loadScenesForBatch、loadStoriesForBatch。
+    */
     const target     = $(event.target);
     const currentRow = target.closest('tr');
     const branchID   = target.val();
