@@ -193,7 +193,11 @@ class form extends formBase
         if(is_null($customUrl))
         {
             global $app;
-            $customUrl = createLink('custom', 'ajaxSaveCustomFields', "module={$app->rawModule}&section=custom&key={$app->rawMethod}Fields");
+            /* 复制页面 fetch 的是创建页面，单独把 copy 映射为 create，其余方法保持原有逻辑。*/
+            $method = $app->rawMethod;
+            if($method == 'copy') $method = 'create';
+
+            $customUrl = createLink('custom', 'ajaxSaveCustomFields', "module={$app->rawModule}&section=custom&key={$method}Fields");
         }
 
         return btn

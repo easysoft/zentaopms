@@ -827,6 +827,24 @@ class testtaskModel extends model
         $oldTask = $this->fetchByID($taskID);
         if(!$oldTask || !self::isClickable($oldTask, 'close')) return false;
 
+        /*
+         * TODO【testtask-关闭测试单-实际完成校验】
+         * 现状：下限用计划开始 begin 比较且用 <=（同日带时间可通过，纯日期等于 begin 会报错）；上限用
+         *   date('Y-m-d 00:00:00', strtotime('+1 day'))，导致“明天 00:00:00”及纯日期形式的明天都能通过。
+         * 设计（伪代码）：
+         *   $realFinishedDate = substr((string)$task->realFinishedDate, 0, 10);   // 只比较日期部分，忽略时分秒
+         *   if(!helper::isZeroDate($oldTask->realBegan) && $realFinishedDate < $oldTask->realBegan)  // 未开始（realBegan 为空/零日期）时跳过下限校验
+         *       dao::$errors['realFinishedDate'][] = sprintf($this->lang->testtask->finishedDateLess, $oldTask->realBegan);
+         *   if($realFinishedDate > date('Y-m-d'))
+         *       dao::$errors['realFinishedDate'][] = $this->lang->testtask->finishedDateMore;
+         *   if(dao::isError()) return false;                                     // 保持现有行为
+         * 备注：
+         *   - finishedDateLess 文案同步改为“实际完成日期不能小于实际开始日期%s”（zh-cn、zh-tw），en/de/fr 同步为实际开始语义；
+         *   - 同一天允许：实际完成日期 == 实际开始日期、实际完成日期 == 今天都不报错，只有严格小于/大于才报错；
+         *   - form::data 的必填校验已保证 realFinishedDate 非空（为空会直接返回 fail），模型无需重复判空；
+         *   - 需同步更新单测 module/testtask/test/model/close.php 及 yaml/testtask.yaml（补充 realBegan 测试数据）；
+         *   - 保持错误键 realFinishedDate，前端 #realFinishedDateTip 展示方式不变。
+         */
         if($task->realFinishedDate <= $oldTask->begin) dao::$errors['realFinishedDate'][] = sprintf($this->lang->testtask->finishedDateLess, $oldTask->begin);
         if($task->realFinishedDate > date('Y-m-d 00:00:00', strtotime('+1 day'))) dao::$errors['realFinishedDate'][] = $this->lang->testtask->finishedDateMore;
         if(dao::isError()) return false;
