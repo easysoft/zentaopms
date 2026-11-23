@@ -57,7 +57,6 @@ $testtask->execution->range('2{4}, 3{2}');
 $testtask->build->range('1-6');
 $testtask->begin->range('(-2D)-(-D):1D')->type('timestamp')->format('YY/MM/DD');
 $testtask->end->range('(+D)-(+2D):1D')->type('timestamp')->format('YY/MM/DD');
-$testtask->realBegan->range('(-2D)-(-D):1D')->type('timestamp')->format('YY/MM/DD');
 $testtask->status->range('wait{5}, doing{5}, done{3}, blocked{2}');
 $testtask->deleted->range('0');
 $testtask->gen(2);
