@@ -437,8 +437,37 @@ class kanbanModel extends model
      */
     public function upgradeBackgroundColors(): bool
     {
-        // TODO 实现事务、三步迁移、失败回滚与 throwError 恢复。
-        return false;
+        $oldThrowError         = $this->app->throwError;
+        $this->app->throwError = true;
+
+        try
+        {
+            $this->dao->begin();
+
+            $piKanbanIDList = $this->getPIKanbanIDList();
+
+            $this->upgradeSpaceKanbanColumns($piKanbanIDList);
+            $this->upgradeKanbanLaneColors();
+            $this->upgradeExecutionLaneColors();
+
+            if(dao::isError())
+            {
+                $this->dao->rollBack();
+                return false;
+            }
+
+            $this->dao->commit();
+            return true;
+        }
+        catch(Throwable $e)
+        {
+            if($this->dao->inTransaction()) $this->dao->rollBack();
+            throw $e;
+        }
+        finally
+        {
+            $this->app->throwError = $oldThrowError;
+        }
     }
 
     // #region
@@ -461,8 +490,16 @@ class kanbanModel extends model
      */
     protected function getPIKanbanIDList(): array
     {
-        // TODO 读取 zt_pi 中未删除的规划看板与团队看板 ID，合并去重。
-        return array();
+        $planKanbanIDList = $this->dao->select('plankanban')->from(TABLE_PI)
+            ->where('deleted')->eq(0)
+            ->andWhere('plankanban')->gt(0)
+            ->fetchPairs();
+        $teamKanbanIDList = $this->dao->select('teamkanban')->from(TABLE_PI)
+            ->where('deleted')->eq(0)
+            ->andWhere('teamkanban')->gt(0)
+            ->fetchPairs();
+
+        return array_values(array_unique(array_merge($planKanbanIDList, $teamKanbanIDList)));
     }
 
     // #region
@@ -493,7 +530,30 @@ class kanbanModel extends model
      */
     protected function upgradeSpaceKanbanColumns(array $piKanbanIDList): void
     {
-        // TODO 查询空间看板列，按 order 取色并批量更新 backgroundColor。
+        $kanbanIDList = $this->dao->select('id')->from(TABLE_KANBAN)
+            ->where('deleted')->eq(0)
+            ->beginIF($piKanbanIDList)->andWhere('id')->notin($piKanbanIDList)->fi()
+            ->fetchPairs();
+        if(empty($kanbanIDList)) return;
+
+        $columns = $this->dao->select('c.id,c.`order`')->from(TABLE_KANBANCOLUMN)->alias('c')
+            ->leftJoin(TABLE_KANBANREGION)->alias('r')->on('c.region = r.id')
+            ->where('r.kanban')->in($kanbanIDList)
+            ->andWhere('r.space')->gt(0)
+            ->andWhere('r.deleted')->eq(0)
+            ->andWhere('c.deleted')->eq(0)
+            ->fetchAll();
+
+        $colorIDList = array();
+        foreach($columns as $column)
+        {
+            $index = (int)$column->order - 1;
+            if($index < 0) $index = 0;
+
+            $colorIDList[$this->getDefaultBackgroundColor($index)][] = (int)$column->id;
+        }
+
+        $this->updateColorsByIDList(TABLE_KANBANCOLUMN, 'backgroundColor', $colorIDList);
     }
 
     // #region
@@ -522,7 +582,33 @@ class kanbanModel extends model
      */
     protected function upgradeKanbanLaneColors(): void
     {
-        // TODO 查询空间与 PI 泳道，按看板重置索引并批量更新 color。
+        $lanes = $this->dao->select('l.id,r.kanban')->from(TABLE_KANBANLANE)->alias('l')
+            ->leftJoin(TABLE_KANBANREGION)->alias('r')->on('l.region = r.id')
+            ->leftJoin(TABLE_KANBAN)->alias('k')->on('r.kanban = k.id')
+            ->where('r.space')->gt(0)
+            ->andWhere('k.deleted')->eq(0)
+            ->andWhere('r.deleted')->eq(0)
+            ->andWhere('l.deleted')->eq(0)
+            ->andWhere('l.execution')->eq(0)
+            ->orderBy('r.kanban,r.`order`,r.id,l.`order`,l.id')
+            ->fetchAll();
+
+        $colorIDList = array();
+        $kanbanID    = 0;
+        $index       = 0;
+        foreach($lanes as $lane)
+        {
+            if((int)$lane->kanban !== $kanbanID)
+            {
+                $kanbanID = (int)$lane->kanban;
+                $index    = 0;
+            }
+
+            $colorIDList[$this->getDefaultBackgroundColor($index)][] = (int)$lane->id;
+            $index ++;
+        }
+
+        $this->updateColorsByIDList(TABLE_KANBANLANE, 'color', $colorIDList);
     }
 
     // #region
@@ -550,7 +636,28 @@ class kanbanModel extends model
      */
     protected function upgradeExecutionLaneColors(): void
     {
-        // TODO 查询执行泳道，按执行重置索引并批量更新 color。
+        $lanes = $this->dao->select('id,execution')->from(TABLE_KANBANLANE)
+            ->where('execution')->gt(0)
+            ->andWhere('deleted')->eq(0)
+            ->orderBy('execution,region,`order`,id')
+            ->fetchAll();
+
+        $colorIDList = array();
+        $executionID = 0;
+        $index       = 0;
+        foreach($lanes as $lane)
+        {
+            if((int)$lane->execution !== $executionID)
+            {
+                $executionID = (int)$lane->execution;
+                $index       = 0;
+            }
+
+            $colorIDList[$this->getDefaultBackgroundColor($index)][] = (int)$lane->id;
+            $index ++;
+        }
+
+        $this->updateColorsByIDList(TABLE_KANBANLANE, 'color', $colorIDList);
     }
 
     // #region
@@ -581,7 +688,14 @@ class kanbanModel extends model
      */
     protected function updateColorsByIDList(string $table, string $field, array $colorIDList): void
     {
-        // TODO 按颜色分组、每 500 个 ID 分批更新，并在每次 exec 后检查 dao::isError()。
+        foreach($colorIDList as $color => $idList)
+        {
+            foreach(array_chunk($idList, 500) as $chunk)
+            {
+                $this->dao->update($table)->set($field)->eq($color)->where('id')->in($chunk)->exec();
+                if(dao::isError()) return;
+            }
+        }
     }
 
     /**
