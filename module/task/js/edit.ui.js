@@ -78,12 +78,9 @@ function loadExecutionStories(executionID, moduleID)
  */
 function loadExecutionMembers(executionID)
 {
-    /* TODO
-     *
-     * bug#77377 设置编辑任务时指派给必填，关闭的任务无法切换阶段
-     * 任务状态为关闭的时候，直接return false，不要做指派给的变更了。
-     *
-     */
+    /* 如果任务状态是已关闭，不更新指派给字段。 */
+    if($('input[name="status"]').val() === 'closed') return false;
+
     const link = $.createLink('execution', 'ajaxGetMembers', 'executionID=' + executionID);
     $.getJSON(link, function(assignedToItems)
     {
