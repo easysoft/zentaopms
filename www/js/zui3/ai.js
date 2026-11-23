@@ -452,6 +452,110 @@ window.executeZentaoPrompt = async function(info, testingMode, options)
  * @param {Array}   skills         - ZAI skillID UUID 列表
  * @param {Object}  fieldLabels    - 模块标准字段标签映射
  */
+/** 构建批量编辑的字段定义和模型输入。 */
+function buildBatchEditPrompt(formSchema, allowedFields, fieldLabels, langData)
+{
+    const batchEdit = formSchema.batchEdit;
+    const skipFields = new Set(['uid', 'token', 'referrer', 'fileList', 'contactList', 'color']);
+    const hasWhitelist = Array.isArray(allowedFields) && allowedFields.length > 0;
+    const fields = Object.values(formSchema.fields || {}).filter(field => field.name && !skipFields.has(field.name) && (!hasWhitelist || allowedFields.includes(field.name)));
+    const editable = new Set(batchEdit.rows.flatMap(row => row.editableFields));
+    const labelToName = Object.fromEntries(fields.filter(field => field.label && field.label !== field.name).map(field => [field.label, field.name]));
+    const properties = Object.fromEntries(fields.filter(field => editable.has(field.name)).map(field =>
+    {
+        const property = {type: 'string', description: (fieldLabels && fieldLabels[field.name]) || field.label || field.name};
+        const constraints = batchEdit.rows.filter(row => row.editableFields.includes(field.name)).map(row => row.constraints[field.name]);
+        if(constraints.every(constraint => constraint && !constraint.multiple && constraint.optionsComplete))
+        {
+            const values = constraints.flatMap(constraint => constraint.options.filter(option => !option.disabled).map(option => option.value));
+            if(constraints.some(constraint => !constraint.required)) values.push('');
+            if(values.length) property.enum = [...new Set(values)];
+        }
+        if(field.controlType === 'zenEditor' || field.controlType === 'editor') property.format = 'html';
+        return [field.name, property];
+    }));
+    if(properties.steps && properties.expects)
+    {
+        const tip = langData.batchEditStepsTip || 'Keep matching numbered steps and expected results (1., 1.1., 1.2.). Preserve groups and line breaks.';
+        properties.steps.description += ' ' + tip;
+        properties.expects.description += ' ' + tip;
+    }
+    properties[batchEdit.idKey] = {type: 'string'};
+
+    const optionSets = Object.create(null);
+    const optionKeys = new Map();
+    const describeConstraint = constraint =>
+    {
+        if(!Array.isArray(constraint.options)) return constraint;
+        const key = JSON.stringify(constraint.options);
+        if(!optionKeys.has(key))
+        {
+            const name = 'options' + optionKeys.size;
+            optionKeys.set(key, name);
+            optionSets[name] = constraint.options;
+        }
+        const {options, ...rest} = constraint;
+        return {...rest, optionSet: optionKeys.get(key)};
+    };
+    const rows = batchEdit.rows.map(row => ({
+        ...Object.fromEntries(fields.filter(field => field.name !== batchEdit.idKey && Object.prototype.hasOwnProperty.call(row.values, field.name)).map(field => [field.name, row.values[field.name]])),
+        [batchEdit.idKey]: row.id,
+        editableFields: row.editableFields.filter(name => Object.prototype.hasOwnProperty.call(properties, name)),
+        readOnlyFields: fields.map(field => field.name).filter(name => name !== batchEdit.idKey && Object.prototype.hasOwnProperty.call(row.values, name) && !row.editableFields.includes(name)),
+        constraints: Object.fromEntries(fields.filter(field => Object.prototype.hasOwnProperty.call(row.constraints, field.name)).map(field => [field.name, describeConstraint(row.constraints[field.name])])),
+    }));
+    const fieldDefs = fields.map(field => `- ${field.name}(${field.label || field.name}): ${field.type || field.controlType || 'input'}`).join('\n');
+    const dataPrompt = [langData.formCurrentData, JSON.stringify({optionSets, rows}), langData.formFieldDefinition, fieldDefs, langData.formFillableFields, Object.keys(properties).map(name => '- ' + name).join('\n'), langData.formReturnJSONArray].filter(Boolean).join('\n');
+    return {batchEdit, properties, labelToName, dataPrompt};
+}
+
+/** 按输入行标识和可编辑字段过滤批量编辑结果。 */
+function normalizeBatchEditResult(data, batchEdit, properties, labelToName, report = createBatchEditReport())
+{
+    if(!Array.isArray(data))
+    {
+        report.skipped.push({reason: 'invalidResult'});
+        return [];
+    }
+    const rowsById = new Map(batchEdit.rows.map(row => [row.id, row]));
+    const seen = new Set();
+    const result = [];
+    for(const raw of data)
+    {
+        if(!raw || typeof raw !== 'object' || Array.isArray(raw))
+        {
+            report.skipped.push({reason: 'invalidResult'});
+            continue;
+        }
+        const item = Object.fromEntries(Object.entries(raw).map(([key, value]) =>
+        {
+            const name = Object.prototype.hasOwnProperty.call(labelToName, key) ? labelToName[key] : key;
+            return name !== key && raw[name] !== undefined ? null : [name, value];
+        }).filter(Boolean));
+        const identity = item[batchEdit.idKey];
+        const id = typeof identity === 'string' || (typeof identity === 'number' && Number.isFinite(identity)) ? String(identity) : '';
+        const reason = !id ? 'missingID' : !rowsById.has(id) ? 'unknownID' : seen.has(id) ? 'duplicateID' : '';
+        if(reason)
+        {
+            report.skipped.push({id, reason});
+            continue;
+        }
+        seen.add(id);
+        const row = rowsById.get(id);
+        const entries = [];
+        for(const [field, value] of Object.entries(item))
+        {
+            if(field === batchEdit.idKey) continue;
+            const editable = Object.prototype.hasOwnProperty.call(properties, field) && row.editableFields.includes(field);
+            const normalized = editable ? normalizeBatchEditValue(value, row.constraints[field]) : undefined;
+            if(normalized === undefined) report.skipped.push({id, field, reason: editable ? getBatchEditValueError(value, row.constraints[field]) : 'notEditable'});
+            else entries.push([field, normalized]);
+        }
+        if(entries.length) result.push(Object.fromEntries([[batchEdit.idKey, id], ...entries]));
+    }
+    return result;
+}
+
 window.executeUniversalPromptWithZentaoAPI = async function(formSchema, contextIDs, promptID, promptFields, allowedFields, agentRole, agentPurpose, isBatch, skills, fieldLabels)
 {
     const zaiPanel = await checkZAIPanel(true);
