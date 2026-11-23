@@ -49,6 +49,8 @@ class projectZen extends project
         {
             if(in_array($this->post->model, array('scrum', 'kanban'))) $project->multiple = $copyProject->multiple;
             $project->hasProduct = $copyProject->hasProduct;
+            /* IPD 项目模板继承来源项目的一级阶段并行设置。 */
+            if($project->model == 'ipd' && $copyProject->model == 'ipd') $project->parallel = (int)$copyProject->parallel;
         }
 
         if(!isset($this->config->setCode) || $this->config->setCode == 0) unset($project->code);

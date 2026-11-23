@@ -827,9 +827,18 @@ class testtaskModel extends model
         $oldTask = $this->fetchByID($taskID);
         if(!$oldTask || !self::isClickable($oldTask, 'close')) return false;
 
-        if($task->realFinishedDate <= $oldTask->begin) dao::$errors['realFinishedDate'][] = sprintf($this->lang->testtask->finishedDateLess, $oldTask->begin);
-        if($task->realFinishedDate > date('Y-m-d 00:00:00', strtotime('+1 day'))) dao::$errors['realFinishedDate'][] = $this->lang->testtask->finishedDateMore;
-        if(dao::isError()) return false;
+        /* 只比较日期部分：实际完成日期不能早于实际开始日期（未开始时跳过），也不能晚于今天，同一天允许。 */
+        $realFinishedDate = substr((string)$task->realFinishedDate, 0, 10);
+        if(!helper::isZeroDate($oldTask->realBegan) && $realFinishedDate < $oldTask->realBegan)
+        {
+            dao::$errors['realFinishedDate'][] = sprintf($this->lang->testtask->finishedDateLess, $oldTask->realBegan);
+            return false;
+        }
+        if($realFinishedDate > date('Y-m-d'))
+        {
+            dao::$errors['realFinishedDate'][] = $this->lang->testtask->finishedDateMore;
+            return false;
+        }
 
         $this->dao->update(TABLE_TESTTASK)->data($task, 'comment,uid')
             ->autoCheck()

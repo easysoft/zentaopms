@@ -35,6 +35,6 @@ class runCaseTester extends tester
         }
         if($expectRusult == 'n/a' && $result == $this->lang->testcase->resultList->pass) return $this->success('用例执行成功');
         if($result == $this->lang->testcase->resultList->$expectRusult) return $this->success('用例执行成功');
-        return $this->failed('用例执行失败');
+        return $this->failed('用例执行失败,result为'. $result);
     }
 }

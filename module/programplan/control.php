@@ -171,6 +171,11 @@ class programplan extends control
             $plans = $this->programplanZen->buildPlansForCreate($projectID, $planID);
             if(dao::isError()) return $this->send(array('result' => 'fail', 'message' => dao::getError()));
 
+            /* 项目模板与来源项目之间复制阶段时，锁定并继承来源项目的并行设置。 */
+            $project          = $this->project->fetchByID($projectID);
+            $isParallelLocked = $copyProject && $project->model == 'ipd' && (!empty($project->isTpl) || !empty($copyProject->isTpl) || $copyFrom == 'template');
+            if($isParallelLocked) foreach($plans as $plan) $plan->parallel = (int)$copyProject->parallel;
+
             /* Keep the source stage mapping for copying related data later in this request. */
             $stageMap = array();
             $taskMap  = array();
@@ -216,16 +221,19 @@ class programplan extends control
             $this->send(array('result' => 'success', 'message' => $this->lang->saveSuccess, 'load' => $locate));
         }
 
-        $project     = $this->project->getById($projectID);
-        $programPlan = $this->project->getById($planID);
+        $project     = $this->project->fetchByID($projectID);
+        $programPlan = $this->project->fetchByID($planID);
         $productList = $this->session->hasProduct ? $this->product->getProductPairsByProject($projectID) : array();
+
+        $isParallelLocked = $copyProject && $project->model == 'ipd' && (!empty($project->isTpl) || !empty($copyProject->isTpl) || $copyFrom == 'template');
+        if($isParallelLocked) $project->parallel = (int)$copyProject->parallel;
 
         $plans = $this->programplan->getStage($projectID, $this->productID, 'all', 'grade_asc,order_asc');
         if($planID)
         {
-            foreach($plans as $planID => $plan)
+            foreach($plans as $id => $plan)
             {
-                if($plan->path == $programPlan->path || strpos($plan->path, $programPlan->path) !== 0) unset($plans[$planID]);
+                if($plan->path == $programPlan->path || strpos($plan->path, $programPlan->path) !== 0) unset($plans[$id]);
             }
         }
         $plans          = $this->programplanZen->sortPlans($plans);
@@ -252,6 +260,7 @@ class programplan extends control
                 if(!empty($project->begin) && !empty($copyBaseDate)) $copyDateOffset = helper::diffDate($project->begin, $copyBaseDate);
             }
         }
+        if($isParallelLocked) foreach($plans as $plan) $plan->parallel = $project->parallel;
 
         /* Set programplan typeList. */
         if($executionType != 'stage') unset($this->lang->execution->typeList[''], $this->lang->execution->typeList['stage']);
@@ -286,6 +295,7 @@ class programplan extends control
         $viewData->copyProjectID  = $copyProjectID;
         $viewData->copyFrom       = $copyFrom;
         $viewData->copyDateOffset = $copyDateOffset;
+        $viewData->canParallel    = $isParallelLocked;
 
         $this->programplanZen->buildCreateView($viewData);
         $this->display();

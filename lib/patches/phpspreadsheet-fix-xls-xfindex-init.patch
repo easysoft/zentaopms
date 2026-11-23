@@ -1,0 +1,11 @@
+--- a/vendor/phpoffice/phpspreadsheet/src/PhpSpreadsheet/Reader/Xls.php
++++ b/vendor/phpoffice/phpspreadsheet/src/PhpSpreadsheet/Reader/Xls.php
+@@ -656,7 +656,7 @@ class Xls extends BaseReader
+         $this->ref = [];
+         $this->definedname = [];
+         $this->sst = [];
+         $this->drawingGroupData = '';
+-        $this->xfIndex = '';
++        $this->xfIndex = 0;
+         $this->mapCellXfIndex = [];
+         $this->mapCellStyleXfIndex = [];

@@ -2378,7 +2378,7 @@ class baseRouter
         /* 保存最终的Target文件。Save the last merged target file. */
         $targetLines = str_replace($tmpTargetClass, $extTargetClass, $targetLines);
         file_put_contents($mergedTargetFile, $targetLines);
-        unlink($tmpTargetFile);
+        if(is_file($tmpTargetFile)) unlink($tmpTargetFile);
     }
 
     /**

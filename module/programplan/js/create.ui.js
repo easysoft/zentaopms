@@ -77,6 +77,12 @@ window.handleRenderRow = function($row, index, data)
 {
     if(!this.nestedLevelMap) this.nestedLevelMap = {};
 
+    /* 行内并行值跟随当前页面设置。 */
+    if(project.model === 'ipd' && planID === 0)
+    {
+        $row.find('input[name^="parallel["]').val(window.stageParallel ?? project.parallel);
+    }
+
     /* 上一行： */
     const $prevRow = $row.prev();
 
@@ -251,9 +257,10 @@ window.handleRenderRow = function($row, index, data)
         if(typeof data != 'undefined' && typeof data.hasDeliverable != 'undefined') info[0].render({disabled: true});
     });
 
-    if(project.model == 'ipd')
+    if(project.model === 'ipd')
     {
-        if(planID == 0 && level == 0 && !copyProjectID)
+        /* 复制项目与普通创建使用相同的一级 IPD 阶段编辑规则。 */
+        if(planID === 0 && level === 0)
         {
             $row.find('[data-name="ACTIONS"]').find('[data-type="sort"]').addClass('disabled').attr('title', sortableTip);
             $row.find('[data-name="ACTIONS"]').find('[data-type="addSibling"]').prop('disabled', true).attr('title', addSiblingTip);
@@ -389,7 +396,7 @@ window.onChangeParallel = function(event)
 {
     const parallel = $(event.target).val();
     window.stageParallel = parallel;
-    $('input[name^="parallel"]').val(parallel);
+    $('input[name^="parallel["]').val(parallel);
     $('#dataform tbody tr').each(function()
     {
         window.applyStageDateDitto($(this), parallel);
