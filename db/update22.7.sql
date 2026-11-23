@@ -232,7 +232,102 @@ CREATE INDEX `nodeType_profile` ON `zt_servernode`(`nodeType`, `profileTime`);
 
 INSERT INTO `zt_servernode` (`nodeID`, `nodeType`, `tokenHash`, `state`, `role`, `version`, `startedDate`, `editedDate`) VALUES
 ('__cron_mode__', 'control', '', 'stopped', '', '0', NOW(), NOW()),
-('__runtime_scheduler__', 'control', '', 'stopped', '', '0', NOW(), NOW());
+('__runtime_scheduler__', 'control', '', 'stopped', '', '0', NOW(), NOW()),
+('__olap_sync__', 'control', '', 'stopped', '', '0', NOW(), NOW());
+
+CREATE TABLE IF NOT EXISTS `zt_olapsync` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '自增主键',
+  `sourceTable` varchar(64) NOT NULL DEFAULT '' COMMENT '同步逻辑表名',
+  `sourceType` varchar(16) NOT NULL DEFAULT 'builtin' COMMENT '来源类型：builtin|workflow',
+  `syncMode` varchar(16) NOT NULL DEFAULT 'snapshot' COMMENT '同步模式：snapshot|append|rewrite',
+  `schemaVersion` int NOT NULL DEFAULT 1 COMMENT '同步结构版本',
+  `schemaHash` char(64) NOT NULL DEFAULT '' COMMENT '来源表结构哈希',
+  `watermarkID` bigint unsigned NOT NULL DEFAULT 0 COMMENT '增量同步 ID 水位',
+  `watermarkTime` datetime DEFAULT NULL COMMENT '增量同步时间水位',
+  `activeGeneration` bigint unsigned NOT NULL DEFAULT 0 COMMENT '当前已发布 Manifest 版本',
+  `status` varchar(16) NOT NULL DEFAULT 'idle' COMMENT '同步状态：idle|queued|running|ready|failed',
+  `leaseOwner` varchar(128) DEFAULT NULL COMMENT '当前同步租约持有者',
+  `leaseEnd` datetime DEFAULT NULL COMMENT '同步租约到期时间',
+  `lastErrorCode` varchar(64) DEFAULT NULL COMMENT '最近失败错误码',
+  `lastError` text DEFAULT NULL COMMENT '最近失败错误信息',
+  `lastSuccessAt` datetime DEFAULT NULL COMMENT '最近成功同步时间',
+  `lastFullAt` datetime DEFAULT NULL COMMENT '最近全量同步时间',
+  `createdDate` datetime NOT NULL COMMENT '创建时间',
+  `editedDate` datetime NOT NULL COMMENT '更新时间',
+  `version` int NOT NULL DEFAULT 1 COMMENT '乐观锁版本号',
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB;
+CREATE UNIQUE INDEX `sourceTable` ON `zt_olapsync`(`sourceTable`);
+DELETE FROM `zt_olapsync` WHERE `sourceTable` IN (
+  'zt_actionproduct',
+  'zt_actionrecent',
+  'zt_docaction',
+  'zt_history',
+  'zt_log',
+  'zt_errorlog',
+  'zt_errorlogreq',
+  'zt_ai_timerlog',
+  'zt_queue',
+  'zt_queueexec',
+  'zt_duckdbqueue',
+  'zt_servernode',
+  'zt_olapsync',
+  'zt_olapsyncrun',
+  'zt_bisync',
+  'zt_bisyncitem'
+);
+DROP TABLE IF EXISTS `zt_log`;
+DROP TABLE IF EXISTS `zt_errorlog`;
+DROP TABLE IF EXISTS `zt_errorlogreq`;
+CREATE INDEX `lastEditedDate` ON `zt_bug`(`lastEditedDate`);
+CREATE INDEX `lastEditedDate` ON `zt_case`(`lastEditedDate`);
+CREATE INDEX `lastEditedDate` ON `zt_project`(`lastEditedDate`);
+CREATE INDEX `lastEditedDate` ON `zt_story`(`lastEditedDate`);
+CREATE INDEX `lastEditedDate` ON `zt_task`(`lastEditedDate`);
+CREATE INDEX `editedDate`     ON `zt_doc`(`editedDate`);
+ALTER TABLE `zt_testrun` ADD COLUMN `lastEditedDate` datetime DEFAULT NULL AFTER `order`;
+CREATE INDEX `lastEditedDate` ON `zt_testrun`(`lastEditedDate`);
+
+CREATE TABLE IF NOT EXISTS `zt_olapsyncrun` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '自增主键',
+  `runID` char(36) NOT NULL DEFAULT '' COMMENT '同步运行唯一标识',
+  `triggerType` varchar(16) NOT NULL DEFAULT 'manual' COMMENT '触发方式：manual|cron',
+  `status` varchar(16) NOT NULL DEFAULT 'queued' COMMENT '运行状态：queued|running|success|failed',
+  `items` text DEFAULT NULL COMMENT '分表执行进度 JSON',
+  `totalTables` int NOT NULL DEFAULT 0 COMMENT '总表数',
+  `completedTables` int NOT NULL DEFAULT 0 COMMENT '已完成表数',
+  `failedTables` int NOT NULL DEFAULT 0 COMMENT '失败表数',
+  `currentTable` varchar(64) NOT NULL DEFAULT '' COMMENT '当前处理表',
+  `currentPhase` varchar(16) NOT NULL DEFAULT '' COMMENT '当前执行阶段',
+  `processedRows` bigint unsigned NOT NULL DEFAULT 0 COMMENT '已处理行数',
+  `errorCode` varchar(64) DEFAULT NULL COMMENT '失败错误码',
+  `errorMessage` text DEFAULT NULL COMMENT '失败错误信息',
+  `startedBy` varchar(30) NOT NULL DEFAULT '' COMMENT '触发人',
+  `nodeID` varchar(64) NOT NULL DEFAULT '' COMMENT '执行节点标识',
+  `startedDate` datetime DEFAULT NULL COMMENT '开始时间',
+  `finishedDate` datetime DEFAULT NULL COMMENT '结束时间',
+  `createdDate` datetime NOT NULL COMMENT '创建时间',
+  `editedDate` datetime NOT NULL COMMENT '更新时间',
+  `version` int NOT NULL DEFAULT 1 COMMENT '乐观锁版本号',
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB;
+CREATE UNIQUE INDEX `runID`       ON `zt_olapsyncrun`(`runID`);
+CREATE INDEX `status_createdDate` ON `zt_olapsyncrun`(`status`, `createdDate`);
+
+DELETE FROM `zt_cron` WHERE `command` = 'moduleName=bi&methodName=syncParquetFile';
+INSERT INTO `zt_cron` (`m`, `h`, `dom`, `mon`, `dow`, `command`, `remark`, `type`, `buildin`, `status`, `lastTime`, `timeout`)
+SELECT '*/5', '*', '*', '*', '*', 'moduleName=bi&methodName=syncData', '同步BI分析数据', 'zentao', 1, 'normal', NULL, 7200
+WHERE NOT EXISTS (SELECT 1 FROM `zt_cron` WHERE `command` = 'moduleName=bi&methodName=syncData');
+DELETE FROM `zt_cron` WHERE `command` = 'moduleName=bi&methodName=processOlapQueue';
+DELETE FROM `zt_grouppriv` WHERE `module` = 'bi' AND `method` = 'processOlapQueue';
+REPLACE INTO `zt_grouppriv` (`group`, `module`, `method`) VALUES
+(1, 'admin', 'olap'),
+(1, 'admin', 'ajaxOlapStatus'),
+(1, 'admin', 'ajaxOlapRebuild');
+
+ALTER TABLE `zt_chart` ADD COLUMN `duckdbSql` mediumtext NULL AFTER `sql`;
+ALTER TABLE `zt_pivotspec` ADD COLUMN `duckdbSql` mediumtext NULL AFTER `sql`;
+ALTER TABLE `zt_dataview` ADD COLUMN `duckdbSql` mediumtext NULL AFTER `sql`;
 
 INSERT INTO `zt_cron` (`m`, `h`, `dom`, `mon`, `dow`, `command`, `remark`, `type`, `buildin`, `status`, `lastTime`, `timeout`)
 SELECT '30', '*', '*', '*', '*', 'moduleName=cron&methodName=pruneQueueHistory', '清理定时任务执行历史', 'zentao', 1, 'normal', NULL, 300

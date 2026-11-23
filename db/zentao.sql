@@ -568,6 +568,7 @@ CREATE TABLE IF NOT EXISTS `zt_chart` (
   `fields` mediumtext DEFAULT NULL,
   `langs` text DEFAULT NULL,
   `sql` mediumtext DEFAULT NULL,
+  `duckdbSql` mediumtext DEFAULT NULL,
   `version` varchar(10) NOT NULL DEFAULT '1',
   `stage` varchar(10) NOT NULL DEFAULT 'draft',
   `builtin` tinyint unsigned NOT NULL DEFAULT 0,
@@ -744,6 +745,7 @@ CREATE TABLE IF NOT EXISTS `zt_dataview` (
   `driver` varchar(10) NOT NULL DEFAULT 'mysql',
   `view` varchar(57) NOT NULL DEFAULT '',
   `sql` text DEFAULT NULL,
+  `duckdbSql` mediumtext DEFAULT NULL,
   `fields` text DEFAULT NULL,
   `langs` text DEFAULT NULL,
   `objects` text DEFAULT NULL,
@@ -869,6 +871,7 @@ CREATE INDEX `product`      ON `zt_doc`(`product`);
 CREATE INDEX `execution`    ON `zt_doc`(`execution`);
 CREATE INDEX `lib`          ON `zt_doc`(`lib`);
 CREATE INDEX `templateType` ON `zt_doc`(`templateType`);
+CREATE INDEX `editedDate`   ON `zt_doc`(`editedDate`);
 
 -- DROP TABLE IF EXISTS `zt_docaction`;
 CREATE TABLE IF NOT EXISTS `zt_docaction` (
@@ -1309,50 +1312,6 @@ CREATE TABLE IF NOT EXISTS `zt_lang` (
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
 CREATE UNIQUE INDEX `lang` ON `zt_lang`(`lang`,`module`,`section`,`key`,`vision`);
-
--- DROP TABLE IF EXISTS `zt_log`;
-CREATE TABLE IF NOT EXISTS `zt_log` (
-  `id` int unsigned NOT NULL AUTO_INCREMENT,
-  `objectType` varchar(30) NOT NULL DEFAULT '',
-  `objectID` int unsigned NOT NULL DEFAULT 0,
-  `action` int unsigned NOT NULL DEFAULT 0,
-  `date` datetime DEFAULT NULL,
-  `url` varchar(255) NOT NULL DEFAULT '',
-  `contentType` varchar(30) NOT NULL DEFAULT '',
-  `data` text DEFAULT NULL,
-  `result` text DEFAULT NULL,
-  PRIMARY KEY (`id`)
-) ENGINE=InnoDB;
-CREATE INDEX `objectType` ON `zt_log`(`objectType`);
-CREATE INDEX `obejctID`   ON `zt_log`(`objectID`);
-
--- DROP TABLE IF EXISTS `zt_errorlog`;
-CREATE TABLE IF NOT EXISTS `zt_errorlog` (
-  `md5` char(32) NOT NULL DEFAULT '' COMMENT '错误签名MD5',
-  `file` varchar(255) NOT NULL DEFAULT '' COMMENT '错误文件',
-  `line` int unsigned NOT NULL DEFAULT 0 COMMENT '错误行号',
-  `level` smallint unsigned NOT NULL DEFAULT 0 COMMENT '错误级别',
-  `message` text DEFAULT NULL COMMENT '错误信息',
-  `trace` text DEFAULT NULL COMMENT '错误堆栈',
-  PRIMARY KEY (`md5`)
-) ENGINE=InnoDB COMMENT='错误本体';
-
--- DROP TABLE IF EXISTS `zt_errorlogreq`;
-CREATE TABLE IF NOT EXISTS `zt_errorlogreq` (
-  `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '主键ID',
-  `requestID` varchar(64) NOT NULL DEFAULT '' COMMENT '请求ID',
-  `md5` char(32) NOT NULL DEFAULT '' COMMENT '错误签名MD5',
-  `module` varchar(30) NOT NULL DEFAULT '' COMMENT '模块',
-  `method` varchar(100) NOT NULL DEFAULT '' COMMENT '方法',
-  `account` varchar(30) NOT NULL DEFAULT '' COMMENT '用户账号',
-  `url` varchar(255) NOT NULL DEFAULT '' COMMENT '请求地址',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  PRIMARY KEY (`id`)
-) ENGINE=InnoDB COMMENT='错误请求记录';
-CREATE UNIQUE INDEX `uk_requestID_md5` ON `zt_errorlogreq`(`requestID`, `md5`);
-CREATE INDEX `idx_requestID`   ON `zt_errorlogreq`(`requestID`);
-CREATE INDEX `idx_md5`         ON `zt_errorlogreq`(`md5`);
-CREATE INDEX `idx_createdDate` ON `zt_errorlogreq`(`createdDate`);
 
 -- DROP TABLE IF EXISTS `zt_module`;
 CREATE TABLE IF NOT EXISTS `zt_module` (
@@ -1801,7 +1760,66 @@ CREATE INDEX `nodeType_profile` ON `zt_servernode`(`nodeType`, `profileTime`);
 REPLACE INTO `zt_servernode` (`nodeID`, `nodeType`, `tokenHash`, `state`, `role`, `version`, `startedDate`, `editedDate`)
 VALUES
 ('__cron_mode__', 'control', '', 'stopped', '', '0', NOW(), NOW()),
-('__runtime_scheduler__', 'control', '', 'stopped', '', '0', NOW(), NOW());
+('__runtime_scheduler__', 'control', '', 'stopped', '', '0', NOW(), NOW()),
+('__olap_sync__', 'control', '', 'stopped', '', '0', NOW(), NOW());
+
+-- DROP TABLE IF EXISTS `zt_olapsync`;
+CREATE TABLE IF NOT EXISTS `zt_olapsync` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '自增主键',
+  `sourceTable` varchar(64) NOT NULL DEFAULT '' COMMENT '同步逻辑表名',
+  `sourceType` varchar(16) NOT NULL DEFAULT 'builtin' COMMENT '来源类型：builtin|workflow',
+  `syncMode` varchar(16) NOT NULL DEFAULT 'snapshot' COMMENT '同步模式：snapshot|append|rewrite',
+  `schemaVersion` int NOT NULL DEFAULT 1 COMMENT '同步结构版本',
+  `schemaHash` char(64) NOT NULL DEFAULT '' COMMENT '来源表结构哈希',
+  `watermarkID` bigint unsigned NOT NULL DEFAULT 0 COMMENT '增量同步 ID 水位',
+  `watermarkTime` datetime DEFAULT NULL COMMENT '增量同步时间水位',
+  `activeGeneration` bigint unsigned NOT NULL DEFAULT 0 COMMENT '当前已发布 Manifest 版本',
+  `status` varchar(16) NOT NULL DEFAULT 'idle' COMMENT '同步状态：idle|queued|running|ready|failed',
+  `leaseOwner` varchar(128) DEFAULT NULL COMMENT '当前同步租约持有者',
+  `leaseEnd` datetime DEFAULT NULL COMMENT '同步租约到期时间',
+  `lastErrorCode` varchar(64) DEFAULT NULL COMMENT '最近失败错误码',
+  `lastError` text DEFAULT NULL COMMENT '最近失败错误信息',
+  `lastSuccessAt` datetime DEFAULT NULL COMMENT '最近成功同步时间',
+  `lastFullAt` datetime DEFAULT NULL COMMENT '最近全量同步时间',
+  `createdDate` datetime NOT NULL COMMENT '创建时间',
+  `editedDate` datetime NOT NULL COMMENT '更新时间',
+  `version` int NOT NULL DEFAULT 1 COMMENT '乐观锁版本号',
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB;
+CREATE UNIQUE INDEX `sourceTable` ON `zt_olapsync`(`sourceTable`);
+
+CREATE INDEX `lastEditedDate` ON `zt_bug`(`lastEditedDate`);
+CREATE INDEX `lastEditedDate` ON `zt_case`(`lastEditedDate`);
+CREATE INDEX `lastEditedDate` ON `zt_project`(`lastEditedDate`);
+CREATE INDEX `lastEditedDate` ON `zt_story`(`lastEditedDate`);
+CREATE INDEX `lastEditedDate` ON `zt_task`(`lastEditedDate`);
+
+-- DROP TABLE IF EXISTS `zt_olapsyncrun`;
+CREATE TABLE IF NOT EXISTS `zt_olapsyncrun` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '自增主键',
+  `runID` char(36) NOT NULL DEFAULT '' COMMENT '同步运行唯一标识',
+  `triggerType` varchar(16) NOT NULL DEFAULT 'manual' COMMENT '触发方式：manual|cron',
+  `status` varchar(16) NOT NULL DEFAULT 'queued' COMMENT '运行状态：queued|running|success|failed',
+  `items` text DEFAULT NULL COMMENT '分表执行进度 JSON',
+  `totalTables` int NOT NULL DEFAULT 0 COMMENT '总表数',
+  `completedTables` int NOT NULL DEFAULT 0 COMMENT '已完成表数',
+  `failedTables` int NOT NULL DEFAULT 0 COMMENT '失败表数',
+  `currentTable` varchar(64) NOT NULL DEFAULT '' COMMENT '当前处理表',
+  `currentPhase` varchar(16) NOT NULL DEFAULT '' COMMENT '当前执行阶段',
+  `processedRows` bigint unsigned NOT NULL DEFAULT 0 COMMENT '已处理行数',
+  `errorCode` varchar(64) DEFAULT NULL COMMENT '失败错误码',
+  `errorMessage` text DEFAULT NULL COMMENT '失败错误信息',
+  `startedBy` varchar(30) NOT NULL DEFAULT '' COMMENT '触发人',
+  `nodeID` varchar(64) NOT NULL DEFAULT '' COMMENT '执行节点标识',
+  `startedDate` datetime DEFAULT NULL COMMENT '开始时间',
+  `finishedDate` datetime DEFAULT NULL COMMENT '结束时间',
+  `createdDate` datetime NOT NULL COMMENT '创建时间',
+  `editedDate` datetime NOT NULL COMMENT '更新时间',
+  `version` int NOT NULL DEFAULT 1 COMMENT '乐观锁版本号',
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB;
+CREATE UNIQUE INDEX `runID`       ON `zt_olapsyncrun`(`runID`);
+CREATE INDEX `status_createdDate` ON `zt_olapsyncrun`(`status`, `createdDate`);
 
 -- DROP TABLE IF EXISTS `zt_relation`;
 CREATE TABLE IF NOT EXISTS `zt_relation` (
@@ -2380,9 +2398,11 @@ CREATE TABLE IF NOT EXISTS `zt_testrun` (
   `lastRunResult` varchar(30) NOT NULL DEFAULT '',
   `status` varchar(30) NOT NULL DEFAULT '',
   `order` int unsigned NOT NULL DEFAULT 0 COMMENT '顺序',
+  `lastEditedDate` datetime DEFAULT NULL,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
-CREATE UNIQUE INDEX `task` ON `zt_testrun`(`task`,`case`);
+CREATE UNIQUE INDEX `task`    ON `zt_testrun`(`task`,`case`);
+CREATE INDEX `lastEditedDate` ON `zt_testrun`(`lastEditedDate`);
 
 -- DROP TABLE IF EXISTS `zt_testsuite`;
 CREATE TABLE IF NOT EXISTS `zt_testsuite` (
@@ -2659,6 +2679,7 @@ REPLACE INTO `zt_cron` (`m`, `h`, `dom`, `mon`, `dow`, `command`, `remark`, `typ
 ('2',   '2',  '*', '*', '*', 'moduleName=auditplan&methodName=ajaxCreateCycleAuditplan', '生成周期性活动检查', 'zentao', 1, 'normal', NULL, 300),
 ('*/5', '*',  '*', '*', '*', 'moduleName=zai&methodName=syncVectorization',              '自动同步向量化数据', 'zentao', 1, 'normal', NULL, 300),
 ('*/5', '*',  '*', '*', '*', 'moduleName=ai&methodName=runTimerAgents',                  '执行定时智能体',     'zentao', 1, 'normal', NULL, 300),
+('*/5', '*',  '*', '*', '*', 'moduleName=bi&methodName=syncData',                        '同步BI分析数据',     'zentao', 1, 'normal', NULL, 7200),
 ('*/1', '*',  '*', '*', '*', 'moduleName=aitask&methodName=exec',                        '执行数字人任务',     'zentao', 1, 'normal', NULL, 300),
 ('0',   '*',  '*', '*', '*', 'moduleName=approval&methodName=checkTimeout',              '审批超时自动拒绝',   'zentao', 1, 'normal', NULL, 300);
 
@@ -3337,6 +3358,9 @@ REPLACE INTO `zt_grouppriv` (`group`, `module`, `method`) VALUES
 (1, 'activity', 'view'),
 (1, 'admin', 'checkDB'),
 (1, 'admin', 'checkWeak'),
+(1, 'admin', 'olap'),
+(1, 'admin', 'ajaxOlapStatus'),
+(1, 'admin', 'ajaxOlapRebuild'),
 (1, 'admin', 'index'),
 (1, 'admin', 'register'),
 (1, 'admin', 'safe'),
@@ -14895,6 +14919,7 @@ CREATE TABLE IF NOT EXISTS `zt_pivotspec` (
   `name` text DEFAULT NULL,
   `desc` text DEFAULT NULL,
   `sql` text DEFAULT NULL,
+  `duckdbSql` mediumtext DEFAULT NULL,
   `fields` text DEFAULT NULL,
   `langs` text DEFAULT NULL,
   `vars` text DEFAULT NULL,
