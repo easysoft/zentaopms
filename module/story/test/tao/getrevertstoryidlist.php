@@ -4,10 +4,13 @@
 /**
 
 title=测试 storyModel->getRevertStoryIdList();
+timeout=0
 cid=18645
 
 - 不传入数据。 @0
 - 传入存在数据的产品 ID。属性1 @1
+- 传入不存在数据的产品 ID。 @0
+- 传入不存在数据的产品 ID。 @0
 - 传入不存在数据的产品 ID。 @0
 
 */
