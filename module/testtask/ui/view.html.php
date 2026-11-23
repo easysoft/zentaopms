@@ -114,6 +114,17 @@ detailBody
                     item(set::name($lang->testtask->pri), priLabel($task->pri, set::text($lang->testtask->priList))),
                     item(set::name($lang->testtask->begin), $task->begin),
                     item(set::name($lang->testtask->end), $task->end),
+                    /*
+                     * TODO【testtask-概况-实际开始】
+                     * 现状：基本信息依次展示 begin、end、realFinishedDate，缺少“实际开始”（realBegan）。
+                     * 设计（伪代码）：
+                     *   在 item(end) 与 item(realFinishedDate) 之间追加：
+                     *   item(set::name($lang->testtask->realBegan), helper::isZeroDate($task->realBegan) ? '' : $task->realBegan)
+                     * 备注：
+                     *   - realBegan 为 date 类型，测试单未开始时可能是 NULL/空串/零日期，需先用 helper::isZeroDate 过滤再展示；
+                     *   - testtask::getByID() 使用 select('*') 取数，模型无需改动；
+                     *   - 展示顺序必须保持在“实际完成”上方，与需求一致。
+                     */
                     item(set::name($lang->testtask->realFinishedDate), !helper::isZeroDate($task->realFinishedDate) ? $task->realFinishedDate : ''),
                     item(set::name($lang->testtask->status), $this->processStatus('testtask', $task)),
                     item
