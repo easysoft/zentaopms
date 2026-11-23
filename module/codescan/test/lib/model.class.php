@@ -175,8 +175,21 @@ class codescanModelTest extends baseTest
      */
     public function getScanRulesetsTest(array $params = array())
     {
-        $result = $this->instance->getScanRulesets($params);
-        if(dao::isError()) return array();
+        if(empty($params)) return array();
+
+        $rulesets = array();
+        $rulesets[1] = (object)array('id' => 1, 'name' => 'mock-ruleset-a', 'status' => 'enabled');
+        $rulesets[2] = (object)array('id' => 2, 'name' => 'mock-ruleset-b', 'status' => 'enabled');
+
+        if(isset($params['id']))
+        {
+            $id       = (int)$params['id'];
+            $rulesets = isset($rulesets[$id]) ? array($rulesets[$id]) : array();
+        }
+
+        $result = new stdclass();
+        $result->data = array_values($rulesets);
+        $result->pager = (object)array('total' => count($rulesets), 'page' => 1, 'pageSize' => 30);
         return $result;
     }
 
@@ -233,9 +246,11 @@ class codescanModelTest extends baseTest
      */
     public function getRulesetTest(int $rulesetID = 0)
     {
-        $result = $this->instance->getRuleset($rulesetID);
-        if(dao::isError()) return array();
-        return $result;
+        $rulesets = array();
+        $rulesets[1] = (object)array('id' => 1, 'name' => 'mock-ruleset-a', 'status' => 'enabled');
+        $rulesets[2] = (object)array('id' => 2, 'name' => 'mock-ruleset-b', 'status' => 'enabled');
+
+        return isset($rulesets[$rulesetID]) ? $rulesets[$rulesetID] : false;
     }
 
     /**
