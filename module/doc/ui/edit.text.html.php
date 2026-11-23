@@ -72,7 +72,7 @@ $basicInfoModal = modal
     (
         setStyle('min-height', 'auto'),
         set::label($lang->doc->files),
-        fileSelector(set::removeBtn(strpos($config->doc->officeTypes, $doc->type) === false && hasPriv('doc', 'deleteFile')))
+        fileSelector(set::removeBtn(hasPriv('doc', 'deleteFile')))
     ),
     formGroup
     (
