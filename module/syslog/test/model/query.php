@@ -7,8 +7,9 @@ title=测试 syslogModel 查看器查询与能力；
 timeout=0
 cid=0
 
-- 本地存储支持错误去重 @1
+- 本地存储支持去重显示 @1
 - 本地存储单页最多收集 50000 行 @50000
+- 本地存储返回精确浏览总数 @1
 - browseLogs 返回过滤后的总数 @2
 - browseLogs 按分页只返回 1 条 @1
 - browseLogs 保留原始 eventID @event-warning-1
@@ -46,6 +47,7 @@ $caps    = $log->capabilitiesTest();
 
 r($caps['dedupe']) && p() && e('1');
 r($caps['maxPageRows']) && p() && e('50000');
+r($caps['exactBrowseTotal']) && p() && e('1');
 r($result['total']) && p() && e('2');
 r(count($result['list'])) && p() && e('1');
 r($result['list'][0]['eventID']) && p() && e('event-warning-1');

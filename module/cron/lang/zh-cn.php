@@ -23,6 +23,14 @@ $lang->cron->status   = '状态';
 $lang->cron->type     = '任务类型';
 $lang->cron->remark   = '备注';
 $lang->cron->lastTime = '最后执行';
+$lang->cron->runHistory    = '执行记录';
+$lang->cron->queueStatus   = '执行状态';
+$lang->cron->attempts      = '尝试次数';
+$lang->cron->createdAt     = '创建时间';
+$lang->cron->finishedAt    = '完成时间';
+$lang->cron->duration      = '耗时';
+$lang->cron->error         = '错误信息';
+$lang->cron->noQueueRuns   = '暂无执行记录';
 
 $lang->cron->turnonList['1'] = '打开';
 $lang->cron->turnonList['0'] = '关闭';
@@ -30,6 +38,13 @@ $lang->cron->turnonList['0'] = '关闭';
 $lang->cron->statusList['normal']  = '正常';
 $lang->cron->statusList['running'] = '运行中';
 $lang->cron->statusList['stop']    = '停止';
+
+$lang->cron->queueStatusList['queued']    = '排队中';
+$lang->cron->queueStatusList['running']   = '执行中';
+$lang->cron->queueStatusList['retrying']  = '等待重试';
+$lang->cron->queueStatusList['succeeded'] = '成功';
+$lang->cron->queueStatusList['failed']    = '失败';
+$lang->cron->queueStatusList['canceled']  = '已取消';
 
 $lang->cron->typeList['zentao'] = '禅道自调用';
 global $config;
@@ -54,6 +69,6 @@ $lang->cron->notice->h    = '取值范围:0-23';
 $lang->cron->notice->dom  = '取值范围:1-31';
 $lang->cron->notice->mon  = '取值范围:1-12';
 $lang->cron->notice->dow  = '取值范围:0-6';
-$lang->cron->notice->help = '注：如果服务器重启，或者发现计划任务没有正常工作，那么计划任务已经停止工作。需要手动点击【重启】按钮，或者一分钟后刷新页面，来开启计划任务。如果任务列表中第一条记录的最后执行时间改变，说明任务开启成功。';
+$lang->cron->notice->help = '生产环境建议使用 systemd、Supervisor 等进程管理器常驻运行 bin/php/cron-runner.php。若未配置独立进程，可点击【重启】或在一分钟后刷新页面使用 PHP-FPM 后备方式。任务列表中第一条记录的最后执行时间改变，说明调度器工作正常。';
 $lang->cron->notice->errorRule = '"%s" 填写的不是合法的值';
 $lang->cron->notice->errorType = '不能创建操作系统命令类型的计划任务';

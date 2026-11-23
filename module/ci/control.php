@@ -46,22 +46,6 @@ class ci extends control
     }
 
     /**
-     * 向jenkins或gitlab发送请求以检查构建状态。
-     * Send a request to jenkins or gitlab to check build status.
-     *
-     * @param  int    $compileID
-     * @access public
-     * @return void
-     */
-    public function checkCompileStatus(int $compileID = 0)
-    {
-        $this->ci->checkCompileStatus($compileID);
-        if(dao::isError()) return $this->sendError(dao::getError());
-
-        return $this->send(array('result' => 'success', 'load' => $this->createLink('compile', 'logs', "compileID={$compileID}")));
-    }
-
-    /**
      * 检查ztf的提交结果。
      * Commit result from ztf.
      *

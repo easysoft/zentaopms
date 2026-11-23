@@ -3,34 +3,30 @@
 
 /**
 
-title=测试 cronModel->getLastTime();
+title=测试 cronModel::getLastTime();
 timeout=0
 cid=15883
 
-- 没有scheduler 这个配置; @0
-- scheduler配置为空; @0
-- lastTime配置为空; @0
-- 获取最后执行时间字符串长度 @19
-- 获取最后执行时间的值 @2025-06-01 12:00:00
+- 初始状态没有调度器心跳 @1
+- 写入调度器心跳 @2025-06-01 12:00:00
+- 读取最后执行时间 @2025-06-01 12:00:00
+- 调度器心跳字符串长度 @19
+- 删除调度器心跳后返回空值 @1
 
 */
 include dirname(__FILE__, 5) . '/test/lib/init.php';
 include dirname(__FILE__, 2) . '/lib/model.class.php';
-su('admin');
 
 $cron = new cronModelTest();
+$cron->init();
 
-global $config;
-$config->cron = new stdclass();
-r($cron->getLastTimeTest()) && p() && e('0'); //没有scheduler 这个配置;
+r($cron->getLastTimeTest() === '') && p() && e('1');
 
-$config->cron->scheduler = array();
-r($cron->getLastTimeTest()) && p() && e('0'); //scheduler配置为空;
+$tester->dbh->exec("UPDATE zt_servernode SET heartbeatTime = '2025-06-01 12:00:00' WHERE nodeID = '__runtime_scheduler__'");
+r($cron->getLastTimeTest()) && p() && e('2025-06-01 12:00:00');
 
-$config->cron->scheduler['lastTime'] = null;
-r($cron->getLastTimeTest()) && p() && e('0'); //lastTime配置为空;
-
-$config->cron->scheduler['lastTime'] = '2025-06-01 12:00:00';
 $lastTime = $cron->getLastTimeTest();
-r(strlen($lastTime)) && p() && e('19');                  //获取最后执行时间字符串长度
-r($lastTime)         && p() && e('2025-06-01 12:00:00'); //获取最后执行时间的值
+r(strlen($lastTime)) && p() && e('19');
+
+$tester->dbh->exec("UPDATE zt_servernode SET heartbeatTime = NULL WHERE nodeID = '__runtime_scheduler__'");
+r($cron->getLastTimeTest() === '') && p() && e('1');

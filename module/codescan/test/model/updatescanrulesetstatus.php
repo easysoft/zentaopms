@@ -29,8 +29,8 @@ title=测试 codescanModel->updateScanRulesetStatus();
 timeout=0
 cid=0
 
-- 更新第一个规则集为禁用状态
-- 更新第二个规则集传 enabled 实际仍为 disabled
+- 更新第一个规则集为禁用状态 @1
+- 更新第二个规则集传 enabled 实际仍为 disabled @1
 - 更新 0 号规则集状态失败 @0
 - 更新不存在的规则集状态失败 @0
 - 更新另一个不存在的规则集状态失败 @0

@@ -3381,8 +3381,12 @@ class baseRouter
         /* 框架错误不会产生 PHP 错误，需在结束请求前直接写入统一日志。 */
         if(!$this->config->debug or $exit) $this->logError(E_USER_ERROR, $rawMessage, $file, $line, (new Exception())->getTraceAsString());
 
-        /* Only show error when debug is open. */
-        if(!$this->config->debug) die;
+        /* Only show error when debug is open. Framework errors still unwind normally so callers can record the failure. */
+        if(!$this->config->debug)
+        {
+            if($exit) throw EndResponseException::create('', true);
+            die;
+        }
 
         $log  = (new Exception())->getTraceAsString(); /* Print a backtrace like debug_print_backtrace(). */
         $log  = str_replace($this->basePath, '', $log); /* Remove the base path from the backtrace. */
@@ -3397,7 +3401,8 @@ class baseRouter
         $log = str_replace($this->basePath, '', $log);
 
         /* 触发错误(Trigger the error) */
-        $exit ? helper::end($log) : trigger_error($log, E_USER_WARNING);
+        if($exit) throw EndResponseException::create($log, true);
+        trigger_error($log, E_USER_WARNING);
     }
 
     /**
@@ -3967,15 +3972,23 @@ class EndResponseException extends \Exception
     private $content;
 
     /**
+     * 是否为框架错误终止。
+     *
+     * @var bool
+     */
+    private $error = false;
+
+    /**
      * @param string $content
      *
      * @return self
      */
-    public static function create($content = '')
+    public static function create($content = '', bool $error = false)
     {
         $exception = new self($content);
 
         $exception->content = $content;
+        $exception->error   = $error;
 
         return $exception;
     }
@@ -3988,6 +4001,17 @@ class EndResponseException extends \Exception
     public function getContent()
     {
         return $this->content;
+    }
+
+    /**
+     * 是否为错误终止。
+     *
+     * @access public
+     * @return bool
+     */
+    public function isError(): bool
+    {
+        return $this->error;
     }
 }
 

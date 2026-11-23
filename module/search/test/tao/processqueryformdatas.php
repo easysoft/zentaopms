@@ -27,6 +27,14 @@ cid=0
  - 属性1 @AND
  - 属性2 @!=
  - 属性3 @test
+- 测试下拉多选数组处理
+ - 属性1 @AND
+ - 属性2 @=
+ - 属性3 @warning,error
+- 测试下拉数组空值过滤
+ - 属性1 @OR
+ - 属性2 @=
+ - 属性3 @warning,error
 
 */
 
@@ -44,8 +52,10 @@ $postDatas[] = array($andOrName => 'or',  $operatorName => '=',       $valueName
 $postDatas[] = array($andOrName => '',    $operatorName => '',        $valueName => '');
 $postDatas[] = array($andOrName => '',    $operatorName => '',        $valueName => 'ZERO');
 $postDatas[] = array($andOrName => 'invalid', $operatorName => '!=',    $valueName => 'test');
+$postDatas[] = array($andOrName => 'and', $operatorName => '=',         $valueName => array('warning', 'error'));
+$postDatas[] = array($andOrName => 'or',  $operatorName => '=',         $valueName => array(' warning ', '', 'error', array('invalid')));
 
-$fields = array('title', 'id', 'status', 'activatedCount', 'name');
+$fields = array('title', 'id', 'status', 'activatedCount', 'name', 'status', 'status');
 $fieldParams = array();
 
 $search = new searchTaoTest();
@@ -54,3 +64,5 @@ r($search->processQueryFormDatasTest($postDatas[1], $fields[1], $andOrName, $ope
 r($search->processQueryFormDatasTest($postDatas[2], $fields[2], $andOrName, $operatorName, $valueName)) && p('0,1,2') && e('AND,=,~~');         // 测试空值处理
 r($search->processQueryFormDatasTest($postDatas[3], $fields[3], $andOrName, $operatorName, $valueName)) && p('0,1,2') && e('AND,=,0');          // 测试ZERO特殊值处理
 r($search->processQueryFormDatasTest($postDatas[4], $fields[4], $andOrName, $operatorName, $valueName)) && p('0,1,2') && e('AND,!=,test');      // 测试无效andOr值处理
+r($search->processQueryFormDatasTest($postDatas[5], $fields[5], $andOrName, $operatorName, $valueName)) && p('0,1,2') && e('AND,=,warning,error'); // 测试下拉多选数组处理
+r($search->processQueryFormDatasTest($postDatas[6], $fields[6], $andOrName, $operatorName, $valueName)) && p('0,1,2') && e('OR,=,warning,error');  // 测试下拉数组空值过滤

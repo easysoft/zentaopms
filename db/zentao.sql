@@ -1720,21 +1720,88 @@ CREATE INDEX `story` ON `zt_projectstory` (`story`);
 
 -- DROP TABLE IF EXISTS `zt_queue`;
 CREATE TABLE IF NOT EXISTS `zt_queue` (
-  `id` int unsigned NOT NULL AUTO_INCREMENT,
-  `cron` int unsigned NOT NULL DEFAULT 0,
-  `type` varchar(255) NOT NULL DEFAULT '',
-  `command` text DEFAULT NULL,
-  `status` varchar(10) NOT NULL DEFAULT 'wait',
-  `pending` tinyint unsigned NULL DEFAULT NULL,
-  `execId` int unsigned NOT NULL DEFAULT 0,
-  `createdDate` datetime DEFAULT NULL,
-  `startedDate` datetime DEFAULT NULL,
-  `deleted` tinyint unsigned NOT NULL DEFAULT 0,
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '队列任务ID，自增主键',
+  `uuid` char(36) NOT NULL DEFAULT '' COMMENT '队列任务全局唯一标识',
+  `channel` varchar(64) NOT NULL DEFAULT '' COMMENT '任务所属队列通道',
+  `cron` int unsigned NOT NULL DEFAULT 0 COMMENT '关联的定时任务ID，0表示非定时任务',
+  `handler` varchar(128) NOT NULL DEFAULT '' COMMENT '任务处理器标识',
+  `payload` text DEFAULT NULL COMMENT '任务载荷，JSON格式，包含任务类型和命令',
+  `status` varchar(16) NOT NULL DEFAULT 'queued' COMMENT '任务状态：queued待执行，retrying待重试，running执行中，succeeded成功，failed失败，canceled已取消',
+  `priority` smallint NOT NULL DEFAULT 0 COMMENT '任务优先级，数值越大越优先',
+  `attempts` int NOT NULL DEFAULT 0 COMMENT '当前已领取执行次数',
+  `maxAttempts` int NOT NULL DEFAULT 3 COMMENT '最大允许执行次数',
+  `availableDate` datetime DEFAULT NULL COMMENT '任务最早可被领取的时间',
+  `leaseOwner` varchar(128) DEFAULT NULL COMMENT '当前执行租约的持有者标识',
+  `leaseToken` char(36) DEFAULT NULL COMMENT '当前执行租约令牌',
+  `leaseEnd` datetime DEFAULT NULL COMMENT '当前执行租约的到期时间',
+  `heartbeatTime` datetime DEFAULT NULL COMMENT '当前执行租约的心跳时间',
+  `timeoutSeconds` int NOT NULL DEFAULT 60 COMMENT '单次执行超时时间，单位秒',
+  `idempotencyKey` varchar(191) DEFAULT NULL COMMENT '幂等键，用于防止同一计划任务重复入队',
+  `traceID` varchar(64) DEFAULT NULL COMMENT '链路追踪ID',
+  `cancelRequested` tinyint NOT NULL DEFAULT 0 COMMENT '是否请求取消，0否1是',
+  `lastErrorCode` varchar(64) DEFAULT NULL COMMENT '最近一次失败的错误码',
+  `lastError` text DEFAULT NULL COMMENT '最近一次失败的错误信息',
+  `createdBy` varchar(64) NOT NULL DEFAULT '' COMMENT '任务创建者',
+  `createdDate` datetime NOT NULL COMMENT '任务创建时间',
+  `startedDate` datetime DEFAULT NULL COMMENT '首次开始执行时间',
+  `finishedDate` datetime DEFAULT NULL COMMENT '任务最终结束时间',
+  `editedDate` datetime NOT NULL COMMENT '任务最后更新时间',
+  `version` int NOT NULL DEFAULT 1 COMMENT '乐观锁版本号，用于并发领取和结果写入',
   PRIMARY KEY (`id`)
-) ENGINE=InnoDB;
-CREATE INDEX `status_createdDate` ON `zt_queue`(`status`, `createdDate`);
-CREATE INDEX `cron_createdDate` ON `zt_queue`(`cron`, `createdDate`);
-CREATE UNIQUE INDEX `uk_cron_pending` ON `zt_queue`(`cron`, `pending`);
+) ENGINE=InnoDB COMMENT='持久化任务队列表';
+CREATE UNIQUE INDEX `uuid` ON `zt_queue`(`uuid`);
+CREATE UNIQUE INDEX `channel_idempotencyKey` ON `zt_queue`(`channel`, `idempotencyKey`);
+CREATE INDEX `channel_status_availableDate` ON `zt_queue`(`channel`, `status`, `availableDate`, `priority`, `id`);
+CREATE INDEX `status_leaseEnd` ON `zt_queue`(`status`, `leaseEnd`, `id`);
+CREATE INDEX `cron_id` ON `zt_queue`(`cron`, `id`);
+CREATE INDEX `status_createdDate` ON `zt_queue`(`status`, `createdDate`, `id`);
+
+CREATE TABLE IF NOT EXISTS `zt_queueexec` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '执行记录ID，自增主键',
+  `queueID` bigint unsigned NOT NULL DEFAULT 0 COMMENT '关联的队列任务ID',
+  `attempt` int NOT NULL DEFAULT 0 COMMENT '执行尝试次数',
+  `leaseToken` char(36) NOT NULL DEFAULT '' COMMENT '本次执行使用的租约令牌',
+  `nodeID` varchar(64) DEFAULT NULL COMMENT '执行任务的节点标识',
+  `instanceID` varchar(64) DEFAULT NULL COMMENT '执行实例标识',
+  `workerID` varchar(64) DEFAULT NULL COMMENT '执行进程标识',
+  `startedDate` datetime DEFAULT NULL COMMENT '本次执行开始时间',
+  `finishedDate` datetime DEFAULT NULL COMMENT '本次执行结束时间',
+  `result` varchar(16) NOT NULL DEFAULT '' COMMENT '本次执行结果',
+  `errorCode` varchar(64) DEFAULT NULL COMMENT '本次执行的错误码',
+  `errorMessage` text DEFAULT NULL COMMENT '本次执行的错误信息',
+  `retryAfterSeconds` int NOT NULL DEFAULT 0 COMMENT '失败后延迟重试的秒数',
+  `durationMs` int NOT NULL DEFAULT 0 COMMENT '本次执行耗时，单位毫秒',
+  `outputSummary` text DEFAULT NULL COMMENT '本次执行输出摘要',
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB COMMENT='任务队列执行记录表';
+CREATE INDEX `queueID_attempt` ON `zt_queueexec`(`queueID`, `attempt`);
+
+CREATE TABLE IF NOT EXISTS `zt_servernode` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT COMMENT '节点记录ID，自增主键',
+  `nodeID` varchar(64) NOT NULL DEFAULT '' COMMENT '节点唯一标识，也用于控制类保留节点',
+  `nodeType` varchar(16) NOT NULL DEFAULT 'runtime' COMMENT '节点类型：runtime运行时节点，control控制节点，consumer消费节点',
+  `instanceID` varchar(64) NOT NULL DEFAULT '' COMMENT '节点实例标识',
+  `bootID` varchar(64) NOT NULL DEFAULT '' COMMENT '节点本次启动标识',
+  `tokenHash` char(64) NOT NULL DEFAULT '' COMMENT '租约持有者标识的哈希值',
+  `heartbeatTime` datetime DEFAULT NULL COMMENT '节点最近心跳时间',
+  `state` varchar(16) NOT NULL DEFAULT 'active' COMMENT '节点状态：active活动，stopped停止',
+  `role` varchar(32) NOT NULL DEFAULT '' COMMENT '节点角色：scheduler调度器，consumer消费者，web网页执行，runtime新运行时',
+  `leaderEnd` datetime DEFAULT NULL COMMENT '节点租约或领导权到期时间',
+  `profileVersion` int NOT NULL DEFAULT 0 COMMENT '节点配置版本号',
+  `profileDigest` char(64) NOT NULL DEFAULT '' COMMENT '节点配置摘要',
+  `profileData` mediumtext DEFAULT NULL COMMENT '节点配置数据',
+  `profileTime` datetime DEFAULT NULL COMMENT '节点配置更新时间',
+  `startedDate` datetime DEFAULT NULL COMMENT '节点启动时间',
+  `version` varchar(32) NOT NULL DEFAULT '' COMMENT '节点记录乐观锁版本号',
+  `editedDate` datetime NOT NULL COMMENT '节点记录最后更新时间',
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB COMMENT='服务节点与任务租约表';
+CREATE UNIQUE INDEX `nodeID` ON `zt_servernode`(`nodeID`);
+CREATE INDEX `nodeType_profile` ON `zt_servernode`(`nodeType`, `profileTime`);
+REPLACE INTO `zt_servernode` (`nodeID`, `nodeType`, `tokenHash`, `state`, `role`, `version`, `startedDate`, `editedDate`)
+VALUES
+('__cron_mode__', 'control', '', 'stopped', '', '0', NOW(), NOW()),
+('__runtime_scheduler__', 'control', '', 'stopped', '', '0', NOW(), NOW());
 
 -- DROP TABLE IF EXISTS `zt_relation`;
 CREATE TABLE IF NOT EXISTS `zt_relation` (
@@ -2581,6 +2648,7 @@ REPLACE INTO `zt_cron` (`m`, `h`, `dom`, `mon`, `dow`, `command`, `remark`, `typ
 ('*/5', '*',  '*', '*', '*', 'moduleName=product&methodName=refreshStats',               '刷新产品统计数据',   'zentao', 1, 'normal', NULL, 300),
 ('0',   '0',  '*', '*', '*', 'moduleName=weekly&methodName=createCycleReport',           '定时生成报告',       'zentao', 1, 'normal', NULL, 300),
 ('30',  '0',  '*', '*', '*', 'moduleName=backup&methodName=backup',                      '备份数据和附件',     'zentao', 1, 'normal', NULL, 3600),
+('30',  '*',  '*', '*', '*', 'moduleName=cron&methodName=pruneQueueHistory',              '清理定时任务执行历史', 'zentao', 1, 'normal', NULL, 300),
 ('0',   '1',  '*', '*', '*', 'moduleName=todo&methodName=createCycle',                   '生成周期性待办',     'zentao', 1, 'normal', NULL, 300),
 ('30',  '1',  '*', '*', '*', 'moduleName=metric&methodName=updateMetricLib',             '计算度量数据',       'zentao', 1, 'normal', NULL, 7200),
 ('30',  '7',  '*', '*', '*', 'moduleName=effort&methodName=remindNotRecord',             '提醒录入日志',       'zentao', 1, 'stop',   NULL, 300),
@@ -3517,7 +3585,6 @@ REPLACE INTO `zt_grouppriv` (`group`, `module`, `method`) VALUES
 (1, 'caselib', 'showImport'),
 (1, 'caselib', 'view'),
 (1, 'caselib', 'viewCase'),
-(1, 'ci', 'checkCompileStatus'),
 (1, 'ci', 'commitResult'),
 (1, 'classify', 'browse'),
 (1, 'cm', 'browse'),
@@ -6282,7 +6349,6 @@ REPLACE INTO `zt_grouppriv` (`group`, `module`, `method`) VALUES
 (4, 'caselib', 'showImport'),
 (4, 'caselib', 'view'),
 (4, 'caselib', 'viewCase'),
-(4, 'ci', 'checkCompileStatus'),
 (4, 'ci', 'commitResult'),
 (4, 'classify', 'browse'),
 (4, 'cm', 'browse'),
@@ -9803,7 +9869,6 @@ REPLACE INTO `zt_grouppriv` (`group`, `module`, `method`) VALUES
 (8, 'caselib', 'showImport'),
 (8, 'caselib', 'view'),
 (8, 'caselib', 'viewCase'),
-(8, 'ci', 'checkCompileStatus'),
 (8, 'ci', 'commitResult'),
 (8, 'classify', 'browse'),
 (8, 'cm', 'browse'),

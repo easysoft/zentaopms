@@ -5,43 +5,35 @@
 class logReader
 {
     public const MAX_COLLECT_ROWS = 50000;
+    private const MAX_LINE_BYTES = 1048576;
 
     public static function browse(array $filters = array(), int $offset = 0, int $limit = 20, string $orderBy = 'time_desc'): array
     {
         $limit = max(1, $limit);
-        $rows = array();
-        $capped = false;
+        $offset = max(0, $offset);
+        if(empty($filters['dedupe']) && in_array($orderBy, array('time_desc', 'time_asc'), true)) return self::browseByTimeWindow($filters, $offset, $limit, $orderBy);
 
-        foreach(self::matchingFiles($filters) as $file)
+        $rows   = array();
+        $capped = false;
+        self::eachMatchingRow($filters, static function(array $row) use (&$rows, &$capped): void
         {
-            $handle = @fopen($file, 'rb');
-            if(!$handle) continue;
-            while(($line = fgets($handle)) !== false)
+            if(count($rows) >= self::MAX_COLLECT_ROWS)
             {
-                $event = json_decode($line, true);
-                if(!is_array($event)) continue;
-                $row = logRows::normalize($event);
-                if(!self::match($row, $filters)) continue;
-                $rows[] = $row;
-                if(count($rows) > self::MAX_COLLECT_ROWS)
-                {
-                    $capped = true;
-                    break 2;
-                }
+                $capped = true;
+                return;
             }
-            fclose($handle);
-        }
+            $rows[] = self::compactRow($row);
+        });
 
         if(!empty($filters['dedupe']))
         {
             $rows = self::dedupe($rows);
-            $capped = false;
         }
 
         self::sort($rows, $orderBy);
         $total = count($rows);
         return array(
-            'list'      => array_slice($rows, max(0, $offset), $limit),
+            'list'      => array_slice($rows, $offset, $limit),
             'total'     => $total,
             'truncated' => $capped,
         );
@@ -49,8 +41,12 @@ class logReader
 
     public static function count(array $filters = array()): int
     {
-        $result = self::browse($filters, 0, self::MAX_COLLECT_ROWS + 1, 'time_desc');
-        return (int)$result['total'];
+        $total = 0;
+        self::eachMatchingRow($filters, static function() use (&$total): void
+        {
+            $total++;
+        });
+        return $total;
     }
 
     public static function getByEventID(string $eventID, string $topic = ''): ?array
@@ -60,8 +56,13 @@ class logReader
         $log = self::service();
         $filters['fromDate'] = date('Ymd', strtotime('-' . $log->retentionDays() . ' days'));
         if($topic !== '') $filters['topics'] = array($topic);
-        $result = self::browse($filters, 0, 1, 'time_desc');
-        return $result['list'][0] ?? null;
+        $found = null;
+        self::eachMatchingRow($filters, static function(array $row) use (&$found): bool
+        {
+            $found = $row;
+            return false;
+        });
+        return $found;
     }
 
     public static function getByRequestID(string $requestID, string $account = ''): array
@@ -94,9 +95,108 @@ class logReader
             'accountPermission'  => true,
             'multiValueFilters'  => true,
             'orderBy'            => true,
-            'exactBrowseTotal'   => false,
+            'exactBrowseTotal'   => true,
             'maxPageRows'        => self::MAX_COLLECT_ROWS,
         );
+    }
+
+    /**
+     * Browse time-ordered logs without retaining the full result set in memory.
+     *
+     * A bounded heap keeps only the requested page window while still counting
+     * every matching row for the pager.
+     *
+     * @param  array  $filters
+     * @param  int    $offset
+     * @param  int    $limit
+     * @param  string $orderBy
+     * @access private
+     * @return array
+     */
+    private static function browseByTimeWindow(array $filters, int $offset, int $limit, string $orderBy): array
+    {
+        $desc     = $orderBy === 'time_desc';
+        $capacity = min(self::MAX_COLLECT_ROWS, max($limit, $offset + $limit));
+        $total    = 0;
+        $sequence = 0;
+        $heap     = new SplPriorityQueue();
+        $heap->setExtractFlags(SplPriorityQueue::EXTR_DATA);
+
+        self::eachMatchingRow($filters, static function(array $row) use (&$total, &$sequence, $heap, $capacity, $desc): void
+        {
+            $total++;
+            if($capacity < 1) return;
+
+            $time     = strtotime((string)($row['time'] ?? ''));
+            $time     = $time === false ? 0 : $time;
+            $sequence++;
+            $sortKey  = $time * 1000000 + $sequence;
+            $priority = $desc ? -$sortKey : $sortKey;
+            $heap->insert(self::compactRow($row), $priority);
+            if($heap->count() > $capacity) $heap->extract();
+        });
+
+        $rows = array();
+        while(!$heap->isEmpty()) $rows[] = $heap->extract();
+        self::sort($rows, $orderBy);
+
+        return array(
+            'list'      => array_slice($rows, $offset, $limit),
+            'total'     => $total,
+            'truncated' => false,
+        );
+    }
+
+    /**
+     * Stream matching rows from JSONL files.
+     *
+     * The callback may return false to stop scanning.
+     *
+     * @param  array    $filters
+     * @param  callable $callback
+     * @access private
+     * @return void
+     */
+    private static function eachMatchingRow(array $filters, callable $callback): void
+    {
+        foreach(self::matchingFiles($filters) as $file)
+        {
+            $handle = @fopen($file, 'rb');
+            if(!$handle) continue;
+
+            while(($line = fgets($handle, self::MAX_LINE_BYTES + 1)) !== false)
+            {
+                if(strlen($line) >= self::MAX_LINE_BYTES && substr($line, -1) !== "\n")
+                {
+                    while(($rest = fgets($handle, self::MAX_LINE_BYTES + 1)) !== false && substr($rest, -1) !== "\n");
+                    continue;
+                }
+
+                $event = json_decode($line, true);
+                if(!is_array($event)) continue;
+                $row = logRows::normalize($event);
+                if(!self::match($row, $filters)) continue;
+                if($callback($row) === false)
+                {
+                    fclose($handle);
+                    return;
+                }
+            }
+            fclose($handle);
+        }
+    }
+
+    /**
+     * Remove the duplicated raw fields map after filters have been applied.
+     *
+     * @param  array $row
+     * @access private
+     * @return array
+     */
+    private static function compactRow(array $row): array
+    {
+        unset($row['fields']);
+        return $row;
     }
 
     private static function matchingFiles(array $filters): array
@@ -157,12 +257,7 @@ class logReader
         $result = array();
         foreach($rows as $row)
         {
-            if($row['topic'] !== 'error')
-            {
-                $result[] = $row;
-                continue;
-            }
-            $signature = md5(implode("\n", array($row['file'], $row['line'], $row['level'], $row['message'])));
+            $signature = md5(implode("\n", array($row['topic'], $row['file'], $row['line'], $row['level'], $row['message'])));
             if(!isset($result[$signature]))
             {
                 $row['count'] = 1;

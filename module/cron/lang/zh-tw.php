@@ -23,6 +23,14 @@ $lang->cron->status   = '狀態';
 $lang->cron->type     = '任務類型';
 $lang->cron->remark   = '備註';
 $lang->cron->lastTime = '最後執行';
+$lang->cron->runHistory    = '執行記錄';
+$lang->cron->queueStatus   = '執行狀態';
+$lang->cron->attempts      = '嘗試次數';
+$lang->cron->createdAt     = '建立時間';
+$lang->cron->finishedAt    = '完成時間';
+$lang->cron->duration      = '耗時';
+$lang->cron->error         = '錯誤資訊';
+$lang->cron->noQueueRuns   = '暫無執行記錄';
 
 $lang->cron->turnonList['1'] = '打開';
 $lang->cron->turnonList['0'] = '關閉';
@@ -30,6 +38,13 @@ $lang->cron->turnonList['0'] = '關閉';
 $lang->cron->statusList['normal']  = '正常';
 $lang->cron->statusList['running'] = '運行中';
 $lang->cron->statusList['stop']    = '停止';
+
+$lang->cron->queueStatusList['queued']    = '排隊中';
+$lang->cron->queueStatusList['running']   = '執行中';
+$lang->cron->queueStatusList['retrying']  = '等待重試';
+$lang->cron->queueStatusList['succeeded'] = '成功';
+$lang->cron->queueStatusList['failed']    = '失敗';
+$lang->cron->queueStatusList['canceled']  = '已取消';
 
 $lang->cron->typeList['zentao'] = '禪道自調用';
 global $config;

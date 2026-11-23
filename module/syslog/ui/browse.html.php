@@ -70,7 +70,7 @@ featureBar
     li(setClass('ml-4'), searchToggle(set::module('syslog'), set::open($type === 'bysearch')))
 );
 
-$showDedupe = $dedupeSupported && ($dedupe || $topic === 'error');
+$showDedupe = $dedupeSupported;
 toolbar
 (
     $showDedupe ? checkbox
