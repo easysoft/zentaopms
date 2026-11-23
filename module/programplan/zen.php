@@ -190,7 +190,11 @@ class programplanZen extends programplan
         list($visibleFields, $requiredFields, $customFields, $showFields, $defaultFields) = $this->computeFieldsCreateView($viewData);
 
         $stages = empty($viewData->planID) ? $this->loadModel('stage')->getStages('order_asc', 0, $viewData->project->workflowGroup) : array();
-        if(!empty($viewData->copyPlans)) $viewData->plans = $this->prepareCopyPlansForCreate($viewData->plans, (int)zget($viewData, 'copyDateOffset', 0));
+        if(!empty($viewData->copyPlans))
+        {
+            $copyParallel = $viewData->project->model == 'ipd' ? (int)$viewData->project->parallel : null;
+            $viewData->plans = $this->prepareCopyPlansForCreate($viewData->plans, (int)zget($viewData, 'copyDateOffset', 0), $copyParallel);
+        }
 
         if($viewData->project->model == 'ipd')
         {
@@ -234,16 +238,18 @@ class programplanZen extends programplan
      *
      * @param  array    $plans
      * @param  int      $dateOffset
+     * @param  int|null $parallel
      * @access public
      * @return array
      */
-    public function prepareCopyPlansForCreate(array $plans, int $dateOffset = 0): array
+    public function prepareCopyPlansForCreate(array $plans, int $dateOffset = 0, ?int $parallel = null): array
     {
         $copyPlans = array();
         foreach($plans as $plan)
         {
             $copyPlan = clone $plan;
 
+            if($parallel !== null) $copyPlan->parallel = $parallel;
             $copyPlan->sourceID = isset($copyPlan->id) ? (int)$copyPlan->id : 0;
             if(!isset($copyPlan->stageID)) $copyPlan->stageID = isset($copyPlan->id) ? $copyPlan->id : 0;
             if(!isset($copyPlan->enabled) || $copyPlan->enabled == '') $copyPlan->enabled = 'on';

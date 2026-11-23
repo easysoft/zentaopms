@@ -77,6 +77,12 @@ window.handleRenderRow = function($row, index, data)
 {
     if(!this.nestedLevelMap) this.nestedLevelMap = {};
 
+    if(project.model == 'ipd' && planID == 0)
+    {
+        const parallel = window.stageParallel === undefined ? project.parallel : window.stageParallel;
+        $row.find('input[name^="parallel["]').val(parallel);
+    }
+
     /* 上一行： */
     const $prevRow = $row.prev();
 
@@ -253,7 +259,7 @@ window.handleRenderRow = function($row, index, data)
 
     if(project.model == 'ipd')
     {
-        if(planID == 0 && level == 0 && !copyProjectID)
+        if(planID == 0 && level == 0)
         {
             $row.find('[data-name="ACTIONS"]').find('[data-type="sort"]').addClass('disabled').attr('title', sortableTip);
             $row.find('[data-name="ACTIONS"]').find('[data-type="addSibling"]').prop('disabled', true).attr('title', addSiblingTip);
@@ -389,7 +395,7 @@ window.onChangeParallel = function(event)
 {
     const parallel = $(event.target).val();
     window.stageParallel = parallel;
-    $('input[name^="parallel"]').val(parallel);
+    $('input[name^="parallel["]').val(parallel);
     $('#dataform tbody tr').each(function()
     {
         window.applyStageDateDitto($(this), parallel);

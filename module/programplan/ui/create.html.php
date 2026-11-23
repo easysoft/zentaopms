@@ -236,7 +236,7 @@ $fnGenerateDefaultData = function() use ($config, $plans, $planID, $stages, $exe
             $item->milestone    = 0;
             $item->point        = implode(',', $points);
             $item->defaultPoint = implode(',', $points);
-            $item->parallel     = 0;
+            $item->parallel     = $project->parallel;
             $item->stageID      = $stage->id;
 
             $items[] = $item;
@@ -275,6 +275,7 @@ $fnGenerateDefaultData = function() use ($config, $plans, $planID, $stages, $exe
         $plan->setMilestone = isset($plan->setMilestone) ? $plan->setMilestone : false;
         $plan->point        = implode(',', $points);
         $plan->readonly     = !common::canModify('execution', $plan);
+        if($project->model == 'ipd' && empty($planID)) $item->parallel = $plan->parallel = $project->parallel;
         if(in_array($config->edition, array('max', 'ipd')) && $executionType == 'stage')
         {
             $plan->output = empty($plan->output) ? $plan->output : explode(',', $plan->output);
@@ -296,7 +297,6 @@ jsVar('plans',            $plans);
 jsVar('initType',         ($planID && $plans) ? reset($plans)->type : 'stage');
 jsVar('planGrade',        $programPlan ? $programPlan->grade + 1 : 1);
 jsVar('syncData',         $syncData);
-jsVar('copyProjectID',    $copyProjectID);
 jsVar('cropStageTip',     $lang->programplan->cropStageTip);
 jsVar('childEnabledTip',  $lang->programplan->childEnabledTip);
 jsVar('readonlyTip',      $lang->execution->errorReadonly);
