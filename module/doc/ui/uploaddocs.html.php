@@ -13,7 +13,6 @@ namespace zin;
 jsVar('docID',   $docID);
 jsVar('libType', $objectType);
 
-$canDeleteFiles = empty($doc) || strpos($config->doc->officeTypes, $doc->type) === false;
 $parentValue = 0;
 if(!empty($doc->parent))        $parentValue = $doc->parent;
 elseif(!empty($defaultParent))  $parentValue = $defaultParent;
@@ -98,7 +97,7 @@ formPanel
     (
         setClass('uploadFileBox'),
         set::label($lang->doc->uploadFile),
-        fileSelector(set::defaultFiles(!empty($doc->files) ? array_values($doc->files) : null), set::removeBtn($canDeleteFiles && hasPriv('doc', 'deleteFile'))),
+        fileSelector(set::defaultFiles(!empty($doc->files) ? array_values($doc->files) : null), set::removeBtn(hasPriv('doc', 'deleteFile'))),
         set::required(true)
     ),
     formGroup

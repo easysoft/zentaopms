@@ -66,6 +66,11 @@
 .card-remind-overdue.color-fc5959 > .card a {
     color: inherit !important;
 }
+.card-remind-overdue.color-937c5a > .card .danger-pale,
+.card-remind-overdue.color-ff9f46 > .card .danger-pale,
+.card-remind-overdue.color-fc5959 > .card .danger-pale {
+    background-color: #FEE;
+}
 .progress {
     height: 0.5rem !important;
 }

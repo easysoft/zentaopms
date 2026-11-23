@@ -25,6 +25,7 @@ cid=0
 - 步骤5：零日期不平移且零偏移保持原日期 @|0000-00-00|2026-01-05|2026-01-10
 - 步骤6：按天数平移起止日期 @2026-01-08,2026-01-13
 - 步骤7：日程和日历同步平移，无法解析的日期保持原样 @not-a-date|2026-03-03|2026-03-03|2026-03-04|2026-03-03/2026-03-04|2026-03-03/2026-03-04|2
+- 步骤8：复制阶段使用目标项目并行设置 @1,0,0
 
 */
 
@@ -87,3 +88,9 @@ $schedulePlan->schedule = json_encode(array('begin' => '2026-03-01', 'end' => '2
 $scheduleCopy = $programplan->prepareCopyPlansForCreateTest(array($schedulePlan), 2)[0];
 $schedule = json_decode($scheduleCopy->schedule, true);
 r($scheduleCopy->begin . '|' . $scheduleCopy->end . '|' . $schedule['begin'] . '|' . $schedule['end'] . '|' . implode('/', array_keys($schedule['calendar'])) . '|' . implode('/', array_values($schedule['calendar'])) . '|' . $scheduleCopy->days) && p() && e('not-a-date|2026-03-03|2026-03-03|2026-03-04|2026-03-03/2026-03-04|2026-03-03/2026-03-04|2'); // 步骤7：日程和日历同步平移，无法解析的日期保持原样
+
+$parallelPlan = new stdclass();
+$parallelPlan->id = 12;
+$parallelPlan->parallel = 1;
+$parallelCopy = $programplan->prepareCopyPlansForCreateTest(array($parallelPlan), 0, 0)[0];
+r(array($parallelPlan->parallel, $parallelCopy->parallel, isset($parallelCopy->id) ? 1 : 0)) && p('0,1,2') && e('1,0,0'); // 步骤8：复制阶段使用目标项目并行设置

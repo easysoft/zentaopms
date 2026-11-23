@@ -78,6 +78,9 @@ function loadExecutionStories(executionID, moduleID)
  */
 function loadExecutionMembers(executionID)
 {
+    /* 如果任务状态是已关闭，不更新指派给字段。 */
+    if($('input[name="status"]').val() === 'closed') return false;
+
     const link = $.createLink('execution', 'ajaxGetMembers', 'executionID=' + executionID);
     $.getJSON(link, function(assignedToItems)
     {

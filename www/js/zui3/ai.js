@@ -18,6 +18,7 @@ window.checkZAIPanel = async function(showMessage)
 
 window.openPageForm = function(url, data, callback)
 {
+    if(getBatchEditContextID(url) !== null) return dispatchBatchEditResult(url, data, callback);
     if(data && typeof data === 'object' && !Array.isArray(data))
     {
         const keys = Object.keys(data);
@@ -49,6 +50,37 @@ window.openPageForm = function(url, data, callback)
         openedApp.$app.one('updateapp.apps updatepage.app', tryUpdateForm);
         setTimeout(() => openedApp.$app.off('updateapp.apps', tryUpdateForm), 5000);
     });
+}
+
+window.openPageForm.supportsBatchEditContext = true;
+
+/** 读取可持久化的批量结果身份；历史结果失效时不得退回普通表单。 */
+function getBatchEditContextID(url)
+{
+    try {return new URL(url, window.location.href).searchParams.get('__aiBatchEdit');}
+    catch(error) {return null;}
+}
+
+/** 按结果身份分派回填，避免跨页面或跨次生成复用快照。 */
+function dispatchBatchEditResult(url, data, callback, host = window.parent)
+{
+    const applier = host.aiBatchEditContexts?.get(getBatchEditContextID(url));
+    if(applier) return applier(url, data, callback);
+    const lang = host.zaiLang || {};
+    zui.Messager.fail(lang.batchEditExpired || 'This batch edit result has expired. Generate a new result on the original page.');
+    return Promise.resolve({applied: [], skipped: [{reason: 'expired'}], failed: [], status: 'none'});
+}
+
+/** 创建逐字段应用报告，过滤与实际写入分别记录。 */
+function createBatchEditReport(initial)
+{
+    return {applied: [], skipped: [...(initial?.skipped || [])], failed: [], status: 'none'};
+}
+
+/** 区分未确认选项与已确认但无效的值。 */
+function getBatchEditValueError(value, constraint)
+{
+    return constraint?.optionsComplete === false && normalizeBatchEditValue(value, {...constraint, options: undefined}) !== undefined ? 'unconfirmedOption' : 'invalidValue';
 }
 
 window.getPromptFormConfig = function(fields, extraConfig)
@@ -384,6 +416,211 @@ window.executeZentaoPrompt = async function(info, testingMode, options)
     return popup;
 };
 
+/** 按单元格的真实类型归一结果；返回 undefined 表示该值不能写入。 */
+function normalizeBatchEditValue(value, constraint)
+{
+    if(!constraint) return undefined;
+    const scalar = item => typeof item === 'string' || (typeof item === 'number' && Number.isFinite(item));
+    if(Array.isArray(value))
+    {
+        if(!constraint.multiple || !value.every(scalar)) return undefined;
+        value = value.join(constraint.splitter || ',');
+    }
+    if(!scalar(value)) return undefined;
+    value = String(value);
+    if(!value && constraint.required) return undefined;
+    if(constraint.controlType === 'effortInput' && (value.trim() === '' || !Number.isFinite(Number(value)) || Number(value) < 0)) return undefined;
+    if(Array.isArray(constraint.options))
+    {
+        const values = value === '' ? [] : constraint.multiple ? value.split(constraint.splitter || ',') : [value];
+        if(constraint.maxItems && values.length > constraint.maxItems) return undefined;
+        if(values.some(item => !constraint.options.some(option => option.value === item && !option.disabled))) return undefined;
+    }
+    return value;
+}
+
+/** 构建批量编辑的字段定义和模型输入。 */
+function buildBatchEditPrompt(formSchema, allowedFields, fieldLabels, langData)
+{
+    const batchEdit = formSchema.batchEdit;
+    const skipFields = new Set(['uid', 'token', 'referrer', 'fileList', 'contactList', 'color']);
+    const hasWhitelist = Array.isArray(allowedFields) && allowedFields.length > 0;
+    const fields = Object.values(formSchema.fields || {}).filter(field => field.name && !skipFields.has(field.name) && (!hasWhitelist || allowedFields.includes(field.name)));
+    const editable = new Set(batchEdit.rows.flatMap(row => row.editableFields));
+    const labelToName = Object.fromEntries(fields.filter(field => field.label && field.label !== field.name).map(field => [field.label, field.name]));
+    const properties = Object.fromEntries(fields.filter(field => editable.has(field.name)).map(field =>
+    {
+        const property = {type: 'string', description: (fieldLabels && fieldLabels[field.name]) || field.label || field.name};
+        const constraints = batchEdit.rows.filter(row => row.editableFields.includes(field.name)).map(row => row.constraints[field.name]);
+        if(constraints.every(constraint => constraint && !constraint.multiple && constraint.optionsComplete))
+        {
+            const values = constraints.flatMap(constraint => constraint.options.filter(option => !option.disabled).map(option => option.value));
+            if(constraints.some(constraint => !constraint.required)) values.push('');
+            if(values.length) property.enum = [...new Set(values)];
+        }
+        if(field.controlType === 'zenEditor' || field.controlType === 'editor') property.format = 'html';
+        return [field.name, property];
+    }));
+    if(properties.steps && properties.expects)
+    {
+        const tip = langData.batchEditStepsTip || 'Keep matching numbered steps and expected results (1., 1.1., 1.2.). Preserve groups and line breaks.';
+        properties.steps.description += ' ' + tip;
+        properties.expects.description += ' ' + tip;
+    }
+    properties[batchEdit.idKey] = {type: 'string'};
+
+    const optionSets = Object.create(null);
+    const optionKeys = new Map();
+    const describeConstraint = constraint =>
+    {
+        if(!Array.isArray(constraint.options)) return constraint;
+        const key = JSON.stringify(constraint.options);
+        if(!optionKeys.has(key))
+        {
+            const name = 'options' + optionKeys.size;
+            optionKeys.set(key, name);
+            optionSets[name] = constraint.options;
+        }
+        const {options, ...rest} = constraint;
+        return {...rest, optionSet: optionKeys.get(key)};
+    };
+    const rows = batchEdit.rows.map(row => ({
+        ...Object.fromEntries(fields.filter(field => field.name !== batchEdit.idKey && Object.prototype.hasOwnProperty.call(row.values, field.name)).map(field => [field.name, row.values[field.name]])),
+        [batchEdit.idKey]: row.id,
+        editableFields: row.editableFields.filter(name => Object.prototype.hasOwnProperty.call(properties, name)),
+        readOnlyFields: fields.map(field => field.name).filter(name => name !== batchEdit.idKey && Object.prototype.hasOwnProperty.call(row.values, name) && !row.editableFields.includes(name)),
+        constraints: Object.fromEntries(fields.filter(field => Object.prototype.hasOwnProperty.call(row.constraints, field.name)).map(field => [field.name, describeConstraint(row.constraints[field.name])])),
+    }));
+    const fieldDefs = fields.map(field => `- ${field.name}(${field.label || field.name}): ${field.type || field.controlType || 'input'}`).join('\n');
+    const dataPrompt = [langData.formCurrentData, JSON.stringify({optionSets, rows}), langData.formFieldDefinition, fieldDefs, langData.formFillableFields, Object.keys(properties).map(name => '- ' + name).join('\n'), langData.formReturnJSONArray].filter(Boolean).join('\n');
+    return {batchEdit, properties, labelToName, dataPrompt};
+}
+
+/** 按输入行标识和可编辑字段过滤批量编辑结果。 */
+function normalizeBatchEditResult(data, batchEdit, properties, labelToName, report = createBatchEditReport())
+{
+    if(!Array.isArray(data))
+    {
+        report.skipped.push({reason: 'invalidResult'});
+        return [];
+    }
+    const rowsById = new Map(batchEdit.rows.map(row => [row.id, row]));
+    const seen = new Set();
+    const result = [];
+    for(const raw of data)
+    {
+        if(!raw || typeof raw !== 'object' || Array.isArray(raw))
+        {
+            report.skipped.push({reason: 'invalidResult'});
+            continue;
+        }
+        const item = Object.fromEntries(Object.entries(raw).map(([key, value]) =>
+        {
+            const name = Object.prototype.hasOwnProperty.call(labelToName, key) ? labelToName[key] : key;
+            return name !== key && raw[name] !== undefined ? null : [name, value];
+        }).filter(Boolean));
+        const identity = item[batchEdit.idKey];
+        const id = typeof identity === 'string' || (typeof identity === 'number' && Number.isFinite(identity)) ? String(identity) : '';
+        const reason = !id ? 'missingID' : !rowsById.has(id) ? 'unknownID' : seen.has(id) ? 'duplicateID' : '';
+        if(reason)
+        {
+            report.skipped.push({id, reason});
+            continue;
+        }
+        seen.add(id);
+        const row = rowsById.get(id);
+        const entries = [];
+        for(const [field, value] of Object.entries(item))
+        {
+            if(field === batchEdit.idKey) continue;
+            const editable = Object.prototype.hasOwnProperty.call(properties, field) && row.editableFields.includes(field);
+            const normalized = editable ? normalizeBatchEditValue(value, row.constraints[field]) : undefined;
+            if(normalized === undefined) report.skipped.push({id, field, reason: editable ? getBatchEditValueError(value, row.constraints[field]) : 'notEditable'});
+            else entries.push([field, normalized]);
+        }
+        if(entries.length) result.push(Object.fromEntries([[batchEdit.idKey, id], ...entries]));
+    }
+    return result;
+}
+
+/** 使用当前批量编辑表单执行智能体。 */
+async function executeBatchEditPrompt(formSchema, promptFields, allowedFields, agentRole, agentPurpose, skills, fieldLabels, execution = {})
+{
+    const zaiPanel = await window.parent.checkZAIPanel(true);
+    if(!zaiPanel) return;
+
+    const langData = zaiPanel.options.langData || {};
+    const {batchEdit, properties, labelToName, dataPrompt} = buildBatchEditPrompt(formSchema, allowedFields, fieldLabels, langData);
+    const agentToolDef = {
+        name: 'submitFormData',
+        displayName: langData.submitFormDisplayName,
+        description: langData.submitFormDescription,
+        parameters: {
+            type: 'object',
+            properties: {
+                data: {type: 'array', items: {type: 'object', properties, required: [batchEdit.idKey]}},
+                title: {type: 'string', description: langData.promptResultTitle},
+                summary: {type: 'string', description: langData.agentResultSummary},
+            },
+            required: ['data', 'summary'],
+        },
+    };
+    const tools = [{
+        ...agentToolDef,
+        fn: response =>
+        {
+            const report = createBatchEditReport();
+            const result = normalizeBatchEditResult(response.data, batchEdit, properties, labelToName, report);
+            const receivedCount = Array.isArray(response.data) ? response.data.length : 0;
+            console.debug('[AI batch edit] Result rows:', receivedCount, 'valid rows:', result.length, 'filtered rows:', receivedCount - result.length);
+            const formPropNames = Object.fromEntries(result.flatMap(item => Object.keys(item).map(name => [name, name])));
+            const binding = execution?.createResultBinding?.(report);
+            const taskResult = {
+                agentID: 'zentao-api-readonly',
+                id: 'zentao-agent-result-' + Date.now(),
+                tool: agentToolDef,
+                title: response.title,
+                result: {...response, data: result},
+                formLocation: window.top ? window.top.location.href : window.location.href,
+                targetFormName: langData.formCurrentTarget,
+                targetForm: 'current',
+                objectID: 0,
+                objectType: 'form',
+                objectData: result,
+                objectProps: {form: formPropNames},
+                actions: binding ? [] : false,
+                ...binding,
+            };
+            return {
+                message: {
+                    role: 'user',
+                    content: [langData.formResultGenerated, JSON.stringify(result), zui.formatString(langData.promptResultReturn, {formName: langData.formCurrentTarget})].join('\n\n'),
+                    custom_data: {taskResults: [taskResult], asRole: 'assistant'},
+                },
+                noTools: true,
+            };
+        },
+    }];
+    const popupOptions = {
+        id: 'zentao-prompt-popup',
+        viewType: 'chat',
+        width: 600,
+        postMessage: {content: [{role: 'user', content: agentPurpose || langData.formFillUserMessage, custom_data: {invisible: true}}]},
+        creatingChat: {
+            agent: 'zentao-api-readonly',
+            title: langData.formFillTitle,
+            type: 'agent',
+            prompt: [agentRole || langData.formFillTitle, zui.formatString(langData.processDataPrefix, {data: dataPrompt})].filter(Boolean).join('\n\n'),
+            tools,
+            form: getPromptFormConfig(promptFields, {title: langData.formFillTitle, submitBtnText: langData.submitFormDisplayName}),
+            skills: Array.isArray(skills) && skills.length ? skills : undefined,
+        },
+    };
+    const popup = zaiPanel.openPopup(popupOptions);
+    await new Promise(resolve => requestAnimationFrame(resolve));
+    return popup;
+}
+
 /**
  * 执行通用表单智能体（同步流程）。
  * 收集当前表单结构和值，构建 schema 和 prompt，打开 AI Panel 供 LLM 填充。
@@ -399,9 +636,12 @@ window.executeZentaoPrompt = async function(info, testingMode, options)
  * @param {boolean} isBatch        - 是否为批量表单
  * @param {Array}   skills         - ZAI skillID UUID 列表
  * @param {Object}  fieldLabels    - 模块标准字段标签映射
+ * @param {Object}  execution      - 批量编辑结果绑定配置（可选）
  */
-window.executeUniversalPromptWithZentaoAPI = async function(formSchema, contextIDs, promptID, promptFields, allowedFields, agentRole, agentPurpose, isBatch, skills, fieldLabels)
+window.executeUniversalPromptWithZentaoAPI = async function(formSchema, contextIDs, promptID, promptFields, allowedFields, agentRole, agentPurpose, isBatch, skills, fieldLabels, execution)
 {
+    if(isBatch && formSchema?.batchEdit) return executeBatchEditPrompt(formSchema, promptFields, allowedFields, agentRole, agentPurpose, skills, fieldLabels, execution);
+
     const zaiPanel = await checkZAIPanel(true);
     if(!zaiPanel) return;
 
