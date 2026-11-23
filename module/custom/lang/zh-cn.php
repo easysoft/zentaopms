@@ -277,8 +277,8 @@ $lang->custom->weekendList[2] = '双休';
 $lang->custom->restDayList[6] = '周六休息';
 $lang->custom->restDayList[0] = '周天休息';
 
-$lang->custom->effortUnitList['hour'] = '小时 (h)';
-$lang->custom->effortUnitList['day']  = '天 (d)';
+$lang->custom->effortUnitList['day']  = '人天 (d)';
+$lang->custom->effortUnitList['hour'] = '工时 (h)';
 
 global $config;
 $lang->custom->sprintConceptList[0] = "项目 产品 迭代";
@@ -368,8 +368,8 @@ $lang->custom->conceptOptions->URAndSR['1'] = '是';
 $lang->custom->conceptOptions->URAndSR['0'] = '否';
 
 $lang->custom->conceptOptions->hourPoint      = array();
-$lang->custom->conceptOptions->hourPoint['3'] = '工时(天)';
-$lang->custom->conceptOptions->hourPoint['0'] = '工时(小时)';
+$lang->custom->conceptOptions->hourPoint['3'] = '人天(d)';
+$lang->custom->conceptOptions->hourPoint['0'] = '工时(h)';
 $lang->custom->conceptOptions->hourPoint['1'] = '故事点(SP)';
 $lang->custom->conceptOptions->hourPoint['2'] = '功能点(FP)';
 
