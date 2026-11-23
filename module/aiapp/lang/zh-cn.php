@@ -130,6 +130,26 @@ $lang->aiapp->langData->formResultGenerated = '表单数据已生成。';
 $lang->aiapp->langData->formCurrentTarget   = '当前';
 $lang->aiapp->langData->stepDescription     = '步骤描述';
 $lang->aiapp->langData->expectDescription   = '预期结果';
+$lang->aiapp->langData->batchEditExpired    = '该批量编辑结果已失效，请在原页面重新生成。';
+$lang->aiapp->langData->batchEditReport     = '已应用 {applied} 个字段，跳过 {skipped} 项，失败 {failed} 项。';
+$lang->aiapp->langData->batchEditSkipped    = '部分修改未能应用，请检查表单后重试。';
+$lang->aiapp->langData->batchEditStepsTip   = '步骤与预期结果使用对应的编号（1.、1.1.、1.2.），保留分组和换行。';
+$lang->aiapp->langData->batchEditReasons = array
+(
+    'expired'           => '原表单已关闭或发生变化，请重新生成。',
+    'invalidResult'     => '返回的数据格式不正确。',
+    'missingID'         => '部分记录缺少标识。',
+    'unknownID'         => '部分记录已不在原表单中。',
+    'duplicateID'       => '返回的记录标识重复。',
+    'notEditable'       => '部分字段当前不可编辑。',
+    'invalidValue'      => '部分值不符合字段要求。',
+    'unconfirmedOption' => '部分选项尚未确认，请等待选项加载后重新生成。',
+    'dependencyError'   => '关联选项加载失败，后续字段未应用，请检查表单后重试。',
+    'pendingOptions'    => '关联选项加载超时，后续字段未应用，请等待加载完成后重试。',
+    'unsupportedControl'=> '部分控件暂不支持自动回填。',
+    'rejected'          => '部分值被表单控件拒绝。',
+    'controlError'      => '部分控件回填失败，请检查表单。'
+);
 
 $lang->aiapp->langData->submitFormDisplayName = '提交表单数据';
 $lang->aiapp->langData->submitFormDescription = '将填充后的表单数据返回给用户';

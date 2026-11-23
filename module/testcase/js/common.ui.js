@@ -124,8 +124,11 @@ window.onBranchChangedForBatch = function(event)
         while(row.length)
         {
             const modulePicker = row.find('.form-batch-control[data-name="module"] .picker').zui('picker');
-            modulePicker.render({items: data.modules});
-            modulePicker.$.setValue(data.currentModuleID);
+            if(modulePicker)
+            {
+                modulePicker.render({items: data.modules});
+                modulePicker.$.setValue(data.currentModuleID);
+            }
 
             row = row.next('tr');
             const moduleDitto = row.find('td[data-name="module"][data-ditto="on"]').length;
@@ -161,8 +164,11 @@ window.loadScenesForBatch = function(productID, moduleID, currentRow)
         while(row.length)
         {
             const scenePicker = row.find('.form-batch-control[data-name="scene"] .picker').zui('picker');
-            scenePicker.render({items: scenes});
-            scenePicker.$.setValue(scenePicker.$.value);
+            if(scenePicker)
+            {
+                scenePicker.render({items: scenes});
+                scenePicker.$.setValue(scenePicker.$.value);
+            }
 
             row = row.next('tr');
             if(!row.find('td[data-name="module"][data-ditto="on"]').length) break;
@@ -220,8 +226,11 @@ window.loadStoriesForBatch = function(productID, moduleID, num, currentRow = nul
         while(row.length)
         {
             const storyPicker = row.find('.form-batch-control[data-name="story"] .picker').zui('picker');
-            storyPicker.render({items: stories});
-            storyPicker.$.setValue(storyPicker.$.value);
+            if(storyPicker)
+            {
+                storyPicker.render({items: stories});
+                storyPicker.$.setValue(storyPicker.$.value);
+            }
 
             row = row.next('tr');
 

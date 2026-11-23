@@ -53,11 +53,9 @@ window.renderRowData = function($row, index, row)
             $duplicateBug.render({items: duplicateBugs});
             $duplicateBug.$.setValue(row.duplicateBug);
 
-
             $row.find('.picker-box[data-name="duplicateBug"]').toggleClass('hidden', row.resolution != 'duplicate');
         });
     });
-
 
     /* Change assigner. */
     let $assignedTo = $row.find('.form-batch-input[data-name="assignedTo"]');
@@ -106,7 +104,7 @@ window.renderRowData = function($row, index, row)
     /* Set project items. */
     $row.find('[data-name="project"]').find('.picker-box').on('inited', function(e, info)
     {
-        let projectItems   = JSON.parse(JSON.stringify(productProjects[row.product]));
+        let projectItems   = JSON.parse(JSON.stringify(productProjects[row.product] || []));
         const $project     = info[0];
         const isRequired   = typeof(noProductProjects[row.project]) != 'undefined';
         if(typeof(deletedProjects[row.project]) != 'undefined') projectItems.push(deletedProjects[row.project]);
