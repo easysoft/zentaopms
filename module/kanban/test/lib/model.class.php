@@ -3354,4 +3354,98 @@ class kanbanModelTest extends baseTest
 
         return $result;
     }
+
+    /**
+     * Test upgrade kanban background colors.
+     *
+     * @access public
+     * @return mixed
+     */
+    public function upgradeBackgroundColorsTest()
+    {
+        $result = $this->instance->upgradeBackgroundColors();
+
+        if(dao::isError()) return dao::getError();
+
+        return $result;
+    }
+
+    /**
+     * Test get PI kanban id list.
+     *
+     * @access public
+     * @return mixed
+     */
+    public function getPIKanbanIDListTest()
+    {
+        $result = $this->invokeArgs('getPIKanbanIDList', []);
+
+        if(dao::isError()) return dao::getError();
+
+        return $result;
+    }
+
+    /**
+     * Test overwrite column background colors of space kanbans.
+     *
+     * @param  array $piKanbanIDList
+     * @access public
+     * @return mixed
+     */
+    public function upgradeSpaceKanbanColumnsTest(array $piKanbanIDList)
+    {
+        $this->invokeArgs('upgradeSpaceKanbanColumns', [$piKanbanIDList]);
+
+        if(dao::isError()) return dao::getError();
+
+        return true;
+    }
+
+    /**
+     * Test overwrite lane colors of space and PI kanbans.
+     *
+     * @access public
+     * @return mixed
+     */
+    public function upgradeKanbanLaneColorsTest()
+    {
+        $this->invokeArgs('upgradeKanbanLaneColors', []);
+
+        if(dao::isError()) return dao::getError();
+
+        return true;
+    }
+
+    /**
+     * Test overwrite lane colors of execution kanbans.
+     *
+     * @access public
+     * @return mixed
+     */
+    public function upgradeExecutionLaneColorsTest()
+    {
+        $this->invokeArgs('upgradeExecutionLaneColors', []);
+
+        if(dao::isError()) return dao::getError();
+
+        return true;
+    }
+
+    /**
+     * Test update records by color in batches.
+     *
+     * @param  string $table
+     * @param  string $field
+     * @param  array  $colorIDList
+     * @access public
+     * @return mixed
+     */
+    public function updateColorsByIDListTest(string $table, string $field, array $colorIDList)
+    {
+        $this->invokeArgs('updateColorsByIDList', [$table, $field, $colorIDList]);
+
+        if(dao::isError()) return dao::getError();
+
+        return true;
+    }
 }
