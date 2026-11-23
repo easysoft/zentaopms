@@ -257,14 +257,17 @@ class docTao extends docModel
      */
     public function doUpdateDoc(int $docID, object $doc, bool $basicInfoChanged = false)
     {
+        $doc->editedBy   = $this->app->user->account;
+        $doc->editedDate = helper::now();
         $this->dao->update(TABLE_DOC)->data($doc)->autoCheck()->where('id')->eq($docID)->exec();
 
         if(empty($doc->parent) && $basicInfoChanged)
         {
             $childData = new stdclass();
-            $childData->module = $doc->module;
-            $childData->lib    = $doc->lib;
-            $childData->acl    = $doc->acl;
+            $childData->module     = $doc->module;
+            $childData->lib        = $doc->lib;
+            $childData->acl        = $doc->acl;
+            $childData->editedDate = helper::now();
             if(isset($doc->groups)) $childData->groups = $doc->groups;
             if(isset($doc->users))  $childData->users  = $doc->users;
 

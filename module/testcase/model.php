@@ -3134,7 +3134,14 @@ class testcaseModel extends model
         }
 
         $testtaskCases = $this->dao->select('id')->from(TABLE_TESTRUN)->where('case')->eq($caseID)->andWhere('task')->ne(0)->fetchPairs();
-        if(!empty($testtaskCases)) $this->dao->update(TABLE_TESTRUN)->set('`caseVersion`')->eq($version)->where('id')->in($testtaskCases)->exec();
+        if(!empty($testtaskCases))
+        {
+            $this->dao->update(TABLE_TESTRUN)
+                ->set('`caseVersion`')->eq($version)
+                ->set('lastEditedDate')->eq(helper::now())
+                ->where('id')->in($testtaskCases)
+                ->exec();
+        }
 
         $testsuiteCases = $this->dao->select('id')->from(TABLE_SUITECASE)->where('case')->eq($caseID)->andWhere('suite')->ne(0)->fetchPairs();
         if(!empty($testsuiteCases)) $this->dao->update(TABLE_SUITECASE)->set('`caseVersion`')->eq($version)->where('id')->in($testsuiteCases)->exec();

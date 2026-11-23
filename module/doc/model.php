@@ -2254,6 +2254,8 @@ class docModel extends model
         }
 
         unset($doc->files);
+        $doc->editedBy   = $this->app->user->account;
+        $doc->editedDate = helper::now();
         $this->dao->update(TABLE_DOC)->data($doc, 'content,contentType,rawContent,fromVersion,deleteFiles,renameFiles')
             ->autoCheck()
             ->batchCheck($requiredFields, 'notempty')
@@ -2282,6 +2284,7 @@ class docModel extends model
                 ->set('module')->eq($doc->module)
                 ->set('lib')->eq($doc->lib)
                 ->set('acl')->eq($doc->acl)
+                ->set('editedDate')->eq(helper::now())
                 ->where("FIND_IN_SET('{$docID}', `path`)")
                 ->exec();
         }
@@ -4516,6 +4519,7 @@ class docModel extends model
      */
     public function batchMoveDoc(object $data, array $docIdList): bool
     {
+        $data->editedDate = helper::now();
         $this->dao->update(TABLE_DOC)->data($data)->where('id')->in($docIdList)->exec();
 
         return !dao::isError();
@@ -4534,7 +4538,11 @@ class docModel extends model
     {
         if($table != TABLE_DOC) return false;
 
-        $this->dao->update($table)->set('deleted')->eq('1')->where('id')->eq($id)->exec();
+        $this->dao->update($table)
+            ->set('deleted')->eq('1')
+            ->set('editedDate')->eq(helper::now())
+            ->where('id')->eq($id)
+            ->exec();
 
         $this->loadModel('action')->create('doc', $id, 'deleted', '', ACTIONMODEL::CAN_UNDELETED);
 
@@ -4899,7 +4907,11 @@ class docModel extends model
     {
         if(empty($id)) return false;
 
-        $this->dao->update(TABLE_DOC)->set('deleted')->eq(1)->where('id')->eq($id)->exec();
+        $this->dao->update(TABLE_DOC)
+            ->set('deleted')->eq(1)
+            ->set('editedDate')->eq(helper::now())
+            ->where('id')->eq($id)
+            ->exec();
         $this->loadModel('action')->create('doctemplate', $id, 'deleted', '', ACTIONMODEL::CAN_UNDELETED);
 
         return true;
