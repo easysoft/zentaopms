@@ -201,6 +201,7 @@ $lang->install->cronList['moduleName=webhook&methodName=asyncSend']     = '非�
 $lang->install->cronList['moduleName=admin&methodName=deleteLog']       = '刪除過期日誌';
 $lang->install->cronList['moduleName=syslog&methodName=deleteExpired']  = '刪除過期日誌';
 $lang->install->cronList['moduleName=todo&methodName=createCycle']      = '生成周期性待辦';
+$lang->install->cronList['moduleName=cron&methodName=pruneQueueHistory'] = '清理定時任務執行歷史';
 $lang->install->cronList['moduleName=ci&methodName=initQueue']          = '創建周期性任務';
 $lang->install->cronList['moduleName=ci&methodName=checkCompileStatus'] = '同步Jenkins任務狀態';
 $lang->install->cronList['moduleName=ci&methodName=exec']               = '執行Jenkins任務';

@@ -23,6 +23,14 @@ $lang->cron->status   = 'Status';
 $lang->cron->type     = 'Typ';
 $lang->cron->remark   = 'Bemerkung';
 $lang->cron->lastTime = 'Letze Ausführung';
+$lang->cron->runHistory    = 'Ausführungsverlauf';
+$lang->cron->queueStatus   = 'Status';
+$lang->cron->attempts      = 'Versuche';
+$lang->cron->createdAt     = 'Erstellt';
+$lang->cron->finishedAt    = 'Beendet';
+$lang->cron->duration      = 'Dauer';
+$lang->cron->error         = 'Fehler';
+$lang->cron->noQueueRuns   = 'Kein Ausführungsverlauf.';
 
 $lang->cron->turnonList['1'] = 'On';
 $lang->cron->turnonList['0'] = 'Shutdown';
@@ -30,6 +38,13 @@ $lang->cron->turnonList['0'] = 'Shutdown';
 $lang->cron->statusList['normal']  = 'Geplant';
 $lang->cron->statusList['running'] = 'Läuft';
 $lang->cron->statusList['stop']    = 'Gestoppt';
+
+$lang->cron->queueStatusList['queued']    = 'Wartet';
+$lang->cron->queueStatusList['running']   = 'Läuft';
+$lang->cron->queueStatusList['retrying']  = 'Wiederholung';
+$lang->cron->queueStatusList['succeeded'] = 'Erfolgreich';
+$lang->cron->queueStatusList['failed']    = 'Fehlgeschlagen';
+$lang->cron->queueStatusList['canceled']  = 'Abgebrochen';
 
 $lang->cron->typeList['zentao'] = 'Selbstaufruf';
 global $config;

@@ -57,7 +57,7 @@ $handler = static function ()
     /* Check the request is getconfig or not. */
     if(isset($_GET['mode']) and $_GET['mode'] == 'getconfig')
     {
-        helper::removeUTF8Bom($app->exportConfig());
+        echo helper::removeUTF8Bom($app->exportConfig());
         exit();
     }
 

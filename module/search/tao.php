@@ -165,6 +165,20 @@ class searchTao extends searchModel
         /* 设置字段的值。*/
         /* Skip empty values. */
         $value = $this->post->$valueName;
+
+        if(is_array($value))
+        {
+            $values = array();
+            foreach($value as $item)
+            {
+                if(!is_scalar($item)) continue;
+                $item = trim((string)$item);
+                if($item !== '') $values[] = $item;
+            }
+            $value = implode(',', $values);
+            $this->post->set($valueName, $value);
+        }
+
         if($value == 'ZERO') $this->post->set($valueName, 0);   // ZERO is special, stands to 0.
         if(isset($fieldParams[$field]) && $fieldParams[$field]['control'] == 'select' && $value === 'null') $this->post->set($valueName, '');   // Null is special, stands to empty if control is select.
         $value = addcslashes(trim((string)$this->post->{$valueName}), '%');

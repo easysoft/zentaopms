@@ -310,6 +310,8 @@ define('TABLE_EXTENSION',     '`' . $config->db->prefix . 'extension`');
 define('TABLE_EXTUSER',       '`' . $config->db->prefix . 'extuser`');
 define('TABLE_CRON',          '`' . $config->db->prefix . 'cron`');
 define('TABLE_QUEUE',         '`' . $config->db->prefix . 'queue`');
+define('TABLE_QUEUEEXEC',     '`' . $config->db->prefix . 'queueexec`');
+define('TABLE_SERVERNODE',    '`' . $config->db->prefix . 'servernode`');
 define('TABLE_BLOCK',         '`' . $config->db->prefix . 'block`');
 define('TABLE_DOCACTION',     '`' . $config->db->prefix . 'docaction`');
 define('TABLE_DOCCONTENT',    '`' . $config->db->prefix . 'doccontent`');

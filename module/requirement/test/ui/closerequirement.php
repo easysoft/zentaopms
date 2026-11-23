@@ -8,6 +8,13 @@ title=关闭用户需求测试
 timeout=0
 cid=91
 
+- 执行tester模块的closeRequirement方法，参数是3, $closeReason[0] 
+ - 测试结果 @关闭用户需求成功
+ - 最终测试状态 @SUCCESS
+- 执行tester模块的batchCloseRequirement方法，参数是$storyType['requirement'], 4, $closeReason[1] 
+ - 测试结果 @批量关闭用户需求成功
+ - 最终测试状态 @SUCCESS
+
 */
 chdir (__DIR__);
 include '../lib/ui/closerequirement.ui.class.php';

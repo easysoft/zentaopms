@@ -57,7 +57,7 @@ class logFileBackend
         if(!is_writable($dir)) return false;
         $existed = is_file($file);
         $written = @file_put_contents($file, $json . "\n", FILE_APPEND | LOCK_EX);
-        if($written !== false && !$existed) @chmod($file, 0600);
+        if($written !== false && !$existed) @chmod($file, 0644);
         return $written !== false;
     }
 
