@@ -7,6 +7,10 @@ title=测试 tutorialModel->getExecutionStoryPairs();
 cid=19435
 
 - 测试是否能拿到数据属性3 @Test active story
+- 测试是否能拿到数据属性1 @~~
+- 测试是否能拿到数据属性2 @~~
+- 测试是否能拿到数据属性4 @~~
+- 测试是否能拿到数据属性5 @~~
 
 */
 
