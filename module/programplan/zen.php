@@ -216,6 +216,7 @@ class programplanZen extends programplan
         $this->view->executionType      = $viewData->executionType;
         $this->view->copyProjectID      = zget($viewData, 'copyProjectID', 0);
         $this->view->copyFrom           = zget($viewData, 'copyFrom', '');
+        $this->view->canParallel        = !empty($viewData->canParallel);
         $this->view->PMUsers            = $this->loadModel('user')->getPairs('noclosed|nodeleted|pmfirst',  $viewData->project->PM);
         $this->view->custom             = $viewData->executionType == 'stage' ? 'custom' : 'customAgilePlus';
         $this->view->customFields       = $customFields;
