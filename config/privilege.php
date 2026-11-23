@@ -151,7 +151,6 @@ $config->logonMethods[] = 'story.storyview';
 $config->logonMethods[] = 'system.backupview';
 $config->logonMethods[] = 'system.editdomain';
 $config->logonMethods[] = 'task.editteam';
-$config->logonMethods[] = 'testcase.getxmindimport';
 $config->logonMethods[] = 'testcase.savexmindimport';
 $config->logonMethods[] = 'testcase.showimport';
 $config->logonMethods[] = 'testcase.showxmindimport';
