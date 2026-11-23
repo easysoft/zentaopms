@@ -18,6 +18,7 @@ window.checkZAIPanel = async function(showMessage)
 
 window.openPageForm = function(url, data, callback)
 {
+    if(getBatchEditContextID(url) !== null) return dispatchBatchEditResult(url, data, callback);
     if(data && typeof data === 'object' && !Array.isArray(data))
     {
         const keys = Object.keys(data);
@@ -51,6 +52,8 @@ window.openPageForm = function(url, data, callback)
     });
 }
 
+window.openPageForm.supportsBatchEditContext = true;
+
 /** 读取可持久化的批量结果身份；历史结果失效时不得退回普通表单。 */
 function getBatchEditContextID(url)
 {
@@ -78,29 +81,6 @@ function createBatchEditReport(initial)
 function getBatchEditValueError(value, constraint)
 {
     return constraint?.optionsComplete === false && normalizeBatchEditValue(value, {...constraint, options: undefined}) !== undefined ? 'unconfirmedOption' : 'invalidValue';
-}
-
-/** 按单元格的真实类型归一结果；返回 undefined 表示该值不能写入。 */
-function normalizeBatchEditValue(value, constraint)
-{
-    if(!constraint) return undefined;
-    const scalar = item => typeof item === 'string' || (typeof item === 'number' && Number.isFinite(item));
-    if(Array.isArray(value))
-    {
-        if(!constraint.multiple || !value.every(scalar)) return undefined;
-        value = value.join(constraint.splitter || ',');
-    }
-    if(!scalar(value)) return undefined;
-    value = String(value);
-    if(!value && constraint.required) return undefined;
-    if(constraint.controlType === 'effortInput' && (value.trim() === '' || !Number.isFinite(Number(value)) || Number(value) < 0)) return undefined;
-    if(Array.isArray(constraint.options))
-    {
-        const values = value === '' ? [] : constraint.multiple ? value.split(constraint.splitter || ',') : [value];
-        if(constraint.maxItems && values.length > constraint.maxItems) return undefined;
-        if(values.some(item => !constraint.options.some(option => option.value === item && !option.disabled))) return undefined;
-    }
-    return value;
 }
 
 window.getPromptFormConfig = function(fields, extraConfig)
@@ -436,22 +416,29 @@ window.executeZentaoPrompt = async function(info, testingMode, options)
     return popup;
 };
 
-/**
- * 执行通用表单智能体（同步流程）。
- * 收集当前表单结构和值，构建 schema 和 prompt，打开 AI Panel 供 LLM 填充。
- * 支持单个表单（type: object）和批量表单（type: array）。
- *
- * @param {Object}  formSchema     - 表单结构和当前值
- * @param {Object}  contextIDs     - 上下文字段 ID 映射
- * @param {number}  promptID       - 智能体 ID
- * @param {Array}   promptFields   - 自定义输入字段列表
- * @param {Array}   allowedFields  - 可操作字段白名单
- * @param {string}  agentRole      - 智能体角色描述
- * @param {string}  agentPurpose   - 智能体目的描述
- * @param {boolean} isBatch        - 是否为批量表单
- * @param {Array}   skills         - ZAI skillID UUID 列表
- * @param {Object}  fieldLabels    - 模块标准字段标签映射
- */
+/** 按单元格的真实类型归一结果；返回 undefined 表示该值不能写入。 */
+function normalizeBatchEditValue(value, constraint)
+{
+    if(!constraint) return undefined;
+    const scalar = item => typeof item === 'string' || (typeof item === 'number' && Number.isFinite(item));
+    if(Array.isArray(value))
+    {
+        if(!constraint.multiple || !value.every(scalar)) return undefined;
+        value = value.join(constraint.splitter || ',');
+    }
+    if(!scalar(value)) return undefined;
+    value = String(value);
+    if(!value && constraint.required) return undefined;
+    if(constraint.controlType === 'effortInput' && (value.trim() === '' || !Number.isFinite(Number(value)) || Number(value) < 0)) return undefined;
+    if(Array.isArray(constraint.options))
+    {
+        const values = value === '' ? [] : constraint.multiple ? value.split(constraint.splitter || ',') : [value];
+        if(constraint.maxItems && values.length > constraint.maxItems) return undefined;
+        if(values.some(item => !constraint.options.some(option => option.value === item && !option.disabled))) return undefined;
+    }
+    return value;
+}
+
 /** 构建批量编辑的字段定义和模型输入。 */
 function buildBatchEditPrompt(formSchema, allowedFields, fieldLabels, langData)
 {
@@ -634,8 +621,27 @@ async function executeBatchEditPrompt(formSchema, promptFields, allowedFields, a
     return popup;
 }
 
-window.executeUniversalPromptWithZentaoAPI = async function(formSchema, contextIDs, promptID, promptFields, allowedFields, agentRole, agentPurpose, isBatch, skills, fieldLabels)
+/**
+ * 执行通用表单智能体（同步流程）。
+ * 收集当前表单结构和值，构建 schema 和 prompt，打开 AI Panel 供 LLM 填充。
+ * 支持单个表单（type: object）和批量表单（type: array）。
+ *
+ * @param {Object}  formSchema     - 表单结构和当前值
+ * @param {Object}  contextIDs     - 上下文字段 ID 映射
+ * @param {number}  promptID       - 智能体 ID
+ * @param {Array}   promptFields   - 自定义输入字段列表
+ * @param {Array}   allowedFields  - 可操作字段白名单
+ * @param {string}  agentRole      - 智能体角色描述
+ * @param {string}  agentPurpose   - 智能体目的描述
+ * @param {boolean} isBatch        - 是否为批量表单
+ * @param {Array}   skills         - ZAI skillID UUID 列表
+ * @param {Object}  fieldLabels    - 模块标准字段标签映射
+ * @param {Object}  execution      - 批量编辑结果绑定配置（可选）
+ */
+window.executeUniversalPromptWithZentaoAPI = async function(formSchema, contextIDs, promptID, promptFields, allowedFields, agentRole, agentPurpose, isBatch, skills, fieldLabels, execution)
 {
+    if(isBatch && formSchema?.batchEdit) return executeBatchEditPrompt(formSchema, promptFields, allowedFields, agentRole, agentPurpose, skills, fieldLabels, execution);
+
     const zaiPanel = await checkZAIPanel(true);
     if(!zaiPanel) return;
 
@@ -698,7 +704,6 @@ window.executeUniversalPromptWithZentaoAPI = async function(formSchema, contextI
         if(field.label && field.label !== name) labelToName[field.label] = name;
     });
 
-    /* TODO【task#170134】批量编辑单独构建工具 schema：按行可编辑字段和 idKey 限制输出。 */
     const objectSchema = {
         type: 'object',
         properties,
@@ -773,7 +778,6 @@ window.executeUniversalPromptWithZentaoAPI = async function(formSchema, contextI
             return def;
         }).join('\n');
 
-        /* TODO【task#170134】批量编辑按行构造模型输入，共享重复选项集；其他表单保留原格式。 */
         dataPrompt = [
             contextStr,
             langData.formCurrentData,
@@ -878,7 +882,6 @@ window.executeUniversalPromptWithZentaoAPI = async function(formSchema, contextI
                         )
                         : rawData;
                 }
-                /* TODO【task#170134】批量结果按原表单标识和字段约束校验，记录未应用原因。 */
                 const formPropNames = {};
                 if(result && typeof result === 'object')
                 {
