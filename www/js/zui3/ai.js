@@ -464,23 +464,7 @@ window.executeUniversalPromptWithZentaoAPI = async function(formSchema, contextI
         if(field.label && field.label !== name) labelToName[field.label] = name;
     });
 
-    /*
-      TODO【智能体-通用批量编辑-输出结构】
-      现状：批量输出按字段定义生成数组，但没有可靠的行标识。
-      设计（伪代码）：
-        const batchEdit = formSchema.batchEdit;
-        if(batchEdit && Array.isArray(batchEdit.rows))
-        {
-            从 properties 中移除不在任一行可编辑范围或允许范围内的字段;
-            properties[batchEdit.idKey] = 标识字段定义;
-            required.splice(0, required.length, batchEdit.idKey);
-            仅当各行选项完整且均为单选时构建可用值并集枚举；多选不套用单选枚举;
-        }
-      备注：
-        - 复用当前数组 schema 和字段白名单，标识只用于匹配，不作为可修改业务字段。
-        - 单条和批量创建保持原逻辑；空 allowedFields 沿用非空才启用白名单的旧语义。
-        - 批量编辑单独构建工具与提示词，按自定义 idKey 校验，禁止保留字段名作为 idKey。
-    */
+    /* TODO【task#170134】批量编辑单独构建工具 schema：按行可编辑字段和 idKey 限制输出。 */
     const objectSchema = {
         type: 'object',
         properties,
@@ -555,21 +539,7 @@ window.executeUniversalPromptWithZentaoAPI = async function(formSchema, contextI
             return def;
         }).join('\n');
 
-        /*
-          TODO【智能体-通用批量编辑-模型输入】
-          现状：所有字段的 currentValue 只拼成一行表格。
-          设计（伪代码）：
-            if(batchEdit)
-            {
-                const rows = batchEdit.rows.map(row => 构造包含 idKey、允许值、可编辑字段和逐行约束的对象);
-                将相同选项列表合并为共享 optionSets，行约束引用对应选项集;
-                dataPrompt = 使用现有提示语及 JSON.stringify({optionSets, rows}) 构造输入;
-            }
-            else 使用原有单行表格格式;
-          备注：
-            - 仅传入必要标识和允许字段；隐藏或不可读取字段不得泄漏。
-            - 编码保留换行与分隔符；其他批量表单格式保持不变。
-        */
+        /* TODO【task#170134】批量编辑按行构造模型输入，共享重复选项集；其他表单保留原格式。 */
         dataPrompt = [
             contextStr,
             langData.formCurrentData,
@@ -674,24 +644,7 @@ window.executeUniversalPromptWithZentaoAPI = async function(formSchema, contextI
                         )
                         : rawData;
                 }
-                /*
-                  TODO【智能体-通用批量编辑-结果校验】
-                  现状：结果完成字段名归一后直接交给展示和回填。
-                  设计（伪代码）：
-                    if(batchEdit)
-                    {
-                        const rowsById = 按 batchEdit.idKey 索引 batchEdit.rows;
-                        const seen = new Set();
-                        result = Array.isArray(result) ? 逐项校验并复制 : [];
-                        跳过缺失、未知或重复标识，并按该行可编辑字段及约束校验值;
-                        记录每条跳过原因，将有效结果和报告绑定到本次表单上下文;
-                        结果组件使用独立应用回调；JSON 恢复时按上下文标识分派;
-                    }
-                  备注：
-                    - 复用上方标签到字段名的归一逻辑；不补造缺失结果。
-                    - 回填入口仍需核验当前表单；页面卸载后上下文失效，不能回退到普通表单。
-                    - 应用结果汇总成功、跳过和失败；其他表单沿用原结果逻辑。
-                */
+                /* TODO【task#170134】批量结果按原表单标识和字段约束校验，记录未应用原因。 */
                 const formPropNames = {};
                 if(result && typeof result === 'object')
                 {

@@ -103,12 +103,6 @@ window.renderRowData = function($row, index, row)
 
     $row.find('[data-name="product"]').val(row.product); // Set product value.
 
-    /*
-      TODO【批量编辑-Bug 项目选项初始化】
-      现状：产品没有关联项目时，复制 undefined 会导致项目选择器初始化失败。
-      设计：缺少产品项目列表时使用空数组，再按现有逻辑追加已删除项目并设置必填状态。
-      备注：仅处理缺失列表，不改变已有项目选择或权限规则。
-    */
     /* Set project items. */
     $row.find('[data-name="project"]').find('.picker-box').on('inited', function(e, info)
     {
