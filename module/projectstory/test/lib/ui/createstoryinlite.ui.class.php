@@ -34,6 +34,11 @@ class createStoryInLiteTester extends tester
             'storyType' => 'story'
         );
 
+        /*获取当前用户的真实姓名*/
+        global $uiTester;
+        $account  = $this->config->uitest->defaultAccount;
+        $realname = $uiTester->dao->select('realname')->from(TABLE_USER)->where('account')->eq($account)->fetch('realname');
+
         $this->switchVision('lite');
         if($this->page->getCookie('vision') != 'lite')
         {
@@ -45,8 +50,7 @@ class createStoryInLiteTester extends tester
         $form->dom->titleInLite->setValue($storyName);
         if($reviewer != NULL)
         {
-            $form->dom->reviewer->click();
-            $form->dom->reviewerAdmin->click();
+            $form->dom->{'reviewer[]'}->multiPicker($reviewer);
         }
         $form->dom->saveInLite->click();
         $form->wait(3);
@@ -74,7 +78,7 @@ class createStoryInLiteTester extends tester
         if($viewPage->dom->storyName->getText() != $storyName) return $this->failed('目标名称不正确');
         if($viewPage->dom->storyStatus->getText() != $this->lang->story->statusList->reviewing) return $this->failed('目标状态不正确');
         $viewPage->dom->TargetLife->click();
-        if(strpos($viewPage->dom->openedBy->getText() , 'admin') === false) return $this->failed('创建人不正确');
+        if(strpos($viewPage->dom->openedBy->getText() , $realname) === false) return $this->failed('创建人不正确');
 
         return $this->success('创建'.$storyName.'成功');
     }
