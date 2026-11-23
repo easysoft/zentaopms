@@ -37,17 +37,29 @@ $handler = static function ()
     $app = router::createApp('pms', dirname(dirname(__FILE__)), 'router');
 
     /* installed or not. */
-    if(!$app->checkInstalled()) die(header('location: install.php'));
+    if(!$app->checkInstalled())
+    {
+        header('location: install.php');
+        exit();
+    }
 
     /* Check for need upgrade. */
-    if($app->checkNeedUpgrade()) die(header('location: upgrade.php'));
+    if($app->checkNeedUpgrade())
+    {
+        header('location: upgrade.php');
+        exit();
+    }
 
     /* Run the app. */
     $app->setStartTime($startTime);
     $common = $app->loadCommon();
 
     /* Check the request is getconfig or not. */
-    if(isset($_GET['mode']) and $_GET['mode'] == 'getconfig') die(helper::removeUTF8Bom($app->exportConfig()));
+    if(isset($_GET['mode']) and $_GET['mode'] == 'getconfig')
+    {
+        helper::removeUTF8Bom($app->exportConfig());
+        exit();
+    }
 
     if(!empty($_GET['display']) && $_GET['display'] == 'card') $config->default->view = 'xhtml';
 
