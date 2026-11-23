@@ -4,14 +4,24 @@
 /**
 
 title=测试 programplanZen::prepareCopyPlansForCreate() 复制项目模板阶段时保留评审点。
+timeout=0
 cid=0
 
-- 步骤1：IPD 项目模板阶段可以加载已启用的评审点。
-- 步骤2：复制的阶段行可以携带评审点选项。
-- 步骤3：复制阶段行数量与来源阶段一致 @1
-- 步骤4：复制阶段清除原编号并重置来源、状态和里程碑标记 @0,2,2,wait,0
-- 步骤5：复制阶段保留启用状态和访问控制 @on,private
-- 步骤6：准备复制不会修改原阶段对象 @2,on
+- 执行$stages @1
+- 执行$stages[2]->enabledPoints[10] @1
+- 执行$copyPlans[0]->pointItems[10] @1
+- 执行$copyPlans @1
+- 执行$copyPlans[0]->id) ? 1 : 0, $copyPlans[0]->sourceID, $copyPlans[0]->stageID, $copyPlans[0]->status, $copyPlans[0]->setMilestone ? 1 : 0
+ -  @0
+ - 属性1 @2
+ - 属性2 @2
+ - 属性3 @wait
+ - 属性4 @0
+- 执行enabled . ',' . $copyPlans[0]模块的acl方法  @on,private
+
+- 执行$stages[2]
+ - 属性id @2
+ - 属性enabled @on
 
 */
 
@@ -40,6 +50,7 @@ $objectTable->enabled->range('1');
 $objectTable->deleted->range('0');
 $objectTable->gen(1);
 
+zenData('user')->gen(1);
 su('admin');
 
 $programplanTest = new programplanZenTest();

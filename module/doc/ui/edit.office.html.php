@@ -62,7 +62,7 @@ formPanel
     formGroup
     (
         set::label($lang->doc->files),
-        fileSelector(set::removeBtn(hasPriv('doc', 'deleteFile')))
+        fileSelector(set::removeBtn(strpos($config->doc->officeTypes, $doc->type) === false && hasPriv('doc', 'deleteFile')))
     ),
     formGroup
     (
