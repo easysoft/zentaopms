@@ -1715,7 +1715,7 @@ class projectModel extends model
             if(!dao::isError())
             {
                 /* 无产品项目信息变更后更新影子产品的相关字段. */
-                if(!$oldProject->hasProduct) $this->updateShadowProduct($project, $oldProject);
+                if(!$oldProject->hasProduct and ($oldProject->name != $project->name or $oldProject->parent != $project->parent or $oldProject->acl != $project->acl)) $this->updateShadowProduct($project, $oldProject);
 
                 if(isset($project->parent))
                 {
@@ -1892,9 +1892,9 @@ class projectModel extends model
         if($oldProject->hasProduct) return true;
 
         /* If oldProject has no product and name or parent or acl has changed, update shadow product. */
-        $productID = $this->dao->select('product')->from(TABLE_PROJECTPRODUCT)->where('project')->eq($oldProject->id)->fetch('product');
         if($oldProject->name != $project->name || $oldProject->parent != $project->parent || $oldProject->acl != $project->acl)
         {
+            $product    = $this->dao->select('product')->from(TABLE_PROJECTPRODUCT)->where('project')->eq($oldProject->id)->fetch('product');
             $topProgram = !empty($project->parent) ? $this->loadModel('program')->getTopByID((int)$project->parent) : 0;
 
             /* Convert program acl to custom for product table */
@@ -1905,20 +1905,14 @@ class projectModel extends model
                 ->set('name')->eq($project->name)
                 ->set('program')->eq($topProgram)
                 ->set('acl')->eq($productAcl)
-                ->where('id')->eq($productID)
+                ->where('id')->eq($product)
                 ->exec();
-        }
-
-        /* Sync the project manager to the shadow product owner. */
-        if(isset($project->PM) && $oldProject->PM != $project->PM)
-        {
-            $this->dao->update(TABLE_PRODUCT)->set('PO')->eq($project->PM)->where('id')->eq($productID)->exec();
         }
 
         /* Update shadow product's status if need .*/
         if(isset($project->status) && $oldProject->status != $project->status && str_contains('doing,closed', $project->status))
         {
-            $this->loadModel('product');
+            $productID = $this->loadModel('product')->getProductIDByProject($oldProject->id);
             if($project->status == 'doing')  $this->product->activate($productID);
             if($project->status == 'closed') $this->product->close($productID);
         }
