@@ -1,0 +1,304 @@
+<?php
+/**
+ * OLAP 同步运行器。
+ */
+class olapSyncRunner
+{
+    private ?object $dao;
+    private olapSyncState $state;
+    private olapSyncService $service;
+    private $clock;
+    private string $tablePrefix;
+
+    public function __construct(?object $dao = null, ?olapSyncState $state = null, ?olapSyncService $service = null, ?callable $clock = null, ?string $tablePrefix = null)
+    {
+        $this->dao = $dao;
+        if(is_object($this->dao) && property_exists($this->dao, 'slaveDBH')) $this->dao->slaveDBH = false;
+        $this->state       = $state ?? new olapSyncState($dao);
+        $this->service     = $service ?? new olapSyncService($dao, null, null, $tablePrefix);
+        $this->clock       = $clock ?? static fn(): int => time();
+        $this->tablePrefix = $tablePrefix ?: 'zt_';
+    }
+
+    /**
+     * 运行到期表。
+     *
+     * @param  string     $owner
+     * @param  array|null $tables
+     * @param  bool       $force
+     * @access public
+     * @return array
+     */
+    public function runDue(string $owner, ?array $tables = null, bool $force = false): array
+    {
+        $tables = $tables ?: array_keys(olapSyncConfig::all()['tables']);
+        $result = array();
+        foreach($tables as $table)
+        {
+            $table = (string)$table;
+            if(olapSyncConfig::resolved($table) === null)
+            {
+                $result[$table] = array('status' => 'failed', 'error' => 'unknown_table');
+                continue;
+            }
+            $result[$table] = $this->runTable($table, $owner, $force, false);
+        }
+        return $result;
+    }
+
+    /**
+     * 获取当前到期的同步表。
+     *
+     * @param  array|null $tables
+     * @access public
+     * @return array
+     */
+    public function dueTables(?array $tables = null): array
+    {
+        $tables = $tables ?: array_keys(olapSyncConfig::all()['tables']);
+        $due    = array();
+        foreach($tables as $table)
+        {
+            $table = (string)$table;
+            $spec  = olapSyncConfig::resolved($table);
+            if($spec === null) continue;
+
+            $before        = $this->state->get($table);
+            $modeChanged   = $before !== null && (string)($before->syncMode ?? '') !== (string)$spec['mode'];
+            $schemaChanged = $before !== null && !empty($spec['schemaHash']) && (string)($before->schemaHash ?? '') !== (string)$spec['schemaHash'];
+            if($before === null || $modeChanged || $schemaChanged || $this->due($before, $spec)) $due[] = $table;
+        }
+        return $due;
+    }
+
+    /**
+     * 强制完整重建。
+     *
+     * @param  string $owner
+     * @param  array  $tables
+     * @access public
+     * @return array
+     */
+    public function rebuild(string $owner, array $tables = array()): array
+    {
+        $tables = $tables ?: array_keys(olapSyncConfig::all()['tables']);
+        $result = array();
+        foreach($tables as $table)
+        {
+            $table = (string)$table;
+            if(olapSyncConfig::resolved($table) === null)
+            {
+                $result[$table] = array('status' => 'failed', 'error' => 'unknown_table');
+                continue;
+            }
+            $result[$table] = $this->runTable($table, $owner, true, true);
+        }
+        return $result;
+    }
+
+    private function runTable(string $table, string $owner, bool $force, bool $rebuild): array
+    {
+        if($this->dao === null) return array('status' => 'failed', 'error' => 'olap_source_dao_unavailable');
+        $spec = olapSyncConfig::resolved($table);
+        if($spec === null) return array('status' => 'failed', 'error' => 'unknown_table');
+
+        $before = $this->state->get($table);
+        $modeChanged   = $before !== null && (string)($before->syncMode ?? '') !== (string)$spec['mode'];
+        $schemaChanged = $before !== null && !empty($spec['schemaHash']) && (string)($before->schemaHash ?? '') !== (string)$spec['schemaHash'];
+        $schemaChanged = $schemaChanged || $modeChanged;
+        if(!$force && !$modeChanged && !$schemaChanged && $before !== null && !$this->due($before, $spec)) return array('status' => 'skipped', 'reason' => 'not_due');
+
+        $row = $this->state->acquire($table, $owner);
+        if($row === null) return array('status' => 'skipped', 'reason' => 'locked');
+
+        try
+        {
+            if($modeChanged)
+            {
+                if(!$this->service->unpublish($table)) throw new RuntimeException($this->service->lastError() ?: 'olap_unpublish_failed');
+                $row = $this->state->resetForModeChange($row);
+                if($row === null) throw new RuntimeException('olap_sync_lease_lost');
+            }
+
+            if(!empty($spec['optional']) && !$this->service->tableExists($table))
+            {
+                $syncID    = $this->batchID($table, 'snapshot', (int)($row->activeGeneration ?? 0));
+                $published = $this->service->publishEmptySnapshot($table, (int)($row->activeGeneration ?? 0), $syncID);
+                if($published === false) throw new RuntimeException($this->service->lastError() ?: 'olap_publish_failed');
+                return $this->complete($row, $published, 0, null, 0, true, $spec);
+            }
+
+            $initial = empty($row->lastSuccessAt);
+            $rebuild = $rebuild || $schemaChanged;
+            if($rebuild)
+            {
+                if($spec['mode'] === 'snapshot')
+                {
+                    $published = $this->service->publishSnapshot($table, (int)$row->activeGeneration, $this->batchID($table, 'snapshot', (int)$row->activeGeneration));
+                    if($published === false) throw new RuntimeException($this->service->lastError() ?: 'olap_publish_failed');
+                    return $this->complete($row, $published, 0, null, 0, true, $spec);
+                }
+                if($spec['mode'] === 'append')
+                {
+                    $safeTime = $this->databaseNow();
+                    $maxID    = $this->maxID($table, $spec['primaryKey']);
+                    $published = $this->service->publishFullSnapshot($table, (int)$row->activeGeneration, $this->batchID($table, 'reconcile', (int)$row->activeGeneration), $maxID, $safeTime);
+                    if($published === false) throw new RuntimeException($this->service->lastError() ?: 'olap_publish_failed');
+                    return $this->complete($row, $published, $maxID, $safeTime, $published['rowsExported'] ?? 0, true, $spec);
+                }
+                $safeTime = $this->databaseNow();
+                $full     = true;
+            }
+
+            switch($spec['mode'])
+            {
+                case 'snapshot':
+                    $published = $this->service->publishSnapshot($table, (int)$row->activeGeneration, $this->batchID($table, 'snapshot', (int)$row->activeGeneration));
+                    if($published === false) throw new RuntimeException($this->service->lastError() ?: 'olap_publish_failed');
+                    return $this->complete($row, $published, 0, null, 0, true, $spec);
+                case 'append':
+                    return $this->runAppend($table, $spec, $row, $initial, $rebuild);
+                case 'rewrite':
+                    $safeTime = $safeTime ?? $this->databaseNow();
+                    return $this->runRewrite($table, $spec, $row, $initial, $full ?? false, $safeTime);
+            }
+            throw new RuntimeException('unsupported_sync_mode');
+        }
+        catch(Throwable $e)
+        {
+            $current = $this->state->get($table) ?: $row;
+            $message = $e->getMessage();
+            $code    = preg_match('/^([a-z0-9_]{1,64})(?::|$)/', $message, $matches) ? $matches[1] : 'olap_sync_failed';
+            $this->state->fail($current, $code, $message);
+            return array('status' => 'failed', 'error' => $code, 'message' => $message);
+        }
+    }
+
+    private function runAppend(string $table, array $spec, object $row, bool $initial, bool $forceFull): array
+    {
+        if($initial || $forceFull || $this->fullReconcileDue($row, $spec))
+        {
+            $safeTime = $this->databaseNow();
+            $maxID    = $this->maxID($table, $spec['primaryKey']);
+            $published = $this->service->publishFullSnapshot($table, (int)$row->activeGeneration, $this->batchID($table, 'reconcile', (int)$row->activeGeneration), $maxID, $safeTime);
+            if($published === false) throw new RuntimeException($this->service->lastError() ?: 'olap_publish_failed');
+            return $this->complete($row, $published, $maxID, $safeTime, $published['rowsExported'] ?? 0, true, $spec);
+        }
+
+        $maxID = $this->maxID($table, $spec['primaryKey']);
+        if($maxID <= (int)$row->watermarkID) return $this->complete($row, null, (int)$row->watermarkID, $row->watermarkTime, 0, false, $spec);
+
+        $published = $this->service->publishAppend($table, (int)$row->activeGeneration, (int)$row->watermarkID, $row->watermarkTime, $this->batchID($table, 'append', (int)$row->activeGeneration));
+        if($published === false) throw new RuntimeException($this->service->lastError() ?: 'olap_publish_failed');
+        $nextWatermark = (int)($published['manifest']['watermarkID'] ?? $maxID);
+        return $this->complete($row, $published, max((int)$row->watermarkID, $nextWatermark), $row->watermarkTime, $published['rowsExported'] ?? 0, false, $spec);
+    }
+
+    private function runRewrite(string $table, array $spec, object $row, bool $initial, bool $forceFull, string $safeTime): array
+    {
+        $full   = $initial || $forceFull || $this->fullReconcileDue($row, $spec);
+        $rows   = 0;
+        $maxID  = (int)$row->watermarkID;
+        $buckets = array();
+        if($full)
+        {
+            $maxID = $this->maxID($table, $spec['primaryKey']);
+            $lastBucket = $maxID > 0 ? intdiv($maxID, (int)$spec['bucketSize']) : 0;
+            $buckets = range(0, $lastBucket);
+        }
+        else
+        {
+            $windowStart = $this->windowStart((string)$row->watermarkTime, (int)$spec['overlapSeconds']);
+            $newIDs      = $this->queryIDs('SELECT `' . $spec['idWatermark'] . '` FROM `' . $this->physicalTable($table) . '` WHERE `' . $spec['idWatermark'] . '` > ' . (int)$row->watermarkID);
+            $changedIDs  = $this->queryIDs('SELECT `' . $spec['idWatermark'] . '` FROM `' . $this->physicalTable($table) . '` WHERE `' . $spec['timeWatermark'] . '` >= ' . $this->quote($windowStart) . ' AND `' . $spec['timeWatermark'] . '` < ' . $this->quote($safeTime));
+            $ids         = array_values(array_unique(array_merge($newIDs, $changedIDs)));
+            $buckets     = array_values(array_unique(array_map(static fn(int $id): int => intdiv($id, (int)$spec['bucketSize']), $ids)));
+            sort($buckets);
+            if($newIDs) $maxID = max($maxID, max($newIDs));
+        }
+
+        foreach($buckets as $bucket)
+        {
+            $syncID = $this->batchID($table, $full ? 'reconcile' : 'rewrite', (int)$row->activeGeneration, $bucket);
+            $published = $this->service->publishRewrite($table, $bucket, (int)$row->activeGeneration, $full ? $maxID : (int)$row->watermarkID, $full ? $safeTime : $row->watermarkTime, $syncID);
+            if($published === false) throw new RuntimeException($this->service->lastError() ?: 'olap_publish_failed');
+            $nextGeneration = (int)($published['manifest']['generation'] ?? 0);
+            if($nextGeneration <= (int)$row->activeGeneration) throw new RuntimeException('olap_generation_invalid');
+            $row = $this->state->progress($row, $nextGeneration);
+            if($row === null) throw new RuntimeException('olap_sync_lease_lost');
+            $rows += (int)($published['rowsExported'] ?? 0);
+        }
+        return $this->complete($row, null, $maxID, $safeTime, $rows, $full, $spec);
+    }
+
+    private function complete(object $row, ?array $published, int $watermarkID, ?string $watermarkTime, int $rows, bool $full = false, ?array $spec = null): array
+    {
+        $generation = $published === null ? (int)($row->activeGeneration ?? 0) : (int)($published['manifest']['generation'] ?? 0);
+        if($generation <= 0) throw new RuntimeException('olap_generation_invalid');
+        if(!$this->state->success($row, $generation, $watermarkID, $watermarkTime, $full, $spec)) throw new RuntimeException('olap_sync_state_update_failed');
+        return array('status' => 'success', 'generation' => $generation, 'watermarkID' => $watermarkID, 'rows' => $rows);
+    }
+
+    private function due(object $row, array $spec): bool
+    {
+        if(empty($row->lastSuccessAt)) return true;
+        return call_user_func($this->clock) - strtotime((string)$row->lastSuccessAt) >= (int)$spec['syncInterval'];
+    }
+
+    private function fullReconcileDue(object $row, array $spec): bool
+    {
+        if(empty($row->lastFullAt)) return true;
+        return call_user_func($this->clock) - strtotime((string)$row->lastFullAt) >= (int)$spec['fullReconcileInterval'];
+    }
+
+    private function databaseNow(): string
+    {
+        $statement = $this->dao->query('SELECT CURRENT_TIMESTAMP AS server_time');
+        $row = $statement === false ? false : $statement->fetch(PDO::FETCH_ASSOC);
+        if(!is_array($row) || empty($row['server_time'])) throw new RuntimeException('olap_database_time_failed');
+        return (string)$row['server_time'];
+    }
+
+    private function maxID(string $table, string $primaryKey): int
+    {
+        $statement = $this->dao->query('SELECT MAX(`' . $primaryKey . '`) AS max_id FROM `' . $this->physicalTable($table) . '`');
+        $row = $statement === false ? false : $statement->fetch(PDO::FETCH_ASSOC);
+        if(!is_array($row)) throw new RuntimeException('olap_max_id_query_failed');
+        return (int)($row['max_id'] ?? 0);
+    }
+
+    private function queryIDs(string $sql): array
+    {
+        $statement = $this->dao->query($sql);
+        if($statement === false) throw new RuntimeException('olap_candidate_query_failed');
+        $ids = array();
+        while($row = $statement->fetch(PDO::FETCH_ASSOC))
+        {
+            $id = (int)reset($row);
+            if($id >= 0) $ids[$id] = $id;
+        }
+        return array_values($ids);
+    }
+
+    private function windowStart(string $watermarkTime, int $seconds): string
+    {
+        if($watermarkTime === '') throw new RuntimeException('olap_watermark_time_missing');
+        return date('Y-m-d H:i:s', strtotime($watermarkTime) - max(0, $seconds));
+    }
+
+    private function physicalTable(string $table): string
+    {
+        return str_starts_with($table, 'zt_') ? $this->tablePrefix . substr($table, 3) : $table;
+    }
+
+    private function quote(string $value): string
+    {
+        if(is_object($this->dao) && method_exists($this->dao, 'quote')) return $this->dao->quote($value);
+        return "'" . str_replace("'", "''", $value) . "'";
+    }
+
+    private function batchID(string $table, string $kind, int $generation, ?int $bucket = null): string
+    {
+        return $table . '-g' . $generation . '-' . $kind . ($bucket === null ? '' : '-b' . $bucket);
+    }
+}
