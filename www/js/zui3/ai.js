@@ -556,6 +556,84 @@ function normalizeBatchEditResult(data, batchEdit, properties, labelToName, repo
     return result;
 }
 
+/** 使用当前批量编辑表单执行智能体。 */
+async function executeBatchEditPrompt(formSchema, promptFields, allowedFields, agentRole, agentPurpose, skills, fieldLabels, execution = {})
+{
+    const zaiPanel = await window.parent.checkZAIPanel(true);
+    if(!zaiPanel) return;
+
+    const langData = zaiPanel.options.langData || {};
+    const {batchEdit, properties, labelToName, dataPrompt} = buildBatchEditPrompt(formSchema, allowedFields, fieldLabels, langData);
+    const agentToolDef = {
+        name: 'submitFormData',
+        displayName: langData.submitFormDisplayName,
+        description: langData.submitFormDescription,
+        parameters: {
+            type: 'object',
+            properties: {
+                data: {type: 'array', items: {type: 'object', properties, required: [batchEdit.idKey]}},
+                title: {type: 'string', description: langData.promptResultTitle},
+                summary: {type: 'string', description: langData.agentResultSummary},
+            },
+            required: ['data', 'summary'],
+        },
+    };
+    const tools = [{
+        ...agentToolDef,
+        fn: response =>
+        {
+            const report = createBatchEditReport();
+            const result = normalizeBatchEditResult(response.data, batchEdit, properties, labelToName, report);
+            const receivedCount = Array.isArray(response.data) ? response.data.length : 0;
+            console.debug('[AI batch edit] Result rows:', receivedCount, 'valid rows:', result.length, 'filtered rows:', receivedCount - result.length);
+            const formPropNames = Object.fromEntries(result.flatMap(item => Object.keys(item).map(name => [name, name])));
+            const binding = execution?.createResultBinding?.(report);
+            const taskResult = {
+                agentID: 'zentao-api-readonly',
+                id: 'zentao-agent-result-' + Date.now(),
+                tool: agentToolDef,
+                title: response.title,
+                result: {...response, data: result},
+                formLocation: window.top ? window.top.location.href : window.location.href,
+                targetFormName: langData.formCurrentTarget,
+                targetForm: 'current',
+                objectID: 0,
+                objectType: 'form',
+                objectData: result,
+                objectProps: {form: formPropNames},
+                actions: binding ? [] : false,
+                ...binding,
+            };
+            return {
+                message: {
+                    role: 'user',
+                    content: [langData.formResultGenerated, JSON.stringify(result), zui.formatString(langData.promptResultReturn, {formName: langData.formCurrentTarget})].join('\n\n'),
+                    custom_data: {taskResults: [taskResult], asRole: 'assistant'},
+                },
+                noTools: true,
+            };
+        },
+    }];
+    const popupOptions = {
+        id: 'zentao-prompt-popup',
+        viewType: 'chat',
+        width: 600,
+        postMessage: {content: [{role: 'user', content: agentPurpose || langData.formFillUserMessage, custom_data: {invisible: true}}]},
+        creatingChat: {
+            agent: 'zentao-api-readonly',
+            title: langData.formFillTitle,
+            type: 'agent',
+            prompt: [agentRole || langData.formFillTitle, zui.formatString(langData.processDataPrefix, {data: dataPrompt})].filter(Boolean).join('\n\n'),
+            tools,
+            form: getPromptFormConfig(promptFields, {title: langData.formFillTitle, submitBtnText: langData.submitFormDisplayName}),
+            skills: Array.isArray(skills) && skills.length ? skills : undefined,
+        },
+    };
+    const popup = zaiPanel.openPopup(popupOptions);
+    await new Promise(resolve => requestAnimationFrame(resolve));
+    return popup;
+}
+
 window.executeUniversalPromptWithZentaoAPI = async function(formSchema, contextIDs, promptID, promptFields, allowedFields, agentRole, agentPurpose, isBatch, skills, fieldLabels)
 {
     const zaiPanel = await checkZAIPanel(true);
