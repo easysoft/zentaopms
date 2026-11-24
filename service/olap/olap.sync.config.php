@@ -6,6 +6,8 @@
  * - snapshot: 每轮生成完整快照。
  * - append:   只读取新增记录。
  * - rewrite:  按稳定 bucket 重写受影响数据。
+ *
+ * rewrite 表的 changeWatermarks 由 ID 上界和重叠时间窗口共同生成候选 bucket。
  */
 class olapSyncConfig
 {
@@ -79,6 +81,8 @@ class olapSyncConfig
      */
     private static function baseConfig(): array
     {
+        $changeWatermarks = array('createdDate', 'editedDate', 'deletedDate');
+
         return array(
             'defaults' => array(
                 'overlapSeconds'        => 600,
@@ -87,11 +91,11 @@ class olapSyncConfig
                 'fullReconcileInterval' => 86400,
             ),
             'tables' => array(
-                'zt_bug'            => array('mode' => 'rewrite', 'primaryKey' => 'id', 'idWatermark' => 'id', 'timeWatermark' => 'lastEditedDate', 'excludedColumns' => array('mailto', 'notifyEmail'), 'bucketSize' => 100000),
-                'zt_task'           => array('mode' => 'rewrite', 'primaryKey' => 'id', 'idWatermark' => 'id', 'timeWatermark' => 'lastEditedDate', 'excludedColumns' => array('mailto'), 'bucketSize' => 100000),
-                'zt_story'          => array('mode' => 'rewrite', 'primaryKey' => 'id', 'idWatermark' => 'id', 'timeWatermark' => 'lastEditedDate', 'bucketSize' => 100000),
-                'zt_project'        => array('mode' => 'rewrite', 'primaryKey' => 'id', 'idWatermark' => 'id', 'timeWatermark' => 'lastEditedDate', 'excludedColumns' => array('whitelist'), 'bucketSize' => 100000),
-                'zt_case'           => array('mode' => 'rewrite', 'primaryKey' => 'id', 'idWatermark' => 'id', 'timeWatermark' => 'lastEditedDate', 'bucketSize' => 100000),
+                'zt_bug'            => array('mode' => 'rewrite', 'primaryKey' => 'id', 'idWatermark' => 'id', 'timeWatermark' => 'editedDate', 'changeWatermarks' => $changeWatermarks, 'excludedColumns' => array('mailto', 'notifyEmail'), 'bucketSize' => 100000),
+                'zt_task'           => array('mode' => 'rewrite', 'primaryKey' => 'id', 'idWatermark' => 'id', 'timeWatermark' => 'editedDate', 'changeWatermarks' => $changeWatermarks, 'excludedColumns' => array('mailto'), 'bucketSize' => 100000),
+                'zt_story'          => array('mode' => 'rewrite', 'primaryKey' => 'id', 'idWatermark' => 'id', 'timeWatermark' => 'editedDate', 'changeWatermarks' => $changeWatermarks, 'bucketSize' => 100000),
+                'zt_project'        => array('mode' => 'rewrite', 'primaryKey' => 'id', 'idWatermark' => 'id', 'timeWatermark' => 'editedDate', 'changeWatermarks' => $changeWatermarks, 'excludedColumns' => array('whitelist'), 'bucketSize' => 100000),
+                'zt_case'           => array('mode' => 'rewrite', 'primaryKey' => 'id', 'idWatermark' => 'id', 'timeWatermark' => 'editedDate', 'changeWatermarks' => $changeWatermarks, 'bucketSize' => 100000),
                 'zt_product'        => array('mode' => 'snapshot', 'primaryKey' => 'id'),
                 'zt_user'           => array('mode' => 'snapshot', 'primaryKey' => 'id', 'excludedColumns' => array('password', 'resetToken', 'resetExpired', 'token', 'secret')),
                 'zt_dept'           => array('mode' => 'snapshot', 'primaryKey' => 'id'),
@@ -124,14 +128,14 @@ class olapSyncConfig
                     ),
                 ),
                 'zt_config'         => array('mode' => 'snapshot', 'primaryKey' => 'id', 'includedColumns' => array('id', 'owner', 'module', 'section', 'key', 'value'), 'where' => "`owner` = 'system' AND `key` IN ('installedDate', 'version')"),
-                'zt_doc'            => array('mode' => 'rewrite', 'primaryKey' => 'id', 'idWatermark' => 'id', 'timeWatermark' => 'editedDate', 'excludedColumns' => array('draft', 'editingDate', 'editedList', 'groups', 'users', 'readGroups', 'readUsers', 'mailto'), 'bucketSize' => 100000),
+                'zt_doc'            => array('mode' => 'rewrite', 'primaryKey' => 'id', 'idWatermark' => 'id', 'timeWatermark' => 'editedDate', 'changeWatermarks' => $changeWatermarks, 'excludedColumns' => array('draft', 'editingDate', 'editedList', 'groups', 'users', 'readGroups', 'readUsers', 'mailto'), 'bucketSize' => 100000),
                 'zt_module'         => array('mode' => 'snapshot', 'primaryKey' => 'id'),
                 'zt_productplan'    => array('mode' => 'snapshot', 'primaryKey' => 'id'),
                 'zt_projectproduct' => array('mode' => 'snapshot', 'primaryKey' => 'id'),
                 'zt_projectstory'   => array('mode' => 'snapshot', 'primaryKey' => 'id'),
                 'zt_release'        => array('mode' => 'snapshot', 'primaryKey' => 'id', 'excludedColumns' => array('mailto')),
                 'zt_team'           => array('mode' => 'snapshot', 'primaryKey' => 'id'),
-                'zt_testrun'        => array('mode' => 'rewrite', 'primaryKey' => 'id', 'idWatermark' => 'id', 'timeWatermark' => 'lastEditedDate', 'bucketSize' => 100000),
+                'zt_testrun'        => array('mode' => 'rewrite', 'primaryKey' => 'id', 'idWatermark' => 'id', 'timeWatermark' => 'editedDate', 'changeWatermarks' => $changeWatermarks, 'bucketSize' => 100000),
                 'zt_testsuite'      => array('mode' => 'snapshot', 'primaryKey' => 'id'),
             ),
         );

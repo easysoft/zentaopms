@@ -188,7 +188,7 @@ class olapSyncRunner
         $maxID = $this->maxID($table, $spec['primaryKey']);
         if($maxID <= (int)$row->watermarkID) return $this->complete($row, null, (int)$row->watermarkID, $row->watermarkTime, 0, false, $spec);
 
-        $published = $this->service->publishAppend($table, (int)$row->activeGeneration, (int)$row->watermarkID, $row->watermarkTime, $this->batchID($table, 'append', (int)$row->activeGeneration));
+        $published = $this->service->publishAppend($table, (int)$row->activeGeneration, (int)$row->watermarkID, $row->watermarkTime, $this->batchID($table, 'append', (int)$row->activeGeneration), $maxID);
         if($published === false) throw new RuntimeException($this->service->lastError() ?: 'olap_publish_failed');
         $nextWatermark = (int)($published['manifest']['watermarkID'] ?? $maxID);
         return $this->complete($row, $published, max((int)$row->watermarkID, $nextWatermark), $row->watermarkTime, $published['rowsExported'] ?? 0, false, $spec);
@@ -199,22 +199,33 @@ class olapSyncRunner
         $full   = $initial || $forceFull || $this->fullReconcileDue($row, $spec);
         $rows   = 0;
         $maxID  = (int)$row->watermarkID;
+        $safeID = $this->maxID($table, $spec['idWatermark']);
         $buckets = array();
         if($full)
         {
-            $maxID = $this->maxID($table, $spec['primaryKey']);
+            $maxID = $safeID;
             $lastBucket = $maxID > 0 ? intdiv($maxID, (int)$spec['bucketSize']) : 0;
             $buckets = range(0, $lastBucket);
         }
         else
         {
             $windowStart = $this->windowStart((string)$row->watermarkTime, (int)$spec['overlapSeconds']);
-            $newIDs      = $this->queryIDs('SELECT `' . $spec['idWatermark'] . '` FROM `' . $this->physicalTable($table) . '` WHERE `' . $spec['idWatermark'] . '` > ' . (int)$row->watermarkID);
-            $changedIDs  = $this->queryIDs('SELECT `' . $spec['idWatermark'] . '` FROM `' . $this->physicalTable($table) . '` WHERE `' . $spec['timeWatermark'] . '` >= ' . $this->quote($windowStart) . ' AND `' . $spec['timeWatermark'] . '` < ' . $this->quote($safeTime));
-            $ids         = array_values(array_unique(array_merge($newIDs, $changedIDs)));
-            $buckets     = array_values(array_unique(array_map(static fn(int $id): int => intdiv($id, (int)$spec['bucketSize']), $ids)));
+            $this->collectBuckets(
+                olapSyncPlan::newRowsQuery($table, (int)$row->watermarkID, $this->physicalTable($table), $safeID),
+                (int)$spec['bucketSize'],
+                $buckets
+            );
+            foreach(olapSyncPlan::changeWatermarks($table) as $watermark)
+            {
+                $this->collectBuckets(
+                    olapSyncPlan::changedRowsQuery($table, $windowStart, $safeTime, $this->physicalTable($table), $watermark),
+                    (int)$spec['bucketSize'],
+                    $buckets
+                );
+            }
+            $buckets = array_keys($buckets);
             sort($buckets);
-            if($newIDs) $maxID = max($maxID, max($newIDs));
+            $maxID = max($maxID, $safeID);
         }
 
         foreach($buckets as $bucket)
@@ -267,17 +278,47 @@ class olapSyncRunner
         return (int)($row['max_id'] ?? 0);
     }
 
-    private function queryIDs(string $sql): array
+    private function collectBuckets(string $sql, int $bucketSize, array &$buckets): void
     {
-        $statement = $this->dao->query($sql);
-        if($statement === false) throw new RuntimeException('olap_candidate_query_failed');
-        $ids = array();
-        while($row = $statement->fetch(PDO::FETCH_ASSOC))
+        if($bucketSize <= 0) throw new RuntimeException('olap_bucket_size_invalid');
+
+        $connection = property_exists($this->dao, 'dbh') ? $this->dao->dbh : null;
+        $buffered   = null;
+        $statement  = null;
+        try
         {
-            $id = (int)reset($row);
-            if($id >= 0) $ids[$id] = $id;
+            if($connection instanceof PDO && $connection->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql')
+            {
+                try
+                {
+                    $buffered = $connection->getAttribute(PDO::MYSQL_ATTR_USE_BUFFERED_QUERY);
+                    $connection->setAttribute(PDO::MYSQL_ATTR_USE_BUFFERED_QUERY, false);
+                }
+                catch(Throwable $e)
+                {
+                    $buffered = null;
+                }
+            }
+
+            $statement = $this->dao->query($sql);
+            if($statement === false) throw new RuntimeException('olap_candidate_query_failed');
+            while($row = $statement->fetch(PDO::FETCH_ASSOC))
+            {
+                $id = (int)reset($row);
+                if($id >= 0) $buckets[intdiv($id, $bucketSize)] = true;
+            }
         }
-        return array_values($ids);
+        finally
+        {
+            try
+            {
+                if($statement !== null && method_exists($statement, 'closeCursor')) $statement->closeCursor();
+                if($buffered !== null) $connection->setAttribute(PDO::MYSQL_ATTR_USE_BUFFERED_QUERY, $buffered);
+            }
+            catch(Throwable $e)
+            {
+            }
+        }
     }
 
     private function windowStart(string $watermarkTime, int $seconds): string
@@ -289,12 +330,6 @@ class olapSyncRunner
     private function physicalTable(string $table): string
     {
         return str_starts_with($table, 'zt_') ? $this->tablePrefix . substr($table, 3) : $table;
-    }
-
-    private function quote(string $value): string
-    {
-        if(is_object($this->dao) && method_exists($this->dao, 'quote')) return $this->dao->quote($value);
-        return "'" . str_replace("'", "''", $value) . "'";
     }
 
     private function batchID(string $table, string $kind, int $generation, ?int $bucket = null): string

@@ -128,16 +128,18 @@ class olapSyncService
      * @param  int         $watermarkID
      * @param  string|null $watermarkTime
      * @param  string|null $syncID
+     * @param  int|null    $upperID
      * @access public
      * @return array|false
      */
-    public function publishAppend(string $table, int $expectedGeneration, int $watermarkID, ?string $watermarkTime = null, ?string $syncID = null): array|false
+    public function publishAppend(string $table, int $expectedGeneration, int $watermarkID, ?string $watermarkTime = null, ?string $syncID = null, ?int $upperID = null): array|false
     {
         $this->lastError = '';
         $spec = olapSyncConfig::resolved($table);
         if($spec === null || $spec['mode'] !== 'append') return $this->fail('append_mode_required');
 
         $where = '`' . $spec['idWatermark'] . '` > ' . $watermarkID;
+        if($upperID !== null) $where .= ' AND `' . $spec['idWatermark'] . '` <= ' . $upperID;
         if(!empty($spec['where'])) $where = '(' . $spec['where'] . ') AND ' . $where;
         return $this->publishRows($table, $spec, 'append', 0, $expectedGeneration, $watermarkID, $watermarkTime, $where, true, $syncID);
     }
@@ -375,6 +377,8 @@ class olapSyncService
      */
     private function columns(string $table, array $spec): array
     {
+        /* Long-running cron runners may still hold the schema cached before an upgrade. */
+        if(method_exists($this->dao, 'clearTablesDescCache')) $this->dao->clearTablesDescCache();
         $description = $this->dao->descTable($this->physicalTable($table));
         if(empty($description)) return array();
 
