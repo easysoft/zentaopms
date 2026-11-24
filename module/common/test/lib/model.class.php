@@ -1405,4 +1405,32 @@ class commonModelTest extends baseTest
         return commonModel::isDevopsHomeMenuPage() ? '1' : '0';
     }
 
+    /**
+     * 测试页面来源键。
+     * Test getPageSourceKey.
+     *
+     * @param  string $module
+     * @param  string $method
+     * @param  array  $params
+     * @access public
+     * @return string
+     */
+    public function getPageSourceKeyTest(string $module, string $method, array $params): string
+    {
+        return $this->instance->getPageSourceKey($module, $method, $params);
+    }
+
+    /**
+     * 测试页面对象 ID。
+     * Test getPageSourceId.
+     *
+     * @param  string $module
+     * @access public
+     * @return int
+     */
+    public function getPageSourceIdTest(string $module): int
+    {
+        return $this->invokeArgs('getPageSourceId', [$module]);
+    }
+
 }
