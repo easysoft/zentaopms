@@ -280,6 +280,36 @@ class spaceModel extends model
     }
 
     /**
+     * 检查用户是否可以访问指定空间。
+     * Check whether the user can access the space.
+     *
+     * @param  int    $spaceID
+     * @param  string $account
+     * @access public
+     * @return bool
+     */
+    public function canAccess(int $spaceID, string $account = ''): bool
+    {
+        if(empty($spaceID)) return false;
+
+        $space = $this->dao->select('id,acl')->from(TABLE_SPACE)
+            ->where('id')->eq($spaceID)
+            ->andWhere('deleted')->eq(0)
+            ->fetch();
+        if(empty($space)) return false;
+
+        if($space->acl == 'open') return true;
+        $currentAccount = $this->app->user->account;
+        if(!$account) $account = $currentAccount;
+        if(!empty($this->app->user->admin) && $account === $currentAccount) return true;
+
+        if(!empty($this->getSpaceUsers($spaceID, '', $account))) return true;
+        if(!empty($this->getGroupMembersBySpace($spaceID, false, $account))) return true;
+        if(!empty($this->getRepoUsersBySpace($spaceID, $account))) return true;
+        return false;
+    }
+
+    /**
      * 通过空间ID列表获取空间列表。
      * Get space list by space ID list.
      *
@@ -669,14 +699,18 @@ class spaceModel extends model
      *
      * @param  int    $spaceID
      * @param  string $role
+     * @param  string $account
      * @access public
      * @return array
      */
-    public function getSpaceUsers(int $spaceID, string $role = ''): array
+    public function getSpaceUsers(int $spaceID, string $role = '', string $account = ''): array
     {
-        return $this->dao->select('account')->from(TABLE_DEVOPSSPACEUSER)
-            ->where('space')->eq($spaceID)
-            ->beginIf($role)->andWhere('role')->eq($role)->fi()
+        return $this->dao->select('t1.account')->from(TABLE_DEVOPSSPACEUSER)->alias('t1')
+            ->leftJoin(TABLE_USER)->alias('t2')->on('t1.account = t2.account')
+            ->where('t1.space')->eq($spaceID)
+            ->andWhere('t2.deleted')->eq(0)
+            ->beginIF($account)->andWhere('t1.account')->eq($account)->fi()
+            ->beginIF($role)->andWhere('t1.role')->eq($role)->fi()
             ->fetchPairs('account', 'account');
     }
 
@@ -684,17 +718,19 @@ class spaceModel extends model
      * 根据空间ID获取所有成员。
      * Get all members by spaceID.
      *
-     * @param  int $spaceID
+     * @param  int    $spaceID
+     * @param  string $account
      * @access public
      * @return array
      */
-    public function getRepoUsersBySpace(int $spaceID = 0): array
+    public function getRepoUsersBySpace(int $spaceID = 0, string $account = ''): array
     {
         return $this->dao->select('t1.*, t2.name AS `repoName`, t2.`spaceID` AS space')->from(TABLE_DEVOPSREPOUSER)->alias('t1')
             ->leftJoin(TABLE_REPO)->alias('t2')->on('t1.repo = t2.id')
             ->leftJoin(TABLE_USER)->alias('t3')->on('t1.account = t3.account')
             ->where('t2.deleted')->eq(0)
             ->andWhere('t3.deleted')->eq(0)
+            ->beginIF($account)->andWhere('t1.account')->eq($account)->fi()
             ->beginIF($spaceID)->andWhere('t2.`spaceID`')->eq($spaceID)->fi()
             ->beginIF(!$spaceID)->andWhere('t2.`spaceID`')->ne(0)->fi()
             ->fetchAll();
@@ -704,17 +740,19 @@ class spaceModel extends model
      * 根据空间ID获取所有成员。
      * Get all members by spaceID.
      *
-     * @param  int $spaceID
-     * @param  bool $allVision
+     * @param  int    $spaceID
+     * @param  bool   $allVision
+     * @param  string $account
      * @access public
      * @return array
      */
-    public function getGroupMembersBySpace(int $spaceID = 0, bool $allVision = false): array
+    public function getGroupMembersBySpace(int $spaceID = 0, bool $allVision = false, string $account = ''): array
     {
         return $this->dao->select('t1.*, t2.id AS `groupID`, t2.name AS `groupName`, t2.`devopsSpace` AS space')->from(TABLE_USERGROUP)->alias('t1')
             ->leftJoin(TABLE_GROUP)->alias('t2')
             ->on('t1.`group` = t2.id')
             ->where('t2.project')->eq(0)
+            ->beginIF($account)->andWhere('t1.account')->eq($account)->fi()
             ->beginIF($spaceID)->andWhere('t2.`devopsSpace`')->eq($spaceID)->fi()
             ->beginIF(!$spaceID)->andWhere('t2.`devopsSpace`')->ne(0)->fi()
             ->beginIF(!$allVision)->andWhere('t2.vision')->eq($this->config->vision)->fi()
