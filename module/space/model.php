@@ -55,7 +55,7 @@ class spaceModel extends model
             ->orWhere('acl')->eq('open')
             ->markRight()
             ->beginIF($query)->andWhere($query)->fi()
-            ->orderBy('id_desc')
+            ->orderBy('id_asc')
             ->page($pager)
             ->fetchAll('id');
 
