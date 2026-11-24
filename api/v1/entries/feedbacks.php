@@ -35,7 +35,7 @@ class feedbacksEntry extends entry
         $result = array();
         foreach($feedbacks as $feedback)
         {
-            $result[] = $this->format($feedback, 'openedBy:user,openedDate:time,reviewedBy:user,reviewedDate:time,processedBy:user,processedDate:time,closedBy:user,closedDate:time,editedBy:user,editedDate:time,assignedTo:user,mailto:userList,deleted:bool');
+            $result[] = $this->format($feedback, 'createdBy:user,createdDate:time,reviewedBy:user,reviewedDate:time,processedBy:user,processedDate:time,closedBy:user,closedDate:time,editedBy:user,editedDate:time,assignedTo:user,mailto:userList,deleted:bool');
         }
 
         $data = array();
@@ -70,7 +70,7 @@ class feedbacksEntry extends entry
 
         $feedback = $this->loadModel('feedback')->getById($data->id);
 
-        return $this->send(201, $this->format($feedback, 'openedBy:user,openedDate:time,reviewedBy:user,reviewedDate:time,processedBy:user,processedDate:time,closedBy:user,closedDate:time,editedBy:user,editedDate:time,assignedTo:user,assignedDate:time,feedbackBy:user,mailto:userList,deleted:bool'));
+        return $this->send(201, $this->format($feedback, 'createdBy:user,createdDate:time,reviewedBy:user,reviewedDate:time,processedBy:user,processedDate:time,closedBy:user,closedDate:time,editedBy:user,editedDate:time,assignedTo:user,assignedDate:time,feedbackBy:user,mailto:userList,deleted:bool'));
     }
 
     /**
