@@ -196,35 +196,31 @@ class formBase extends wg
                     if(!empty($objectID)) $autoSaveConfig['objectID'] = $objectID;
                 }
 
-                /*
-                 * TODO【创建表单缓存来源-创建页注入】
-                 * 改动：创建页声明 sourceBinding 时写入 globalEntry 或 sourceKey；story 按类型细分 formId。
-                 * 逻辑：全局入口优先于请求头；global 命中时清理 sourceKey；请求头只原样写入，
-                 *       不校验格式与长度；未命中时由前端按 other 处理。
-                 * 设计（伪代码）：
-                 *   if($app->rawMethod === 'create' && !empty($autoSaveConfig['sourceBinding']))
-                 *   {
-                 *       $sourceParams = $app->getParams();
-                 *       $globalKey    = $app->control->loadModel('common')->getAutoSaveGlobalSource($sourceParams);
-                 *       if($globalKey === 'global')
-                 *       {
-                 *           unset($autoSaveConfig['sourceKey']);
-                 *           $autoSaveConfig['globalEntry'] = true;
-                 *       }
-                 *       else
-                 *       {
-                 *           unset($autoSaveConfig['globalEntry']);
-                 *           $header = $_SERVER['HTTP_X_ZIN_SOURCE'] ?? '';
-                 *           if($header !== '') $autoSaveConfig['sourceKey'] = $header;
-                 *       }
-                 *       if($app->rawModule === 'story')
-                 *       {
-                 *           $storyType = $sourceParams['storyType'] ?? '';
-                 *           if($storyType !== '') $autoSaveConfig['formId'] = 'form-story-create-' . strtolower((string)$storyType);
-                 *       }
-                 *   }
-                 * 影响：仅影响声明 sourceBinding 的创建页；copy、edit、change 与未声明页面保持原配置。
-                 */
+                if($app->rawMethod === 'create' && !empty($autoSaveConfig['sourceBinding']))
+                {
+                    $sourceParams = $app->getParams();
+                    $globalKey    = $app->control->loadModel('common')->getAutoSaveGlobalSource($sourceParams);
+                    if($globalKey === 'global')
+                    {
+                        unset($autoSaveConfig['sourceKey']);
+                        $autoSaveConfig['globalEntry'] = true;
+                    }
+                    else
+                    {
+                        unset($autoSaveConfig['globalEntry']);
+                        $header = isset($_SERVER['HTTP_X_ZIN_SOURCE']) ? (string)$_SERVER['HTTP_X_ZIN_SOURCE'] : '';
+                        if($header !== '') $autoSaveConfig['sourceKey'] = $header;
+                    }
+
+                    if($app->rawModule === 'story')
+                    {
+                        $storyType = $sourceParams['storyType'] ?? '';
+                        if($storyType !== '')
+                        {
+                            $autoSaveConfig['formId'] = 'form-story-create-' . strtolower((string)$storyType);
+                        }
+                    }
+                }
 
                 $props = array_merge($props, zui::create('zentaoAjaxForm', array('autoSave' => $autoSaveConfig)));
             }

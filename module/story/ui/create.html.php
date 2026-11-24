@@ -97,14 +97,9 @@ $pinnedItems = !empty($this->config->{$type}->custom->createFields) ? $this->con
 $createFields->autoLoad('product', array('items' => 'product,module,twinsStory,plan,parent,grade,reviewer,region,lane,assignedTo,' . (!empty($lang->{$type}->flowExtraFields) ? implode(',', $lang->{$type}->flowExtraFields) : ''), 'updateOrders' => true));
 if($type != 'story') $createFields->autoLoad('branch', 'module,plan');
 
-/*
- * TODO【创建表单缓存来源-需求创建页声明】
- * 改动：非复制创建时给 $autoSave 增加 sourceBinding=true；复制页继续使用 objectID。
- * 逻辑：Story、Epic、Requirement 复用本视图，来源段由 formbase 按 storyType 区分 formId。
- * 影响：仅需求类创建页缓存键。
- */
 $autoSave = array('extraFields' => array('branches', 'modules', 'plans'));
 if($copyStoryID) $autoSave['objectID'] = $copyStoryID;
+else             $autoSave['sourceBinding'] = true;
 
 formGridPanel
 (

@@ -35,14 +35,10 @@ formGridPanel
     set::title($lang->testcase->create),
     set::fields($fields),
     set::data($case),
-    /*
-     * TODO【创建表单缓存来源-用例创建页声明与参数保留】
-     * 改动：非复制创建时给 autoSave 增加 sourceBinding=true；loadUrl 追加 extras。
-     * 逻辑：切换产品触发局部刷新时必须保留 from=global，否则全局入口来源丢失。
-     * 影响：仅用例创建页缓存键；复制页仍使用 objectID。
-     */
-    set::autoSave($copyTestcaseID ? array('objectID' => $copyTestcaseID) : null),
-    set::loadUrl(helper::createLink('testcase', $app->rawMethod, "productID={product}&branch={branch}&moduleID={module}&from=$from&param=$param")),
+    set::autoSave($copyTestcaseID ? array('objectID' => $copyTestcaseID) : array('sourceBinding' => true)),
+    set::loadUrl(createLink('testcase', $app->rawMethod,
+        "productID={product}&branch={branch}&moduleID={module}"
+        . "&from=$from&param=$param&extras=$extras")),
     !empty($gobackLink) ? set::backUrl($gobackLink) : null,
     on::change('#story', 'changeStory'),
     on::change('[name=product]', 'loadProduct'),

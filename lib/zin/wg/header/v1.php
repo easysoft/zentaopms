@@ -464,12 +464,9 @@ class header extends wg
                 case 'testcase':
                     $params = "productID=$productID&branch=&moduleID=0&from=&param=0&storyID=0&extras=from=global";
                     break;
-                /*
-                 * TODO【创建表单缓存来源-全局菜单反馈入口】
-                 * 改动：全局菜单的 feedback 创建入口补充 extras=from=global。
-                 * 逻辑：全局入口统一携带 from=global，创建页据此写入 globalEntry。
-                 * 影响：仅 feedback 全局入口；其余入口参数不变。
-                 */
+                case 'feedback':
+                    $params = "extras=from=global";
+                    break;
                 case 'execution':
                     $projectID = isset($_SESSION['project']) ? $_SESSION['project'] : 0;
                     $params = "projectID={$projectID}&executionID=0&copyExecutionID=0&planID=0&confirm=no&productID=0&extra=from=global";

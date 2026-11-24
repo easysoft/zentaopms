@@ -3298,12 +3298,9 @@ eof;
                 case 'testcase':
                     $params = "productID=$productID&branch=&moduleID=0&from=&param=0&storyID=0&extras=from=global";
                     break;
-                /*
-                 * TODO【创建表单缓存来源-全局创建菜单反馈入口】
-                 * 改动：全局创建对象菜单的 feedback 入口补充 extras=from=global。
-                 * 逻辑：全局入口统一携带 from=global，创建页据此写入 globalEntry。
-                 * 影响：仅 feedback 全局入口；其余入口参数不变。
-                 */
+                case 'feedback':
+                    $params = "extras=from=global";
+                    break;
                 case 'execution':
                     $projectID = isset($_SESSION['project']) ? $_SESSION['project'] : 0;
                     $params = "projectID={$projectID}&executionID=0&copyExecutionID=0&planID=0&confirm=no&productID=0&extra=from=global";
@@ -4240,7 +4237,15 @@ EOF;
      */
     public function getAutoSaveGlobalSource(array $params): string
     {
-        return '';
+        foreach(array('extras', 'extra', 'cardPosition') as $key)
+        {
+            if(empty($params[$key])) continue;
+
+            $extra = str_replace(array(',', ' '), array('&', ''), (string)$params[$key]);
+            parse_str($extra, $parsed);
+            if(isset($parsed['from']) && $parsed['from'] === 'global') return 'global';
+        }
+        return 'other';
     }
 
     /**

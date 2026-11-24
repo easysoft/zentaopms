@@ -1433,4 +1433,17 @@ class commonModelTest extends baseTest
         return $this->invokeArgs('getPageSourceId', [$module]);
     }
 
+    /**
+     * 测试全局入口标记。
+     * Test getAutoSaveGlobalSource.
+     *
+     * @param  array $params
+     * @access public
+     * @return string
+     */
+    public function getAutoSaveGlobalSourceTest(array $params): string
+    {
+        return $this->instance->getAutoSaveGlobalSource($params);
+    }
+
 }
