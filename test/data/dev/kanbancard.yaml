@@ -58,9 +58,9 @@ fields:
       type: timestamp
       format: "YY/MM/DD"
       postfix: "\t"
-    - field: lastEditedBy
+    - field: editedBy
       range: ""
-    - field: lastEditedDate
+    - field: editedDate
       range: ""
     - field: archivedBy
       range: ""
