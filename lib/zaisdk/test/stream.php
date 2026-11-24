@@ -94,7 +94,7 @@ zaiTest::assertSame('application/json', $send['request']['headers']['Content-Typ
 zaiTest::assertSame('text/event-stream', $stream['request']['headers']['Accept'] ?? '', 'stream 请求 Accept 为 text/event-stream');
 zaiTest::assertTrue(empty($stream['request']['multipart']), 'stream 不是 multipart');
 
-/* 1.4 Coding 事件流允许正常 EOF，不要求 [DONE]。 */
+/* 2.0 Coding 事件流允许正常 EOF，不要求 [DONE]。 */
 zaiFakeTransport::reset();
 zaiFakeTransport::$responder = function(): array {
     return array('status' => 200, 'headers' => array('content-type' => 'text/event-stream'), 'body' => "id: evt-2\nevent: turn.updated\ndata: {\"status\":\"running\"}\n\n");
@@ -121,7 +121,7 @@ zaiFakeTransport::$responder = function(): array {
 };
 zaiTest::assertThrows(zaiClientError::INVALID_RESPONSE, function(): void {
     foreach(zaiTestV1Client()->messages->stream('s1') as $event) {}
-}, '1.4 普通消息流缺少 [DONE] 仍然报错');
+}, '2.0 普通消息流缺少 [DONE] 仍然报错');
 
 zaiFakeTransport::reset();
 zaiFakeTransport::$responder = function(): array {
@@ -129,6 +129,6 @@ zaiFakeTransport::$responder = function(): array {
 };
 zaiTest::assertThrows(zaiClientError::INVALID_RESPONSE, function(): void {
     foreach(zaiTestV1Client()->chat->messages->stream('c1') as $event) {}
-}, '1.4 Chat 消息流缺少 [DONE] 仍然报错');
+}, '2.0 Chat 消息流缺少 [DONE] 仍然报错');
 
 exit(zaiTest::summary('stream'));

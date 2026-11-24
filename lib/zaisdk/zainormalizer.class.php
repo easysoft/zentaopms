@@ -10,7 +10,7 @@ declare(strict_types=1);
 final class zaiNormalizer
 {
     /**
-     * 1.4 模型记录同时带数字配置 id 与字符串 model_id；工作流下拉统一读取 id。
+     * 2.0 模型记录同时带数字配置 id 与字符串 model_id；工作流下拉统一读取 id。
      *
      * @param  array $data
      * @access public

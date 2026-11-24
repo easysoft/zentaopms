@@ -131,18 +131,18 @@ zaiTestClient()->sessions->list(array('page' => 2, 'agent_id' => 'a-1'));
 $sessionsUrl = zaiFakeTransport::last()['url'];
 zaiTest::assertTrue(strpos($sessionsUrl, 'page=2') !== false && strpos($sessionsUrl, 'agent_id=a-1') !== false, '会话列表查询参数正常透传');
 
-/* 1.4 模型：保留 model_id，同时补工作流兼容字段 id。 */
+/* 2.0 模型：保留 model_id，同时补工作流兼容字段 id。 */
 zaiFakeTransport::reset();
 zaiFakeTransport::$responder = function(): array {
     return array('status' => 200, 'headers' => array('content-type' => 'application/json'), 'body' => '{"models":[{"id":9,"model_id":"deepseek-v4-flash","name":"Flash","model_type":"chat","created_at":"2026-11-01"}]}');
 };
 $v1Models = zaiTestV1Client()->settings->models->list();
-zaiTest::assertSame('deepseek-v4-flash', $v1Models['models'][0]['model_id'] ?? null, '1.4 模型保留 model_id');
-zaiTest::assertSame('deepseek-v4-flash', $v1Models['models'][0]['id'] ?? null, '1.4 模型附加兼容 id=model_id');
+zaiTest::assertSame('deepseek-v4-flash', $v1Models['models'][0]['model_id'] ?? null, '2.0 模型保留 model_id');
+zaiTest::assertSame('deepseek-v4-flash', $v1Models['models'][0]['id'] ?? null, '2.0 模型附加兼容 id=model_id');
 
-/* 1.4 顶层 models 与 settings.models 指向同一资源。 */
+/* 2.0 顶层 models 与 settings.models 指向同一资源。 */
 zaiFakeTransport::reset();
 zaiTestV1Client()->models->list();
-zaiTest::assertTrue(strpos(zaiFakeTransport::last()['url'], '/v1/zai/models') !== false, '1.4 顶层 models 是兼容别名');
+zaiTest::assertTrue(strpos(zaiFakeTransport::last()['url'], '/v1/zai/models') !== false, '2.0 顶层 models 是兼容别名');
 
 exit(zaiTest::summary('shape'));
