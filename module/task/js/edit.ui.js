@@ -69,6 +69,32 @@ function loadExecutionStories(executionID, moduleID)
     });
 }
 
+// #region
+// 入参：executionID（int，执行 ID，来自编辑页 [name=execution] 的当前值）
+// 权限：无（仅生成前端链接；是否展示由服务端 hasPriv 计算出的 manageLinkList 是否为空决定）
+// 参照：module/task/js/batchedit.ui.js 的 renderRowData() 中拼装 pickerToolbar 的逻辑
+// 处理流程（伪代码）：
+//   if(!manageLinkList) return ''
+//   link = executionMultiple ? manageLinkList.execution.replace('{executionID}', executionID)
+//                            : manageLinkList.project.replace('{projectID}', projectID)
+//   return link ? [{'className': 'text-primary manageTeamBtn', 'key': 'manageTeam', 'text': manageTeamMemberText, 'icon': 'plus-solid-circle', 'url': link, 'data-toggle': 'modal', 'data-size': 'lg', 'data-dismiss': 'pick'}] : ''
+// 边界：manageLinkList 为空、模板为空，或未启用迭代且 projectID 为空 -> 返回 ''（不展示维护团队成员按钮）
+// 前端：返回值直接传给 picker.render({toolbar: ...})；空字符串表示清除工具栏
+// #endregion
+/**
+ * 获取指派给下拉中“维护团队成员”工具栏项。
+ * Get the manage team toolbar item for the assignedTo picker.
+ *
+ * @param  int    executionID
+ * @access public
+ * @return array|string
+ */
+function getManageTeamToolbar(executionID)
+{
+    // TODO: 按上方设计实现
+    return '';
+}
+
 /**
  * Load team members of the execution.
  *
@@ -81,6 +107,25 @@ function loadExecutionMembers(executionID)
     /* 如果任务状态是已关闭，不更新指派给字段。 */
     if($('input[name="status"]').val() === 'closed') return false;
 
+    /*
+     * TODO【任务编辑-维护团队成员-切换执行后链接指向】
+     * 现状：切换所属执行并确认后，仅用新执行的成员刷新指派给下拉的 items，未更新下拉工具栏“维护团队成员”的 url，点击后仍打开原执行的团队成员维护页。
+     * 设计（伪代码）：
+     *   const toolbar = getManageTeamToolbar(executionID);                 // 新增函数：按新执行生成工具栏项
+     *   $.getJSON(ajaxGetMembers, function(assignedToItems)
+     *   {
+     *       $assignedToPicker.render({items: assignedToItems, toolbar: toolbar}); // 同时刷新成员与“维护团队成员”链接
+     *       $assignedToPicker.$.setValue(oldAssignedTo);                   // 保持现有行为
+     *   });
+     *   $('#teamTable').find('.taskAssignedToBox').each(function()
+     *   {
+     *       const picker = $(this).zui('picker');
+     *       if(picker) picker.render({toolbar: toolbar});                  // 同步团队弹窗中已渲染成员行的下拉
+     *   });
+     * 备注：
+     *   - 单人任务指派给字段使用 taskAssignedTo 组件带工具栏；多人/串行任务的团队弹窗成员下拉同样带 .taskAssignedToBox，一并更新。
+     *   - 工具栏 item 结构必须与 lib/zin/wg/taskassignedto/v1.php 中一致（className/key/text/icon/url/data-toggle/data-size/data-dismiss）。
+     */
     const link = $.createLink('execution', 'ajaxGetMembers', 'executionID=' + executionID);
     $.getJSON(link, function(assignedToItems)
     {
@@ -325,6 +370,16 @@ window.renderRowData = function($row, index, row)
         const $team = info[0];
         const $preTeam = $row.prev().find('input[name^=team]').zui('picker');
         if($preTeam != undefined) $team.render({items: $preTeam.options.items});
+
+        /*
+         * TODO【任务编辑-维护团队成员-切换执行后链接指向】
+         * 现状：多人/串行任务的团队弹窗中，成员行的“指派给”下拉在初始化时沿用服务端渲染时的 manageLink（原执行），切换所属执行后新增行仍指向原执行。
+         * 设计（伪代码）：
+         *   $team.render({toolbar: getManageTeamToolbar($('[name=execution]').val())}); // 新增：按当前选中执行刷新维护团队链接
+         * 备注：
+         *   - renderRowData 在每行初始化时执行，可覆盖切换执行后新增的成员行。
+         *   - 保留上一行 items 的复制逻辑（保持现有行为）。
+         */
     })
 
     if(row && row.memberDisabled)
