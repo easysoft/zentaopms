@@ -6,25 +6,22 @@ title=测试 myZen::showWorkCount();
 timeout=0
 cid=17316
 
-- 测试默认参数调用属性hasTodoCount @1
-- 测试默认参数时taskCount初始化为0属性taskCount @0
-- 测试默认参数时storyCount初始化为0属性storyCount @0
-- 测试默认参数时bugCount初始化为0属性bugCount @0
-- 测试默认参数时caseCount初始化为0属性caseCount @0
-- 测试recTotal为100时属性hasTodoCount @1
-- 测试recPerPage为50时属性hasTodoCount @1
-- 测试pageID为2时属性hasTodoCount @1
+- 测试指派给admin的task数量 @0
+- 测试指派给admin的story数量 @0
+- 测试指派给admin的bug数量 @10
+- 测试指派给admin的testcase数量 @1
+- 测试指派给admin的testtask数量 @0
 
 */
 
 include dirname(__FILE__, 5) . '/test/lib/init.php';
 include dirname(__FILE__, 2) . '/lib/zen.class.php';
 
-zenData('task')->gen(0);
-zenData('story')->gen(0);
-zenData('bug')->gen(0);
-zenData('case')->gen(0);
-zenData('testtask')->gen(0);
+zenData('task')->gen(10);
+zenData('story')->gen(10);
+zenData('bug')->gen(10);
+zenData('case')->gen(10);
+zenData('testtask')->gen(10);
 zenData('user')->gen(10);
 zenData('product')->gen(5);
 zenData('project')->gen(5);
@@ -40,11 +37,8 @@ $tester->app->methodName = 'work';
 
 $myTest = new myZenTest();
 
-r($myTest->showWorkCountTest(0, 20, 1)) && p('hasTodoCount') && e('1'); // 测试默认参数调用
-r($myTest->showWorkCountTest(0, 20, 1)) && p('taskCount') && e('0'); // 测试默认参数时taskCount初始化为0
-r($myTest->showWorkCountTest(0, 20, 1)) && p('storyCount') && e('0'); // 测试默认参数时storyCount初始化为0
-r($myTest->showWorkCountTest(0, 20, 1)) && p('bugCount') && e('0'); // 测试默认参数时bugCount初始化为0
-r($myTest->showWorkCountTest(0, 20, 1)) && p('caseCount') && e('0'); // 测试默认参数时caseCount初始化为0
-r($myTest->showWorkCountTest(100, 20, 1)) && p('hasTodoCount') && e('1'); // 测试recTotal为100时
-r($myTest->showWorkCountTest(0, 50, 1)) && p('hasTodoCount') && e('1'); // 测试recPerPage为50时
-r($myTest->showWorkCountTest(0, 20, 2)) && p('hasTodoCount') && e('1'); // 测试pageID为2时
+r($myTest->showWorkCountTest('all', 0, 20, 1)) && p('task')     && e('0');  // 测试指派给admin的task数量
+r($myTest->showWorkCountTest('all', 0, 20, 1)) && p('story')    && e('0');  // 测试指派给admin的story数量
+r($myTest->showWorkCountTest('all', 0, 20, 1)) && p('bug')      && e('10'); // 测试指派给admin的bug数量
+r($myTest->showWorkCountTest('all', 0, 20, 1)) && p('testcase') && e('1');  // 测试指派给admin的testcase数量
+r($myTest->showWorkCountTest('all', 0, 20, 1)) && p('testtask') && e('0');  // 测试指派给admin的testtask数量
