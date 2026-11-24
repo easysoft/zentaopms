@@ -2441,38 +2441,17 @@ class screenModel extends model
         $chartOption = $this->metric->getEchartsOptions($resultHeader, $resultData);
         if(!$chartOption) return false;
 
-        /*
-         * TODO【大屏-度量项折线图-图例位置】
-         * 现状：大屏添加度量项后，前端组件默认图表配置为 legend.top=40，且 grid 未设置 top（ECharts 默认 top=60），
-         *       图例底部（约 64px）压入绘图区顶部；折线图 yAxis 使用 dataMin/dataMax，数据最高点正好落在绘图区上沿（约 60px），
-         *       因此图例与折线最高点重叠。
-         * 设计（伪代码）：
-         *   if(isset($component) && isset($component->option->chartOption))
-         *   {
-         *       $preChartOption = $component->option->chartOption;
-         *       $preChartOption->series = $chartOption['series'];                 // 保持现有行为
-         *       if(!isset($preChartOption->xAxis)) $preChartOption->xAxis = $chartOption['xAxis']; // 保持现有行为
-         *       $preChartOption->xAxis->data = $chartOption['xAxis']['data'];     // 保持现有行为
-         *       if(!isset($preChartOption->legend)) $preChartOption->legend = new stdclass();
-         *       $preChartOption->legend->top = 10;                                // 图例上移，底部约 34px，与 grid 顶部留出间距
-         *       return $preChartOption;                                           // 保持现有行为（提前返回）
-         *   }
-         *
-         *   ... // 标题、背景色、图例文字颜色等逻辑保持现有行为
-         *   if(!isset($chartOption['legend'])) $chartOption['legend'] = array();  // 保持现有行为
-         *   $chartOption['legend']['top'] = 10;                                    // 无组件配置时同样将图例上移
-         * 备注：
-         *   - 前端度量项默认配置来自 www/static/js 中的 Metrics 组件（legend.top=40、grid 无 top），不改前端产物，服务端统一收敛图例位置。
-         *   - legend 在前端组件配置中为 stdClass，在 metric 模型返回的数组中为 array，两个分支需分别按对象/数组赋值。
-         *   - 设计器没有图例位置的自定义入口，服务端覆盖 top 不会丢失用户设置。
-         */
-
         if(isset($component) && isset($component->option->chartOption))
         {
             $preChartOption = $component->option->chartOption;
             $preChartOption->series = $chartOption['series'];
             if(!isset($preChartOption->xAxis)) $preChartOption->xAxis = $chartOption['xAxis'];
             $preChartOption->xAxis->data = $chartOption['xAxis']['data'];
+
+            /* 图例上移，避免与折线图最高点重叠。Move up the legend to avoid overlapping the highest point of the line chart. */
+            if(!isset($preChartOption->legend)) $preChartOption->legend = new stdclass();
+            $preChartOption->legend->top = 10;
+
             return $preChartOption;
         }
 
@@ -2488,6 +2467,7 @@ class screenModel extends model
         $chartOption['backgroundColor'] = "#0B1727FF";
 
         if(!isset($chartOption['legend'])) $chartOption['legend'] = array();
+        $chartOption['legend']['top']                = 10;
         $chartOption['legend']['textStyle']['color'] = 'white';
         $chartOption['legend']['inactiveColor']      = 'gray';
 
