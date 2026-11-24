@@ -2290,22 +2290,6 @@ class testcaseModel extends model
     }
 
     /**
-     * 获取 xmind 文件内容。
-     * Get xmind file content.
-     *
-     * @param  string $fileName
-     * @access public
-     * @return string
-     */
-    public function getXmindImport(string $fileName): string
-    {
-        $xmlNode  = simplexml_load_file($fileName);
-        $testData = $this->xmlToArray($xmlNode);
-
-        return json_encode($testData);
-    }
-
-    /**
      * 保存 xmind 文件内容。
      * Save xmind file content to database.
      *
@@ -2616,10 +2600,10 @@ class testcaseModel extends model
      *
      * @param  object  $xml
      * @param  array   $options
-     * @access private
+     * @access public
      * @return array
      */
-    private function xmlToArray(object $xml, array $options = array()): array
+    public function xmlToArray(object $xml, array $options = array()): array
     {
         $defaults = array(
             'namespaceRecursive' => false, // Get XML doc namespaces recursively

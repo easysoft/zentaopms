@@ -13,13 +13,20 @@ class testcaseZen extends testcase
 {
     /**
      * 检查是否有产品，如果没有则跳转到创建产品的页面。
+     * 指定产品时还需检查当前用户是否有权访问该产品。
      * Check products.
      *
+     * @param  int    $productID
      * @access protected
      * @return void
      */
-    protected function checkProducts(): void
+    protected function checkProducts(int $productID = 0): void
     {
+        if($productID && !isset($this->products[$productID]))
+        {
+            $this->app->control->sendError($this->lang->product->accessDenied);
+        }
+
         $objectID = 0;
         $tab      = $this->app->tab == 'project' || $this->app->tab == 'execution' ? $this->app->tab : 'qa';
         if($this->app->tab == 'project')
@@ -3377,6 +3384,43 @@ class testcaseZen extends testcase
         $this->session->set('xmindImportType', $fetchResult['type']);
 
         return (int)$fetchResult['pID'];
+    }
+
+    /**
+     * 获取导入的 xmind 内容。
+     * Get imported xmind content.
+     *
+     * @param  string $folder
+     * @param  string $type
+     * @access public
+     * @return array
+     */
+    public function getXmindImportData(string $folder, string $type): array
+    {
+        if(empty($folder)) return array();
+
+        if($type == 'xml')
+        {
+            $xmlPath = $folder . '/content.xml';
+            if(!is_file($xmlPath)) return array();
+
+            $previousError = libxml_use_internal_errors(true);
+            $xmlNode = simplexml_load_file($xmlPath);
+            libxml_clear_errors();
+            libxml_use_internal_errors($previousError);
+            if($xmlNode === false) return array();
+
+            $content = json_encode($this->testcase->xmlToArray($xmlNode));
+        }
+        else
+        {
+            $jsonPath = $folder . '/content.json';
+            if(!is_file($jsonPath)) return array();
+            $content = file_get_contents($jsonPath);
+        }
+
+        $data = json_decode((string)$content, true);
+        return is_array($data) ? $data : array();
     }
 
     /**

@@ -2122,29 +2122,6 @@ class testcaseZenTest extends baseTest
     }
 
     /**
-     * Test getXmindImport method.
-     *
-     * @param  string $fileName
-     * @access public
-     * @return string|false
-     */
-    public function getXmindImportTest(string $fileName): string|false
-    {
-        if(!file_exists($fileName)) return false;
-
-        // Check if file can be loaded as XML (suppress XML errors)
-        libxml_use_internal_errors(true);
-        $xmlNode = simplexml_load_file($fileName);
-        libxml_clear_errors();
-        if($xmlNode === false) return false;
-
-        $result = $this->objectModel->getXmindImport($fileName);
-        if(dao::isError()) return dao::getError();
-
-        return $result;
-    }
-
-    /**
      * Test saveXmindImport method.
      *
      * @param  array $scenes
@@ -4080,6 +4057,22 @@ class testcaseZenTest extends baseTest
         if(dao::isError()) return dao::getError();
 
         return $result;
+    }
+
+    /**
+     * Test getXmindImportData method.
+     *
+     * @param  string $folder
+     * @param  string $type
+     * @access public
+     * @return array
+     */
+    public function getXmindImportDataTest(string $folder, string $type): array
+    {
+        $data = $this->invokeArgs('getXmindImportData', [$folder, $type]);
+        if(dao::isError()) return dao::getError();
+
+        return $data;
     }
 
     /**

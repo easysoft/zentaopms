@@ -2947,6 +2947,8 @@ class docModel extends model
     public function getLibFiles(string $type, int $objectID, string $browseType = '', int $param = 0, string $orderBy = 'id_desc', ?object $pager = null): array
     {
         if(!in_array($type, array('execution', 'project', 'product'))) return array();
+        if(empty($objectID)) return array();
+        if(!$this->loadModel($type)->checkPriv($objectID)) return array();
 
         $searchModule = "{$type}DocFile";
         $queryID      = (int)$param;

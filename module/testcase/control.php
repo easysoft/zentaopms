@@ -1255,7 +1255,7 @@ class testcase extends control
      */
     public function import(int $productID, string $branch = '0')
     {
-        $this->testcaseZen->checkProducts(); // 如果不存在产品，则跳转到产品创建页面。
+        $this->testcaseZen->checkProducts($productID); // 如果不存在产品或无权访问，则拦截。
 
         if($_POST)
         {
@@ -1405,7 +1405,7 @@ class testcase extends control
      */
     public function showImport(int $productID, string $branch = '0', int $pagerID = 1, int $maxImport = 0, string $insert = '')
     {
-        $this->testcaseZen->checkProducts(); // 如果不存在产品，则跳转到产品创建页面。
+        $this->testcaseZen->checkProducts($productID); // 如果不存在产品或无权访问，则拦截。
 
         /* Get file information. */
         $file    = $this->session->fileImport;
@@ -1945,31 +1945,6 @@ class testcase extends control
     }
 
     /**
-     * 获取 xmind 文件内容。
-     * Get xmind content.
-     *
-     * @access public
-     * @return void
-     */
-    public function getXmindImport()
-    {
-        if(!commonModel::hasPriv('testcase', 'importXmind')) $this->loadModel('common')->deny('testcase', 'importXmind');
-
-        if($this->session->xmindImportType == 'xml')
-        {
-            $xmlPath = $this->session->xmindImport . '/content.xml';
-            $results = str_replace(array('<', '>'), array('&lt;', '&gt;'), $this->testcase->getXmindImport($xmlPath));
-        }
-        else
-        {
-            $jsonPath = $this->session->xmindImport . '/content.json';
-            $results  = file_get_contents($jsonPath);
-        }
-
-        echo $results;
-    }
-
-    /**
      * 导入 xmind.
      * Import xmind.
      *
@@ -1980,6 +1955,8 @@ class testcase extends control
      */
     public function importXmind(int $productID, string $branch)
     {
+        $this->testcaseZen->checkProducts($productID);
+
         if($_POST)
         {
             $file = $this->loadModel('file')->getUpload('file');
@@ -2003,6 +1980,14 @@ class testcase extends control
             $result = $this->testcaseZen->parseUploadFile($productID, $branch);
             if(is_array($result)) return $this->send($result);
 
+            $result = (int)$result;
+            if($result !== $productID)
+            {
+                $this->testcaseZen->checkProducts($result);
+                $branches = $this->loadModel('branch')->getPairs($result, 'active');
+                $branch   = !empty($branches) ? (string)key($branches) : '0';
+            }
+
             return $this->send(array('result' => 'success', 'load' => $this->createLink('testcase', 'showXmindImport', "productID=$result&branch=$branch"), 'closeModal' => true));
         }
 
@@ -2023,7 +2008,9 @@ class testcase extends control
 
         if(!empty($_POST))
         {
-            $productID    = (int)$this->post->productID;
+            $productID = (int)$this->post->productID;
+            $this->testcaseZen->checkProducts($productID);
+
             $branch       = $this->post->branch;
             $isInsert     = (bool)$this->post->insert;
             $sceneList    = json_decode($this->post->sceneList,    true);
@@ -2050,6 +2037,7 @@ class testcase extends control
     public function showXmindImport(int $productID, string $branch)
     {
         if(!commonModel::hasPriv('testcase', 'importXmind')) $this->loadModel('common')->deny('testcase', 'importXmind');
+        $this->testcaseZen->checkProducts($productID);
 
         /* Set menu. */
         $this->testcaseZen->setMenu($this->session->project, 0, $productID, $branch);
@@ -2057,24 +2045,17 @@ class testcase extends control
         $product  = $this->product->getByID($productID);
         $branches = (isset($product->type) && $product->type != 'normal') ? $this->loadModel('branch')->getPairs($productID, 'active') : array();
 
-        if($this->session->xmindImportType == 'xml')
-        {
-            $xmlPath = $this->session->xmindImport . '/content.xml';
-            $results = str_replace(array('<', '>'), array('&lt;', '&gt;'), $this->testcase->getXmindImport($xmlPath));
-        }
-        else
-        {
-            $jsonPath = $this->session->xmindImport . '/content.json';
-            $results  = file_get_contents($jsonPath);
-        }
-        $results = json_decode($results, true);
+        $folder          = (string)$this->session->xmindImport;
+        $type            = (string)$this->session->xmindImportType;
+        $xmindImportData = $this->testcaseZen->getXmindImportData($folder, $type);
 
         $scenes = array();
-        if(!empty($results[0]['rootTopic'])) $scenes = $this->testcaseZen->processScene($results[0]['rootTopic']);
-        if(!empty($results['xmap-content']['sheet']['topic'])) $scenes = $this->testcaseZen->processScene($results['xmap-content']['sheet']['topic']);
+        if(!empty($xmindImportData[0]['rootTopic'])) $scenes = $this->testcaseZen->processScene($xmindImportData[0]['rootTopic']);
+        if(!empty($xmindImportData['xmap-content']['sheet']['topic'])) $scenes = $this->testcaseZen->processScene($xmindImportData['xmap-content']['sheet']['topic']);
 
         $this->view->title            = $this->lang->testcase->xmindImport;
         $this->view->settings         = $this->testcase->getMindConfig('xmind');
+        $this->view->xmindImportData  = $xmindImportData;
         $this->view->product          = $product;
         $this->view->productID        = $productID;
         $this->view->branch           = $branch;
