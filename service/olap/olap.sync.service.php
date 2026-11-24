@@ -13,6 +13,7 @@ class olapSyncService
     private string $lastError = '';
     private string $tablePrefix;
     private $progress;
+    private bool $generationMismatch = false;
 
     public function __construct(?object $dao = null, ?callable $publisher = null, ?string $stagingRoot = null, ?string $tablePrefix = null, ?callable $progress = null, ?callable $unpublisher = null)
     {
@@ -62,7 +63,8 @@ class olapSyncService
      */
     public function publishSnapshot(string $table, int $expectedGeneration = 0, ?string $syncID = null): array|false
     {
-        $this->lastError = '';
+        $this->lastError         = '';
+        $this->generationMismatch = false;
         $spec = olapSyncConfig::resolved($table);
         if($spec === null || $spec['mode'] !== 'snapshot') return $this->fail('snapshot_mode_required');
         return $this->publishFullSnapshot($table, $expectedGeneration, $syncID);
@@ -81,7 +83,8 @@ class olapSyncService
      */
     public function publishFullSnapshot(string $table, int $expectedGeneration = 0, ?string $syncID = null, int $watermarkID = 0, ?string $watermarkTime = null): array|false
     {
-        $this->lastError = '';
+        $this->lastError          = '';
+        $this->generationMismatch = false;
         $spec = olapSyncConfig::resolved($table);
         if($spec === null) return $this->fail('olap_config_unavailable');
 
@@ -109,7 +112,8 @@ class olapSyncService
      */
     public function publishRewrite(string $table, int $bucket, int $expectedGeneration, int $watermarkID = 0, ?string $watermarkTime = null, ?string $syncID = null): array|false
     {
-        $this->lastError = '';
+        $this->lastError          = '';
+        $this->generationMismatch = false;
         $spec = olapSyncConfig::resolved($table);
         if($spec === null || $spec['mode'] !== 'rewrite') return $this->fail('rewrite_mode_required');
 
@@ -134,7 +138,8 @@ class olapSyncService
      */
     public function publishAppend(string $table, int $expectedGeneration, int $watermarkID, ?string $watermarkTime = null, ?string $syncID = null, ?int $upperID = null): array|false
     {
-        $this->lastError = '';
+        $this->lastError          = '';
+        $this->generationMismatch = false;
         $spec = olapSyncConfig::resolved($table);
         if($spec === null || $spec['mode'] !== 'append') return $this->fail('append_mode_required');
 
@@ -153,6 +158,11 @@ class olapSyncService
     public function lastError(): string
     {
         return $this->lastError;
+    }
+
+    public function generationMismatch(): bool
+    {
+        return $this->generationMismatch;
     }
 
     public function setProgressCallback(?callable $progress): void
@@ -197,7 +207,8 @@ class olapSyncService
      */
     public function publishEmptySnapshot(string $table, int $expectedGeneration, string $syncID): array|false
     {
-        $this->lastError = '';
+        $this->lastError          = '';
+        $this->generationMismatch = false;
         $spec = olapSyncConfig::resolved($table);
         if($spec === null || $spec['mode'] !== 'snapshot' || empty($spec['emptyColumns'])) return $this->fail('empty_snapshot_not_supported');
         if(!$this->prepareStaging($syncID)) return false;
@@ -346,6 +357,7 @@ class olapSyncService
      */
     private function publishStaging(string $table, string $mode, int $bucket, int $expectedGeneration, int $watermarkID, ?string $watermarkTime, string $syncID, array $schema): array|false
     {
+        $this->generationMismatch = false;
         if(!is_callable($this->publisher)) return $this->fail('olap_publisher_unavailable');
         $payload = array(
             'schemaVersion'      => 1,
@@ -357,7 +369,7 @@ class olapSyncService
             'watermarkID'        => $watermarkID,
             'schema'             => $schema,
         );
-        if($watermarkTime !== null && $watermarkTime !== '') $payload['watermarkTime'] = (new DateTimeImmutable($watermarkTime))->format(DATE_ATOM);
+        if($watermarkTime !== null && $watermarkTime !== '') $payload['watermarkTime'] = (new DateTimeImmutable($watermarkTime, new DateTimeZone('UTC')))->format(DATE_ATOM);
 
         try
         {
@@ -365,7 +377,9 @@ class olapSyncService
         }
         catch(Throwable $e)
         {
-            return $this->fail('olap_publish_failed: ' . $e->getMessage());
+            $message = $e->getMessage();
+            if(str_contains($message, 'OLAP generation conflict') || preg_match('/OLAP manifest for .* does not exist/', $message)) $this->generationMismatch = true;
+            return $this->fail('olap_publish_failed: ' . $message);
         }
         if(!is_array($result)) return $this->fail('olap_publish_failed');
         $this->removeStaging($this->stagingRoot . $syncID);

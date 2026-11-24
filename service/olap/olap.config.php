@@ -80,10 +80,10 @@ class olapConfig
     public static function dataRoot(): string
     {
         $configured = self::$config === null ? '' : trim((string)(self::$config->dataRoot ?? ''));
-        if($configured !== '') return rtrim($configured, DIRECTORY_SEPARATOR);
+        if($configured !== '') return self::normalizeDirectory($configured);
         $root = trim((string)getenv('ZENTAO_OLAP_DATA_ROOT'));
         if($root === '') $root = '/var/lib/zentao-olap';
-        return rtrim($root, DIRECTORY_SEPARATOR);
+        return self::normalizeDirectory($root);
     }
 
     /**
@@ -100,11 +100,16 @@ class olapConfig
         $dataRoot = trim($dataRoot);
         if($dataRoot === '') return 'olap_data_root_empty';
         if(!self::isAbsolutePath($dataRoot)) return 'olap_data_root_relative';
+        if(self::isFilesystemRoot($dataRoot)) return 'olap_data_root_invalid';
 
         $lexicalRoot = self::collapsePath($dataRoot, $basePath);
         $resolvedRoot = self::resolvePath($dataRoot, $basePath);
         $resolvedWeb  = self::resolvePath($webRoot, $basePath);
-        if($resolvedRoot === '' || $resolvedWeb === '') return 'olap_data_root_invalid';
+        if($lexicalRoot === '' || $resolvedRoot === '' || $resolvedWeb === '' ||
+            self::isFilesystemRoot($lexicalRoot) || self::isFilesystemRoot($resolvedRoot))
+        {
+            return 'olap_data_root_invalid';
+        }
         if(self::pathIsInside($lexicalRoot, $resolvedWeb) || self::pathIsInside($resolvedRoot, $resolvedWeb))
         {
             return 'olap_data_root_in_web_root';
@@ -183,8 +188,9 @@ class olapConfig
     public static function stagingDir(): string
     {
         $path = trim((string)getenv('ZENTAO_OLAP_STAGING_DIR'));
-        if($path === '') $path = self::dataRoot() . DIRECTORY_SEPARATOR . 'staging';
-        return rtrim($path, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR;
+        if($path === '') $path = self::joinPath(self::dataRoot(), 'staging');
+        $path = self::normalizeDirectory($path);
+        return str_ends_with($path, DIRECTORY_SEPARATOR) ? $path : $path . DIRECTORY_SEPARATOR;
     }
 
     /**
@@ -199,7 +205,7 @@ class olapConfig
         if($token !== '') return $token;
 
         $file = trim((string)getenv('ZENTAO_OLAP_TOKEN_FILE'));
-        if($file === '') $file = self::dataRoot() . DIRECTORY_SEPARATOR . 'token';
+        if($file === '') $file = self::joinPath(self::dataRoot(), 'token');
         if(!is_file($file)) return '';
         return trim((string)@file_get_contents($file));
     }
@@ -260,6 +266,35 @@ class olapConfig
     {
         if(PHP_OS_FAMILY === 'Windows') return preg_match('/^(?:[A-Za-z]:[\\\\\/]|\\\\\\\\)/', $path) === 1;
         return str_starts_with($path, DIRECTORY_SEPARATOR);
+    }
+
+    private static function normalizeDirectory(string $path): string
+    {
+        $path = trim($path);
+        if($path === '') return '';
+        if(preg_match('/^[\\\\\/]+$/', $path) === 1) return DIRECTORY_SEPARATOR;
+        if(PHP_OS_FAMILY === 'Windows' && preg_match('/^[A-Za-z]:[\\\\\/]$/', $path))
+        {
+            return strtoupper(substr($path, 0, 2)) . DIRECTORY_SEPARATOR;
+        }
+        return rtrim($path, '/\\');
+    }
+
+    private static function joinPath(string $directory, string $child): string
+    {
+        $directory = self::normalizeDirectory($directory);
+        if($directory === '') return $child;
+        return (str_ends_with($directory, DIRECTORY_SEPARATOR) ? $directory : $directory . DIRECTORY_SEPARATOR) . ltrim($child, '/\\');
+    }
+
+    private static function isFilesystemRoot(string $path): bool
+    {
+        $path = str_replace('\\', '/', trim($path));
+        if($path === '/') return true;
+        if(PHP_OS_FAMILY !== 'Windows') return false;
+
+        if(preg_match('/^[A-Za-z]:\/?$/', $path) === 1) return true;
+        return preg_match('/^\/\/[^\/]+\/[^\/]+\/?$/', $path) === 1;
     }
 
     /**

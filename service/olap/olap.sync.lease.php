@@ -35,7 +35,7 @@ class olapSyncLease
         $ownerHash = hash('sha256', 'olap:' . $owner);
         if(!empty($row->leaderEnd) && (string)$row->leaderEnd >= $now && (string)$row->tokenHash !== $ownerHash) return false;
 
-        $leaseEnd = date('Y-m-d H:i:s', strtotime($now) + $this->leaseSeconds);
+        $leaseEnd = $this->addSeconds($now, $this->leaseSeconds);
         $affected = $this->dao->update(TABLE_SERVERNODE)
             ->set('state')->eq('active')
             ->set('role')->eq(self::ROLE)
@@ -103,5 +103,11 @@ class olapSyncLease
         $row = $statement === false ? false : $statement->fetch(PDO::FETCH_ASSOC);
         if(!is_array($row) || empty($row['server_time'])) throw new RuntimeException('olap_database_time_failed');
         return (string)$row['server_time'];
+    }
+
+    private function addSeconds(string $timestamp, int $seconds): string
+    {
+        $date = new DateTimeImmutable($timestamp, new DateTimeZone('UTC'));
+        return $date->modify('+' . max(0, $seconds) . ' seconds')->format('Y-m-d H:i:s');
     }
 }

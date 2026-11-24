@@ -4,7 +4,10 @@
  */
 class olapCompiler
 {
-    public const COMPATIBILITY_VERSION = 2;
+    /**
+     * SQL 编译器、校验器和兼容宏共同使用的协议版本。
+     */
+    public const COMPATIBILITY_VERSION = 3;
 
     /**
      * 获取 SQL 引用的业务表或逻辑视图名称。
@@ -15,8 +18,31 @@ class olapCompiler
      */
     public static function referencedTables(string $sql): array
     {
-        preg_match_all('/\b(?:FROM|JOIN)\s+[`"]?((?:zt|ztv)_[A-Za-z0-9_]+)[`"]?/i', self::cleanSQL($sql), $matches);
-        return array_values(array_unique(array_map('strtolower', $matches[1] ?? array())));
+        $tokens = self::tokenizeSQL($sql);
+        $tables = array();
+        $count  = count($tokens);
+        for($index = 0; $index < $count; $index++)
+        {
+            $token = $tokens[$index];
+            if($token['type'] !== 'word' || !in_array(strtoupper($token['value']), array('FROM', 'JOIN'), true)) continue;
+
+            $nextIndex = self::nextTokenIndex($tokens, $index);
+            if($nextIndex === null) continue;
+
+            $table = '';
+            while($nextIndex !== null)
+            {
+                $candidate = $tokens[$nextIndex];
+                if(!in_array($candidate['type'], array('word', 'identifier'), true)) break;
+                $table = (string)$candidate['value'];
+
+                $dotIndex = self::nextTokenIndex($tokens, $nextIndex);
+                if($dotIndex === null || $tokens[$dotIndex]['type'] !== 'symbol' || $tokens[$dotIndex]['value'] !== '.') break;
+                $nextIndex = self::nextTokenIndex($tokens, $dotIndex);
+            }
+            if(preg_match('/^(?:zt|ztv)_[A-Za-z0-9_]+$/i', $table)) $tables[] = strtolower($table);
+        }
+        return array_values(array_unique($tables));
     }
 
     /**
@@ -25,16 +51,21 @@ class olapCompiler
      * @param  string $sql
      * @param  string $target
      * @param  array  $tableMap
+     * @param  string $sourceDialect
      * @access public
      * @return object
      */
-    public static function compile(string $sql, string $target, array $tableMap = array()): object
+    public static function compile(string $sql, string $target, array $tableMap = array(), string $sourceDialect = 'duckdb'): object
     {
         $sql = trim($sql);
         $sql = rtrim($sql, " \t\n\r;");
         self::assertReadOnly($sql);
 
-        if($target !== 'mysql') $sql = self::quoteIdentifiers($sql);
+        if($target !== 'mysql')
+        {
+            $sql = self::quoteIdentifiers($sql, $sourceDialect);
+            if(strtolower($sourceDialect) === 'mysql') self::assertReadOnly($sql);
+        }
         if($target === 'duckdb' && $tableMap) $sql = self::mapTableIdentifiers($sql, $tableMap);
         if($target !== 'mysql') $sql = self::formatLimit($sql);
         if($target === 'duckdb') $sql = self::formatDuckDBFunctions($sql);
@@ -55,97 +86,192 @@ class olapCompiler
      */
     private static function assertReadOnly(string $sql): void
     {
-        $clean = self::cleanSQL($sql);
-        if(!preg_match('/^\s*(SELECT|WITH)\b/i', $clean)) throw new InvalidArgumentException('OLAP SQL is not a read-only SELECT');
-        if(str_contains(rtrim(trim($clean), ';'), ';')) throw new InvalidArgumentException('OLAP SQL must contain exactly one statement');
+        $tokens = self::tokenizeSQL($sql);
+        if(empty($tokens) || $tokens[0]['type'] !== 'word' || !in_array(strtoupper($tokens[0]['value']), array('SELECT', 'WITH'), true))
+        {
+            throw new InvalidArgumentException('OLAP SQL is not a read-only SELECT');
+        }
 
-        $securitySQL = preg_replace('/(?:\.|\bAS\s+)CREATE\b/i', ' SAFE_CREATE', $clean);
-        $securitySQL = preg_replace('/\bTRUNCATE\s*\(/i', 'SAFE_TRUNCATE(', $securitySQL);
+        $count = count($tokens);
+        for($index = 0; $index < $count; $index++)
+        {
+            if($tokens[$index]['type'] !== 'symbol' || $tokens[$index]['value'] !== ';') continue;
+            if(self::nextTokenIndex($tokens, $index) !== null) throw new InvalidArgumentException('OLAP SQL must contain exactly one statement');
+        }
+
         $forbidden = array(
             'ATTACH', 'INSTALL', 'LOAD', 'COPY', 'PRAGMA', 'CALL', 'EXPORT', 'IMPORT',
             'VACUUM', 'CHECKPOINT', 'INSERT', 'UPDATE', 'DELETE', 'MERGE',
-            'ALTER', 'DROP', 'CREATE', 'TRUNCATE', 'READ_CSV', 'READ_JSON', 'READ_PARQUET',
-            'READ_BLOB', 'READ_TEXT', 'READ_DATABASE', 'PARQUET_SCAN', 'CSV_SCAN',
-            'JSON_SCAN', 'GLOB', 'QUERY', 'QUERY_TABLE', 'MYSQL_SCAN', 'POSTGRES_SCAN',
-            'SQLITE_SCAN', 'ICEBERG_SCAN', 'DELTA_SCAN',
+            'ALTER', 'DROP', 'CREATE', 'TRUNCATE',
         );
-        foreach($forbidden as $keyword)
+        $fileFunctions = array(
+            'SNIFF_CSV', 'PARQUET_SCAN', 'CSV_SCAN', 'JSON_SCAN', 'GLOB', 'QUERY', 'QUERY_TABLE',
+            'MYSQL_SCAN', 'POSTGRES_SCAN', 'SQLITE_SCAN', 'ICEBERG_SCAN', 'DELTA_SCAN',
+            'PARQUET_METADATA', 'PARQUET_SCHEMA', 'PARQUET_FILE_METADATA', 'PARQUET_KV_METADATA',
+            'PARQUET_BLOOM_PROBE',
+        );
+        $tableFunctions = array('UNNEST', 'GENERATE_SERIES', 'RANGE');
+        for($index = 0; $index < $count; $index++)
         {
-            if(preg_match('/\b' . preg_quote($keyword, '/') . '\b/i', $securitySQL)) throw new InvalidArgumentException('OLAP SQL contains forbidden keyword');
+            $token = $tokens[$index];
+            if(!in_array($token['type'], array('word', 'identifier'), true)) continue;
+
+            $keyword = strtoupper($token['value']);
+            $nextIndex = self::nextTokenIndex($tokens, $index);
+            $next      = $nextIndex === null ? null : $tokens[$nextIndex];
+            if($token['type'] === 'word' && in_array($keyword, $forbidden, true) && !self::isExpressionIdentifier($tokens, $index))
+            {
+                if($keyword === 'TRUNCATE' && $next !== null && $next['type'] === 'symbol' && $next['value'] === '(') continue;
+                throw new InvalidArgumentException('OLAP SQL contains forbidden keyword');
+            }
+            if($next !== null && $next['type'] === 'symbol' && $next['value'] === '(' && (str_starts_with($keyword, 'READ_') || in_array($keyword, $fileFunctions, true)))
+            {
+                throw new InvalidArgumentException('OLAP SQL contains forbidden file reader');
+            }
+            if($token['type'] === 'word' && in_array($keyword, array('FROM', 'JOIN'), true))
+            {
+                if($next === null) continue;
+                $sourceIndex = $nextIndex;
+                while($sourceIndex !== null && $tokens[$sourceIndex]['type'] === 'word' && in_array(strtoupper($tokens[$sourceIndex]['value']), array('LATERAL', 'ONLY'), true))
+                {
+                    $sourceIndex = self::nextTokenIndex($tokens, $sourceIndex);
+                }
+                if($sourceIndex === null) continue;
+                $source = $tokens[$sourceIndex];
+                if($source['type'] === 'string') throw new InvalidArgumentException('OLAP SQL contains forbidden file source');
+
+                $afterSource = self::nextTokenIndex($tokens, $sourceIndex);
+                if(in_array($source['type'], array('word', 'identifier'), true) && $afterSource !== null && $tokens[$afterSource]['type'] === 'symbol' && $tokens[$afterSource]['value'] === '(' &&
+                    !in_array(strtoupper($source['value']), $tableFunctions, true))
+                {
+                    throw new InvalidArgumentException('OLAP SQL contains forbidden table function');
+                }
+            }
         }
-        if(preg_match('/\bREAD_[A-Z0-9_]+\b/i', $securitySQL)) throw new InvalidArgumentException('OLAP SQL contains forbidden file reader');
     }
 
     /**
-     * 移除字符串和注释，保留可分析 SQL 结构。
+     * 将 SQL 拆分为结构化 token。
      *
      * @param  string $sql
      * @access private
-     * @return string
+     * @return array
      */
-    private static function cleanSQL(string $sql): string
+    private static function tokenizeSQL(string $sql): array
     {
-        $result = '';
+        $tokens = array();
         $length = strlen($sql);
-        $quote  = '';
         for($index = 0; $index < $length; $index++)
         {
             $char = $sql[$index];
             $next = $index + 1 < $length ? $sql[$index + 1] : '';
-
-            if($quote !== '')
-            {
-                if($char === '\\' && $quote === "'" && $index + 1 < $length)
-                {
-                    $index++;
-                    continue;
-                }
-                if($char === $quote)
-                {
-                    if($next === $quote)
-                    {
-                        $index++;
-                        continue;
-                    }
-                    $quote = '';
-                    $result .= $char;
-                }
-                continue;
-            }
-
-            if($char === "'" || $char === '"' || $char === '`')
-            {
-                $quote = $char;
-                $result .= $char;
-                continue;
-            }
+            if(ctype_space($char)) continue;
             if(($char === '-' && $next === '-') || $char === '#')
             {
                 while($index + 1 < $length && $sql[$index + 1] !== "\n") $index++;
-                $result .= ' ';
                 continue;
             }
             if($char === '/' && $next === '*')
             {
                 $index += 2;
                 while($index + 1 < $length && !($sql[$index] === '*' && $sql[$index + 1] === '/')) $index++;
-                if($index + 1 < $length) $index++;
-                $result .= ' ';
+                if($index + 1 >= $length) throw new InvalidArgumentException('OLAP SQL contains an unterminated comment');
+                $index++;
                 continue;
             }
-            $result .= $char;
+
+            if($char === '$' && preg_match('/\G\$[A-Za-z0-9_]*\$/', $sql, $dollar, 0, $index))
+            {
+                $delimiter = $dollar[0];
+                $end       = strpos($sql, $delimiter, $index + strlen($delimiter));
+                if($end === false) throw new InvalidArgumentException('OLAP SQL contains an unterminated quoted value');
+                $tokens[] = array('type' => 'string', 'value' => substr($sql, $index + strlen($delimiter), $end - $index - strlen($delimiter)));
+                $index = $end + strlen($delimiter) - 1;
+                continue;
+            }
+
+            if($char === "'" || $char === '"' || $char === '`')
+            {
+                $quote = $char;
+                $value = '';
+                for($index++; $index < $length; $index++)
+                {
+                    $current = $sql[$index];
+                    if($current === '\\' && $quote === "'" && $index + 1 < $length)
+                    {
+                        $value .= $sql[++$index];
+                        continue;
+                    }
+                    if($current === $quote)
+                    {
+                        if($index + 1 < $length && $sql[$index + 1] === $quote)
+                        {
+                            $value .= $quote;
+                            $index++;
+                            continue;
+                        }
+                        break;
+                    }
+                    $value .= $current;
+                }
+                if($index >= $length) throw new InvalidArgumentException('OLAP SQL contains an unterminated quoted value');
+                $tokens[] = array('type' => $quote === "'" ? 'string' : 'identifier', 'value' => $value);
+                continue;
+            }
+
+            if(preg_match('/[A-Za-z_]/', $char))
+            {
+                $value = $char;
+                while($index + 1 < $length && preg_match('/[A-Za-z0-9_$]/', $sql[$index + 1])) $value .= $sql[++$index];
+                $tokens[] = array('type' => 'word', 'value' => $value);
+                continue;
+            }
+
+            if(ctype_digit($char))
+            {
+                $value = $char;
+                while($index + 1 < $length && preg_match('/[0-9A-Za-z_.]/', $sql[$index + 1])) $value .= $sql[++$index];
+                $tokens[] = array('type' => 'number', 'value' => $value);
+                continue;
+            }
+
+            $operator = substr($sql, $index, 2);
+            if(in_array($operator, array('<=', '>=', '<>', '!=', '||', '::'), true))
+            {
+                $tokens[] = array('type' => 'symbol', 'value' => $operator);
+                $index++;
+                continue;
+            }
+            $tokens[] = array('type' => 'symbol', 'value' => $char);
         }
-        return $result;
+        return $tokens;
+    }
+
+    private static function nextTokenIndex(array $tokens, int $index): ?int
+    {
+        return isset($tokens[$index + 1]) ? $index + 1 : null;
+    }
+
+    private static function isExpressionIdentifier(array $tokens, int $index): bool
+    {
+        $previous = isset($tokens[$index - 1]) ? strtoupper((string)$tokens[$index - 1]['value']) : '';
+        $next     = isset($tokens[$index + 1]) ? strtoupper((string)$tokens[$index + 1]['value']) : '';
+        if(in_array($previous, array('.', 'AS'), true)) return true;
+
+        $expressionPrevious = array('SELECT', 'DISTINCT', ',', '(', 'WHERE', 'AND', 'OR', 'ON', 'HAVING', 'BY', 'THEN', 'ELSE', 'WHEN', '=', '!=', '<>', '<', '>', '<=', '>=', '+', '-', '*', '/', '::');
+        $expressionNext     = array('FROM', ',', ')', 'AS', 'WHERE', 'GROUP', 'ORDER', 'LIMIT', 'OFFSET', 'HAVING', 'ON', 'JOIN', 'LEFT', 'RIGHT', 'INNER', 'OUTER', 'ASC', 'DESC', 'NULLS', 'COLLATE', 'IN', 'NOT', 'LIKE', 'RLIKE', 'REGEXP', 'GLOB', 'IS', 'BETWEEN', '=', '!=', '<>', '<', '>', '<=', '>=', '+', '-', '*', '/', '::');
+        return in_array($previous, $expressionPrevious, true) && ($next === '' || in_array($next, $expressionNext, true));
     }
 
     /**
-     * 反引号转双引号。
+     * 根据来源方言转换字符串和标识符引号。
      *
      * @param  string $sql
+     * @param  string $sourceDialect
      * @access private
      * @return string
      */
-    private static function quoteIdentifiers(string $sql): string
+    private static function quoteIdentifiers(string $sql, string $sourceDialect = 'duckdb'): string
     {
         $result = '';
         $length = strlen($sql);
@@ -170,6 +296,33 @@ class olapCompiler
                     }
                     $quote = '';
                 }
+                continue;
+            }
+
+            if($char === '"' && strtolower($sourceDialect) === 'mysql')
+            {
+                $result .= "'";
+                while(++$index < $length)
+                {
+                    if($sql[$index] === '\\' && $index + 1 < $length)
+                    {
+                        $escaped = $sql[++$index];
+                        $result .= $escaped === "'" ? "''" : $escaped;
+                        continue;
+                    }
+                    if($sql[$index] === '"')
+                    {
+                        if($index + 1 < $length && $sql[$index + 1] === '"')
+                        {
+                            $result .= '"';
+                            $index++;
+                            continue;
+                        }
+                        break;
+                    }
+                    $result .= $sql[$index] === "'" ? "''" : $sql[$index];
+                }
+                $result .= "'";
                 continue;
             }
 
@@ -251,7 +404,7 @@ class olapCompiler
                 $segment
             );
             return preg_replace_callback(
-                '/\bTO_DAYS\s*\(\s*(' . $identifier . '|DATE\s*\'[^\']+\')\s*\)/i',
+                '/\bTO_DAYS\s*\(\s*(' . $identifier . '|DATE\s+(?:' . $identifier . '|__ZTOLAP_[A-Za-z0-9_]+__))\s*\)/i',
                 static fn(array $matches): string => "(date_diff('day', DATE '0001-01-01', CAST(" . $matches[1] . ' AS DATE)) + 366)',
                 $segment
             );

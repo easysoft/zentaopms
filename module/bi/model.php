@@ -3,6 +3,14 @@
 class biModel extends model
 {
     /**
+     * OLAP 运行记录允许的最长无心跳时间，单位秒。
+     *
+     * running 记录超过该时间没有更新 editedDate，且全局同步租约已经释放时，
+     * 才会被判定为僵尸运行，避免阻塞后续 cron。
+     */
+    private const OLAP_RUN_STALE_SECONDS = 900;
+
+    /**
      * 当前请求内 DuckDB 列信息缓存。
      *
      * @var array
@@ -1217,7 +1225,7 @@ class biModel extends model
             {
                 if(!in_array(strtolower($table), $allowedTables, true)) return null;
             }
-            return olapCompiler::compile($sql, 'duckdb', $tableMap)->sql;
+            return olapCompiler::compile($sql, 'duckdb', $tableMap, 'mysql')->sql;
         }
         catch(Throwable $e)
         {
@@ -2739,6 +2747,7 @@ class biModel extends model
     {
         if($triggerType === 'cron')
         {
+            $this->failStaleOlapRuns();
             $active = $this->dao->select('runID')->from(TABLE_OLAPSYNCRUN)
                 ->where('status')->in(array('queued', 'running'))
                 ->orderBy('id_desc')
@@ -2856,14 +2865,7 @@ class biModel extends model
             ->where('status')->in(array('success', 'failed'))
             ->andWhere('finishedDate')->lt(date('Y-m-d H:i:s', time() - 30 * 86400))
             ->exec();
-        $this->dao->update(TABLE_OLAPSYNCRUN)
-            ->set('status')->eq('failed')
-            ->set('errorCode')->eq('olap_run_timeout')
-            ->set('finishedDate')->eq($now)
-            ->set('editedDate')->eq($now)
-            ->where('status')->eq('running')
-            ->andWhere('editedDate')->lt(date('Y-m-d H:i:s', time() - 7200))
-            ->exec();
+        $this->failStaleOlapRuns();
 
         $query = $this->dao->select('*')->from(TABLE_OLAPSYNCRUN)->where('status')->eq('queued');
         if($runID !== null && $runID !== '') $query->andWhere('runID')->eq($runID);
@@ -3019,7 +3021,35 @@ class biModel extends model
             return array('result' => 'skipped', 'reason' => 'global_sync_locked');
         }
 
-        if(isset($result['state'])) $failed++;
+        $preflightErrorCode = '';
+        $preflightMessage   = '';
+        if(isset($result['state']))
+        {
+            $preflightErrorCode = (string)($result['state']['error'] ?? 'olap_state_unavailable');
+            $preflightMessage   = (string)($result['state']['message'] ?? $preflightErrorCode);
+        }
+        if(isset($result['__retired__']))
+        {
+            $preflightErrorCode = (string)($result['__retired__']['error'] ?? 'olap_unpublish_failed');
+            $preflightMessage   = (string)($result['__retired__']['message'] ?? $preflightErrorCode);
+        }
+        if($preflightErrorCode !== '')
+        {
+            $lastErrorCode    = $preflightErrorCode;
+            $lastErrorMessage = $preflightMessage;
+            foreach($items as $index => $item)
+            {
+                if(in_array($item['status'] ?? '', array('queued', 'running'), true))
+                {
+                    $items[$index]['status']       = 'failed';
+                    $items[$index]['phase']        = 'done';
+                    $items[$index]['errorCode']    = $preflightErrorCode;
+                    $items[$index]['errorMessage'] = substr($preflightMessage, 0, 1000);
+                    $failed++;
+                }
+            }
+            if($failed === 0) $failed = 1;
+        }
         $status = $failed ? 'failed' : 'success';
         $this->dao->update(TABLE_OLAPSYNCRUN)
             ->set('status')->eq($status)
@@ -3029,9 +3059,50 @@ class biModel extends model
             ->set('failedTables')->eq($failed)
             ->set('errorCode')->eq($failed ? $lastErrorCode : null)
             ->set('errorMessage')->eq($failed ? $lastErrorMessage : null)
+            ->set('items')->eq(json_encode($items, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES))
             ->set('version')->eq((int)$run->version + 2)
             ->where('id')->eq((int)$run->id)
             ->exec();
         return array('result' => $status, 'runID' => $run->runID, 'tables' => count($tables), 'failed' => $failed, 'rows' => $rows);
+    }
+
+    /**
+     * 将长时间没有心跳的运行标记为失败，避免阻塞后续 cron。
+     *
+     * @access private
+     * @return void
+     */
+    private function failStaleOlapRuns(): void
+    {
+        $now = $this->olapDatabaseNow();
+        if($this->olapSyncLeaseActive($now)) return;
+
+        $cutoff = (new DateTimeImmutable($now, new DateTimeZone('UTC')))->modify('-' . self::OLAP_RUN_STALE_SECONDS . ' seconds')->format('Y-m-d H:i:s');
+        $this->dao->update(TABLE_OLAPSYNCRUN)
+            ->set('status')->eq('failed')
+            ->set('currentPhase')->eq('stale')
+            ->set('errorCode')->eq('olap_run_stale')
+            ->set('errorMessage')->eq('OLAP synchronization heartbeat expired.')
+            ->set('finishedDate')->eq($now)
+            ->set('editedDate')->eq($now)
+            ->set('version = version + 1')
+            ->where('status')->eq('running')
+            ->andWhere('editedDate')->lt($cutoff)
+            ->exec();
+    }
+
+    private function olapSyncLeaseActive(string $now): bool
+    {
+        if(!defined('TABLE_SERVERNODE')) return false;
+        $row = $this->dao->select('tokenHash,leaderEnd')->from(TABLE_SERVERNODE)->where('nodeID')->eq('__olap_sync__')->fetch();
+        return is_object($row) && !empty($row->tokenHash) && !empty($row->leaderEnd) && (string)$row->leaderEnd >= $now;
+    }
+
+    private function olapDatabaseNow(): string
+    {
+        $statement = $this->dao->query('SELECT CURRENT_TIMESTAMP AS server_time');
+        $row       = $statement === false ? false : $statement->fetch(PDO::FETCH_ASSOC);
+        if(!is_array($row) || empty($row['server_time'])) throw new RuntimeException('olap_database_time_failed');
+        return (string)$row['server_time'];
     }
 }
