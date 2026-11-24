@@ -45,6 +45,11 @@ formGridPanel
     on::change('[name=execution]', 'changeExecutionBuilds'),
     set::title($lang->bug->create),
     set::fields($fields),
+    /*
+     * TODO【创建表单缓存来源-Bug 创建页声明】
+     * 改动：非复制创建时给 autoSave 增加 sourceBinding=true；复制页继续使用 objectID。
+     * 影响：仅 Bug 创建页缓存键，复制页键规则不变。
+     */
     set::autoSave($copyBugID ? array('objectID' => $copyBugID) : null),
     set::loadUrl($loadUrl)
 );
