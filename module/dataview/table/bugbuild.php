@@ -46,8 +46,8 @@ $schema->fields['build']        = array('type' => 'object',   'name' => $this->l
 $schema->fields['module']       = array('type' => 'object',   'name' => $this->lang->bug->module, 'object' => 'module', 'show' => 'module.name');
 $schema->fields['testtask']     = array('type' => 'object',   'name' => $this->lang->testtask->common, 'object' => 'testtask', 'show' => 'testtask.name');
 $schema->fields['pri']          = array('type' => 'option',   'name' => $this->lang->bug->pri, 'options' => $this->lang->bug->priList);
-$schema->fields['openedBy']     = array('type' => 'user',     'name' => $this->lang->bug->openedBy);
-$schema->fields['openedDate']   = array('type' => 'datetime', 'name' => $this->lang->bug->openedDate);
+$schema->fields['createdBy']     = array('type' => 'user',     'name' => $this->lang->bug->createdBy);
+$schema->fields['createdDate']   = array('type' => 'datetime', 'name' => $this->lang->bug->createdDate);
 $schema->fields['resolvedBy']   = array('type' => 'user',     'name' => $this->lang->bug->resolvedBy);
 $schema->fields['resolution']   = array('type' => 'option',   'name' => $this->lang->bug->resolution, 'options' => $this->lang->bug->resolutionList);
 $schema->fields['resolvedDate'] = array('type' => 'datetime', 'name' => $this->lang->bug->resolvedDate);

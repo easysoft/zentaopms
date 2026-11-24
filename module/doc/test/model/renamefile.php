@@ -34,13 +34,13 @@ zenData('history')->gen(0);
 $now = helper::now();
 
 /* 构造文档 1、文档 2。 */
-$tester->dao->insert(TABLE_DOC)->set('id')->eq(1)->set('product')->eq(1)->set('lib')->eq(1)->set('title')->eq('文档1')->set('type')->eq('text')->set('status')->eq('normal')->set('version')->eq(1)->set('deleted')->eq(0)->set('addedBy')->eq('admin')->set('addedDate')->eq($now)->exec();
-$tester->dao->insert(TABLE_DOC)->set('id')->eq(2)->set('product')->eq(1)->set('lib')->eq(1)->set('title')->eq('文档2')->set('type')->eq('text')->set('status')->eq('normal')->set('version')->eq(1)->set('deleted')->eq(0)->set('addedBy')->eq('admin')->set('addedDate')->eq($now)->exec();
+$tester->dao->insert(TABLE_DOC)->set('id')->eq(1)->set('product')->eq(1)->set('lib')->eq(1)->set('title')->eq('文档1')->set('type')->eq('text')->set('status')->eq('normal')->set('version')->eq(1)->set('deleted')->eq(0)->set('createdBy')->eq('admin')->set('createdDate')->eq($now)->exec();
+$tester->dao->insert(TABLE_DOC)->set('id')->eq(2)->set('product')->eq(1)->set('lib')->eq(1)->set('title')->eq('文档2')->set('type')->eq('text')->set('status')->eq('normal')->set('version')->eq(1)->set('deleted')->eq(0)->set('createdBy')->eq('admin')->set('createdDate')->eq($now)->exec();
 
 /* 构造附件：附件1、附件2 分别属于文档1、文档2，附件3 属于任务。 */
-$tester->dao->insert(TABLE_FILE)->set('id')->eq(1)->set('pathname')->eq('2026/11.txt')->set('title')->eq('附件1')->set('extension')->eq('txt')->set('size')->eq(100)->set('objectType')->eq('doc')->set('objectID')->eq(1)->set('deleted')->eq(0)->set('addedBy')->eq('admin')->set('addedDate')->eq($now)->exec();
-$tester->dao->insert(TABLE_FILE)->set('id')->eq(2)->set('pathname')->eq('2026/12.txt')->set('title')->eq('附件2')->set('extension')->eq('txt')->set('size')->eq(100)->set('objectType')->eq('doc')->set('objectID')->eq(2)->set('deleted')->eq(0)->set('addedBy')->eq('admin')->set('addedDate')->eq($now)->exec();
-$tester->dao->insert(TABLE_FILE)->set('id')->eq(3)->set('pathname')->eq('2026/13.txt')->set('title')->eq('任务附件')->set('extension')->eq('txt')->set('size')->eq(100)->set('objectType')->eq('task')->set('objectID')->eq(1)->set('deleted')->eq(0)->set('addedBy')->eq('admin')->set('addedDate')->eq($now)->exec();
+$tester->dao->insert(TABLE_FILE)->set('id')->eq(1)->set('pathname')->eq('2026/11.txt')->set('title')->eq('附件1')->set('extension')->eq('txt')->set('size')->eq(100)->set('objectType')->eq('doc')->set('objectID')->eq(1)->set('deleted')->eq(0)->set('createdBy')->eq('admin')->set('createdDate')->eq($now)->exec();
+$tester->dao->insert(TABLE_FILE)->set('id')->eq(2)->set('pathname')->eq('2026/12.txt')->set('title')->eq('附件2')->set('extension')->eq('txt')->set('size')->eq(100)->set('objectType')->eq('doc')->set('objectID')->eq(2)->set('deleted')->eq(0)->set('createdBy')->eq('admin')->set('createdDate')->eq($now)->exec();
+$tester->dao->insert(TABLE_FILE)->set('id')->eq(3)->set('pathname')->eq('2026/13.txt')->set('title')->eq('任务附件')->set('extension')->eq('txt')->set('size')->eq(100)->set('objectType')->eq('task')->set('objectID')->eq(1)->set('deleted')->eq(0)->set('createdBy')->eq('admin')->set('createdDate')->eq($now)->exec();
 
 $docTester = new docModelTest();
 

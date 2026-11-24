@@ -179,12 +179,12 @@ fields:
   range: 'admin'
   prefix: ""
   postfix: ""
-- field: openedBy
+- field: createdBy
   note: 创建人
   range: admin
   prefix: ""
   postfix: ""
-- field: openedDate
+- field: createdDate
   note: 创建日期
   range: (-2M)
   type: timestamp
@@ -194,12 +194,12 @@ fields:
   range: '``'
   prefix: ""
   postfix: ""
-- field: lastEditedBy
+- field: editedBy
   note: 最后编辑人
   range: 'admin{10},[]{10}'
   prefix: ""
   postfix: ""
-- field: lastEditedDate
+- field: editedDate
   note: 最后编辑日期
   range: '``'
   prefix: ""

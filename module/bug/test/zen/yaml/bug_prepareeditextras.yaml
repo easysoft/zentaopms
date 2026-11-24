@@ -42,16 +42,16 @@ fields:
 - field: closedDate
   note: 关闭日期
   range: '2023-05-10 10:00:00{2},[]{8}'
-- field: openedBy
+- field: createdBy
   note: 创建者
   range: 'admin{5},user1{3},user2{2}'
-- field: openedDate
+- field: createdDate
   note: 创建日期
   range: '2023-05-01 09:00:00'
-- field: lastEditedBy
+- field: editedBy
   note: 最后编辑者
   range: 'admin{5},user1{3},user2{2}'
-- field: lastEditedDate
+- field: editedDate
   note: 最后编辑日期
   range: '2023-05-04 14:00:00{5},2023-05-03 13:00:00{3},2023-05-02 12:00:00{2}'
 - field: confirmed

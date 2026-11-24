@@ -32,7 +32,7 @@ $case = zenData('case');
 $case->id->range('1-15');
 $case->product->range('1{3},2{3},3{3},4{3},5{3}');
 $case->deleted->range('0{15}');
-$case->openedDate->range('`2024-01-15 10:00:00`,`2024-01-20 11:00:00`,`2024-01-25 12:00:00`');
+$case->createdDate->range('`2024-01-15 10:00:00`,`2024-01-20 11:00:00`,`2024-01-25 12:00:00`');
 $case->gen(15);
 
 $bug = zenData('bug');
@@ -40,7 +40,7 @@ $bug->id->range('1-20');
 $bug->product->range('1{4},2{4},3{4},4{4},5{4}');
 $bug->case->range('1-15{15},0{5}');
 $bug->deleted->range('0{20}');
-$bug->openedDate->range('`2024-01-16 10:00:00`,`2024-01-21 11:00:00`,`2024-01-26 12:00:00`');
+$bug->createdDate->range('`2024-01-16 10:00:00`,`2024-01-21 11:00:00`,`2024-01-26 12:00:00`');
 $bug->closedDate->range('`2024-01-18 10:00:00`,`2024-01-23 11:00:00`,`2024-01-28 12:00:00`');
 $bug->status->range('active{8},resolved{6},closed{6}');
 $bug->resolution->range('fixed{10},duplicate{5},postponed{5}');

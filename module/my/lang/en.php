@@ -100,7 +100,7 @@ $lang->my->auditField->product    = 'Product';
 $lang->my->auditField->reviewer   = 'Approver';
 $lang->my->auditField->opinion    = 'Opinion';
 $lang->my->auditField->result     = 'Result';
-$lang->my->auditField->openedBy   = 'Submitted By';
+$lang->my->auditField->createdBy   = 'Submitted By';
 $lang->my->auditField->time       = 'Submission Time';
 $lang->my->auditField->reviewTime = 'Review Time';
 
@@ -224,24 +224,24 @@ $lang->my->featureBar['work']['requirement']['reviewBy'] = 'My Pending Review';
 $lang->my->featureBar['work']['story'] = $lang->my->featureBar['work']['requirement'];
 $lang->my->featureBar['work']['bug']   = $lang->my->featureBar['work']['task'];
 
-$lang->my->featureBar['contribute']['task']['openedBy']   = 'Created by Me';
+$lang->my->featureBar['contribute']['task']['createdBy']   = 'Created by Me';
 $lang->my->featureBar['contribute']['task']['finishedBy'] = 'Completed by Me';
 $lang->my->featureBar['contribute']['task']['myInvolved'] = 'My Involvement';
 $lang->my->featureBar['contribute']['task']['closedBy']   = 'Closed by Me';
 $lang->my->featureBar['contribute']['task']['canceledBy'] = 'Cancelled by Me';
 $lang->my->featureBar['contribute']['task']['assignedBy'] = 'Assigned by Me';
 
-$lang->my->featureBar['contribute']['epic']['openedBy']   = 'Created by Me';
+$lang->my->featureBar['contribute']['epic']['createdBy']   = 'Created by Me';
 $lang->my->featureBar['contribute']['epic']['reviewedBy'] = 'Reviewed by Me';
 $lang->my->featureBar['contribute']['epic']['closedBy']   = 'Closed by Me';
 $lang->my->featureBar['contribute']['epic']['assignedBy'] = 'Assigned by Me';
 
-$lang->my->featureBar['contribute']['requirement']['openedBy']   = 'Created by Me';
+$lang->my->featureBar['contribute']['requirement']['createdBy']   = 'Created by Me';
 $lang->my->featureBar['contribute']['requirement']['reviewedBy'] = 'Reviewed by Me';
 $lang->my->featureBar['contribute']['requirement']['closedBy']   = 'Closed by Me';
 $lang->my->featureBar['contribute']['requirement']['assignedBy'] = 'Assigned by Me';
 
-$lang->my->featureBar['contribute']['bug']['openedBy']   = 'Created by Me';
+$lang->my->featureBar['contribute']['bug']['createdBy']   = 'Created by Me';
 $lang->my->featureBar['contribute']['bug']['resolvedBy'] = 'Fixed by Me';
 $lang->my->featureBar['contribute']['bug']['closedBy']   = 'Closed by Me';
 $lang->my->featureBar['contribute']['bug']['assignedBy'] = 'Assigned by Me';

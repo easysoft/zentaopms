@@ -22,8 +22,8 @@ class programZen extends program
     protected function prepareStartExtras(object $postData): object
     {
         return $postData->add('status', 'doing')
-            ->add('lastEditedBy', $this->app->user->account)
-            ->add('lastEditedDate', helper::now())
+            ->add('editedBy', $this->app->user->account)
+            ->add('editedDate', helper::now())
             ->get();
     }
 
@@ -47,8 +47,8 @@ class programZen extends program
 
         $this->app->loadConfig('project');
         $program = form::data($fields)
-            ->setDefault('openedBy', $this->app->user->account)
-            ->setDefault('openedDate', helper::now())
+            ->setDefault('createdBy', $this->app->user->account)
+            ->setDefault('createdDate', helper::now())
             ->setDefault('code', '')
             ->setIF($this->post->longTime, 'end', LONG_TIME)
             ->setIF($this->post->acl == 'open', 'whitelist', '')
@@ -82,8 +82,8 @@ class programZen extends program
         $this->app->loadConfig('project');
         $program = form::data($fields, $programID)
             ->setDefault('id', $programID)
-            ->setDefault('lastEditedBy', $this->app->user->account)
-            ->setDefault('lastEditedDate', helper::now())
+            ->setDefault('editedBy', $this->app->user->account)
+            ->setDefault('editedDate', helper::now())
             ->setIF(helper::isZeroDate($this->post->begin), 'begin', '')
             ->setIF(helper::isZeroDate($this->post->end), 'end', '')
             ->setIF($this->post->realBegan != '' and $oldProgram->status == 'wait', 'status', 'doing')

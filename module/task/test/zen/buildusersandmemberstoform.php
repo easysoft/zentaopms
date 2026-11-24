@@ -45,7 +45,7 @@ $taskTable->execution->range('1-5');
 $taskTable->name->range('测试任务1,测试任务2,测试任务3,团队任务1,团队任务2');
 $taskTable->status->range('wait{3},doing{3},done{2},closed{1},cancel{1}');
 $taskTable->assignedTo->range('admin{4},user1{3},user2{2},closed{1}');
-$taskTable->openedBy->range('admin{5},user1{5}');
+$taskTable->createdBy->range('admin{5},user1{5}');
 $taskTable->type->range('design{3},devel{3},test{2},study{1},discuss{1}');
 $taskTable->gen(10);
 

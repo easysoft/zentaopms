@@ -17,9 +17,9 @@ fields:
   range: [story{5},bug{5},task{5}]
 - field: objectID
   range: 1-5:R
-- field: addedBy
+- field: createdBy
   range: admin
-- field: addedDate
+- field: createdDate
   range: '2023-01-01 00:00:00':'2023-12-31 23:59:59'
 - field: downloads
   range: 0-10

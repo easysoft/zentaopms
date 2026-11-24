@@ -29,7 +29,7 @@ $execution->status->range('doing');
 $execution->grade->range('1{3},2{3}');
 $execution->path->range(',1,,2,1,,3,2,1,,4,3,2,1,,5,4,3,2,1,,6,5,4,3,2,1,');
 $execution->vision->range('rnd');
-$execution->openedBy->range('admin');
+$execution->createdBy->range('admin');
 $execution->begin->range('20220112 000000:0')->type('timestamp')->format('YY/MM/DD');
 $execution->end->range('20220212 000000:0')->type('timestamp')->format('YY/MM/DD');
 $execution->deleted->range('0');

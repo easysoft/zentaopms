@@ -19,7 +19,7 @@ fields:
       type: timestamp
       format: "YY/MM/DD hh::mm:ss"
       postfix: "\t"
-    - field: lastEditedDate
+    - field: editedDate
       range: "20220101 000000:1D"
       type: timestamp
       format: "YY/MM/DD"

@@ -945,10 +945,9 @@ class metricModel extends model
         {
             $this->loadModel('bi');
             $sql = $statement->get();
-            $dbh = $this->app->loadDriver('duckdb');
-            $statement = $dbh->query($sql);
+            $rows = $this->bi->queryWithDriver('duckdb', $sql, true);
         }
-        if($statement) $rows = $statement->fetchAll('', false);
+        elseif($statement) $rows = $statement->fetchAll('', false);
         if(!empty($rows)) foreach($rows as $row) $calculator->calculate($row);
     }
 
@@ -1550,7 +1549,7 @@ class metricModel extends model
                 $objectPairs = $this->dao->select('id, name')->from(TABLE_PROJECT)
                     ->where('deleted')->eq(0)
                     ->andWhere('type')->eq('project')
-                    ->andWhere('`openedDate`')->le($date)
+                    ->andWhere('`createdDate`')->le($date)
                     ->andWhere("`closedDate` IS NULL OR YEAR(`closedDate`)='0000'", true)
                     ->orWhere('`closedDate`')->ge($date)
                     ->markRight(1)
@@ -1562,7 +1561,7 @@ class metricModel extends model
                 $objectPairs = $this->dao->select('id, name')->from(TABLE_PROJECT)
                     ->where('deleted')->eq(0)
                     ->andWhere('type')->in('sprint,stage,kanban')
-                    ->andWhere('`openedDate`')->le($date)
+                    ->andWhere('`createdDate`')->le($date)
                     ->andWhere("`closedDate` IS NULL OR YEAR(`closedDate`)='0000'", true)
                     ->orWhere('`closedDate`')->ge($date)
                     ->markRight(1)

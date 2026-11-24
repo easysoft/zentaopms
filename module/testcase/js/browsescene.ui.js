@@ -107,7 +107,7 @@ window.onRenderCell = function(result, {row, col})
         if(module) result.unshift({ html: '<span class="label gray-pale rounded-full nowrap">' + module + '</span>' }); // 顶级场景添加模块标签
     }
 
-    if(row.data.lastEditedDate == '0000-00-00 00:00:00') row.data.lastEditedDate = '';
+    if(row.data.editedDate == '0000-00-00 00:00:00') row.data.editedDate = '';
 
     return result;
 }

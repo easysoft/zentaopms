@@ -44,8 +44,8 @@ class bugModelTest extends baseTest
         $bug->severity    = 3;
         $bug->status      = 'active';
         $bug->deadline    = '2023-03-20';
-        $bug->openedBy    = 'admin';
-        $bug->openedDate  = '2023-04-20';
+        $bug->createdBy    = 'admin';
+        $bug->createdDate  = '2023-04-20';
         $bug->notifyEmail = '';
         $bug->steps       = '';
 
@@ -307,8 +307,8 @@ class bugModelTest extends baseTest
         $bug->resolvedDate   = helper::now();
         $bug->assignedTo     = 'user99';
         $bug->assignedDate   = helper::now();
-        $bug->lastEditedBy   = 'user99';
-        $bug->lastEditedDate = helper::now();
+        $bug->editedBy   = 'user99';
+        $bug->editedDate = helper::now();
         $bug->duplicateBug   = 0;
         $bug->buildName      = '';
         $bug->createBuild    = 0;
@@ -390,8 +390,8 @@ class bugModelTest extends baseTest
         $bug->status         = 'closed';
         $bug->confirmed      = 1;
         $bug->assignedDate   = $now;
-        $bug->lastEditedBy   = 'admin';
-        $bug->lastEditedDate = $now;
+        $bug->editedBy   = 'admin';
+        $bug->editedDate = $now;
         $bug->closedBy       = 'admin';
         $bug->closedDate     = $now;
         $bug->comment        = '';

@@ -68,12 +68,12 @@ $config->execution->dtable->fieldList['PM']['width']    = '100';
 $config->execution->dtable->fieldList['PM']['group']    = '2';
 $config->execution->dtable->fieldList['PM']['show']     = true;
 
-$config->execution->dtable->fieldList['openedDate']['title']    = $lang->execution->openedDate;
-$config->execution->dtable->fieldList['openedDate']['name']     = 'openedDate';
-$config->execution->dtable->fieldList['openedDate']['type']     = 'date';
-$config->execution->dtable->fieldList['openedDate']['sortType'] = true;
-$config->execution->dtable->fieldList['openedDate']['width']    = '96';
-$config->execution->dtable->fieldList['openedDate']['group']    = '3';
+$config->execution->dtable->fieldList['createdDate']['title']    = $lang->execution->createdDate;
+$config->execution->dtable->fieldList['createdDate']['name']     = 'createdDate';
+$config->execution->dtable->fieldList['createdDate']['type']     = 'date';
+$config->execution->dtable->fieldList['createdDate']['sortType'] = true;
+$config->execution->dtable->fieldList['createdDate']['width']    = '96';
+$config->execution->dtable->fieldList['createdDate']['group']    = '3';
 
 $config->execution->dtable->fieldList['begin']['title']    = $lang->execution->begin;
 $config->execution->dtable->fieldList['begin']['name']     = 'begin';
@@ -315,10 +315,10 @@ $config->execution->linkStory->dtable->fieldList['branch']['type']     = 'text';
 $config->execution->linkStory->dtable->fieldList['branch']['sortType'] = true;
 $config->execution->linkStory->dtable->fieldList['branch']['group']    = 8;
 
-$config->execution->linkStory->dtable->fieldList['openedBy']['title']    = $lang->story->openedBy;
-$config->execution->linkStory->dtable->fieldList['openedBy']['type']     = 'user';
-$config->execution->linkStory->dtable->fieldList['openedBy']['sortType'] = true;
-$config->execution->linkStory->dtable->fieldList['openedBy']['group']    = 9;
+$config->execution->linkStory->dtable->fieldList['createdBy']['title']    = $lang->story->createdBy;
+$config->execution->linkStory->dtable->fieldList['createdBy']['type']     = 'user';
+$config->execution->linkStory->dtable->fieldList['createdBy']['sortType'] = true;
+$config->execution->linkStory->dtable->fieldList['createdBy']['group']    = 9;
 
 $config->execution->linkStory->dtable->fieldList['estimate']['title']    = $lang->story->estimateAB;
 $config->execution->linkStory->dtable->fieldList['estimate']['type']     = 'number';

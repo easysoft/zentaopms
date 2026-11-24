@@ -41,10 +41,10 @@ fields:
 - field: collector
   note: 采集器配置
   range: []{5}
-- field: addedBy
+- field: createdBy
   note: 创建者
   range: admin{5}
-- field: addedDate
+- field: createdDate
   note: 创建时间
   range: 2024-01-01 00:00:00{5}
 - field: vision

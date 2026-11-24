@@ -2161,6 +2161,7 @@ class treeModel extends model
             if($self->type == 'doc')
             {
                 $this->dao->update(TABLE_DOC)->set('`lib`')->eq($module->root)
+                    ->set('editedDate')->eq(helper::now())
                     ->where('module')->eq($moduleID)
                     ->orWhere('module')->in($childs)
                     ->exec();
@@ -2192,7 +2193,7 @@ class treeModel extends model
         $this->dao->update(TABLE_STORY)->set('product')->eq($newRoot)->where('module')->in($childIdList)->exec();
         $this->dao->update(TABLE_BUG)->set('product')->eq($newRoot)->where('module')->in($childIdList)->exec();
         $this->dao->update(TABLE_CASE)->set('product')->eq($newRoot)->where('module')->in($childIdList)->exec();
-        $this->dao->update(TABLE_DOC)->set('lib')->eq($newRoot)->where('module')->in($childIdList)->exec();
+        $this->dao->update(TABLE_DOC)->set('lib')->eq($newRoot)->set('editedDate')->eq(helper::now())->where('module')->in($childIdList)->exec();
 
         if($type != 'story') return;
 

@@ -34,7 +34,7 @@ $newProject1->days = 10;
 $oldProject1 = new stdclass();
 $oldProject1->id = 1;
 $oldProject1->model = 'scrum';
-$oldProject1->openedBy = 'admin';
+$oldProject1->createdBy = 'admin';
 
 // 测试用例2: 看板模式下删除现有成员并添加新成员
 $newProject2 = new stdclass();
@@ -44,7 +44,7 @@ $newProject2->days = 15;
 $oldProject2 = new stdclass();
 $oldProject2->id = 2;
 $oldProject2->model = 'kanban';
-$oldProject2->openedBy = 'admin';
+$oldProject2->createdBy = 'admin';
 
 // 测试用例3: 空成员列表默认保留现有成员
 $newProject3 = new stdclass();
@@ -54,7 +54,7 @@ $newProject3->days = 8;
 $oldProject3 = new stdclass();
 $oldProject3->id = 3;
 $oldProject3->model = 'waterfall';
-$oldProject3->openedBy = 'admin';
+$oldProject3->createdBy = 'admin';
 
 // 测试用例4: 无效项目ID(大于100)
 $newProject4 = new stdclass();
@@ -64,7 +64,7 @@ $newProject4->days = 5;
 $oldProject4 = new stdclass();
 $oldProject4->id = 999;
 $oldProject4->model = 'scrum';
-$oldProject4->openedBy = 'admin';
+$oldProject4->createdBy = 'admin';
 
 // 测试用例5: 瀑布模式下替换项目成员
 $newProject5 = new stdclass();
@@ -74,7 +74,7 @@ $newProject5->days = 20;
 $oldProject5 = new stdclass();
 $oldProject5->id = 5;
 $oldProject5->model = 'waterfall';
-$oldProject5->openedBy = 'admin';
+$oldProject5->createdBy = 'admin';
 
 r($projectTest->updateTeamMembersTest($newProject1, $oldProject1, array('user1', 'user2', 'user3'))) && p() && e('1');
 r($projectTest->updateTeamMembersTest($newProject2, $oldProject2, array('user1'))) && p() && e('1');

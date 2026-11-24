@@ -33,11 +33,11 @@ fields:
   range: 1-3
   note: 所属项目ID
 
-- field: openedBy
+- field: createdBy
   range: admin,user1,user2
   note: 创建者
 
-- field: openedDate
+- field: createdDate
   range: 2024-01-01 00:00:00~2024-12-31 23:59:59
   format: YYYY-MM-DD hh:mm:ss
   note: 创建时间

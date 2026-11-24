@@ -223,12 +223,12 @@ fields:
   range: 0
   prefix: ""
   postfix: ""
-- field: openedBy
+- field: createdBy
   note: 创建者
   range: admin
   prefix: ""
   postfix: ""
-- field: openedDate
+- field: createdDate
   note: 创建时间
   range: (M)
   format: YYYY-MM-DD hh:mm:ss
@@ -239,12 +239,12 @@ fields:
   range: '[]'
   prefix: ""
   postfix: ""
-- field: lastEditedBy
+- field: editedBy
   note: 最后编辑者
   range: '[]'
   prefix: ""
   postfix: ""
-- field: lastEditedDate
+- field: editedDate
   note: 最后编辑时间
   range: '[]'
   prefix: ""

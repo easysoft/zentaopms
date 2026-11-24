@@ -59,20 +59,20 @@ fields:
   note: 是否自动化
   range: no{12}, yes{6}
 
-- field: openedBy
+- field: createdBy
   note: 创建者
   range: admin{5}, user1{4}, user2{4}, user3{3}, test{2}
 
-- field: openedDate
+- field: createdDate
   note: 创建时间
   range: (-30d)-(-1d)
   format: YYYY-MM-DD hh:mm:ss
 
-- field: lastEditedBy
+- field: editedBy
   note: 最后编辑者
   range: admin{6}, user1{4}, user2{4}, user3{2}, []{2}
 
-- field: lastEditedDate
+- field: editedDate
   note: 最后编辑时间
   range: (-7d)-(+0d)
   format: YYYY-MM-DD hh:mm:ss

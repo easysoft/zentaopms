@@ -54,28 +54,28 @@ fields:
   postfix: ""
   loop: 0
   format: ""
-- field: openedBy
+- field: createdBy
   note: 创建人
   range: 'admin{40},user1{30},user2{20},user3{10}'
   prefix: ""
   postfix: ""
   loop: 0
   format: ""
-- field: openedDate
+- field: createdDate
   note: 创建时间
   range: '(-60D)-(-1D)'
   prefix: ""
   postfix: ""
   loop: 0
   format: "YYYY-MM-DD hh:mm:ss"
-- field: lastEditedBy
+- field: editedBy
   note: 最后编辑人
   range: '[]{30},admin{30},user1{20},user2{20}'
   prefix: ""
   postfix: ""
   loop: 0
   format: ""
-- field: lastEditedDate
+- field: editedDate
   note: 最后编辑时间
   range: '[]{30},(-30D)-(NOW){70}'
   prefix: ""

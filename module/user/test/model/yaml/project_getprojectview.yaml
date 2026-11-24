@@ -23,7 +23,7 @@ fields:
   note: 项目状态
   range: 'wait{2}, doing{5}, suspended{2}, closed{1}'
 
-- field: openedBy
+- field: createdBy
   note: 创建者
   range: 'admin{3}, user1{2}, user2{2}, manager{3}'
 

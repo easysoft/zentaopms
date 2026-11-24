@@ -148,22 +148,22 @@ fields:
   range: 0-10
   prefix: ""
   postfix: ""
-- field: openedBy
+- field: createdBy
   note: 创建者
   range: 'admin,user1,user2'
   prefix: ""
   postfix: ""
-- field: openedDate
+- field: createdDate
   note: 创建时间
   range: '2023-01-01 10:00:00,2023-01-02 11:00:00,2023-01-03 12:00:00'
   prefix: ""
   postfix: ""
-- field: lastEditedBy
+- field: editedBy
   note: 最后编辑者
   range: 'admin,user1,user2'
   prefix: ""
   postfix: ""
-- field: lastEditedDate
+- field: editedDate
   note: 最后编辑时间
   range: '2023-01-01 10:00:00,2023-01-02 11:00:00,2023-01-03 12:00:00'
   prefix: ""

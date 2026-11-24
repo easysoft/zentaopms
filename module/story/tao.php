@@ -773,8 +773,8 @@ class storyTao extends storyModel
         if(!is_dir($this->file->savePath)) mkdir($this->file->savePath, 0777, true);
         if($realPath && rename($realPath, $this->file->savePath . $this->file->getSaveName($file['pathname'])))
         {
-            $file['addedBy']    = $this->app->user->account;
-            $file['addedDate']  = helper::now();
+            $file['createdBy']    = $this->app->user->account;
+            $file['createdDate']  = helper::now();
             $file['objectType'] = 'story';
             $file['objectID']   = $storyID;
 
@@ -903,8 +903,8 @@ class storyTao extends storyModel
             $this->dao->update(TABLE_STORY)->set('`parentVersion`')->eq($parentStory->version)->where('id')->eq($storyID)->exec();
             $this->dao->update(TABLE_STORY)
                 ->set('`isParent`')->eq('1')
-                ->set('`lastEditedBy`')->eq($this->app->user->account)
-                ->set('`lastEditedDate`')->eq(helper::now())
+                ->set('`editedBy`')->eq($this->app->user->account)
+                ->set('`editedDate`')->eq(helper::now())
                 ->where('id')->eq($story->parent)
                 ->exec();
             $newParentStory = $this->dao->select('*')->from(TABLE_STORY)->where('id')->eq($story->parent)->fetch();
@@ -1854,10 +1854,10 @@ class storyTao extends storyModel
         $this->config->story->affect->bugs->fields[] = array('name' => 'id',           'title' => $this->lang->idAB);
         $this->config->story->affect->bugs->fields[] = array('name' => 'title',        'title' => $this->lang->bug->title, 'link' => $this->config->vision != 'or' ? helper::createLink('bug', 'view', 'id={id}') : '', 'data-toggle' => 'modal', 'data-size' => 'lg', 'fixed' => false, 'sortType' => false, 'flex' => false);
         $this->config->story->affect->bugs->fields[] = array('name' => 'status',       'title' => $this->lang->statusAB);
-        $this->config->story->affect->bugs->fields[] = array('name' => 'openedBy',     'title' => $this->lang->bug->openedBy);
+        $this->config->story->affect->bugs->fields[] = array('name' => 'createdBy',     'title' => $this->lang->bug->createdBy);
         $this->config->story->affect->bugs->fields[] = array('name' => 'resolvedBy',   'title' => $this->lang->bug->resolvedBy);
         $this->config->story->affect->bugs->fields[] = array('name' => 'resolution',   'title' => $this->lang->bug->resolution);
-        $this->config->story->affect->bugs->fields[] = array('name' => 'lastEditedBy', 'title' => $this->lang->bug->lastEditedBy);
+        $this->config->story->affect->bugs->fields[] = array('name' => 'editedBy', 'title' => $this->lang->bug->editedBy);
 
         /* Get affected bugs. */
         $storyIdList = $story->id . ($story->twins ? ',' . trim($story->twins, ',') : '');
@@ -1870,9 +1870,9 @@ class storyTao extends storyModel
         foreach($story->bugs as $bug)
         {
             $bug->status       = $this->processStatus('bug', $bug);
-            $bug->openedBy     = zget($users, $bug->openedBy);
+            $bug->createdBy     = zget($users, $bug->createdBy);
             $bug->resolvedBy   = zget($users, $bug->resolvedBy);
-            $bug->lastEditedBy = zget($users, $bug->lastEditedBy);
+            $bug->editedBy = zget($users, $bug->editedBy);
             $bug->resolution   = zget($this->lang->bug->resolutionList, $bug->resolution);
         }
 
@@ -1896,8 +1896,8 @@ class storyTao extends storyModel
         $this->config->story->affect->cases->fields[] = array('name' => 'id',           'title' => $this->lang->idAB);
         $this->config->story->affect->cases->fields[] = array('name' => 'title',        'title' => $this->lang->testcase->title, 'link' => $this->config->vision != 'or' ? helper::createLink('testcase', 'view', 'id={id}') : '', 'data-toggle' => 'modal', 'data-size' => 'lg', 'fixed' => false, 'sortType' => false, 'flex' => false);
         $this->config->story->affect->cases->fields[] = array('name' => 'status',       'title' => $this->lang->statusAB);
-        $this->config->story->affect->cases->fields[] = array('name' => 'openedBy',     'title' => $this->lang->testcase->openedBy);
-        $this->config->story->affect->cases->fields[] = array('name' => 'lastEditedBy', 'title' => $this->lang->testcase->lastEditedBy);
+        $this->config->story->affect->cases->fields[] = array('name' => 'createdBy',     'title' => $this->lang->testcase->createdBy);
+        $this->config->story->affect->cases->fields[] = array('name' => 'editedBy', 'title' => $this->lang->testcase->editedBy);
 
         /* Get affected cases. */
         $storyIdList  = $story->id . ($story->twins ? ',' . trim($story->twins, ',') : '');
@@ -1907,8 +1907,8 @@ class storyTao extends storyModel
         foreach($story->cases as $case)
         {
             $case->status       = $this->processStatus('testcase', $case);
-            $case->openedBy     = zget($users, $case->openedBy);
-            $case->lastEditedBy = zget($users, $case->lastEditedBy);
+            $case->createdBy     = zget($users, $case->createdBy);
+            $case->editedBy = zget($users, $case->editedBy);
         }
 
         return $story;
@@ -1928,7 +1928,7 @@ class storyTao extends storyModel
         foreach($story->children as $child)
         {
             $child->status   = $this->processStatus('story', $child);
-            $child->openedBy = zget($users, $child->openedBy);
+            $child->createdBy = zget($users, $child->createdBy);
 
             # mergePlanTitleAndChildren 会把 parent 改写成祖先数组，此时 originParent 才是直接父 ID；否则 parent 本就是直接父 ID。父不在子需求列表内（即直接子需求）时置 0 作为顶层，供 nestedToggle 展示父子层级。
             $child->parent = $child->originParent ?? ($child->parent ?? 0);
@@ -1941,7 +1941,7 @@ class storyTao extends storyModel
         $this->config->story->affect->children->fields[] = array('name' => 'title',    'title' => $this->lang->story->name, 'link' => helper::createLink('{type}', 'view', 'storyID={id}'), 'type' => 'title', 'sortType' => false, 'nestedToggle' => true, 'data-toggle' => 'modal', 'data-size' => 'lg');
         $this->config->story->affect->children->fields[] = array('name' => 'pri',      'title' => $this->lang->priAB, 'type' => 'pri', 'sortType' => false);
         $this->config->story->affect->children->fields[] = array('name' => 'status',   'title' => $this->lang->story->status, 'type' => 'status', 'sortType' => false);
-        $this->config->story->affect->children->fields[] = array('name' => 'openedBy', 'title' => $this->lang->story->openedBy, 'type' => 'user', 'sortType' => false);
+        $this->config->story->affect->children->fields[] = array('name' => 'createdBy', 'title' => $this->lang->story->createdBy, 'type' => 'user', 'sortType' => false);
 
         return $story;
     }
@@ -1966,8 +1966,8 @@ class storyTao extends storyModel
         $this->config->story->affect->twins->fields[] = array('name' => 'title',        'title' => $this->lang->story->title, 'link' => $this->config->vision != 'or' ? helper::createLink('story', 'view', 'storyID={id}') : '', 'data-toggle' => 'modal', 'data-size' => 'lg', 'fixed' => false, 'sortType' => false, 'flex' => false);
         $this->config->story->affect->twins->fields[] = array('name' => 'status',       'title' => $this->lang->statusAB);
         $this->config->story->affect->twins->fields[] = array('name' => 'stage',        'title' => $this->lang->story->stageAB);
-        $this->config->story->affect->twins->fields[] = array('name' => 'openedBy',     'title' => $this->lang->story->openedBy);
-        $this->config->story->affect->twins->fields[] = array('name' => 'lastEditedBy', 'title' => $this->lang->story->lastEditedBy);
+        $this->config->story->affect->twins->fields[] = array('name' => 'createdBy',     'title' => $this->lang->story->createdBy);
+        $this->config->story->affect->twins->fields[] = array('name' => 'editedBy', 'title' => $this->lang->story->editedBy);
 
         $story->twins = $this->getByList($story->twins);
         $branches     = $this->loadModel('branch')->getPairs($story->product);
@@ -1975,8 +1975,8 @@ class storyTao extends storyModel
         {
             $twin->branch       = zget($branches, $twin->branch, '');
             $twin->status       = $this->processStatus('story', $twin);
-            $twin->openedBy     = zget($users, $twin->openedBy);
-            $twin->lastEditedBy = zget($users, $twin->lastEditedBy);
+            $twin->createdBy     = zget($users, $twin->createdBy);
+            $twin->editedBy = zget($users, $twin->editedBy);
             $twin->stage        = zget($this->lang->story->stageList, $twin->stage);
         }
 
@@ -2292,7 +2292,7 @@ class storyTao extends storyModel
         $story->status = $status;
         if(strpos('launched,active,changing,draft', $status) !== false)
         {
-            $story->assignedTo   = $oldParentStory->openedBy;
+            $story->assignedTo   = $oldParentStory->createdBy;
             $story->assignedDate = $now;
             $story->closedBy     = '';
             $story->closedReason = '';
@@ -2316,8 +2316,8 @@ class storyTao extends storyModel
             $story->closedReason = $closedReason ? 'done' : 'willnotdo';
         }
 
-        $story->lastEditedBy   = $this->app->user->account;
-        $story->lastEditedDate = $now;
+        $story->editedBy   = $this->app->user->account;
+        $story->editedDate = $now;
         $this->dao->update(TABLE_STORY)->data($story)->where('id')->eq($parentID)->exec();
 
         return $story;
@@ -2607,7 +2607,7 @@ class storyTao extends storyModel
      */
     public function getDocsForTrack(array $storyIdList): array
     {
-        return $this->dao->select('t1.id,t1.title,t1.`addedBy`,t2.`AID`')->from(TABLE_DOC)->alias('t1')
+        return $this->dao->select('t1.id,t1.title,t1.`createdBy`,t2.`AID`')->from(TABLE_DOC)->alias('t1')
             ->leftJoin(TABLE_RELATION)->alias('t2')->on("t1.`id`=t2.`BID` && t2.`BType`='doc'")
             ->where('t2.`AID`')->in($storyIdList)
             ->andWhere('t2.`AType`')->in('story,epic,requirement')

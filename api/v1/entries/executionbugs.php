@@ -46,7 +46,7 @@ class executionBugsEntry extends entry
                 $product            = $this->product->getById($bug->product);
                 $bug->productStatus = $product->status;
 
-                $result[$bug->id] = $this->format($bug, 'activatedDate:time,openedDate:time,assignedDate:time,resolvedDate:time,closedDate:time,lastEditedDate:time,deadline:date,deleted:bool');
+                $result[$bug->id] = $this->format($bug, 'activatedDate:time,createdDate:time,assignedDate:time,resolvedDate:time,closedDate:time,editedDate:time,deadline:date,deleted:bool');
             }
 
             $storyChangeds = $this->dao->select('t1.id')->from(TABLE_BUG)->alias('t1')

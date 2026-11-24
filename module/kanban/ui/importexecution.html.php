@@ -44,7 +44,7 @@ $config->execution->dtable->fieldList['PM']['type']   = 'user';
 unset($config->execution->dtable->fieldList['nameCol']['link']);
 unset($config->execution->dtable->fieldList['nameCol']['nestedToggle']);
 unset($config->execution->dtable->fieldList['project']);
-unset($config->execution->dtable->fieldList['openedDate']);
+unset($config->execution->dtable->fieldList['createdDate']);
 unset($config->execution->dtable->fieldList['begin']);
 unset($config->execution->dtable->fieldList['realBegan']);
 unset($config->execution->dtable->fieldList['realEnd']);

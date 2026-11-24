@@ -33,7 +33,7 @@ $execution->code->range('1-10')->prefix('code');
 $execution->parent->range('0,1,2{3},6,7,8{2}');
 $execution->status->range('wait{6},doing{2},closed{1},suspended{1}');
 $execution->lifetime->range('product{10}');
-$execution->openedBy->range('admin,user1');
+$execution->createdBy->range('admin,user1');
 $execution->begin->range('20220112 000000:0')->type('timestamp')->format('YY/MM/DD');
 $execution->end->range('20220212 000000:0')->type('timestamp')->format('YY/MM/DD');
 $execution->gen(10);

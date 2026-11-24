@@ -29,7 +29,7 @@ $bug = zenData('bug');
 $bug->id->range('1-10');
 $bug->product->range('1');
 $bug->execution->range('0{5},101{5}');
-$bug->openedBy->range('admin,user1,user2');
+$bug->createdBy->range('admin,user1,user2');
 $bug->status->range('active{5},resolved{3},closed{2}');
 $bug->resolution->range('',',fixed{3},duplicate{2}');
 $bug->gen(10);

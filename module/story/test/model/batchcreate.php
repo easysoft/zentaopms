@@ -54,8 +54,8 @@ $stories['source']     = array(1 => '', 2 => '', 3 => '');
 $stories['sourceNote'] = array(1 => '', 2 => '', 3 => '');
 $stories['keywords']   = array(1 => '', 2 => '', 3 => '');
 $stories['color']      = array(1 => '', 2 => '', 3 => '');
-$stories['openedBy']   = array(1 => 'admin', 2 => 'admin', 3 => 'admin');
-$stories['openedDate'] = array(1 => $now, 2 => $now, 3 => $now);
+$stories['createdBy']   = array(1 => 'admin', 2 => 'admin', 3 => 'admin');
+$stories['createdDate'] = array(1 => $now, 2 => $now, 3 => $now);
 
 $result1 = $story->batchCreateTest(1, 0, 'story', $stories);
 $result2 = $story->batchCreateTest(2, 0, 'requirement', $stories);

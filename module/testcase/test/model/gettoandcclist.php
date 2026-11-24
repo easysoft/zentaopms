@@ -20,23 +20,23 @@ su('admin');
 $testcaseTest = new testcaseModelTest();
 
 $normalCase = new stdclass();
-$normalCase->openedBy   = 'dev1';
+$normalCase->createdBy   = 'dev1';
 $normalCase->reviewedBy = 'pm1,qa1';
 
 $creatorOnlyCase = new stdclass();
-$creatorOnlyCase->openedBy   = 'dev1';
+$creatorOnlyCase->createdBy   = 'dev1';
 $creatorOnlyCase->reviewedBy = '';
 
 $reviewerOnlyCase = new stdclass();
-$reviewerOnlyCase->openedBy   = '';
+$reviewerOnlyCase->createdBy   = '';
 $reviewerOnlyCase->reviewedBy = 'pm1,qa1';
 
 $overlapCase = new stdclass();
-$overlapCase->openedBy   = 'pm1';
+$overlapCase->createdBy   = 'pm1';
 $overlapCase->reviewedBy = 'pm1,qa1';
 
 $emptyCase = new stdclass();
-$emptyCase->openedBy   = '';
+$emptyCase->createdBy   = '';
 $emptyCase->reviewedBy = '';
 
 r($testcaseTest->getToAndCcListTest($normalCase))       && p('0') && e('dev1,pm1,qa1'); // 测试步骤1：创建人和评审人均存在

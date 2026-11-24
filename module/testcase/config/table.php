@@ -73,16 +73,16 @@ $config->testcase->dtable->fieldList['keywords']['type']     = 'text';
 $config->testcase->dtable->fieldList['keywords']['group']    = 3;
 $config->testcase->dtable->fieldList['keywords']['sortType'] = true;
 
-$config->testcase->dtable->fieldList['openedBy']['title']    = $lang->testcase->openedByAB;
-$config->testcase->dtable->fieldList['openedBy']['type']     = 'user';
-$config->testcase->dtable->fieldList['openedBy']['show']     = true;
-$config->testcase->dtable->fieldList['openedBy']['group']    = 4;
-$config->testcase->dtable->fieldList['openedBy']['sortType'] = true;
+$config->testcase->dtable->fieldList['createdBy']['title']    = $lang->testcase->openedByAB;
+$config->testcase->dtable->fieldList['createdBy']['type']     = 'user';
+$config->testcase->dtable->fieldList['createdBy']['show']     = true;
+$config->testcase->dtable->fieldList['createdBy']['group']    = 4;
+$config->testcase->dtable->fieldList['createdBy']['sortType'] = true;
 
-$config->testcase->dtable->fieldList['openedDate']['title']    = $lang->testcase->openedDate;
-$config->testcase->dtable->fieldList['openedDate']['type']     = 'date';
-$config->testcase->dtable->fieldList['openedDate']['group']    = 4;
-$config->testcase->dtable->fieldList['openedDate']['sortType'] = true;
+$config->testcase->dtable->fieldList['createdDate']['title']    = $lang->testcase->createdDate;
+$config->testcase->dtable->fieldList['createdDate']['type']     = 'date';
+$config->testcase->dtable->fieldList['createdDate']['group']    = 4;
+$config->testcase->dtable->fieldList['createdDate']['sortType'] = true;
 
 $config->testcase->dtable->fieldList['reviewedBy']['title']     = $lang->testcase->reviewedByAB;
 $config->testcase->dtable->fieldList['reviewedBy']['type']      = 'text';
@@ -156,16 +156,16 @@ $config->testcase->dtable->fieldList['version']['group']    = 5;
 $config->testcase->dtable->fieldList['version']['width']    = '80';
 $config->testcase->dtable->fieldList['version']['sortType'] = false;
 
-$config->testcase->dtable->fieldList['lastEditedBy']['title']    = $lang->testcase->lastEditedBy;
-$config->testcase->dtable->fieldList['lastEditedBy']['type']     = 'user';
-$config->testcase->dtable->fieldList['lastEditedBy']['group']    = 6;
-$config->testcase->dtable->fieldList['lastEditedBy']['width']    = '90';
-$config->testcase->dtable->fieldList['lastEditedBy']['sortType'] = true;
+$config->testcase->dtable->fieldList['editedBy']['title']    = $lang->testcase->editedBy;
+$config->testcase->dtable->fieldList['editedBy']['type']     = 'user';
+$config->testcase->dtable->fieldList['editedBy']['group']    = 6;
+$config->testcase->dtable->fieldList['editedBy']['width']    = '90';
+$config->testcase->dtable->fieldList['editedBy']['sortType'] = true;
 
-$config->testcase->dtable->fieldList['lastEditedDate']['title']    = $lang->testcase->lastEditedDate;
-$config->testcase->dtable->fieldList['lastEditedDate']['type']     = 'date';
-$config->testcase->dtable->fieldList['lastEditedDate']['group']    = 6;
-$config->testcase->dtable->fieldList['lastEditedDate']['sortType'] = true;
+$config->testcase->dtable->fieldList['editedDate']['title']    = $lang->testcase->editedDate;
+$config->testcase->dtable->fieldList['editedDate']['type']     = 'date';
+$config->testcase->dtable->fieldList['editedDate']['group']    = 6;
+$config->testcase->dtable->fieldList['editedDate']['sortType'] = true;
 
 $config->testcase->dtable->fieldList['product']['title']      = $lang->testcase->product;
 $config->testcase->dtable->fieldList['product']['name']       = 'product';
@@ -252,8 +252,8 @@ $config->testcase->zerocase->dtable->fieldList['status']['title']     = $lang->s
 $config->testcase->zerocase->dtable->fieldList['status']['type']      = 'status';
 $config->testcase->zerocase->dtable->fieldList['status']['statusMap'] = $lang->story->statusList;
 
-$config->testcase->zerocase->dtable->fieldList['openedBy']['title'] = $lang->story->openedByAB;
-$config->testcase->zerocase->dtable->fieldList['openedBy']['type']  = 'user';
+$config->testcase->zerocase->dtable->fieldList['createdBy']['title'] = $lang->story->openedByAB;
+$config->testcase->zerocase->dtable->fieldList['createdBy']['type']  = 'user';
 
 $config->testcase->zerocase->dtable->fieldList['estimate']['title'] = $lang->story->estimate;
 $config->testcase->zerocase->dtable->fieldList['estimate']['type']  = 'count';
@@ -339,9 +339,9 @@ $config->testcase->linkbugs->dtable->fieldList['type']['title'] = $lang->bug->ty
 $config->testcase->linkbugs->dtable->fieldList['type']['type']  = 'category';
 $config->testcase->linkbugs->dtable->fieldList['type']['map']   = $lang->bug->typeList;
 
-$config->testcase->linkbugs->dtable->fieldList['openedBy']['name']  = 'openedBy';
-$config->testcase->linkbugs->dtable->fieldList['openedBy']['title'] = $lang->openedByAB;
-$config->testcase->linkbugs->dtable->fieldList['openedBy']['type']  = 'user';
+$config->testcase->linkbugs->dtable->fieldList['createdBy']['name']  = 'createdBy';
+$config->testcase->linkbugs->dtable->fieldList['createdBy']['title'] = $lang->openedByAB;
+$config->testcase->linkbugs->dtable->fieldList['createdBy']['type']  = 'user';
 
 $config->testcase->linkbugs->dtable->fieldList['status']['name']      = 'status';
 $config->testcase->linkbugs->dtable->fieldList['status']['title']     = $lang->statusAB;
@@ -369,9 +369,9 @@ $config->testcase->linkcases->dtable->fieldList['type']['title'] = $lang->testca
 $config->testcase->linkcases->dtable->fieldList['type']['type']  = 'category';
 $config->testcase->linkcases->dtable->fieldList['type']['map']   = $lang->testcase->typeList;
 
-$config->testcase->linkcases->dtable->fieldList['openedBy']['name']  = 'openedBy';
-$config->testcase->linkcases->dtable->fieldList['openedBy']['title'] = $lang->openedByAB;
-$config->testcase->linkcases->dtable->fieldList['openedBy']['type']  = 'user';
+$config->testcase->linkcases->dtable->fieldList['createdBy']['name']  = 'createdBy';
+$config->testcase->linkcases->dtable->fieldList['createdBy']['title'] = $lang->openedByAB;
+$config->testcase->linkcases->dtable->fieldList['createdBy']['type']  = 'user';
 
 $config->testcase->linkcases->dtable->fieldList['status']['name']      = 'status';
 $config->testcase->linkcases->dtable->fieldList['status']['title']     = $lang->statusAB;
@@ -393,22 +393,22 @@ $config->scene->dtable->fieldList['title']['nestedToggle'] = true;
 $config->scene->dtable->fieldList['title']['required']     = true;
 $config->scene->dtable->fieldList['title']['group']        = 1;
 
-$config->scene->dtable->fieldList['openedBy']['title'] = $lang->testcase->openedByAB;
-$config->scene->dtable->fieldList['openedBy']['type']  = 'user';
-$config->scene->dtable->fieldList['openedBy']['show']  = true;
-$config->scene->dtable->fieldList['openedBy']['group'] = 2;
+$config->scene->dtable->fieldList['createdBy']['title'] = $lang->testcase->openedByAB;
+$config->scene->dtable->fieldList['createdBy']['type']  = 'user';
+$config->scene->dtable->fieldList['createdBy']['show']  = true;
+$config->scene->dtable->fieldList['createdBy']['group'] = 2;
 
-$config->scene->dtable->fieldList['openedDate']['title'] = $lang->testcase->openedDate;
-$config->scene->dtable->fieldList['openedDate']['type']  = 'date';
-$config->scene->dtable->fieldList['openedDate']['group'] = 2;
+$config->scene->dtable->fieldList['createdDate']['title'] = $lang->testcase->createdDate;
+$config->scene->dtable->fieldList['createdDate']['type']  = 'date';
+$config->scene->dtable->fieldList['createdDate']['group'] = 2;
 
-$config->scene->dtable->fieldList['lastEditedBy']['title'] = $lang->testcase->lastEditedBy;
-$config->scene->dtable->fieldList['lastEditedBy']['type']  = 'user';
-$config->scene->dtable->fieldList['lastEditedBy']['group'] = 3;
+$config->scene->dtable->fieldList['editedBy']['title'] = $lang->testcase->editedBy;
+$config->scene->dtable->fieldList['editedBy']['type']  = 'user';
+$config->scene->dtable->fieldList['editedBy']['group'] = 3;
 
-$config->scene->dtable->fieldList['lastEditedDate']['title'] = $lang->testcase->lastEditedDate;
-$config->scene->dtable->fieldList['lastEditedDate']['type']  = 'date';
-$config->scene->dtable->fieldList['lastEditedDate']['group'] = 3;
+$config->scene->dtable->fieldList['editedDate']['title'] = $lang->testcase->editedDate;
+$config->scene->dtable->fieldList['editedDate']['type']  = 'date';
+$config->scene->dtable->fieldList['editedDate']['group'] = 3;
 
 $config->scene->dtable->fieldList['actions']['title']    = $lang->actions;
 $config->scene->dtable->fieldList['actions']['type']     = 'actions';

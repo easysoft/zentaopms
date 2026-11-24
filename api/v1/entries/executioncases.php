@@ -36,7 +36,7 @@ class executionCasesEntry extends entry
             foreach($cases as $case)
             {
                 $case->statusName = $this->lang->testcase->statusList[$case->status];
-                $result[] = $this->format($case, 'openedDate:time,reviewedDate:date,lastEditedDate:time,lastRunDate:time');
+                $result[] = $this->format($case, 'createdDate:time,reviewedDate:date,editedDate:time,lastRunDate:time');
             }
 
             return $this->send(200, array('page' => $pager->pageID, 'total' => $pager->recTotal, 'limit' => $pager->recPerPage, 'cases' => $result));

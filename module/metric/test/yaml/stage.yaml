@@ -19,7 +19,7 @@ fields:
   range: "20240201 000000-20250201 000000:10D"
   type: timestamp
   format: YYYY-MM-DD
-- field: openedDate
+- field: createdDate
   range: "20100101 000000-20200101 000000:10D"
   type: timestamp
   format: YYYY-MM-DD

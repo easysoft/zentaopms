@@ -26,16 +26,16 @@ fields:
 - field: order
   note: 排序
   range: 1-20
-- field: addedBy
+- field: createdBy
   note: 添加者
   range: 'admin,user1,user2'
-- field: addedDate
+- field: createdDate
   note: 添加时间
   range: '2023-01-01 00:00:00,2023-02-01 00:00:00,2023-03-01 00:00:00,2023-04-01 00:00:00,2023-05-01 00:00:00{15}'
-- field: lastEditedBy
+- field: editedBy
   note: 最后编辑者
   range: 'admin,user1,user2'
-- field: lastEditedDate
+- field: editedDate
   note: 最后编辑时间
   range: '2023-01-01 00:00:00,2023-02-01 00:00:00,2023-03-01 00:00:00,2023-04-01 00:00:00,2023-05-01 00:00:00{15}'
 - field: deleted

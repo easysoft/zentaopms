@@ -71,7 +71,7 @@ $story->type->range('story');
 $story->status->range('reviewing');
 $story->stage->range('projected');
 $story->version->range('1{3}, 2');
-$story->openedBy->range('admin');
+$story->createdBy->range('admin');
 $story->closedBy->range('[]');
 $story->closedReason->range('[]');
 $story->gen(4);

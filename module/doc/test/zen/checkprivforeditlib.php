@@ -30,7 +30,7 @@ $tester->app->user->groups  = array(1, 2);
 
 $docTest = new docZenTest();
 
-$makeLib = function(int $id, string $type, int $parent, string $acl, string $addedBy, string $users = ''): object
+$makeLib = function(int $id, string $type, int $parent, string $acl, string $createdBy, string $users = ''): object
 {
     $lib = new stdClass();
     $lib->id        = $id;
@@ -40,7 +40,7 @@ $makeLib = function(int $id, string $type, int $parent, string $acl, string $add
     $lib->project   = 0;
     $lib->execution = 0;
     $lib->acl       = $acl;
-    $lib->addedBy   = $addedBy;
+    $lib->createdBy   = $createdBy;
     $lib->users     = $users;
     $lib->groups    = '';
     $lib->deleted   = 0;

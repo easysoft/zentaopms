@@ -35,7 +35,7 @@ fields:
   note: 指派给
   range: 'user1,user2,user3,admin'
 
-- field: openedBy
+- field: createdBy
   note: 由谁创建
   range: 'admin,user1,user2'
 

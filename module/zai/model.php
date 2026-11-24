@@ -2035,8 +2035,8 @@ class zaiModel extends model
     {
         static $aliasMap = array(
             'issue' => array(
-                'assetCreatedBy'   => array('assetCreatedBy', 'createdBy', 'openedBy'),
-                'assetCreatedDate' => array('assetCreatedDate', 'createdDate', 'openedDate'),
+                'assetCreatedBy'   => array('assetCreatedBy', 'createdBy'),
+                'assetCreatedDate' => array('assetCreatedDate', 'createdDate'),
                 'issueType'        => array('issueType', 'type'),
                 'execution'        => array('execution', 'executionName'),
                 'project'          => array('project', 'projectName'),
@@ -2044,14 +2044,14 @@ class zaiModel extends model
                 'deadline'         => array('deadline', 'deadLine'),
             ),
             'risk' => array(
-                'assetCreatedBy'   => array('assetCreatedBy', 'createdBy', 'openedBy'),
-                'assetCreatedDate' => array('assetCreatedDate', 'createdDate', 'openedDate'),
+                'assetCreatedBy'   => array('assetCreatedBy', 'createdBy'),
+                'assetCreatedDate' => array('assetCreatedDate', 'createdDate'),
                 'project'          => array('project', 'projectName'),
                 'execution'        => array('execution', 'executionName'),
             ),
             'opportunity' => array(
-                'assetCreatedBy'   => array('assetCreatedBy', 'createdBy', 'openedBy'),
-                'assetCreatedDate' => array('assetCreatedDate', 'createdDate', 'openedDate'),
+                'assetCreatedBy'   => array('assetCreatedBy', 'createdBy'),
+                'assetCreatedDate' => array('assetCreatedDate', 'createdDate'),
                 'project'          => array('project', 'projectName'),
                 'opportunityType'  => array('opportunityType', 'type'),
             ),
@@ -2071,8 +2071,8 @@ class zaiModel extends model
                 'releasedDate' => array('releasedDate', 'releaseDate'),
             ),
             'ticket' => array(
-                'openedBy'     => array('openedBy', 'createdBy'),
-                'openedDate'   => array('openedDate', 'createdDate'),
+                'createdBy'     => array('createdBy'),
+                'createdDate'   => array('createdDate'),
                 'subStatus'    => array('subStatus'),
                 'closedReason' => array('closedReason'),
                 'project'      => array('project', 'projectName'),
@@ -2086,22 +2086,22 @@ class zaiModel extends model
                 'execution'     => array('execution', 'executionName'),
                 'module'        => array('module', 'moduleName'),
                 'story'         => array('story', 'storyID'),
-                'lastEditedBy'  => array('lastEditedBy', 'editedBy'),
-                'lastEditedDate'=> array('lastEditedDate', 'editedDate'),
+                'editedBy'  => array('editedBy'),
+                'editedDate'=> array('editedDate'),
             ),
             'story' => array(
                 'plan'         => array('plan', 'planTitle'),
                 'planTitle'    => array('planTitle', 'plan'),
-                'openedBy'     => array('openedBy', 'createdBy'),
-                'openedDate'   => array('openedDate', 'createdDate'),
+                'createdBy'     => array('createdBy'),
+                'createdDate'   => array('createdDate'),
                 'assignedTo'   => array('assignedTo', 'owner'),
                 'branch'       => array('branch', 'branchName'),
                 'module'       => array('module', 'moduleName'),
                 'stage'        => array('stage', 'statusStage'),
             ),
             'bug' => array(
-                'openedBy'     => array('openedBy', 'createdBy'),
-                'openedDate'   => array('openedDate', 'createdDate'),
+                'createdBy'     => array('createdBy'),
+                'createdDate'   => array('createdDate'),
                 'resolvedBy'   => array('resolvedBy'),
                 'resolvedDate' => array('resolvedDate'),
                 'assignedTo'   => array('assignedTo'),
@@ -2121,20 +2121,20 @@ class zaiModel extends model
     public static function getUserFieldsMap(string $objectType): array
     {
         $map = array(
-            'story'      => array('openedBy', 'assignedTo', 'reviewedBy', 'stagedBy'),
-            'bug'        => array('openedBy', 'assignedTo', 'resolvedBy', 'closedBy', 'feedbackBy'),
-            'task'       => array('openedBy', 'assignedTo', 'finishedBy', 'canceledBy', 'closedBy'),
-            'feedback'   => array('openedBy', 'assignedTo', 'reviewedBy', 'closedBy', 'processedBy', 'feedbackBy'),
-            'ticket'     => array('openedBy', 'assignedTo', 'startedBy', 'closedBy'),
+            'story'      => array('createdBy', 'assignedTo', 'reviewedBy', 'stagedBy'),
+            'bug'        => array('createdBy', 'assignedTo', 'resolvedBy', 'closedBy', 'feedbackBy'),
+            'task'       => array('createdBy', 'assignedTo', 'finishedBy', 'canceledBy', 'closedBy'),
+            'feedback'   => array('createdBy', 'assignedTo', 'reviewedBy', 'closedBy', 'processedBy', 'feedbackBy'),
+            'ticket'     => array('createdBy', 'assignedTo', 'startedBy', 'closedBy'),
             'issue'      => array('assetCreatedBy', 'assignedTo'),
             'risk'       => array('assetCreatedBy', 'assignedTo'),
             'opportunity'=> array('assetCreatedBy', 'assignedTo'),
             'plan'       => array('owner'),
-            'case'       => array('openedBy', 'lastEditedBy', 'lastRunner'),
+            'case'       => array('createdBy', 'editedBy', 'lastRunner'),
             'release'    => array('owner'),
             'demand'     => array('createdBy', 'assignedTo'),
             'design'     => array('createdBy', 'assignedTo'),
-            'doc'        => array('owner', 'addedBy', 'editedBy'),
+            'doc'        => array('owner', 'createdBy', 'editedBy'),
         );
 
         return $map[$objectType] ?? array();
@@ -2287,8 +2287,8 @@ class zaiModel extends model
         $content[] = "* {$lang->story->assignedDate}: $story->assignedDate";
         $content[] = "* {$lang->story->reviewedDate}: $story->reviewedDate";
         $content[] = "* {$lang->story->reviewedBy}: $story->reviewedBy";
-        $content[] = "* {$lang->story->openedBy}: $story->openedBy";
-        $content[] = "* {$lang->story->openedDate}: $story->openedDate";
+        $content[] = "* {$lang->story->createdBy}: $story->createdBy";
+        $content[] = "* {$lang->story->createdDate}: $story->createdDate";
         $content[] = "* {$lang->story->stagedBy}: $story->stagedBy";
         $content[] = "\n## {$lang->story->spec}\n";
         $content[] = strip_tags($spec->spec) . "\n";
@@ -2464,8 +2464,8 @@ class zaiModel extends model
         $content[] = "* {$lang->bug->resolvedBy}: $bug->resolvedBy";
         $content[] = "* {$lang->bug->resolvedDate}: $bug->resolvedDate";
         $content[] = "* {$lang->bug->resolvedBuild}: $bug->resolvedBuild";
-        $content[] = "* {$lang->bug->openedBy}: $bug->openedBy";
-        $content[] = "* {$lang->bug->openedDate}: $bug->openedDate";
+        $content[] = "* {$lang->bug->createdBy}: $bug->createdBy";
+        $content[] = "* {$lang->bug->createdDate}: $bug->createdDate";
         $content[] = "* {$lang->bug->openedBuild}: $bug->openedBuild";
         $content[] = "* {$lang->bug->assignedTo}: $bug->assignedTo";
         $content[] = "* {$lang->bug->assignedDate}: $bug->assignedDate";
@@ -2525,8 +2525,8 @@ class zaiModel extends model
         $content[] = "* {$lang->task->realStarted}: $task->realStarted";
         $content[] = "* {$lang->task->deadline}: $task->deadline";
         $content[] = "## {$lang->task->legendLife}\n";
-        $content[] = "* {$lang->task->openedBy}: $task->openedBy";
-        $content[] = "* {$lang->task->openedDate}: $task->openedDate";
+        $content[] = "* {$lang->task->createdBy}: $task->createdBy";
+        $content[] = "* {$lang->task->createdDate}: $task->createdDate";
         $content[] = "* {$lang->task->finishedBy}: $task->finishedBy";
         $content[] = "* {$lang->task->finishedDate}: $task->finishedDate";
         $content[] = "* {$lang->task->canceledBy}: $task->canceledBy";
@@ -2767,8 +2767,8 @@ class zaiModel extends model
         $content[] = "* {$lang->feedback->solution}: " . zget($lang->feedback->solutionList, $feedback->solution);
         $content[] = "* {$lang->feedback->product}: $feedback->product";
         $content[] = "* {$lang->feedback->module}: $feedback->module";
-        $content[] = "* {$lang->feedback->openedBy}: $feedback->openedBy";
-        $content[] = "* {$lang->feedback->openedDate}: $feedback->openedDate";
+        $content[] = "* {$lang->feedback->createdBy}: $feedback->createdBy";
+        $content[] = "* {$lang->feedback->createdDate}: $feedback->createdDate";
         $content[] = "* {$lang->feedback->assignedTo}: $feedback->assignedTo";
         $content[] = "* {$lang->feedback->assignedDate}: $feedback->assignedDate";
         $content[] = "* {$lang->feedback->reviewedBy}: $feedback->reviewedBy";

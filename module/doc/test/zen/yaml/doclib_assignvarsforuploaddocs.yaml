@@ -72,11 +72,11 @@ fields:
   note: 排序
   range: 1-10
   format: ""
-- field: addedBy
+- field: createdBy
   note: 创建者
   range: admin{5},user1{3},user2{2}
   format: ""
-- field: addedDate
+- field: createdDate
   note: 创建时间
   range: (N-1d)-(N+1d):1D
   format: YYYY-MM-DD hh:mm:ss

@@ -10,7 +10,7 @@ $project->name->prefix("项目")->range('1-5');
 $project->type->range("project{5}");
 $project->grade->range("1{5}");
 $project->status->range("wait,doing,done,suspended,closed");
-$project->openedBy->range("admin,user1,testuser,user1,testuser");
+$project->createdBy->range("admin,user1,testuser,user1,testuser");
 $project->PM->range("admin,user1,testuser,user1,testuser");
 $project->vision->range("rnd{5}");
 $project->acl->range("open{5}");

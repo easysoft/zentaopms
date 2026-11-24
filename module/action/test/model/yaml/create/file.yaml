@@ -47,14 +47,14 @@ fields:
     postfix: ""
     loop: 0
     format: ""
-  - field: addedBy
+  - field: createdBy
     range: admin
     use: user
     prefix: ""
     postfix: ""
     loop: 0
     format: ""
-  - field: addedDate
+  - field: createdDate
     note: "添加时间"
     range: "(M)-(w)"
     type: timestamp

@@ -291,7 +291,7 @@ window.renderCell = function(result, info)
             if(info.col.name == 'status' && info.row.data.status == 'casechanged') result[0] = {html:  '<span style="color:#ff6f42">' + caseChanged + '</span>'};
         }
 
-        if(info.row.data.lastEditedDate == '0000-00-00 00:00:00') info.row.data.lastEditedDate = '';
+        if(info.row.data.editedDate == '0000-00-00 00:00:00') info.row.data.editedDate = '';
         if(info.row.data.reviewedDate == '0000-00-00') info.row.data.reviewedDate = '';
     }
 

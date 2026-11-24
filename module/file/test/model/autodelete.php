@@ -25,7 +25,7 @@ $fileTable->pathname->range('test1.jpg,test2.png,test3.gif,test4.doc,test5.pdf')
 $fileTable->title->range('测试图片1,测试图片2,测试图片3,测试文档1,测试文档2');
 $fileTable->extension->range('jpg,png,gif,doc,pdf');
 $fileTable->size->range('1024-102400');
-$fileTable->addedBy->range('admin,user1,user2');
+$fileTable->createdBy->range('admin,user1,user2');
 $fileTable->gen(10);
 
 su('admin');

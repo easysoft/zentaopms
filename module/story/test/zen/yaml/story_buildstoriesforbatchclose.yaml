@@ -29,20 +29,20 @@ fields:
   note: 指派给
   range: admin{5},user1{3},user2{2}
 
-- field: openedBy
+- field: createdBy
   note: 创建者
   range: admin{10}
 
-- field: openedDate
+- field: createdDate
   note: 创建时间
   range: (-1d)-(-1h)
   format: YYYY-MM-DD hh:mm:ss
 
-- field: lastEditedBy
+- field: editedBy
   note: 最后编辑者
   range: admin{10}
 
-- field: lastEditedDate
+- field: editedDate
   note: 最后编辑时间
   range: (-1h)-(n)
   format: YYYY-MM-DD hh:mm:ss

@@ -132,7 +132,7 @@ $config->ai->moduleFields['testsuite'] = array('name', 'desc');
 $config->ai->moduleFields['testtask']  = array('name', 'desc', 'begin', 'end');
 $config->ai->moduleFields['caselib']   = array('name', 'desc');
 $config->ai->moduleFields['steps']     = array('desc', 'expect');
-$config->ai->moduleFields['doc']       = array('title', 'addedBy', 'addedDate', 'editedBy', 'editedDate', 'content');
+$config->ai->moduleFields['doc']       = array('title', 'createdBy', 'createdDate', 'editedBy', 'editedDate', 'content');
 
 $config->ai->targetForm = array();
 $config->ai->targetForm['program']['create']             = (object)array('m' => 'program', 'f' => 'create', 'for' => 'program');

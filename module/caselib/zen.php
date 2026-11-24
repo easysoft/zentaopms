@@ -155,8 +155,8 @@ class caselibZen extends caselib
         {
             $testcase->lib        = $libID;
             $testcase->project    = 0;
-            $testcase->openedBy   = $account;
-            $testcase->openedDate = $now;
+            $testcase->createdBy   = $account;
+            $testcase->createdDate = $now;
             $testcase->status     = $forceNotReview ? 'normal' : 'wait';
             $testcase->version    = 1;
             $testcase->steps      = array();
@@ -195,8 +195,8 @@ class caselibZen extends caselib
     protected function prepareEditExtras(object $formData, int $libID): object
     {
         $lib = $formData->add('id', $libID)
-            ->add('lastEditedBy', $this->app->user->account)
-            ->add('lastEditedDate', helper::now())
+            ->add('editedBy', $this->app->user->account)
+            ->add('editedDate', helper::now())
             ->stripTags($this->config->caselib->editor->edit['id'], $this->config->allowedTags)
             ->get();
 
@@ -568,15 +568,15 @@ class caselibZen extends caselib
         {
             $case->stepDesc       = '';
             $case->stepExpect     = '';
-            $case->openedDate     = !helper::isZeroDate($case->openedDate)     ? substr($case->openedDate, 0, 10)     : '';
+            $case->createdDate     = !helper::isZeroDate($case->createdDate)     ? substr($case->createdDate, 0, 10)     : '';
             $case->lastRunDate    = !helper::isZeroDate($case->lastRunDate)    ? $case->lastRunDate                   : '';
             $case->module         = isset($relatedModules[$case->module])? $relatedModules[$case->module] . "(#$case->module)" : '';
 
             $case->pri           = zget($this->lang->testcase->priList, $case->pri);
             $case->type          = zget($this->lang->testcase->typeList, $case->type);
             $case->status        = $this->processStatus('testcase', $case);
-            $case->openedBy      = zget($users, $case->openedBy);
-            $case->lastEditedBy  = zget($users, $case->lastEditedBy);
+            $case->createdBy      = zget($users, $case->createdBy);
+            $case->editedBy  = zget($users, $case->editedBy);
 
             $this->processStepForExport($case, $relatedSteps);
             $this->processStageForExport($case);

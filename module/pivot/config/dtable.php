@@ -26,10 +26,10 @@ $config->pivot->dtable->bugAssign->fieldList['total']['align'] = 'center';
 $app->loadLang('bug');
 
 $config->pivot->dtable->bugCreate = new stdclass();
-$config->pivot->dtable->bugCreate->fieldList['openedBy']['title'] = $lang->bug->openedBy;
-$config->pivot->dtable->bugCreate->fieldList['openedBy']['width'] = 120;
-$config->pivot->dtable->bugCreate->fieldList['openedBy']['align'] = 'center';
-$config->pivot->dtable->bugCreate->fieldList['openedBy']['fixed'] = 'left';
+$config->pivot->dtable->bugCreate->fieldList['createdBy']['title'] = $lang->bug->createdBy;
+$config->pivot->dtable->bugCreate->fieldList['createdBy']['width'] = 120;
+$config->pivot->dtable->bugCreate->fieldList['createdBy']['align'] = 'center';
+$config->pivot->dtable->bugCreate->fieldList['createdBy']['fixed'] = 'left';
 
 $config->pivot->dtable->bugCreate->fieldList['unResolved']['title'] = $lang->bug->unResolved;
 $config->pivot->dtable->bugCreate->fieldList['unResolved']['align'] = 'center';

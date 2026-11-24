@@ -51,10 +51,10 @@ fields:
 - field: order
   range: 1-10
   
-- field: addedBy
+- field: createdBy
   range: admin{6},user{2},test{2}
   
-- field: addedDate
+- field: createdDate
   range: (-1Y)-(-1D):30D
   format: YYYY-MM-DD hh:mm:ss
   

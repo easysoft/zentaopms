@@ -100,11 +100,11 @@ fields:
   note: 排序
   range: 1-50
   format: ""
-- field: openedBy
+- field: createdBy
   note: 创建者
   range: admin{30}, user1{10}, user2{10}
   format: ""
-- field: openedDate
+- field: createdDate
   note: 创建时间
   range: "2023-01-01 00:00:00"-"2023-12-31 23:59:59":30D
   format: YYYY-MM-DD hh:mm:ss
@@ -116,11 +116,11 @@ fields:
   note: 评审时间
   range: ""{25}, "2023-01-01"-"2023-12-31":30D{25}
   format: YYYY-MM-DD
-- field: lastEditedBy
+- field: editedBy
   note: 最后编辑者
   range: admin{30}, user1{10}, user2{10}
   format: ""
-- field: lastEditedDate
+- field: editedDate
   note: 最后编辑时间
   range: "2023-01-01 00:00:00"-"2023-12-31 23:59:59":30D
   format: YYYY-MM-DD hh:mm:ss

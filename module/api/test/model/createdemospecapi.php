@@ -34,8 +34,8 @@ $apiSpecTable->responseType->range('application/json');
 $apiSpecTable->status->range('done{4},doing{1}');
 $apiSpecTable->owner->range('admin{3},user1{2}');
 $apiSpecTable->version->range('1-3');
-$apiSpecTable->addedBy->range('admin');
-$apiSpecTable->addedDate->range('`2023-01-01 10:00:00`');
+$apiSpecTable->createdBy->range('admin');
+$apiSpecTable->createdDate->range('`2023-01-01 10:00:00`');
 $apiSpecTable->gen(5);
 
 // 3. 用户登录（选择合适角色）

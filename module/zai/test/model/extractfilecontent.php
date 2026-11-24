@@ -31,8 +31,8 @@ $fileTable->extension->range('txt,pdf,doc,txt,docx');
 $fileTable->size->range('1024,2048,3072,0,4096');
 $fileTable->objectType->range('doc,product,story,story,requirement');
 $fileTable->objectID->range('1,2,3,4,5');
-$fileTable->addedBy->range('admin');
-$fileTable->addedDate->range('`2024-01-01 10:00:00`');
+$fileTable->createdBy->range('admin');
+$fileTable->createdDate->range('`2024-01-01 10:00:00`');
 $fileTable->gen(5);
 
 zenData('config')->gen(0);

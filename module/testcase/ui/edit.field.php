@@ -201,15 +201,15 @@ $buildFiles = function() use ($files)
 $buildOpenedBy = function()
 {
     global $lang;
-    if(!data('case.openedBy')) return null;
-    return span(setClass('form-control-static'), zget(data('users'), data('case.openedBy')) . $lang->at . data('case.openedDate'));
+    if(!data('case.createdBy')) return null;
+    return span(setClass('form-control-static'), zget(data('users'), data('case.createdBy')) . $lang->at . data('case.createdDate'));
 };
 
 $buildLastEdited = function()
 {
     global $lang;
-    if(!data('case.lastEditedBy')) return null;
-    return span(setClass('form-control-static'), zget(data('users'), data('case.lastEditedBy')) . $lang->at . data('case.lastEditedDate'));
+    if(!data('case.editedBy')) return null;
+    return span(setClass('form-control-static'), zget(data('users'), data('case.editedBy')) . $lang->at . data('case.editedDate'));
 };
 
 /* ====== Main column fields (position = info) ====== */
@@ -369,7 +369,7 @@ $fields->field('linkBugData')
 
 /* ====== Sidebar: legendOpenAndEdit ====== */
 
-$fields->field('openedBy')
+$fields->field('createdBy')
     ->position('basic')
     ->group($lang->testcase->legendOpenAndEdit)
     ->control($buildOpenedBy);

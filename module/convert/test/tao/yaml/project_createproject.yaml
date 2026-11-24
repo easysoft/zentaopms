@@ -33,7 +33,7 @@ fields:
 - field: PM
   note: 项目经理
   range: 'admin, user1, user2, {1}'
-- field: openedBy
+- field: createdBy
   note: 由谁创建
   range: 'admin, testuser, manager{2}'
 - field: lead

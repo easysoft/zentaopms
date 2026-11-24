@@ -52,11 +52,11 @@ fields:
   note: 所处阶段
   range: 'wait{3},planned{4},projected{3}'
   format: ""
-- field: openedBy
+- field: createdBy
   note: 由谁创建
   range: 'admin,user1,user2,po1'
   format: ""
-- field: openedDate
+- field: createdDate
   note: 创建时间
   range: '2023-01-01 10:00:00,2023-01-02 10:00:00,2023-01-03 10:00:00{8}'
   format: ""

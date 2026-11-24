@@ -22,7 +22,7 @@ class count_of_annual_created_requirement_in_product extends baseCalc
 {
     public $dataset = 'getStories';
 
-    public $fieldList = array('t1.product', 't1.type', 't1.`openedDate`');
+    public $fieldList = array('t1.product', 't1.type', 't1.`createdDate`');
 
     public $result = array();
 
@@ -30,9 +30,9 @@ class count_of_annual_created_requirement_in_product extends baseCalc
     {
         $product = $data->product;
         $type    = $data->type;
-        $openedDate = $data->openedDate;
+        $createdDate = $data->createdDate;
 
-        $year = $this->getYear($openedDate);
+        $year = $this->getYear($createdDate);
         if(!$year) return false;
 
         if($type != 'requirement') return false;

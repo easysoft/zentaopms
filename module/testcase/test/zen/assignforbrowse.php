@@ -54,8 +54,8 @@ $projectTable->name->range('项目A,项目B,项目C,项目D,项目E');
 $projectTable->type->range('project');
 $projectTable->model->range('scrum{2},waterfall{2},kanban{1}');
 $projectTable->status->range('doing');
-$projectTable->openedBy->range('admin');
-$projectTable->openedDate->range('`2024-01-01 10:00:00`');
+$projectTable->createdBy->range('admin');
+$projectTable->createdDate->range('`2024-01-01 10:00:00`');
 $projectTable->deleted->range('0');
 $projectTable->gen(5);
 

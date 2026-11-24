@@ -12,7 +12,7 @@ namespace zin;
 
 jsVar('authorList', $lang->testsuite->authorList);
 
-$config->testsuite->dtable->fieldList['addedBy']['userMap'] = $users;
+$config->testsuite->dtable->fieldList['createdBy']['userMap'] = $users;
 
 $tableData = initTableData($suites, $config->testsuite->dtable->fieldList, $this->testsuite);
 foreach($tableData as $testsuite) $testsuite->desc = strip_tags($testsuite->desc);

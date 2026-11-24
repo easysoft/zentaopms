@@ -1,7 +1,4 @@
 <?php
-$lang->bi->binNotExists        = 'DuckDB 二进制文件不存在。';
-$lang->bi->tmpPermissionDenied = 'DuckDB tmp 目录没有权限, 需要修改目录 "%s" 的权限。<br />命令为：<br />chmod 755 -R %s。';
-
 $lang->bi->errorIllegalFilter = array();
 $lang->bi->errorIllegalFilter['field']    = '過濾條件的字段名不合法，請求已被拒絕。';
 $lang->bi->errorIllegalFilter['operator'] = '過濾條件的操作符不合法，請求已被拒絕。';

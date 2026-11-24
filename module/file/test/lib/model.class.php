@@ -901,8 +901,8 @@ class fileModelTest extends baseTest
         // 设置文件信息
         $file['objectType'] = $objectType;
         $file['objectID']   = $objectID;
-        $file['addedBy']    = $this->instance->app->user->account;
-        $file['addedDate']  = $now;
+        $file['createdBy']    = $this->instance->app->user->account;
+        $file['createdDate']  = $now;
         $file['extra']      = $extra;
 
         // 移除tmpname，模拟真实的saveAFile方法行为
@@ -1459,13 +1459,13 @@ class fileModelTest extends baseTest
      *
      * @param  int    $fileID
      * @param  string $title
-     * @param  string $addedDate
+     * @param  string $createdDate
      * @access public
      * @return bool
      */
-    public function updateSearchIndexTest(int $fileID, string $title, string $addedDate = ''): bool
+    public function updateSearchIndexTest(int $fileID, string $title, string $createdDate = ''): bool
     {
-        return $this->instance->updateSearchIndex($fileID, $title, $addedDate);
+        return $this->instance->updateSearchIndex($fileID, $title, $createdDate);
     }
 
     /**

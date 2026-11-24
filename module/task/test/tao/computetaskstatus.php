@@ -15,12 +15,12 @@ $taskTeam->gen(20);
 
 su('admin');
 
-function createTask(int $id, string $status, string $openedBy, string $assignedTo): object
+function createTask(int $id, string $status, string $createdBy, string $assignedTo): object
 {
     $task = new stdclass();
     $task->id           = $id;
     $task->status       = $status;
-    $task->openedBy     = $openedBy;
+    $task->createdBy     = $createdBy;
     $task->assignedTo   = $assignedTo;
     $task->estimate     = 0;
     $task->left         = 0;

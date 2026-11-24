@@ -33,7 +33,7 @@ $execution->name->range('项目集1,项目1,迭代1,阶段1,看板1,迭代2,阶�
 $execution->type->range('program,project,sprint,stage,kanban,sprint,stage,kanban,sprint,project');
 $execution->parent->range('0,1,2{3},1,1,1,2,1');
 $execution->status->range('wait{5},suspended,closed,doing{3}');
-$execution->openedBy->range('admin,user1');
+$execution->createdBy->range('admin,user1');
 $execution->begin->range('20220112 000000:0')->type('timestamp')->format('YY/MM/DD');
 $execution->end->range('20220212 000000:0')->type('timestamp')->format('YY/MM/DD');
 $execution->gen(10);

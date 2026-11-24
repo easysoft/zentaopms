@@ -37,7 +37,7 @@ include dirname(__FILE__, 2) . '/lib/model.class.php';
 
 // 测试步骤1：多用户不同数量bug统计
 $table = zenData('bug');
-$table->openedBy->range('admin{5},dev1{3},test1{2},user1{1}');
+$table->createdBy->range('admin{5},dev1{3},test1{2},user1{1}');
 $table->gen(11);
 
 su('admin');
@@ -47,7 +47,7 @@ r($bug->getDataOfOpenedBugsPerUserTest()) && p('admin:name,value;dev1:name,value
 // 测试步骤2：单用户场景统计
 zenData('bug')->gen(0);
 $table = zenData('bug');
-$table->openedBy->range('admin{8}');
+$table->createdBy->range('admin{8}');
 $table->gen(8);
 
 r($bug->getDataOfOpenedBugsPerUserTest()) && p('admin:name,value') && e('admin,8'); // 测试步骤2：单用户场景统计
@@ -62,7 +62,7 @@ r($bug->getDataOfOpenedBugsPerUserTest()) && p() && e('0'); // 测试步骤3：�
 // 测试步骤4：多用户相同数量排序
 unset($_SESSION['bugQueryCondition'], $_SESSION['bugOnlyCondition']);
 $table = zenData('bug');
-$table->openedBy->range('user1{3},user2{3},user3{3}');
+$table->createdBy->range('user1{3},user2{3},user3{3}');
 $table->gen(9);
 
 r($bug->getDataOfOpenedBugsPerUserTest()) && p('user1:value;user2:value;user3:value') && e('3;3;3'); // 测试步骤4：验证相同数量用户都存在
@@ -70,7 +70,7 @@ r($bug->getDataOfOpenedBugsPerUserTest()) && p('user1:value;user2:value;user3:va
 // 测试步骤5：用户名转换验证
 zenData('bug')->gen(0);
 $table = zenData('bug');
-$table->openedBy->range('admin{2},test{1}');
+$table->createdBy->range('admin{2},test{1}');
 $table->gen(3);
 
 r($bug->getDataOfOpenedBugsPerUserTest()) && p('admin:name,value;test:name,value') && e('admin,2;test,1'); // 测试步骤5：用户名转换验证

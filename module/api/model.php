@@ -475,7 +475,7 @@ class apiModel extends model
     public function getStructByQuery(int $libID, ?object $pager = null, string $orderBy = ''): array
     {
         return $this->dao->select('t1.*,t2.realname as `addedName`')->from(TABLE_APISTRUCT)->alias('t1')
-            ->leftJoin(TABLE_USER)->alias('t2')->on('t2.account = t1.`addedBy`')
+            ->leftJoin(TABLE_USER)->alias('t2')->on('t2.account = t1.`createdBy`')
             ->where('t1.deleted')->eq(0)
             ->andWhere('t1.lib')->eq($libID)
             ->orderBy($orderBy)
@@ -507,10 +507,10 @@ class apiModel extends model
         }
         if($strJoin) $where .= 'and (' . implode(' or ', $strJoin) . ')';
 
-        return $this->dao->select('object.id,object.lib,spec.name,spec.type,spec.desc,spec.attribute,spec.version,spec.`addedBy`,spec.`addedDate`,user.realname as `addedName`')
+        return $this->dao->select('object.id,object.lib,spec.name,spec.type,spec.desc,spec.attribute,spec.version,spec.`createdBy`,spec.`createdDate`,user.realname as `addedName`')
             ->from(TABLE_APISTRUCT)->alias('object')
             ->leftJoin(TABLE_APISTRUCT_SPEC)->alias('spec')->on('object.name = spec.name')
-            ->leftJoin(TABLE_USER)->alias('user')->on('user.account = spec.`addedBy`')
+            ->leftJoin(TABLE_USER)->alias('user')->on('user.account = spec.`createdBy`')
             ->where($where)
             ->orderBy($orderBy)
             ->page($pager)
@@ -658,8 +658,8 @@ class apiModel extends model
             unset($struct->id);
 
             $struct->lib        = $libID;
-            $struct->addedBy    = $currentAccount;
-            $struct->addedDate  = helper::now();
+            $struct->createdBy    = $currentAccount;
+            $struct->createdDate  = helper::now();
             $struct->editedBy   = $currentAccount;
             $struct->editedDate = helper::now();
 
@@ -685,8 +685,8 @@ class apiModel extends model
         {
             unset($spec->id);
 
-            $spec->addedBy   = $currentAccount;
-            $spec->addedDate = helper::now();
+            $spec->createdBy   = $currentAccount;
+            $spec->createdDate = helper::now();
 
             $this->dao->insert(TABLE_APISTRUCT_SPEC)->data($spec)->exec();
         }
@@ -751,8 +751,8 @@ class apiModel extends model
 
             $api->lib        = $libID;
             $api->module     = $moduleMap[$api->module];
-            $api->addedBy    = $currentAccount;
-            $api->addedDate  = helper::now();
+            $api->createdBy    = $currentAccount;
+            $api->createdDate  = helper::now();
             $api->editedBy   = $currentAccount;
             $api->editedDate = helper::now();
 
@@ -788,8 +788,8 @@ class apiModel extends model
             $spec->doc       = $apiMap[$spec->doc];
             $spec->module    = zget($moduleMap, $spec->module, 0);
             $spec->owner     = $currentAccount;
-            $spec->addedBy   = $currentAccount;
-            $spec->addedDate = helper::now();
+            $spec->createdBy   = $currentAccount;
+            $spec->createdDate = helper::now();
 
             $this->dao->insert(TABLE_API_SPEC)->data($spec)->exec();
         }
@@ -1043,8 +1043,8 @@ class apiModel extends model
             'paramsExample'   => !empty($data->paramsExample)   ? $data->paramsExample   : '',
             'responseExample' => !empty($data->responseExample) ? $data->responseExample : '',
             'response'        => !empty($data->response)        ? $data->response        : '',
-            'addedBy'         => $this->app->user->account,
-            'addedDate'       => helper::now(),
+            'createdBy'         => $this->app->user->account,
+            'createdDate'       => helper::now(),
         );
     }
 
@@ -1064,8 +1064,8 @@ class apiModel extends model
             'desc'      => !empty($data->desc)      ? $data->desc      : '',
             'version'   => !empty($data->version)   ? $data->version   : 1,
             'attribute' => !empty($data->attribute) ? $data->attribute : '',
-            'addedBy'   => !empty($data->addedBy)   ? $data->addedBy   : $this->app->user->account,
-            'addedDate' => !empty($data->addedDate) ? $data->addedDate : helper::now()
+            'createdBy'   => !empty($data->createdBy)   ? $data->createdBy   : $this->app->user->account,
+            'createdDate' => !empty($data->createdDate) ? $data->createdDate : helper::now()
         );
     }
 

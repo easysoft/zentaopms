@@ -20,9 +20,9 @@ fields:
     range: admin{3},user1{2}
   - field: acl
     range: open{3},private{2}
-  - field: openedBy
+  - field: createdBy
     range: admin
-  - field: openedDate
+  - field: createdDate
     range: now
   - field: begin
     range: (-30D)-(-20D)

@@ -33,7 +33,7 @@ r(count($myTest->buildReviewingFlowsTest(array(), array(), array()))) && p() && 
 // 步骤2：单个对象类型的正常数据
 $objectGroup = array(
     'story' => array(
-        (object)array('id' => 1, 'title' => 'Test Story 1', 'openedDate' => '2023-01-01 10:00:00', 'product' => 1, 'project' => 1)
+        (object)array('id' => 1, 'title' => 'Test Story 1', 'createdDate' => '2023-01-01 10:00:00', 'product' => 1, 'project' => 1)
     )
 );
 $flows = array();
@@ -43,11 +43,11 @@ r($myTest->buildReviewingFlowsTest($objectGroup, $flows, $objectNameFields)) && 
 // 步骤3：多个对象类型的数据处理
 $objectGroup = array(
     'story' => array(
-        (object)array('id' => 1, 'title' => 'Test Story 1', 'openedDate' => '2023-01-01 10:00:00', 'product' => 1),
-        (object)array('id' => 2, 'title' => 'Test Story 2', 'openedDate' => '2023-01-02 11:00:00', 'product' => 2)
+        (object)array('id' => 1, 'title' => 'Test Story 1', 'createdDate' => '2023-01-01 10:00:00', 'product' => 1),
+        (object)array('id' => 2, 'title' => 'Test Story 2', 'createdDate' => '2023-01-02 11:00:00', 'product' => 2)
     ),
     'bug' => array(
-        (object)array('id' => 3, 'title' => 'Test Bug 1', 'openedDate' => '2023-01-03 12:00:00', 'product' => 1)
+        (object)array('id' => 3, 'title' => 'Test Bug 1', 'createdDate' => '2023-01-03 12:00:00', 'product' => 1)
     )
 );
 $objectNameFields = array('story' => 'title', 'bug' => 'title');

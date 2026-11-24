@@ -65,9 +65,9 @@ fields:
     range: "`NULL`"
   - field: mailto
     range: "[]"
-  - field: openedBy
+  - field: createdBy
     range: admin
-  - field: openedDate
+  - field: createdDate
     range: "2024-01-01 00:00:00"
   - field: openedBuild
     range: trunk
@@ -117,9 +117,9 @@ fields:
     range: "[]"
   - field: testtask
     range: 0
-  - field: lastEditedBy
+  - field: editedBy
     range: "[]"
-  - field: lastEditedDate
+  - field: editedDate
     range: "`NULL`"
   - field: deleted
     range: "0"

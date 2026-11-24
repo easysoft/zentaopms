@@ -2,13 +2,13 @@
 $config->story->exportFields = '
     id, module, title, spec, keywords,
     pri, estimate, status,
-    openedBy, openedDate, assignedTo, assignedDate, mailto,
+    createdBy, createdDate, assignedTo, assignedDate, mailto,
     reviewedBy, reviewedDate,
     closedBy, closedDate, closedReason,
-    lastEditedBy, lastEditedDate,
+    editedBy, editedDate,
     childStories, linkStories, duplicateStory, files';
 
-$config->story->dtable->defaultField = array('id', 'pri', 'title', 'openedBy', 'assignedTo', 'estimate', 'status', 'actions');
+$config->story->dtable->defaultField = array('id', 'pri', 'title', 'createdBy', 'assignedTo', 'estimate', 'status', 'actions');
 
 unset($config->story->dtable->fieldList['plan']);
 unset($config->story->dtable->fieldList['source']);

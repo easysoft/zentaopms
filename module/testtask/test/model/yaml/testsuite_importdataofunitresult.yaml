@@ -36,19 +36,19 @@ fields:
   note: 排序
   range: 1-10
   format: ""
-- field: addedBy
+- field: createdBy
   note: 添加者
   range: admin{6}, user1{2}, user2{2}
   format: ""
-- field: addedDate
+- field: createdDate
   note: 添加时间
   range: "2023-01-01 00:00:00"-"2023-12-31 23:59:59":30D
   format: YYYY-MM-DD hh:mm:ss
-- field: lastEditedBy
+- field: editedBy
   note: 最后编辑者
   range: admin{6}, user1{2}, user2{2}
   format: ""
-- field: lastEditedDate
+- field: editedDate
   note: 最后编辑时间
   range: "2023-01-01 00:00:00"-"2023-12-31 23:59:59":30D
   format: YYYY-MM-DD hh:mm:ss

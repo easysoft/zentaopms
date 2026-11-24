@@ -256,7 +256,7 @@ class docZen extends doc
     {
         $this->lang->doc->name = $this->lang->doclib->name;
         $lib = form::data()
-            ->setDefault('addedBy', $this->app->user->account)
+            ->setDefault('createdBy', $this->app->user->account)
             ->setIF($this->post->type == 'product' && !empty($_POST['product']), 'product', $this->post->product)
             ->setIF($this->post->type == 'project' && !empty($_POST['project']), 'project', $this->post->project)
             ->setIF($this->post->libType != 'api' && !empty($_POST['execution']), 'execution', $this->post->execution)
@@ -357,7 +357,7 @@ class docZen extends doc
         {
             case 'custom':
                 $account = (string)$this->app->user->account;
-                if(($doclib->acl == 'custom' || $doclib->acl == 'private') && strpos($doclib->users, $account) === false && $doclib->addedBy !== $account && !(isset($groupAccounts) && in_array($account, $groupAccounts, true)) && !$this->app->user->admin) $canVisit = false;
+                if(($doclib->acl == 'custom' || $doclib->acl == 'private') && strpos($doclib->users, $account) === false && $doclib->createdBy !== $account && !(isset($groupAccounts) && in_array($account, $groupAccounts, true)) && !$this->app->user->admin) $canVisit = false;
                 break;
             case 'product':
                 $canVisit = $this->loadModel('product')->checkPriv($doclib->product);
@@ -391,7 +391,7 @@ class docZen extends doc
 
         $isOpen          = $doc->acl == 'open';
         $currentAccount  = $this->app->user->account;
-        $isAuthorOrAdmin = $doc->acl == 'private' && ($doc->addedBy == $currentAccount || $this->app->user->admin);
+        $isAuthorOrAdmin = $doc->acl == 'private' && ($doc->createdBy == $currentAccount || $this->app->user->admin);
         $isInEditUsers   = strpos(",$doc->users,", ",$currentAccount,") !== false;
         $isInEditGroups  = false;
         if(!empty($doc->groups))
@@ -438,7 +438,7 @@ class docZen extends doc
 
         $targetIsSpace = in_array($doclib->type, array('custom', 'mine'), true) && empty($doclib->parent);
         if($targetIsSpace !== $isSpace) return false;
-        if($doclib->type == 'mine' && $doclib->addedBy != $this->app->user->account) return false;
+        if($doclib->type == 'mine' && $doclib->createdBy != $this->app->user->account) return false;
         if(!$this->doc->checkPrivLib($doclib)) return false;
         if(!in_array($doclib->type, array('product', 'project', 'execution'), true)) return true;
 
@@ -465,7 +465,7 @@ class docZen extends doc
 
         $targetIsSpace = in_array($doclib->type, array('custom', 'mine'), true) && empty($doclib->parent);
         if($targetIsSpace !== $isSpace) return false;
-        if($doclib->type == 'mine' && $doclib->addedBy != $this->app->user->account) return false;
+        if($doclib->type == 'mine' && $doclib->createdBy != $this->app->user->account) return false;
         if(!$this->doc->checkPrivLib($doclib)) return false;
         if(!in_array($doclib->type, array('product', 'project', 'execution'), true)) return true;
 
@@ -1257,7 +1257,7 @@ class docZen extends doc
         $systemMineLibCount = $this->dao->select('count(1) as count')->from(TABLE_DOCLIB)
             ->where('type')->eq('mine')
             ->andWhere('main')->eq(1)
-            ->andWhere('`addedBy`')->eq($this->app->user->account)
+            ->andWhere('`createdBy`')->eq($this->app->user->account)
             ->andWhere('vision')->eq($this->config->vision)
             ->fetch('count');
         if(!empty($systemMineLibCount)) return;
@@ -1268,8 +1268,8 @@ class docZen extends doc
         $mineLib->name      = $this->lang->doclib->defaultSpace;
         $mineLib->main      = '1';
         $mineLib->acl       = 'private';
-        $mineLib->addedBy   = $this->app->user->account;
-        $mineLib->addedDate = helper::now();
+        $mineLib->createdBy   = $this->app->user->account;
+        $mineLib->createdDate = helper::now();
         $this->dao->insert(TABLE_DOCLIB)->data($mineLib)->exec();
     }
 
@@ -1293,8 +1293,8 @@ class docZen extends doc
         $teamLib->vision    = $this->config->vision;
         $teamLib->name      = $this->lang->doclib->defaultSpace;
         $teamLib->acl       = 'open';
-        $teamLib->addedBy   = $this->app->user->account;
-        $teamLib->addedDate = helper::now();
+        $teamLib->createdBy   = $this->app->user->account;
+        $teamLib->createdDate = helper::now();
         $this->dao->insert(TABLE_DOCLIB)->data($teamLib)->exec();
     }
 

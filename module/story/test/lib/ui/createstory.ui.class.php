@@ -94,7 +94,7 @@ class createStoryTester extends tester
         if($viewPage->dom->storyName->getText() != $storyName) return $this->failed('需求名称不正确');
         if($viewPage->dom->status->getText() != $this->lang->story->statusList->reviewing) return $this->failed('需求状态不正确');
         $viewPage->dom->btn($this->lang->story->legendLifeTime)->click();
-        if(strpos($viewPage->dom->openedBy->getText() , $realname) === false) return $this->failed('创建人不正确');
+        if(strpos($viewPage->dom->createdBy->getText() , $realname) === false) return $this->failed('创建人不正确');
 
         return $this->success('创建'.$storyName.'成功');
     }
@@ -187,7 +187,7 @@ class createStoryTester extends tester
         if($viewPage->dom->storyName->getText() != $storyName) return $this->failed('需求名称不正确');
         if($viewPage->dom->status->getText()    != $this->lang->story->statusList->reviewing) return $this->failed('需求状态不正确');
         $viewPage->dom->btn($this->lang->story->legendLifeTime)->click();
-        if(strpos($viewPage->dom->openedBy->getText() , $realname) === false) return $this->failed('创建人不正确');
+        if(strpos($viewPage->dom->createdBy->getText() , $realname) === false) return $this->failed('创建人不正确');
 
         return $this->success($storyName.'成功');
     }

@@ -352,10 +352,10 @@ class programModel extends model
         $involvedProgramIdList = array();
 
         /* All objects in program table. */
-        $objects = $this->dao->select('id,type,project,parent,path,`openedBy`,`PM`')->from(TABLE_PROGRAM)->where('deleted')->eq(0)->fetchAll('id');
+        $objects = $this->dao->select('id,type,project,parent,path,`createdBy`,`PM`')->from(TABLE_PROGRAM)->where('deleted')->eq(0)->fetchAll('id');
         foreach($objects as $id => $object)
         {
-            if($object->openedBy != $account && $object->PM != $account) continue;
+            if($object->createdBy != $account && $object->PM != $account) continue;
 
             $programID = $this->getProgramIDByObject($id, $object, $objects);
             if($programID) $involvedProgramIdList[$programID] = $programID;
@@ -1230,8 +1230,8 @@ class programModel extends model
         $program->auth          = 'extend';
         $program->begin         = !empty($minBegin) ? $minBegin : helper::today();
         $program->end           = LONG_TIME;
-        $program->openedBy      = $account;
-        $program->openedDate    = helper::now();
+        $program->createdBy      = $account;
+        $program->createdDate    = helper::now();
         $program->openedVersion = $this->config->version;
         $program->acl           = 'open';
         $program->grade         = 1;

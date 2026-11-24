@@ -36,7 +36,7 @@ su('admin');
 
 $doc = new stdclass();
 $doc->acl        = 'open';
-$doc->addedBy    = 'admin';
+$doc->createdBy    = 'admin';
 $doc->readUsers  = 'admin';
 $doc->users      = 'admin';
 $doc->groups     = '';
@@ -46,7 +46,7 @@ $docTester = new docModelTest();
 r($docTester->setDocPrivTest($doc, 'team')) && p('readable,editable') && e('1,1');   // 超级管理员可以查看和编辑自己的文档
 
 $doc->acl        = 'open';
-$doc->addedBy    = 'user1';
+$doc->createdBy    = 'user1';
 $doc->readUsers  = '';
 $doc->users      = '';
 $doc->groups     = '';
@@ -57,7 +57,7 @@ r($docTester->setDocPrivTest($doc, 'team')) && p('readable,editable') && e('1,1'
 su('user1');
 
 $doc->acl        = 'private';
-$doc->addedBy    = 'user1';
+$doc->createdBy    = 'user1';
 $doc->readUsers  = '';
 $doc->users      = '';
 $doc->groups     = '';
@@ -66,7 +66,7 @@ $doc->readGroups = '';
 r($docTester->setDocPrivTest($doc, 'mine')) && p('readable,editable') && e('1,1');   // 作者可以查看和编辑自己的私有文档
 
 $doc->acl        = 'private';
-$doc->addedBy    = 'user2';
+$doc->createdBy    = 'user2';
 $doc->readUsers  = '';
 $doc->users      = '';
 $doc->groups     = '';
@@ -74,7 +74,7 @@ $doc->readGroups = '';
 
 r($docTester->setDocPrivTest($doc, 'team')) && p('readable,editable') && e('0,0');   // 用户不可以查看和编辑别人的私有文档
 
-$doc->addedBy    = 'user2';
+$doc->createdBy    = 'user2';
 $doc->readUsers  = 'user1';
 $doc->users      = '';
 $doc->groups     = '';
@@ -82,7 +82,7 @@ $doc->readGroups = '';
 
 r($docTester->setDocPrivTest($doc, 'team')) && p('readable,editable') && e('1,0');   // 用户不能编辑不在编辑白名单列表中的别人的私有文档
 
-$doc->addedBy    = 'user2';
+$doc->createdBy    = 'user2';
 $doc->readUsers  = '';
 $doc->users      = 'user1';
 $doc->groups     = '';

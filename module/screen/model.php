@@ -860,6 +860,7 @@ class screenModel extends model
      */
     public function getChartOption($chart, $component, $filters = '')
     {
+        $chart = olapSqlResolver::resolveObject($chart, (string)($chart->driver ?: $this->config->db->driver), (string)$this->config->db->prefix, $this->app->service('olap')->engine());
         switch($component->type)
         {
             case 'line':
@@ -1691,7 +1692,7 @@ class screenModel extends model
         $this->loadModel('bi')->checkExecutableSql((string)$sql);
 
         $options = array();
-        $cols    = $this->dbh->query($sql)->fetchAll();
+        $cols    = $this->loadModel('bi')->queryWithDriver((string)$this->config->db->driver, $sql);
         $sample  = current($cols);
 
         if(!isset($sample->$keyField) or !isset($sample->$valueField)) return $options;
@@ -2387,7 +2388,7 @@ class screenModel extends model
                 if($settings and isset($settings->metric))
                 {
                     $sql        = $this->setFilterSQL($chart);
-                    $result     = $this->dao->query($sql)->fetch();
+                    $result     = $this->bi->queryWithDriver($chart->driver, $sql, false);
                     $group      = $settings->group[0]->field;
                     $sourceData = zget($result, $group, 0);
                     if(empty($sourceData)) $sourceData = 0;
@@ -3161,8 +3162,8 @@ class screenModel extends model
                 ->leftJoin(TABLE_CASE)->alias('t2')->on('t1.id=t2.product')
                 ->where('t1.deleted')->eq('0')
                 ->andWhere('t2.deleted')->eq('0')
-                ->andWhere('year(t2.`openedDate`)')->eq($year)
-                ->andWhere('month(t2.`openedDate`)')->eq($month)
+                ->andWhere('year(t2.`createdDate`)')->eq($year)
+                ->andWhere('month(t2.`createdDate`)')->eq($month)
                 ->andWhere('t1.id')->eq($productID)
                 ->fetch();
 
@@ -3172,8 +3173,8 @@ class screenModel extends model
                 ->where('t1.deleted')->eq('0')
                 ->andWhere('t2.deleted')->eq('0')
                 ->andWhere('t3.deleted')->eq('0')
-                ->andWhere('year(t2.`openedDate`)')->eq($year)
-                ->andWhere('month(t2.`openedDate`)')->eq($month)
+                ->andWhere('year(t2.`createdDate`)')->eq($year)
+                ->andWhere('month(t2.`createdDate`)')->eq($month)
                 ->andWhere('t1.id')->eq($productID)
                 ->fetch();
 
@@ -3181,12 +3182,12 @@ class screenModel extends model
                 ->leftJoin(TABLE_BUG)->alias('t2')->on('t1.id=t2.product')
                 ->where('t1.deleted')->eq('0')
                 ->andWhere('t2.deleted')->eq('0')
-                ->andWhere('year(t2.`openedDate`)')->eq($year)
-                ->andWhere('month(t2.`openedDate`)')->eq($month)
+                ->andWhere('year(t2.`createdDate`)')->eq($year)
+                ->andWhere('month(t2.`createdDate`)')->eq($month)
                 ->andWhere('t1.id')->eq($productID)
                 ->fetch();
 
-            $fixedBugList = $this->dao->select('t2.id,datediff(t2.`closedDate`, t2.`openedDate`) as `fixedCycle`')->from(TABLE_PRODUCT)->alias('t1')
+            $fixedBugList = $this->dao->select('t2.id,datediff(t2.`closedDate`, t2.`createdDate`) as `fixedCycle`')->from(TABLE_PRODUCT)->alias('t1')
                 ->leftJoin(TABLE_BUG)->alias('t2')->on('t1.id=t2.product')
                 ->where('t1.deleted')->eq('0')
                 ->andWhere('t2.deleted')->eq('0')
@@ -3235,10 +3236,10 @@ class screenModel extends model
         $dataset = array();
         foreach($projectList as $projectID => $projectName)
         {
-            $createdTaskList = $this->dao->select('id,`openedBy`')->from(TABLE_TASK)
+            $createdTaskList = $this->dao->select('id,`createdBy`')->from(TABLE_TASK)
                 ->where('project')->eq($projectID)
-                ->andWhere('year(`openedDate`)')->eq($year)
-                ->andWhere('month(`openedDate`)')->eq($month)
+                ->andWhere('year(`createdDate`)')->eq($year)
+                ->andWhere('month(`createdDate`)')->eq($month)
                 ->andWhere('deleted')->eq('0')
                 ->andWhere("NOT FIND_IN_SET('or', vision)")
                 ->andWhere('execution')->notin($deletedExecutionList)
@@ -3311,8 +3312,8 @@ class screenModel extends model
                 ->andWhere('t2.type')->eq('story')
                 ->andWhere("NOT FIND_IN_SET('or', t2.vision)")
                 ->andWhere('t1.id')->eq($productID)
-                ->andWhere('year(t2.`openedDate`)')->eq($year)
-                ->andWhere('month(t2.`openedDate`)')->eq($month)
+                ->andWhere('year(t2.`createdDate`)')->eq($year)
+                ->andWhere('month(t2.`createdDate`)')->eq($month)
                 ->fetch();
 
             $finishedStoryList = $this->dao->select('t2.id')->from(TABLE_PRODUCT)->alias('t1')
@@ -3394,8 +3395,8 @@ class screenModel extends model
                 ->andWhere('t1.type')->eq('project')
                 ->andWhere('t3.type')->eq('story')
                 ->andWhere('t1.id')->eq($projectID)
-                ->andWhere('year(t3.`openedDate`)')->eq($year)
-                ->andWhere('month(t3.`openedDate`)')->eq($month)
+                ->andWhere('year(t3.`createdDate`)')->eq($year)
+                ->andWhere('month(t3.`createdDate`)')->eq($month)
                 ->fetch();
 
             $finishedStoryList = $this->dao->select('t3.id')->from(TABLE_PROJECT)->alias('t1')
@@ -3445,7 +3446,7 @@ class screenModel extends model
         return $this->dao->select('id,name')->from(TABLE_PROJECT)
             ->where('type')->eq('project')
             ->andWhere('deleted')->eq('0')
-            ->andWhere('date(`openedDate`)')->le($date)
+            ->andWhere('date(`createdDate`)')->le($date)
             ->andWhere("NOT FIND_IN_SET('or', vision)")
             ->andWhere('date(`closedDate`)', true)->gt($date)
             ->orWhere('date(`closedDate`)')->eq('0000-00-00')

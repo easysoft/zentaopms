@@ -25,9 +25,9 @@ $dao = $tester->dao;
 $dao->delete()->from(TABLE_FILE)->exec();
 
 $fileList = array(
-    array('id' => 1, 'objectType' => 'task',    'objectID' => 11, 'title' => '任务附件', 'extension' => 'txt', 'addedBy' => 'admin'),
-    array('id' => 2, 'objectType' => 'bug',     'objectID' => 22, 'title' => '缺陷附件', 'extension' => 'png', 'addedBy' => 'admin'),
-    array('id' => 3, 'objectType' => 'comment', 'objectID' => 33, 'title' => '评论附件', 'extension' => 'doc', 'addedBy' => 'admin'),
+    array('id' => 1, 'objectType' => 'task',    'objectID' => 11, 'title' => '任务附件', 'extension' => 'txt', 'createdBy' => 'admin'),
+    array('id' => 2, 'objectType' => 'bug',     'objectID' => 22, 'title' => '缺陷附件', 'extension' => 'png', 'createdBy' => 'admin'),
+    array('id' => 3, 'objectType' => 'comment', 'objectID' => 33, 'title' => '评论附件', 'extension' => 'doc', 'createdBy' => 'admin'),
 );
 foreach($fileList as $file) $dao->insert(TABLE_FILE)->data($file)->exec();
 

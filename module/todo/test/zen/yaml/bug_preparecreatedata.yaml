@@ -36,11 +36,11 @@ fields:
   note: 指派给
   range: admin{5},user1{3},user2{2}
   format: ""
-- field: openedBy
+- field: createdBy
   note: 创建人
   range: admin{7},user1{2},user2{1}
   format: ""
-- field: openedDate
+- field: createdDate
   note: 创建时间
   range: 2023-12-01 10:00:00,2023-12-02 11:00:00
   format: ""
@@ -132,11 +132,11 @@ fields:
   note: 版本ID
   range: 0{7},1{2},2{1}
   format: ""
-- field: lastEditedBy
+- field: editedBy
   note: 最后编辑人
   range: "",admin{5},user1{3}
   format: ""
-- field: lastEditedDate
+- field: editedDate
   note: 最后编辑时间
   range: "0000-00-00 00:00:00"{5},2023-12-03 10:00:00{3},2023-12-04 15:00:00{2}
   format: ""

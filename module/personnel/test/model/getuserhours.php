@@ -22,7 +22,7 @@ $task->project->range('2{2},3{2}');
 $task->execution->range('4{2},5{2}');
 $task->type->range('dev');
 $task->left->range('1');
-$task->openedBy->range('admin,user1');
+$task->createdBy->range('admin,user1');
 $task->consumed->range('5');
 $task->deleted->range('`0`');
 $task->gen(20);

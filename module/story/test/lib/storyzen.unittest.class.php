@@ -649,8 +649,8 @@ class storyZenTest
             if($oldStory->parent == -1) continue;       // Skip the story which has any child story.
             if($oldStory->status == 'closed') continue; // Skip the story which has been closed.
 
-            $story->lastEditedBy   = $account;
-            $story->lastEditedDate = $now;
+            $story->editedBy   = $account;
+            $story->editedDate = $now;
             $story->closedBy       = $account;
             $story->closedDate     = $now;
             $story->assignedTo     = 'closed';

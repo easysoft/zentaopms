@@ -596,8 +596,7 @@ class metricZen extends metric
         {
             $this->loadModel('bi');
             $sql = $statement->get();
-            $dbh = $this->app->loadDriver('duckdb');
-            $rows = $dbh->query($sql)->fetchAll();
+            $rows = $this->bi->queryWithDriver('duckdb', $sql, true);
             foreach($rows as $row)
             {
                 foreach($calcList as $calc)

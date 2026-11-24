@@ -99,13 +99,13 @@ fields:
   prefix: ""
   postfix: ""
 
-- field: addedBy
+- field: createdBy
   note: 创建者
   range: admin,user1,user2,user3,user4,admin,user1,user2,user3,user4
   prefix: ""
   postfix: ""
 
-- field: addedDate
+- field: createdDate
   note: 创建时间
   range: (-1D)-(0D):1H
   type: timestamp

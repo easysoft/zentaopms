@@ -1426,8 +1426,8 @@ class upgradeModel extends model
         {
             $project->desc           = nl2br($project->desc);
             $project->goal           = nl2br($project->goal);
-            $project->lastEditedBy   = $account;
-            $project->lastEditedDate = helper::now();
+            $project->editedBy   = $account;
+            $project->editedDate = helper::now();
             $this->dao->update(TABLE_PROJECT)->data($project)->where('id')->eq($project->id)->exec();
         }
 
@@ -1468,11 +1468,11 @@ class upgradeModel extends model
             $task->id   = $action->objectID;
             $actionType = strtolower($action->action);
 
-            /* Set the openedBy info. */
+            /* Set the createdBy info. */
             if($actionType == 'opened')
             {
-                $task->openedBy   = $action->actor;
-                $task->openedDate = $action->date;
+                $task->createdBy   = $action->actor;
+                $task->createdDate = $action->date;
             }
             else
             {
@@ -1498,8 +1498,8 @@ class upgradeModel extends model
                 }
 
                 /* Last edited by .*/
-                $task->lastEditedBy   = $action->actor;
-                $task->lastEditedDate = $action->date;
+                $task->editedBy   = $action->actor;
+                $task->editedDate = $action->date;
 
                 /* Update action type. */
                 $this->dao->update(TABLE_ACTION)->set('action')->eq($action->action)->where('id')->eq($action->id)->exec();
@@ -1509,8 +1509,8 @@ class upgradeModel extends model
         /* Update db. */
         foreach($tasks as $task) $this->dao->update(TABLE_TASK)->data($task)->where('id')->eq($task->id)->exec();
 
-        $this->dao->update(TABLE_TASK)->set('`assignedTo`=`openedBy`, `assignedDate` = `finishedDate`')->where('status')->eq('done')->exec();
-        $this->dao->update(TABLE_TASK)->set('`assignedTo`=`openedBy`, `assignedDate` = `canceledDate`')->where('status')->eq('cancel')->exec();
+        $this->dao->update(TABLE_TASK)->set('`assignedTo`=`createdBy`, `assignedDate` = `finishedDate`')->where('status')->eq('done')->exec();
+        $this->dao->update(TABLE_TASK)->set('`assignedTo`=`createdBy`, `assignedDate` = `canceledDate`')->where('status')->eq('cancel')->exec();
     }
 
     /**
@@ -2156,8 +2156,8 @@ class upgradeModel extends model
     public function processTaskFinish()
     {
         $this->dao->update(TABLE_TASK)
-            ->set('`finishedBy` = `lastEditedBy`')
-            ->set('`finishedDate` = `lastEditedDate`')
+            ->set('`finishedBy` = `editedBy`')
+            ->set('`finishedDate` = `editedDate`')
             ->where('status')->in('done,closed')
             ->andWhere('`finishedBy`')->eq('')
             ->exec();
@@ -3182,7 +3182,7 @@ class upgradeModel extends model
 
         $mailQueueTable = '`' . $this->config->db->prefix . 'mailqueue`';
         $syncBeginDate  = date('Y-m-d', time() - 15 * 24 * 3600);
-        $stmt           = $this->dao->select('*')->from($mailQueueTable)->where('`addedDate`')->ge($syncBeginDate)->orderBy('id')->query();
+        $stmt           = $this->dao->select('*')->from($mailQueueTable)->where('`createdDate`')->ge($syncBeginDate)->orderBy('id')->query();
         while($mailQueue = $stmt->fetch())
         {
             $notify = new stdclass();
@@ -3191,8 +3191,8 @@ class upgradeModel extends model
             $notify->ccList      = $mailQueue->ccList;
             $notify->subject     = $mailQueue->subject;
             $notify->data        = $mailQueue->body;
-            $notify->createdBy   = $mailQueue->addedBy;
-            $notify->createdDate = $mailQueue->addedDate;
+            $notify->createdBy   = $mailQueue->createdBy;
+            $notify->createdDate = $mailQueue->createdDate;
             $notify->sendTime    = $mailQueue->sendTime;
             $notify->status      = $mailQueue->status;
             $notify->failReason  = $mailQueue->failReason;
@@ -4377,8 +4377,8 @@ class upgradeModel extends model
         $program->status        = $data->programStatus;
         $program->begin         = !empty($data->begin) ? $data->begin : helper::now();
         $program->end           = !empty($data->end) ? $data->end : LONG_TIME;
-        $program->openedBy      = isset($this->app->user->account) ? $this->app->user->account : '';
-        $program->openedDate    = helper::now();
+        $program->createdBy      = isset($this->app->user->account) ? $this->app->user->account : '';
+        $program->createdDate    = helper::now();
         $program->openedVersion = $this->config->version;
         $program->acl           = isset($data->programAcl) ? $data->programAcl : 'open';
         $program->days          = $this->computeDaysDelta($program->begin, $program->end);
@@ -4534,11 +4534,11 @@ class upgradeModel extends model
         $project->days           = $this->computeDaysDelta($project->begin, $project->end);
         $project->PM             = $data->PM;
         $project->auth           = 'extend';
-        $project->openedBy       = $account;
-        $project->openedDate     = $now;
+        $project->createdBy       = $account;
+        $project->createdDate     = $now;
         $project->openedVersion  = $this->config->version;
-        $project->lastEditedBy   = $account;
-        $project->lastEditedDate = $now;
+        $project->editedBy   = $account;
+        $project->editedDate = $now;
         $project->acl            = isset($data->projectAcl) ? $data->projectAcl : 'open';
         $project->storyType      = 'story';
         $this->dao->insert(TABLE_PROJECT)->data($project)
@@ -7218,7 +7218,7 @@ class upgradeModel extends model
         $projects = array();
         foreach($noMergedSprints as $sprint)
         {
-            $year = date('Y', strtotime($sprint->openedDate));
+            $year = date('Y', strtotime($sprint->createdDate));
             $projects[$year][$sprint->id] = $sprint;
         }
 
@@ -7233,11 +7233,11 @@ class upgradeModel extends model
             $project->auth           = 'extend';
             $project->begin          = '';
             $project->end            = '';
-            $project->openedBy       = $account;
-            $project->openedDate     = $now;
+            $project->createdBy       = $account;
+            $project->createdDate     = $now;
             $project->openedVersion  = $this->config->version;
-            $project->lastEditedBy   = $account;
-            $project->lastEditedDate = $now;
+            $project->editedBy   = $account;
+            $project->editedDate = $now;
             $project->grade          = 2;
             $project->acl            = 'open';
             $project->storyType      = 'story';
@@ -8354,8 +8354,8 @@ class upgradeModel extends model
             $data->stage       = 'published';
             $data->step        = 4;
             $data->desc        = $report->desc;
-            $data->createdBy   = $report->addedBy;
-            $data->createdDate = $report->addedDate;
+            $data->createdBy   = $report->createdBy;
+            $data->createdDate = $report->createdDate;
 
             /* Process group. */
             $modules = explode(',', trim($report->module, ','));
@@ -8766,14 +8766,14 @@ class upgradeModel extends model
     {
         if(!in_array($this->fromVersion, array('18_5', 'biz8_5', 'max4_5'))) return;
 
-        $stories = $this->dao->select('id,product,`openedBy`,`openedDate`,vision')->from(TABLE_STORY)->where('`openedDate`')->ge('2023-07-12')->fetchAll('id');
+        $stories = $this->dao->select('id,product,`createdBy`,`createdDate`,vision')->from(TABLE_STORY)->where('`createdDate`')->ge('2023-07-12')->fetchAll('id');
         foreach($stories as $story)
         {
             $firstAction = $this->dao->select('*')->from(TABLE_ACTION)->where('`objectType`')->eq('story')->andWhere('`objectID`')->eq($story->id)->orderBy('date,id')->fetch();
 
             if(empty($firstAction) || $firstAction->action != 'opened')
             {
-                $actionDate = $story->openedDate;
+                $actionDate = $story->createdDate;
                 if($firstAction->date <= $actionDate) $actionDate = date('Y-m-d H:i:s', strtotime($firstAction->date) - 1);
 
                 $action = new stdclass();
@@ -8782,7 +8782,7 @@ class upgradeModel extends model
                 $action->product    = ',' . $story->product . ',';
                 $action->project    = 0;
                 $action->execution  = 0;
-                $action->actor      = $story->openedBy;
+                $action->actor      = $story->createdBy;
                 $action->action     = 'opened';
                 $action->date       = $actionDate;
                 $action->comment    = '';
@@ -10291,8 +10291,8 @@ class upgradeModel extends model
         $doclib->type      = 'custom';
         $doclib->name      = $this->lang->doclib->defaultSpace;
         $doclib->acl       = 'open';
-        $doclib->addedBy   = 'admin';
-        $doclib->addedDate = helper::now();
+        $doclib->createdBy   = 'admin';
+        $doclib->createdDate = helper::now();
 
         foreach(array('or', 'lite', 'rnd') as $vision)
         {
@@ -10652,7 +10652,7 @@ class upgradeModel extends model
             ->where('deleted')->eq(0)
             ->andWhere('type')->eq('mine')
             ->orderBy('`order` asc, id_asc')
-            ->fetchGroup('addedBy', 'id');
+            ->fetchGroup('createdBy', 'id');
 
         foreach($spacesGroup as $account => $allSpaces)
         {
@@ -10670,8 +10670,8 @@ class upgradeModel extends model
                 $space->name      = $this->lang->doclib->defaultSpace;
                 $space->main      = '1';
                 $space->acl       = 'private';
-                $space->addedBy   = $account;
-                $space->addedDate = helper::now();
+                $space->createdBy   = $account;
+                $space->createdDate = helper::now();
                 $spaceID = $this->doc->doInsertLib($space);
 
                 $this->dao->update(TABLE_DOCLIB)->set('parent')->eq($spaceID)->where('id')->in(array_keys($spaces))->exec();
@@ -11327,8 +11327,8 @@ class upgradeModel extends model
             $newDocContent->rawContent = empty($content) ? json_encode(array('$migrate' => 'html', '$data' => $docContent->content)) : $content;
             unset($newDocContent->id);
 
-            $newDocContent->addedBy   = 'system';
-            $newDocContent->addedDate = helper::now();
+            $newDocContent->createdBy   = 'system';
+            $newDocContent->createdDate = helper::now();
             $newDocContent->editedBy  = 'system';
             $newDocContent->editedDate = helper::now();
 
@@ -11852,8 +11852,8 @@ class upgradeModel extends model
         $newDocContent->version    = $docContent->version + 1;
         $newDocContent->type       = 'doc';
         $newDocContent->rawContent = json_encode(array('$migrate' => $docContent->type == 'markdown' ? 'markdown' : 'html', '$data' => $docContent->content));
-        $newDocContent->addedBy    = 'system';
-        $newDocContent->addedDate  = helper::now();
+        $newDocContent->createdBy    = 'system';
+        $newDocContent->createdDate  = helper::now();
         $newDocContent->editedBy   = 'system';
         $newDocContent->editedDate = helper::now();
         unset($newDocContent->id);
@@ -11905,8 +11905,8 @@ class upgradeModel extends model
             $newContent->type       = 'doc';
             $newContent->content    = $templateHtml;
             $newContent->rawContent = json_encode(array('$migrate' => 'html', '$data' => $templateHtml));
-            $newContent->addedBy    = 'system';
-            $newContent->addedDate  = helper::now();
+            $newContent->createdBy    = 'system';
+            $newContent->createdDate  = helper::now();
             $newContent->editedBy   = 'system';
             $newContent->editedDate = helper::now();
             unset($newContent->id);
@@ -12690,8 +12690,8 @@ class upgradeModel extends model
                         {
                             $file = $fileList[$config['file']];
                             $newProjectDeliverable->doc         = $this->moveFileToDoc($project, $projectMainLibPairs, $executionMainLibPairs, $file);
-                            $newProjectDeliverable->createdBy   = $file->addedBy;
-                            $newProjectDeliverable->createdDate = substr($file->addedDate, 0, 10);
+                            $newProjectDeliverable->createdBy   = $file->createdBy;
+                            $newProjectDeliverable->createdDate = substr($file->createdDate, 0, 10);
                         }
                         else
                         {
@@ -12705,7 +12705,7 @@ class upgradeModel extends model
         }
 
         /* 之前交付物没存文档名称、版本，升级的时候补上。 */
-        $emptyNameDocs = $this->dao->select('t1.id,t2.title,t2.version,t2.`addedBy`,t2.`addedDate`')->from(TABLE_PROJECTDELIVERABLE)->alias('t1')
+        $emptyNameDocs = $this->dao->select('t1.id,t2.title,t2.version,t2.`createdBy`,t2.`createdDate`')->from(TABLE_PROJECTDELIVERABLE)->alias('t1')
             ->leftJoin(TABLE_DOC)->alias('t2')->on('t1.doc=t2.id')
             ->where('t1.name')->eq('')
             ->andWhere('t2.deleted')->eq('0')
@@ -12713,11 +12713,11 @@ class upgradeModel extends model
 
         foreach($emptyNameDocs as $deliverableID => $doc)
         {
-            $deliverableCreatedDate = date('Y-m-d', strtotime($doc->addedDate));
+            $deliverableCreatedDate = date('Y-m-d', strtotime($doc->createdDate));
             $this->dao->update(TABLE_PROJECTDELIVERABLE)
                 ->set('name')->eq($doc->title)
                 ->set('`docVersion`')->eq($doc->version)
-                ->set('`createdBy`')->eq($doc->addedBy)
+                ->set('`createdBy`')->eq($doc->createdBy)
                 ->set('`createdDate`')->eq($deliverableCreatedDate)
                 ->where('id')->eq($deliverableID)
                 ->exec();
@@ -12752,8 +12752,8 @@ class upgradeModel extends model
         $doc->lib         = $projectType == 'project' ? $projectMainLibPairs[$project->id] : $executionMainLibPairs[$project->id];
         $doc->project     = $projectType == 'project' ? $project->id : 0;
         $doc->execution   = $projectType == 'execution' ? $project->id : 0;
-        $doc->addedBy     = 'admin';
-        $doc->addedDate   = helper::today();
+        $doc->createdBy     = 'admin';
+        $doc->createdDate   = helper::today();
         $doc->acl         = 'open';
         $doc->vision      = 'rnd';
         $doc->version     = 1;
@@ -13052,7 +13052,7 @@ class upgradeModel extends model
             $report->project    = $data['project'];
             $report->title      = sprintf($this->lang->upgrade->weeklyReportTitle, $weekNumber, $data['weekStart'], $weekEnd);
             $report->module     = 'week';
-            $report->addedDate  = $data['weekStart'] . ' 00:00:00';
+            $report->createdDate  = $data['weekStart'] . ' 00:00:00';
             $report->weeklyDate = str_replace('-', '', $data['weekStart']);
         }
         else
@@ -13060,11 +13060,11 @@ class upgradeModel extends model
             $report->title     = $this->lang->upgrade->milestoneTitle;
             $report->module    = 'milestone';
             $report->project   = $data['id'];
-            $report->addedDate = helper::now();
+            $report->createdDate = helper::now();
         }
 
         $report->templateType = 'projectReport';
-        $report->addedBy      = 'system';
+        $report->createdBy      = 'system';
         $this->dao->insert(TABLE_DOC)->data($report)->exec();
 
         return !dao::isError();
@@ -13322,8 +13322,8 @@ class upgradeModel extends model
         $doc->version   = 1;
         $doc->type      = 'text';
         $doc->acl       = 'open';
-        $doc->addedBy   = 'system';
-        $doc->addedDate = helper::now();
+        $doc->createdBy   = 'system';
+        $doc->createdDate = helper::now();
 
         foreach($reviews as $review)
         {
@@ -13342,8 +13342,8 @@ class upgradeModel extends model
                 $doc->title     = $review->title;
                 $doc->lib       = zget($projectMainLibPairs, $review->project, 0);
                 $doc->project   = $review->project;
-                $doc->addedBy   = $review->createdBy;
-                $doc->addedDate = $review->createdDate;
+                $doc->createdBy   = $review->createdBy;
+                $doc->createdDate = $review->createdDate;
                 $doc->version   = 1;
                 $doc->type      = $files ? 'attachment' : 'text';
 

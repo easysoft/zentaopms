@@ -8,11 +8,11 @@ timeout=0
 cid=18877
 
 - 测试空任务对象属性id @0
-- 测试正常日期openedDate属性openedDate属性openedDate @2024-01-15 10:30:00
+- 测试正常日期createdDate属性createdDate属性createdDate @2024-01-15 10:30:00
 - 测试正常日期deadline属性deadline属性deadline @2024-02-28
 - 测试正常日期estStarted属性estStarted属性estStarted @2024-01-20
 - 测试零日期转换后不再是0000-00-00属性deadline @0
-- 测试零日期时间转换后不再是0000-00-00 00:00:00属性openedDate @0
+- 测试零日期时间转换后不再是0000-00-00 00:00:00属性createdDate @0
 - 测试空字符串日期转换为null后检查转换属性deadline @1
 
 */
@@ -27,9 +27,9 @@ r(isset($result->id)) && p() && e('0'); // 测试空任务对象属性id
 
 $task1 = new stdclass();
 $task1->id = 1;
-$task1->openedDate = '2024-01-15 10:30:00';
+$task1->createdDate = '2024-01-15 10:30:00';
 $result = $task->formatDatetime($task1);
-r($result) && p('openedDate') && e('2024-01-15 10:30:00'); // 测试正常日期openedDate属性openedDate
+r($result) && p('createdDate') && e('2024-01-15 10:30:00'); // 测试正常日期createdDate属性createdDate
 
 $task2 = new stdclass();
 $task2->id = 2;
@@ -51,9 +51,9 @@ r($result->deadline == '0000-00-00') && p() && e('0'); // 测试零日期转换�
 
 $task5 = new stdclass();
 $task5->id = 5;
-$task5->openedDate = '0000-00-00 00:00:00';
+$task5->createdDate = '0000-00-00 00:00:00';
 $result = $task->formatDatetime($task5);
-r($result->openedDate == '0000-00-00 00:00:00') && p() && e('0'); // 测试零日期时间转换后不再是0000-00-00 00:00:00属性openedDate
+r($result->createdDate == '0000-00-00 00:00:00') && p() && e('0'); // 测试零日期时间转换后不再是0000-00-00 00:00:00属性createdDate
 
 $task6 = new stdclass();
 $task6->id = 6;

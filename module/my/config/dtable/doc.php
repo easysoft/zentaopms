@@ -41,28 +41,28 @@ $config->my->doc->dtable->fieldList['lib']['type']  = 'category';
 $config->my->doc->dtable->fieldList['lib']['group'] = 'lib';
 $config->my->doc->dtable->fieldList['lib']['map']   = array();
 
-$config->my->doc->dtable->fieldList['addedBy']['name']  = 'addedBy';
-$config->my->doc->dtable->fieldList['addedBy']['title'] = $lang->doc->addedBy;
-$config->my->doc->dtable->fieldList['addedBy']['type']  = 'user';
-$config->my->doc->dtable->fieldList['addedBy']['group'] = 'addedBy';
-$config->my->doc->dtable->fieldList['addedBy']['show']  = true;
+$config->my->doc->dtable->fieldList['createdBy']['name']  = 'createdBy';
+$config->my->doc->dtable->fieldList['createdBy']['title'] = $lang->doc->createdBy;
+$config->my->doc->dtable->fieldList['createdBy']['type']  = 'user';
+$config->my->doc->dtable->fieldList['createdBy']['group'] = 'createdBy';
+$config->my->doc->dtable->fieldList['createdBy']['show']  = true;
 
-$config->my->doc->dtable->fieldList['addedDate']['name']  = 'addedDate';
-$config->my->doc->dtable->fieldList['addedDate']['title'] = $lang->doc->addedDate;
-$config->my->doc->dtable->fieldList['addedDate']['type']  = 'date';
-$config->my->doc->dtable->fieldList['addedDate']['group'] = 'addedBy';
-$config->my->doc->dtable->fieldList['addedDate']['show']  = true;
+$config->my->doc->dtable->fieldList['createdDate']['name']  = 'createdDate';
+$config->my->doc->dtable->fieldList['createdDate']['title'] = $lang->doc->createdDate;
+$config->my->doc->dtable->fieldList['createdDate']['type']  = 'date';
+$config->my->doc->dtable->fieldList['createdDate']['group'] = 'createdBy';
+$config->my->doc->dtable->fieldList['createdDate']['show']  = true;
 
 $config->my->doc->dtable->fieldList['editedBy']['name']  = 'editedBy';
 $config->my->doc->dtable->fieldList['editedBy']['title'] = $lang->doc->editedBy;
 $config->my->doc->dtable->fieldList['editedBy']['type']  = 'user';
-$config->my->doc->dtable->fieldList['editedBy']['group'] = 'addedBy';
+$config->my->doc->dtable->fieldList['editedBy']['group'] = 'createdBy';
 $config->my->doc->dtable->fieldList['editedBy']['show']  = true;
 
 $config->my->doc->dtable->fieldList['editedDate']['name']  = 'editedDate';
 $config->my->doc->dtable->fieldList['editedDate']['title'] = $lang->doc->editedDate;
 $config->my->doc->dtable->fieldList['editedDate']['type']  = 'date';
-$config->my->doc->dtable->fieldList['editedDate']['group'] = 'addedBy';
+$config->my->doc->dtable->fieldList['editedDate']['group'] = 'createdBy';
 $config->my->doc->dtable->fieldList['editedDate']['show']  = true;
 
 $config->my->doc->dtable->fieldList['actions']['name']     = 'actions';

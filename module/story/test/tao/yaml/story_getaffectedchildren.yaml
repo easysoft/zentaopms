@@ -51,10 +51,10 @@ fields:
 - field: stage
   note: 阶段
   range: '[wait]{5}, [planned]{7}, [projected]{3}, [developed]{3}, [tested]{2}'
-- field: openedBy
+- field: createdBy
   note: 创建者
   range: '[admin]{10}, [user1]{5}, [user2]{3}, [user3]{2}'
-- field: openedDate
+- field: createdDate
   note: 创建日期
   range: '2024-01-01 00:00:00:1D'
 - field: assignedTo
@@ -72,10 +72,10 @@ fields:
 - field: closedReason
   note: 关闭原因
   range: '[], [done]{3}, [cancel]{2}'
-- field: lastEditedBy
+- field: editedBy
   note: 最后编辑者
   range: '[admin]{10}, [user1]{5}, [user2]{3}, []{2}'
-- field: lastEditedDate
+- field: editedDate
   note: 最后编辑日期
   range: '2024-01-02 09:00:00:1D'
 - field: reviewedBy

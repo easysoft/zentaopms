@@ -35,7 +35,7 @@ include dirname(__FILE__, 2) . '/lib/zen.class.php';
 
 $bug = zenData('bug');
 $bug->id->range('1-10');
-$bug->openedBy->range('admin,user1,user2');
+$bug->createdBy->range('admin,user1,user2');
 $bug->execution->range('1-5');
 $bug->status->range('active');
 $bug->gen(10);
@@ -52,26 +52,26 @@ $bugTest = new bugZenTest();
 // 准备测试数据
 $oldBug1 = new stdclass();
 $oldBug1->id = 1;
-$oldBug1->openedBy = 'admin';
+$oldBug1->createdBy = 'admin';
 $oldBug1->execution = 1;
 $oldBug1->status = 'active';
 
 $oldBug2 = new stdclass();
 $oldBug2->id = 2;
-$oldBug2->openedBy = 'user1';
+$oldBug2->createdBy = 'user1';
 $oldBug2->execution = 2;
 $oldBug2->status = 'active';
 
 $oldBug3 = new stdclass();
 $oldBug3->id = 3;
-$oldBug3->openedBy = 'user2';
+$oldBug3->createdBy = 'user2';
 $oldBug3->execution = 3;
 $oldBug3->status = 'active';
 $oldBug3->testtask = 0;
 
 $oldBug4 = new stdclass();
 $oldBug4->id = 4;
-$oldBug4->openedBy = 'admin';
+$oldBug4->createdBy = 'admin';
 $oldBug4->execution = 4;
 $oldBug4->status = 'active';
 $oldBug4->testtask = 0;

@@ -24,7 +24,7 @@ class storyLifeInfo extends wg
         $reviewers = $this->prop('reviewers', data('reviewers'));
         $items     = array();
 
-        $items[$lang->story->openedBy] = zget($users, $story->openedBy) . $lang->at . $story->openedDate;
+        $items[$lang->story->createdBy] = zget($users, $story->createdBy) . $lang->at . $story->createdDate;
         $items[$lang->story->assignedTo] = $story->assignedTo ? zget($users, $story->assignedTo) . $lang->at . $story->assignedDate : '';
         $items[$lang->story->reviewers] = array
         (
@@ -48,7 +48,7 @@ class storyLifeInfo extends wg
                 isset($story->extraStories[$story->duplicateStory]) ? a(set::href(createLink($story->extraStories[$story->duplicateStory]->type, 'view', "storyID=$story->duplicateStory")), set::title($story->extraStories[$story->duplicateStory]->title), "#{$story->duplicateStory} {$story->extraStories[$story->duplicateStory]->title}") : null
             )
         );
-        $items[$lang->story->lastEditedBy] = $story->lastEditedBy ? zget($users, $story->lastEditedBy) . $lang->at . $story->lastEditedDate : '';
+        $items[$lang->story->editedBy] = $story->editedBy ? zget($users, $story->editedBy) . $lang->at . $story->editedDate : '';
 
         return $items;
     }

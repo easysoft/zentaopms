@@ -83,7 +83,7 @@ $config->bi->builtin->dataviews[] = $release;
 
 $project = array('name' => '项目数据', 'code' => 'project', 'view' => 'ztv_project', 'group' => '101', 'mode' => 'text');
 $project['sql'] = <<<EOT
-SELECT project.name AS `name`,project.code AS `code`,project.model AS `model`,project.type AS `type`,project.status AS `status`,project.desc AS `desc`,project.begin AS `begin`,project.end AS `end`,project.`PO` AS `PO`,project.`PM` AS `PM`,project.`QD` AS `QD`,project.`RD` AS `RD`,project.`openedBy` AS `openedBy`,project.`openedDate` AS `openedDate` FROM zt_project AS `project`  where `project`.deleted = '0' LIMIT 100
+SELECT project.name AS `name`,project.code AS `code`,project.model AS `model`,project.type AS `type`,project.status AS `status`,project.desc AS `desc`,project.begin AS `begin`,project.end AS `end`,project.`PO` AS `PO`,project.`PM` AS `PM`,project.`QD` AS `QD`,project.`RD` AS `RD`,project.`createdBy` AS `createdBy`,project.`createdDate` AS `createdDate` FROM zt_project AS `project`  where `project`.deleted = '0' LIMIT 100
 EOT;
 $projectfields = array();
 $projectfields['name']       = array('name' => '项目名称', 'field' => 'name', 'object' => 'project', 'type' => 'string');
@@ -98,14 +98,14 @@ $projectfields['PO']         = array('name' => '产品负责人', 'field' => 'PO
 $projectfields['PM']         = array('name' => '项目负责人', 'field' => 'PM', 'object' => 'project', 'type' => 'user');
 $projectfields['QD']         = array('name' => '测试负责人', 'field' => 'QD', 'object' => 'project', 'type' => 'user');
 $projectfields['RD']         = array('name' => '发布负责人', 'field' => 'RD', 'object' => 'project', 'type' => 'user');
-$projectfields['openedBy']   = array('name' => '由谁创建', 'field' => 'openedBy', 'object' => 'project', 'type' => 'user');
-$projectfields['openedDate'] = array('name' => '创建日期', 'field' => 'openedDate', 'object' => 'project', 'type' => 'date');
+$projectfields['createdBy']   = array('name' => '由谁创建', 'field' => 'createdBy', 'object' => 'project', 'type' => 'user');
+$projectfields['createdDate'] = array('name' => '创建日期', 'field' => 'createdDate', 'object' => 'project', 'type' => 'date');
 $project['fields'] = $projectfields;
 $config->bi->builtin->dataviews[] = $project;
 
 $execution = array('name' => '执行数据', 'code' => 'execution', 'view' => 'ztv_execution', 'group' => '101', 'mode' => 'text');
 $execution['sql'] = <<<EOT
-SELECT project.name AS `project_name`,project.id AS `project_id`,execution.name AS `name`,execution.code AS `code`,execution.type AS `type`,execution.status AS `status`,execution.desc AS `desc`,execution.begin AS `begin`,execution.end AS `end`,execution.`PO` AS `PO`,execution.`PM` AS `PM`,execution.`QD` AS `QD`,execution.`RD` AS `RD`,execution.`openedBy` AS `openedBy`,execution.`openedDate` AS `openedDate` FROM zt_project AS `execution`  LEFT JOIN zt_project AS `project` ON execution.project = project.id LIMIT 100
+SELECT project.name AS `project_name`,project.id AS `project_id`,execution.name AS `name`,execution.code AS `code`,execution.type AS `type`,execution.status AS `status`,execution.desc AS `desc`,execution.begin AS `begin`,execution.end AS `end`,execution.`PO` AS `PO`,execution.`PM` AS `PM`,execution.`QD` AS `QD`,execution.`RD` AS `RD`,execution.`createdBy` AS `createdBy`,execution.`createdDate` AS `createdDate` FROM zt_project AS `execution`  LEFT JOIN zt_project AS `project` ON execution.project = project.id LIMIT 100
 EOT;
 $executionfields = array();
 $executionfields['project_id']   = array('name' => '项目ID', 'field' => 'id', 'object' => 'project', 'type' => 'object');
@@ -121,14 +121,14 @@ $executionfields['PO']           = array('name' => '产品负责人', 'field' =>
 $executionfields['PM']           = array('name' => '迭代负责人', 'field' => 'PM', 'object' => 'execution', 'type' => 'user');
 $executionfields['QD']           = array('name' => '测试负责人', 'field' => 'QD', 'object' => 'execution', 'type' => 'user');
 $executionfields['RD']           = array('name' => '发布负责人', 'field' => 'RD', 'object' => 'execution', 'type' => 'user');
-$executionfields['openedBy']     = array('name' => '由谁创建', 'field' => 'openedBy', 'object' => 'execution', 'type' => 'user');
-$executionfields['openedDate']   = array('name' => '创建日期', 'field' => 'openedDate', 'object' => 'execution', 'type' => 'date');
+$executionfields['createdBy']     = array('name' => '由谁创建', 'field' => 'createdBy', 'object' => 'execution', 'type' => 'user');
+$executionfields['createdDate']   = array('name' => '创建日期', 'field' => 'createdDate', 'object' => 'execution', 'type' => 'date');
 $execution['fields'] = $executionfields;
 $config->bi->builtin->dataviews[] = $execution;
 
 $task = array('name' => '任务数据', 'code' => 'task', 'view' => 'ztv_task', 'group' => '101', 'mode' => 'text');
 $task['sql'] = <<<EOT
-SELECT project.name AS `project_name`,project.id AS `project_id`,execution.name AS `execution_name`,execution.id AS `execution_id`,story.title AS `story_title`,story.id AS `story_id`,taskmodule.name AS `taskmodule_name`,taskmodule.id AS `taskmodule_id`,task.name AS `name`,task.pri AS `pri`,task.type AS `type`,task.status AS `status`,task.desc AS `desc`,task.estimate AS `estimate`,task.consumed AS `consumed`,task.left AS `left`,task.`estStarted` AS `estStarted`,task.deadline AS `deadline`,task.`assignedTo` AS `assignedTo`,task.`finishedBy` AS `finishedBy`,task.`closedBy` AS `closedBy`,task.`openedBy` AS `openedBy`,task.`openedDate` AS `openedDate` FROM zt_task AS `task`  LEFT JOIN zt_project AS `execution` ON task.execution = execution.id  LEFT JOIN zt_project AS `project` ON task.project   = project.id  LEFT JOIN zt_story AS `story` ON task.story     = story.id  LEFT JOIN zt_module AS `taskmodule` ON task.module    = taskmodule.id where `task`.deleted = '0' LIMIT 100
+SELECT project.name AS `project_name`,project.id AS `project_id`,execution.name AS `execution_name`,execution.id AS `execution_id`,story.title AS `story_title`,story.id AS `story_id`,taskmodule.name AS `taskmodule_name`,taskmodule.id AS `taskmodule_id`,task.name AS `name`,task.pri AS `pri`,task.type AS `type`,task.status AS `status`,task.desc AS `desc`,task.estimate AS `estimate`,task.consumed AS `consumed`,task.left AS `left`,task.`estStarted` AS `estStarted`,task.deadline AS `deadline`,task.`assignedTo` AS `assignedTo`,task.`finishedBy` AS `finishedBy`,task.`closedBy` AS `closedBy`,task.`createdBy` AS `createdBy`,task.`createdDate` AS `createdDate` FROM zt_task AS `task`  LEFT JOIN zt_project AS `execution` ON task.execution = execution.id  LEFT JOIN zt_project AS `project` ON task.project   = project.id  LEFT JOIN zt_story AS `story` ON task.story     = story.id  LEFT JOIN zt_module AS `taskmodule` ON task.module    = taskmodule.id where `task`.deleted = '0' LIMIT 100
 EOT;
 $taskfields = array();
 $taskfields['project_id']      = array('name' => '项目ID', 'field' => 'id', 'object' => 'project', 'type' => 'object');
@@ -152,14 +152,14 @@ $taskfields['deadline']        = array('name' => '截止日期', 'field' => 'dea
 $taskfields['assignedTo']      = array('name' => '指派给', 'field' => 'assignedTo', 'object' => 'task', 'type' => 'user');
 $taskfields['finishedBy']      = array('name' => '由谁完成', 'field' => 'finishedBy', 'object' => 'task', 'type' => 'user');
 $taskfields['closedBy']        = array('name' => '由谁关闭', 'field' => 'closedBy', 'object' => 'task', 'type' => 'user');
-$taskfields['openedBy']        = array('name' => '由谁创建', 'field' => 'openedBy', 'object' => 'task', 'type' => 'user');
-$taskfields['openedDate']      = array('name' => '创建日期', 'field' => 'openedDate', 'object' => 'task', 'type' => 'date');
+$taskfields['createdBy']        = array('name' => '由谁创建', 'field' => 'createdBy', 'object' => 'task', 'type' => 'user');
+$taskfields['createdDate']      = array('name' => '创建日期', 'field' => 'createdDate', 'object' => 'task', 'type' => 'date');
 $task['fields'] = $taskfields;
 $config->bi->builtin->dataviews[] = $task;
 
 $bug = array('name' => 'Bug数据', 'code' => 'bug', 'view' => 'ztv_bug', 'group' => '101', 'mode' => 'text');
 $bug['sql'] = <<<EOT
-SELECT bug.id AS `id`,bug.title AS `title`,bug.steps AS `steps`,bug.status AS `status`,bug.confirmed AS `confirmed`,bug.severity AS `severity`,product.name AS `product_name`,product.id AS `product_id`,project.name AS `project_name`,project.id AS `project_id`,bugmodule.name AS `bugmodule_name`,bugmodule.id AS `bugmodule_id`,story.title AS `story_title`,story.id AS `story_id`,bug.pri AS `pri`,bug.`openedBy` AS `openedBy`,bug.`openedDate` AS `openedDate`,bug.`resolvedBy` AS `resolvedBy`,bug.resolution AS `resolution`,bug.`resolvedDate` AS `resolvedDate` FROM zt_bug AS `bug`  LEFT JOIN zt_product AS `product` ON product.id = bug.product  LEFT JOIN zt_story AS `story` ON story.id = bug.story  LEFT JOIN zt_module AS `productline` ON productline.id = product.line  LEFT JOIN zt_project AS `program` ON program.id = product.program  LEFT JOIN zt_project AS `project` ON project.id = bug.project  LEFT JOIN zt_module AS `bugmodule` ON bugmodule.id = bug.module where `bug`.deleted = '0' LIMIT 100
+SELECT bug.id AS `id`,bug.title AS `title`,bug.steps AS `steps`,bug.status AS `status`,bug.confirmed AS `confirmed`,bug.severity AS `severity`,product.name AS `product_name`,product.id AS `product_id`,project.name AS `project_name`,project.id AS `project_id`,bugmodule.name AS `bugmodule_name`,bugmodule.id AS `bugmodule_id`,story.title AS `story_title`,story.id AS `story_id`,bug.pri AS `pri`,bug.`createdBy` AS `createdBy`,bug.`createdDate` AS `createdDate`,bug.`resolvedBy` AS `resolvedBy`,bug.resolution AS `resolution`,bug.`resolvedDate` AS `resolvedDate` FROM zt_bug AS `bug`  LEFT JOIN zt_product AS `product` ON product.id = bug.product  LEFT JOIN zt_story AS `story` ON story.id = bug.story  LEFT JOIN zt_module AS `productline` ON productline.id = product.line  LEFT JOIN zt_project AS `program` ON program.id = product.program  LEFT JOIN zt_project AS `project` ON project.id = bug.project  LEFT JOIN zt_module AS `bugmodule` ON bugmodule.id = bug.module where `bug`.deleted = '0' LIMIT 100
 EOT;
 $bugfields = array();
 $bugfields['id']             = array('name' => 'Bug编号', 'field' => 'id', 'object' => 'bug', 'type' => 'number');
@@ -177,8 +177,8 @@ $bugfields['bugmodule_name'] = array('name' => '所属模块', 'field' => 'name'
 $bugfields['story_id']       = array('name' => '编号', 'field' => 'id', 'object' => 'story', 'type' => 'object');
 $bugfields['story_title']    = array('name' => '研发需求', 'field' => 'title', 'object' => 'story', 'type' => 'object');
 $bugfields['pri']            = array('name' => '优先级', 'field' => 'pri', 'object' => 'bug', 'type' => 'option');
-$bugfields['openedBy']       = array('name' => '由谁创建', 'field' => 'openedBy', 'object' => 'bug', 'type' => 'user');
-$bugfields['openedDate']     = array('name' => '创建日期', 'field' => 'openedDate', 'object' => 'bug', 'type' => 'date');
+$bugfields['createdBy']       = array('name' => '由谁创建', 'field' => 'createdBy', 'object' => 'bug', 'type' => 'user');
+$bugfields['createdDate']     = array('name' => '创建日期', 'field' => 'createdDate', 'object' => 'bug', 'type' => 'date');
 $bugfields['resolvedBy']     = array('name' => '解决者', 'field' => 'resolvedBy', 'object' => 'bug', 'type' => 'user');
 $bugfields['resolution']     = array('name' => '解决方案', 'field' => 'resolution', 'object' => 'bug', 'type' => 'option');
 $bugfields['resolvedDate']   = array('name' => '解决日期', 'field' => 'resolvedDate', 'object' => 'bug', 'type' => 'date');
@@ -187,7 +187,7 @@ $config->bi->builtin->dataviews[] = $bug;
 
 $bugbuild = array('name' => '版本Bug数据', 'code' => 'bugbuild', 'view' => 'ztv_bugbuild', 'group' => '101', 'mode' => 'text');
 $bugbuild['sql'] = <<<EOT
-SELECT bug.id AS `id`,bug.title AS `title`,bug.steps AS `steps`,bug.status AS `status`,bug.confirmed AS `confirmed`,bug.severity AS `severity`,product.name AS `product_name`,product.id AS `product_id`,project.name AS `project_name`,project.id AS `project_id`,build.name AS `build_name`,build.id AS `build_id`,module.name AS `module_name`,module.id AS `module_id`,testtask.name AS `testtask_name`,testtask.id AS `testtask_id`,bug.pri AS `pri`,bug.`openedBy` AS `openedBy`,bug.`openedDate` AS `openedDate`,bug.`resolvedBy` AS `resolvedBy`,bug.resolution AS `resolution`,bug.`resolvedDate` AS `resolvedDate`,casemodule.name AS `casemodule_name`,casemodule.id AS `casemodule_id` FROM zt_bug AS `bug`  LEFT JOIN zt_product AS `product` ON product.id = bug.product  LEFT JOIN zt_testtask AS `testtask` ON testtask.id = bug.testtask  LEFT JOIN zt_build AS `build` ON build.id = testtask.build  LEFT JOIN zt_project AS `execution` ON execution.id = build.execution  LEFT JOIN zt_project AS `project` ON project.id = build.project  LEFT JOIN zt_module AS `module` ON module.id = bug.module  LEFT JOIN zt_case AS `testcase` ON testcase.id = bug.case  LEFT JOIN zt_module AS `casemodule` ON casemodule.id = testcase.module LIMIT 100
+SELECT bug.id AS `id`,bug.title AS `title`,bug.steps AS `steps`,bug.status AS `status`,bug.confirmed AS `confirmed`,bug.severity AS `severity`,product.name AS `product_name`,product.id AS `product_id`,project.name AS `project_name`,project.id AS `project_id`,build.name AS `build_name`,build.id AS `build_id`,module.name AS `module_name`,module.id AS `module_id`,testtask.name AS `testtask_name`,testtask.id AS `testtask_id`,bug.pri AS `pri`,bug.`createdBy` AS `createdBy`,bug.`createdDate` AS `createdDate`,bug.`resolvedBy` AS `resolvedBy`,bug.resolution AS `resolution`,bug.`resolvedDate` AS `resolvedDate`,casemodule.name AS `casemodule_name`,casemodule.id AS `casemodule_id` FROM zt_bug AS `bug`  LEFT JOIN zt_product AS `product` ON product.id = bug.product  LEFT JOIN zt_testtask AS `testtask` ON testtask.id = bug.testtask  LEFT JOIN zt_build AS `build` ON build.id = testtask.build  LEFT JOIN zt_project AS `execution` ON execution.id = build.execution  LEFT JOIN zt_project AS `project` ON project.id = build.project  LEFT JOIN zt_module AS `module` ON module.id = bug.module  LEFT JOIN zt_case AS `testcase` ON testcase.id = bug.case  LEFT JOIN zt_module AS `casemodule` ON casemodule.id = testcase.module LIMIT 100
 EOT;
 $bugbuildfields = array();
 $bugbuildfields['id']              = array('name' => 'Bug编号', 'field' => 'id', 'object' => 'bugbuild', 'type' => 'number');
@@ -207,8 +207,8 @@ $bugbuildfields['module_name']     = array('name' => '所属模块', 'field' => 
 $bugbuildfields['testtask_id']     = array('name' => '编号', 'field' => 'id', 'object' => 'testtask', 'type' => 'object');
 $bugbuildfields['testtask_name']   = array('name' => '测试单', 'field' => 'name', 'object' => 'testtask', 'type' => 'object');
 $bugbuildfields['pri']             = array('name' => '优先级', 'field' => 'pri', 'object' => 'bugbuild', 'type' => 'option');
-$bugbuildfields['openedBy']        = array('name' => '由谁创建', 'field' => 'openedBy', 'object' => 'bugbuild', 'type' => 'user');
-$bugbuildfields['openedDate']      = array('name' => '创建日期', 'field' => 'openedDate', 'object' => 'bugbuild', 'type' => 'datetime');
+$bugbuildfields['createdBy']        = array('name' => '由谁创建', 'field' => 'createdBy', 'object' => 'bugbuild', 'type' => 'user');
+$bugbuildfields['createdDate']      = array('name' => '创建日期', 'field' => 'createdDate', 'object' => 'bugbuild', 'type' => 'datetime');
 $bugbuildfields['resolvedBy']      = array('name' => '解决者', 'field' => 'resolvedBy', 'object' => 'bugbuild', 'type' => 'user');
 $bugbuildfields['resolution']      = array('name' => '解决方案', 'field' => 'resolution', 'object' => 'bugbuild', 'type' => 'option');
 $bugbuildfields['resolvedDate']    = array('name' => '解决日期', 'field' => 'resolvedDate', 'object' => 'bugbuild', 'type' => 'datetime');
@@ -219,7 +219,7 @@ $config->bi->builtin->dataviews[] = $bugbuild;
 
 $story = array('name' => '需求数据', 'code' => 'story', 'view' => 'ztv_story', 'group' => '101', 'mode' => 'text');
 $story['sql'] = <<<EOT
-SELECT story.id AS `id`,story.title AS `title`,story.status AS `status`,story.stage AS `stage`,story.pri AS `pri`,product.name AS `product_name`,product.id AS `product_id`,storymodule.name AS `storymodule_name`,storymodule.id AS `storymodule_id`,story.`closedDate` AS `closedDate`,story.`closedReason` AS `closedReason`,story.`openedBy` AS `openedBy`,story.`openedDate` AS `openedDate` FROM zt_story AS `story`  LEFT JOIN zt_product AS `product` ON product.id = story.product  LEFT JOIN zt_module AS `storymodule` ON storymodule.id = story.module where `story`.deleted = '0' LIMIT 100
+SELECT story.id AS `id`,story.title AS `title`,story.status AS `status`,story.stage AS `stage`,story.pri AS `pri`,product.name AS `product_name`,product.id AS `product_id`,storymodule.name AS `storymodule_name`,storymodule.id AS `storymodule_id`,story.`closedDate` AS `closedDate`,story.`closedReason` AS `closedReason`,story.`createdBy` AS `createdBy`,story.`createdDate` AS `createdDate` FROM zt_story AS `story`  LEFT JOIN zt_product AS `product` ON product.id = story.product  LEFT JOIN zt_module AS `storymodule` ON storymodule.id = story.module where `story`.deleted = '0' LIMIT 100
 EOT;
 $storyfields = array();
 $storyfields['id']               = array('name' => '编号', 'field' => 'id', 'object' => 'story', 'type' => 'number');
@@ -233,14 +233,14 @@ $storyfields['storymodule_id']   = array('name' => '编号', 'field' => 'id', 'o
 $storyfields['storymodule_name'] = array('name' => '所属模块', 'field' => 'name', 'object' => 'storymodule', 'type' => 'object');
 $storyfields['closedDate']       = array('name' => '关闭日期', 'field' => 'closedDate', 'object' => 'story', 'type' => 'date');
 $storyfields['closedReason']     = array('name' => '关闭原因', 'field' => 'closedReason', 'object' => 'story', 'type' => 'option');
-$storyfields['openedBy']         = array('name' => '由谁创建', 'field' => 'openedBy', 'object' => 'story', 'type' => 'user');
-$storyfields['openedDate']       = array('name' => '创建日期', 'field' => 'openedDate', 'object' => 'story', 'type' => 'date');
+$storyfields['createdBy']         = array('name' => '由谁创建', 'field' => 'createdBy', 'object' => 'story', 'type' => 'user');
+$storyfields['createdDate']       = array('name' => '创建日期', 'field' => 'createdDate', 'object' => 'story', 'type' => 'date');
 $story['fields'] = $storyfields;
 $config->bi->builtin->dataviews[] = $story;
 
 $testcase = array('name' => '用例数据', 'code' => 'testcase', 'view' => 'ztv_testcase', 'group' => '101', 'mode' => 'text');
 $testcase['sql'] = <<<EOT
-SELECT testcase.id AS `id`,testcase.title AS `title`,testcase.pri AS `pri`,testcase.type AS `type`,testcase.stage AS `stage`,testcase.status AS `status`,testcase.version AS `version`,product.name AS `product_name`,product.id AS `product_id`,story.title AS `story_title`,story.id AS `story_id`,casemodule.name AS `casemodule_name`,casemodule.id AS `casemodule_id`,testcase.`openedBy` AS `openedBy`,testcase.`openedDate` AS `openedDate` FROM zt_case AS `testcase`  LEFT JOIN zt_product AS `product` ON product.id = testcase.product  LEFT JOIN zt_module AS `casemodule` ON casemodule.id = testcase.module  LEFT JOIN zt_story AS `story` ON story.id = testcase.story  LEFT JOIN zt_casestep AS `casestep` ON casestep.case = testcase.id where `testcase`.deleted = '0' LIMIT 100
+SELECT testcase.id AS `id`,testcase.title AS `title`,testcase.pri AS `pri`,testcase.type AS `type`,testcase.stage AS `stage`,testcase.status AS `status`,testcase.version AS `version`,product.name AS `product_name`,product.id AS `product_id`,story.title AS `story_title`,story.id AS `story_id`,casemodule.name AS `casemodule_name`,casemodule.id AS `casemodule_id`,testcase.`createdBy` AS `createdBy`,testcase.`createdDate` AS `createdDate` FROM zt_case AS `testcase`  LEFT JOIN zt_product AS `product` ON product.id = testcase.product  LEFT JOIN zt_module AS `casemodule` ON casemodule.id = testcase.module  LEFT JOIN zt_story AS `story` ON story.id = testcase.story  LEFT JOIN zt_casestep AS `casestep` ON casestep.case = testcase.id where `testcase`.deleted = '0' LIMIT 100
 EOT;
 $testcasefields = array();
 $testcasefields['id']              = array('name' => '用例编号', 'field' => 'id', 'object' => 'testcase', 'type' => 'number');
@@ -256,8 +256,8 @@ $testcasefields['story_id']        = array('name' => '编号', 'field' => 'id', 
 $testcasefields['story_title']     = array('name' => '相关研发需求', 'field' => 'title', 'object' => 'story', 'type' => 'object');
 $testcasefields['casemodule_id']   = array('name' => '编号', 'field' => 'id', 'object' => 'casemodule', 'type' => 'object');
 $testcasefields['casemodule_name'] = array('name' => '所属模块', 'field' => 'name', 'object' => 'casemodule', 'type' => 'object');
-$testcasefields['openedBy']        = array('name' => '由谁创建', 'field' => 'openedBy', 'object' => 'testcase', 'type' => 'user');
-$testcasefields['openedDate']      = array('name' => '创建日期', 'field' => 'openedDate', 'object' => 'testcase', 'type' => 'date');
+$testcasefields['createdBy']        = array('name' => '由谁创建', 'field' => 'createdBy', 'object' => 'testcase', 'type' => 'user');
+$testcasefields['createdDate']      = array('name' => '创建日期', 'field' => 'createdDate', 'object' => 'testcase', 'type' => 'date');
 $testcase['fields'] = $testcasefields;
 $config->bi->builtin->dataviews[] = $testcase;
 

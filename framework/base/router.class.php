@@ -456,6 +456,14 @@ class baseRouter
     protected $logServiceInstance = null;
 
     /**
+     * 当前请求的 OLAP 服务实例。
+     *
+     * @var olapService|null
+     * @access protected
+     */
+    protected $olapServiceInstance = null;
+
+    /**
      * 是否正在保存错误日志，防止递归记录。
      * Whether is saving error log, prevent recursion.
      *
@@ -546,6 +554,8 @@ class baseRouter
         $this->setDataRoot();
         require_once $this->basePath . 'service/log/service.loader.php';
         logServiceLoader::register();
+        require_once $this->basePath . 'service/olap/service.loader.php';
+        olapServiceLoader::register();
         $this->loadMainConfig();
 
         $this->loadClass('front',  $static = true);
@@ -2836,7 +2846,8 @@ class baseRouter
      */
     public function service(string $name): object
     {
-        if(strtolower($name) === 'log') return $this->logService();
+        if(strtolower($name) === 'log')  return $this->logService();
+        if(strtolower($name) === 'olap') return $this->olapService();
         throw new RuntimeException("Unknown service: {$name}");
     }
 
@@ -2853,6 +2864,21 @@ class baseRouter
             $this->logServiceInstance = new logService(logContext::fromApp($this));
         }
         return $this->logServiceInstance;
+    }
+
+    /**
+     * 获取当前请求的 OLAP 服务。
+     *
+     * @access public
+     * @return olapService
+     */
+    public function olapService(): olapService
+    {
+        if(!$this->olapServiceInstance instanceof olapService)
+        {
+            $this->olapServiceInstance = new olapService($this);
+        }
+        return $this->olapServiceInstance;
     }
 
     /**

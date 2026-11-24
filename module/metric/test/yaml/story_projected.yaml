@@ -7,7 +7,7 @@ fields:
   range: 1-10000
 - field: product
   range: 1-10{20}
-- field: openedDate
+- field: createdDate
   range: "20100101 000000-20210101 230000:10D"
   type: timestamp
   format: YYYY-MM-DD hh:mm:ss

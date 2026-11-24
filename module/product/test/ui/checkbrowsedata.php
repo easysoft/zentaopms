@@ -31,7 +31,7 @@ $story->version->range('1');
 $story->title->range('研需1,研需2,研需3,研需4,研需5,研需6,研需7,研需8,研需9,研需10,用需1,用需2,用需3,用需4,用需5,用需6,用需7,用需8,用需9,用需10,用需11,业需1,业需2,业需3,业需4,业需5,业需6,业需7,业需8,业需9,业需10,业需11,业需12');
 $story->type->range('story{10},requirement{11},epic{12}');
 $story->status->range('active{3},closed{3},reviewing{2},draft,changing,active{3},closed{2},draft,changing{2},active,reviewing{6},closed{2},reviewing{2},changing,active,draft{2}');
-$story->openedBy->range('admin');
+$story->createdBy->range('admin');
 $story->assignedTo->range('admin{3},closed{3},admin{2},{5},closed{2},admin{2},{3},admin{11},{2}');
 $story->closedBy->range('{3},admin{3},{4},{3},admin{2},{10},admin{2},{6}');
 $story->reviewedBy->range('admin{3},{7},admin{3},{3},admin,{8},admin{2},{6}');

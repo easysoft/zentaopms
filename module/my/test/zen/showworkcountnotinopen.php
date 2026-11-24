@@ -27,7 +27,7 @@ $ticket = zenData('ticket');
 $ticket->assignedDate->range('[2023-01-01 00:00:00, 2023-12-31 23:59:59]');
 $ticket->realStarted->range('[2023-01-01 00:00:00, 2023-12-31 23:59:59]');
 $ticket->startedDate->range('[2023-01-01 00:00:00, 2023-12-31 23:59:59]');
-$ticket->openedDate->range('[2023-01-01 00:00:00, 2023-12-31 23:59:59]');
+$ticket->createdDate->range('[2023-01-01 00:00:00, 2023-12-31 23:59:59]');
 $ticket->activatedDate->range('[2023-01-01 00:00:00, 2023-12-31 23:59:59]');
 $ticket->closedDate->range('[2023-01-01 00:00:00, 2023-12-31 23:59:59]');
 $ticket->finishedDate->range('[2023-01-01 00:00:00, 2023-12-31 23:59:59]');

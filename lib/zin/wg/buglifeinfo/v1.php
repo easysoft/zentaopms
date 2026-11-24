@@ -31,7 +31,7 @@ class bugLifeInfo extends wg
             $openedBuildText .= zget($builds, $openedBuild) . ' ';
         }
 
-        $items[$lang->bug->openedBy]      = zget($users, $bug->openedBy) . (formatTime($bug->openedDate) ? $lang->at . $bug->openedDate : '');
+        $items[$lang->bug->createdBy]      = zget($users, $bug->createdBy) . (formatTime($bug->createdDate) ? $lang->at . $bug->createdDate : '');
         $items[$lang->bug->openedBuild]   = trim($openedBuildText);
         $items[$lang->bug->lblResolved]   = zget($users, $bug->resolvedBy) . (formatTime($bug->resolvedDate) ? $lang->at . formatTime($bug->resolvedDate, DT_DATE1) : '');
         $items[$lang->bug->resolvedBuild] = zget($builds, $bug->resolvedBuild);
@@ -53,7 +53,7 @@ class bugLifeInfo extends wg
         $items[$lang->bug->resolution] = array('children' => $duplicateBugText);
 
         $items[$lang->bug->closedBy]      = zget($users, $bug->closedBy) . (formatTime($bug->closedDate) ? $lang->at . $bug->closedDate : '');
-        $items[$lang->bug->lblLastEdited] = zget($users, $bug->lastEditedBy, $bug->lastEditedBy) . (formatTime($bug->lastEditedDate) ? $lang->at . $bug->lastEditedDate : '');
+        $items[$lang->bug->lblLastEdited] = zget($users, $bug->editedBy, $bug->editedBy) . (formatTime($bug->editedDate) ? $lang->at . $bug->editedDate : '');
 
         return $items;
     }

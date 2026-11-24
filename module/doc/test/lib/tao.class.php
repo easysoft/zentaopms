@@ -1884,8 +1884,8 @@ class docTaoTest extends baseTest
         $builtInTemplate = new stdClass();
         $builtInTemplate->lib          = $libID;
         $builtInTemplate->type         = 'text';
-        $builtInTemplate->addedBy      = 'system';
-        $builtInTemplate->addedDate    = helper::now();
+        $builtInTemplate->createdBy      = 'system';
+        $builtInTemplate->createdDate    = helper::now();
         $builtInTemplate->builtIn      = '1';
         $builtInTemplate->title        = $title;
         $builtInTemplate->templateType = current($types);
@@ -2155,7 +2155,7 @@ class docTaoTest extends baseTest
                     ->fetchAll();
                 foreach($doclibs as $lib)
                 {
-                    if($lib->vision !== 'rnd' || $lib->addedBy !== 'system') return 'false';
+                    if($lib->vision !== 'rnd' || $lib->createdBy !== 'system') return 'false';
                 }
                 return 'true';
             default:
@@ -2803,7 +2803,7 @@ class docTaoTest extends baseTest
 
         // 模拟form::data()的返回结果
         $lib = new stdClass();
-        $lib->addedBy = $app->user->account;
+        $lib->createdBy = $app->user->account;
 
         // 处理条件设置
         if(isset($_POST['type'])) {
@@ -2984,7 +2984,7 @@ class docTaoTest extends baseTest
                 // 直接按照源码逻辑实现
                 if(($doclib->acl == 'custom' || $doclib->acl == 'private') &&
                    strpos($doclib->users, $account) === false &&
-                   $doclib->addedBy !== $account &&
+                   $doclib->createdBy !== $account &&
                    !(isset($groupAccounts) && in_array($account, $groupAccounts, true)) &&
                    !$app->user->admin) {
                     $canVisit = false;
@@ -3982,7 +3982,7 @@ class docTaoTest extends baseTest
         $existingLibCount = $this->objectModel->dao->select('count(1) as count')->from(TABLE_DOCLIB)
             ->where('type')->eq('mine')
             ->andWhere('main')->eq(1)
-            ->andWhere('addedBy')->eq($app->user->account)
+            ->andWhere('createdBy')->eq($app->user->account)
             ->andWhere('vision')->eq($app->config->vision)
             ->fetch('count');
 
@@ -3999,8 +3999,8 @@ class docTaoTest extends baseTest
             $mineLib->name = $this->objectModel->lang->doclib->defaultSpace ?? '我的空间';
             $mineLib->main = '1';
             $mineLib->acl = 'private';
-            $mineLib->addedBy = $app->user->account;
-            $mineLib->addedDate = helper::now();
+            $mineLib->createdBy = $app->user->account;
+            $mineLib->createdDate = helper::now();
 
             $this->objectModel->dao->insert(TABLE_DOCLIB)->data($mineLib)->exec();
 
@@ -4016,7 +4016,7 @@ class docTaoTest extends baseTest
                 $result->main = $mineLib->main;
                 $result->acl = $mineLib->acl;
                 $result->name = $mineLib->name;
-                $result->addedBy = $mineLib->addedBy;
+                $result->createdBy = $mineLib->createdBy;
                 $result->vision = $mineLib->vision;
             }
         }
@@ -4079,8 +4079,8 @@ class docTaoTest extends baseTest
             $teamLib->vision = $app->config->vision;
             $teamLib->name = $this->objectModel->lang->doclib->defaultSpace ?? '团队空间';
             $teamLib->acl = 'open';
-            $teamLib->addedBy = $app->user->account;
-            $teamLib->addedDate = helper::now();
+            $teamLib->createdBy = $app->user->account;
+            $teamLib->createdDate = helper::now();
 
             $this->objectModel->dao->insert(TABLE_DOCLIB)->data($teamLib)->exec();
 
@@ -4095,7 +4095,7 @@ class docTaoTest extends baseTest
                 $result->type = $teamLib->type;
                 $result->acl = $teamLib->acl;
                 $result->name = $teamLib->name;
-                $result->addedBy = $teamLib->addedBy;
+                $result->createdBy = $teamLib->createdBy;
                 $result->vision = $teamLib->vision;
             }
         }
@@ -4140,7 +4140,7 @@ class docTaoTest extends baseTest
         $result->type = $teamLib->type;
         $result->acl = $teamLib->acl;
         $result->vision = $teamLib->vision;
-        $result->addedBy = $teamLib->addedBy;
+        $result->createdBy = $teamLib->createdBy;
         $result->name = $teamLib->name;
 
         return $result;

@@ -3105,7 +3105,7 @@ class aiModel extends model
 
                 $userDocLibs = $this->dao->select('id')->from(TABLE_DOCLIB)
                     ->where('type')->eq('mine')
-                    ->andWhere('`addedBy`')->eq($this->app->user->account)
+                    ->andWhere('`createdBy`')->eq($this->app->user->account)
                     ->fetchPairs();
                 if(empty($userDocLibs)) return false;
 

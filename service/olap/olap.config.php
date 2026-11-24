@@ -1,0 +1,354 @@
+<?php
+/**
+ * 独立 OLAP sidecar 的 PHP 端配置。
+ */
+class olapConfig
+{
+    private const LOGICAL_VIEWS = array(
+        'ztv_bug',
+        'ztv_bugbuild',
+        'ztv_build',
+        'ztv_casestep',
+        'ztv_dayactions',
+        'ztv_daybugopen',
+        'ztv_daybugresolve',
+        'ztv_dayeffort',
+        'ztv_daystoryclose',
+        'ztv_daystoryopen',
+        'ztv_daytaskfinish',
+        'ztv_daytaskopen',
+        'ztv_dayuserlogin',
+        'ztv_execution',
+        'ztv_executionsummary',
+        'ztv_normalproduct',
+        'ztv_product',
+        'ztv_productbugs',
+        'ztv_productplan',
+        'ztv_productstories',
+        'ztv_project',
+        'ztv_projectbugs',
+        'ztv_projectnotpl',
+        'ztv_projectstories',
+        'ztv_projectsummary',
+        'ztv_projectteams',
+        'ztv_release',
+        'ztv_story',
+        'ztv_task',
+        'ztv_tasknotpl',
+        'ztv_testcase',
+        'ztv_testresult',
+        'ztv_testrun',
+        'ztv_testtask',
+    );
+
+    private static ?object $config = null;
+
+    public static function configure(?object $config = null): void
+    {
+        self::$config = $config;
+    }
+
+    public static function enabled(): bool
+    {
+        return self::engine() === 'duckdb';
+    }
+
+    /**
+     * 当前分析引擎。
+     *
+     * @access public
+     * @return string
+     */
+    public static function engine(): string
+    {
+        $engine = self::$config === null ? '' : strtolower(trim((string)(self::$config->engine ?? '')));
+        if(in_array($engine, array('business', 'duckdb'), true)) return $engine;
+        return self::$config !== null && !empty(self::$config->enabled) ? 'duckdb' : 'business';
+    }
+
+    public static function port(): int
+    {
+        if(self::$config !== null && !empty(self::$config->port))
+        {
+            $port = (int)self::$config->port;
+            if($port > 0 && $port <= 65535) return $port;
+        }
+        $port = (int)getenv('ZENTAO_OLAP_PORT');
+        return $port > 0 && $port <= 65535 ? $port : 8083;
+    }
+
+    public static function dataRoot(): string
+    {
+        $configured = self::$config === null ? '' : trim((string)(self::$config->dataRoot ?? ''));
+        if($configured !== '') return rtrim($configured, DIRECTORY_SEPARATOR);
+        $root = trim((string)getenv('ZENTAO_OLAP_DATA_ROOT'));
+        if($root === '') $root = '/var/lib/zentao-olap';
+        return rtrim($root, DIRECTORY_SEPARATOR);
+    }
+
+    /**
+     * 校验 OLAP 数据目录不能位于 Web 根目录中。
+     *
+     * @param  string $dataRoot
+     * @param  string $basePath
+     * @param  string $webRoot
+     * @access public
+     * @return string
+     */
+    public static function validateDataRoot(string $dataRoot, string $basePath, string $webRoot): string
+    {
+        $dataRoot = trim($dataRoot);
+        if($dataRoot === '') return 'olap_data_root_empty';
+        if(!self::isAbsolutePath($dataRoot)) return 'olap_data_root_relative';
+
+        $lexicalRoot = self::collapsePath($dataRoot, $basePath);
+        $resolvedRoot = self::resolvePath($dataRoot, $basePath);
+        $resolvedWeb  = self::resolvePath($webRoot, $basePath);
+        if($resolvedRoot === '' || $resolvedWeb === '') return 'olap_data_root_invalid';
+        if(self::pathIsInside($lexicalRoot, $resolvedWeb) || self::pathIsInside($resolvedRoot, $resolvedWeb))
+        {
+            return 'olap_data_root_in_web_root';
+        }
+        return '';
+    }
+
+    /**
+     * 仅按路径字符串判断两个位置是否相同，不访问目录。
+     *
+     * @param  string $left
+     * @param  string $right
+     * @param  string $basePath
+     * @access public
+     * @return bool
+     */
+    public static function sameLexicalPath(string $left, string $right, string $basePath): bool
+    {
+        $leftPath  = self::collapsePath($left, $basePath);
+        $rightPath = self::collapsePath($right, $basePath);
+        if(PHP_OS_FAMILY === 'Windows')
+        {
+            $leftPath  = strtolower($leftPath);
+            $rightPath = strtolower($rightPath);
+        }
+        return $leftPath !== '' && $leftPath === $rightPath;
+    }
+
+    /**
+     * 查询桥地址。
+     *
+     * @access public
+     * @return string
+     */
+    public static function queryURL(): string
+    {
+        $url = trim((string)getenv('ZENTAO_OLAP_QUERY_URL'));
+        return $url !== '' ? $url : 'http://127.0.0.1:' . self::port() . '/internal/runtime/olap/v1/query';
+    }
+
+    /**
+     * 同步桥地址。
+     *
+     * @access public
+     * @return string
+     */
+    public static function publishURL(): string
+    {
+        $url = trim((string)getenv('ZENTAO_OLAP_PUBLISH_URL'));
+        if($url !== '') return $url;
+        return 'http://127.0.0.1:' . self::port() . '/internal/runtime/olap/v1/publish';
+    }
+
+    /**
+     * 取消发布地址。
+     *
+     * @access public
+     * @return string
+     */
+    public static function unpublishURL(): string
+    {
+        return 'http://127.0.0.1:' . self::port() . '/internal/runtime/olap/v1/unpublish';
+    }
+
+    public static function statusURL(): string
+    {
+        return 'http://127.0.0.1:' . self::port() . '/internal/runtime/olap/v1/status';
+    }
+
+    /**
+     * PHP 与 sidecar 共享的 staging 目录。
+     *
+     * @access public
+     * @return string
+     */
+    public static function stagingDir(): string
+    {
+        $path = trim((string)getenv('ZENTAO_OLAP_STAGING_DIR'));
+        if($path === '') $path = self::dataRoot() . DIRECTORY_SEPARATOR . 'staging';
+        return rtrim($path, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR;
+    }
+
+    /**
+     * 查询/同步共享 Token。
+     *
+     * @access public
+     * @return string
+     */
+    public static function token(): string
+    {
+        $token = trim((string)getenv('ZENTAO_OLAP_TOKEN'));
+        if($token !== '') return $token;
+
+        $file = trim((string)getenv('ZENTAO_OLAP_TOKEN_FILE'));
+        if($file === '') $file = self::dataRoot() . DIRECTORY_SEPARATOR . 'token';
+        if(!is_file($file)) return '';
+        return trim((string)@file_get_contents($file));
+    }
+
+    /**
+     * 查询协议版本。
+     *
+     * @access public
+     * @return string
+     */
+    public static function schema(): string
+    {
+        return '1';
+    }
+
+    /**
+     * 单次查询最大返回行数。
+     *
+     * @access public
+     * @return int
+     */
+    public static function maxRows(): int
+    {
+        $maxRows = (int)getenv('ZENTAO_OLAP_MAX_ROWS');
+        return $maxRows > 0 ? $maxRows : 10000;
+    }
+
+    /**
+     * Runtime 数据集使用的逻辑表白名单。
+     *
+     * @access public
+     * @return array
+     */
+    public static function tables(): array
+    {
+        return array_keys(olapSyncConfig::all()['tables']);
+    }
+
+    /**
+     * Runtime 内置逻辑视图名称。
+     *
+     * @access public
+     * @return array
+     */
+    public static function logicalViews(): array
+    {
+        return self::LOGICAL_VIEWS;
+    }
+
+    /**
+     * 判断路径是否为绝对路径。
+     *
+     * @param  string $path
+     * @access public
+     * @return bool
+     */
+    public static function isAbsolutePath(string $path): bool
+    {
+        if(PHP_OS_FAMILY === 'Windows') return preg_match('/^(?:[A-Za-z]:[\\\\\/]|\\\\\\\\)/', $path) === 1;
+        return str_starts_with($path, DIRECTORY_SEPARATOR);
+    }
+
+    /**
+     * 解析路径，包括不存在的末尾目录和符号链接。
+     *
+     * @param  string $path
+     * @param  string $basePath
+     * @access private
+     * @return string
+     */
+    private static function resolvePath(string $path, string $basePath): string
+    {
+        if($path === '') return '';
+        $path     = self::collapsePath($path, $basePath);
+        $realPath = realpath($path);
+        if($realPath !== false) return self::collapsePath($realPath, $basePath);
+
+        $missing = array();
+        $probe   = $path;
+        while(!file_exists($probe))
+        {
+            $parent = dirname($probe);
+            if($parent === $probe) break;
+            array_unshift($missing, basename($probe));
+            $probe = $parent;
+        }
+
+        $realPath = realpath($probe);
+        if($realPath !== false) $probe = $realPath;
+        foreach($missing as $part) $probe = rtrim($probe, '/\\') . DIRECTORY_SEPARATOR . $part;
+        return self::collapsePath($probe, $basePath);
+    }
+
+    /**
+     * 按词法折叠路径。
+     *
+     * @param  string $path
+     * @param  string $basePath
+     * @access private
+     * @return string
+     */
+    private static function collapsePath(string $path, string $basePath): string
+    {
+        $path = str_replace(array('/', '\\'), DIRECTORY_SEPARATOR, trim($path));
+        if(!self::isAbsolutePath($path)) $path = rtrim($basePath, '/\\') . DIRECTORY_SEPARATOR . $path;
+
+        $prefix = '';
+        if(PHP_OS_FAMILY === 'Windows' && preg_match('/^[A-Za-z]:/', $path, $matches))
+        {
+            $prefix = strtoupper($matches[0]) . DIRECTORY_SEPARATOR;
+            $path   = substr($path, 2);
+        }
+        elseif(str_starts_with($path, DIRECTORY_SEPARATOR))
+        {
+            $prefix = DIRECTORY_SEPARATOR;
+        }
+
+        $parts = array();
+        foreach(explode(DIRECTORY_SEPARATOR, $path) as $part)
+        {
+            if($part === '' || $part === '.') continue;
+            if($part === '..')
+            {
+                if($parts) array_pop($parts);
+                continue;
+            }
+            $parts[] = $part;
+        }
+
+        return $prefix . implode(DIRECTORY_SEPARATOR, $parts);
+    }
+
+    /**
+     * 判断路径是否位于指定目录中。
+     *
+     * @param  string $path
+     * @param  string $root
+     * @access private
+     * @return bool
+     */
+    private static function pathIsInside(string $path, string $root): bool
+    {
+        $path = rtrim($path, '/\\');
+        $root = rtrim($root, '/\\');
+        if(PHP_OS_FAMILY === 'Windows')
+        {
+            $path = strtolower($path);
+            $root = strtolower($root);
+        }
+        return $path === $root || str_starts_with($path, $root . DIRECTORY_SEPARATOR);
+    }
+}

@@ -54,7 +54,7 @@ class testsuiteModel extends model
             ->andWhere('deleted')->eq('0')
             ->andWhere('`type`', true)->eq('public')
             ->orWhere('(`type`')->eq('private')
-            ->andWhere('`addedBy`')->eq($this->app->user->account)
+            ->andWhere('`createdBy`')->eq($this->app->user->account)
             ->markRight(2)
             ->beginIF(strpos($param, 'review') !== false)->andWhere("FIND_IN_SET('{$this->app->user->account}', `reviewers`)")->fi()
             ->beginIF(strpos($param, 'reviewedby') !== false)->andWhere("FIND_IN_SET('{$this->app->user->account}', `reviewedBy`)")->fi()
@@ -77,7 +77,7 @@ class testsuiteModel extends model
             ->where('product')->in($productID)
             ->beginIF($this->lang->navGroup->testsuite != 'qa')->andWhere('project')->eq($this->session->project)->fi()
             ->andWhere('deleted')->eq('0')
-            ->andWhere("(`type` = 'public' OR (`type` = 'private' AND `addedBy` = '{$this->app->user->account}'))")
+            ->andWhere("(`type` = 'public' OR (`type` = 'private' AND `createdBy` = '{$this->app->user->account}'))")
             ->orderBy('id_desc')
             ->fetchPairs();
     }
