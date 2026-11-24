@@ -267,8 +267,6 @@ class my extends control
         $actionURL     = $this->createLink('my', $currentMethod, "mode=story&browseType=bysearch&param=myQueryID&orderBy={$orderBy}&recTotal={$recTotal}&recPerPage={$recPerPage}&pageID={$pageID}");
         $this->my->buildStorySearchForm($queryID, $actionURL, $currentMethod);
 
-        $this->myZen->showWorkCount($recTotal, $recPerPage, $pageID);
-
         /* Assign. */
         $this->view->title      = $this->lang->my->common . $this->lang->hyphen . $this->lang->my->story;
         $this->view->stories    = $stories;
@@ -352,8 +350,6 @@ class my extends control
         $currentMethod = $this->app->rawMethod;
         $actionURL     = $this->createLink('my', $currentMethod, "mode=epic&browseType=bysearch&param=myQueryID&orderBy={$orderBy}&recTotal={$recTotal}&recPerPage={$recPerPage}&pageID={$pageID}");
         $this->my->buildEpicSearchForm($queryID, $actionURL, $currentMethod);
-
-        $this->myZen->showWorkCount($recTotal, $recPerPage, $pageID);
 
         /* Assign. */
         $this->view->title      = $this->lang->my->common . $this->lang->hyphen . $this->lang->my->story;
@@ -440,8 +436,6 @@ class my extends control
         $actionURL     = $this->createLink('my', $currentMethod, "mode=requirement&browseType=bysearch&param=myQueryID&orderBy={$orderBy}&recTotal={$recTotal}&recPerPage={$recPerPage}&pageID={$pageID}");
         $this->my->buildRequirementSearchForm($queryID, $actionURL, $currentMethod);
 
-        $this->myZen->showWorkCount($recTotal, $recPerPage, $pageID);
-
         /* Assign. */
         $this->view->title      = $this->lang->my->common . $this->lang->hyphen . $this->lang->my->story;
         $this->view->stories    = $stories;
@@ -472,7 +466,7 @@ class my extends control
     public function task(string $browseType = 'assignedTo', int $param = 0, string $orderBy = 'id_desc', int $recTotal = 0, int $recPerPage = 20, int $pageID = 1)
     {
         /* Save session. */
-        if($browseType != 'bysearch')            $this->session->set('myTaskType', $browseType);
+        if($browseType != 'bysearch')      $this->session->set('myTaskType', $browseType);
         if($this->app->viewType != 'json') $this->session->set('taskList', $this->app->getURI(true), 'my');
 
         /* Load pager. */
@@ -504,8 +498,6 @@ class my extends control
 
         $actionURL = $this->createLink('my', $this->app->rawMethod, "mode=task&browseType=bysearch&queryID=myQueryID");
         $this->my->buildTaskSearchForm($queryID, $actionURL, $this->app->rawMethod . 'Task');
-
-        $this->myZen->showWorkCount($recTotal, $recPerPage, $pageID);
 
         foreach($tasks as $task)
         {
@@ -570,8 +562,6 @@ class my extends control
         $bugs = $this->bug->processBuildForBugs($bugs);
         $actionURL = $this->createLink('my', $this->app->rawMethod, "mode=bug&browseType=bysearch&queryID=myQueryID");
         $this->my->buildBugSearchForm($queryID, $actionURL);
-
-        $this->myZen->showWorkCount($recTotal, $recPerPage, $pageID);
 
         if($browseType == 'resolvedBy')
         {
@@ -696,8 +686,6 @@ class my extends control
             $task->members = implode(',', array_unique($members));
         }
 
-        $this->myZen->showWorkCount($recTotal, $recPerPage, $pageID);
-
         $this->view->title        = $this->lang->my->common . $this->lang->hyphen . $this->lang->my->myTestTask;
         $this->view->users        = $users;
         $this->view->tasks        = $tasks;
@@ -754,8 +742,6 @@ class my extends control
         $currentMethod = $this->app->rawMethod;
         $actionURL     = $this->createLink('my', $currentMethod, "mode=testcase&browseType=bysearch&param=myQueryID&orderBy={$orderBy}&recTotal={$recTotal}&recPerPage={$recPerPage}&pageID={$pageID}");
         $this->my->buildTestCaseSearchForm($queryID, $actionURL, $currentMethod);
-
-        $this->myZen->showWorkCount($recTotal, $recPerPage, $pageID);
 
         /* Assign. */
         $this->view->title      = $this->lang->my->common . $this->lang->hyphen . $this->lang->my->myTestCase;
@@ -935,8 +921,6 @@ class my extends control
         $actionURL  = $this->createLink('my', $this->app->rawMethod, "mode=issue&browseType=bysearch&param=myQueryID");
         $this->loadModel('issue')->buildSearchForm($actionURL, $queryID);
 
-        $this->myZen->showWorkCount($recTotal, $recPerPage, $pageID);
-
         $this->view->title       = $this->lang->my->issue;
         $this->view->mode        = 'issue';
         $this->view->users       = $this->user->getPairs('noclosed|noletter');
@@ -993,8 +977,6 @@ class my extends control
             $risks = $this->risk->getUserRisks($browseType, $this->app->user->account, $orderBy, $pager);
         }
 
-        $this->myZen->showWorkCount($recTotal, $recPerPage, $pageID);
-
         $this->view->title       = $this->lang->my->risk;
         $this->view->risks       = $risks;
         $this->view->users       = $this->user->getPairs('noclosed|noletter');
@@ -1047,8 +1029,6 @@ class my extends control
         {
             $reviewissues = $this->reviewissue->getUserReviewissues($browseType, $this->app->user->account, $orderBy, $pager);
         }
-
-        $this->myZen->showWorkCount($recTotal, $recPerPage, $pageID);
 
         $this->view->title        = $this->lang->my->reviewissue;
         $this->view->reviewissues = $reviewissues;
@@ -1149,8 +1129,6 @@ class my extends control
 
         $auditplans = $this->loadModel('auditplan')->getList(0, 'project', $browseType, $param, $orderBy, $pager);
 
-        $this->myZen->showWorkCount($recTotal, $recPerPage, $pageID);
-
         $this->view->title        = $this->lang->my->common . $this->lang->hyphen . $this->lang->my->auditplan;
         $this->view->browseType   = $browseType;
         $this->view->param        = $param;
@@ -1199,8 +1177,6 @@ class my extends control
         foreach($ncList as $nc) $ncIdList[] = $nc->id;
         $this->session->set('ncIdList', isset($ncIdList) ? $ncIdList : '');
 
-        $this->myZen->showWorkCount($recTotal, $recPerPage, $pageID);
-
         $this->view->title      = $this->lang->my->common . $this->lang->hyphen . $this->lang->my->nc;
         $this->view->browseType = $browseType;
         $this->view->ncs        = $ncList;
@@ -1239,8 +1215,6 @@ class my extends control
         $queryID   = $browseType == 'bysearch' ? (int)$param : 0;
         $actionURL = $this->createLink('my', 'work', "mode=mymeeting&browseType=bysearch&param=myQueryID");
         $this->loadModel('meeting')->buildSearchForm($queryID, $actionURL);
-
-        $this->myZen->showWorkCount($recTotal, $recPerPage, $pageID);
 
         $this->view->title      = $this->lang->my->common . $this->lang->hyphen . $this->lang->my->myMeeting;
         $this->view->browseType = $browseType;
@@ -1301,7 +1275,6 @@ class my extends control
 
         $this->myZen->assignRelatedData($feedbacks);
         $this->myZen->buildSearchFormForFeedback($queryID, $orderBy);
-        $this->myZen->showWorkCount($recTotal, $recPerPage, $pageID);
 
         $this->view->title       = $this->lang->my->feedback;
         $this->view->mode        = 'feedback';
@@ -1360,8 +1333,6 @@ class my extends control
         $actionURL = $this->createLink('my', $this->app->rawMethod, "mode=ticket&browseType=bysearch&param=myQueryID&orderBy={$orderBy}&recTotal={$recTotal}&recPerPage={$recPerPage}&pageID={$pageID}");
         $this->my->buildTicketSearchForm($queryID, $actionURL);
 
-        $this->myZen->showWorkCount($recTotal, $recPerPage, $pageID);
-
         $this->view->title      = $this->lang->ticket->browse;
         $this->view->products   = $this->loadModel('feedback')->getGrantProducts();
         $this->view->users      = $this->user->getPairs('noclosed|nodeleted|noletter');
@@ -1393,8 +1364,6 @@ class my extends control
         $this->loadModel('flow');
         $this->loadModel('workflow');
         $this->loadModel('approval');
-
-        $this->myZen->showWorkCount($recTotal, $recPerPage, $pageID);
 
         /* Load flow zen.*/
         if(!class_exists('flow', false))
@@ -2118,14 +2087,16 @@ class my extends control
         return $this->sendSuccess(array('message' => $this->lang->deleteSuccess, 'load' => true));
     }
 
-    /* TODO
+    /**
+     * AJAX 获取待办项。
+     * Ajax get todo list.
      *
-     * bug#77426  我的地盘待处理二级导航待办数字加载过慢
-     * 当客户数据量到达一定程度的时候，地盘待处理获取多个模块的待办事项数量时，速度明显下降。
-     * 改成异步加载，默认进来的时候显示数量0，等ajax请求结束后才显示正确的数字。
-     * 新增一个函数ajaxGetTodoList来调用原有的zen层函数showWorkCount。
-     * 在mainNavbar组件上新增参数badgeMode和badgeMethod，当badgeMode为async的时候，初始化组件时会调用badgeMethod函数，调用ajax方法获取badgeItems。
-     * 最终在badgeMethod的函数中根据返回的badgeItems渲染待办事项数量。
-     *
+     * @access public
+     * @return void
      */
+    public function ajaxGetTodoList()
+    {
+        $todoList = $this->myZen->showWorkCount();
+        return $this->send($todoList ?: array());
+    }
 }
