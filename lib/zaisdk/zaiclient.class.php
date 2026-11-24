@@ -25,27 +25,27 @@ class zaiClient
     public $agentSkills;
     /** @var mixed 当前协议档案的技能资源 */
     public $skills;
-    /** @var mixed 1.3 为 models，1.4 为 settings.models 兼容别名 */
+    /** @var mixed 1.3 为 models，2.0 为 settings.models 兼容别名 */
     public $models;
     /** @var mixed 当前协议档案的记忆资源 */
     public $memories;
-    /** @var mixed 1.4 当前用户资源 */
+    /** @var mixed 2.0 当前用户资源 */
     public $me;
-    /** @var mixed 1.4 Chat 资源 */
+    /** @var mixed 2.0 Chat 资源 */
     public $chat;
-    /** @var mixed 1.4 Coding 资源 */
+    /** @var mixed 2.0 Coding 资源 */
     public $coding;
-    /** @var mixed 1.4 QA 资源 */
+    /** @var mixed 2.0 QA 资源 */
     public $qa;
-    /** @var mixed 1.4 文件提取资源 */
+    /** @var mixed 2.0 文件提取资源 */
     public $files;
-    /** @var mixed 1.4 应用设置资源 */
+    /** @var mixed 2.0 应用设置资源 */
     public $settings;
-    /** @var mixed 1.4 兼容别名，指向 settings.models */
+    /** @var mixed 2.0 兼容别名，指向 settings.models */
     public $channels;
-    /** @var mixed 1.4 兼容别名，指向 settings.signingSecret */
+    /** @var mixed 2.0 兼容别名，指向 settings.signingSecret */
     public $signingSecret;
-    /** @var mixed 1.4 兼容别名，指向 me */
+    /** @var mixed 2.0 兼容别名，指向 me */
     public $quota;
 
     /** @var string API 根地址（含 /v8 或 /v1/zai） */
@@ -407,7 +407,7 @@ class zaiClient
         if(!is_array($data)) return array('data' => $data);
 
         /* 归一化：服务端返回裸数组或裸对象时补成规范声明的对象字段（与参考实现的处理方式一致）。 */
-        $normalizeTable = $this->profile->isV1() ? zaiResources14::RESPONSE_NORMALIZE : zaiResources::RESPONSE_NORMALIZE;
+        $normalizeTable = $this->profile->isV1() ? zaiResources20::RESPONSE_NORMALIZE : zaiResources::RESPONSE_NORMALIZE;
         $normalizeKey = $normalizeTable[$method . ' ' . $path] ?? '';
         if($normalizeKey !== '' && !array_key_exists($normalizeKey, $data))
         {

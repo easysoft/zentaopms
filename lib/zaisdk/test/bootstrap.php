@@ -130,7 +130,7 @@ function zaiTestClient(array $options = array()): zaiClient
 }
 
 /**
- * 构造 1.4 `/v1/zai` 假传输客户端。
+ * 构造 ZAI 2.0 `/v1/zai` 假传输客户端。
  *
  * @param  array $options
  * @access public

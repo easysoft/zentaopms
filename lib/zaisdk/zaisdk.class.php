@@ -18,7 +18,7 @@ require_once __DIR__ . '/zaiapiprofile.class.php';
 require_once __DIR__ . '/zainormalizer.class.php';
 require_once __DIR__ . '/zairesource.class.php';
 require_once __DIR__ . '/zairesources13.class.php';
-require_once __DIR__ . '/zairesources14.class.php';
+require_once __DIR__ . '/zairesources20.class.php';
 require_once __DIR__ . '/zaiclient.class.php';
 
 class zaiSdk
