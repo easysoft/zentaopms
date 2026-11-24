@@ -8,6 +8,16 @@ $(document).off('click', '.batch-btn').on('click', '.batch-btn', function()
     const form = new FormData();
     checkedList.forEach((id) => form.append('bugIdList[]', id));
 
+    if(typeof from !== 'undefined' && /^ppm_\d+_\d+$/.test(from) && url.includes('batchEdit'))
+    {
+        zui.Modal.open({
+            type: 'ajax',
+            request: {url, method: 'post', data: form},
+            size: 'lg'
+        });
+        return;
+    }
+
     if($(this).hasClass('ajax-btn'))
     {
         $.ajaxSubmit({url, data:form});
@@ -71,4 +81,4 @@ window.toggleCheckRows = function(idList)
     firstRendered = true;
     const dtable = zui.DTable.query($('#bugs'));
     dtable.$.toggleCheckRows(idList.split(','), true);
-}
+};

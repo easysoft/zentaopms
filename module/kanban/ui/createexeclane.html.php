@@ -90,7 +90,7 @@ formPanel
             (
                 set::name('color'),
                 set::items(array_flip($config->kanban->laneColorList)),
-                set::value('#e2e3e5')
+                set::value('#c9c9ca')
             )
         )
     )
