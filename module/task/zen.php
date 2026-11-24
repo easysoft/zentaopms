@@ -367,19 +367,10 @@ class taskZen extends task
             }
         }
 
-        /*
-         * TODO【任务编辑-维护团队成员-切换执行后链接指向】
-         * 现状：首屏按任务原所属执行（$this->view->execution）生成固定的 $manageLink 并传给视图；编辑页切换“所属执行”后，前端 loadExecutionMembers() 只刷新了指派给下拉的成员，没有更新下拉工具栏中的“维护团队成员”链接，点击后仍打开原执行的团队成员维护页。
-         * 设计（伪代码）：
-         *   $manageLink = 现有逻辑（保持现有行为，用于首屏渲染）
-         *   $manageLinkList['project']   = common::hasPriv('project', 'manageMembers')   ? $this->createLink('project', 'manageMembers', 'projectID={projectID}')     : ''
-         *   $manageLinkList['execution'] = common::hasPriv('execution', 'manageMembers') ? $this->createLink('execution', 'manageMembers', 'executionID={executionID}') : ''
-         *   $this->view->manageLinkList  = $manageLinkList
-         * 备注：
-         *   - 与批编辑 taskZen::buildBatchEditForm() 中的 $manageLinkList 保持同样的占位符模板，由前端替换为当前选中的执行 ID。
-         *   - 编辑页可选的执行均来自 $task->project（execution->getByProject），所属项目不会变化；不启用迭代的项目只有影子执行（multiple 为 0），仍使用项目级维护团队链接。
-         *   - PATH_INFO 模式下占位符会原样拼进 URL，前端 replace 后使用；GET 模式下参数名需与 manageMembers 形参一致（executionID、projectID）。
-         */
+        /* 维护团队链接模板：编辑页切换所属执行后，由前端替换占位符生成新的维护团队链接。 */
+        $manageLinkList['project']   = common::hasPriv('project', 'manageMembers')   ? $this->createLink('project', 'manageMembers', "projectID={projectID}")         : '';
+        $manageLinkList['execution'] = common::hasPriv('execution', 'manageMembers') ? $this->createLink('execution', 'manageMembers', "executionID={executionID}") : '';
+
         if($this->view->execution->multiple)  $manageLink = common::hasPriv('execution', 'manageMembers') ? $this->createLink('execution', 'manageMembers', "execution={$this->view->execution->id}") : '';
         if(!$this->view->execution->multiple) $manageLink = common::hasPriv('project', 'manageMembers') ? $this->createLink('project', 'manageMembers', "projectID={$this->view->execution->project}") : '';
 
@@ -395,6 +386,7 @@ class taskZen extends task
         $this->view->childDateLimit = $childDateLimit;
         $this->view->parentTask     = !empty($task->parent) ? $this->task->getById($task->parent) : null;
         $this->view->manageLink     = $manageLink;
+        $this->view->manageLinkList = $manageLinkList;
         $this->view->project        = $task->project ? $this->loadModel('project')->fetchById($task->project) : null;
         $this->display();
     }

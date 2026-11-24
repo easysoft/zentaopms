@@ -19,17 +19,9 @@ jsVar('projectID', $task->project);
 jsVar('oldStoryID', $task->story);
 jsVar('oldAssignedTo', $task->assignedTo);
 jsVar('oldExecutionID', $task->execution);
-/*
- * TODO【任务编辑-维护团队成员-切换执行后链接指向】
- * 现状：页面只有固定指向任务原所属执行的 $manageLink，前端没有可用于在切换执行后重新生成维护团队链接的数据。
- * 设计（伪代码）：
- *   jsVar('manageLinkList', $manageLinkList)                          // project/execution 两个链接模板，分别含 {projectID}、{executionID} 占位符
- *   jsVar('executionMultiple', $execution->multiple)                  // 当前所属执行是否启用迭代，决定使用执行级还是项目级维护团队链接
- *   jsVar('manageTeamMemberText', $lang->execution->manageTeamMember) // 前端重建工具栏按钮时使用的按钮文案
- * 备注：
- *   - 首屏仍使用 $manageLink 渲染（edit.field.php 的 taskAssignedTo 与 edit.html.php 团队弹窗），新增变量只服务于切换执行后的动态更新。
- *   - execution 语言包已由 execution model 构造函数加载，可直接读取 $lang->execution->manageTeamMember。
- */
+jsVar('manageLinkList', $manageLinkList);
+jsVar('executionMultiple', $execution->multiple);
+jsVar('manageTeamMemberText', $lang->execution->manageTeamMember);
 jsVar('oldConsumed', $task->consumed);
 jsVar('objectID', $execution->multiple ? $execution->id : $execution->project);
 jsVar('taskStatus', $taskStatus);

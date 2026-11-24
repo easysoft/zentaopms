@@ -3,6 +3,7 @@ class taskZenTest
 {
     public $taskZenTest;
     public $tester;
+    public $objectModel;
     function __construct()
     {
         global $tester;

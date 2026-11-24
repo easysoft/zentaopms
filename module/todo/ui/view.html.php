@@ -245,6 +245,7 @@ $fnGenerateFloatToolbarBtns = function() use ($lang, $config, $todo, $projects, 
     $canEdit     = hasPriv('todo', 'edit')     && \todoModel::isClickable($todo, 'edit');
     $canDelete   = hasPriv('todo', 'delete')   && \todoModel::isClickable($todo, 'delete');
     $canFinish   = hasPriv('todo', 'finish')   && \todoModel::isClickable($todo, 'finish');
+    $canAssign   = hasPriv('todo', 'assignTo') && \todoModel::isClickable($todo, 'assignTo');
 
     $actionList = array('prefix' => array(), 'main' => array(), 'suffix' => array());
 
@@ -255,6 +256,7 @@ $fnGenerateFloatToolbarBtns = function() use ($lang, $config, $todo, $projects, 
     if($canActivate) $actionList['main'][] = array('icon' => 'magic',   'url' => createLink('todo', 'activate', "todoID={$todo->id}"), 'text' => $lang->activate, 'class' => 'ajax-submit');
     if($canClose)    $actionList['main'][] = array('icon' => 'off',     'url' => createLink('todo', 'close',    "todoID={$todo->id}"), 'text' => $lang->close);
     if($canEdit)     $actionList['main'][] = array('icon' => 'edit',    'url' => createLink('todo', 'edit',     "todoID={$todo->id}"), 'text' => $lang->edit, 'data-load' => $isInModal ? 'modal' : null);
+    if($canAssign)   $actionList['main'][] = array('icon' => 'hand-right', 'url' => createLink('todo', 'assignTo', "todoID={$todo->id}"), 'text' => $lang->todo->assignTo, 'data-toggle' => 'modal');
     if($canDelete)   $actionList['main'][] = array('icon' => 'trash',   'url' => createLink('todo', 'delete',   "todoID={$todo->id}&confirm=yes"), 'text' => $lang->delete, 'class' => 'ajax-submit', 'data-confirm' => $lang->todo->confirmDelete);
     if($canFinish)   $actionList['main'][] = array('icon' => 'checked', 'url' => createLink('todo', 'finish',   "todoID={$todo->id}"), 'text' => $lang->todo->abbr->finish, 'class' => 'ajax-submit');
 
