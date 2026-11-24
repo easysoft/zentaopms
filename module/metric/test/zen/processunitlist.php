@@ -7,11 +7,11 @@ title=测试 metricZen::processUnitList();
 timeout=0
 cid=17204
 
-- 执行metric模块的unitList['measure']方法  @工时(小时)
+- 执行metric模块的unitList['measure']方法  @工时(h)
 - 执行metric模块的unitList['measure']方法  @故事点(SP)
 - 执行metric模块的unitList['measure']方法  @功能点(FP)
-- 执行metric模块的unitList['measure']方法  @工时(小时)
-- 执行metric模块的unitList['measure']方法  @工时(小时)
+- 执行metric模块的unitList['measure']方法  @工时(h)
+- 执行metric模块的unitList['measure']方法  @工时(h)
 
 */
 
@@ -26,7 +26,7 @@ $metricZenTest = new metricZenTest();
 global $config, $lang;
 unset($config->custom->hourPoint);
 $metricZenTest->processUnitListZenTest();
-r($lang->metric->unitList['measure']) && p() && e('工时(小时)');
+r($lang->metric->unitList['measure']) && p() && e('工时(h)');
 
 // 测试步骤2：测试hourPoint配置为1（故事点）
 $config->custom = new stdclass();
@@ -42,9 +42,9 @@ r($lang->metric->unitList['measure']) && p() && e('功能点(FP)');
 // 测试步骤4：测试hourPoint未设置时使用默认值0 
 unset($config->custom->hourPoint);
 $metricZenTest->processUnitListZenTest();
-r($lang->metric->unitList['measure']) && p() && e('工时(小时)');
+r($lang->metric->unitList['measure']) && p() && e('工时(h)');
 
 // 测试步骤5：测试验证custom语言包被正确加载
 $config->custom->hourPoint = '0';
 $metricZenTest->processUnitListZenTest();
-r($lang->metric->unitList['measure']) && p() && e('工时(小时)');
+r($lang->metric->unitList['measure']) && p() && e('工时(h)');
