@@ -11,7 +11,7 @@ fields:
   range: scrum{20},waterfall{20},kanban{20},agileplus{20},waterfallplus{20}
 - field: status
   range: wait{5},doing{5},suspended{5},closed{5}
-- field: openedDate
+- field: createdDate
   range: "20100101 000000-20210101 230000:10D"
   type: timestamp
   format: YYYY-MM-DD hh:mm:ss

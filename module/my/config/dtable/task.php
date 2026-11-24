@@ -116,18 +116,18 @@ $config->my->task->dtable->fieldList['type']['map']      = $lang->task->typeList
 $config->my->task->dtable->fieldList['type']['group']    = 'pri';
 $config->my->task->dtable->fieldList['type']['sortType'] = true;
 
-$config->my->task->dtable->fieldList['openedBy']['name']     = 'openedBy';
-$config->my->task->dtable->fieldList['openedBy']['title']    = $lang->task->openedByAB;
-$config->my->task->dtable->fieldList['openedBy']['type']     = 'user';
-$config->my->task->dtable->fieldList['openedBy']['group']    = 'user';
-$config->my->task->dtable->fieldList['openedBy']['sortType'] = true;
-$config->my->task->dtable->fieldList['openedBy']['show']     = true;
+$config->my->task->dtable->fieldList['createdBy']['name']     = 'createdBy';
+$config->my->task->dtable->fieldList['createdBy']['title']    = $lang->task->openedByAB;
+$config->my->task->dtable->fieldList['createdBy']['type']     = 'user';
+$config->my->task->dtable->fieldList['createdBy']['group']    = 'user';
+$config->my->task->dtable->fieldList['createdBy']['sortType'] = true;
+$config->my->task->dtable->fieldList['createdBy']['show']     = true;
 
-$config->my->task->dtable->fieldList['openedDate']['name']     = 'openedDate';
-$config->my->task->dtable->fieldList['openedDate']['title']    = $lang->task->openedDate;
-$config->my->task->dtable->fieldList['openedDate']['type']     = 'date';
-$config->my->task->dtable->fieldList['openedDate']['group']    = 'user';
-$config->my->task->dtable->fieldList['openedDate']['sortType'] = true;
+$config->my->task->dtable->fieldList['createdDate']['name']     = 'createdDate';
+$config->my->task->dtable->fieldList['createdDate']['title']    = $lang->task->createdDate;
+$config->my->task->dtable->fieldList['createdDate']['type']     = 'date';
+$config->my->task->dtable->fieldList['createdDate']['group']    = 'user';
+$config->my->task->dtable->fieldList['createdDate']['sortType'] = true;
 
 $config->my->task->dtable->fieldList['assignedTo']['name']     = 'assignedTo';
 $config->my->task->dtable->fieldList['assignedTo']['title']    = $lang->task->assignedToAB;
@@ -256,15 +256,15 @@ $config->my->task->dtable->fieldList['canceledDate']['type']     = 'date';
 $config->my->task->dtable->fieldList['canceledDate']['sortType'] = true;
 $config->my->task->dtable->fieldList['canceledDate']['group']    = 7;
 
-$config->my->task->dtable->fieldList['lastEditedBy']['title']    = $lang->task->lastEditedBy;
-$config->my->task->dtable->fieldList['lastEditedBy']['type']     = 'user';
-$config->my->task->dtable->fieldList['lastEditedBy']['sortType'] = true;
-$config->my->task->dtable->fieldList['lastEditedBy']['group']    = 8;
+$config->my->task->dtable->fieldList['editedBy']['title']    = $lang->task->editedBy;
+$config->my->task->dtable->fieldList['editedBy']['type']     = 'user';
+$config->my->task->dtable->fieldList['editedBy']['sortType'] = true;
+$config->my->task->dtable->fieldList['editedBy']['group']    = 8;
 
-$config->my->task->dtable->fieldList['lastEditedDate']['title']    = $lang->task->lastEditedDate;
-$config->my->task->dtable->fieldList['lastEditedDate']['type']     = 'date';
-$config->my->task->dtable->fieldList['lastEditedDate']['sortType'] = true;
-$config->my->task->dtable->fieldList['lastEditedDate']['group']    = 8;
+$config->my->task->dtable->fieldList['editedDate']['title']    = $lang->task->editedDate;
+$config->my->task->dtable->fieldList['editedDate']['type']     = 'date';
+$config->my->task->dtable->fieldList['editedDate']['sortType'] = true;
+$config->my->task->dtable->fieldList['editedDate']['group']    = 8;
 
 $config->my->task->dtable->fieldList['activatedDate']['title']    = $lang->task->activatedDate;
 $config->my->task->dtable->fieldList['activatedDate']['type']     = 'date';

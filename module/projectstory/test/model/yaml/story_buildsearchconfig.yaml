@@ -41,11 +41,11 @@ fields:
   note: 故事阶段
   range: wait,planned,projected,developing,testing,released,closed
 
-- field: openedBy
+- field: createdBy
   note: 创建者
   range: admin,user1,user2,testuser
 
-- field: openedDate
+- field: createdDate
   note: 创建日期
   range: 2023-01-01 10:00:00,2023-06-01 10:00:00,2024-01-01 10:00:00
 

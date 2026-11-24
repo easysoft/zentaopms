@@ -339,8 +339,8 @@ class caselibModel extends model
             else
             {
                 $caseData->version    = 1;
-                $caseData->openedBy   = $this->app->user->account;
-                $caseData->openedDate = helper::now();
+                $caseData->createdBy   = $this->app->user->account;
+                $caseData->createdDate = helper::now();
                 $caseData->status     = $forceNotReview ? 'normal' : 'wait';
 
                 $this->testcase->create($caseData);

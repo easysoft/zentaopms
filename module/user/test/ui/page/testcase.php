@@ -14,7 +14,7 @@ class testcasePage extends page
             'pri'           => "//div[@data-col='pri' and @data-row!='HEADER']",
             'type'          => "//div[@data-col='type' and @data-row!='HEADER']",
             'status'        => "//div[@data-col='status' and @data-row!='HEADER']",
-            'openedBy'      => "//div[@data-col='openedBy' and @data-row!='HEADER']",
+            'createdBy'      => "//div[@data-col='createdBy' and @data-row!='HEADER']",
             'lastRunner'    => "//div[@data-col='lastRunner' and @data-row!='HEADER']",
             'lastRunDate'   => "//div[@data-col='lastRunDate' and @data-row!='HEADER']",
             'lastRunResult' => "//div[@data-col='lastRunResult' and @data-row!='HEADER']",

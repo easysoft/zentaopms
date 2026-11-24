@@ -29,16 +29,16 @@ $config->bug->list = new stdclass();
 $config->bug->list->allFields = 'id, module, execution, story, task,
     title, keywords, severity, pri, type, os, browser, hardware,
     found, steps, status, deadline, activatedCount, confirmed, mailto,
-    openedBy, openedDate, openedBuild,
+    createdBy, createdDate, openedBuild,
     assignedTo, assignedDate,
     resolvedBy, resolution, resolvedBuild, resolvedDate,
     closedBy, closedDate,
     duplicateBug, relatedBug,
     case,
-    lastEditedBy,
-    lastEditedDate';
+    editedBy,
+    editedDate';
 
-$config->bug->list->defaultFields           = 'id,title,severity,pri,openedBy,assignedTo,resolvedBy,resolution';
+$config->bug->list->defaultFields           = 'id,title,severity,pri,createdBy,assignedTo,resolvedBy,resolution';
 $config->bug->list->customCreateFields      = 'execution,noticefeedbackBy,story,task,pri,severity,os,browser,deadline,mailto,keywords';
 $config->bug->list->customBatchEditFields   = 'project,execution,plan,case,type,assignedTo,pri,deadline,severity,os,browser,resolvedBy,resolution,keywords';
 $config->bug->list->customBatchCreateFields = 'project,execution,plan,steps,type,assignedTo,pri,deadline,severity,os,browser,case,keywords';
@@ -53,14 +53,14 @@ $config->bug->custom->batchEditFields   = 'type,assignedTo,pri,deadline,severity
 $config->bug->exportFields = 'id, product, branch, module, project, execution, plan, story, task,
     title, keywords, severity, pri, type, os, browser,
     steps, status, deadline, activatedCount, activatedDate, confirmed, mailto,
-    openedBy, openedDate, openedBuild,
+    createdBy, createdDate, openedBuild,
     assignedTo, assignedDate,
     resolvedBy, resolution, resolvedBuild, resolvedDate,
     closedBy, closedDate,
     duplicateBug, relatedBug,
     case,
-    lastEditedBy,
-    lastEditedDate, files ,feedbackBy, notifyEmail';
+    editedBy,
+    editedDate, files ,feedbackBy, notifyEmail';
 
 $config->bug->excludeCheckFields = ',severities,oses,browsers,lanes,regions,executions,projects,branches,';
 

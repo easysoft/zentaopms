@@ -36,11 +36,11 @@ fields:
   note: 指派给
   range: admin{5},user1{3},user2{2}
   format: ""
-- field: openedBy
+- field: createdBy
   note: 创建人
   range: admin{7},user1{2},user2{1}
   format: ""
-- field: openedDate
+- field: createdDate
   note: 创建时间
   range: 2023-12-01 10:00:00,2023-12-02 11:00:00
   format: ""

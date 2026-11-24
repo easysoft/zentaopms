@@ -40,8 +40,8 @@ $data = array(
     'desc'       => '测试项目集描述',
     'acl'        => 'private',
     'whitelist'  => '',
-    'openedBy'   => 'admin',
-    'openedDate' => '2022-01-12 08:11:23',
+    'createdBy'   => 'admin',
+    'createdDate' => '2022-01-12 08:11:23',
 );
 
 $normalProgram = $data;

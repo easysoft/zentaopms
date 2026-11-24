@@ -49,7 +49,7 @@ $story->title->range('评审中业务需求,已关闭业务需求,激活业务�
 $story->type->range('epic');
 $story->stage->range('wait');
 $story->status->range('reviewing,closed,active');
-$story->openedBy->range('admin');
+$story->createdBy->range('admin');
 $story->version->range('1');
 $story->assignedTo->range('[]');
 $story->reviewedBy->range('admin,[]{2}');

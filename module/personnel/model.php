@@ -259,24 +259,24 @@ class personnelModel extends model
         $productKeys  = array_keys($productPairs);
 
         /* Get invest bugs, requirements and stories. */
-        $bugs = $this->dao->select('id,status,`openedBy`,`assignedTo`,`resolvedBy`')->from(TABLE_BUG)
+        $bugs = $this->dao->select('id,status,`createdBy`,`assignedTo`,`resolvedBy`')->from(TABLE_BUG)
             ->where('product')->in($productKeys)
             ->andWhere('deleted')->eq(0)
             ->fetchAll('id');
-        $requirement = $this->dao->select('`openedBy`, count(id) as number')->from(TABLE_STORY)
+        $requirement = $this->dao->select('`createdBy`, count(id) as number')->from(TABLE_STORY)
             ->where('product')->in($productKeys)
-            ->andWhere('`openedBy`')->in(array_keys($accounts))
+            ->andWhere('`createdBy`')->in(array_keys($accounts))
             ->andWhere('type')->eq('requirement')
             ->andWhere('deleted')->eq(0)
-            ->groupBy('`openedBy`')
-            ->fetchPairs('openedBy');
-        $story = $this->dao->select('`openedBy`, count(id) as number')->from(TABLE_STORY)
+            ->groupBy('`createdBy`')
+            ->fetchPairs('createdBy');
+        $story = $this->dao->select('`createdBy`, count(id) as number')->from(TABLE_STORY)
             ->where('product')->in($productKeys)
-            ->andWhere('`openedBy`')->in(array_keys($accounts))
+            ->andWhere('`createdBy`')->in(array_keys($accounts))
             ->andWhere('type')->eq('story')
             ->andWhere('deleted')->eq(0)
-            ->groupBy('`openedBy`')
-            ->fetchPairs('openedBy');
+            ->groupBy('`createdBy`')
+            ->fetchPairs('createdBy');
 
         /* Initialize bugs and requirements related to personnel. */
         $invest = array();
@@ -287,7 +287,7 @@ class personnelModel extends model
         foreach($story as $account => $number)       $invest[$account]['SR'] = $number;
         foreach($bugs as $bug)
         {
-            if($bug->openedBy && isset($invest[$bug->openedBy])) $invest[$bug->openedBy]['createdBug'] += 1;
+            if($bug->createdBy && isset($invest[$bug->createdBy])) $invest[$bug->createdBy]['createdBug'] += 1;
             if($bug->resolvedBy && isset($invest[$bug->resolvedBy])) $invest[$bug->resolvedBy]['resolvedBug'] += 1;
             if($bug->assignedTo && $bug->status == 'active' && isset($invest[$bug->assignedTo])) $invest[$bug->assignedTo]['pendingBug'] += 1;
         }
@@ -347,7 +347,7 @@ class personnelModel extends model
     public function getProjectTaskInvest(array $projects, array $accounts): array
     {
         /* Get the tasks in the projects. */
-        $tasks = $this->dao->select('id,status,`openedBy`,`finishedBy`,`assignedTo`,project,`left`,mode')->from(TABLE_TASK)
+        $tasks = $this->dao->select('id,status,`createdBy`,`finishedBy`,`assignedTo`,project,`left`,mode')->from(TABLE_TASK)
           ->where('project')->in(array_keys($projects))
           ->andWhere('deleted')->eq('0')
           ->fetchAll('id');
@@ -364,10 +364,10 @@ class personnelModel extends model
         $userTasks = array();
         foreach($tasks as $task)
         {
-            if($task->openedBy && isset($invest[$task->openedBy]))
+            if($task->createdBy && isset($invest[$task->createdBy]))
             {
-                $invest[$task->openedBy]['createdTask'] += 1;
-                $userTasks[$task->openedBy][$task->id]   = $task->id;
+                $invest[$task->createdBy]['createdTask'] += 1;
+                $userTasks[$task->createdBy][$task->id]   = $task->id;
             }
             if($task->finishedBy && isset($invest[$task->finishedBy]))
             {
@@ -478,7 +478,7 @@ class personnelModel extends model
                 ->where('project')->eq($parentID)
                 ->andWhere('id')->in($this->app->user->view->sprints)
                 ->andWhere('deleted')->eq(0)
-                ->orderBy('`openedDate`_desc')
+                ->orderBy('`createdDate`_desc')
                 ->limit('10')
                 ->fetchPairs();
         }

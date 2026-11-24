@@ -15,7 +15,7 @@ $execution->percent->range('0{2},30{3},10{2}');
 $execution->status->range('wait');
 $execution->grade->range('1,2,1{3},2{2}');
 $execution->model->range('[],waterfall,[]{5}');
-$execution->openedBy->range('admin,user1');
+$execution->createdBy->range('admin,user1');
 $execution->begin->range('20220112 000000:0')->type('timestamp')->format('YY/MM/DD');
 $execution->end->range('20220212 000000:0')->type('timestamp')->format('YY/MM/DD');
 $execution->gen(7);

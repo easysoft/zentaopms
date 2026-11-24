@@ -12,10 +12,10 @@ cid=17725
 - 执行programTest模块的buildProgramForEditTest方法，参数是3 属性whitelist @~~
 - 执行programTest模块的buildProgramForEditTest方法，参数是4
  - 属性name @编辑后的项目集名称
- - 属性lastEditedBy @admin
+ - 属性editedBy @admin
 - 执行programTest模块的buildProgramForEditTest方法，参数是5
  - 属性id @5
- - 属性lastEditedBy @admin
+ - 属性editedBy @admin
 
 */
 
@@ -66,7 +66,7 @@ $_POST['acl'] = 'private';
 $_POST['whitelist'] = array('admin', 'user1');
 $_POST['desc'] = '这是编辑后的描述';
 $_POST['longTime'] = 0;
-r($programTest->buildProgramForEditTest(4)) && p('name,lastEditedBy') && e('编辑后的项目集名称,admin');
+r($programTest->buildProgramForEditTest(4)) && p('name,editedBy') && e('编辑后的项目集名称,admin');
 
 unset($_POST);
 $_POST['name'] = '验证默认值';
@@ -74,4 +74,4 @@ $_POST['begin'] = '2024-03-01';
 $_POST['end'] = '2024-09-30';
 $_POST['acl'] = 'private';
 $_POST['longTime'] = 0;
-r($programTest->buildProgramForEditTest(5)) && p('id,lastEditedBy') && e('5,admin');
+r($programTest->buildProgramForEditTest(5)) && p('id,editedBy') && e('5,admin');

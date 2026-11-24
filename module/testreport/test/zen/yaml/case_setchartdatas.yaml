@@ -33,14 +33,14 @@ fields:
 - field: status
   note: 状态
   range: 'normal{15},blocked{3},investigate{2}'
-- field: openedBy
+- field: createdBy
   note: 由谁创建
   range: admin,user1,user2,tester1,tester2
-- field: openedDate
+- field: createdDate
   note: 创建时间
   range: '2023-01-01 00:00:00'-'2023-12-31 23:59:59'
   format: YYYY-MM-DD hh:mm:ss
-- field: lastEditedBy
+- field: editedBy
   note: 最后编辑者
   range: admin,user1,user2,tester1,tester2
 - field: deleted

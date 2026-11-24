@@ -122,14 +122,14 @@ fields:
   postfix: ""
   loop: 0
   format: ""
-- field: addedBy
+- field: createdBy
   note: 创建者
   range: admin{10},user1{5},user2{5}
   prefix: ""
   postfix: ""
   loop: 0
   format: ""
-- field: addedDate
+- field: createdDate
   note: 创建时间
   range: (-30D)-(now)
   prefix: ""

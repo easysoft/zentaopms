@@ -24,7 +24,7 @@ $table = zenData('story');
 $table->id->range('1-10');
 $table->product->range('1,2,3');
 $table->title->range('story1,story2,story3,story4,story5,story6,story7,story8,story9,story10');
-$table->openedBy->range('admin{4},user1{3},user2{2},test{1}');
+$table->createdBy->range('admin{4},user1{3},user2{2},test{1}');
 $table->type->range('story{8},requirement{2}');
 $table->status->range('active{8},draft{1},closed{1}');
 $table->branch->range('0{6},1{2},2{2}');

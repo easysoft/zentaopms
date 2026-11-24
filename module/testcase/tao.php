@@ -505,7 +505,7 @@ class testcaseTao extends testcaseModel
         {
             $this->dao->update(TABLE_TESTRUN)
                 ->set('`caseVersion`')->eq($case->version)
-                ->set('lastEditedDate')->eq(helper::now())
+                ->set('editedDate')->eq(helper::now())
                 ->where('id')->in($testtaskCases)
                 ->exec();
         }
@@ -682,8 +682,8 @@ class testcaseTao extends testcaseModel
             }
 
             $file->objectID  = $caseID;
-            $file->addedBy   = $this->app->user->account;
-            $file->addedDate = helper::now();
+            $file->createdBy   = $this->app->user->account;
+            $file->createdDate = helper::now();
             $file->downloads = 0;
             unset($file->id);
             $this->dao->insert(TABLE_FILE)->data($file)->exec();
@@ -710,8 +710,8 @@ class testcaseTao extends testcaseModel
 
         if(!isset($sceneData['id']))
         {
-            $scene->openedBy   = $this->app->user->account;
-            $scene->openedDate = helper::now();
+            $scene->createdBy   = $this->app->user->account;
+            $scene->createdDate = helper::now();
 
             $this->dao->insert(TABLE_SCENE)->data($scene)->autoCheck()->exec();
             $sceneID = $this->dao->lastInsertID();
@@ -722,8 +722,8 @@ class testcaseTao extends testcaseModel
         {
             $sceneID = $sceneData['id'];
 
-            $scene->lastEditedBy   = $this->app->user->account;
-            $scene->lastEditedDate = helper::now();
+            $scene->editedBy   = $this->app->user->account;
+            $scene->editedDate = helper::now();
 
             $affectedRows = $this->dao->update(TABLE_SCENE)->data($scene)->where('id')->eq($sceneID)->exec();
             if(empty($affectedRows)) return array('result' => 'fail', 'message' => sprintf($this->lang->testcase->errorSceneNotExist, $sceneID));

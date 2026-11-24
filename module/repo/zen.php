@@ -1799,7 +1799,7 @@ class repoZen extends repo
         {
             $issueType = zget($issue, 'scanMethod');
             if(!isset($issue->actions)) $issue->actions = array();
-            if(empty($issue->openedBy) && !empty($issue->createdBy)) $issue->openedBy = $issue->createdBy;
+            if(empty($issue->createdBy) && !empty($issue->createdBy)) $issue->createdBy = $issue->createdBy;
             if(!isset($actionDefinitions[$issueType])) continue;
 
             $actions = array();

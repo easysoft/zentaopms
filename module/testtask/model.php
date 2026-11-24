@@ -972,7 +972,7 @@ class testtaskModel extends model
             $run->status         = 'normal';
             $run->assignedTo     = zget($users, $run->case, '');
             $run->order          = ++$runLastOrder;
-            $run->lastEditedDate = helper::now();
+            $run->editedDate = helper::now();
             $this->dao->replace(TABLE_TESTRUN)->data($run)->exec();
 
             if(!empty($testtask->joint)) continue;
@@ -1070,7 +1070,7 @@ class testtaskModel extends model
         if(!empty($oldRun->assignedTo) && $run->assignedTo == $oldRun->assignedTo) return array();
 
         $changes = common::createChanges($oldRun, $run);
-        $run->lastEditedDate = helper::now();
+        $run->editedDate = helper::now();
         $this->dao->update(TABLE_TESTRUN)->data($run, 'comment,uid')->where('id')->eq($run->id)->exec();
 
         if(dao::isError()) return false;
@@ -1096,7 +1096,7 @@ class testtaskModel extends model
 
         $this->dao->update(TABLE_TESTRUN)
             ->set('`assignedTo`')->eq($account)
-            ->set('lastEditedDate')->eq(helper::now())
+            ->set('editedDate')->eq(helper::now())
             ->where('task')->eq($taskID)
             ->andWhere('`case`')->in($cases)
             ->exec();
@@ -1526,7 +1526,7 @@ class testtaskModel extends model
             $run->lastRunResult  = $caseResult;
             $run->lastRunner     = $this->app->user->account;
             $run->lastRunDate    = $now;
-            $run->lastEditedDate = $now;
+            $run->editedDate = $now;
             $this->dao->update(TABLE_TESTRUN)->data($run)->where('id')->eq($runID)->exec();
         }
 
@@ -1586,7 +1586,7 @@ class testtaskModel extends model
         $run = new stdclass();
         $run->lastRunner     = $this->app->user->account;
         $run->lastRunDate    = $now;
-        $run->lastEditedDate = $now;
+        $run->editedDate = $now;
 
         $this->loadModel('action');
         foreach($cases as $caseKey => $postCase)
@@ -2120,7 +2120,7 @@ class testtaskModel extends model
             $caseID  = $case->id;
             $oldCase = $this->dao->select('*')->from(TABLE_CASE)->where('id')->eq($caseID)->fetch();
             $case->version    = $oldCase->version;
-            $case->openedDate = $oldCase->openedDate;
+            $case->createdDate = $oldCase->createdDate;
 
             $changes = common::createChanges($oldCase, $case);
             if($changes)
@@ -2169,7 +2169,7 @@ class testtaskModel extends model
         $testRun->lastRunner     = $case->lastRunner;
         $testRun->lastRunDate    = $case->lastRunDate;
         $testRun->lastRunResult  = $case->lastRunResult;
-        $testRun->lastEditedDate = helper::now();
+        $testRun->editedDate = helper::now();
 
         $testRunInfo = $this->dao->select('id')->from(TABLE_TESTRUN)->where('case')->eq($caseID)->andWhere('task')->eq($testRun->task)->fetch();
         if(isset($testRunInfo->id))
@@ -2558,8 +2558,8 @@ class testtaskModel extends model
         $suite->product   = $product;
         $suite->name      = $name;
         $suite->type      = 'unit';
-        $suite->addedBy   = $this->app->user->account;
-        $suite->addedDate = $now;
+        $suite->createdBy   = $this->app->user->account;
+        $suite->createdDate = $now;
 
         return $suite;
     }
@@ -2587,8 +2587,8 @@ class testtaskModel extends model
         $case->type        = $type;
         $case->stage       = $stage;
         $case->status      = 'normal';
-        $case->openedBy    = $this->app->user->account;
-        $case->openedDate  = $now;
+        $case->createdBy    = $this->app->user->account;
+        $case->createdDate  = $now;
         $case->version     = 1;
         $case->auto        = $auto;
         $case->frame       = $frame;
@@ -2754,7 +2754,7 @@ class testtaskModel extends model
         {
             $this->dao->update(TABLE_TESTRUN)
                 ->set('`order`')->eq($order + 1)
-                ->set('lastEditedDate')->eq($now)
+                ->set('editedDate')->eq($now)
                 ->where('id')->eq($runID)
                 ->exec();
         }

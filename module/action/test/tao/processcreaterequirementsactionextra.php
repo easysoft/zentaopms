@@ -26,7 +26,7 @@ $storyTable->title->range('需求A,需求B,需求C,需求D,需求E,需求F,需�
 $storyTable->type->range('requirement');
 $storyTable->product->range('1-3');
 $storyTable->status->range('active{5},closed{3},draft{2}');
-$storyTable->openedBy->range('admin,user1,user2,admin,user1,user2,admin,user1,user2,admin');
+$storyTable->createdBy->range('admin,user1,user2,admin,user1,user2,admin,user1,user2,admin');
 $storyTable->gen(10);
 
 su('admin');

@@ -13,7 +13,7 @@ cid=16192
 - 步骤4:验证acl属性acl @private
 - 步骤5:验证只有一个库 @1
 - 步骤6:验证user1创建了库 @1
-- 步骤7:验证addedBy属性addedBy @user1
+- 步骤7:验证createdBy属性createdBy @user1
 
 */
 
@@ -27,19 +27,19 @@ su('admin');
 global $tester;
 $docTest = new docZenTest();
 
-$tester->dao->delete()->from(TABLE_DOCLIB)->where('type')->eq('mine')->andWhere('addedBy')->eq('admin')->exec();
+$tester->dao->delete()->from(TABLE_DOCLIB)->where('type')->eq('mine')->andWhere('createdBy')->eq('admin')->exec();
 $docTest->initLibForMySpaceTest();
 
-r($tester->dao->select('count(*) as count')->from(TABLE_DOCLIB)->where('type')->eq('mine')->andWhere('main')->eq(1)->andWhere('addedBy')->eq('admin')->fetch('count')) && p() && e('1'); // 步骤1:验证创建了库
-r($tester->dao->select('*')->from(TABLE_DOCLIB)->where('type')->eq('mine')->andWhere('main')->eq(1)->andWhere('addedBy')->eq('admin')->fetch()) && p('type') && e('mine'); // 步骤2:验证类型
-r($tester->dao->select('*')->from(TABLE_DOCLIB)->where('type')->eq('mine')->andWhere('main')->eq(1)->andWhere('addedBy')->eq('admin')->fetch()) && p('main') && e('1'); // 步骤3:验证main属性
-r($tester->dao->select('*')->from(TABLE_DOCLIB)->where('type')->eq('mine')->andWhere('main')->eq(1)->andWhere('addedBy')->eq('admin')->fetch()) && p('acl') && e('private'); // 步骤4:验证acl
+r($tester->dao->select('count(*) as count')->from(TABLE_DOCLIB)->where('type')->eq('mine')->andWhere('main')->eq(1)->andWhere('createdBy')->eq('admin')->fetch('count')) && p() && e('1'); // 步骤1:验证创建了库
+r($tester->dao->select('*')->from(TABLE_DOCLIB)->where('type')->eq('mine')->andWhere('main')->eq(1)->andWhere('createdBy')->eq('admin')->fetch()) && p('type') && e('mine'); // 步骤2:验证类型
+r($tester->dao->select('*')->from(TABLE_DOCLIB)->where('type')->eq('mine')->andWhere('main')->eq(1)->andWhere('createdBy')->eq('admin')->fetch()) && p('main') && e('1'); // 步骤3:验证main属性
+r($tester->dao->select('*')->from(TABLE_DOCLIB)->where('type')->eq('mine')->andWhere('main')->eq(1)->andWhere('createdBy')->eq('admin')->fetch()) && p('acl') && e('private'); // 步骤4:验证acl
 $docTest->initLibForMySpaceTest();
-r($tester->dao->select('count(*) as count')->from(TABLE_DOCLIB)->where('type')->eq('mine')->andWhere('main')->eq(1)->andWhere('addedBy')->eq('admin')->fetch('count')) && p() && e('1'); // 步骤5:验证只有一个库
+r($tester->dao->select('count(*) as count')->from(TABLE_DOCLIB)->where('type')->eq('mine')->andWhere('main')->eq(1)->andWhere('createdBy')->eq('admin')->fetch('count')) && p() && e('1'); // 步骤5:验证只有一个库
 
 su('user1');
-$tester->dao->delete()->from(TABLE_DOCLIB)->where('type')->eq('mine')->andWhere('addedBy')->eq('user1')->exec();
+$tester->dao->delete()->from(TABLE_DOCLIB)->where('type')->eq('mine')->andWhere('createdBy')->eq('user1')->exec();
 $docTest->initLibForMySpaceTest();
 
-r($tester->dao->select('count(*) as count')->from(TABLE_DOCLIB)->where('type')->eq('mine')->andWhere('main')->eq(1)->andWhere('addedBy')->eq('user1')->fetch('count')) && p() && e('1'); // 步骤6:验证user1创建了库
-r($tester->dao->select('*')->from(TABLE_DOCLIB)->where('type')->eq('mine')->andWhere('main')->eq(1)->andWhere('addedBy')->eq('user1')->fetch()) && p('addedBy') && e('user1'); // 步骤7:验证addedBy
+r($tester->dao->select('count(*) as count')->from(TABLE_DOCLIB)->where('type')->eq('mine')->andWhere('main')->eq(1)->andWhere('createdBy')->eq('user1')->fetch('count')) && p() && e('1'); // 步骤6:验证user1创建了库
+r($tester->dao->select('*')->from(TABLE_DOCLIB)->where('type')->eq('mine')->andWhere('main')->eq(1)->andWhere('createdBy')->eq('user1')->fetch()) && p('createdBy') && e('user1'); // 步骤7:验证createdBy

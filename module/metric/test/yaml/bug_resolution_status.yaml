@@ -13,7 +13,7 @@ fields:
   range: 11-20{48}
 - field: assignedTo
   range: admin,user{2},test{5},dev{8},pm{7},po{10},closed{5},[]{10}
-- field: openedDate
+- field: createdDate
   range: "20100101 000000-20210101 230000:10D"
   type: timestamp
   format: YYYY-MM-DD hh:mm:ss

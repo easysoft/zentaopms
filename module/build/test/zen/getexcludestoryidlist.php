@@ -27,7 +27,7 @@ $story->product->range('1{10},2{7},3{3}');
 $story->type->range('story');
 $story->status->range('active{15},closed{5}');
 $story->stage->range('wait{10},developed{10}');
-$story->openedBy->range('admin');
+$story->createdBy->range('admin');
 $story->gen(20);
 
 su('admin');

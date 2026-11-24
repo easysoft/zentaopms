@@ -43,7 +43,7 @@ $users[] = $user;
 
 $task = new stdclass();
 $task->mode = '';
-$task->openedBy   = 'dev1';
+$task->createdBy   = 'dev1';
 $task->assignedTo = 'admin';
 
 global $app;

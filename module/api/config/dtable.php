@@ -24,13 +24,13 @@ $config->api->dtable->struct->fieldList['name']['name']     = 'name';
 $config->api->dtable->struct->fieldList['name']['fixed']    = 'left';
 $config->api->dtable->struct->fieldList['name']['sortType'] = false;
 
-$config->api->dtable->struct->fieldList['addedName']['title'] = $lang->api->addedBy;
+$config->api->dtable->struct->fieldList['addedName']['title'] = $lang->api->createdBy;
 $config->api->dtable->struct->fieldList['addedName']['type']  = 'user';
-$config->api->dtable->struct->fieldList['addedName']['name']  = 'addedBy';
+$config->api->dtable->struct->fieldList['addedName']['name']  = 'createdBy';
 
-$config->api->dtable->struct->fieldList['addedDate']['title'] = $lang->api->structAddedDate;
-$config->api->dtable->struct->fieldList['addedDate']['type']  = 'date';
-$config->api->dtable->struct->fieldList['addedDate']['name']  = 'addedDate';
+$config->api->dtable->struct->fieldList['createdDate']['title'] = $lang->api->structAddedDate;
+$config->api->dtable->struct->fieldList['createdDate']['type']  = 'date';
+$config->api->dtable->struct->fieldList['createdDate']['name']  = 'createdDate';
 
 $config->api->dtable->struct->fieldList['actions']['title']    = $lang->actions;
 $config->api->dtable->struct->fieldList['actions']['type']     = 'actions';
@@ -66,13 +66,13 @@ $config->api->dtable->release->fieldList['desc']['name']  = 'desc';
 $config->api->dtable->release->fieldList['desc']['title'] = $lang->api->desc;
 $config->api->dtable->release->fieldList['desc']['type']  = 'desc';
 
-$config->api->dtable->release->fieldList['addedBy']['name']  = 'addedBy';
-$config->api->dtable->release->fieldList['addedBy']['title'] = $lang->api->addedBy;
-$config->api->dtable->release->fieldList['addedBy']['type']  = 'user';
+$config->api->dtable->release->fieldList['createdBy']['name']  = 'createdBy';
+$config->api->dtable->release->fieldList['createdBy']['title'] = $lang->api->createdBy;
+$config->api->dtable->release->fieldList['createdBy']['type']  = 'user';
 
-$config->api->dtable->release->fieldList['addedDate']['name']  = 'addedDate';
-$config->api->dtable->release->fieldList['addedDate']['title'] = $lang->api->structAddedDate;
-$config->api->dtable->release->fieldList['addedDate']['type']  = 'date';
+$config->api->dtable->release->fieldList['createdDate']['name']  = 'createdDate';
+$config->api->dtable->release->fieldList['createdDate']['title'] = $lang->api->structAddedDate;
+$config->api->dtable->release->fieldList['createdDate']['type']  = 'date';
 
 $config->api->dtable->release->fieldList['actions']['name']  = 'actions';
 $config->api->dtable->release->fieldList['actions']['title'] = $lang->actions;

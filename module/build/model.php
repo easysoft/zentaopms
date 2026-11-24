@@ -654,9 +654,9 @@ class buildModel extends model
             $bug->status         = 'resolved';
             $bug->confirmed      = 1;
             $bug->assignedDate   = $now;
-            $bug->assignedTo     = $bug->openedBy;
-            $bug->lastEditedBy   = $this->app->user->account;
-            $bug->lastEditedDate = $now;
+            $bug->assignedTo     = $bug->createdBy;
+            $bug->editedBy   = $this->app->user->account;
+            $bug->editedDate = $now;
             $bug->resolution     = 'fixed';
             $bug->resolvedBuild  = $build->id;
             $bug->deadline       = !empty($bug->deadline) ? $bug->deadline : null;

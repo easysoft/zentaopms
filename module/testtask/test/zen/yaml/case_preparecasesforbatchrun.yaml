@@ -30,10 +30,10 @@ fields:
 - field: pri
   note: 优先级
   range: 1{2},2{4},3{3},4{1}
-- field: openedBy
+- field: createdBy
   note: 创建者
   range: admin{5},user1{3},tester{2}
-- field: openedDate
+- field: createdDate
   note: 创建时间
   range: (-1M)-(0)
 - field: deleted

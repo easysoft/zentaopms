@@ -73,7 +73,7 @@ class convertTaoTest extends baseTest
         $project->name     = '项目A';
         $project->code     = 'projectA';
         $project->PM       = 'admin';
-        $project->openedBy = 'admin';
+        $project->createdBy = 'admin';
         $project->desc     = '项目描述';
         $project->begin    = '2026-04-11';
         $project->end      = '2026-05-11';
@@ -794,8 +794,8 @@ class convertTaoTest extends baseTest
         $project->end           = date('Y-m-d', time() + 30 * 24 * 3600);
         $project->days          = abs(strtotime($project->end) - strtotime($project->begin)) / (24 * 3600) + 1;
         $project->PM            = isset($data->lead) ? $data->lead : '';
-        $project->openedBy      = isset($data->lead) ? $data->lead : '';
-        $project->openedDate    = date('Y-m-d H:i:s');
+        $project->createdBy      = isset($data->lead) ? $data->lead : '';
+        $project->createdDate    = date('Y-m-d H:i:s');
         $project->openedVersion = '18.0';
         $project->storyType     = 'story,epic,requirement';
         $project->id            = isset($data->id) ? $data->id : 1;

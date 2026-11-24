@@ -8,7 +8,7 @@ timeout=0
 cid=15435
 
 - 测试步骤1:正常批量创建2个bug属性count @2
-- 测试步骤2:验证bug数据自动设置了创建人第0条的openedBy属性 @admin
+- 测试步骤2:验证bug数据自动设置了创建人第0条的createdBy属性 @admin
 - 测试步骤3:验证bug的product被正确设置第0条的product属性 @1
 - 测试步骤4:验证module字段被正确设置第0条的module属性 @1
 - 测试步骤5:验证openedBuild字段被正确设置第0条的openedBuild属性 @trunk
@@ -42,7 +42,7 @@ $_POST['severity'] = array(2, 3);
 $_POST['type'] = array('codeerror', 'designdefect');
 
 r($bugTest->buildBugsForBatchCreateTest(1, '0', array())) && p('count') && e('2'); // 测试步骤1:正常批量创建2个bug
-r($bugTest->buildBugsForBatchCreateTest(1, '0', array())) && p('0:openedBy') && e('admin'); // 测试步骤2:验证bug数据自动设置了创建人
+r($bugTest->buildBugsForBatchCreateTest(1, '0', array())) && p('0:createdBy') && e('admin'); // 测试步骤2:验证bug数据自动设置了创建人
 r($bugTest->buildBugsForBatchCreateTest(1, '0', array())) && p('0:product') && e('1'); // 测试步骤3:验证bug的product被正确设置
 r($bugTest->buildBugsForBatchCreateTest(1, '0', array())) && p('0:module') && e('1'); // 测试步骤4:验证module字段被正确设置
 r($bugTest->buildBugsForBatchCreateTest(1, '0', array())) && p('0:openedBuild') && e('trunk'); // 测试步骤5:验证openedBuild字段被正确设置

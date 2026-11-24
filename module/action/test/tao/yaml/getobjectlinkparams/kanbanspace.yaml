@@ -23,9 +23,9 @@ fields:
   range: admin{5},user1{3},user2{2}
 - field: createdDate
   range: (-10d)-(-1d)
-- field: lastEditedBy
+- field: editedBy
   range: admin{4},user1{3},user2{2},[]{1}
-- field: lastEditedDate
+- field: editedDate
   range: (-5d)-(now),[]{1}
 - field: closedBy
   range: []{8},admin{1},user1{1}

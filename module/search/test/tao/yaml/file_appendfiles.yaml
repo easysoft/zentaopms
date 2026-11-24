@@ -24,10 +24,10 @@ fields:
 - field: objectID
   note: Object ID
   range: 1-10
-- field: addedBy
+- field: createdBy
   note: Added By
   range: 'admin{5}, user1{3}, user2{2}'
-- field: addedDate
+- field: createdDate
   note: Added Date
   range: '2023-01-01 00:00:00'
 - field: extra

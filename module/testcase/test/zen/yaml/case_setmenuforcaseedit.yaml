@@ -89,16 +89,16 @@ fields:
 - field: lastRunResult
   note: Last run result
   range: 'pass,fail,skip'
-- field: openedBy
+- field: createdBy
   note: Opened by
   range: 'admin,user1,user2'
-- field: openedDate
+- field: createdDate
   note: Opened date
   range: '2024-01-01 00:00:00':'2024-12-31 23:59:59'
-- field: lastEditedBy
+- field: editedBy
   note: Last edited by
   range: 'admin,user1,user2'
-- field: lastEditedDate
+- field: editedDate
   note: Last edited date
   range: '2024-01-01 00:00:00':'2024-12-31 23:59:59'
 - field: version

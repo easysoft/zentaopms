@@ -110,10 +110,10 @@ fields:
 - field: storyType
   note: 需求类型
   range: story
-- field: lastEditedBy
+- field: editedBy
   note: 最后编辑者
   range: ''
-- field: lastEditedDate
+- field: editedDate
   note: 最后编辑时间
   range: '0000-00-00 00:00:00'
 - field: closedBy

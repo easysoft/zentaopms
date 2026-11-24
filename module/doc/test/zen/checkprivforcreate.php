@@ -43,7 +43,7 @@ $doclibOpen->type = 'custom';
 $doclibOpen->acl = 'open';
 $doclibOpen->groups = '';
 $doclibOpen->users = '';
-$doclibOpen->addedBy = 'admin';
+$doclibOpen->createdBy = 'admin';
 
 $doclibCustomWithUser = new stdclass();
 $doclibCustomWithUser->id = 2;
@@ -51,7 +51,7 @@ $doclibCustomWithUser->type = 'custom';
 $doclibCustomWithUser->acl = 'custom';
 $doclibCustomWithUser->groups = '';
 $doclibCustomWithUser->users = 'user1';
-$doclibCustomWithUser->addedBy = 'admin';
+$doclibCustomWithUser->createdBy = 'admin';
 
 $doclibPrivateNoAccess = new stdclass();
 $doclibPrivateNoAccess->id = 3;
@@ -59,7 +59,7 @@ $doclibPrivateNoAccess->type = 'custom';
 $doclibPrivateNoAccess->acl = 'private';
 $doclibPrivateNoAccess->groups = '';
 $doclibPrivateNoAccess->users = '';
-$doclibPrivateNoAccess->addedBy = 'admin';
+$doclibPrivateNoAccess->createdBy = 'admin';
 
 $doclibCustomWithGroup = new stdclass();
 $doclibCustomWithGroup->id = 4;
@@ -67,7 +67,7 @@ $doclibCustomWithGroup->type = 'custom';
 $doclibCustomWithGroup->acl = 'custom';
 $doclibCustomWithGroup->groups = '1,2';
 $doclibCustomWithGroup->users = '';
-$doclibCustomWithGroup->addedBy = 'admin';
+$doclibCustomWithGroup->createdBy = 'admin';
 
 $tester->app->user->account = 'admin';
 $tester->app->user->admin = true;
@@ -77,7 +77,7 @@ $doclibPrivateAdmin->type = 'custom';
 $doclibPrivateAdmin->acl = 'private';
 $doclibPrivateAdmin->groups = '';
 $doclibPrivateAdmin->users = '';
-$doclibPrivateAdmin->addedBy = 'user2';
+$doclibPrivateAdmin->createdBy = 'user2';
 
 $doclibProduct = new stdclass();
 $doclibProduct->id = 6;

@@ -74,14 +74,14 @@ $config->project->search['fields']['status']         = $lang->project->status;
 $config->project->search['fields']['desc']           = $lang->project->desc;
 $config->project->search['fields']['PM']             = $lang->project->PM;
 $config->project->search['fields']['teamCount']      = $lang->project->teamCount;
-$config->project->search['fields']['openedDate']     = $lang->project->openedDate;
+$config->project->search['fields']['createdDate']     = $lang->project->createdDate;
 $config->project->search['fields']['begin']          = $lang->project->begin;
 $config->project->search['fields']['end']            = $lang->project->end;
 $config->project->search['fields']['realBegan']      = $lang->project->realBeganAB;
 $config->project->search['fields']['realEnd']        = $lang->project->realEndAB;
-$config->project->search['fields']['openedBy']       = $lang->project->openedBy;
+$config->project->search['fields']['createdBy']       = $lang->project->createdBy;
 $config->project->search['fields']['closedBy']       = $lang->project->closedBy;
-$config->project->search['fields']['lastEditedDate'] = $lang->project->lastEditedDate;
+$config->project->search['fields']['editedDate'] = $lang->project->editedDate;
 $config->project->search['fields']['closedDate']     = $lang->project->closedDate;
 
 $config->project->search['params']['name']           = array('operator' => 'include', 'control' => 'input' , 'values' => '');
@@ -94,14 +94,14 @@ $config->project->search['params']['status']         = array('operator' => '='  
 $config->project->search['params']['desc']           = array('operator' => 'include', 'control' => 'input' , 'values' => '');
 $config->project->search['params']['PM']             = array('operator' => '='      , 'control' => 'select', 'values' => 'users');
 $config->project->search['params']['teamCount']      = array('operator' => '='      , 'control' => 'input' , 'values' => '');
-$config->project->search['params']['openedDate']     = array('operator' => '='      , 'control' => 'date',  'values' => '');
+$config->project->search['params']['createdDate']     = array('operator' => '='      , 'control' => 'date',  'values' => '');
 $config->project->search['params']['begin']          = array('operator' => '='      , 'control' => 'date',  'values' => '');
 $config->project->search['params']['end']            = array('operator' => '='      , 'control' => 'date',  'values' => '');
 $config->project->search['params']['realBegan']      = array('operator' => '='      , 'control' => 'date',  'values' => '');
 $config->project->search['params']['realEnd']        = array('operator' => '='      , 'control' => 'date',  'values' => '');
-$config->project->search['params']['openedBy']       = array('operator' => '='      , 'control' => 'select', 'values' => 'users');
+$config->project->search['params']['createdBy']       = array('operator' => '='      , 'control' => 'select', 'values' => 'users');
 $config->project->search['params']['closedBy']       = array('operator' => '='      , 'control' => 'select', 'values' => 'users');
-$config->project->search['params']['lastEditedDate'] = array('operator' => '='      , 'control' => 'date',  'values' => '');
+$config->project->search['params']['editedDate'] = array('operator' => '='      , 'control' => 'date',  'values' => '');
 $config->project->search['params']['closedDate']     = array('operator' => '='      , 'control' => 'date',  'values' => '');
 
 $config->project->noSprintPriv['project']      = array('edit', 'group', 'createGroup', 'managePriv', 'manageMembers', 'manageGroupMember', 'copyGroup', 'editGroup', 'start', 'suspend', 'close', 'activate', 'delete', 'view', 'whitelist', 'addWhitelist', 'unbindWhitelist', 'manageProducts', 'dynamic', 'bug', 'testcase', 'testtask', 'testreport', 'team', 'unlinkMember', 'batchUnlinkMember', 'workflowGroup', 'deliverable', 'deliverableChecklist', 'approval', 'viewDeliverable', 'createDeliverable', 'deleteDeliverable', 'executionreport');

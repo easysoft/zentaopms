@@ -28,8 +28,8 @@ $story->status->range('active');
 $story->stage->range('wait');
 $story->vision->range('rnd');
 $story->type->range('story');
-$story->openedBy->range('admin');
-$story->openedDate->range('`2024-01-01 10:00:00`');
+$story->createdBy->range('admin');
+$story->createdDate->range('`2024-01-01 10:00:00`');
 $story->gen(20);
 
 // 3. 用户登录（选择合适角色）

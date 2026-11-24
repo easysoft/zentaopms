@@ -49,8 +49,8 @@ $story1->assignedTo = 'admin';
 $story1->assignedDate = '2023-01-01 10:00:00';
 $story1->reviewedDate = '2023-01-02 10:00:00';
 $story1->reviewedBy = 'admin';
-$story1->openedBy = 'admin';
-$story1->openedDate = '2023-01-01 09:00:00';
+$story1->createdBy = 'admin';
+$story1->createdDate = '2023-01-01 09:00:00';
 $story1->stagedBy = 'admin';
 
 // 创建没有spec的需求对象
@@ -74,8 +74,8 @@ $story2->assignedTo = '';
 $story2->assignedDate = '';
 $story2->reviewedDate = '';
 $story2->reviewedBy = '';
-$story2->openedBy = 'admin';
-$story2->openedDate = '2023-01-03 09:00:00';
+$story2->createdBy = 'admin';
+$story2->createdDate = '2023-01-03 09:00:00';
 $story2->stagedBy = '';
 
 /* 测试转换完整的需求对象 */

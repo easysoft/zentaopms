@@ -17,9 +17,9 @@ cid=17895
  - 属性type @product
  - 属性name @产品主库
  - 属性product @10
- - 属性addedBy @admin
+ - 属性createdBy @admin
 
 */
 
 $projectTester = new projectTaoTest();
-r($projectTester->createProductDocLibTest(10)) && p('id,type,name,product,addedBy') && e('2,product,产品主库,10,admin');  // 测试创建产品文档库
+r($projectTester->createProductDocLibTest(10)) && p('id,type,name,product,createdBy') && e('2,product,产品主库,10,admin');  // 测试创建产品文档库

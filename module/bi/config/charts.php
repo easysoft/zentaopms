@@ -400,7 +400,7 @@ from (
 SELECT
 *
 from (
-SELECT id, YEAR(begin) as `year`, `openedBy` as account from zt_project
+SELECT id, YEAR(begin) as `year`, `createdBy` as account from zt_project
 WHERE deleted = '0' AND type = 'sprint' and multiple = '1' and YEAR(begin) != '0000' AND `isTpl` = '0'
 union all
 SELECT id, YEAR(begin) as `year`, `PO` as account from zt_project
@@ -415,7 +415,7 @@ union all
 SELECT id, YEAR(begin) as `year`, `RD` as account from zt_project
 WHERE deleted = '0' AND type = 'sprint' and multiple = '1' and YEAR(begin) != '0000' AND `isTpl` = '0'
 union all
-SELECT id, YEAR(end) as `year`, `openedBy` as account from zt_project
+SELECT id, YEAR(end) as `year`, `createdBy` as account from zt_project
 WHERE deleted = '0' AND type = 'sprint' and multiple = '1' and YEAR(end) != '0000' AND `isTpl` = '0'
 union all
 SELECT id, YEAR(end) as `year`, `PO` as account from zt_project
@@ -510,7 +510,7 @@ and t1.deleted = '0'
 and t2.actor = tt.account
 and t2.action = 'opened'
 GROUP BY tt.account, tt.year, tt.id) tt
-LEFT JOIN zt_story t1 on t1.product = tt.id and YEAR(t1.`openedDate`) = tt.year and t1.`openedBy` = tt.account and t1.deleted = '0'
+LEFT JOIN zt_story t1 on t1.product = tt.id and YEAR(t1.`createdDate`) = tt.year and t1.`createdBy` = tt.account and t1.deleted = '0'
 GROUP BY tt.account, tt.year, tt.id, tt.plans) tt
 LEFT JOIN zt_story t1 on t1.product = tt.id and YEAR(t1.`closedDate`) = tt.year and t1.`closedBy` = tt.account and t1.deleted = '0'
 LEFT JOIN zt_product t2 on t2.id = tt.id
@@ -2139,7 +2139,7 @@ FROM
     LEFT JOIN (
     SELECT
         id, name,
-        YEAR ( `openedDate` ) AS `year`
+        YEAR ( `createdDate` ) AS `year`
     FROM
         zt_project
     WHERE
@@ -2213,7 +2213,7 @@ SELECT
     t2.title
 FROM
     ( SELECT DISTINCT YEAR ( `date` ) AS `year` FROM zt_action ) AS t1
-    LEFT JOIN ( SELECT id, title, YEAR ( `openedDate` ) AS `year` FROM zt_story WHERE deleted = '0' ) AS t2 ON t1.`year` = t2.`year`
+    LEFT JOIN ( SELECT id, title, YEAR ( `createdDate` ) AS `year` FROM zt_story WHERE deleted = '0' ) AS t2 ON t1.`year` = t2.`year`
  WHERE t2.id IS NOT NULL
 EOT
 ,
@@ -2242,7 +2242,7 @@ SELECT
     t2.title
 FROM
     ( SELECT DISTINCT YEAR ( `date` ) AS `year` FROM zt_action ) AS t1
-    LEFT JOIN ( SELECT id, title, YEAR ( `openedDate` ) AS `year` FROM zt_bug WHERE deleted = '0' ) AS t2 ON t1.`year` = t2.`year`
+    LEFT JOIN ( SELECT id, title, YEAR ( `createdDate` ) AS `year` FROM zt_bug WHERE deleted = '0' ) AS t2 ON t1.`year` = t2.`year`
  WHERE t2.id IS NOT NULL
 EOT
 ,
@@ -2303,7 +2303,7 @@ FROM
     LEFT JOIN (
     SELECT
         id, name,
-        YEAR ( `openedDate` ) AS `year`
+        YEAR ( `createdDate` ) AS `year`
     FROM
         zt_project
     WHERE
@@ -2335,7 +2335,7 @@ $config->bi->builtin->charts[] = array
     'sql'       => <<<EOT
 SELECT t1.`year`, t2.id, t2.name
 FROM (SELECT DISTINCT YEAR(`date`) AS `year` FROM zt_action) AS t1
-LEFT JOIN (SELECT id,name, YEAR(`openedDate`) AS `year` FROM zt_project WHERE `type` IN ( 'sprint', 'stage', 'kanban' ) AND deleted = '0' AND multiple = '1' AND market = 0) AS t2 ON t1.`year` = t2.`year`
+LEFT JOIN (SELECT id,name, YEAR(`createdDate`) AS `year` FROM zt_project WHERE `type` IN ( 'sprint', 'stage', 'kanban' ) AND deleted = '0' AND multiple = '1' AND market = 0) AS t2 ON t1.`year` = t2.`year`
 WHERE t2.id IS NOT NULL
 EOT
 ,
@@ -2364,7 +2364,7 @@ SELECT
     t2.name
 FROM
     ( SELECT DISTINCT YEAR ( `date` ) AS `year` FROM zt_action ) AS t1
-    LEFT JOIN ( SELECT id, name, YEAR ( `openedDate` ) AS `year` FROM zt_task WHERE deleted = '0' AND type != 'research') AS t2 ON t1.`year` = t2.`year`
+    LEFT JOIN ( SELECT id, name, YEAR ( `createdDate` ) AS `year` FROM zt_task WHERE deleted = '0' AND type != 'research') AS t2 ON t1.`year` = t2.`year`
  WHERE t2.id IS NOT NULL
 EOT
 ,
@@ -2393,7 +2393,7 @@ SELECT
     t2.title
 FROM
     ( SELECT DISTINCT YEAR ( `date` ) AS `year` FROM zt_action ) AS t1
-    LEFT JOIN ( SELECT id, title, YEAR ( `addedDate` ) AS `year` FROM zt_doc WHERE deleted = '0') AS t2 ON t1.`year` = t2.`year`
+    LEFT JOIN ( SELECT id, title, YEAR ( `createdDate` ) AS `year` FROM zt_doc WHERE deleted = '0') AS t2 ON t1.`year` = t2.`year`
  WHERE t2.id IS NOT NULL
 EOT
 ,
@@ -2745,7 +2745,7 @@ group by t3.id, t3.name, t0.`year`
 union all
 select t3.name as `topProgram`,t3.id as `programID`,t0.`year`,0 as product,0 as plan,0 as story,0 as bug,0 as `release`, count(1) as doc
 from zt_doc t1
-left join (SELECT DISTINCT YEAR(`date`) as `year` FROM zt_action) t0 on YEAR(t1.`addedDate`) = t0.`year`
+left join (SELECT DISTINCT YEAR(`date`) as `year` FROM zt_action) t0 on YEAR(t1.`createdDate`) = t0.`year`
 left join zt_product t2 on t2.id = t1.product
 left join zt_project t3 on t2.program = t3.id
 where t1.deleted = '0'
@@ -2755,7 +2755,7 @@ group by t3.id, t3.name, t0.`year`
 union all
 select t3.name as `topProgram`,t3.id as `programID`,t0.`year`,0 as product,0 as plan,0 as story,0 as bug,0 as `release`, count(distinct t1.id) as doc
 from zt_doc t1
-left join (SELECT DISTINCT YEAR(`date`) as `year` FROM zt_action) t0 on YEAR(t1.`addedDate`) = t0.`year`
+left join (SELECT DISTINCT YEAR(`date`) as `year` FROM zt_action) t0 on YEAR(t1.`createdDate`) = t0.`year`
 left join zt_projectproduct t4 on t1.project = t4.project
 left join zt_product t2 on t2.id = t4.product
 left join zt_project t3 on t2.program = t3.id
@@ -2776,7 +2776,7 @@ group by t3.id, t3.name, t0.`year`
 union all
 select t3.name as `topProgram`,t3.id as `programID`,t0.`year`,0 as product,0 as plan,count(1) as story,0 as bug,0 as `release`, 0 as doc
 from zt_story t1
-left join (SELECT DISTINCT YEAR(`date`) as `year` FROM zt_action) t0 on YEAR(t1.`openedDate`) = t0.`year`
+left join (SELECT DISTINCT YEAR(`date`) as `year` FROM zt_action) t0 on YEAR(t1.`createdDate`) = t0.`year`
 left join zt_product t2 on t2.id = t1.product
 left join zt_project t3 on t2.program = t3.id
 where t1.deleted = '0'
@@ -2786,7 +2786,7 @@ group by t3.id, t3.name, t0.`year`
 union all
 select t3.name as `topProgram`,t3.id as `programID`,t0.`year`,0 as product,0 as plan,0 as story,count(1) as bug,0 as `release`, 0 as doc
 from zt_bug t1
-left join (SELECT DISTINCT YEAR(`date`) as `year` FROM zt_action) t0 on YEAR(t1.`openedDate`) = t0.`year`
+left join (SELECT DISTINCT YEAR(`date`) as `year` FROM zt_action) t0 on YEAR(t1.`createdDate`) = t0.`year`
 left join zt_product t2 on t2.id = t1.product
 left join zt_project t3 on t2.program = t3.id
 where t1.deleted = '0'
@@ -2915,8 +2915,8 @@ SELECT
     SUM(IFNULL(t6.`release`, 0)) AS `release`
 FROM zt_product AS t1
 LEFT JOIN (SELECT DISTINCT YEAR(`date`) as `year` FROM zt_action) as t2 ON 1 = 1
-LEFT JOIN (SELECT COUNT(1) as `story`, product, YEAR(`openedDate`) as `year` FROM zt_story WHERE deleted = '0' GROUP BY product, `year`) AS t3 on t1.id = t3.product AND t3.`year` = t2.`year`
-LEFT JOIN (SELECT COUNT(1) as `bug`, product, YEAR(`openedDate`) as `year` FROM zt_bug WHERE deleted = '0' GROUP BY product, `year`) AS t4 on t1.id = t4.product AND t4.`year` = t2.`year`
+LEFT JOIN (SELECT COUNT(1) as `story`, product, YEAR(`createdDate`) as `year` FROM zt_story WHERE deleted = '0' GROUP BY product, `year`) AS t3 on t1.id = t3.product AND t3.`year` = t2.`year`
+LEFT JOIN (SELECT COUNT(1) as `bug`, product, YEAR(`createdDate`) as `year` FROM zt_bug WHERE deleted = '0' GROUP BY product, `year`) AS t4 on t1.id = t4.product AND t4.`year` = t2.`year`
 LEFT JOIN (SELECT COUNT(1) as `plan`, product, YEAR(`createdDate`) AS `year` FROM zt_productplan WHERE deleted = '0' GROUP BY product,`year`) AS t5 on t1.id = t5.product AND t5.`year` = t2.`year`
 LEFT JOIN (SELECT COUNT(1) as `release`, product, YEAR(`date`) as `year` FROM zt_release WHERE deleted = '0' GROUP BY product, `year`) AS t6 ON t1.id = t6.product AND t6.`year` = t2.`year`
 WHERE t1.deleted = '0' AND t1.status != 'closed' AND t1.shadow = '0'
@@ -3000,7 +3000,7 @@ $config->bi->builtin->charts[] = array
     'sql'       => <<<EOT
 SELECT t1.`YEARMONTH`, t1.year, t1.month AS `month`, IFNULL(t2.story, 0) AS `newStory`, IFNULL(t3.story, 0) AS `closedStory`
 FROM (SELECT DISTINCT DATE_FORMAT(date, '%Y-%m') `YEARMONTH`, Year(date) AS `year`, MONTH(date) AS `month` FROM zt_action) AS t1
-LEFT JOIN (SELECT YEAR(`openedDate`) AS `year`, MONTH(`openedDate`) AS `month`, COUNT(1) AS story FROM zt_story WHERE deleted = '0' GROUP BY `year`, `month`) AS t2 ON t1.year = t2.year AND t1.month = t2.month
+LEFT JOIN (SELECT YEAR(`createdDate`) AS `year`, MONTH(`createdDate`) AS `month`, COUNT(1) AS story FROM zt_story WHERE deleted = '0' GROUP BY `year`, `month`) AS t2 ON t1.year = t2.year AND t1.month = t2.month
 LEFT JOIN (SELECT YEAR(`closedDate`) AS `year`, MONTH(`closedDate`) AS `month`, COUNT(1) AS story FROM zt_story WHERE deleted = '0' AND `closedReason` = 'done' GROUP BY `year`, `month`) AS t3 ON t1.year = t3.year AND t1.month = t3.month
 ORDER BY `year`, t1.month LIMIT 999999
 EOT
@@ -3057,7 +3057,7 @@ $config->bi->builtin->charts[] = array
     'sql'       => <<<EOT
 SELECT `YEARMONTH`, t1.year, t1.month AS `month`, IFNULL(t2.bug, 0) AS `newBug`, IFNULL(t3.bug, 0) AS `fixedBug`
 FROM (SELECT DISTINCT DATE_FORMAT(date, '%Y-%m') `YEARMONTH`, Year(date) AS `year`, MONTH(date) AS `month` FROM zt_action) AS t1
-LEFT JOIN (SELECT YEAR(`openedDate`) AS `year`, MONTH(`openedDate`) AS `month`, COUNT(1) AS bug FROM zt_bug WHERE deleted = '0' GROUP BY `year`, `month`) AS t2 ON t1.year = t2.year AND t1.month = t2.month
+LEFT JOIN (SELECT YEAR(`createdDate`) AS `year`, MONTH(`createdDate`) AS `month`, COUNT(1) AS bug FROM zt_bug WHERE deleted = '0' GROUP BY `year`, `month`) AS t2 ON t1.year = t2.year AND t1.month = t2.month
 LEFT JOIN (SELECT YEAR(`closedDate`) AS `year`, MONTH(`closedDate`) AS `month`, COUNT(1) AS bug FROM zt_bug WHERE deleted = '0' AND resolution = 'fixed' AND status = 'closed' GROUP BY `year`, `month`) AS t3 ON t1.year = t3.year AND t1.month = t3.month
 ORDER BY `year`, t1.month LIMIT 999999
 EOT
@@ -3113,7 +3113,7 @@ $config->bi->builtin->charts[] = array
     'sql'       => <<<EOT
 SELECT `YEARMONTH`, t1.year, CONCAT(t1.month, '月') AS `month`, IFNULL(t2.task, 0) AS `newTask`, IFNULL(t3.task, 0) AS `closedTask`
 FROM (SELECT DISTINCT DATE_FORMAT(date, '%Y-%m') `YEARMONTH`, Year(date) AS `year`, MONTH(date) AS `month` FROM zt_action) AS t1
-LEFT JOIN (SELECT YEAR(`openedDate`) AS `year`, MONTH(`openedDate`) AS `month`, COUNT(1) AS task FROM zt_task WHERE deleted = '0' AND `isTpl` = '0' GROUP BY `year`, `month`) AS t2 ON t1.year = t2.year AND t1.month = t2.month
+LEFT JOIN (SELECT YEAR(`createdDate`) AS `year`, MONTH(`createdDate`) AS `month`, COUNT(1) AS task FROM zt_task WHERE deleted = '0' AND `isTpl` = '0' GROUP BY `year`, `month`) AS t2 ON t1.year = t2.year AND t1.month = t2.month
 LEFT JOIN (SELECT YEAR(`closedDate`) AS `year`, MONTH(`closedDate`) AS `month`, COUNT(1) AS task FROM zt_task WHERE deleted = '0' AND status = 'closed' AND `isTpl` = '0' GROUP BY `year`, `month`) AS t3 ON t1.year = t3.year AND t1.month = t3.month
 ORDER BY `year`, t1.month LIMIT 999999
 EOT
@@ -3169,7 +3169,7 @@ $config->bi->builtin->charts[] = array
     'sql'       => <<<EOT
 SELECT `YEARMONTH`, t1.year, CONCAT(t1.month, '月') AS `month`, IFNULL(t2.project, 0) AS `newProject`, IFNULL(t3.project, 0) AS `closedProject`
 FROM (SELECT DISTINCT DATE_FORMAT(date, '%Y-%m') `YEARMONTH`, Year(date) AS `year`, MONTH(date) AS `month` FROM zt_action) AS t1
-LEFT JOIN (SELECT YEAR(`openedDate`) AS `year`, MONTH(`openedDate`) AS `month`, COUNT(1) AS project FROM zt_project WHERE deleted = '0' AND type = 'project' GROUP BY `year`, `month`) AS t2 ON t1.year = t2.year AND t1.month = t2.month
+LEFT JOIN (SELECT YEAR(`createdDate`) AS `year`, MONTH(`createdDate`) AS `month`, COUNT(1) AS project FROM zt_project WHERE deleted = '0' AND type = 'project' GROUP BY `year`, `month`) AS t2 ON t1.year = t2.year AND t1.month = t2.month
 LEFT JOIN (SELECT YEAR(`closedDate`) AS `year`, MONTH(`closedDate`) AS `month`, COUNT(1) AS project FROM zt_project WHERE deleted = '0' AND type = 'project' AND status = 'closed' GROUP BY `year`, `month`) AS t3 ON t1.year = t3.year AND t1.month = t3.month
 ORDER BY `year`, t1.month LIMIT 999999
 EOT
@@ -3225,7 +3225,7 @@ $config->bi->builtin->charts[] = array
     'sql'       => <<<EOT
 SELECT `YEARMONTH`, t1.year, CONCAT(t1.month, '月') AS `month`, IFNULL(t2.execution, 0) AS `newExecution`, IFNULL(t3.execution, 0) AS `closedExecution`
 FROM (SELECT DISTINCT DATE_FORMAT(date, '%Y-%m') `YEARMONTH`,YEAR(date) AS `year`, MONTH(date) AS `month` FROM zt_action) AS t1
-LEFT JOIN (SELECT YEAR(`openedDate`) AS `year`, MONTH(`openedDate`) AS `month`, COUNT(1) AS execution FROM zt_project WHERE deleted = '0' AND type IN ('sprint', 'stage', 'kanban') AND multiple = '1' GROUP BY `year`, `month`) AS t2 ON t1.year = t2.year AND t1.month = t2.month
+LEFT JOIN (SELECT YEAR(`createdDate`) AS `year`, MONTH(`createdDate`) AS `month`, COUNT(1) AS execution FROM zt_project WHERE deleted = '0' AND type IN ('sprint', 'stage', 'kanban') AND multiple = '1' GROUP BY `year`, `month`) AS t2 ON t1.year = t2.year AND t1.month = t2.month
 LEFT JOIN (SELECT YEAR(`closedDate`) AS `year`, MONTH(`closedDate`) AS `month`, COUNT(1) AS execution FROM zt_project WHERE deleted = '0' AND type IN ('sprint', 'stage', 'kanban') AND status = 'closed' AND multiple = '1' GROUP BY `year`, `month`) AS t3 ON t1.year = t3.year AND t1.month = t3.month
 ORDER BY `year`, t1.month LIMIT 999999
 EOT
@@ -3398,7 +3398,7 @@ $config->bi->builtin->charts[] = array
     'group'     => '41',
     'sql'       => <<<EOT
 SELECT
-  YEAR(t2.`openedDate`) AS `year`,
+  YEAR(t2.`createdDate`) AS `year`,
   t1.id,
   t1.name AS program,
   ROUND(
@@ -3603,7 +3603,7 @@ $config->bi->builtin->charts[] = array
     'group'     => '36',
     'sql'       => <<<EOT
 SELECT
-  YEAR(t3.`openedDate`) AS `year`,
+  YEAR(t3.`createdDate`) AS `year`,
   t1.id,
   t1.name AS program,
   COUNT(1) AS story
@@ -3676,7 +3676,7 @@ $config->bi->builtin->charts[] = array
     'group'     => '36',
     'sql'       => <<<EOT
 SELECT
-  YEAR(t3.`openedDate`) AS `year`,
+  YEAR(t3.`createdDate`) AS `year`,
   t1.id,
   t1.name AS program,
   ROUND(
@@ -3752,7 +3752,7 @@ $config->bi->builtin->charts[] = array
     'group'     => '44',
     'sql'       => <<<EOT
 SELECT
-  YEAR(t3.`openedDate`) AS `year`,
+  YEAR(t3.`createdDate`) AS `year`,
   t1.id,
   t1.name AS program,
   COUNT(1) AS bug
@@ -4469,7 +4469,7 @@ $config->bi->builtin->charts[] = array
     'type'      => 'cluBarY',
     'group'     => '36',
     'sql'       => <<<EOT
-SELECT YEAR(t2.`openedDate`) AS `year`, t1.id,  t1.name AS product, COUNT(1) AS story
+SELECT YEAR(t2.`createdDate`) AS `year`, t1.id,  t1.name AS product, COUNT(1) AS story
 FROM zt_product AS t1
 LEFT JOIN zt_story AS t2 ON t1.id = t2.product AND t2.deleted = '0'
 WHERE t1.deleted = '0' AND t1.shadow = '0' AND t1.vision = 'rnd' AND t2.type = 'story' AND t2.id IS NOT NULL
@@ -4577,7 +4577,7 @@ $config->bi->builtin->charts[] = array
     'type'      => 'cluBarY',
     'group'     => '44',
     'sql'       => <<<EOT
-SELECT YEAR(t2.`openedDate`) AS `year`, t1.id,  t1.name AS product, COUNT(1) AS bug
+SELECT YEAR(t2.`createdDate`) AS `year`, t1.id,  t1.name AS product, COUNT(1) AS bug
 FROM zt_product AS t1
 LEFT JOIN zt_bug AS t2 ON t1.id = t2.product AND t2.deleted = '0'
 WHERE t1.deleted = '0' AND t1.shadow = '0' AND t1.vision = 'rnd' AND t2.id IS NOT NULL
@@ -4686,7 +4686,7 @@ $config->bi->builtin->charts[] = array
     'group'     => '56',
     'sql'       => <<<EOT
 SELECT
-YEAR(t3.`openedDate`) AS `year`,t2.account,t2.realname,count(1) AS count
+YEAR(t3.`createdDate`) AS `year`,t2.account,t2.realname,count(1) AS count
 FROM zt_action AS t1 RIGHT JOIN zt_user AS t2 ON t1.actor=t2.account LEFT JOIN zt_story AS t3 ON t1.`objectID`=t3.id
 WHERE t1.`objectType`='story' AND t1.action='opened' AND t3.deleted='0'
 GROUP BY `year`,t2.account,t2.realname ORDER BY `year`,count DESC LIMIT 999999
@@ -4737,7 +4737,7 @@ $config->bi->builtin->charts[] = array
     'group'     => '56',
     'sql'       => <<<EOT
 SELECT
-YEAR(t3.`openedDate`) AS `year`,t2.account,t2.realname,count(1) AS count
+YEAR(t3.`createdDate`) AS `year`,t2.account,t2.realname,count(1) AS count
 FROM zt_action AS t1 RIGHT JOIN zt_user AS t2 ON t1.actor=t2.account LEFT JOIN zt_case AS t3 ON t1.`objectID`=t3.id
 WHERE t1.`objectType`='case' AND t1.action='opened' AND t3.deleted='0'
 GROUP BY `year`,t2.account,t2.realname ORDER BY `year`,count DESC LIMIT 999999
@@ -4788,7 +4788,7 @@ $config->bi->builtin->charts[] = array
     'group'     => '56',
     'sql'       => <<<EOT
 SELECT
-YEAR(t3.`openedDate`) AS `year`,t2.account,t2.realname,count(1) AS count
+YEAR(t3.`createdDate`) AS `year`,t2.account,t2.realname,count(1) AS count
 FROM zt_action AS t1 RIGHT JOIN zt_user AS t2 ON t1.actor=t2.account LEFT JOIN zt_bug AS t3 ON t1.`objectID`=t3.id
 WHERE t1.`objectType`='bug' AND t1.action='opened' AND t3.deleted='0'
 GROUP BY `year`,t2.account,t2.realname ORDER BY `year`,count DESC LIMIT 999999
@@ -4839,7 +4839,7 @@ $config->bi->builtin->charts[] = array
     'group'     => '56',
     'sql'       => <<<EOT
 SELECT
-YEAR(t3.`openedDate`) AS `year`,t2.account,t2.realname,count(DISTINCT t3.id) AS count
+YEAR(t3.`createdDate`) AS `year`,t2.account,t2.realname,count(DISTINCT t3.id) AS count
 FROM zt_action AS t1 RIGHT JOIN zt_user AS t2 ON t1.actor=t2.account LEFT JOIN zt_bug AS t3 ON t1.`objectID`=t3.id
 WHERE t1.`objectType`='bug' AND t1.action='resolved' AND t3.deleted='0'
 GROUP BY `year`,t2.account,t2.realname ORDER BY `year`,count DESC LIMIT 999999
@@ -6917,10 +6917,10 @@ select
 id `Bug总数`,
 (case when  resolution in ('fixed','postponed') or status='active' then 1 else 0 end) `有效Bug`,
 (case when  resolution='fixed' then 1 else 0 end) `已解决Bug`,
-`openedDate` `日期`
+`createdDate` `日期`
 from zt_bug
-where CAST(left(`openedDate`,10) AS DATE) > (select DATE_sub(MAX(NOW()), INTERVAL '30' DAY))
-and CAST(left(`openedDate`, 10) AS DATE) < NOW()
+where CAST(left(`createdDate`,10) AS DATE) > (select DATE_sub(MAX(NOW()), INTERVAL '30' DAY))
+and CAST(left(`createdDate`, 10) AS DATE) < NOW()
 and deleted='0'
 EOT
 ,
@@ -6969,7 +6969,7 @@ sum(a.effectivebug) as `effectiveBugCount`,
 sum(a.effectivebug)/count(a.id) `effectiveBugRate`
 from(
 select
-left(`openedDate`,4) `year`,
+left(`createdDate`,4) `year`,
 id,
 (case when  resolution in ('fixed','postponed') or status='active' then 1 else 0 end) effectivebug,
 (case when  resolution='fixed' then 1 else 0 end) `fixedBug`
@@ -7033,7 +7033,7 @@ exfixedstoryestimate,
 round(`createdBugs`/exfixedstoryestimate,2) as `bugCount`
 from
 (select
-left(`openedDate`,4) `year`,
+left(`createdDate`,4) `year`,
 count(id) `createdBugs`
 from zt_bug
 where zt_bug.deleted='0'
@@ -7103,12 +7103,12 @@ count(id) `所有Bug数`,
 sum(case when severity=1 then 1 else 0 end) `严重程度为1级的Bug`,
 sum(case when severity=2 then 1 else 0 end) `严重程度为2级的Bug`,
 sum(case when severity not in (1,2) then 1 else 0 end) `严重程度低于2级的Bug`,
-left(`openedDate`,4) `年份`
+left(`createdDate`,4) `年份`
 from
 zt_bug
 where deleted='0'
-group by left(`openedDate`,4)
-order by left(`openedDate`,4)
+group by left(`createdDate`,4)
+order by left(`createdDate`,4)
 EOT
 ,
     'settings'  => array
@@ -7273,7 +7273,7 @@ $config->bi->builtin->charts[] = array
     'group'     => '91',
     'sql'       => <<<EOT
 select
-id,status,`openedDate`
+id,status,`createdDate`
 from zt_bug
 where deleted='0'
 EOT
@@ -7297,7 +7297,7 @@ EOT
     (
         array
         (
-            'field'   => 'openedDate',
+            'field'   => 'createdDate',
             'type'    => 'date',
             'name'    => '创建日期',
             'default' => array('begin' => '', 'end' => '')
@@ -7307,13 +7307,13 @@ EOT
     (
         'id'         => array('name' => 'Bug编号', 'object' => 'bug', 'field' => 'id', 'type' => 'number'),
         'status'     => array('name' => 'Bug状态', 'object' => 'bug', 'field' => 'status', 'type' => 'option'),
-        'openedDate' => array('name' => '创建日期', 'object' => 'bug', 'field' => 'openedDate', 'type' => 'date')
+        'createdDate' => array('name' => '创建日期', 'object' => 'bug', 'field' => 'createdDate', 'type' => 'date')
     ),
     'langs'     => array
     (
         'id'         => array('zh-cn' => 'Bug编号', 'zh-tw' => '', 'en' => 'Bug ID', 'de' => '', 'fr' => ''),
         'status'     => array('zh-cn' => 'Bug状态', 'zh-tw' => '', 'en' => 'Status', 'de' => '', 'fr' => ''),
-        'openedDate' => array('zh-cn' => '创建日期', 'zh-tw' => '', 'en' => 'Opened Date', 'de' => '', 'fr' => '')
+        'createdDate' => array('zh-cn' => '创建日期', 'zh-tw' => '', 'en' => 'Opened Date', 'de' => '', 'fr' => '')
     ),
     'stage'     => 'published',
     'builtin'   => '0'
@@ -7329,7 +7329,7 @@ $config->bi->builtin->charts[] = array
     'group'     => '91',
     'sql'       => <<<EOT
 select
-id,type,`openedDate`
+id,type,`createdDate`
 from
 zt_bug
 where deleted='0'
@@ -7354,7 +7354,7 @@ EOT
     (
         array
         (
-            'field'   => 'openedDate',
+            'field'   => 'createdDate',
             'type'    => 'date',
             'name'    => '创建日期',
             'default' => array('begin' => '', 'end' => '')
@@ -7364,13 +7364,13 @@ EOT
     (
         'id'         => array('name' => 'Bug编号', 'object' => 'bug', 'field' => 'id', 'type' => 'number'),
         'type'       => array('name' => 'Bug类型', 'object' => 'bug', 'field' => 'type', 'type' => 'option'),
-        'openedDate' => array('name' => '创建日期', 'object' => 'bug', 'field' => 'openedDate', 'type' => 'date')
+        'createdDate' => array('name' => '创建日期', 'object' => 'bug', 'field' => 'createdDate', 'type' => 'date')
     ),
     'langs'     => array
     (
         'id'         => array('zh-cn' => 'Bug编号', 'zh-tw' => '', 'en' => 'Bug ID', 'de' => '', 'fr' => ''),
         'type'       => array('zh-cn' => 'Bug类型', 'zh-tw' => '', 'en' => 'Type', 'de' => '', 'fr' => ''),
-        'openedDate' => array('zh-cn' => '创建日期', 'zh-tw' => '', 'en' => 'Opened Date', 'de' => '', 'fr' => '')
+        'createdDate' => array('zh-cn' => '创建日期', 'zh-tw' => '', 'en' => 'Opened Date', 'de' => '', 'fr' => '')
     ),
     'stage'     => 'published',
     'builtin'   => '0'
@@ -7386,7 +7386,7 @@ $config->bi->builtin->charts[] = array
     'group'     => '91',
     'sql'       => <<<EOT
 select
-id,severity,`openedDate`
+id,severity,`createdDate`
 from
 zt_bug
 where deleted='0'
@@ -7411,7 +7411,7 @@ EOT
     (
         array
         (
-            'field'   => 'openedDate',
+            'field'   => 'createdDate',
             'type'    => 'date',
             'name'    => '创建日期',
             'default' => array('begin' => '', 'end' => '')
@@ -7421,13 +7421,13 @@ EOT
     (
         'id'         => array('name' => 'Bug编号', 'object' => 'bug', 'field' => 'id', 'type' => 'number'),
         'severity'   => array('name' => '严重程度', 'object' => 'bug', 'field' => 'severity', 'type' => 'option'),
-        'openedDate' => array('name' => '创建日期', 'object' => 'bug', 'field' => 'openedDate', 'type' => 'date')
+        'createdDate' => array('name' => '创建日期', 'object' => 'bug', 'field' => 'createdDate', 'type' => 'date')
     ),
     'langs'     => array
     (
         'id'         => array('zh-cn' => 'Bug编号', 'zh-tw' => '', 'en' => 'Bug ID', 'de' => '', 'fr' => ''),
         'severity'   => array('zh-cn' => '严重程度', 'zh-tw' => '', 'en' => 'Severity', 'de' => '', 'fr' => ''),
-        'openedDate' => array('zh-cn' => '创建日期', 'zh-tw' => '', 'en' => 'Opened Date', 'de' => '', 'fr' => '')
+        'createdDate' => array('zh-cn' => '创建日期', 'zh-tw' => '', 'en' => 'Opened Date', 'de' => '', 'fr' => '')
     ),
     'stage'     => 'published',
     'builtin'   => '0'
@@ -7690,9 +7690,9 @@ $config->bi->builtin->charts[] = array
     'type'      => 'card',
     'group'     => '46',
     'sql'       => <<<EOT
-SELECT COUNT(id) as count, YEAR(`openedDate`) AS `year`, MONTH(`openedDate`) AS month FROM zt_project
+SELECT COUNT(id) as count, YEAR(`createdDate`) AS `year`, MONTH(`createdDate`) AS month FROM zt_project
 WHERE deleted = '0' AND type = 'project'
-GROUP BY YEAR(`openedDate`), MONTH(`openedDate`)
+GROUP BY YEAR(`createdDate`), MONTH(`createdDate`)
 EOT
 ,
     'settings'  => array
@@ -7715,9 +7715,9 @@ $config->bi->builtin->charts[] = array
     'type'      => 'card',
     'group'     => '46',
     'sql'       => <<<EOT
-SELECT DISTINCT GROUP_CONCAT(name) AS name, YEAR(`openedDate`) AS `year`, MONTH(`openedDate`) AS month FROM zt_project
+SELECT DISTINCT GROUP_CONCAT(name) AS name, YEAR(`createdDate`) AS `year`, MONTH(`createdDate`) AS month FROM zt_project
 WHERE deleted = '0' AND type = 'project'
-GROUP BY YEAR(`openedDate`), MONTH(`openedDate`)
+GROUP BY YEAR(`createdDate`), MONTH(`createdDate`)
 
 EOT
 ,
@@ -7758,8 +7758,8 @@ left join
 SELECT
     t1.id,
     t1.`name`,
-    YEAR ( t2.`openedDate` ) AS YEAR,
-    MONTH ( t2.`openedDate` ) AS MONTH,
+    YEAR ( t2.`createdDate` ) AS YEAR,
+    MONTH ( t2.`createdDate` ) AS MONTH,
     COUNT( t2.id ) AS `createdTasks`
 FROM
     zt_project AS t1
@@ -7769,8 +7769,8 @@ WHERE
 GROUP BY
     t1.id,
     t1.name,
-    YEAR ( t2.`openedDate` ),
-    MONTH ( t2.`openedDate` )
+    YEAR ( t2.`createdDate` ),
+    MONTH ( t2.`createdDate` )
     ) AS t1 on t4.year = t1.year and t4.month = t1.month
     LEFT JOIN (
 SELECT
@@ -7865,8 +7865,8 @@ FROM
     SELECT
     t1.id,
     t1.`name`,
-    YEAR ( t2.`openedDate` ) AS YEAR,
-    MONTH ( t2.`openedDate` ) AS MONTH,
+    YEAR ( t2.`createdDate` ) AS YEAR,
+    MONTH ( t2.`createdDate` ) AS MONTH,
     COUNT( t2.id ) AS `createdBugs`
 FROM
     zt_product AS t1
@@ -7877,8 +7877,8 @@ WHERE
 GROUP BY
     t1.id,
     t1.name,
-    YEAR ( t2.`openedDate` ),
-    MONTH ( t2.`openedDate` )
+    YEAR ( t2.`createdDate` ),
+    MONTH ( t2.`createdDate` )
     ) AS t1 on t1.year = t6.year AND t1.month = t6.month
     LEFT JOIN (
 SELECT
@@ -7909,7 +7909,7 @@ SELECT
     t1.`name`,
     YEAR ( t2.`resolvedDate` ) AS YEAR,
     MONTH ( t2.`resolvedDate` ) AS MONTH,
-    SUM( DATEDIFF( t2.`resolvedDate`, t2.`openedDate` ) ) AS `fixedCycle`
+    SUM( DATEDIFF( t2.`resolvedDate`, t2.`createdDate` ) ) AS `fixedCycle`
 FROM
     zt_product AS t1
     LEFT JOIN zt_bug AS t2 ON t1.id = t2.product
@@ -7930,8 +7930,8 @@ GROUP BY
 SELECT
     t1.id,
     t1.`name`,
-    YEAR ( t2.`openedDate` ) AS YEAR,
-    MONTH ( t2.`openedDate` ) AS MONTH,
+    YEAR ( t2.`createdDate` ) AS YEAR,
+    MONTH ( t2.`createdDate` ) AS MONTH,
     COUNT( t3.id ) AS `relativedBugs`
 FROM
     zt_product AS t1
@@ -7946,8 +7946,8 @@ WHERE
 GROUP BY
     t1.id,
     t1.name,
-    YEAR ( t2.`openedDate` ),
-    MONTH ( t2.`openedDate` )
+    YEAR ( t2.`createdDate` ),
+    MONTH ( t2.`createdDate` )
     ) AS t4 ON t1.id = t4.id
     AND t6.`YEAR` = t4.`YEAR`
     AND t6.`MONTH` = t4.
@@ -7955,8 +7955,8 @@ GROUP BY
  SELECT
     t1.id,
     t1.`name`,
-    YEAR ( t2.`openedDate` ) AS `YEAR`,
-    MONTH ( t2.`openedDate` ) AS MONTH,
+    YEAR ( t2.`createdDate` ) AS `YEAR`,
+    MONTH ( t2.`createdDate` ) AS MONTH,
     COUNT( t2.id ) AS `createdCases`
 FROM
     zt_product AS t1
@@ -7967,8 +7967,8 @@ WHERE
 GROUP BY
     t1.id,
     t1.name,
-    YEAR ( t2.`openedDate` ),
-    MONTH ( t2.`openedDate` )
+    YEAR ( t2.`createdDate` ),
+    MONTH ( t2.`createdDate` )
     ) AS t5 ON t1.id = t5.id
     AND t6.`YEAR` = t5.`YEAR`
     AND t6.`MONTH` = t5.`MONTH`
@@ -8022,8 +8022,8 @@ FROM
 SELECT
     t2.id,
     t2.`name`,
-    YEAR ( t1.`openedDate` ) AS YEAR,
-    MONTH ( t1.`openedDate` ) AS MONTH,
+    YEAR ( t1.`createdDate` ) AS YEAR,
+    MONTH ( t1.`createdDate` ) AS MONTH,
     COUNT( t1.id ) AS count
 FROM
     zt_story AS t1
@@ -8132,8 +8132,8 @@ FROM
 SELECT
     t3.id,
     t3.`name`,
-    YEAR ( t1.`openedDate` ) AS YEAR,
-    MONTH ( t1.`openedDate` ) AS MONTH,
+    YEAR ( t1.`createdDate` ) AS YEAR,
+    MONTH ( t1.`createdDate` ) AS MONTH,
     COUNT( t1.id ) AS count
 FROM
     zt_story AS t1
@@ -8364,12 +8364,12 @@ FROM (
 ) base_dates
 LEFT JOIN (
     SELECT
-        DATE(`openedDate`) as bug_date,
+        DATE(`createdDate`) as bug_date,
         COUNT(1) as bug_count
     FROM zt_bug
     WHERE repo > 0
         AND deleted = '0'
-    GROUP BY DATE(`openedDate`)
+    GROUP BY DATE(`createdDate`)
 ) new_bugs ON base_dates.date = new_bugs.bug_date
 LEFT JOIN (
     SELECT

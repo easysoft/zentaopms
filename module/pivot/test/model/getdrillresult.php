@@ -25,7 +25,7 @@ $task->id->range('1-10');
 $task->name->range('任务{1-10}');
 $task->status->range('wait{3},doing{3},done{4}');
 $task->project->range('1-3');
-$task->openedBy->range('admin,user1,user2');
+$task->createdBy->range('admin,user1,user2');
 $task->gen(10);
 
 $project = zenData('project');

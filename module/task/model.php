@@ -348,8 +348,8 @@ class taskModel extends model
 
         $parentTask = new stdclass();
         $parentTask->isParent       = 1;
-        $parentTask->lastEditedBy   = $this->app->user->account;
-        $parentTask->lastEditedDate = helper::now();
+        $parentTask->editedBy   = $this->app->user->account;
+        $parentTask->editedDate = helper::now();
         $this->dao->update(TABLE_TASK)->data($parentTask)->where('id')->eq($parentID)->exec();
 
         $this->updateParentStatus(current($childrenIdList));
@@ -458,7 +458,7 @@ class taskModel extends model
             $oldChildCount = $this->dao->select('COUNT(1) AS count')->from(TABLE_TASK)->where('parent')->eq($oldTask->parent)->fetch('count');
             if(!$oldChildCount) $this->dao->update(TABLE_TASK)->set('`isParent`')->eq(0)->where('id')->eq($oldTask->parent)->exec();
 
-            $this->dao->update(TABLE_TASK)->set('`lastEditedBy`')->eq($this->app->user->account)->set('`lastEditedDate`')->eq(helper::now())->where('id')->eq($oldTask->parent)->exec();
+            $this->dao->update(TABLE_TASK)->set('`editedBy`')->eq($this->app->user->account)->set('`editedDate`')->eq(helper::now())->where('id')->eq($oldTask->parent)->exec();
             $newParentTask = $this->dao->select('*')->from(TABLE_TASK)->where('id')->eq($oldTask->parent)->fetch();
             $changes       = common::createChanges($oldParentTask, $newParentTask);
 
@@ -681,8 +681,8 @@ class taskModel extends model
             if(!$oldTask || $moduleID == $oldTask->module) continue;
 
             $task = new stdclass();
-            $task->lastEditedBy   = $this->app->user->account;
-            $task->lastEditedDate = $now;
+            $task->editedBy   = $this->app->user->account;
+            $task->editedDate = $now;
             $task->module         = $moduleID;
 
             $this->dao->update(TABLE_TASK)->data($task)
@@ -1066,8 +1066,8 @@ class taskModel extends model
         $newTask->estimate       = $estimate;
         $newTask->consumed       = $consumed;
         $newTask->left           = $left;
-        $newTask->lastEditedBy   = $this->app->user->account;
-        $newTask->lastEditedDate = helper::now();
+        $newTask->editedBy   = $this->app->user->account;
+        $newTask->editedDate = helper::now();
 
         /* Update task data. */
         $this->dao->update(TABLE_TASK)->data($newTask)->autoCheck()->where('id')->eq($taskID)->exec();
@@ -1158,8 +1158,8 @@ class taskModel extends model
     public function createTaskFromGitlabIssue(object $task, int $executionID): int|false
     {
         $task->version      = 1;
-        $task->openedBy     = $this->app->user->account;
-        $task->lastEditedBy = $this->app->user->account;
+        $task->createdBy     = $this->app->user->account;
+        $task->editedBy = $this->app->user->account;
         $task->assignedDate = isset($task->assignedTo) ? helper::now() : null;
         $task->story        = 0;
         $task->module       = 0;
@@ -1450,7 +1450,7 @@ class taskModel extends model
         /* Get the member of the second unfinished task. */
         if($type == 'next' && isset($members[$i + 1])) return $members[$i + 1];
 
-        return $task->openedBy;
+        return $task->createdBy;
     }
 
     /**
@@ -1476,11 +1476,11 @@ class taskModel extends model
         if(!$task) return false;
 
         /* Format data. */
-        $task->openedDate     = !empty($task->openedDate)     ? substr($task->openedDate, 0, 19)     : null;
+        $task->createdDate     = !empty($task->createdDate)     ? substr($task->createdDate, 0, 19)     : null;
         $task->finishedDate   = !empty($task->finishedDate)   ? substr($task->finishedDate, 0, 19)   : null;
         $task->canceledDate   = !empty($task->canceledDate)   ? substr($task->canceledDate, 0, 19)   : null;
         $task->closedDate     = !empty($task->closedDate)     ? substr($task->closedDate, 0, 19)     : null;
-        $task->lastEditedDate = !empty($task->lastEditedDate) ? substr($task->lastEditedDate, 0, 19) : null;
+        $task->editedDate = !empty($task->editedDate) ? substr($task->editedDate, 0, 19) : null;
         $task->realStarted    = !empty($task->realStarted)    ? substr($task->realStarted, 0, 19)    : null;
 
         /* Get the child tasks of the parent task. */
@@ -2381,7 +2381,7 @@ class taskModel extends model
         }
 
         /* If the assignor is closed, treat the completion person as the assignor. */
-        if(strtolower($assignedTo) == 'closed') $assignedTo = empty($task->finishedBy) ? $task->openedBy : $task->finishedBy;
+        if(strtolower($assignedTo) == 'closed') $assignedTo = empty($task->finishedBy) ? $task->createdBy : $task->finishedBy;
 
         /* If the child task is paused, closed or canceled, append the mailto from parent task. */
         if($task->parent > 0)
@@ -2400,11 +2400,11 @@ class taskModel extends model
 
             if($appendParent)
             {
-                $parentTasks = $this->dao->select('id,`assignedTo`,`openedBy`,`finishedBy`,mailto')->from(TABLE_TASK)->where('id')->in($task->path)->andWhere('id')->ne($task->id)->fetchAll('id');
+                $parentTasks = $this->dao->select('id,`assignedTo`,`createdBy`,`finishedBy`,mailto')->from(TABLE_TASK)->where('id')->in($task->path)->andWhere('id')->ne($task->id)->fetchAll('id');
                 foreach($parentTasks as $parentTask)
                 {
                     $parentAssignedTo = $parentTask->assignedTo;
-                    if(strtolower($parentAssignedTo) == 'closed') $parentAssignedTo = empty($parentTask->finishedBy) ? $parentTask->openedBy : $parentTask->finishedBy;
+                    if(strtolower($parentAssignedTo) == 'closed') $parentAssignedTo = empty($parentTask->finishedBy) ? $parentTask->createdBy : $parentTask->finishedBy;
 
                     $mailto[] = $parentAssignedTo;
                     $mailto   = array_merge($mailto, empty($parentTask->mailto) ? array() : explode(',', $parentTask->mailto));
@@ -3587,7 +3587,7 @@ class taskModel extends model
             ->set('end')->eq($postData->endDate)
             ->set('schedule')->eq($postData->schedule)
             ->set('days')->eq($postData->days)
-            ->set('`lastEditedBy`')->eq($this->app->user->account)
+            ->set('`editedBy`')->eq($this->app->user->account)
             ->where('id')->eq($postData->id)
             ->exec();
         return !dao::isError();

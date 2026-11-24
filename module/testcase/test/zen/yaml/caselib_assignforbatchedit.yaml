@@ -19,11 +19,11 @@ fields:
   note: 用例库描述
   range: [通用测试用例存储库,接口自动化测试用例,功能手工测试用例]
 
-- field: addedBy
+- field: createdBy
   note: 创建者
   range: admin{2}, user1{1}
 
-- field: addedDate
+- field: createdDate
   note: 创建日期
   range: (-90D)-(-60D):1D
   format: YYYY-MM-DD hh:mm:ss

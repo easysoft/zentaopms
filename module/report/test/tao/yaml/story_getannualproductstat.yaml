@@ -24,10 +24,10 @@ fields:
 - field: closedReason
   note: 关闭原因
   range: 'done{4},[]{2},,,,,,,,,,,,,,,,,,,,,{14}'
-- field: openedBy
+- field: createdBy
   note: 创建者
   range: 'admin{10},user1{6},user2{4}'
-- field: openedDate
+- field: createdDate
   note: 创建时间
   range: '2023-01-15 10:00:00{5},2023-06-15 14:30:00{5},2024-02-15 09:15:00{5},2024-05-15 16:45:00{5}'
 - field: closedBy

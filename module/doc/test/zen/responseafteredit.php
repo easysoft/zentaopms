@@ -26,7 +26,7 @@ $doc->lib->range('1-5');
 $doc->title->range('Document`10');
 $doc->status->range('normal{5},draft{5}');
 $doc->type->range('text');
-$doc->addedBy->range('admin');
+$doc->createdBy->range('admin');
 $doc->mailto->range('admin');
 $doc->deleted->range('0');
 $doc->gen(10);

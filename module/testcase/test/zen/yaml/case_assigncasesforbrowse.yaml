@@ -26,9 +26,9 @@ case:
     range: '["","#3da7f5","#2dbaa4","#f5914d","#ec4758"]'
   - field: stage
     range: '[unittest,feature,intergrate,system,smoke,bvt]'
-  - field: openedBy
+  - field: createdBy
     range: '[admin,user1,user2,test1,dev1]'
-  - field: openedDate
+  - field: createdDate
     range: '(-1w)-(+1w):1D'
     format: 'YYYY-MM-DD hh:mm:ss'
   - field: version

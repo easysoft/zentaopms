@@ -24,11 +24,11 @@ fields:
   note: Bug status
   range: active,resolved,closed,active,active
   format: ""
-- field: openedBy
+- field: createdBy
   note: Opened by user
   range: admin{5}
   format: ""
-- field: openedDate
+- field: createdDate
   note: Opened date
   range: 2023-01-01 10:00:00{5}
   format: ""

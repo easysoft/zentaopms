@@ -55,9 +55,9 @@ fields:
   range: 0{10}
 - field: fromVersion
   range: 1{10}
-- field: openedBy
+- field: createdBy
   range: admin{10}
-- field: openedDate
+- field: createdDate
   range: '2023-01-01 10:00:00'{10}
 - field: assignedTo
   range: admin{10}
@@ -65,9 +65,9 @@ fields:
   range: '2023-01-01 10:00:00'{10}
 - field: approvedDate
   range: '0000-00-00'{10}
-- field: lastEditedBy
+- field: editedBy
   range: admin{10}
-- field: lastEditedDate
+- field: editedDate
   range: '2023-01-01 10:00:00'{10}
 - field: changedBy
   range: ''{10}

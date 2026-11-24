@@ -1352,7 +1352,7 @@ class testtask extends control
         $testtaskCaseVersion = $this->dao->select('version')->from(TABLE_TESTRUN)->where('task')->eq($taskID)->andWhere('case')->eq($caseID)->fetch('version');
         $this->dao->update(TABLE_TESTRUN)
             ->set('`caseVersion`')->eq($testtaskCaseVersion)
-            ->set('lastEditedDate')->eq(helper::now())
+            ->set('editedDate')->eq(helper::now())
             ->where('case')->eq($caseID)
             ->andWhere('task')->eq($taskID)
             ->exec();
@@ -1380,7 +1380,7 @@ class testtask extends control
 
             $this->dao->update(TABLE_TESTRUN)
                 ->set('version')->eq($case->version)
-                ->set('lastEditedDate')->eq(helper::now())
+                ->set('editedDate')->eq(helper::now())
                 ->where('`case`')->eq($case->id)
                 ->beginIF(!empty($taskID))->andWhere('task')->eq($taskID)->fi()
                 ->exec();
@@ -1406,7 +1406,7 @@ class testtask extends control
         {
             $this->dao->update(TABLE_TESTRUN)
                 ->set('`caseVersion`')->eq($taskCaseVersion)
-                ->set('lastEditedDate')->eq($now)
+                ->set('editedDate')->eq($now)
                 ->where('case')->eq($caseID)
                 ->andWhere('task')->eq($taskID)
                 ->exec();

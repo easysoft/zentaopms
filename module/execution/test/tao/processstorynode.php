@@ -64,7 +64,7 @@ $story->stage->range('developing');
 $story->pri->range('1-4');
 $story->color->range('#3da7f5,#2dbea3,#fdc24a,#f2617a,#975fe4');
 $story->assignedTo->range('admin,user1,user2,,closed');
-$story->openedBy->range('admin,user1');
+$story->createdBy->range('admin,user1');
 $story->gen(15);
 
 // 项目需求关联数据

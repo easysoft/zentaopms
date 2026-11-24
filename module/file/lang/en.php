@@ -52,8 +52,8 @@ $lang->file->untitled  = 'Untitled';
 $lang->file->extension = 'File type';
 $lang->file->size      = 'Size';
 $lang->file->encoding  = 'Encoding';
-$lang->file->addedBy   = 'Added by';
-$lang->file->addedDate = 'Added on';
+$lang->file->createdBy   = 'Added by';
+$lang->file->createdDate = 'Added on';
 $lang->file->downloads = 'Downloads';
 $lang->file->extra     = 'Notes';
 

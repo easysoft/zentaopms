@@ -11,7 +11,7 @@ $execution->name->range('项目集1,项目1,父阶段1,子阶段1,子阶段2,子
 $execution->type->range('program,project,stage{5}');
 $execution->parent->range('0,1,0,3{4}');
 $execution->status->range('wait');
-$execution->openedBy->range('admin,user1');
+$execution->createdBy->range('admin,user1');
 $execution->begin->range('20220112 000000:0')->type('timestamp')->format('YY/MM/DD');
 $execution->end->range('20220212 000000:0')->type('timestamp')->format('YY/MM/DD');
 $execution->gen(7);

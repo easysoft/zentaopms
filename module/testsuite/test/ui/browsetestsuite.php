@@ -25,7 +25,7 @@ $testsuite->id->range('1-2');
 $testsuite->product->range('1');
 $testsuite->name->range('1-2')->prefix('公开套件,私有套件');
 $testsuite->type->range('public,private');
-$testsuite->addedBy->range('admin');
+$testsuite->createdBy->range('admin');
 $testsuite->gen(2);
 
 $action = zenData('action');

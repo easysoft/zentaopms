@@ -191,11 +191,11 @@ class bugfree1ConvertModel extends bugfreeConvertModel
             `bugOS` AS os,
             `bugStatus` AS status,
             mailto,
-            `openedBy`, `openedDate`, `openedBuild`,
+            `createdBy`, `createdDate`, `openedBuild`,
             `assignedTo`, `assignedDate`,
             `resolvedBy`, resolution, `resolvedBuild`, `resolvedDate`,
             `closedBy`, `closedDate`,
-            `lastEditedBy`, `lastEditedDate`,
+            `editedBy`, `editedDate`,
             `linkID` as `duplicateBug`
             ')
             ->from('BugInfo')
@@ -285,8 +285,8 @@ class bugfree1ConvertModel extends bugfreeConvertModel
                 `fileSize` AS size,
                 'bug' AS `objectType`,
                 `bugID` AS `objectID`,
-                `addUser` AS `addedBy`,
-                `addDate` AS `addedDate`
+                `addUser` AS `createdBy`,
+                `addDate` AS `createdDate`
                 ")
             ->from('BugFile')
             ->orderBy('`fileID`')

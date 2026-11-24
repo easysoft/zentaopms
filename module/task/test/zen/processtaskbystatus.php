@@ -44,7 +44,7 @@ $table = zenData('task');
 $table->id->range('1-10');
 $table->name->range('任务1,任务2,任务3,任务4,任务5{5}');
 $table->status->range('wait,doing,done,cancel{2},pause{4}');
-$table->openedBy->range('admin,user1,user2{3},tester{5}');
+$table->createdBy->range('admin,user1,user2{3},tester{5}');
 $table->assignedTo->range('admin{3},user1{3},user2{4}');
 $table->estimate->range('5,8,10,15,20{5}');
 $table->consumed->range('0{3},3{3},8{4}');
@@ -71,7 +71,7 @@ $task->canceledBy = '';
 $task->canceledDate = '';
 $oldTask = new stdClass();
 $oldTask->status = 'wait';
-$oldTask->openedBy = 'admin';
+$oldTask->createdBy = 'admin';
 $oldTask->finishedBy = '';
 $oldTask->finishedDate = '';
 r($taskTest->processTaskByStatusTest($task, $oldTask)) && p('status,left,finishedBy,canceledBy') && e('done,0,admin,~~'); // 步骤1：正常情况
@@ -87,7 +87,7 @@ $task->finishedBy = '';
 $task->finishedDate = '';
 $oldTask = new stdClass();
 $oldTask->status = 'doing';
-$oldTask->openedBy = 'user1';
+$oldTask->createdBy = 'user1';
 $oldTask->canceledBy = '';
 $oldTask->canceledDate = '';
 r($taskTest->processTaskByStatusTest($task, $oldTask)) && p('status,canceledBy,assignedTo,finishedBy') && e('cancel,admin,user1,~~'); // 步骤2：边界值

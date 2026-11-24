@@ -27,7 +27,7 @@ fields:
     postfix: ""
     loop: 0
     format: "YYYY-MM-DD hh:mm:ss"
-  - field: lastEditedDate
+  - field: editedDate
     note: "计划完成时间"
     range: "(-1M)-(w):1D"
     type: timestamp

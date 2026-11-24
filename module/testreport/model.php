@@ -387,7 +387,7 @@ class testreportModel extends model
         $bugIdList = array_unique(array_filter(explode(',', $bugIdList)));
         return $this->dao->select('*')->from(TABLE_BUG)->where('deleted')->eq(0)
             ->andWhere('product')->in($product)
-            ->andWhere('`openedDate`')->lt("{$begin} 23:59:59")
+            ->andWhere('`createdDate`')->lt("{$begin} 23:59:59")
             ->beginIF(is_array($builds) && $type == 'build')->andWhere('id')->in($bugIdList)->fi()
             ->beginIF(!is_array($builds) && $type == 'build')->andWhere("(`resolvedBuild` = 'trunk' and `resolvedDate` >= '{$begin}' and `resolvedDate` <= '{$end} 23:59:59')")->fi()
             ->beginIF(in_array($type, array('project', 'execution')))->andWhere('id')->in($bugIdList)->fi()

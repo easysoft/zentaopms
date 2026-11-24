@@ -48,11 +48,11 @@ fields:
   note: 严重程度
   range: 1-4:R
   
-- field: openedBy
+- field: createdBy
   note: 创建者
   range: admin,user1,user2,user3,user4
   
-- field: openedDate
+- field: createdDate
   note: 创建日期
   range: 2024-01-01 00:00:00-2024-12-31 23:59:59:24h
   format: YYYY-MM-DD hh:mm:ss
@@ -92,11 +92,11 @@ fields:
   note: 激活次数
   range: 0-3:R
   
-- field: lastEditedBy
+- field: editedBy
   note: 最后编辑者
   range: admin,user1,user2,""
   
-- field: lastEditedDate
+- field: editedDate
   note: 最后编辑日期
   range: 2024-01-01 00:00:00-2024-12-31 23:59:59:24h,0000-00-00 00:00:00
   format: YYYY-MM-DD hh:mm:ss

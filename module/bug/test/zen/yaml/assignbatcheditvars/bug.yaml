@@ -45,10 +45,10 @@ fields:
 - field: assignedTo
   note: 指派给
   range: 'admin{5},user1{5},user2{5},closed{5}'
-- field: openedBy
+- field: createdBy
   note: 由谁创建
   range: 'admin'
-- field: openedDate
+- field: createdDate
   note: 创建日期
   range: '2023-01-01 00:00:00'
 - field: deleted

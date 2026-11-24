@@ -54,8 +54,8 @@ $storyTarget->assignedTo = 'admin';
 $storyTarget->assignedDate = '2023-01-01';
 $storyTarget->reviewedDate = '2023-01-02';
 $storyTarget->reviewedBy = 'admin';
-$storyTarget->openedBy = 'admin';
-$storyTarget->openedDate = '2023-01-01';
+$storyTarget->createdBy = 'admin';
+$storyTarget->createdDate = '2023-01-01';
 $storyTarget->stagedBy = 'admin';
 
 // 创建测试用的bug对象
@@ -80,8 +80,8 @@ $bugTarget->steps = '<p>界面显示不正常</p>';
 $bugTarget->resolvedBy = 'developer2';
 $bugTarget->resolvedDate = '2023-01-02 15:00:00';
 $bugTarget->resolvedBuild = 'build002';
-$bugTarget->openedBy = 'tester2';
-$bugTarget->openedDate = '2023-01-01 14:00:00';
+$bugTarget->createdBy = 'tester2';
+$bugTarget->createdDate = '2023-01-01 14:00:00';
 $bugTarget->openedBuild = 'build001';
 $bugTarget->assignedTo = 'developer2';
 $bugTarget->assignedDate = '2023-01-01 15:00:00';

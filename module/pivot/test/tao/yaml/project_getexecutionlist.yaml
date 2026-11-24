@@ -45,10 +45,10 @@ fields:
 - field: multiple
   note: 多执行模式
   range: '1'{13},'0'{2}
-- field: openedBy
+- field: createdBy
   note: 创建者
   range: admin{15}
-- field: openedDate
+- field: createdDate
   note: 创建时间
   range: 2024-01-01{15}
 - field: deleted

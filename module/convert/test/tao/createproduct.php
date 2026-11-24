@@ -32,7 +32,7 @@ $project1 = new stdclass();
 $project1->id = 1;
 $project1->name = '测试产品项目';
 $project1->code = 'TESTPRD';
-$project1->openedBy = 'admin';
+$project1->createdBy = 'admin';
 echo testCreateProduct($project1, array()) . "\n";
 
 // 步骤2：空项目对象 - 验证空值处理
@@ -43,7 +43,7 @@ $project3 = new stdclass();
 $project3->id = 3;
 $project3->name = '不完整项目';
 $project3->code = '';
-$project3->openedBy = '';
+$project3->createdBy = '';
 echo testCreateProduct($project3, array()) . "\n";
 
 // 步骤4：中文项目名称 - 验证中文字符处理
@@ -51,7 +51,7 @@ $project4 = new stdclass();
 $project4->id = 4;
 $project4->name = '中文产品名称测试';
 $project4->code = 'CHINESE';
-$project4->openedBy = 'admin';
+$project4->createdBy = 'admin';
 echo testCreateProduct($project4, array()) . "\n";
 
 // 步骤5：长项目名称 - 验证名称截断（系统名称截断到80字符）
@@ -59,5 +59,5 @@ $project5 = new stdclass();
 $project5->id = 5;
 $project5->name = '这是一个非常长的项目名称用来测试系统对长名称的处理能力和截断机制包含多个中文字符以及英文字符的混合内容测试';
 $project5->code = 'LONGNAME';
-$project5->openedBy = 'admin';
+$project5->createdBy = 'admin';
 echo testCreateProduct($project5, array()) . "\n";

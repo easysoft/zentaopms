@@ -631,7 +631,7 @@ class webhookModel extends model
         if(!empty($_FILES['files']['name'][0]))
         {
             $this->loadModel('file');
-            $files = $this->dao->select('*')->from(TABLE_FILE)->where('`objectType`')->eq($objectType)->andWhere('`objectID`')->eq($objectID)->orderBy('`addedDate`_desc,id_desc')->limit(count($_FILES['files']['name']))->fetchAll();
+            $files = $this->dao->select('*')->from(TABLE_FILE)->where('`objectType`')->eq($objectType)->andWhere('`objectID`')->eq($objectID)->orderBy('`createdDate`_desc,id_desc')->limit(count($_FILES['files']['name']))->fetchAll();
             if($files)
             {
                 foreach($files as $file)

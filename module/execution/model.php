@@ -1426,7 +1426,7 @@ class executionModel extends model
                 ->beginIF($branch)->andWhere('t1.branch')->eq($branch)->fi()
                 ->beginIF(!$this->app->user->admin)->andWhere('t2.id')->in($this->app->user->view->sprints)->fi()
                 ->beginIF($projectID)->andWhere('t2.project')->eq($projectID)->fi()
-                ->andWhere('t2.`openedBy`', true)->eq($this->app->user->account)
+                ->andWhere('t2.`createdBy`', true)->eq($this->app->user->account)
                 ->orWhere('t3.account')->eq($this->app->user->account)
                 ->markRight(1)
                 ->orderBy('order_desc')
@@ -1441,7 +1441,7 @@ class executionModel extends model
                 ->andWhere('t1.type')->in('sprint,stage,kanban')
                 ->beginIF(!$this->app->user->admin)->andWhere('t1.id')->in($this->app->user->view->sprints)->fi()
                 ->beginIF($projectID)->andWhere('t1.project')->eq($projectID)->fi()
-                ->andWhere('t1.`openedBy`', true)->eq($this->app->user->account)
+                ->andWhere('t1.`createdBy`', true)->eq($this->app->user->account)
                 ->orWhere('t2.account')->eq($this->app->user->account)
                 ->markRight(1)
                 ->orderBy('t1.order_desc')
@@ -2888,8 +2888,8 @@ class executionModel extends model
         if($bug->status == 'resolved' && $bug->resolution == 'postponed')
         {
             $newBug = new stdclass();
-            $newBug->lastEditedBy   = $this->app->user->account;
-            $newBug->lastEditedDate = $now;
+            $newBug->editedBy   = $this->app->user->account;
+            $newBug->editedDate = $now;
             $newBug->assignedDate   = $now;
             $newBug->status         = 'active';
             $newBug->resolvedDate   = null;
@@ -2911,8 +2911,8 @@ class executionModel extends model
         if(isset($task->assignedTo) && $task->assignedTo && $task->assignedTo != $bug->assignedTo)
         {
             $newBug = new stdClass();
-            $newBug->lastEditedBy   = $this->app->user->account;
-            $newBug->lastEditedDate = $now;
+            $newBug->editedBy   = $this->app->user->account;
+            $newBug->editedDate = $now;
             $newBug->assignedTo     = $task->assignedTo;
             $newBug->assignedDate   = $now;
             $this->dao->update(TABLE_BUG)->data($newBug)->where('id')->eq($bug->id)->exec();
@@ -3308,10 +3308,10 @@ class executionModel extends model
             $cancelTask = new stdclass();
             $cancelTask->id           = $task->id;
             $cancelTask->status       = 'cancel';
-            $cancelTask->assignedTo   = $task->openedBy;
+            $cancelTask->assignedTo   = $task->createdBy;
             $cancelTask->assignedDate = $now;
-            $cancelTask->canceledBy   = $task->lastEditedBy = $this->app->user->account;
-            $cancelTask->canceledDate = $task->lastEditedDate = $now;
+            $cancelTask->canceledBy   = $task->editedBy = $this->app->user->account;
+            $cancelTask->canceledDate = $task->editedDate = $now;
             $cancelTask->finishedBy   = '';
             $cancelTask->finishedDate = null;
             $cancelTask->parent       = $task->parent;
@@ -3439,7 +3439,7 @@ class executionModel extends model
             ->andWhere('type')->ne('project')
             ->markRight(1)
             ->orWhere('id')->eq($projectID)
-            ->orderBy('type_asc,`openedDate`_desc')
+            ->orderBy('type_asc,`createdDate`_desc')
             ->limit('11')
             ->fetchPairs();
 
@@ -3814,7 +3814,7 @@ class executionModel extends model
     public function getBeginEnd4CFD(object $execution): array
     {
         $end   = (!helper::isZeroDate($execution->closedDate) && date('Y-m-d', strtotime($execution->closedDate)) < helper::today()) ? date('Y-m-d', strtotime($execution->closedDate)) : helper::today();
-        $begin = (!helper::isZeroDate($execution->openedDate) && date('Y-m-d', strtotime($execution->openedDate)) > date('Y-m-d', strtotime('-13 days', strtotime($end)))) ? date('Y-m-d', strtotime($execution->openedDate)) : date('Y-m-d', strtotime('-13 days', strtotime($end)));
+        $begin = (!helper::isZeroDate($execution->createdDate) && date('Y-m-d', strtotime($execution->createdDate)) > date('Y-m-d', strtotime('-13 days', strtotime($end)))) ? date('Y-m-d', strtotime($execution->createdDate)) : date('Y-m-d', strtotime('-13 days', strtotime($end)));
         return array($begin, $end);
     }
 
@@ -3892,7 +3892,7 @@ class executionModel extends model
         foreach($burnList as $executionID => $executionBurnList)
         {
             /* If executionBurnList > $itemCounts, split it, else call processBurnData() to pad burnList. */
-            $begin             = helper::isZeroDate($executions[$executionID]->begin) ? $executions[$executionID]->openedDate : $executions[$executionID]->begin;
+            $begin             = helper::isZeroDate($executions[$executionID]->begin) ? $executions[$executionID]->createdDate : $executions[$executionID]->begin;
             $end               = $executions[$executionID]->end;
 
             /* Unset burn information that is greater than the execution end date. */
@@ -5537,8 +5537,8 @@ class executionModel extends model
         $executionData->whitelist   = '';
         $executionData->plans       = array();
         $executionData->hasProduct  = $project->hasProduct;
-        $executionData->openedBy    = $this->app->user->account;
-        $executionData->openedDate  = helper::now();
+        $executionData->createdBy    = $this->app->user->account;
+        $executionData->createdDate  = helper::now();
         $executionData->parent      = $projectID;
         $executionData->isTpl       = $project->isTpl;
         $executionData->schedule    = $project->schedule;
@@ -5647,8 +5647,8 @@ class executionModel extends model
     {
         $execution = new stdclass();
         $execution->status         = $status;
-        $execution->lastEditedBy   = $this->app->user->account;
-        $execution->lastEditedDate = helper::now();
+        $execution->editedBy   = $this->app->user->account;
+        $execution->editedDate = helper::now();
 
         if($status == 'wait')
         {

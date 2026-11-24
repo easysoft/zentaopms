@@ -27,11 +27,11 @@ fields:
   range: '0{4},1{1}'
   note: 是否删除
 
-- field: addedBy
+- field: createdBy
   range: 'admin{5}'
   note: 创建者
 
-- field: addedDate
+- field: createdDate
   range: '(-30d)-(-10d):5d'
   format: 'YYYY-MM-DD hh:mm:ss'
   note: 创建时间

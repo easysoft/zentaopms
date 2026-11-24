@@ -30,10 +30,10 @@ fields:
 - field: stage
   note: 阶段
   range: wait
-- field: openedBy
+- field: createdBy
   note: 创建者
   range: admin
-- field: openedDate
+- field: createdDate
   note: 创建时间
   range: 2024-01-01 10:00:00
 - field: assignedTo

@@ -73,7 +73,7 @@ $story->type->range('story');
 $story->status->range('closed{2},active,changing,reviewing{6},draft{2}');
 $story->stage->range('closed{2},projected{10}');
 $story->version->range('1');
-$story->openedBy->range('admin');
+$story->createdBy->range('admin');
 $story->assignedTo->range('closed{2},{10}');
 $story->changedBy->range('{3},admin,{8}');
 $story->reviewedBy->range('admin{3},{9}');

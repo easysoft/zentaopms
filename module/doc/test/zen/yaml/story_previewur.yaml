@@ -29,11 +29,11 @@ fields:
   note: 优先级
   range: 1-3:R
   
-- field: openedBy
+- field: createdBy
   note: 创建人
   range: 'admin,user1,user2'
   
-- field: openedDate
+- field: createdDate
   note: 创建时间
   range: (-1M)-(-1w):7D
   format: YYYY-MM-DD hh:mm:ss

@@ -33,8 +33,8 @@ $storyEstimate->story->range('1{3},2{1},3{5}');
 $storyEstimate->round->range('1,2,3,1,1,2,3,4,5');
 $storyEstimate->estimate->range('estimate1,estimate2,estimate3');
 $storyEstimate->average->range('1.5,2.5,3.5');
-$storyEstimate->openedBy->range('admin');
-$storyEstimate->openedDate->range('`2023-01-01 10:00:00`');
+$storyEstimate->createdBy->range('admin');
+$storyEstimate->createdDate->range('`2023-01-01 10:00:00`');
 $storyEstimate->gen(9);
 
 su('admin');

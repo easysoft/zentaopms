@@ -236,14 +236,14 @@ fields:
   postfix: ""
   loop: 0
   format: ""
-- field: openedBy
+- field: createdBy
   note: 由谁创建
   range: 'admin,user1,user2'
   prefix: ""
   postfix: ""
   loop: 0
   format: ""
-- field: openedDate
+- field: createdDate
   note: 创建日期
   range: (Y)-(M)-(D) 00:00:00
   prefix: ""
@@ -418,14 +418,14 @@ fields:
   postfix: ""
   loop: 0
   format: ""
-- field: lastEditedBy
+- field: editedBy
   note: 最后修改者
   range: '[]'
   prefix: ""
   postfix: ""
   loop: 0
   format: ""
-- field: lastEditedDate
+- field: editedDate
   note: 最后修改日期
   range: '[]'
   prefix: ""

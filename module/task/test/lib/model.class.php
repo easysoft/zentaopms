@@ -110,8 +110,8 @@ class taskModelTest extends baseTest
             'desc'         => '',
             'mailto'       => '',
             'version'      => '1',
-            'openedBy'     => 'admin',
-            'openedDate'   => helper::now(),
+            'createdBy'     => 'admin',
+            'createdDate'   => helper::now(),
             'lane'         => 0,
             'column'       => 0,
             'level'        => 0
@@ -397,7 +397,7 @@ class taskModelTest extends baseTest
         $task = new stdclass();
         $task->id           = $taskID;
         $task->status       = $status;
-        $task->lastEditedBy = $this->instance->app->user->account;
+        $task->editedBy = $this->instance->app->user->account;
         $task->project      = 10 + $taskID;
         $this->setTaskProjectSession($task);
 
@@ -475,10 +475,10 @@ class taskModelTest extends baseTest
         $task->status         = 'closed';
         $task->assignedTo     = '';
         $task->closedBy       = '';
-        $task->lastEditedBy   = '';
+        $task->editedBy   = '';
         $task->assignedDate   = $now;
         $task->closedDate     = $now;
-        $task->lastEditedDate = $now;
+        $task->editedDate = $now;
         foreach($param as $key => $value) $task->{$key} = $value;
 
         $oldTask = $this->instance->getByID($taskID);
@@ -597,8 +597,8 @@ class taskModelTest extends baseTest
         $task = new stdclass();
         $task->id             = $taskID;
         $task->status         = 'pause';
-        $task->lastEditedBy   = 'admin';
-        $task->lastEditedDate = helper::now();
+        $task->editedBy   = 'admin';
+        $task->editedDate = helper::now();
 
         $changes = $this->instance->pause($task, array());
 
@@ -1988,13 +1988,13 @@ class taskModelTest extends baseTest
         if(!$task->assignedDate)   $task->assignedDate = '';
         if(!$task->closedDate)     $task->closedDate = '';
         if(!$task->canceledDate)   $task->canceledDate = '';
-        if(!$task->lastEditedDate) $task->lastEditedDate = '';
+        if(!$task->editedDate) $task->editedDate = '';
 
         $task->finishedDate   = abs($now - strtotime($task->finishedDate));
         $task->assignedDate   = abs($now - strtotime($task->assignedDate));
         $task->closedDate     = abs($now - strtotime($task->closedDate));
         $task->canceledDate   = abs($now - strtotime($task->canceledDate));
-        $task->lastEditedDate = abs($now - strtotime($task->lastEditedDate));
+        $task->editedDate = abs($now - strtotime($task->editedDate));
 
         return $task;
     }
@@ -2643,7 +2643,7 @@ class taskModelTest extends baseTest
         if(!isset($config->task)) $config->task = new stdclass();
         if(!isset($config->task->dateFields))
         {
-            $config->task->dateFields = array('assignedDate', 'finishedDate', 'canceledDate', 'closedDate', 'lastEditedDate', 'activatedDate', 'deadline', 'openedDate', 'realStarted', 'estStarted', 'estimateStartDate', 'actualStartDate', 'replacetypeDate');
+            $config->task->dateFields = array('assignedDate', 'finishedDate', 'canceledDate', 'closedDate', 'editedDate', 'activatedDate', 'deadline', 'createdDate', 'realStarted', 'estStarted', 'estimateStartDate', 'actualStartDate', 'replacetypeDate');
         }
 
         // 使用反射调用受保护的方法

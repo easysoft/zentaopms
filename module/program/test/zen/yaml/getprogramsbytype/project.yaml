@@ -61,13 +61,13 @@ fields:
   range: 2025-01-01-2025-12-31
   format: YYYY-MM-DD
 
-- field: openedBy
+- field: createdBy
   note: 创建者
   range: admin{15}, user1{5}, user2{5}
   prefix: ""
   postfix: ""
 
-- field: openedDate
+- field: createdDate
   note: 创建日期
   range: 2024-01-01 00:00:00-2024-06-30 23:59:59
   format: YYYY-MM-DD hh:mm:ss

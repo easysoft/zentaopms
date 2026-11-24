@@ -36,8 +36,8 @@ $task->type->range('devel');
 $task->mode->range('[]{5},linear{3},multi{2}');
 $task->status->range('wait{3},doing{4},done{3}');
 $task->assignedTo->range('admin{4},user1{3},user2{3}');
-$task->openedBy->range('admin');
-$task->openedDate->range('2024-11-01 00:00:00')->type('timestamp')->format('YYYY-MM-DD hh:mm:ss');
+$task->createdBy->range('admin');
+$task->createdDate->range('2024-11-01 00:00:00')->type('timestamp')->format('YYYY-MM-DD hh:mm:ss');
 $task->deleted->range('0');
 $task->gen(10);
 

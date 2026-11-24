@@ -328,8 +328,8 @@ class zaiModelTest extends baseTest
             $tester->lang->feedback->solution = '解决方案';
             $tester->lang->feedback->product = '产品';
             $tester->lang->feedback->module = '模块';
-            $tester->lang->feedback->openedBy = '创建者';
-            $tester->lang->feedback->openedDate = '创建日期';
+            $tester->lang->feedback->createdBy = '创建者';
+            $tester->lang->feedback->createdDate = '创建日期';
             $tester->lang->feedback->assignedTo = '指派给';
             $tester->lang->feedback->assignedDate = '指派日期';
             $tester->lang->feedback->reviewedBy = '评审者';

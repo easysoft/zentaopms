@@ -23,10 +23,10 @@ fields:
 - field: size
   note: 文件大小
   range: 1024-1048576
-- field: addedBy
+- field: createdBy
   note: 上传者
   range: admin,user1,user2,pm
-- field: addedDate
+- field: createdDate
   note: 上传时间
   range: (-1M)-(0)
   format: YYYY-MM-DD hh:mm:ss

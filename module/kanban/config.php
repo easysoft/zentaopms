@@ -65,8 +65,8 @@ $config->kanban->buildField       = array('name', 'date', 'builder', 'deleted');
 $config->kanban->programField     = array('name', 'status', 'PM', 'budget', 'begin', 'end', 'deleted');
 $config->kanban->projectField     = array('name', 'status', 'PM', 'begin', 'end', 'deleted');
 $config->kanban->taskField        = array('name', 'status', 'pri', 'estStarted', 'deadline', 'assignedTo', 'deleted');
-$config->kanban->storyField       = array('title', 'type', 'pri', 'status', 'stage', 'assignedTo', 'estimate', 'product', 'module', 'openedBy', 'deleted');
-$config->kanban->bugField         = array('title', 'pri', 'severity', 'status', 'product', 'module', 'openedBy', 'assignedTo', 'deleted');
+$config->kanban->storyField       = array('title', 'type', 'pri', 'status', 'stage', 'assignedTo', 'estimate', 'product', 'module', 'createdBy', 'deleted');
+$config->kanban->bugField         = array('title', 'pri', 'severity', 'status', 'product', 'module', 'createdBy', 'assignedTo', 'deleted');
 
 $config->kanban->default = new stdclass();
 

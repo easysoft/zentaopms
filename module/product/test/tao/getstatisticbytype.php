@@ -24,7 +24,7 @@ $bug = zenData('bug');
 $bug->assignedTo->range('user1,admin,[],test1');
 $bug->status->range('active,resolved,closed');
 $bug->resolution->range('[],fixed{2}');
-$bug->openedDate->range('[2023-01-01 10:00:00,' . date('Y-m-d H:i:s') . ']');
+$bug->createdDate->range('[2023-01-01 10:00:00,' . date('Y-m-d H:i:s') . ']');
 $bug->gen(10);
 
 $plan = zenData('productplan');

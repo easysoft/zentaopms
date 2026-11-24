@@ -19,14 +19,14 @@ fields:
   range: normal{7},blocked{1},investigate{2}
 - field: pri
   range: 1{2},2{3},3{4},4{1}
-- field: openedBy
+- field: createdBy
   range: admin{5},user1{3},user2{2}
-- field: openedDate
+- field: createdDate
   range: (-7d)-(-1d)
   format: "YYYY-MM-DD hh:mm:ss"
-- field: lastEditedBy
+- field: editedBy
   range: admin{8},[]{2}
-- field: lastEditedDate
+- field: editedDate
   range: (-3d)-(0d)
   format: "YYYY-MM-DD hh:mm:ss"
 - field: version

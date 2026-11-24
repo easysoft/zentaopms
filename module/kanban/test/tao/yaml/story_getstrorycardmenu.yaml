@@ -41,9 +41,9 @@ fields:
   range: 需求验收标准{5}
 - field: keywords
   range: test{3},story{2}
-- field: openedBy
+- field: createdBy
   range: admin{3},user1{2}
-- field: openedDate
+- field: createdDate
   range: '`2023-01-01 00:00:00`{3},`2023-01-02 00:00:00`{2}'
 - field: assignedTo
   range: user1{2},user2{2},admin{1}
@@ -51,9 +51,9 @@ fields:
   range: '`2023-01-01 00:00:00`{3},`2023-01-02 00:00:00`{2}'
 - field: mailto
   range: ''
-- field: lastEditedBy
+- field: editedBy
   range: admin{3},user1{2}
-- field: lastEditedDate
+- field: editedDate
   range: '`2023-01-05 00:00:00`{3},`2023-01-06 00:00:00`{2}'
 - field: closedBy
   range: []{5}

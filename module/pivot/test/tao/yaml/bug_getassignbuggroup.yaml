@@ -24,11 +24,11 @@ fields:
     note: 是否删除
     range: 0{18},1{2}
 
-  - field: openedBy
+  - field: createdBy
     note: 由谁创建
     range: admin{10},user1{5},user2{5}
 
-  - field: openedDate
+  - field: createdDate
     note: 开启日期
     range: '2024-01-01 00:00:00'{5},'2024-06-01 12:00:00'{10},'2024-09-01 18:00:00'{5}
 

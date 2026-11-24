@@ -50,10 +50,10 @@ fields:
 - field: assignedTo
   range: admin{3},user1{3},user2{3},user3{1}
 
-- field: openedBy
+- field: createdBy
   range: admin{4},user1{3},user2{3}
 
-- field: openedDate
+- field: createdDate
   range: '2024-01-01 10:00:00{5},2024-02-01 10:00:00{5}'
 
 - field: closedBy

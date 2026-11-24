@@ -55,9 +55,9 @@ fields:
   range: Task description 1,Task description 2,Task description 3,Task description 4,Task description 5
 - field: version
   range: 1{5}
-- field: openedBy
+- field: createdBy
   range: admin{3},user1{1},user2{1}
-- field: openedDate
+- field: createdDate
   range: 2024-01-01 09:00:00-2024-12-31 18:00:00
 - field: assignedTo
   range: admin{2},user1{1},user2{1},''{1}
@@ -89,9 +89,9 @@ fields:
   range: 0{5}
 - field: closedReason
   range: '["","done","cancel"]'
-- field: lastEditedBy
+- field: editedBy
   range: '["","admin","user1"]'
-- field: lastEditedDate
+- field: editedDate
   range: '["0000-00-00 00:00:00","2024-01-15 11:00:00","2024-01-16 12:00:00"]'
 - field: order
   range: 1-5

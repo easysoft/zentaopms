@@ -83,7 +83,7 @@ $task->consumed->range('0');
 $task->left->range('0');
 $task->deadline->range(' (-5D)-(-4D):1D, []{11}')->type('timestamp')->format('YY/MM/DD');
 $task->status->range('wait, doing, done, pause, cancel, closed');
-$task->openedBy->range('admin');
+$task->createdBy->range('admin');
 $task->assignedTo->range('[], admin{4}, closed');
 $task->gen(6);
 

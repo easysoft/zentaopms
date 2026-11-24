@@ -22,13 +22,13 @@ class count_of_annual_created_top_program extends baseCalc
 {
     public $dataset = 'getTopPrograms';
 
-    public $fieldList = array('openedDate');
+    public $fieldList = array('createdDate');
 
     public $result = array();
 
     public function calculate($row)
     {
-        $year = $this->getYear($row->openedDate);
+        $year = $this->getYear($row->createdDate);
         if(!$year) return false;
 
         if(!isset($this->result[$year])) $this->result[$year] = 0;

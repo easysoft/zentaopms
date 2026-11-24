@@ -23,23 +23,23 @@ $config->product->search['fields']['sourceNote'] = $lang->story->sourceNote;
 $config->product->search['fields']['fromBug']    = $lang->story->fromBug;
 $config->product->search['fields']['category']   = $lang->story->category;
 
-$config->product->search['fields']['openedBy']     = $lang->story->openedBy;
+$config->product->search['fields']['createdBy']     = $lang->story->createdBy;
 $config->product->search['fields']['reviewedBy']   = $lang->story->reviewedBy;
 $config->product->search['fields']['result']       = $lang->story->reviewResultAB;
 $config->product->search['fields']['assignedTo']   = $lang->story->assignedTo;
 $config->product->search['fields']['closedBy']     = $lang->story->closedBy;
-$config->product->search['fields']['lastEditedBy'] = $lang->story->lastEditedBy;
+$config->product->search['fields']['editedBy'] = $lang->story->editedBy;
 
 $config->product->search['fields']['mailto']       = $lang->story->mailto;
 
 $config->product->search['fields']['closedReason'] = $lang->story->closedReason;
 $config->product->search['fields']['version']      = $lang->story->version;
 
-$config->product->search['fields']['openedDate']     = $lang->story->openedDate;
+$config->product->search['fields']['createdDate']     = $lang->story->createdDate;
 $config->product->search['fields']['reviewedDate']   = $lang->story->reviewedDate;
 $config->product->search['fields']['assignedDate']   = $lang->story->assignedDate;
 $config->product->search['fields']['closedDate']     = $lang->story->closedDate;
-$config->product->search['fields']['lastEditedDate'] = $lang->story->lastEditedDate;
+$config->product->search['fields']['editedDate'] = $lang->story->editedDate;
 $config->product->search['fields']['activatedDate']  = $lang->story->activatedDate;
 
 $config->product->search['params']['title']          = array('operator' => 'include', 'control' => 'input',  'values' => '');
@@ -62,23 +62,23 @@ $config->product->search['params']['sourceNote']     = array('operator' => 'incl
 $config->product->search['params']['fromBug']        = array('operator' => '=',       'control' => 'input',  'values' => '');
 $config->product->search['params']['category']       = array('operator' => '=',       'control' => 'select', 'values' => $lang->story->categoryList);
 
-$config->product->search['params']['openedBy']       = array('operator' => '=',       'control' => 'select', 'values' => 'users');
+$config->product->search['params']['createdBy']       = array('operator' => '=',       'control' => 'select', 'values' => 'users');
 $config->product->search['params']['reviewedBy']     = array('operator' => 'include', 'control' => 'select', 'values' => 'users');
 $config->product->search['params']['result']         = array('operator' => '=',       'control' => 'select', 'values' => $lang->story->reviewResultList);
 $config->product->search['params']['assignedTo']     = array('operator' => '=',       'control' => 'select', 'values' => 'users');
 $config->product->search['params']['closedBy']       = array('operator' => '=',       'control' => 'select', 'values' => 'users');
-$config->product->search['params']['lastEditedBy']   = array('operator' => '=',       'control' => 'select', 'values' => 'users');
+$config->product->search['params']['editedBy']   = array('operator' => '=',       'control' => 'select', 'values' => 'users');
 
 $config->product->search['params']['mailto']         = array('operator' => 'include', 'control' => 'select', 'values' => 'users');
 
 $config->product->search['params']['closedReason']   = array('operator' => '=',       'control' => 'select', 'values' => $lang->story->reasonList);
 $config->product->search['params']['version']        = array('operator' => '>=',      'control' => 'input',  'values' => '');
 
-$config->product->search['params']['openedDate']     = array('operator' => '=', 'control' => 'date',  'values' => '');
+$config->product->search['params']['createdDate']     = array('operator' => '=', 'control' => 'date',  'values' => '');
 $config->product->search['params']['reviewedDate']   = array('operator' => '=', 'control' => 'date',  'values' => '');
 $config->product->search['params']['assignedDate']   = array('operator' => '=', 'control' => 'date',  'values' => '');
 $config->product->search['params']['closedDate']     = array('operator' => '=', 'control' => 'date',  'values' => '');
-$config->product->search['params']['lastEditedDate'] = array('operator' => '=', 'control' => 'date',  'values' => '');
+$config->product->search['params']['editedDate'] = array('operator' => '=', 'control' => 'date',  'values' => '');
 $config->product->search['params']['activatedDate']  = array('operator' => '=', 'control' => 'date',  'values' => '');
 
 $app->loadLang('product');

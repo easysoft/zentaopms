@@ -1,7 +1,7 @@
 <?php
 require_once dirname(__FILE__, 6) . '/test/lib/ui.php';
 
-define('BUG_MENUS', array('assignedTo','openedBy','resolvedBy','closedBy'));
+define('BUG_MENUS', array('assignedTo','createdBy','resolvedBy','closedBy'));
 define('BUG_COLUMNS', array('id','title','severity','pri','type','openedByName','resolvedByName','resolution'));
 define('PAGESIZE', array(5,10,15,20,25,30,35,40,45,50,100,200,500,1000,2000));
 
@@ -153,7 +153,7 @@ class bugTester extends tester
                     case 'openedByName':
                     case 'resolvedByName':
                         // 页面使用 userMap 渲染真实姓名，测试数据中已提供 realname
-                        $key = $c === 'openedByName' ? 'openedBy' : 'resolvedBy';
+                        $key = $c === 'openedByName' ? 'createdBy' : 'resolvedBy';
                         $expected = $b->{$key . 'Name'} ?? $b->{$key};
                         break;
                     case 'resolution':

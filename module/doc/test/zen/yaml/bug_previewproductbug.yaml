@@ -61,14 +61,14 @@ fields:
   postfix: ""
   loop: 0
   format: ""
-- field: openedBy
+- field: createdBy
   note: 创建人
   range: 'admin{50},user1{30},user2{20}'
   prefix: ""
   postfix: ""
   loop: 0
   format: ""
-- field: openedDate
+- field: createdDate
   note: 创建时间
   range: '(-30D)-(-1D)'
   prefix: ""

@@ -34,7 +34,7 @@ $config->caselib->dtable->fieldList['title']    = $config->testcase->dtable->fie
 $config->caselib->dtable->fieldList['pri']      = $config->testcase->dtable->fieldList['pri'];
 $config->caselib->dtable->fieldList['type']     = $config->testcase->dtable->fieldList['type'];
 $config->caselib->dtable->fieldList['status']   = $config->testcase->dtable->fieldList['status'];
-$config->caselib->dtable->fieldList['openedBy'] = $config->testcase->dtable->fieldList['openedBy'];
+$config->caselib->dtable->fieldList['createdBy'] = $config->testcase->dtable->fieldList['createdBy'];
 $config->caselib->dtable->fieldList['actions']  = $config->testcase->dtable->fieldList['actions'];
 
 $config->caselib->dtable->fieldList['id']['name'] = 'id';

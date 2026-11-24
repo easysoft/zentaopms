@@ -36,8 +36,8 @@ $project->type->range('project{5},sprint{5}');
 $project->parent->range('0{5},1,1,2,2,3');
 $project->name->range('项目1,项目2,项目3,项目4,项目5,执行1,执行2,执行3,执行4,执行5');
 $project->status->range('wait{3},doing{4},suspended{2},closed{1}');
-$project->openedBy->range('admin');
-$project->openedDate->range('`2023-01-01 09:00:00`');
+$project->createdBy->range('admin');
+$project->createdDate->range('`2023-01-01 09:00:00`');
 $project->gen(10);
 
 $user = zenData('user');
