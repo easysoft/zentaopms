@@ -105,7 +105,11 @@ class olapConfig
         $lexicalRoot = self::collapsePath($dataRoot, $basePath);
         $resolvedRoot = self::resolvePath($dataRoot, $basePath);
         $resolvedWeb  = self::resolvePath($webRoot, $basePath);
-        if($resolvedRoot === '' || $resolvedWeb === '') return 'olap_data_root_invalid';
+        if($lexicalRoot === '' || $resolvedRoot === '' || $resolvedWeb === '' ||
+            self::isFilesystemRoot($lexicalRoot) || self::isFilesystemRoot($resolvedRoot))
+        {
+            return 'olap_data_root_invalid';
+        }
         if(self::pathIsInside($lexicalRoot, $resolvedWeb) || self::pathIsInside($resolvedRoot, $resolvedWeb))
         {
             return 'olap_data_root_in_web_root';
@@ -286,6 +290,8 @@ class olapConfig
     {
         $path = str_replace('\\', '/', trim($path));
         if($path === '/') return true;
+        if(PHP_OS_FAMILY !== 'Windows') return false;
+
         if(preg_match('/^[A-Za-z]:\/?$/', $path) === 1) return true;
         return preg_match('/^\/\/[^\/]+\/[^\/]+\/?$/', $path) === 1;
     }

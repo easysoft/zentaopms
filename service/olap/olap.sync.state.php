@@ -256,6 +256,35 @@ class olapSyncState
     }
 
     /**
+     * Generation 不一致时，在当前租约内重置为全量重建状态。
+     *
+     * @param  object $row
+     * @access public
+     * @return object|null
+     */
+    public function resetForRebuild(object $row): ?object
+    {
+        if($this->dao === null) return null;
+        $now      = $this->now();
+        $leaseEnd = $this->addSeconds($now, $this->leaseSeconds);
+        $affected = $this->dao->update(TABLE_OLAPSYNC)
+            ->set('activeGeneration')->eq(0)
+            ->set('watermarkID')->eq(0)
+            ->set('watermarkTime')->eq(null)
+            ->set('status')->eq('running')
+            ->set('leaseEnd')->eq($leaseEnd)
+            ->set('lastErrorCode')->eq(null)
+            ->set('lastError')->eq(null)
+            ->set('editedDate')->eq($now)
+            ->set('version')->eq((int)$row->version + 1)
+            ->where('id')->eq((int)$row->id)
+            ->andWhere('version')->eq((int)$row->version)
+            ->andWhere('leaseOwner')->eq((string)($row->leaseOwner ?? ''))
+            ->exec();
+        return (int)$affected === 1 ? $this->get((string)$row->sourceTable) : null;
+    }
+
+    /**
      * 标记同步成功并释放租约。
      *
      * @param  object      $row

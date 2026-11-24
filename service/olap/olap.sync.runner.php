@@ -97,7 +97,7 @@ class olapSyncRunner
         return $result;
     }
 
-    private function runTable(string $table, string $owner, bool $force, bool $rebuild): array
+    private function runTable(string $table, string $owner, bool $force, bool $rebuild, bool $recovering = false): array
     {
         if($this->dao === null) return array('status' => 'failed', 'error' => 'olap_source_dao_unavailable');
         $spec = olapSyncConfig::resolved($table);
@@ -167,10 +167,49 @@ class olapSyncRunner
         }
         catch(Throwable $e)
         {
+            if(!$recovering && $this->service->generationMismatch())
+            {
+                $recovered = $this->recoverGenerationMismatch($table, $owner);
+                if($recovered !== null) return $recovered;
+            }
+
             $message = $e->getMessage();
             $code    = preg_match('/^([a-z0-9_]{1,64})(?::|$)/', $message, $matches) ? $matches[1] : 'olap_sync_failed';
             $this->state->fail($row, $code, $message);
             return array('status' => 'failed', 'error' => $code, 'message' => $message);
+        }
+    }
+
+    /**
+     * 仅重置并重建发生 generation 不一致的单表。
+     *
+     * @param  string $table
+     * @param  string $owner
+     * @access private
+     * @return array|null
+     */
+    private function recoverGenerationMismatch(string $table, string $owner): ?array
+    {
+        $current = $this->state->get($table);
+        if($current === null || (string)($current->leaseOwner ?? '') !== $owner) return null;
+
+        try
+        {
+            if(!$this->service->unpublish($table)) throw new RuntimeException('olap_generation_recovery_unpublish_failed: ' . $this->service->lastError());
+            $current = $this->state->resetForRebuild($current);
+            if($current === null) throw new RuntimeException('olap_sync_lease_lost');
+
+            $result = $this->runTable($table, $owner, true, true, true);
+            $result['recovery'] = 'generation_mismatch';
+            return $result;
+        }
+        catch(Throwable $e)
+        {
+            $message = $e->getMessage();
+            $code    = preg_match('/^([a-z0-9_]{1,64})(?::|$)/', $message, $matches) ? $matches[1] : 'olap_generation_recovery_failed';
+            $latest  = $this->state->get($table);
+            if($latest !== null && (string)($latest->leaseOwner ?? '') === $owner) $this->state->fail($latest, $code, $message);
+            return array('status' => 'failed', 'error' => $code, 'message' => $message, 'recovery' => 'generation_mismatch');
         }
     }
 
