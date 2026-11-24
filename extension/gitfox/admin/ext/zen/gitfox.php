@@ -23,7 +23,7 @@ protected function syncDynamics(int $limit = 2): bool
             $dynamic = new stdClass();
             $dynamic->id        = $release->version;
             $dynamic->title     = $release->content;
-            $dynamic->addedDate = $release->time;
+            $dynamic->createdDate = $release->time;
             $dynamic->link      = $release->link;
 
             $dynamics[$index] = $dynamic;
