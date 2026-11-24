@@ -2579,14 +2579,6 @@ CREATE TABLE `zt_doclib` (
   KEY `product` (`product`),
   KEY `execution` (`execution`)
 ) ENGINE=InnoDB;
-CREATE TABLE `zt_duckdbqueue` (
-  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
-  `object` varchar(255) NOT NULL DEFAULT '',
-  `updatedTime` datetime DEFAULT NULL,
-  `syncTime` datetime DEFAULT NULL,
-  PRIMARY KEY (`id`),
-  UNIQUE KEY `object` (`object`(190))
-) ENGINE=InnoDB;
 CREATE TABLE `zt_durationestimation` (
   `id` int unsigned NOT NULL AUTO_INCREMENT,
   `project` int unsigned NOT NULL DEFAULT '0',
