@@ -2285,7 +2285,7 @@ class blockZen extends block
                 ->beginIF($objectType == 'bug')->leftJoin(TABLE_PRODUCT)->alias('t2')->on('t1.product=t2.id')->fi()
                 ->beginIF($objectType == 'task')->leftJoin(TABLE_PROJECT)->alias('t2')->on('t1.execution=t2.id')->fi()
                 ->beginIF(in_array($objectType, array('issue', 'risk', 'reviewissue')))->leftJoin(TABLE_PROJECT)->alias('t2')->on('t1.project=t2.id')->fi()
-                ->beginIF($objectType == 'ticket')->leftJoin(TABLE_USER)->alias('t2')->on('t1.`openedBy` = t2.account')->fi()
+                ->beginIF($objectType == 'ticket')->leftJoin(TABLE_USER)->alias('t2')->on('t1.`createdBy` = t2.account')->fi()
                 ->beginIF($objectType == 'demand')->leftJoin(TABLE_DEMANDPOOL)->alias('t2')->on('t1.pool = t2.id')->fi()
                 ->where('t1.deleted')->eq(0)
                 ->andWhere('t1.`assignedTo`')->eq($this->app->user->account)->fi()
@@ -2633,7 +2633,7 @@ class blockZen extends block
         $involveds     = $this->product->getOrderedProducts('involved', 0, 0, 'all');
         $productIdList = array_merge(array_keys($products), array_keys($involveds));
 
-        $stmt = $this->dao->select('id,product,lib,title,type,`addedBy`,`addedDate`,`editedDate`,status,acl,`groups`,`readGroups`,users,`readUsers`,deleted')->from(TABLE_DOC)->alias('t1')
+        $stmt = $this->dao->select('id,product,lib,title,type,`createdBy`,`createdDate`,`editedDate`,status,acl,`groups`,`readGroups`,users,`readUsers`,deleted')->from(TABLE_DOC)->alias('t1')
             ->where('deleted')->eq(0)
             ->andWhere('product')->in($productIdList)
             ->beginIF($this->config->doc->notArticleType)->andWhere('t1.type')->notIN($this->config->doc->notArticleType)->fi()
@@ -2700,7 +2700,7 @@ class blockZen extends block
             ->beginIF($this->config->vision == 'rnd')->andWhere('t1.model')->ne('kanban')->fi()
             ->andWhere('t2.type')->eq('project')
             ->beginIF(!$this->app->user->admin)->andWhere('t1.id')->in($this->app->user->view->projects)->fi()
-            ->andWhere('t1.`openedBy`', true)->eq($this->app->user->account)
+            ->andWhere('t1.`createdBy`', true)->eq($this->app->user->account)
             ->orWhere('t1.`PM`')->eq($this->app->user->account)
             ->orWhere('t2.account')->eq($this->app->user->account)
             ->markRight(1)
@@ -2709,7 +2709,7 @@ class blockZen extends block
 
         $projectIdList = array_keys($projects);
 
-        $stmt = $this->dao->select('t1.id,t1.lib,t1.title,t1.type,t1.`addedBy`,t1.`addedDate`,t1.`editedDate`,t1.status,t1.acl,t1.groups,t1.`readGroups`,t1.users,t1.`readUsers`,t1.deleted,if(t1.project = 0, t2.project, t1.project) as project')->from(TABLE_DOC)->alias('t1')
+        $stmt = $this->dao->select('t1.id,t1.lib,t1.title,t1.type,t1.`createdBy`,t1.`createdDate`,t1.`editedDate`,t1.status,t1.acl,t1.groups,t1.`readGroups`,t1.users,t1.`readUsers`,t1.deleted,if(t1.project = 0, t2.project, t1.project) as project')->from(TABLE_DOC)->alias('t1')
             ->leftJoin(TABLE_EXECUTION)->alias('t2')->on('t1.execution=t2.id')
             ->where('t1.deleted')->eq(0)
             ->beginIF($this->config->doc->notArticleType)->andWhere('t1.type')->notIN($this->config->doc->notArticleType)->fi()

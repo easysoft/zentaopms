@@ -253,7 +253,7 @@ class program extends control
 
             $programData = form::data(null, $programID)
                 ->add('closedBy', $this->app->user->account)
-                ->add('lastEditedBy', $this->app->user->account)
+                ->add('editedBy', $this->app->user->account)
                 ->get();
 
             $changes     = $this->program->close($programData, $program);
@@ -332,7 +332,7 @@ class program extends control
 
         if(!empty($_POST))
         {
-            $programData = form::data(null, $programID)->add('lastEditedBy', $this->app->user->account)->get();
+            $programData = form::data(null, $programID)->add('editedBy', $this->app->user->account)->get();
             $changes     = $this->program->activate($programData, $program);
             if(dao::isError()) return $this->send(array('result' => 'fail', 'message' => dao::getError()));
 
@@ -377,8 +377,8 @@ class program extends control
             $postData = fixer::input('post')
                 ->add('id', $programID)
                 ->setDefault('status', 'suspended')
-                ->setDefault('lastEditedBy', $this->app->user->account)
-                ->setDefault('lastEditedDate', helper::now())
+                ->setDefault('editedBy', $this->app->user->account)
+                ->setDefault('editedDate', helper::now())
                 ->setDefault('suspendedDate', helper::today())
                 ->stripTags($this->config->program->editor->suspend['id'], $this->config->allowedTags)
                 ->get();

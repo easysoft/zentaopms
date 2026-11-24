@@ -26,16 +26,16 @@ fields:
 - field: order
   note: 显示顺序
   range: 1-10
-- field: addedBy
+- field: createdBy
   note: 创建者，包含admin和普通用户
   range: admin,user1,admin,user1,admin,admin,user2,admin,user3,admin
-- field: addedDate
+- field: createdDate
   note: 创建时间
   range: 2024-01-01 00:00:00
-- field: lastEditedBy
+- field: editedBy
   note: 最后修改者
   range: admin
-- field: lastEditedDate
+- field: editedDate
   note: 最后修改时间
   range: 2024-05-01 00:00:00
 - field: deleted

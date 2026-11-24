@@ -10,7 +10,7 @@ title=测试 kanbanModel->createColumn();
 timeout=0
 cid=0
 
-- 当前列数为 4 时新增列背景色 @eff9fe
+- 当前列数为 4 时新增列背景色 @d4dbed
 - 新增列名称 @新增列
 - 新增列排序 @5
 - 新增列父列为 0 @0
@@ -45,7 +45,7 @@ $newColumn->order   = 5;
 
 $result = $kanban->createColumnWithBackgroundTest(999999, $newColumn);
 
-r(ltrim($result->backgroundColor, '#')) && p() && e('eff9fe');
+r(ltrim($result->backgroundColor, '#')) && p() && e('d4dbed');
 r($result->name) && p() && e('新增列');
 r($result->order) && p() && e('5');
 r($result->parent) && p() && e('0');

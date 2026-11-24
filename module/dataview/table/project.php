@@ -25,8 +25,8 @@ $schema->fields['PO']          = array('type' => 'user',   'name' => $this->lang
 $schema->fields['PM']          = array('type' => 'user',   'name' => $this->lang->project->common . $this->lang->project->PM);
 $schema->fields['QD']          = array('type' => 'user',   'name' => $this->lang->project->QD);
 $schema->fields['RD']          = array('type' => 'user',   'name' => $this->lang->project->RD);
-$schema->fields['openedBy']    = array('type' => 'user',   'name' => $this->lang->project->openedBy);
-$schema->fields['openedDate']  = array('type' => 'date',   'name' => $this->lang->project->openedDate);
+$schema->fields['createdBy']    = array('type' => 'user',   'name' => $this->lang->project->createdBy);
+$schema->fields['createdDate']  = array('type' => 'date',   'name' => $this->lang->project->createdDate);
 $schema->fields['realBegan']   = array('type' => 'date',   'name' => $this->lang->project->realBegan);
 $schema->fields['realEnd']     = array('type' => 'date',   'name' => $this->lang->project->realEnd);
 $schema->fields['closedBy']    = array('type' => 'user',   'name' => $this->lang->project->closedBy);

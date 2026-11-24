@@ -29,12 +29,12 @@ class projectZen extends project
             ->setIF($this->post->multiple != 'on', 'multiple', '0')
             ->setIF($this->post->multiple == 'on' || !in_array($this->post->model, array('scrum', 'kanban')) || $this->config->vision == 'lite', 'multiple', '1')
             ->setIF($this->post->model == 'ipd', 'stageBy', 'project')
-            ->setDefault('openedBy', $this->app->user->account)
-            ->setDefault('openedDate', helper::now())
+            ->setDefault('createdBy', $this->app->user->account)
+            ->setDefault('createdDate', helper::now())
             ->setDefault('storyType', 'story') // API post data has no storyType.
             ->setDefault('team', $this->post->name)
-            ->setDefault('lastEditedBy', $this->app->user->account)
-            ->setDefault('lastEditedDate', helper::now())
+            ->setDefault('editedBy', $this->app->user->account)
+            ->setDefault('editedDate', helper::now())
             ->setDefault('days', '0')
             ->add('type', 'project')
             ->join('whitelist', ',')
@@ -101,8 +101,8 @@ class projectZen extends project
         }
 
         $project = $postData->setDefault('team', $this->post->name)
-            ->setDefault('lastEditedBy', $this->app->user->account)
-            ->setDefault('lastEditedDate', helper::now())
+            ->setDefault('editedBy', $this->app->user->account)
+            ->setDefault('editedDate', helper::now())
             ->setDefault('days', '0')
             ->setIF($this->post->longTime || $this->post->delta == '999', 'end', LONG_TIME)
             ->setIF($this->post->longTime || $this->post->delta == '999', 'days', 0)
@@ -569,8 +569,8 @@ class projectZen extends project
     protected function prepareStartExtras(object $postData): object
     {
         return $postData->add('status', 'doing')
-            ->add('lastEditedBy', $this->app->user->account)
-            ->add('lastEditedDate', helper::now())
+            ->add('editedBy', $this->app->user->account)
+            ->add('editedDate', helper::now())
             ->get();
     }
 
@@ -589,8 +589,8 @@ class projectZen extends project
 
         return $postData->add('id', $projectID)
             ->setDefault('status', 'suspended')
-            ->setDefault('lastEditedBy', $this->app->user->account)
-            ->setDefault('lastEditedDate', helper::now())
+            ->setDefault('editedBy', $this->app->user->account)
+            ->setDefault('editedDate', helper::now())
             ->setDefault('suspendedDate', helper::now())
             ->stripTags($editorIdList, $this->config->allowedTags)
             ->get();
@@ -613,8 +613,8 @@ class projectZen extends project
             ->setDefault('status', 'closed')
             ->setDefault('closedBy', $this->app->user->account)
             ->setDefault('closedDate', helper::now())
-            ->setDefault('lastEditedBy', $this->app->user->account)
-            ->setDefault('lastEditedDate', helper::now())
+            ->setDefault('editedBy', $this->app->user->account)
+            ->setDefault('editedDate', helper::now())
             ->stripTags($editorIdList, $this->config->allowedTags)
             ->get();
     }
@@ -1126,8 +1126,8 @@ class projectZen extends project
         return $postData->add('id', $projectID)
             ->setDefault('realEnd', null)
             ->setDefault('status', 'doing')
-            ->setDefault('lastEditedBy', $this->app->user->account)
-            ->setDefault('lastEditedDate', helper::now())
+            ->setDefault('editedBy', $this->app->user->account)
+            ->setDefault('editedDate', helper::now())
             ->setIF($rawdata->begin == '0000-00-00', 'begin', '')
             ->setIF($rawdata->end   == '0000-00-00', 'end', '')
             ->stripTags($editorIdList, $this->config->allowedTags)

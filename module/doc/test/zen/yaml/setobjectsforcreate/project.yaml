@@ -45,10 +45,10 @@ fields:
   note: 结束日期
   range: (D)-(+30D)
   format: YYYY-MM-DD
-- field: openedBy
+- field: createdBy
   note: 创建人
   range: admin
-- field: openedDate
+- field: createdDate
   note: 创建时间
   range: (w)-(-w)
   format: YYYY-MM-DD hh:mm:ss

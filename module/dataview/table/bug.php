@@ -41,8 +41,8 @@ $schema->fields['story']        = array('type' => 'object', 'name' => $this->lan
 $schema->fields['pri']          = array('type' => 'option', 'name' => $this->lang->bug->pri, 'options' => $this->lang->bug->priList);
 $schema->fields['assignedTo']   = array('type' => 'user',   'name' => $this->lang->bug->assignedTo);
 $schema->fields['assignedDate'] = array('type' => 'date',   'name' => $this->lang->bug->assignedDate);
-$schema->fields['openedBy']     = array('type' => 'user',   'name' => $this->lang->bug->openedBy);
-$schema->fields['openedDate']   = array('type' => 'date',   'name' => $this->lang->bug->openedDate);
+$schema->fields['createdBy']     = array('type' => 'user',   'name' => $this->lang->bug->createdBy);
+$schema->fields['createdDate']   = array('type' => 'date',   'name' => $this->lang->bug->createdDate);
 $schema->fields['resolvedBy']   = array('type' => 'user',   'name' => $this->lang->bug->resolvedBy);
 $schema->fields['resolution']   = array('type' => 'option', 'name' => $this->lang->bug->resolution, 'options' => $this->lang->bug->resolutionList);
 $schema->fields['resolvedDate'] = array('type' => 'date',   'name' => $this->lang->bug->resolvedDate);

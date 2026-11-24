@@ -100,7 +100,7 @@ $lang->my->auditField->product    = '所属产品';
 $lang->my->auditField->reviewer   = '审批人';
 $lang->my->auditField->opinion    = '审批意见';
 $lang->my->auditField->result     = '评审结果';
-$lang->my->auditField->openedBy   = '提交人';
+$lang->my->auditField->createdBy   = '提交人';
 $lang->my->auditField->time       = '提交时间';
 $lang->my->auditField->reviewTime = '评审时间';
 
@@ -224,24 +224,24 @@ $lang->my->featureBar['work']['requirement']['reviewBy'] = '待我评审';
 $lang->my->featureBar['work']['story'] = $lang->my->featureBar['work']['requirement'];
 $lang->my->featureBar['work']['bug']   = $lang->my->featureBar['work']['task'];
 
-$lang->my->featureBar['contribute']['task']['openedBy']   = '由我创建';
+$lang->my->featureBar['contribute']['task']['createdBy']   = '由我创建';
 $lang->my->featureBar['contribute']['task']['finishedBy'] = '由我完成';
 $lang->my->featureBar['contribute']['task']['myInvolved'] = '由我参与';
 $lang->my->featureBar['contribute']['task']['closedBy']   = '由我关闭';
 $lang->my->featureBar['contribute']['task']['canceledBy'] = '由我取消';
 $lang->my->featureBar['contribute']['task']['assignedBy'] = '由我指派';
 
-$lang->my->featureBar['contribute']['epic']['openedBy']   = '由我创建';
+$lang->my->featureBar['contribute']['epic']['createdBy']   = '由我创建';
 $lang->my->featureBar['contribute']['epic']['reviewedBy'] = '我评审过';
 $lang->my->featureBar['contribute']['epic']['closedBy']   = '由我关闭';
 $lang->my->featureBar['contribute']['epic']['assignedBy'] = '由我指派';
 
-$lang->my->featureBar['contribute']['requirement']['openedBy']   = '由我创建';
+$lang->my->featureBar['contribute']['requirement']['createdBy']   = '由我创建';
 $lang->my->featureBar['contribute']['requirement']['reviewedBy'] = '我评审过';
 $lang->my->featureBar['contribute']['requirement']['closedBy']   = '由我关闭';
 $lang->my->featureBar['contribute']['requirement']['assignedBy'] = '由我指派';
 
-$lang->my->featureBar['contribute']['bug']['openedBy']   = '由我创建';
+$lang->my->featureBar['contribute']['bug']['createdBy']   = '由我创建';
 $lang->my->featureBar['contribute']['bug']['resolvedBy'] = '由我解决';
 $lang->my->featureBar['contribute']['bug']['closedBy']   = '由我关闭';
 $lang->my->featureBar['contribute']['bug']['assignedBy'] = '由我指派';

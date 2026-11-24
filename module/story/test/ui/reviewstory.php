@@ -34,7 +34,7 @@ $story->title->range('1-9')->prefix('草稿需求');
 $story->type->range('story{3}, requirement{3}, epic{3}');
 $story->stage->range('wait');
 $story->status->range('reviewing');
-$story->openedBy->range('admin');
+$story->createdBy->range('admin');
 $story->version->range('1');
 $story->assignedTo->range('[]');
 $story->reviewedBy->range('[]');

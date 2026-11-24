@@ -614,7 +614,7 @@ class searchModel extends model
             ->markRight(1)
             ->orWhere('(`objectType`')->in($filterObjects)
             ->markRight(2)
-            ->andWhere('`addedDate`')->le(helper::now())
+            ->andWhere('`createdDate`')->le(helper::now())
             ->groupBy('`objectType`')
             ->fetchPairs();
         arsort($typeCount);
@@ -682,7 +682,7 @@ class searchModel extends model
             ->markRight(1)
             ->orWhere('(`objectType`')->in($filterObjects)
             ->markRight(2)
-            ->andWhere('`addedDate`')->le(helper::now())
+            ->andWhere('`createdDate`')->le(helper::now())
             ->orderBy('score_desc, `editedDate`_desc')
             ->query();
 
@@ -728,7 +728,7 @@ class searchModel extends model
         $index->objectType = $objectType;
         $index->objectID   = $object->{$fields->id};
         $index->title      = $object->{$fields->title};
-        $index->addedDate  = !empty($object->{$fields->addedDate})  ? (!helper::isZeroDate($object->{$fields->addedDate})  ? $object->{$fields->addedDate}  : NULL) : NULL;
+        $index->createdDate  = !empty($object->{$fields->createdDate})  ? (!helper::isZeroDate($object->{$fields->createdDate})  ? $object->{$fields->createdDate}  : NULL) : NULL;
         $index->editedDate = !empty($object->{$fields->editedDate}) ? (!helper::isZeroDate($object->{$fields->editedDate}) ? $object->{$fields->editedDate} : NULL) : NULL;
         $index->vision     = isset($object->vision) ? $object->vision : 'rnd';
 

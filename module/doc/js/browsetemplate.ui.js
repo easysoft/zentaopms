@@ -13,14 +13,14 @@ function getTableOptions(options, info)
 {
     const lang = getDocAppLang();
 
-    options.data.sort((a, b) => a.addedDate > b.addedDate ? -1 : 1);
+    options.data.sort((a, b) => a.createdDate > b.createdDate ? -1 : 1);
 
     templateCols = [];
     templateCols.push({...options.cols.find(col => col.name === 'rawID'), type: 'id'});
 
     let title      = options.cols.find(col => col.name == 'title');
-    let addedBy    = options.cols.find(col => col.name == 'addedBy');
-    let addedDate  = options.cols.find(col => col.name == 'addedDate');
+    let createdBy    = options.cols.find(col => col.name == 'createdBy');
+    let createdDate  = options.cols.find(col => col.name == 'createdDate');
     let editedBy   = options.cols.find(col => col.name == 'editedBy');
     let editedDate = options.cols.find(col => col.name == 'editedDate');
     let actionsCol = options.cols.find(col => col.name == 'actions');
@@ -29,16 +29,16 @@ function getTableOptions(options, info)
     let descCol    = {name: 'templateDesc', title: lang.tableCols.desc, type: 'desc', sort: true}
 
     title.title      = lang.tableCols.title;
-    addedBy.title    = lang.tableCols.addedBy;
-    addedDate.title  = lang.tableCols.addedDate;
+    createdBy.title    = lang.tableCols.createdBy;
+    createdDate.title  = lang.tableCols.createdDate;
     editedBy.title   = lang.tableCols.editedBy;
     editedDate.title = lang.tableCols.editedDate;
     actionsCol.title = lang.tableCols.actions;
 
     templateCols.push(title);
     templateCols.push(typeCol);
-    templateCols.push(addedBy);
-    templateCols.push(addedDate);
+    templateCols.push(createdBy);
+    templateCols.push(createdDate);
     templateCols.push(editedBy);
     templateCols.push(editedDate);
     templateCols.push(viewsCol);
@@ -394,8 +394,8 @@ function handleSaveDoc(doc)
             docApp.isSavingDoc = false;
             docApp.props.fetcher = $.createLink('doc', 'ajaxGetSpaceData', `type=template&spaceID=${docAppData.space}&picks={picks}&libID=${docAppData.lib}`);
             $(docApp.element).find('[zui-command^="saveDoc"],[zui-command^="saveNewDoc"]').removeAttr('disabled');
-            const {id, acl, users, addedBy} = doc;
-            if(acl == 'private' && addedBy !== currentUser)
+            const {id, acl, users, createdBy} = doc;
+            if(acl == 'private' && createdBy !== currentUser)
             {
                 if(docApp.hasEditingDoc)
                 {

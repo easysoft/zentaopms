@@ -44,8 +44,8 @@ $project->budget->range('100000,200000,300000,150000,250000');
 $project->budgetUnit->range('CNY');
 $project->begin->range('`2024-01-01`');
 $project->end->range('`2024-12-31`');
-$project->openedBy->range('admin');
-$project->openedDate->range('`2024-01-01`');
+$project->createdBy->range('admin');
+$project->createdDate->range('`2024-01-01`');
 $project->gen(5);
 
 $story = zenData('story');
@@ -56,7 +56,7 @@ $story->type->range('story');
 $story->status->range('active,draft,closed,active,active,draft,active,closed,active,active,draft,closed,active,active,draft');
 $story->estimate->range('1-5:R');
 $story->version->range('1');
-$story->openedBy->range('admin');
+$story->createdBy->range('admin');
 $story->gen(15);
 
 $projectStory = zenData('projectstory');
@@ -75,8 +75,8 @@ $execution->type->range('sprint{7},stage{3}');
 $execution->status->range('doing{6},wait{2},suspended{2}');
 $execution->grade->range('2');
 $execution->auth->range('extend');
-$execution->openedBy->range('admin');
-$execution->openedDate->range('`2024-01-01`');
+$execution->createdBy->range('admin');
+$execution->createdDate->range('`2024-01-01`');
 $execution->gen(10);
 
 su('admin');

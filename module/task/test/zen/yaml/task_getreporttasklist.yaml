@@ -29,8 +29,8 @@ fields:
   range: '0{6},1-5{10},6-10{4}'
 - field: assignedTo
   range: 'admin{5},user1{6},user2{4},user3{3},[]{2}'
-- field: openedBy
+- field: createdBy
   range: 'admin{10},user1{6},user2{4}'
-- field: openedDate
+- field: createdDate
   range: '20240101 000000:20240131 235959'
   format: 'YYYY-MM-DD hh:mm:ss'

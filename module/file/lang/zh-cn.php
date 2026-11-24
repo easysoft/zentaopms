@@ -52,8 +52,8 @@ $lang->file->untitled  = '未命名';
 $lang->file->extension = '文件类型';
 $lang->file->size      = '大小';
 $lang->file->encoding  = '编码';
-$lang->file->addedBy   = '由谁添加';
-$lang->file->addedDate = '添加时间';
+$lang->file->createdBy   = '由谁添加';
+$lang->file->createdDate = '添加时间';
 $lang->file->downloads = '下载次数';
 $lang->file->extra     = '备注';
 

@@ -10,7 +10,7 @@ $execution->name->range('1-6')->prefix('执行');
 $execution->type->range('project,sprint,stage,kanban,sprint,stage');
 $execution->model->range('scrum,``{5}');
 $execution->status->range('wait{3},suspended,closed,doing');
-$execution->openedBy->range('admin,user1');
+$execution->createdBy->range('admin,user1');
 $execution->begin->range('20220112 000000:0')->type('timestamp')->format('YY/MM/DD');
 $execution->end->range('20220212 000000:0')->type('timestamp')->format('YY/MM/DD');
 $execution->gen(6);

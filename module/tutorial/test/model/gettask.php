@@ -19,7 +19,7 @@ cid=19484
 - 步骤4：测试任务对象的优先级和估算信息
  - 属性pri @3
  - 属性estimate @0
-- 步骤5：测试任务对象的用户分配信息属性openedBy @admin
+- 步骤5：测试任务对象的用户分配信息属性createdBy @admin
 
 */
 
@@ -38,4 +38,4 @@ r($tutorialTest->getTaskTest()) && p('id,name') && e('1,Test task'); // 步骤1�
 r($tutorialTest->getTaskTest()) && p('project,execution') && e('2,3'); // 步骤2：测试任务对象的项目和执行信息
 r($tutorialTest->getTaskTest()) && p('status,type') && e('wait,devel'); // 步骤3：测试任务对象的状态和类型信息
 r($tutorialTest->getTaskTest()) && p('pri,estimate') && e('3,0'); // 步骤4：测试任务对象的优先级和估算信息
-r($tutorialTest->getTaskTest()) && p('openedBy') && e('admin'); // 步骤5：测试任务对象的用户分配信息
+r($tutorialTest->getTaskTest()) && p('createdBy') && e('admin'); // 步骤5：测试任务对象的用户分配信息

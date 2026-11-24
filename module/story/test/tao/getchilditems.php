@@ -31,7 +31,7 @@ $story->product->range('1');
 $story->title->range('父需求1,父需求2,父需求3,子需求1,子需求2,子需求3,独立需求1,独立需求2,独立需求3,独立需求4');
 $story->type->range('story');
 $story->status->range('active,active,active,closed,active,active,active,active,active,active');
-$story->openedBy->range('admin');
+$story->createdBy->range('admin');
 $story->deleted->range('0');
 $story->gen(10);
 
@@ -42,7 +42,7 @@ $task->execution->range('1');
 $task->name->range('任务1,任务2,任务3,任务4,任务5,任务6,任务7,任务8,任务9,任务10');
 $task->type->range('devel');
 $task->status->range('done,done,doing,wait,done,closed,cancel,wait,wait,wait');
-$task->openedBy->range('admin');
+$task->createdBy->range('admin');
 $task->deleted->range('0');
 $task->gen(10);
 

@@ -176,41 +176,48 @@ class myZen extends my
      * 展示待处理的数量。
      * Show to-do work count.
      *
-     * @param  int    $recTotal
-     * @param  int    $recPerPage
-     * @param  int    $pageID
+     * @param  string    $module
+     * @param  int       $recTotal
+     * @param  int       $recPerPage
+     * @param  int       $pageID
      * @access public
-     * @return array
+     * @return array|int
      */
-    public function showWorkCount(int $recTotal = 0, int $recPerPage = 20, int $pageID = 1): array
+    public function showWorkCount($module = 'all', int $recTotal = 0, int $recPerPage = 20, int $pageID = 1): int|array
     {
         /* Load pager. */
         $this->app->loadClass('pager', true);
         if($this->app->getViewType() == 'mhtml') $recPerPage = 10;
         $pager = pager::init($recTotal, $recPerPage, $pageID);
 
-        $count = array('task' => 0, 'aitask' => 0, 'story' => 0, 'bug' => 0, 'case' => 0, 'testtask' => 0, 'requirement' => 0, 'issue' => 0, 'risk' => 0, 'reviewissue' => 0, 'qa' => 0, 'meeting' => 0, 'ticket' => 0, 'feedback' => 0);
+        $count = array('task' => 0, 'aitask' => 0, 'story' => 0, 'bug' => 0, 'testcase' => 0, 'testtask' => 0, 'requirement' => 0, 'issue' => 0, 'risk' => 0, 'reviewissue' => 0, 'nc' => 0, 'myMeeting' => 0, 'ticket' => 0, 'feedback' => 0);
 
         /* Get the number of tasks assigned to me. */
-        $this->loadModel('task')->getUserTasks($this->app->user->account, 'assignedTo', 0, $pager);
-        $count['task'] = $pager->recTotal;
+        if($module == 'all' || $module == 'task')
+        {
+            $this->loadModel('task')->getUserTasks($this->app->user->account, 'assignedTo', 0, $pager);
+            $count['task'] = $pager->recTotal;
+        }
 
         /* Get the number of stories assigned to me. */
-        $pager->recTotal = 0;
-        $this->loadModel('story')->getUserStories($this->app->user->account, 'assignedTo', 'id_desc', $pager, 'story', false, 'all');
-        $assignedToStoryCount = $pager->recTotal;
+        if($module == 'all' || $module == 'story')
+        {
+            $pager->recTotal = 0;
+            $this->loadModel('story')->getUserStories($this->app->user->account, 'assignedTo', 'id_desc', $pager, 'story', false, 'all');
+            $assignedToStoryCount = $pager->recTotal;
 
-        $pager->recTotal = 0;
-        $this->story->getUserStories($this->app->user->account, 'reviewBy', 'id_desc', $pager, 'story', false, 'all');
-        $reviewByStoryCount = $pager->recTotal;
-        $count['story']     = $assignedToStoryCount + $reviewByStoryCount;
+            $pager->recTotal = 0;
+            $this->story->getUserStories($this->app->user->account, 'reviewBy', 'id_desc', $pager, 'story', false, 'all');
+            $reviewByStoryCount = $pager->recTotal;
+            $count['story']     = $assignedToStoryCount + $reviewByStoryCount;
+        }
 
-        $isOpenedURAndSR  = $this->config->URAndSR ? 1 : 0;
-        if($isOpenedURAndSR)
+        $isOpenedURAndSR = $this->config->URAndSR ? 1 : 0;
+        if($isOpenedURAndSR && ($module == 'all' || $module == 'requirement'))
         {
             /* Get the number of requirements assigned to me. */
             $pager->recTotal = 0;
-            $this->story->getUserStories($this->app->user->account, 'assignedTo', 'id_desc', $pager, 'requirement', false, 'all');
+            $this->loadModel('story')->getUserStories($this->app->user->account, 'assignedTo', 'id_desc', $pager, 'requirement', false, 'all');
             $assignedRequirementCount = $pager->recTotal;
 
             $pager->recTotal = 0;
@@ -219,10 +226,10 @@ class myZen extends my
             $count['requirement']     = $assignedRequirementCount + $reviewByRequirementCount;
         }
 
-        if($this->config->enableER)
+        if($this->config->enableER && ($module == 'all' || $module == 'epic'))
         {
             $pager->recTotal = 0;
-            $this->story->getUserStories($this->app->user->account, 'assignedTo', 'id_desc', $pager, 'epic', false, 'all');
+            $this->loadModel('story')->getUserStories($this->app->user->account, 'assignedTo', 'id_desc', $pager, 'epic', false, 'all');
             $assignedEpicCount = $pager->recTotal;
 
             $pager->recTotal = 0;
@@ -232,39 +239,46 @@ class myZen extends my
         }
 
         /* Get the number of bugs assigned to me. */
-        $pager->recTotal = 0;
-        $this->loadModel('bug')->getUserBugs($this->app->user->account, 'assignedTo', 'id_desc', 0, $pager);
-        $count['bug'] = $pager->recTotal;
+        if($module == 'all' || $module == 'bug')
+        {
+            $pager->recTotal = 0;
+            $this->loadModel('bug')->getUserBugs($this->app->user->account, 'assignedTo', 'id_desc', 0, $pager);
+            $count['bug'] = $pager->recTotal;
+        }
 
         /* Get the number of testcases assigned to me. */
-        $pager->recTotal = 0;
-        $this->loadModel('testcase')->getByAssignedTo($this->app->user->account, 'skip', 'id_desc', $pager);
-        $count['case'] = $pager->recTotal;
+        if($module == 'all' || $module == 'testcase')
+        {
+            $pager->recTotal = 0;
+            $this->loadModel('testcase')->getByAssignedTo($this->app->user->account, 'skip', 'id_desc', $pager);
+            $count['testcase'] = $pager->recTotal;
+        }
 
         /* Get the number of testtasks assigned to me. */
+        if($module == 'all' || $module == 'testtask')
+        {
+            $pager->recTotal = 0;
+            $this->loadModel('testtask')->getByUser($this->app->user->account, $pager, 'id_desc', 'wait');
+            $count['testtask'] = $pager->recTotal;
+        }
+
         $pager->recTotal = 0;
+        $count = $this->showWorkCountNotInOpen($module, $count, $pager);
 
-        $this->loadModel('testtask')->getByUser($this->app->user->account, $pager, 'id_desc', 'wait');
-        $count['testtask'] = $pager->recTotal;
-
-        $pager->recTotal = 0;
-        $count = $this->showWorkCountNotInOpen($count, $pager);
-
-        $this->view->todoCount       = $count;
-        $this->view->isOpenedURAndSR = $isOpenedURAndSR;
-        return $count;
+        return $module == 'all' ? $count : zget($count, $module, 0);
     }
 
     /**
      * 展示非开源版的待处理的数量。
      * Show to-do work count that not in open edition.
      *
+     * @param  string $module
      * @param  array  $count
      * @param  object $pager
      * @access public
      * @return array
      */
-    protected function showWorkCountNotInOpen(array $count, object $pager): array
+    protected function showWorkCountNotInOpen(string $module, array $count, object $pager): array
     {
         $isBiz = $this->config->edition == 'biz' ? 1 : 0;
         $isMax = $this->config->edition == 'max' ? 1 : 0;
@@ -272,23 +286,32 @@ class myZen extends my
 
         if(!in_array($this->config->edition, array('open', 'gitfox')))
         {
-            if(!empty($this->config->enableAITeammate))
+            if(!empty($this->config->enableAITeammate) && ($module == 'all' || $module == 'aitask'))
             {
                 $this->loadModel('aitask')->getList(0, 'done', 'id_desc', $pager, $this->app->user->account);
                 $count['aitask'] = $pager->recTotal;
             }
 
-            $pager->recTotal = 0;
-            $this->loadModel('feedback')->getList('assigntome', 'id_desc', $pager);
-            $count['feedback'] = $pager->recTotal;
+            if($module == 'all' || $module == 'feedback')
+            {
+                $pager->recTotal = 0;
+                $this->loadModel('feedback')->getList('assigntome', 'id_desc', $pager);
+                $count['feedback'] = $pager->recTotal;
+            }
 
-            $pager->recTotal = 0;
-            $this->session->set('ticketBrowseType', 'assignedtome', 'feedback');
-            $this->loadModel('ticket')->getList('assignedtome', 'id_desc', $pager);
-            $count['ticket'] = $pager->recTotal;
+            if($module == 'all' || $module == 'ticket')
+            {
+                $pager->recTotal = 0;
+                $this->session->set('ticketBrowseType', 'assignedtome', 'feedback');
+                $this->loadModel('ticket')->getList('assignedtome', 'id_desc', $pager);
+                $count['ticket'] = $pager->recTotal;
+            }
 
             $flows = $this->loadModel('my')->getFlowPairs();
-            foreach($flows as $module => $name) $count[$module] = $this->my->getAssignedFlowCount($module);
+            foreach($flows as $flowModule => $name)
+            {
+                if($module == 'all' || $module == $flowModule) $count[$flowModule] = $this->my->getAssignedFlowCount($flowModule);
+            }
         }
 
         if($isMax || $isIPD)
@@ -296,38 +319,54 @@ class myZen extends my
             if($this->config->vision != 'or')
             {
                 /* Get the number of issues assigned to me. */
-                $pager->recTotal = 0;
-                $this->loadModel('issue')->getUserIssues('assignedTo', 0, $this->app->user->account, 'id_desc', $pager);
-                $count['issue'] = $pager->recTotal;
+                if($module == 'all' || $module == 'issue')
+                {
+                    $pager->recTotal = 0;
+                    $this->loadModel('issue')->getUserIssues('assignedTo', 0, $this->app->user->account, 'id_desc', $pager);
+                    $count['issue'] = $pager->recTotal;
+                }
 
                 /* Get the number of risks assigned to me. */
-                $pager->recTotal = 0;
-                $this->loadModel('risk')->getUserRisks('assignedTo', $this->app->user->account, 'id_desc', $pager);
-                $count['risk'] = $pager->recTotal;
+                if($module == 'all' || $module == 'risk')
+                {
+                    $pager->recTotal = 0;
+                    $this->loadModel('risk')->getUserRisks('assignedTo', $this->app->user->account, 'id_desc', $pager);
+                    $count['risk'] = $pager->recTotal;
+                }
 
                 /* Get the number of reviewissues assigned to me. */
-                $pager->recTotal = 0;
-                $this->loadModel('reviewissue')->getUserReviewissues('assignedTo', $this->app->user->account, 'id_desc', $pager);
-                $count['reviewissue'] = $pager->recTotal;
+                if($module == 'all' || $module == 'reviewissue')
+                {
+                    $pager->recTotal = 0;
+                    $this->loadModel('reviewissue')->getUserReviewissues('assignedTo', $this->app->user->account, 'id_desc', $pager);
+                    $count['reviewissue'] = $pager->recTotal;
+                }
 
                 /* Get the number of nc assigned to me. */
-                $pager->recTotal = 0;
-                $this->my->getNcList('assignedToMe', 'id_desc', $pager, 'active');
-                $ncCount = $pager->recTotal;
+                if($module == 'all' || $module == 'nc' || $module == 'auditplan')
+                {
+                    $pager->recTotal = 0;
+                    $this->my->getNcList('assignedToMe', 'id_desc', $pager, 'active');
+                    $ncCount = $pager->recTotal;
 
-                /* Get the number of nc assigned to me. */
-                $pager->recTotal = 0;
-                $this->loadModel('auditplan')->getList(0, 'project', 'myChecking', '', 'id_desc', $pager);
-                $auditplanCount = $pager->recTotal;
-                $count['qa']    = $ncCount + $auditplanCount;
+                    /* Get the number of nc assigned to me. */
+                    $pager->recTotal = 0;
+                    $this->loadModel('auditplan')->getList(0, 'project', 'myChecking', '', 'id_desc', $pager);
+                    $auditplanCount     = $pager->recTotal;
+                    $count['nc']        = $ncCount + $auditplanCount;
+                    $count['auditplan'] = $ncCount + $auditplanCount;
+                }
 
                 /* Get the number of meetings assigned to me. */
-                $pager->recTotal = 0;
-                $this->loadModel('meeting')->getListByUser('futureMeeting', 'id_desc', 0, $pager);
-                $count['meeting'] = $pager->recTotal;
+                if($module == 'all' || $module == 'myMeeting')
+                {
+                    $pager->recTotal = 0;
+                    $this->loadModel('meeting')->getListByUser('futureMeeting', 'id_desc', 0, $pager);
+                    $count['myMeeting'] = $pager->recTotal;
+                }
             }
 
-            if($isIPD && $this->config->vision == 'or')
+            if($isIPD && $this->config->vision == 'or' && ($module == 'all' || $module == 'demand'))
             {
                 /* Get the number of demands assigned to me. */
                 $pager->recTotal = 0;

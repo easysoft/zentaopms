@@ -66,7 +66,7 @@ $footToolbar = array('items' => array
 ), 'btnProps' => array('size' => 'sm', 'btnType' => 'secondary'));
 
 if($browseType == 'assignedTo') unset($config->my->task->dtable->fieldList['assignedTo']);
-if($browseType == 'openedBy')   unset($config->my->task->dtable->fieldList['openedBy']);
+if($browseType == 'createdBy')   unset($config->my->task->dtable->fieldList['createdBy']);
 if($browseType == 'finishedBy') unset($config->my->task->dtable->fieldList['finishedBy']);
 
 if(isset($config->my->task->dtable->fieldList['relatedObject']))

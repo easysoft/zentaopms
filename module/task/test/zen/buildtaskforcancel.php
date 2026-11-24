@@ -10,7 +10,7 @@ cid=18907
 - 步骤1：等待中任务取消情况
  - 属性status @cancel
  - 属性canceledBy @admin
- - 属性lastEditedBy @admin
+ - 属性editedBy @admin
 - 步骤2：进行中任务取消情况
  - 属性status @cancel
  - 属性assignedTo @admin
@@ -18,7 +18,7 @@ cid=18907
 - 步骤3：已完成任务取消情况
  - 属性status @cancel
  - 属性canceledBy @admin
- - 属性lastEditedBy @admin
+ - 属性editedBy @admin
 - 步骤4：暂停任务取消情况
  - 属性status @cancel
  - 属性assignedTo @admin
@@ -42,7 +42,7 @@ $task->name->range('任务{1-5}');
 $task->type->range('devel');
 $task->status->range('wait{2},doing{2},done{1}');
 $task->assignedTo->range('user1,user2,admin');
-$task->openedBy->range('admin');
+$task->createdBy->range('admin');
 $task->left->range('0,1,2,3,5');
 $task->consumed->range('0,1,2,3,5');
 $task->estimate->range('3,4,5,6,8');
@@ -69,15 +69,15 @@ $oldTask1 = new stdclass();
 $oldTask1->id = 1;
 $oldTask1->status = 'wait';
 $oldTask1->assignedTo = 'user1';
-$oldTask1->openedBy = 'admin';
+$oldTask1->createdBy = 'admin';
 $oldTask1->finishedDate = null;
-r($taskZenTest->buildTaskForCancelTest($oldTask1)) && p('status,canceledBy,lastEditedBy') && e('cancel,admin,admin'); // 步骤1：等待中任务取消情况
+r($taskZenTest->buildTaskForCancelTest($oldTask1)) && p('status,canceledBy,editedBy') && e('cancel,admin,admin'); // 步骤1：等待中任务取消情况
 
 $oldTask2 = new stdclass();
 $oldTask2->id = 2;
 $oldTask2->status = 'doing';
 $oldTask2->assignedTo = 'user2';
-$oldTask2->openedBy = 'admin';
+$oldTask2->createdBy = 'admin';
 $oldTask2->finishedDate = null;
 r($taskZenTest->buildTaskForCancelTest($oldTask2)) && p('status,assignedTo,finishedBy') && e('cancel,admin,~~'); // 步骤2：进行中任务取消情况
 
@@ -85,15 +85,15 @@ $oldTask3 = new stdclass();
 $oldTask3->id = 3;
 $oldTask3->status = 'done';
 $oldTask3->assignedTo = 'user1';
-$oldTask3->openedBy = 'admin';
+$oldTask3->createdBy = 'admin';
 $oldTask3->finishedDate = '2024-01-15 18:00:00';
-r($taskZenTest->buildTaskForCancelTest($oldTask3)) && p('status,canceledBy,lastEditedBy') && e('cancel,admin,admin'); // 步骤3：已完成任务取消情况
+r($taskZenTest->buildTaskForCancelTest($oldTask3)) && p('status,canceledBy,editedBy') && e('cancel,admin,admin'); // 步骤3：已完成任务取消情况
 
 $oldTask4 = new stdclass();
 $oldTask4->id = 4;
 $oldTask4->status = 'pause';
 $oldTask4->assignedTo = 'admin';
-$oldTask4->openedBy = 'admin';
+$oldTask4->createdBy = 'admin';
 $oldTask4->finishedDate = null;
 r($taskZenTest->buildTaskForCancelTest($oldTask4)) && p('status,assignedTo,finishedBy') && e('cancel,admin,~~'); // 步骤4：暂停任务取消情况
 
@@ -101,6 +101,6 @@ $oldTask5 = new stdclass();
 $oldTask5->id = 5;
 $oldTask5->status = 'wait';
 $oldTask5->assignedTo = 'user3';
-$oldTask5->openedBy = 'user1';
+$oldTask5->createdBy = 'user1';
 $oldTask5->finishedDate = null;
 r($taskZenTest->buildTaskForCancelTest($oldTask5)) && p('status,canceledBy') && e('cancel,admin'); // 步骤5：验证取消日期和操作者设置正确

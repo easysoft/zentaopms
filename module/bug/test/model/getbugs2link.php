@@ -30,7 +30,7 @@ function initData()
     $bug->status->range("resolved,active,closed");
     $bug->plan->range('1,0');
     $bug->assignedTo->range('admin');
-    $bug->openedBy->range('admin');
+    $bug->createdBy->range('admin');
     $bug->resolvedBy->range('admin');
     $bug->confirmed->range('0,1');
     $bug->resolution->range('postponed,fixed');

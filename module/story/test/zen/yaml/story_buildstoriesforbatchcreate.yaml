@@ -72,11 +72,11 @@ fields:
   note: 需求阶段
   range: wait{30},planned{25},projected{20},developing{15},testing{10}
   format: ""
-- field: openedBy
+- field: createdBy
   note: 由谁创建
   range: admin{40},user1{30},user2{20},tester{10}
   format: ""
-- field: openedDate
+- field: createdDate
   note: 创建时间
   range: (-7d)-(now):1d
   format: YYYY-MM-DD hh:mm:ss

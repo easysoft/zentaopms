@@ -21,9 +21,9 @@ fields:
   range: 1-4
 - field: status
   range: resolved{15},closed{5}
-- field: openedBy
+- field: createdBy
   range: admin,user1,user2,test
-- field: openedDate
+- field: createdDate
   range: 2023-01-01 00:00:00-2023-12-31 23:59:59
 - field: resolvedBy
   range: admin{8},user1{6},user2{4},tester{2}

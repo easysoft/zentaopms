@@ -448,13 +448,13 @@ $lang->block->feedbackCount = '反饋數';
 $lang->block->typeList = new stdclass();
 
 $lang->block->typeList->task['assignedTo'] = '指派給我';
-$lang->block->typeList->task['openedBy']   = '由我創建';
+$lang->block->typeList->task['createdBy']   = '由我創建';
 $lang->block->typeList->task['finishedBy'] = '由我完成';
 $lang->block->typeList->task['closedBy']   = '由我關閉';
 $lang->block->typeList->task['canceledBy'] = '由我取消';
 
 $lang->block->typeList->bug['assignedTo'] = '指派給我';
-$lang->block->typeList->bug['openedBy']   = '由我創建';
+$lang->block->typeList->bug['createdBy']   = '由我創建';
 $lang->block->typeList->bug['resolvedBy'] = '由我解決';
 $lang->block->typeList->bug['closedBy']   = '由我關閉';
 
@@ -462,7 +462,7 @@ $lang->block->typeList->case['assigntome'] = '指派給我';
 $lang->block->typeList->case['openedbyme'] = '由我創建';
 
 $lang->block->typeList->story['assignedTo'] = '指派給我';
-$lang->block->typeList->story['openedBy']   = '由我創建';
+$lang->block->typeList->story['createdBy']   = '由我創建';
 $lang->block->typeList->story['reviewedBy'] = '我評審過';
 $lang->block->typeList->story['closedBy']   = '由我關閉';
 

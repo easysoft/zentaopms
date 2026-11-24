@@ -51,11 +51,11 @@ fields:
   range: '[admin{3}, user1{2}, user2{2}, {3}]'
   note: 指派给用户
 
-- field: openedBy
+- field: createdBy
   range: 'admin'
   note: 由谁创建
 
-- field: openedDate
+- field: createdDate
   range: '(-3D)-(-1D)'
   format: 'YYYY-MM-DD hh:mm:ss'
   note: 创建时间

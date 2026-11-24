@@ -57,10 +57,10 @@ fields:
 - field: faq
   note: FAQ ID
   range: 0
-- field: openedBy
+- field: createdBy
   note: 创建者
   range: admin{20},user1{20},user2{20},user3{20},user4{20}
-- field: openedDate
+- field: createdDate
   note: 创建日期
   range: (-30D)-now:1D
   format: YYYY-MM-DD hh:mm:ss

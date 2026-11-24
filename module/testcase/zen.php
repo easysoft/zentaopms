@@ -670,8 +670,8 @@ class testcaseZen extends testcase
 
         $case = $formData->add('id', $oldCase->id)
             ->add('version', $stepChanged ? (int)$oldCase->version + 1 : (int)$oldCase->version)
-            ->add('lastEditedBy', $this->app->user->account)
-            ->add('lastEditedDate', helper::now())
+            ->add('editedBy', $this->app->user->account)
+            ->add('editedDate', helper::now())
             ->add('stepChanged', $stepChanged)
             ->setForce('status', $status)
             ->setDefault('story,branch', 0)
@@ -1395,8 +1395,8 @@ class testcaseZen extends testcase
             $testcase->product      = $productID;
             $testcase->project      = $projectID;
             $testcase->execution    = $executionID;
-            $testcase->openedBy     = $account;
-            $testcase->openedDate   = $now;
+            $testcase->createdBy     = $account;
+            $testcase->createdDate   = $now;
             $testcase->status       = $forceNotReview || $testcase->review == 0 ? 'normal' : 'wait';
             $testcase->version      = 1;
             $testcase->storyVersion = isset($storyVersions[$testcase->story]) ? $storyVersions[$testcase->story] : 0;
@@ -1439,8 +1439,8 @@ class testcaseZen extends testcase
             $oldCase = $oldCases[$caseID];
             $case->id             = $caseID;
             $case->product        = $oldCase->product;
-            $case->lastEditedBy   = $account;
-            $case->lastEditedDate = $now;
+            $case->editedBy   = $account;
+            $case->editedDate = $now;
             if(!isset($case->precondition)) $case->precondition = $oldCase->precondition;
             if(!empty($case->story) && $case->story != $oldCase->story && !empty($storyVersions[$case->story])) $case->storyVersion = $storyVersions[$case->story];
 
@@ -1499,8 +1499,8 @@ class testcaseZen extends testcase
 
                 $case->id             = $case->rawID;
                 $case->product        = $productID;
-                $case->lastEditedBy   = $account;
-                $case->lastEditedDate = $now;
+                $case->editedBy   = $account;
+                $case->editedDate = $now;
                 $case->version        = $stepChanged ? $oldCase->version + 1 : $oldCase->version;
                 if($case->story != $oldCase->story) $case->storyVersion = zget($storyVersionPairs, $case->story, 1);
 
@@ -1513,8 +1513,8 @@ class testcaseZen extends testcase
             {
                 $case->product    = $productID;
                 $case->version    = 1;
-                $case->openedBy   = $this->app->user->account;
-                $case->openedDate = $now;
+                $case->createdBy   = $this->app->user->account;
+                $case->createdDate = $now;
                 $case->status     = !$forceNotReview ? 'wait' : 'normal';
                 if($this->app->tab == 'project') $case->project = $this->session->project;
                 if($case->story) $case->storyVersion = zget($storyVersionPairs, $case->story, 1);
@@ -1571,8 +1571,8 @@ class testcaseZen extends testcase
             {
                 $case->type       = 'feature';
                 $case->status     = !$forceNotReview ? 'wait' : 'normal';
-                $case->openedBy   = $account;
-                $case->openedDate = $now;
+                $case->createdBy   = $account;
+                $case->createdDate = $now;
             }
             else
             {
@@ -1584,8 +1584,8 @@ class testcaseZen extends testcase
                 if($stepChanged && !$forceNotReview) $case->status = 'wait';
 
                 $case->id             = $caseID;
-                $case->lastEditedBy   = $account;
-                $case->lastEditedDate = $now;
+                $case->editedBy   = $account;
+                $case->editedDate = $now;
             }
             $cases[] = $case;
         }
@@ -2072,17 +2072,17 @@ class testcaseZen extends testcase
 
         if(!isset($libCases[$case->id]))
         {
-            $case->openedBy   = $this->app->user->account;
-            $case->openedDate = helper::now();
-            unset($case->id, $case->version, $case->lastEditedBy, $case->lastEditedDate);
+            $case->createdBy   = $this->app->user->account;
+            $case->createdDate = helper::now();
+            unset($case->id, $case->version, $case->editedBy, $case->editedDate);
         }
         else
         {
             $libCaseList = array_keys($libCases[$case->id]);
             $libCaseID   = $libCaseList[0];
 
-            $case->lastEditedBy   = $this->app->user->account;
-            $case->lastEditedDate = helper::now();
+            $case->editedBy   = $this->app->user->account;
+            $case->editedDate = helper::now();
             $case->version        = (int)$libCases[$case->id][$libCaseID]->version + 1;
             $case->id             = $libCaseID;
         }
@@ -2487,8 +2487,8 @@ class testcaseZen extends testcase
         $case = form::data($this->config->testcase->form->review, $caseID)->add('id', $caseID)
             ->setForce('status', $status)
             ->setDefault('reviewedDate', substr($now, 0, 10))
-            ->setDefault('lastEditedBy', $this->app->user->account)
-            ->setDefault('lastEditedDate', $now)
+            ->setDefault('editedBy', $this->app->user->account)
+            ->setDefault('editedDate', $now)
             ->join('reviewedBy', ',')
             ->stripTags($this->config->testcase->editor->review['id'], $this->config->allowedTags)
             ->get();
@@ -2828,8 +2828,8 @@ class testcaseZen extends testcase
         $case->stepDesc       = '';
         $case->stepExpect     = '';
         $case->real           = '';
-        $case->openedDate     = !helper::isZeroDate($case->openedDate)     ? substr($case->openedDate, 0, 10)     : '';
-        $case->lastEditedDate = !helper::isZeroDate($case->lastEditedDate) ? substr($case->lastEditedDate, 0, 10) : '';
+        $case->createdDate     = !helper::isZeroDate($case->createdDate)     ? substr($case->createdDate, 0, 10)     : '';
+        $case->editedDate = !helper::isZeroDate($case->editedDate) ? substr($case->editedDate, 0, 10) : '';
         $case->lastRunDate    = !helper::isZeroDate($case->lastRunDate)    ? $case->lastRunDate                   : '';
 
         $case->product = isset($products[$case->product])     ? $products[$case->product] . "(#$case->product)"     : '';
@@ -2841,8 +2841,8 @@ class testcaseZen extends testcase
         $case->pri           = zget($this->lang->testcase->priList, $case->pri);
         $case->type          = zget($this->lang->testcase->typeList, $case->type);
         $case->status        = $this->processStatus('testcase', $case);
-        $case->openedBy      = zget($users, $case->openedBy);
-        $case->lastEditedBy  = zget($users, $case->lastEditedBy);
+        $case->createdBy      = zget($users, $case->createdBy);
+        $case->editedBy  = zget($users, $case->editedBy);
         $case->lastRunner    = zget($users, $case->lastRunner);
         $case->lastRunResult = zget($this->lang->testcase->resultList, $case->lastRunResult);
 
@@ -3137,7 +3137,7 @@ class testcaseZen extends testcase
      */
     public function getStatusForUpdate(object $case): bool|array
     {
-        if($this->post->lastEditedDate && $case->lastEditedDate != $this->post->lastEditedDate)
+        if($this->post->editedDate && $case->editedDate != $this->post->editedDate)
         {
             dao::$errors['message'][] = $this->lang->error->editedByOther;
             return false;

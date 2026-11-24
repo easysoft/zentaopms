@@ -56,19 +56,19 @@ fields:
   note: 用例状态
   range: 'wait{3},active{4},blocked{2},investigating{1}'
   format: ""
-- field: openedBy
+- field: createdBy
   note: 由谁创建
   range: 'admin,user1,user2,tester1,tester2'
   format: ""
-- field: openedDate
+- field: createdDate
   note: 创建时间
   range: '2023-01-01 10:00:00,2023-01-02 10:00:00,2023-01-03 10:00:00{8}'
   format: ""
-- field: lastEditedBy
+- field: editedBy
   note: 最后修改者
   range: 'admin,user1,user2'
   format: ""
-- field: lastEditedDate
+- field: editedDate
   note: 最后修改时间
   range: '2023-01-05 15:00:00,2023-01-06 15:00:00,2023-01-07 15:00:00{8}'
   format: ""

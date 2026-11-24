@@ -35,7 +35,7 @@ $story->isParent->range('1{3},0{17}');
 $story->title->range('父需求{3}, 子需求{17}');
 $story->type->range('story');
 $story->status->range('active');
-$story->openedBy->range('admin{10}, user1{6}, user2{4}');
+$story->createdBy->range('admin{10}, user1{6}, user2{4}');
 $story->gen(20);
 
 su('admin');
@@ -53,14 +53,14 @@ $child1 = new stdClass();
 $child1->id = 4;
 $child1->type = 'story';
 $child1->status = 'active';
-$child1->openedBy = 'admin';
+$child1->createdBy = 'admin';
 $parentStory->children[4] = $child1;
 
 $child2 = new stdClass();
 $child2->id = 5;
 $child2->type = 'story';
 $child2->status = 'draft';
-$child2->openedBy = 'user1';
+$child2->createdBy = 'user1';
 $parentStory->children[5] = $child2;
 
 // 创建测试故事对象2：无子故事的普通故事

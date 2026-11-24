@@ -102,10 +102,10 @@ fields:
 - field: mailto
   range: ''
 
-- field: openedBy
+- field: createdBy
   range: 'admin,user1,user2'
 
-- field: openedDate
+- field: createdDate
   range: '2023-01-01 10:00:00'
 
 - field: openedBuild
@@ -156,10 +156,10 @@ fields:
 - field: testtask
   range: 0
 
-- field: lastEditedBy
+- field: editedBy
   range: ''
 
-- field: lastEditedDate
+- field: editedDate
   range: '0000-00-00 00:00:00'
 
 - field: deleted

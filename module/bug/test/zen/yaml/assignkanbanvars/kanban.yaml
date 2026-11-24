@@ -131,14 +131,14 @@ fields:
   postfix: ""
   loop: 0
   format: "YYYY-MM-DD hh:mm:ss"
-- field: lastEditedBy
+- field: editedBy
   note: 最后编辑者
   range: "admin,user1,user2,[]"
   prefix: ""
   postfix: ""
   loop: 0
   format: ""
-- field: lastEditedDate
+- field: editedDate
   note: 最后编辑时间
   range: "2023-01-01 00:00:00-2023-12-31 23:59:59,0000-00-00 00:00:00"
   prefix: ""

@@ -51,19 +51,19 @@ fields:
   range: "admin{5}, user1{3}, user2{3}, user3{3}, {6}"
   note: 项目经理
 
-- field: openedBy
+- field: createdBy
   range: "admin{8}, user1{4}, user2{4}, user3{4}"
   note: 创建者
 
-- field: openedDate
+- field: createdDate
   range: 2023-01-01 00:00:00-2024-12-31 23:59:59
   note: 创建时间
 
-- field: lastEditedBy
+- field: editedBy
   range: "admin{6}, user1{5}, user2{5}, user3{4}"
   note: 最后编辑者
 
-- field: lastEditedDate
+- field: editedDate
   range: 2023-01-01 00:00:00-2024-12-31 23:59:59
   note: 最后编辑时间
 

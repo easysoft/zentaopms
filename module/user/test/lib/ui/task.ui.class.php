@@ -2,7 +2,7 @@
 require_once dirname(__FILE__, 6) . '/test/lib/ui.php';
 
 define('COLUMNS', array('id', 'name', 'pri', 'status', 'executionName', 'deadline', 'estimate', 'consumed', 'left'));
-define('MENUS', array('assignedTo', 'openedBy', 'finishedBy', 'involvedIn', 'closedBy', 'canceledBy'));
+define('MENUS', array('assignedTo', 'createdBy', 'finishedBy', 'involvedIn', 'closedBy', 'canceledBy'));
 define('PAGESIZE', array(5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 100, 200, 500, 1000, 2000));
 
 class taskTester extends tester
@@ -97,7 +97,7 @@ class taskTester extends tester
 
                     switch($menu)
                     {
-                        case 'openedBy':
+                        case 'createdBy':
                         case 'finishedBy':
                         case 'closedBy':
                         case 'canceledBy':

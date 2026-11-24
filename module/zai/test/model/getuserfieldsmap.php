@@ -6,7 +6,7 @@ title=测试 zaiModel::getUserFieldsMap();
 timeout=0
 cid=0
 
-- story 类型包含 openedBy 字段 @1
+- story 类型包含 createdBy 字段 @1
 - bug 类型包含 resolvedBy 字段 @1
 - case 类型包含 lastRunner 字段 @1
 - plan 类型包含 owner 字段 @1
@@ -21,10 +21,10 @@ su('admin');
 global $tester;
 $zai = new zaiModelTest();
 
-/* story 类型包含 openedBy 字段 */
+/* story 类型包含 createdBy 字段 */
 $storyMap = $zai->getUserFieldsMapTest('story');
-$hasOpenedBy = in_array('openedBy', $storyMap, true) ? '1' : '0';
-r($hasOpenedBy) && p() && e('1'); // story 类型包含 openedBy 字段
+$hasOpenedBy = in_array('createdBy', $storyMap, true) ? '1' : '0';
+r($hasOpenedBy) && p() && e('1'); // story 类型包含 createdBy 字段
 
 /* bug 类型包含 resolvedBy 字段 */
 $bugMap = $zai->getUserFieldsMapTest('bug');

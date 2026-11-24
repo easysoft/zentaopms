@@ -51,11 +51,11 @@ fields:
   range: []{45},admin{5}
   note: 关闭者
 
-- field: openedBy
+- field: createdBy
   range: admin{50}
   note: 创建者
 
-- field: openedDate
+- field: createdDate
   range: 2024-01-01-2024-11-30:7D
   note: 创建时间
 

@@ -89,18 +89,18 @@ foreach($bugs as $bug)
                 userAvatar
                 (
                     set::size(16),
-                    set::user(zget($users, $bug->openedBy)),
-                    set::realname(isset($users[$bug->openedBy]) ? $users[$bug->openedBy]->realname : $bug->openedBy)
+                    set::user(zget($users, $bug->createdBy)),
+                    set::realname(isset($users[$bug->createdBy]) ? $users[$bug->createdBy]->realname : $bug->createdBy)
                 ),
                 span
                 (
                     setClass('strong px-2'),
-                    isset($users[$bug->openedBy]) ? $users[$bug->openedBy]->realname : $bug->openedBy
+                    isset($users[$bug->createdBy]) ? $users[$bug->createdBy]->realname : $bug->createdBy
                 ),
                 span
                 (
                     setClass('text-muted'),
-                    sprintf($lang->repo->dateTmpl, $bug->openedDate)
+                    sprintf($lang->repo->dateTmpl, $bug->createdDate)
                 )
             ),
             div

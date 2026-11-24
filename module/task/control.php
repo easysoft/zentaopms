@@ -781,7 +781,7 @@ class task extends control
         }
 
         $task         = $this->view->task;
-        $task->nextBy = $task->openedBy;
+        $task->nextBy = $task->createdBy;
 
         if(!empty($task->team))
         {

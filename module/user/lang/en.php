@@ -142,7 +142,7 @@ $lang->user->todo      = 'To-do';
 $lang->user->story     = 'Stories';
 $lang->user->dynamic   = 'Recents';
 
-$lang->user->openedBy    = 'Created by %s';
+$lang->user->createdBy    = 'Created by %s';
 $lang->user->assignedTo  = 'Assigned to %s';
 $lang->user->finishedBy  = 'Completed by %s';
 $lang->user->involved    = '%s Involved';

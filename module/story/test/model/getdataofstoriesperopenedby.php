@@ -24,7 +24,7 @@ include dirname(__FILE__, 2) . '/lib/model.class.php';
 // 2. zendata数据准备
 zenData("user")->gen(5);
 $story = zenData('story');
-$story->openedBy->range('user1{3},user2{5},user3{4},user4{8}');
+$story->createdBy->range('user1{3},user2{5},user3{4},user4{8}');
 $story->type->range('story');
 $story->deleted->range('0');
 $story->version->range('1');
@@ -59,7 +59,7 @@ r(count($storyTest->getDataOfStoriesPerOpenedByTest('story'))) && p() && e('0');
 // 恢复数据测试数据结构和用户映射
 zenData('story');
 $story = zenData('story');
-$story->openedBy->range('user1{3},user2{5},user3{4},user4{8}');
+$story->createdBy->range('user1{3},user2{5},user3{4},user4{8}');
 $story->type->range('story');
 $story->deleted->range('0');
 $story->version->range('1');

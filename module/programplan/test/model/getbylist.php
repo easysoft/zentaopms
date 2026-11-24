@@ -33,8 +33,8 @@ try {
         'type' => 'project',
         'name' => '测试项目1',
         'status' => 'doing',
-        'openedBy' => 'admin',
-        'openedDate' => date('Y-m-d H:i:s'),
+        'createdBy' => 'admin',
+        'createdDate' => date('Y-m-d H:i:s'),
         'deleted' => '0'
     ))->exec();
 
@@ -43,8 +43,8 @@ try {
         'type' => 'project',
         'name' => '测试项目2',
         'status' => 'doing',
-        'openedBy' => 'admin',
-        'openedDate' => date('Y-m-d H:i:s'),
+        'createdBy' => 'admin',
+        'createdDate' => date('Y-m-d H:i:s'),
         'deleted' => '0'
     ))->exec();
 
@@ -53,8 +53,8 @@ try {
         'type' => 'project',
         'name' => '测试项目3',
         'status' => 'wait',
-        'openedBy' => 'admin',
-        'openedDate' => date('Y-m-d H:i:s'),
+        'createdBy' => 'admin',
+        'createdDate' => date('Y-m-d H:i:s'),
         'deleted' => '0'
     ))->exec();
 } catch(Exception $e) {

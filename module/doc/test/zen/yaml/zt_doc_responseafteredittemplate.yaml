@@ -69,11 +69,11 @@ fields:
   note: 版本号
   range: 1{8}, 2{2}
 
-- field: addedBy
+- field: createdBy
   note: 创建者
   range: admin{5}, user1{3}, user2{2}
 
-- field: addedDate
+- field: createdDate
   note: 创建时间
   range: (M)-(w):60s
 

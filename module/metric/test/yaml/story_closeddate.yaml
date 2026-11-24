@@ -9,7 +9,7 @@ fields:
   range: 1-10{70}
 - field: estimate
   range: 1-10{70}
-- field: openedDate
+- field: createdDate
   range: "20100101 000000-20120101 230000:10D"
   type: timestamp
   format: YYYY-MM-DD hh:mm:ss

@@ -18,7 +18,7 @@ fields:
     range: 'doing,doing,doing,closed,suspended'
   - field: attribute
     range: '``,mix,request,request,review'
-  - field: openedBy
+  - field: createdBy
     range: 'admin'
   - field: begin
     range: '20230501 000000:0'

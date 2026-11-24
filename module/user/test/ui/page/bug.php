@@ -10,7 +10,7 @@ class bugPage extends page
             'userPicker'     => '//div[contains(@class, "picker-select-single")]',
             // 顶部子导航（AssignedTo/OpenedBy/ResolvedBy/ClosedBy）
             'assignedTo'     => "//*[@id='mainContent']/div/menu/li[1]",
-            'openedBy'       => "//*[@id='mainContent']/div/menu/li[2]",
+            'createdBy'       => "//*[@id='mainContent']/div/menu/li[2]",
             'resolvedBy'     => "//*[@id='mainContent']/div/menu/li[3]",
             'closedBy'       => "//*[@id='mainContent']/div/menu/li[4]",
             // 列选择器（与 dtable 的 data-col 对齐）
@@ -19,7 +19,7 @@ class bugPage extends page
             'severity'       => "//div[@data-col='severity' and @data-row!='HEADER']//span",
             'pri'            => "//div[@data-col='pri' and @data-row!='HEADER']",
             'type'           => "//div[@data-col='type' and @data-row!='HEADER']",
-            'openedByName'   => "//div[@data-col='openedBy' and @data-row!='HEADER']",
+            'openedByName'   => "//div[@data-col='createdBy' and @data-row!='HEADER']",
             'resolvedByName' => "//div[@data-col='resolvedBy' and @data-row!='HEADER']",
             'resolution'     => "//div[@data-col='resolution' and @data-row!='HEADER']",
             // 分页控件（table id 按模块约定）

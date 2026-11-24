@@ -88,11 +88,11 @@ fields:
   - field: order
     note: "排序"
     range: 0
-  - field: openedBy
+  - field: createdBy
     note: "由谁创建"
     range: admin
     prefix: ""
-  - field: openedDate
+  - field: createdDate
     note: "创建日期"
     range: "-:600"
     type: timestamp
@@ -103,10 +103,10 @@ fields:
   - field: reviewedDate
     note: "评审时间"
     range: ""
-  - field: lastEditedBy
+  - field: editedBy
     note: "最后修改者"
     range: ""
-  - field: lastEditedDate
+  - field: editedDate
     note: "修改日期"
     range: ""
   - field: version

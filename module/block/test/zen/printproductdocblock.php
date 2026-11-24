@@ -60,7 +60,7 @@ $doc->title->range('文档1,文档2,文档3,文档4,文档5,文档6,文档7,文�
 $doc->type->range('text');
 $doc->status->range('normal');
 $doc->acl->range('open');
-$doc->addedBy->range('admin');
+$doc->createdBy->range('admin');
 $doc->deleted->range('0');
 $doc->gen(15);
 

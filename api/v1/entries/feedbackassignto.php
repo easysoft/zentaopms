@@ -53,6 +53,6 @@ class feedbackAssignToEntry extends entry
 
         $feedback = $this->loadModel('feedback')->getById($feedbackID);
 
-        return $this->send(200, $this->format($feedback, 'activatedDate:time,openedBy:user,openedDate:time,assignedTo:user,assignedDate:time,mailto:userList,resolvedBy:user,resolvedDate:time,closedBy:user,closedDate:time,lastEditedBy:user,lastEditedDate:time,deadline:date,deleted:bool'));
+        return $this->send(200, $this->format($feedback, 'activatedDate:time,createdBy:user,createdDate:time,assignedTo:user,assignedDate:time,mailto:userList,resolvedBy:user,resolvedDate:time,closedBy:user,closedDate:time,editedBy:user,editedDate:time,deadline:date,deleted:bool'));
     }
 }

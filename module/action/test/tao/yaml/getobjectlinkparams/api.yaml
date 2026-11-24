@@ -21,9 +21,9 @@ fields:
   range: 1{5},2{3},3{2}
 - field: owner
   range: admin{4},user1{3},user2{3}
-- field: addedBy
+- field: createdBy
   range: admin{5},user1{3},user2{2}
-- field: addedDate
+- field: createdDate
   range: (-7d)-(-1d)
 - field: editedBy
   range: admin{4},user1{3},user2{2},[]{1}

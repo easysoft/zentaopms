@@ -54,14 +54,14 @@ fields:
   postfix: ""
   loop: 0
   format: ""
-- field: addedBy
+- field: createdBy
   note: 创建者
   range: admin{10},pm1{5},pm2{3},user1{2}
   prefix: ""
   postfix: ""
   loop: 0
   format: ""
-- field: addedDate
+- field: createdDate
   note: 创建时间
   range: 2023-01-01 10:00:00{5},2023-06-01 14:30:00{5},2024-01-01 09:15:00{5},2024-06-01 16:45:00{5}
   prefix: ""

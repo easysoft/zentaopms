@@ -52,8 +52,8 @@ $lang->file->untitled  = 'Sans Titre';
 $lang->file->extension = 'Format';
 $lang->file->size      = 'Taille';
 $lang->file->encoding  = 'Encodage';
-$lang->file->addedBy   = 'Ajouté par';
-$lang->file->addedDate = 'Ajouté le';
+$lang->file->createdBy   = 'Ajouté par';
+$lang->file->createdDate = 'Ajouté le';
 $lang->file->downloads = 'Téléchargements';
 $lang->file->extra     = 'Commentaires';
 

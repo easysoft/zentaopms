@@ -8,7 +8,7 @@ class testcaseTester extends tester
      *
      * @param  array  $users
      * @param  array  $testcases
-     * @param  string $byOrTo  校验方式，ToUser校验assignedTo，ByUser校验openedBy
+     * @param  string $byOrTo  校验方式，ToUser校验assignedTo，ByUser校验createdBy
      * @access public
      * @return object
      */
@@ -24,7 +24,7 @@ class testcaseTester extends tester
         foreach($testcases as $testcase)
         {
             if($byOrTo == 'ToUser') $cases[$testcase->assignedTo][$testcase->id] = $testcase;
-            else $cases[$testcase->openedBy][$testcase->id]  = $testcase;
+            else $cases[$testcase->createdBy][$testcase->id]  = $testcase;
         }
 
         foreach($users as $user)
@@ -45,7 +45,7 @@ class testcaseTester extends tester
             }
             $form->wait(1);
 
-            $columns = array('id', 'title', 'pri', 'type', 'status', 'openedBy', 'lastRunDate', 'lastRunResult', 'lastRunner');
+            $columns = array('id', 'title', 'pri', 'type', 'status', 'createdBy', 'lastRunDate', 'lastRunResult', 'lastRunner');
 
             $display = array();
             foreach($columns as $column) $display[$column] = $form->dom->getElementListByXpathKey($column, true);
@@ -67,8 +67,8 @@ class testcaseTester extends tester
                 if($display['title'][$i] != $cases[$user->account][$id]->title) return $this->failed("testcase{$id}用例名称显示不匹配");
                 if($display['pri'][$i] != $cases[$user->account][$id]->pri)     return $this->failed("testcase{$id}优先级显示不匹配");
 
-                $realname = array_column($users, 'realname', 'account')[$cases[$user->account][$id]->openedBy] ?? $cases[$user->account][$id]->openedBy;
-                if($display['openedBy'][$i] != $realname) return $this->failed("testcase id {$id} 创建者显示错误");
+                $realname = array_column($users, 'realname', 'account')[$cases[$user->account][$id]->createdBy] ?? $cases[$user->account][$id]->createdBy;
+                if($display['createdBy'][$i] != $realname) return $this->failed("testcase id {$id} 创建者显示错误");
 
                 if($byOrTo == "ByUser" and $display['lastRunner'][$i] != $cases[$user->account][$id]->lastRunner) return $this->failed("testcase{$id}执行人显示不匹配");
 

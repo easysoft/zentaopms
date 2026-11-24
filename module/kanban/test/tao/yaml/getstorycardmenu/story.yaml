@@ -78,12 +78,12 @@ fields:
   range: admin
   prefix: ""
   postfix: ""
-- field: openedBy
+- field: createdBy
   note: 创建者
   range: admin
   prefix: ""
   postfix: ""
-- field: openedDate
+- field: createdDate
   note: 创建日期
   range: '`2024-01-01 00:00:00`'
   prefix: ""

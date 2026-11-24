@@ -15,12 +15,12 @@ $config->transfer->fieldList['sort']       = '';
 $config->transfer->fieldList['dataSource'] = array('module' => '', 'method' => '', 'params' => '', 'pairs' => '', 'lang' => '');
 
 $config->transfer->initFunction   = 'title,control,required,';
-$config->transfer->dateFields     = 'estStarted,realStarted,deadline,openedDate,assignedDate,finishedDate,canceledDate,closedDate,lastEditedDate,';
+$config->transfer->dateFields     = 'estStarted,realStarted,deadline,createdDate,assignedDate,finishedDate,canceledDate,closedDate,editedDate,';
 $config->transfer->datetimeFields = '';
 $config->transfer->listFields     = '';
 $config->transfer->sysLangFields  = ',pri,status,type,mode,severity,os,browser,resolution,confirmed,source,reviewResult,stage,change,category,injection,identify';
 $config->transfer->sysDataFields  = 'project,execution,product,user';
-$config->transfer->userFields     = 'assignedTo,openedBy,finishedBy,canceledBy,closedBy,lastEditedBy,lastRunner,resolvedBy,reviewedBy,mailto';
+$config->transfer->userFields     = 'assignedTo,createdBy,finishedBy,canceledBy,closedBy,editedBy,lastRunner,resolvedBy,reviewedBy,mailto';
 $config->transfer->textareaFields = 'spec,desc';
 
 $config->transfer->import = new stdClass();

@@ -1051,6 +1051,7 @@ class testcase extends control
         $case = $this->testcase->getById($caseID);
         $this->dao->update(TABLE_TESTRUN)
             ->set('version')->eq($case->version)
+            ->set('editedDate')->eq(helper::now())
             ->where('`case`')->eq($caseID)
             ->beginIF(!empty($taskID))->andWhere('task')->eq($taskID)->fi()
             ->exec();

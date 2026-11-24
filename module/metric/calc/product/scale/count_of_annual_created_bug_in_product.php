@@ -22,16 +22,16 @@ class count_of_annual_created_bug_in_product extends baseCalc
 {
     public $dataset = 'getBugs';
 
-    public $fieldList = array('t1.`openedDate`', 't1.product');
+    public $fieldList = array('t1.`createdDate`', 't1.product');
 
     public $result = array();
 
     public function calculate($data)
     {
         $product    = $data->product;
-        $openedDate = $data->openedDate;
+        $createdDate = $data->createdDate;
 
-        $year = $this->getYear($openedDate);
+        $year = $this->getYear($createdDate);
         if(!$year) return false;
 
         if(!isset($this->result[$product])) $this->result[$product] = array();

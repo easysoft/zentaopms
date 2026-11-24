@@ -34,7 +34,7 @@ class testsuitesEntry extends entry
             $result = array();
             foreach($suites as $suite)
             {
-                $result[] = $this->format($suite, 'addedBy:user,addedDate:time,lastEditedBy:user,lastEditedDate:time,deleted:bool');
+                $result[] = $this->format($suite, 'createdBy:user,createdDate:time,editedBy:user,editedDate:time,deleted:bool');
             }
 
             return $this->send(200, array('page' => $pager->pageID, 'total' => $pager->recTotal, 'limit' => $pager->recPerPage, 'testsuites' => $result));
@@ -75,6 +75,6 @@ class testsuitesEntry extends entry
 
         $suite = $this->loadModel('testsuite')->getByID($data->id);
 
-        return $this->send(200, $this->format($suite, 'addedBy:user,addedDate:time,lastEditedBy:user,lastEditedDate:time,deleted:bool'));
+        return $this->send(200, $this->format($suite, 'createdBy:user,createdDate:time,editedBy:user,editedDate:time,deleted:bool'));
     }
 }

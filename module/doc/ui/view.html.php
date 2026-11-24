@@ -59,7 +59,7 @@ if($config->vision == 'rnd' and ($config->edition == 'max' or $config->edition =
     ) : null;
 }
 
-$createInfo = $doc->status == 'draft' ? zget($users, $doc->addedBy) . " {$lang->hyphen} " . substr($doc->addedDate, 0, 10) . (common::checkNotCN() ? ' ' : '') . $lang->doc->createAB : zget($users, $doc->releasedBy) . " {$lang->hyphen} " . substr($doc->releasedDate, 0, 10) . (common::checkNotCN() ? ' ' : '') . $lang->doc->release;
+$createInfo = $doc->status == 'draft' ? zget($users, $doc->createdBy) . " {$lang->hyphen} " . substr($doc->createdDate, 0, 10) . (common::checkNotCN() ? ' ' : '') . $lang->doc->createAB : zget($users, $doc->releasedBy) . " {$lang->hyphen} " . substr($doc->releasedDate, 0, 10) . (common::checkNotCN() ? ' ' : '') . $lang->doc->release;
 
 $keywordsLabel = array();
 if($doc->keywords)
@@ -72,7 +72,7 @@ if($doc->keywords)
 }
 
 $docMoreActions = array();
-$isCreator      = isset($doc->addedBy) && $doc->addedBy == $this->app->user->account;
+$isCreator      = isset($doc->createdBy) && $doc->createdBy == $this->app->user->account;
 $canMoveDoc     = $isCreator && hasPriv('doc', 'movedoc');
 if($canMoveDoc && ($lib->type === 'custom' || $lib->type === 'mine'))
 {

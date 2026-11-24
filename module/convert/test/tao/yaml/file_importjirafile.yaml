@@ -36,11 +36,11 @@ fields:
   note: 对象ID
   range: 1-50:R
   format: ""
-- field: addedBy
+- field: createdBy
   note: 添加者
   range: 'admin{30},user1{25},user2{20},user3{15},user4{10}'
   format: ""
-- field: addedDate
+- field: createdDate
   note: 添加时间
   range: '2023-01-01 00:00:00'-'2023-12-31 23:59:59':30D
   format: "YYYY-MM-DD hh:mm:ss"

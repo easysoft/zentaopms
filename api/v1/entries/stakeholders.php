@@ -89,7 +89,7 @@ class stakeholdersEntry extends entry
 
         $project = $this->loadModel('project')->getByID($data->id);
 
-        return $this->send(201, $this->format($project, 'openedDate:time,lastEditedDate:time,closedDate:time,canceledDate:time'));
+        return $this->send(201, $this->format($project, 'createdDate:time,editedDate:time,closedDate:time,canceledDate:time'));
     }
 
     /**

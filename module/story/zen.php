@@ -424,7 +424,7 @@ class storyZen extends story
         $initStory->spec     = $bug->steps;
         $initStory->pri      = !empty($bug->pri) ? $bug->pri : '3';
         $initStory->mailto   = $bug->mailto;
-        if($bug->mailto and !str_contains($bug->mailto, $bug->openedBy)) $initStory->mailto = $bug->mailto . $bug->openedBy . ',';
+        if($bug->mailto and !str_contains($bug->mailto, $bug->createdBy)) $initStory->mailto = $bug->mailto . $bug->createdBy . ',';
         if(!empty($bug->files)) $initStory->files = $bug->files;
         return $initStory;
     }
@@ -618,7 +618,7 @@ class storyZen extends story
         $parent       = $this->story->fetchByID($story->parent);
         $grades       = $this->story->getGradeOptions($parent, $story->type, (array)$story->grade);
         $product      = $this->view->product;
-        $users        = $this->loadModel('user')->getPairs('pofirst|nodeleted|noclosed', "$story->assignedTo,$story->openedBy,$story->closedBy");
+        $users        = $this->loadModel('user')->getPairs('pofirst|nodeleted|noclosed', "$story->assignedTo,$story->createdBy,$story->closedBy");
         $stories      = $this->story->getParentStoryPairs($story->product, $story->parent, $story->type, $storyID);
         $plans        = $this->loadModel('productplan')->getPairs($story->product, $story->branch == 0 ? 'all' : (string)$story->branch, '', true);
         $reviewerList = $this->story->getReviewerPairs($story->id, $story->version);
@@ -832,7 +832,7 @@ class storyZen extends story
     {
         $story      = $this->view->story;
         $fields     = $this->config->story->form->review;
-        $users      = $this->loadModel('user')->getPairs('nodeleted|noclosed', "$story->lastEditedBy,$story->openedBy");
+        $users      = $this->loadModel('user')->getPairs('nodeleted|noclosed', "$story->editedBy,$story->createdBy");
         $resultList = $this->lang->{$story->type}->reviewResultList;
         if($story->status == 'reviewing')
         {
@@ -1286,7 +1286,7 @@ class storyZen extends story
         if(!$oldStory) return false;
         if(!isset($_POST['reviewer']) || !is_array($_POST['reviewer'])) $_POST['reviewer'] = array();
 
-        if(!empty($_POST['lastEditedDate']) and $oldStory->lastEditedDate != $this->post->lastEditedDate) dao::$errors[] = $this->lang->error->editedByOther;
+        if(!empty($_POST['editedDate']) and $oldStory->editedDate != $this->post->editedDate) dao::$errors[] = $this->lang->error->editedByOther;
         if(strpos('draft,changing', $oldStory->status) !== false and $this->story->checkForceReview($oldStory->type) and empty($_POST['reviewer'])) dao::$errors[] = $this->lang->story->notice->reviewerNotEmpty;
         if(!empty($_POST['plan'])) $storyPlan = is_array($_POST['plan']) ? array_filter($_POST['plan']) : array($_POST['plan']);
         if(count($storyPlan) > 1 && $oldStory->type == 'story')
@@ -1317,8 +1317,8 @@ class storyZen extends story
         $fields    = $this->config->story->form->edit;
         $storyData = form::data($fields, $storyID)
             ->add('id', $storyID)
-            ->add('lastEditedBy', $this->app->user->account)
-            ->add('lastEditedDate', $now)
+            ->add('editedBy', $this->app->user->account)
+            ->add('editedDate', $now)
             ->add('demand', $oldStory->demand)
             ->setDefault('deleteFiles', array())
             ->setDefault('reviewedBy', $oldStory->reviewedBy)
@@ -1363,7 +1363,7 @@ class storyZen extends story
     protected function buildStoryForChange(int $storyID): object|false
     {
         $oldStory   = $this->story->getByID($storyID);
-        if(!empty($_POST['lastEditedDate']) and $oldStory->lastEditedDate != $this->post->lastEditedDate) dao::$errors[] = $this->lang->error->editedByOther;
+        if(!empty($_POST['editedDate']) and $oldStory->editedDate != $this->post->editedDate) dao::$errors[] = $this->lang->error->editedByOther;
         if(strpos($this->config->{$oldStory->type}->change->requiredFields, 'spec') !== false and !$this->post->spec)       dao::$errors['spec'][]    = sprintf($this->lang->error->notempty, $this->lang->story->spec);
         if(strpos($this->config->{$oldStory->type}->change->requiredFields, 'verify') !== false and !$this->post->spec)     dao::$errors['verify'][]  = sprintf($this->lang->error->notempty, $this->lang->story->verify);
         if(strpos($this->config->{$oldStory->type}->change->requiredFields, 'comment') !== false and !$this->post->comment) dao::$errors['comment']   = sprintf($this->lang->error->notempty, $this->lang->comment);
@@ -1376,9 +1376,9 @@ class storyZen extends story
         $now    = helper::now();
         $fields = $this->config->story->form->change;
         $story  = form::data($fields, $storyID)
-            ->setDefault('lastEditedBy', $this->app->user->account)
+            ->setDefault('editedBy', $this->app->user->account)
             ->setDefault('deleteFiles', array())
-            ->setDefault('lastEditedDate', $now)
+            ->setDefault('editedDate', $now)
             ->setDefault('version', $oldStory->version)
             ->setDefault('prevReviewers', implode(',', array_filter($_POST['reviewer'])))
             ->get();
@@ -1527,8 +1527,8 @@ class storyZen extends story
         $result       = $this->post->result;
         $closedReason = $this->post->closedReason;
         $storyData    = form::data($fields, $storyID)
-            ->setDefault('lastEditedBy', $this->app->user->account)
-            ->setDefault('lastEditedDate', $now)
+            ->setDefault('editedBy', $this->app->user->account)
+            ->setDefault('editedDate', $now)
             ->removeIF($result != 'reject', 'closedReason,duplicateStory')
             ->removeIF($result == 'reject' && $closedReason != 'duplicate', 'duplicateStory')
             ->get();
@@ -1576,9 +1576,9 @@ class storyZen extends story
             $story->status        = (empty($story->reviewer) && !$forceReview) ? 'active' : 'reviewing';
             $story->status        = $saveDraft ? 'draft' : $story->status;
             $story->product       = $productID;
-            $story->openedBy      = $account;
+            $story->createdBy      = $account;
             $story->vision        = $this->config->vision;
-            $story->openedDate    = $now;
+            $story->createdDate    = $now;
             $story->version       = 1;
             $story->prevReviewers = implode(',', $story->reviewer);
 
@@ -1618,8 +1618,8 @@ class storyZen extends story
         foreach($stories as $storyID => $story)
         {
             $oldStory = $oldStories[$storyID];
-            $story->lastEditedBy   = $this->app->user->account;
-            $story->lastEditedDate = $now;
+            $story->editedBy   = $this->app->user->account;
+            $story->editedDate = $now;
             $story->stage          = empty($story->stage) ? $oldStory->stage : $story->stage;
             $story->status         = empty($story->status) ? $oldStory->status : $story->status;
             $story->branch         = $story->branch === '' ? $oldStory->branch : str_replace('branch', '', $story->branch);
@@ -1669,8 +1669,8 @@ class storyZen extends story
             if($oldStory->parent == -1) continue;       /* Skip the story which has any child story. */
             if($oldStory->status == 'closed') continue; /* Skip the story which has been closed. */
 
-            $story->lastEditedBy   = $account;
-            $story->lastEditedDate = $now;
+            $story->editedBy   = $account;
+            $story->editedDate = $now;
             $story->closedBy       = $account;
             $story->closedDate     = $now;
             $story->assignedTo     = 'closed';

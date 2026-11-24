@@ -312,6 +312,8 @@ define('TABLE_CRON',          '`' . $config->db->prefix . 'cron`');
 define('TABLE_QUEUE',         '`' . $config->db->prefix . 'queue`');
 define('TABLE_QUEUEEXEC',     '`' . $config->db->prefix . 'queueexec`');
 define('TABLE_SERVERNODE',    '`' . $config->db->prefix . 'servernode`');
+define('TABLE_OLAPSYNC',      '`' . $config->db->prefix . 'olapsync`');
+define('TABLE_OLAPSYNCRUN',   '`' . $config->db->prefix . 'olapsyncrun`');
 define('TABLE_BLOCK',         '`' . $config->db->prefix . 'block`');
 define('TABLE_DOCACTION',     '`' . $config->db->prefix . 'docaction`');
 define('TABLE_DOCCONTENT',    '`' . $config->db->prefix . 'doccontent`');
@@ -484,7 +486,6 @@ define('TABLE_AI_ASSISTANT',        '`' . $config->db->prefix . 'ai_assistant`')
 define('TABLE_AI_VECTORQUEUE',      '`' . $config->db->prefix . 'ai_vectorqueue`');
 
 define('TABLE_SQLITE_QUEUE', '`' . $config->db->prefix . 'sqlite_queue`');
-define('TABLE_DUCKDBQUEUE', '`' . $config->db->prefix . 'duckdbqueue`');
 
 if(!defined('TABLE_ROADMAP'))        define('TABLE_ROADMAP',        '`' . $config->db->prefix . 'roadmap`');
 if(!defined('TABLE_ROADMAPSTORY'))   define('TABLE_ROADMAPSTORY',   '`' . $config->db->prefix . 'roadmapstory`');

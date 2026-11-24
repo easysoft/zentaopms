@@ -25,9 +25,9 @@ fields:
     range: active{50},resolved{30}
   - field: confirmed
     range: 0,1
-  - field: openedBy
+  - field: createdBy
     range: admin
-  - field: openedDate
+  - field: createdDate
     range: "(-1M)-(+1w):-1D"
     type: timestamp
     format: "YYYY-MM-DD hh:mm:ss"

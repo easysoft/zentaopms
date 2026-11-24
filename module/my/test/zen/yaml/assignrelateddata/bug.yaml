@@ -27,9 +27,9 @@ fields:
 - field: type
   note: Bug类型
   range: codeerror{10}
-- field: openedBy
+- field: createdBy
   note: 由谁创建
   range: admin{10}
-- field: openedDate
+- field: createdDate
   note: 创建日期
   range: 2024-01-01 00:00:00{10}

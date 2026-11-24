@@ -59,10 +59,10 @@ fields:
 - field: faq
   note: FAQ ID
   range: 0{18},1{1},2{1}
-- field: openedBy
+- field: createdBy
   note: 创建者
   range: 'admin{8},user1{6},user2{4},guest{2}'
-- field: openedDate
+- field: createdDate
   note: 创建时间
   range: '2024-01-01 10:00:00{5},2024-01-02 11:00:00{5},2024-01-03 12:00:00{5},2024-01-04 13:00:00{5}'
 - field: reviewedBy

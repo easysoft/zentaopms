@@ -16,9 +16,9 @@ fields:
     range: "0{5},101,102,0{3}"
   - field: acl
     range: "default{5},open{3},private{2}"
-  - field: addedBy
+  - field: createdBy
     range: "admin{8},user1,user2"
-  - field: addedDate
+  - field: createdDate
     range: "2023-01-01 00:00:00{10}"
   - field: order
     range: 1-10

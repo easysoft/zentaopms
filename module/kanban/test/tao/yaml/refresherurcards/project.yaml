@@ -124,12 +124,12 @@ fields:
   range: '0'
   prefix: ""
   postfix: ""
-- field: openedBy
+- field: createdBy
   note: 由谁创建
   range: admin
   prefix: ""
   postfix: ""
-- field: openedDate
+- field: createdDate
   note: 创建时间
   range: '`(-1M):1D`'
   prefix: ""
@@ -139,12 +139,12 @@ fields:
   range: ""
   prefix: ""
   postfix: ""
-- field: lastEditedBy
+- field: editedBy
   note: 最后编辑者
   range: ""
   prefix: ""
   postfix: ""
-- field: lastEditedDate
+- field: editedDate
   note: 最后编辑时间
   range: '0000-00-00 00:00:00'
   prefix: ""

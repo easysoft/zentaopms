@@ -131,7 +131,7 @@ class docTao extends docModel
             ->andWhere('t1.lib')->ne(0)
             ->andWhere('t1.id')->in($hasPrivDocIdList)
             ->beginIF($this->config->doc->notArticleType)->andWhere('t1.type')->notIN($this->config->doc->notArticleType)->fi()
-            ->andWhere('t1.`addedBy`')->eq($this->app->user->account)
+            ->andWhere('t1.`createdBy`')->eq($this->app->user->account)
             ->andWhere('t1.vision')->in($this->config->vision)
             ->andWhere('t1.`templateType`')->eq('')
             ->orderBy($sort)
@@ -257,14 +257,17 @@ class docTao extends docModel
      */
     public function doUpdateDoc(int $docID, object $doc, bool $basicInfoChanged = false)
     {
+        $doc->editedBy   = $this->app->user->account;
+        $doc->editedDate = helper::now();
         $this->dao->update(TABLE_DOC)->data($doc)->autoCheck()->where('id')->eq($docID)->exec();
 
         if(empty($doc->parent) && $basicInfoChanged)
         {
             $childData = new stdclass();
-            $childData->module = $doc->module;
-            $childData->lib    = $doc->lib;
-            $childData->acl    = $doc->acl;
+            $childData->module     = $doc->module;
+            $childData->lib        = $doc->lib;
+            $childData->acl        = $doc->acl;
+            $childData->editedDate = helper::now();
             if(isset($doc->groups)) $childData->groups = $doc->groups;
             if(isset($doc->users))  $childData->users  = $doc->users;
 

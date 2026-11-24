@@ -234,11 +234,11 @@ class bugfree2ConvertModel extends bugfreeConvertModel
             1      AS `caseVersion`,
             `resultID` AS result,
             mailto,
-            `openedBy`, `openedDate`, `openedBuild`,
+            `createdBy`, `createdDate`, `openedBuild`,
             `assignedTo`, `assignedDate`,
             `resolvedBy`, resolution, `resolvedBuild`, `resolvedDate`,
             `closedBy`, `closedDate`,
-            `lastEditedBy`, `lastEditedDate`,
+            `editedBy`, `editedDate`,
             `bugKeyword` AS keywords
             ')
             ->from(BUGFREE_TABLE_BUGINFO)
@@ -303,8 +303,8 @@ class bugfree2ConvertModel extends bugfreeConvertModel
             `caseStatus` AS status,
             `caseMethod` AS `howRun`,
             `casePlan` AS stage,
-            `openedBy`, `openedDate`,
-            `lastEditedBy`, `lastEditedDate`,
+            `createdBy`, `createdDate`,
+            `editedBy`, `editedDate`,
             `scriptedBy`, `scriptedDate`, `scriptStatus`, `scriptLocation`,
             `linkID` AS `linkCase`,
             casekeyword AS keywords,
@@ -375,7 +375,7 @@ class bugfree2ConvertModel extends bugfreeConvertModel
             `caseID` AS `case`,
             `resultValue` AS `caseResult`,
             1 AS version,
-            `openedDate` as date,
+            `createdDate` as date,
             `bugID`
             ')
             ->from(BUGFREE_TABLE_RESULTINFO)
@@ -485,8 +485,8 @@ class bugfree2ConvertModel extends bugfreeConvertModel
             $zentaoAction   = $this->dao->dbh($this->dbh)->findById($zentaoActionID)->from(TABLE_ACTION)->fetch();
             $file->objectType = $zentaoAction->objectType;
             $file->objectID   = $zentaoAction->objectID;
-            $file->addedBy    = $zentaoAction->actor;
-            $file->addedDate  = $zentaoAction->date;
+            $file->createdBy    = $zentaoAction->actor;
+            $file->createdDate  = $zentaoAction->date;
             unset($file->actionID);
 
             /* Compute the file size. */

@@ -22,15 +22,15 @@ class count_of_weekly_created_feedback_in_product extends baseCalc
 {
     public $dataset = 'getFeedbacks';
 
-    public $fieldList = array('t1.product', 't1.`openedDate`');
+    public $fieldList = array('t1.product', 't1.`createdDate`');
 
     public $result = array();
 
     public function calculate($row)
     {
         $product = $row->product;
-        $year = $this->getYear($row->openedDate);
-        $week = $this->getWeek($row->openedDate);
+        $year = $this->getYear($row->createdDate);
+        $week = $this->getWeek($row->createdDate);
 
         if(!$year || !$week) return false;
 

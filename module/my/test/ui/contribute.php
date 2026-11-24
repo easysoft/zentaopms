@@ -65,7 +65,7 @@ $story->version->range('1');
 $story->title->range('研需01,研需02,研需03,研需04,研需05,研需06,研需07,研需08,研需09,研需10,用需01,用需02,用需03,用需04,用需05,用需06,用需07,业需01,业需02,业需03,业需04,业需05,业需06,业需07,业需08,业需09,业需10');
 $story->type->range('story{10},requirement{7},epic{10}');
 $story->status->range('active{3},closed{3},reviewing{4},active{3},closed{2},reviewing{6},closed{2},reviewing{4}');
-$story->openedBy->range('admin');
+$story->createdBy->range('admin');
 $story->assignedTo->range('admin{3},closed{3},admin{2},{5},closed{2},admin{12}');
 $story->closedBy->range('{3},admin{3},{7},admin{2},{6},admin{2},{4}');
 $story->reviewedBy->range('admin{3},{7},admin{3},{8},admin{2},{4}');
@@ -111,7 +111,7 @@ $case->execution->range('2');
 $case->title->range('用例1,用例2,用例3,用例4,用例5');
 $case->type->range('feature');
 $case->status->range('normal');
-$case->openedBy->range('admin');
+$case->createdBy->range('admin');
 $case->gen(5);
 
 $build = zenData('build');

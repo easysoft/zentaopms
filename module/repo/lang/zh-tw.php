@@ -102,9 +102,9 @@ $lang->repo->fileServerPassword = '檔案伺服器登錄密碼';
 
 $lang->repo->title      = '標題';
 $lang->repo->status     = '狀態';
-$lang->repo->openedBy   = '創建者';
+$lang->repo->createdBy   = '創建者';
 $lang->repo->assignedTo = '指派給';
-$lang->repo->openedDate = '創建日期';
+$lang->repo->createdDate = '創建日期';
 
 $lang->repo->latestRevision = '最近修訂版本';
 $lang->repo->actionInfo     = "由%s在%s添加";

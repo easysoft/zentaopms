@@ -44,8 +44,8 @@ $data->keywords    = '';
 $data->type        = 'story';
 $data->status      = 'active';
 $data->version     = 1;
-$data->openedBy    = 'admin';
-$data->openedDate  = date('Y-m-d H:i:s');
+$data->createdBy    = 'admin';
+$data->createdDate  = date('Y-m-d H:i:s');
 
 $storyTest = new storyTaoTest();
 $story = $storyTest->doCreateStoryTest($data);

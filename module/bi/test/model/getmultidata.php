@@ -15,7 +15,7 @@ cid=15175
 - 步骤4：启用排序功能 @status
 - 步骤5：空设置参数边界测试 @~~
 - 步骤6：不同聚合函数测试 @status
-- 步骤7：日期分组测试 @openedDate
+- 步骤7：日期分组测试 @createdDate
 
 */
 
@@ -31,7 +31,7 @@ $task->id->range('1-20');
 $task->name->range('任务{1-20}');
 $task->status->range('wait{8},doing{7},done{5}');
 $task->assignedTo->range('admin{10},user1{5},user2{5}');
-$task->openedDate->range('`2024-01-15 10:00:00`,`2024-02-15 10:00:00`,`2024-03-15 10:00:00`');
+$task->createdDate->range('`2024-01-15 10:00:00`,`2024-02-15 10:00:00`,`2024-03-15 10:00:00`');
 $task->deleted->range('0');
 $task->gen(20);
 
@@ -48,4 +48,4 @@ r($biTest->getMultiDataTest(array('xaxis' => array(array('field' => 'status')), 
 r($biTest->getMultiDataTest(array('xaxis' => array(array('field' => 'status')), 'yaxis' => array(array('field' => 'id', 'valOrAgg' => 'count'))), 'SELECT id, status FROM zt_task WHERE deleted = "0"', array(), 'mysql', true)) && p('0') && e('status'); // 步骤4：启用排序功能
 r($biTest->getMultiDataTest(array('xaxis' => array(), 'yaxis' => array()), 'SELECT id FROM zt_task WHERE deleted = "0"', array(), 'mysql', false)) && p('0') && e('~~'); // 步骤5：空设置参数边界测试
 r($biTest->getMultiDataTest(array('xaxis' => array(array('field' => 'status')), 'yaxis' => array(array('field' => 'id', 'valOrAgg' => 'sum'))), 'SELECT id, status FROM zt_task WHERE deleted = "0"', array(), 'mysql', false)) && p('0') && e('status'); // 步骤6：不同聚合函数测试
-r($biTest->getMultiDataTest(array('xaxis' => array(array('field' => 'openedDate', 'group' => 'YEAR')), 'yaxis' => array(array('field' => 'id', 'valOrAgg' => 'count'))), 'SELECT id, openedDate FROM zt_task WHERE deleted = "0"', array(), 'mysql', false)) && p('0') && e('openedDate'); // 步骤7：日期分组测试
+r($biTest->getMultiDataTest(array('xaxis' => array(array('field' => 'createdDate', 'group' => 'YEAR')), 'yaxis' => array(array('field' => 'id', 'valOrAgg' => 'count'))), 'SELECT id, createdDate FROM zt_task WHERE deleted = "0"', array(), 'mysql', false)) && p('0') && e('createdDate'); // 步骤7：日期分组测试

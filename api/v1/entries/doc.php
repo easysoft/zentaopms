@@ -38,7 +38,7 @@ class docEntry extends entry
         $doc->preAndNext['pre']  = '';
         $doc->preAndNext['next'] = '';
 
-        return $this->send(200, $this->format($doc, 'addedBy:user,addedDate:time,assignedTo:user,assignedDate:date,editedBy:user,editedDate:time,mailto:userList'));
+        return $this->send(200, $this->format($doc, 'createdBy:user,createdDate:time,assignedTo:user,assignedDate:date,editedBy:user,editedDate:time,mailto:userList'));
     }
 
     /**
@@ -62,7 +62,7 @@ class docEntry extends entry
 
         $this->getData();
         $story = $this->story->getByID($storyID);
-        return $this->sendSuccess(200, $this->format($story, 'openedDate:time,assignedDate:time,reviewedDate:time,lastEditedDate:time,closedDate:time,deleted:bool'));
+        return $this->sendSuccess(200, $this->format($story, 'createdDate:time,assignedDate:time,reviewedDate:time,editedDate:time,closedDate:time,deleted:bool'));
     }
 
     /**

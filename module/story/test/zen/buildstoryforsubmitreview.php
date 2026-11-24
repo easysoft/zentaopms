@@ -28,7 +28,7 @@ $table->status->range('active');
 $table->stage->range('wait');
 $table->type->range('story');
 $table->version->range('1');
-$table->openedBy->range('admin');
+$table->createdBy->range('admin');
 $table->gen(10);
 
 // 3. 用户登录（选择合适角色）

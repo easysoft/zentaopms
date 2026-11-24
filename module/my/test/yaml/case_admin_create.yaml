@@ -3,5 +3,5 @@ desc: case data.
 author: Mengyi Liu
 version: "1.0"
 fields:
-  - field: openedBy
+  - field: createdBy
     range: admin,test1

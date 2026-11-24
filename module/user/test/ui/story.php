@@ -42,7 +42,7 @@ $story->id->range('1-18');
 $story->title->range('1-18')->prefix('需求');
 $story->product->range('1,2,3');
 $story->type->range('story');
-$story->openedBy->range('admin{6},user1{6},user2{6}');
+$story->createdBy->range('admin{6},user1{6},user2{6}');
 $story->assignedTo->range('admin{6},user1{6},user2{6}');
 $story->reviewedBy->range('admin{6},user1{6},user2{6}');
 $story->status->range('closed{2},active{2},changing{2}');
@@ -61,7 +61,7 @@ $stories = $uiTester->dao->select("s.*, p.name AS productTitle, pp.title AS plan
     ->from('zt_story')->alias('s')
     ->leftJoin('zt_product')->alias('p')->on('s.product = p.id')
     ->leftJoin('zt_productplan')->alias('pp')->on('s.plan = pp.id')
-    ->leftJoin('zt_user')->alias('u')->on('s.openedBy = u.account')
+    ->leftJoin('zt_user')->alias('u')->on('s.createdBy = u.account')
     ->where('s.type')->eq('story')
     ->fetchAll();
 

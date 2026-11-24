@@ -68,6 +68,6 @@ $lang->cron->notice->h    = 'Range:0-23';
 $lang->cron->notice->dom  = 'Range:1-31';
 $lang->cron->notice->mon  = 'Range:1-12';
 $lang->cron->notice->dow  = 'Range:0-6';
-$lang->cron->notice->help = 'Run bin/php/cron-runner.php continuously under systemd, Supervisor, or another process manager. Without a dedicated runner, click Restart or refresh this page after one minute to use the PHP-FPM fallback. A changing Last Run value means the scheduler is working.';
+$lang->cron->notice->help = 'Run bin/php/cron-runner.php continuously under systemd, Supervisor, or another process manager. Without a dedicated runner, clicking Restart starts the PHP-FPM fallback until PHP-FPM restarts. A changing Last Run value means the scheduler is working.';
 $lang->cron->notice->errorRule = '"%s" is not a valid value.';
 $lang->cron->notice->errorType = 'Cannot create a scheduled task of the “Operating System Command” type.';

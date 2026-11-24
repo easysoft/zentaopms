@@ -60,9 +60,9 @@ fields:
   range: '[]{20}'
 - field: BSA
   range: '[]{20}'
-- field: openedBy
+- field: createdBy
   range: admin{5},user{5},test{5},dev{5}
-- field: openedDate
+- field: createdDate
   range: (-1M)-(+1w):24H
   type: timestamp
   format: YYYY-MM-DD hh:mm:ss
@@ -72,9 +72,9 @@ fields:
   range: (-1M)-(+1w):24H
   type: timestamp
   format: YYYY-MM-DD hh:mm:ss
-- field: lastEditedBy
+- field: editedBy
   range: '[]{20}'
-- field: lastEditedDate
+- field: editedDate
   range: '0000-00-00 00:00:00'
 - field: reviewedBy
   range: '[]{20}'

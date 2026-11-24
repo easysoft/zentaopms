@@ -51,9 +51,9 @@ fields:
   range: 这里是任务描述8
 - field: version
   range: 1
-- field: openedBy
+- field: createdBy
   range: admin
-- field: openedDate
+- field: createdDate
   range: "[2026-07-28 00:00:00]"
 - field: assignedTo
   range: ''
@@ -77,7 +77,7 @@ fields:
   range: 1
 - field: closedReason
   range: ''
-- field: lastEditedBy
+- field: editedBy
   range: ''
 - field: vision
   range: rnd

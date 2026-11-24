@@ -13,7 +13,7 @@ fields:
   range: 'project'
 - field: status
   range: 'wait'
-- field: openedBy
+- field: createdBy
   range: 'admin'
-- field: openedDate
+- field: createdDate
   range: '`2024-01-01 10:00:00`'

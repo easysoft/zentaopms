@@ -12,7 +12,7 @@ cid=0
 - 正常回滚任务：验证estStarted字段 @2024-06-01
 - 正常回滚任务：验证deadline字段 @2024-06-30
 - 正常回滚任务：验证estimate字段 @12.50
-- 正常回滚任务：验证lastEditedBy字段 @admin
+- 正常回滚任务：验证editedBy字段 @admin
 
 */
 include dirname(__FILE__, 5) . '/test/lib/init.php';
@@ -66,4 +66,4 @@ r($result) && p('type')         && e('design');       // 正常回滚任务：�
 r($result) && p('estStarted')   && e('2024-06-01');   // 正常回滚任务：验证estStarted字段
 r($result) && p('deadline')     && e('2024-06-30');   // 正常回滚任务：验证deadline字段
 r($result) && p('estimate')     && e('12.50');        // 正常回滚任务：验证estimate字段
-r($result) && p('lastEditedBy') && e('admin');        // 正常回滚任务：验证lastEditedBy字段
+r($result) && p('editedBy') && e('admin');        // 正常回滚任务：验证editedBy字段

@@ -32,10 +32,10 @@ $table->name->range('UnitSuite1,UnitSuite2,UnitSuite3,AutoSuite1,AutoSuite2,Manu
 $table->desc->range('单元测试套件描述{15}');
 $table->type->range('unit{8},auto{4},manual{3}');
 $table->order->range('1-15');
-$table->addedBy->range('admin{8},user1{4},user2{3}');
-$table->addedDate->range('`2023-01-01 00:00:00`,`2023-02-01 00:00:00`,`2023-03-01 00:00:00`,`2023-04-01 00:00:00`,`2023-05-01 00:00:00`');
-$table->lastEditedBy->range('admin{8},user1{4},user2{3}');
-$table->lastEditedDate->range('`2023-01-01 00:00:00`,`2023-02-01 00:00:00`,`2023-03-01 00:00:00`,`2023-04-01 00:00:00`,`2023-05-01 00:00:00`');
+$table->createdBy->range('admin{8},user1{4},user2{3}');
+$table->createdDate->range('`2023-01-01 00:00:00`,`2023-02-01 00:00:00`,`2023-03-01 00:00:00`,`2023-04-01 00:00:00`,`2023-05-01 00:00:00`');
+$table->editedBy->range('admin{8},user1{4},user2{3}');
+$table->editedDate->range('`2023-01-01 00:00:00`,`2023-02-01 00:00:00`,`2023-03-01 00:00:00`,`2023-04-01 00:00:00`,`2023-05-01 00:00:00`');
 $table->deleted->range('0{12},1{3}');
 $table->gen(15);
 

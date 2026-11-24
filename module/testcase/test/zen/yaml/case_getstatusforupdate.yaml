@@ -30,13 +30,13 @@ fields:
 - field: version
   note: 版本号
   range: 1{6}, 2{3}, 3{1}
-- field: lastEditedDate
+- field: editedDate
   note: 最后编辑时间
   range: '2023-09-01 10:00:00{3}, 2023-09-01 11:00:00{3}, 2023-09-01 12:00:00{2}, 2023-09-02 10:00:00{2}'
-- field: openedBy
+- field: createdBy
   note: 创建者
   range: 'admin{5}, user1{3}, user2{2}'
-- field: openedDate
+- field: createdDate
   note: 创建时间
   range: '2023-09-01 09:00:00{5}, 2023-09-01 10:00:00{3}, 2023-09-01 11:00:00{2}'
 - field: deleted

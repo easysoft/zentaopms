@@ -27,8 +27,8 @@ $schema->fields['PO']          = array('type' => 'user',   'name' => $this->lang
 $schema->fields['PM']          = array('type' => 'user',   'name' => $this->lang->execution->PM);
 $schema->fields['QD']          = array('type' => 'user',   'name' => $this->lang->execution->QD);
 $schema->fields['RD']          = array('type' => 'user',   'name' => $this->lang->execution->RD);
-$schema->fields['openedBy']    = array('type' => 'user',   'name' => $this->lang->execution->openedBy);
-$schema->fields['openedDate']  = array('type' => 'date',   'name' => $this->lang->execution->openedDate);
+$schema->fields['createdBy']    = array('type' => 'user',   'name' => $this->lang->execution->createdBy);
+$schema->fields['createdDate']  = array('type' => 'date',   'name' => $this->lang->execution->createdDate);
 
 $schema->objects = array();
 

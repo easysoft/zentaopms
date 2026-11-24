@@ -40,7 +40,7 @@ class pivotTao extends pivotModel
         if($isObject) $pivots = array($pivots);
         $pivotIDList = array_column($pivots, 'id');
 
-        $pivotSpecs = $this->dao->select('t2.pivot,t2.version,t2.driver,t2.mode,t2.name,t2.desc,t2.sql,t2.fields,t2.langs,t2.vars,t2.objects,t2.settings,t2.filters,t2.`createdDate`')->from(TABLE_PIVOT)->alias('t1')
+        $pivotSpecs = $this->dao->select('t2.pivot,t2.version,t2.driver,t2.mode,t2.name,t2.desc,t2.sql,t2.duckdbSql,t2.fields,t2.langs,t2.vars,t2.objects,t2.settings,t2.filters,t2.`createdDate`')->from(TABLE_PIVOT)->alias('t1')
             ->leftJoin(TABLE_PIVOTSPEC)->alias('t2')->on('t1.id = t2.pivot and t1.version = t2.version')
             ->where('t1.id')->in($pivotIDList)
             ->fetchAll('pivot', false);
@@ -260,13 +260,13 @@ class pivotTao extends pivotModel
      */
     protected function getBugGroup(string $begin, string $end, int $product, int $execution): array
     {
-        return $this->dao->select("IF(resolution = '', 'unResolved', resolution) AS resolution, `openedBy`, status")->from(TABLE_BUG)
+        return $this->dao->select("IF(resolution = '', 'unResolved', resolution) AS resolution, `createdBy`, status")->from(TABLE_BUG)
             ->where('deleted')->eq('0')
-            ->andWhere('`openedDate`')->ge($begin)
-            ->andWhere('`openedDate`')->le($end)
+            ->andWhere('`createdDate`')->ge($begin)
+            ->andWhere('`createdDate`')->le($end)
             ->beginIF($product)->andWhere('product')->eq($product)->fi()
             ->beginIF($execution)->andWhere('execution')->eq($execution)->fi()
-            ->fetchGroup('openedBy');
+            ->fetchGroup('createdBy');
     }
 
     /**

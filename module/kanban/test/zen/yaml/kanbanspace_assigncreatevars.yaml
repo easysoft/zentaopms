@@ -54,11 +54,11 @@ fields:
   range: (-30d)-(-1d):1d
   format: YYYY-MM-DD hh:mm:ss
 
-- field: lastEditedBy
+- field: editedBy
   note: 最后编辑者
   range: admin{4}, user1{3}, user2{3}
 
-- field: lastEditedDate
+- field: editedDate
   note: 最后编辑时间
   range: (-7d)-(0d):1d
   format: YYYY-MM-DD hh:mm:ss

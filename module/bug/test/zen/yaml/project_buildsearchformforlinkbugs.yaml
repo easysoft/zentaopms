@@ -75,7 +75,7 @@ fields:
   range: 5-25:5
 - field: openedVersion
   range: "18.0"
-- field: openedDate
+- field: createdDate
   range: (-1M)-(+1w):1D
   type: timestamp
   format: YY-MM-DD hh:mm:ss

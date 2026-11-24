@@ -103,11 +103,11 @@ fields:
   range: '0-5:R'
   note: 收藏数
 
-- field: addedBy
+- field: createdBy
   range: 'admin{10}'
   note: 创建者
 
-- field: addedDate
+- field: createdDate
   range: '(-7d)-(-1d):1d'
   format: 'YYYY-MM-DD hh:mm:ss'
   note: 创建时间

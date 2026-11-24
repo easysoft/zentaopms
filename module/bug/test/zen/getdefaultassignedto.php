@@ -47,7 +47,7 @@ $bug = zenData('bug');
 $bug->id->range('1-5');
 $bug->product->range('1,1,1,2,3');
 $bug->module->range('1,1,2,3,4');
-$bug->openedBy->range('user1,user5,user5,user5,user5');
+$bug->createdBy->range('user1,user5,user5,user5,user5');
 $bug->title->range('Bug1,Bug2,Bug3,Bug4,Bug5');
 $bug->status->range('active');
 $bug->deleted->range('0');

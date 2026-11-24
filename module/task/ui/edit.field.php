@@ -220,10 +220,10 @@ $fields->field('files')
     ->width('full')
     ->control($buildFiles);
 
-$fields->field('lastEditedDate')
+$fields->field('editedDate')
     ->position('info')
     ->control('hidden')
-    ->value(helper::isZeroDate(data('task.lastEditedDate')) ? '' : data('task.lastEditedDate'));
+    ->value(helper::isZeroDate(data('task.editedDate')) ? '' : data('task.editedDate'));
 
 /* ====== Sidebar: legendBasic ====== */
 

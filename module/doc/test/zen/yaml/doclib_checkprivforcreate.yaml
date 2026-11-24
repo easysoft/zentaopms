@@ -21,7 +21,7 @@ fields:
 - field: groups
   range: 1, 2{4}, []{15}
   
-- field: addedBy
+- field: createdBy
   range: admin{5}, user1{5}, user2{5}, user3{5}
   
 - field: product

@@ -35,7 +35,7 @@ $requirement->id->range('101-118');
 $requirement->title->range('1-18')->prefix('UR ');
 $requirement->product->range('1,2');
 $requirement->type->range('requirement');
-$requirement->openedBy->range('admin{6},user1{6},user2{6}');
+$requirement->createdBy->range('admin{6},user1{6},user2{6}');
 $requirement->assignedTo->range('admin{6},user1{6},user2{6}');
 $requirement->reviewedBy->range('admin{6},user1{6},user2{6}');
 $requirement->status->range('closed{2},active{2},changing{2}');
@@ -53,7 +53,7 @@ $users = $uiTester->dao->select('*')->from('zt_user')->fetchAll();
 $requirements = $uiTester->dao->select("s.*, p.name AS productTitle, u.realname AS openedByName")
     ->from("zt_story")->alias('s')
     ->leftJoin('zt_product')->alias('p')->on('s.product = p.id')
-    ->leftJoin('zt_user')->alias('u')->on('s.openedBy = u.account')
+    ->leftJoin('zt_user')->alias('u')->on('s.createdBy = u.account')
     ->where('s.type')->eq('requirement')
     ->fetchAll();
 

@@ -61,11 +61,11 @@ r($searchTest->buildOldQueryTest()) && p() && e('0'); // 测试步骤3:不包含
 $_POST = array();
 $_POST['module'] = 'bug';
 $_POST['groupAndOr'] = 'AND';
-$_POST['field1'] = 'openedDate';
+$_POST['field1'] = 'createdDate';
 $_POST['operator1'] = '=';
 $_POST['value1'] = '2024-01-01';
 $_POST['andOr1'] = 'AND';
-$_SESSION['bugsearchParams'] = array('module' => 'bug', 'fields' => array('openedDate' => 'Opened Date'), 'params' => array('openedDate' => array('control' => 'input', 'operator' => '=')));
+$_SESSION['bugsearchParams'] = array('module' => 'bug', 'fields' => array('createdDate' => 'Opened Date'), 'params' => array('createdDate' => array('control' => 'input', 'operator' => '=')));
 r($searchTest->buildOldQueryTest()) && p() && e('0'); // 测试步骤4:日期查询
 
 // 测试步骤5:构建多条件AND查询

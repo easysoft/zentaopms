@@ -310,12 +310,13 @@ $config->dev->relations['task']['fromBug']      = array('toTable' => 'bug',     
 $config->dev->relations['task']['fromIssue']    = array('toTable' => 'issue',   'toColumn' => 'id');
 $config->dev->relations['task']['feedback']     = array('toTable' => 'feedback', 'toColumn' => 'id');
 $config->dev->relations['task']['parent']       = array('toTable' => 'task',    'toColumn' => 'id');
-$config->dev->relations['task']['openedBy']     = array('toTable' => 'user',    'toColumn' => 'account');
+$config->dev->relations['task']['createdBy']     = array('toTable' => 'user',    'toColumn' => 'account');
 $config->dev->relations['task']['assignedTo']   = array('toTable' => 'user',    'toColumn' => 'account');
 $config->dev->relations['task']['finishedBy']   = array('toTable' => 'user',    'toColumn' => 'account');
 $config->dev->relations['task']['canceledBy']   = array('toTable' => 'user',    'toColumn' => 'account');
 $config->dev->relations['task']['closedBy']     = array('toTable' => 'user',    'toColumn' => 'account');
-$config->dev->relations['task']['lastEditedBy'] = array('toTable' => 'user',    'toColumn' => 'account');
+$config->dev->relations['task']['editedBy'] = array('toTable' => 'user',    'toColumn' => 'account');
+$config->dev->relations['task']['deletedBy'] = array('toTable' => 'user',    'toColumn' => 'account');
 
 /* Bug。 */
 $config->dev->relations['bug']['project']      = array('toTable' => 'project', 'toColumn' => 'id');
@@ -332,11 +333,12 @@ $config->dev->relations['bug']['case']         = array('toTable' => 'case',    '
 $config->dev->relations['bug']['duplicateBug'] = array('toTable' => 'bug',     'toColumn' => 'id');
 $config->dev->relations['bug']['feedback']     = array('toTable' => 'feedback', 'toColumn' => 'id');
 $config->dev->relations['bug']['testtask']     = array('toTable' => 'testtask', 'toColumn' => 'id');
-$config->dev->relations['bug']['openedBy']     = array('toTable' => 'user',    'toColumn' => 'account');
+$config->dev->relations['bug']['createdBy']     = array('toTable' => 'user',    'toColumn' => 'account');
 $config->dev->relations['bug']['assignedTo']   = array('toTable' => 'user',    'toColumn' => 'account');
 $config->dev->relations['bug']['resolvedBy']   = array('toTable' => 'user',    'toColumn' => 'account');
 $config->dev->relations['bug']['closedBy']     = array('toTable' => 'user',    'toColumn' => 'account');
-$config->dev->relations['bug']['lastEditedBy'] = array('toTable' => 'user',    'toColumn' => 'account');
+$config->dev->relations['bug']['editedBy'] = array('toTable' => 'user',    'toColumn' => 'account');
+$config->dev->relations['bug']['deletedBy'] = array('toTable' => 'user',    'toColumn' => 'account');
 
 /* 需求。Story. */
 $config->dev->relations['story']['product']        = array('toTable' => 'product', 'toColumn' => 'id');
@@ -348,9 +350,10 @@ $config->dev->relations['story']['fromBug']        = array('toTable' => 'bug',  
 $config->dev->relations['story']['fromStory']      = array('toTable' => 'story',   'toColumn' => 'id');
 $config->dev->relations['story']['duplicateStory'] = array('toTable' => 'story',   'toColumn' => 'id');
 $config->dev->relations['story']['feedback']       = array('toTable' => 'feedback', 'toColumn' => 'id');
-$config->dev->relations['story']['openedBy']       = array('toTable' => 'user',    'toColumn' => 'account');
+$config->dev->relations['story']['createdBy']       = array('toTable' => 'user',    'toColumn' => 'account');
 $config->dev->relations['story']['assignedTo']     = array('toTable' => 'user',    'toColumn' => 'account');
-$config->dev->relations['story']['lastEditedBy']   = array('toTable' => 'user',    'toColumn' => 'account');
+$config->dev->relations['story']['editedBy']   = array('toTable' => 'user',    'toColumn' => 'account');
+$config->dev->relations['story']['deletedBy']  = array('toTable' => 'user',    'toColumn' => 'account');
 $config->dev->relations['story']['changedBy']      = array('toTable' => 'user',    'toColumn' => 'account');
 $config->dev->relations['story']['closedBy']       = array('toTable' => 'user',    'toColumn' => 'account');
 $config->dev->relations['story']['retractedBy']    = array('toTable' => 'user',    'toColumn' => 'account');
@@ -358,14 +361,16 @@ $config->dev->relations['story']['submitedBy']     = array('toTable' => 'user', 
 
 /* 项目与项目集。Project and program. */
 $config->dev->relations['project']['parent']       = array('toTable' => 'project', 'toColumn' => 'id');
-$config->dev->relations['project']['openedBy']     = array('toTable' => 'user',    'toColumn' => 'account');
-$config->dev->relations['project']['lastEditedBy'] = array('toTable' => 'user',    'toColumn' => 'account');
+$config->dev->relations['project']['createdBy']     = array('toTable' => 'user',    'toColumn' => 'account');
+$config->dev->relations['project']['editedBy'] = array('toTable' => 'user',    'toColumn' => 'account');
+$config->dev->relations['project']['deletedBy'] = array('toTable' => 'user',    'toColumn' => 'account');
 $config->dev->relations['project']['closedBy']     = array('toTable' => 'user',    'toColumn' => 'account');
 $config->dev->relations['project']['canceledBy']   = array('toTable' => 'user',    'toColumn' => 'account');
 
 /* 产品。Product. */
 $config->dev->relations['product']['program']   = array('toTable' => 'project', 'toColumn' => 'id');    // 项目集存储在 zt_project 表。
 $config->dev->relations['product']['createdBy'] = array('toTable' => 'user',    'toColumn' => 'account');
+$config->dev->relations['product']['deletedBy'] = array('toTable' => 'user',    'toColumn' => 'account');
 
 /* 版本。Build. */
 $config->dev->relations['build']['project']   = array('toTable' => 'project', 'toColumn' => 'id');
@@ -374,6 +379,7 @@ $config->dev->relations['build']['branch']    = array('toTable' => 'branch',  't
 $config->dev->relations['build']['execution'] = array('toTable' => 'project', 'toColumn' => 'id');
 $config->dev->relations['build']['builder']   = array('toTable' => 'user',    'toColumn' => 'account');
 $config->dev->relations['build']['createdBy'] = array('toTable' => 'user',    'toColumn' => 'account');
+$config->dev->relations['build']['deletedBy'] = array('toTable' => 'user',    'toColumn' => 'account');
 
 /* 发布。Release. */
 $config->dev->relations['release']['project']   = array('toTable' => 'project', 'toColumn' => 'id');
@@ -381,6 +387,7 @@ $config->dev->relations['release']['product']   = array('toTable' => 'product', 
 $config->dev->relations['release']['branch']    = array('toTable' => 'branch',  'toColumn' => 'id');
 $config->dev->relations['release']['build']     = array('toTable' => 'build',   'toColumn' => 'id');
 $config->dev->relations['release']['createdBy'] = array('toTable' => 'user',    'toColumn' => 'account');
+$config->dev->relations['release']['deletedBy'] = array('toTable' => 'user',    'toColumn' => 'account');
 
 /* 测试用例。Test case. */
 $config->dev->relations['case']['project']      = array('toTable' => 'project', 'toColumn' => 'id');
@@ -391,10 +398,11 @@ $config->dev->relations['case']['lib']          = array('toTable' => 'testsuite'
 $config->dev->relations['case']['module']       = array('toTable' => 'module',  'toColumn' => 'id');
 $config->dev->relations['case']['story']        = array('toTable' => 'story',   'toColumn' => 'id');
 $config->dev->relations['case']['fromBug']      = array('toTable' => 'bug',     'toColumn' => 'id');
-$config->dev->relations['case']['openedBy']     = array('toTable' => 'user',    'toColumn' => 'account');
+$config->dev->relations['case']['createdBy']     = array('toTable' => 'user',    'toColumn' => 'account');
 $config->dev->relations['case']['scriptedBy']   = array('toTable' => 'user',    'toColumn' => 'account');
 $config->dev->relations['case']['lastRunner']   = array('toTable' => 'user',    'toColumn' => 'account');
-$config->dev->relations['case']['lastEditedBy'] = array('toTable' => 'user',    'toColumn' => 'account');
+$config->dev->relations['case']['editedBy'] = array('toTable' => 'user',    'toColumn' => 'account');
+$config->dev->relations['case']['deletedBy'] = array('toTable' => 'user',    'toColumn' => 'account');
 
 /* 测试单。Test task. */
 $config->dev->relations['testtask']['project']    = array('toTable' => 'project', 'toColumn' => 'id');
@@ -404,6 +412,7 @@ $config->dev->relations['testtask']['build']      = array('toTable' => 'build', 
 $config->dev->relations['testtask']['testreport'] = array('toTable' => 'testreport', 'toColumn' => 'id');
 $config->dev->relations['testtask']['owner']      = array('toTable' => 'user',    'toColumn' => 'account');
 $config->dev->relations['testtask']['createdBy']  = array('toTable' => 'user',    'toColumn' => 'account');
+$config->dev->relations['testtask']['deletedBy']  = array('toTable' => 'user',    'toColumn' => 'account');
 
 /* 文档。Doc. */
 $config->dev->relations['doc']['project']    = array('toTable' => 'project', 'toColumn' => 'id');
@@ -412,8 +421,9 @@ $config->dev->relations['doc']['execution']  = array('toTable' => 'project', 'to
 $config->dev->relations['doc']['lib']        = array('toTable' => 'doclib',  'toColumn' => 'id');
 $config->dev->relations['doc']['module']     = array('toTable' => 'module',  'toColumn' => 'id');
 $config->dev->relations['doc']['parent']     = array('toTable' => 'doc',     'toColumn' => 'id');
-$config->dev->relations['doc']['addedBy']    = array('toTable' => 'user',    'toColumn' => 'account');
+$config->dev->relations['doc']['createdBy']    = array('toTable' => 'user',    'toColumn' => 'account');
 $config->dev->relations['doc']['editedBy']   = array('toTable' => 'user',    'toColumn' => 'account');
+$config->dev->relations['doc']['deletedBy']  = array('toTable' => 'user',    'toColumn' => 'account');
 $config->dev->relations['doc']['assignedTo'] = array('toTable' => 'user',    'toColumn' => 'account');
 
 /* 项目需求关联表。Project story relation. */
@@ -442,7 +452,7 @@ $config->dev->relations['file']['objectID'] = array(
         array('when' => 'ticket',   'toTable' => 'ticket',   'toColumn' => 'id'),
     ),
 );
-$config->dev->relations['file']['addedBy'] = array('toTable' => 'user', 'toColumn' => 'account');
+$config->dev->relations['file']['createdBy'] = array('toTable' => 'user', 'toColumn' => 'account');
 
 /* 数据库查询接口设置。Settings of the database query API. */
 $config->dev->sqlQuery = new stdclass();

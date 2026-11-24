@@ -130,10 +130,10 @@ fields:
   - field: submitedBy
     note: "提交人"
     range: ''
-  - field: lastEditedBy
+  - field: editedBy
     note: "最后修改者"
     range: ""
-  - field: lastEditedDate
+  - field: editedDate
     note: "最后编辑日期"
     range: "(M)-(w)"
     type: timestamp

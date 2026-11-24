@@ -3,6 +3,6 @@ desc: "case"
 author: Tingting Dai
 version: "1.0"
 fields:
-  - field: openedBy
+  - field: createdBy
     range: 1-4
     prefix: 'test'

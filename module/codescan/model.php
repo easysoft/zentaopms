@@ -996,6 +996,57 @@ class codescanModel extends model
     }
 
     /**
+     * 按合并请求 ID 修改扫描问题状态。
+     * Change scan issue statuses by PPM ID.
+     *
+     * @param  int    $ppmID
+     * @param  string $status
+     * @param  string $comment
+     * @access public
+     * @return bool
+     */
+    public function changeIssueStatusByPPMID(int $ppmID, string $status, string $comment = ''): bool
+    {
+        if($ppmID <= 0 || !in_array($status, array('wait', 'todo', 'solving', 'solved', 'closed', 'ignore'), true)) return false;
+
+        $issues = $this->dao->select('id,scanMethod,repoID,title')->from(TABLE_SCANISSUE)
+            ->where('ppmID')->eq($ppmID)
+            ->andWhere('deleted')->eq(0)
+            ->andWhere('status')->ne($status)
+            ->fetchAll('id');
+        if(empty($issues)) return true;
+
+        $issueIdList = array_keys($issues);
+        $now         = helper::now();
+        $account     = (string)$this->app->user->account;
+
+        $this->dao->update(TABLE_SCANISSUE)
+            ->set('status')->eq($status)
+            ->set('editedBy')->eq($account)
+            ->set('editedDate')->eq($now)
+            ->beginIF($status == 'solved')->set('resolvedDate')->eq($now)->fi()
+            ->beginIF($status == 'closed')->set('closedDate')->eq($now)->fi()
+            ->beginIF($status == 'ignore')->set('ignoredDate')->eq(-1)->fi()
+            ->beginIF($status == 'wait')->set('resolution')->eq('')->fi()
+            ->where('id')->in($issueIdList)
+            ->andWhere('deleted')->eq(0)
+            ->exec();
+        if(dao::isError()) return false;
+
+        $this->loadModel('action');
+        $repoPair   = $this->loadModel('repo')->getRepoPairs();
+        $actionType = $status . 'ScanIssue';
+        foreach($issues as $issueID => $issue)
+        {
+            $extra      = empty($repoPair[$issue->repoID]) ? '' : "{$issue->title}|issueID={$issueID}&repoID={$repoPair[$issue->repoID]}";
+            $objectType = $issue->scanMethod == 'manual' ? 'scanissue' : 'codescanissue';
+            $this->action->create($objectType, $issueID, $actionType, $comment, $extra);
+        }
+
+        return true;
+    }
+
+    /**
      * 修改问题状态。
      * Change issue status.
      *

@@ -122,7 +122,7 @@ fields:
   range: ""
 - field: BSA
   range: ""
-- field: openedBy
+- field: createdBy
   note: 由谁创建
   fields:
   - field: openedBy1
@@ -133,7 +133,7 @@ fields:
   postfix: ""
   loop: 0
   format: ""
-- field: openedDate
+- field: createdDate
   note: 创建日期
   range: (M)-(w)
   type: timestamp
@@ -156,7 +156,7 @@ fields:
   type: timestamp
   postfix: ""
   format: YY/MM/DD
-- field: lastEditedBy
+- field: editedBy
   note: 最后修改者
   range: ""
   prefix: ""

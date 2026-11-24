@@ -16,7 +16,7 @@ $execution->status->range('doing');
 $execution->vision->range('rnd');
 $execution->grade->range('1,2{3},1{3}');
 $execution->path->range('`,1,`,`,1,2,`,`,1,3,`,`,1,4,`, `1,2,5,`,`,1,3,6`,`,1,4,7,`');
-$execution->openedBy->range('admin,user1');
+$execution->createdBy->range('admin,user1');
 $execution->begin->range('20220112 000000:0')->type('timestamp')->format('YY/MM/DD');
 $execution->end->range('20220212 000000:0')->type('timestamp')->format('YY/MM/DD');
 $execution->attribute->range('[]{5},design,[]');

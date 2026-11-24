@@ -15,5 +15,5 @@ fields:
   range: 'multi{3},{100}'
 - field: execution
   range: 1
-- field: openedBy
+- field: createdBy
   range: "user2"

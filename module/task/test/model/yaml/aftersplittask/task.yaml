@@ -14,7 +14,7 @@ fields:
       range: wait,doing
     - field: deleted
       range: 0
-    - field: openedDate
+    - field: createdDate
       range: "20220101 000000:1W"   # 生成从2021年1月1日0时0分0秒到当前时间的数据，步长为1周
       type: timestamp
       format: "YYYY-MM-DD hh:mm:ss"

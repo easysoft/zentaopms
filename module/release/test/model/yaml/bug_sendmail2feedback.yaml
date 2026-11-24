@@ -30,6 +30,6 @@ fields:
 - field: pri
   note: 优先级
   range: '1{1},2{3},3{4},4{2}'
-- field: openedBy
+- field: createdBy
   note: 由谁创建
   range: 'user1,user2,admin,user3,user4,user1,user2,admin,user3,user4'

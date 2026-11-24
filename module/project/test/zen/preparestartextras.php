@@ -9,20 +9,20 @@ cid=17953
 
 - 步骤1:正常的postData对象处理
  - 属性status @doing
- - 属性lastEditedBy @admin
+ - 属性editedBy @admin
 - 步骤2:空postData对象处理
  - 属性status @doing
- - 属性lastEditedBy @admin
+ - 属性editedBy @admin
 - 步骤3:包含其他字段的postData对象处理
  - 属性status @doing
- - 属性lastEditedBy @admin
+ - 属性editedBy @admin
  - 属性name @测试项目
 - 步骤4:验证所有字段都已正确设置
  - 属性status @doing
- - 属性lastEditedBy @admin
+ - 属性editedBy @admin
 - 步骤5:多次调用方法验证数据独立性
  - 属性status @doing
- - 属性lastEditedBy @admin
+ - 属性editedBy @admin
 
 */
 
@@ -62,8 +62,8 @@ $testPostData4 = new testPostData();
 $testPostData5 = new testPostData();
 
 // 5. 🔴 强制要求：必须包含至少5个测试步骤
-r($projectTest->prepareStartExtrasTest($testPostData1)) && p('status,lastEditedBy') && e('doing,admin'); // 步骤1:正常的postData对象处理
-r($projectTest->prepareStartExtrasTest($testPostData2)) && p('status,lastEditedBy') && e('doing,admin'); // 步骤2:空postData对象处理
-r($projectTest->prepareStartExtrasTest($testPostData3)) && p('status,lastEditedBy,name') && e('doing,admin,测试项目'); // 步骤3:包含其他字段的postData对象处理
-r($projectTest->prepareStartExtrasTest($testPostData4)) && p('status,lastEditedBy') && e('doing,admin'); // 步骤4:验证所有字段都已正确设置
-r($projectTest->prepareStartExtrasTest($testPostData5)) && p('status,lastEditedBy') && e('doing,admin'); // 步骤5:多次调用方法验证数据独立性
+r($projectTest->prepareStartExtrasTest($testPostData1)) && p('status,editedBy') && e('doing,admin'); // 步骤1:正常的postData对象处理
+r($projectTest->prepareStartExtrasTest($testPostData2)) && p('status,editedBy') && e('doing,admin'); // 步骤2:空postData对象处理
+r($projectTest->prepareStartExtrasTest($testPostData3)) && p('status,editedBy,name') && e('doing,admin,测试项目'); // 步骤3:包含其他字段的postData对象处理
+r($projectTest->prepareStartExtrasTest($testPostData4)) && p('status,editedBy') && e('doing,admin'); // 步骤4:验证所有字段都已正确设置
+r($projectTest->prepareStartExtrasTest($testPostData5)) && p('status,editedBy') && e('doing,admin'); // 步骤5:多次调用方法验证数据独立性

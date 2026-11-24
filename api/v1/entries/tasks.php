@@ -109,7 +109,7 @@ class tasksEntry extends entry
                     if(empty($task->parent) || $task->parent == 0 || $task->parent == '0' || !isset($tasksMap[$task->parent]))
                     {
                         if(isset($task->children)) $task->children = array_values((array)$task->children);
-                        $result[] = $this->format($task, 'deadline:date,openedBy:user,openedDate:time,assignedTo:user,assignedDate:time,realStarted:time,finishedBy:user,finishedDate:time,closedBy:user,closedDate:time,canceledBy:user,canceledDate:time,lastEditedBy:user,lastEditedDate:time,deleted:bool,mailto:userList');
+                        $result[] = $this->format($task, 'deadline:date,createdBy:user,createdDate:time,assignedTo:user,assignedDate:time,realStarted:time,finishedBy:user,finishedDate:time,closedBy:user,closedDate:time,canceledBy:user,canceledDate:time,editedBy:user,editedDate:time,deleted:bool,mailto:userList');
                     }
                 }
 
@@ -121,7 +121,7 @@ class tasksEntry extends entry
                 foreach($tasks as $task)
                 {
                     if(isset($task->children)) $task->children = array_values((array)$task->children);
-                    $result[] = $this->format($task, 'deadline:date,openedBy:user,openedDate:time,assignedTo:user,assignedDate:time,realStarted:time,finishedBy:user,finishedDate:time,closedBy:user,closedDate:time,canceledBy:user,canceledDate:time,lastEditedBy:user,lastEditedDate:time,deleted:bool,mailto:userList');
+                    $result[] = $this->format($task, 'deadline:date,createdBy:user,createdDate:time,assignedTo:user,assignedDate:time,realStarted:time,finishedBy:user,finishedDate:time,closedBy:user,closedDate:time,canceledBy:user,canceledDate:time,editedBy:user,editedDate:time,deleted:bool,mailto:userList');
                 }
             }
 
@@ -190,6 +190,6 @@ class tasksEntry extends entry
 
         $task = $this->loadModel('task')->getByID($data->id);
 
-        return $this->send(201, $this->format($task, 'deadline:date,openedBy:user,openedDate:time,assignedTo:user,assignedDate:time,realStarted:time,finishedBy:user,finishedDate:time,closedBy:user,closedDate:time,canceledBy:user,canceledDate:time,lastEditedBy:user,lastEditedDate:time,deleted:bool,mailto:userList'));
+        return $this->send(201, $this->format($task, 'deadline:date,createdBy:user,createdDate:time,assignedTo:user,assignedDate:time,realStarted:time,finishedBy:user,finishedDate:time,closedBy:user,closedDate:time,canceledBy:user,canceledDate:time,editedBy:user,editedDate:time,deleted:bool,mailto:userList'));
     }
 }

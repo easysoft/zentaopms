@@ -8,7 +8,7 @@ $table->title->range('测试Bug1,测试Bug2,测试Bug3,测试Bug4,测试Bug5');
 $table->execution->range('0,0,0,0,0');
 $table->product->range('1');
 $table->status->range('active');
-$table->openedBy->range('admin');
+$table->createdBy->range('admin');
 $table->gen(5);
 
 su('admin');

@@ -45,18 +45,18 @@ $config->testsuite->dtable->fieldList['desc']['title'] = $lang->testsuite->desc;
 $config->testsuite->dtable->fieldList['desc']['type']  = 'html';
 $config->testsuite->dtable->fieldList['desc']['show']  = true;
 
-$config->testsuite->dtable->fieldList['addedBy']['name']     = 'addedBy';
-$config->testsuite->dtable->fieldList['addedBy']['title']    = $lang->testsuite->addedBy;
-$config->testsuite->dtable->fieldList['addedBy']['type']     = 'user';
-$config->testsuite->dtable->fieldList['addedBy']['sortType'] = true;
-$config->testsuite->dtable->fieldList['addedBy']['align']    = 'left';
-$config->testsuite->dtable->fieldList['addedBy']['show']     = true;
+$config->testsuite->dtable->fieldList['createdBy']['name']     = 'createdBy';
+$config->testsuite->dtable->fieldList['createdBy']['title']    = $lang->testsuite->createdBy;
+$config->testsuite->dtable->fieldList['createdBy']['type']     = 'user';
+$config->testsuite->dtable->fieldList['createdBy']['sortType'] = true;
+$config->testsuite->dtable->fieldList['createdBy']['align']    = 'left';
+$config->testsuite->dtable->fieldList['createdBy']['show']     = true;
 
-$config->testsuite->dtable->fieldList['addedDate']['name']     = 'addedDate';
-$config->testsuite->dtable->fieldList['addedDate']['title']    = $lang->testsuite->addedDate;
-$config->testsuite->dtable->fieldList['addedDate']['type']     = 'datetime';
-$config->testsuite->dtable->fieldList['addedDate']['sortType'] = true;
-$config->testsuite->dtable->fieldList['addedDate']['show']     = true;
+$config->testsuite->dtable->fieldList['createdDate']['name']     = 'createdDate';
+$config->testsuite->dtable->fieldList['createdDate']['title']    = $lang->testsuite->createdDate;
+$config->testsuite->dtable->fieldList['createdDate']['type']     = 'datetime';
+$config->testsuite->dtable->fieldList['createdDate']['sortType'] = true;
+$config->testsuite->dtable->fieldList['createdDate']['show']     = true;
 
 $config->testsuite->dtable->fieldList['actions']['name']     = 'actions';
 $config->testsuite->dtable->fieldList['actions']['title']    = $lang->actions;
@@ -193,7 +193,7 @@ $config->testsuite->linkcase->dtable->fieldList['version']['group']        = 've
 $config->testsuite->linkcase->dtable->fieldList['version']['controlItems'] = array(1 => 1);
 $config->testsuite->linkcase->dtable->fieldList['version']['sort']         = true;
 
-$config->testsuite->linkcase->dtable->fieldList['openedBy'] = $config->testcase->dtable->fieldList['openedBy'];
-$config->testsuite->linkcase->dtable->fieldList['openedBy']['sort'] = true;
+$config->testsuite->linkcase->dtable->fieldList['createdBy'] = $config->testcase->dtable->fieldList['createdBy'];
+$config->testsuite->linkcase->dtable->fieldList['createdBy']['sort'] = true;
 
 unset($config->testsuite->linkcase->dtable->fieldList['title']['nestedToggle']);

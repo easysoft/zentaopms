@@ -12,11 +12,11 @@ timeout=0
 cid=0
 
 - 迁移入口执行成功 @1
-- 空间看板第 1 列取第一色 @f8f4fe
-- 空间看板第 17 列循环回第一色 @f8f4fe
+- 空间看板第 1 列取第一色 @dbd3e9
+- 空间看板第 17 列循环回第一色 @dbd3e9
 - PI 看板列保持不变 @123456
-- 空间看板泳道取第一色 @f8f4fe
-- 执行看板泳道取第一色 @f8f4fe
+- 空间看板泳道取第一色 @dbd3e9
+- 执行看板泳道取第一色 @dbd3e9
 
 */
 
@@ -57,8 +57,8 @@ $add(TABLE_PI, array('plankanban' => $kanbanB, 'teamkanban' => 0, 'deleted' => 0
 $result = $kanban->upgradeBackgroundColorsTest();
 
 r($result) && p() && e('1');
-r(ltrim($color(TABLE_KANBANCOLUMN, 'backgroundColor', $column1), '#')) && p() && e('f8f4fe');
-r(ltrim($color(TABLE_KANBANCOLUMN, 'backgroundColor', $column17), '#')) && p() && e('f8f4fe');
+r(ltrim($color(TABLE_KANBANCOLUMN, 'backgroundColor', $column1), '#')) && p() && e('dbd3e9');
+r(ltrim($color(TABLE_KANBANCOLUMN, 'backgroundColor', $column17), '#')) && p() && e('dbd3e9');
 r(ltrim($color(TABLE_KANBANCOLUMN, 'backgroundColor', $piColumn), '#')) && p() && e('123456');
-r(ltrim($color(TABLE_KANBANLANE, 'color', $laneA), '#')) && p() && e('f8f4fe');
-r(ltrim($color(TABLE_KANBANLANE, 'color', $executionLane), '#')) && p() && e('f8f4fe');
+r(ltrim($color(TABLE_KANBANLANE, 'color', $laneA), '#')) && p() && e('dbd3e9');
+r(ltrim($color(TABLE_KANBANLANE, 'color', $executionLane), '#')) && p() && e('dbd3e9');

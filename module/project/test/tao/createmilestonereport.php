@@ -11,7 +11,7 @@ cid=17893
  - 属性project @1
  - 属性templateType @projectReport
  - 属性reportModule @milestone
- - 属性addedBy @system
+ - 属性createdBy @system
 
 */
 include dirname(__FILE__, 5) . "/test/lib/init.php";
@@ -27,4 +27,4 @@ $projectModel = $tester->loadModel('project');
 $projectModel->createMilestoneReport(1);
 
 $report = $tester->dao->select('*')->from(TABLE_DOC)->fetch();
-r($report) && p('title,project,templateType,reportModule,addedBy') && e('里程碑报告,1,projectReport,milestone,system'); // 测试创建里程碑报告
+r($report) && p('title,project,templateType,reportModule,createdBy') && e('里程碑报告,1,projectReport,milestone,system'); // 测试创建里程碑报告

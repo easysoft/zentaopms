@@ -128,11 +128,11 @@ fields:
   note: 来源版本
   range: 1
   format: ""
-- field: openedBy
+- field: createdBy
   note: 创建者
   range: admin,user1,user2,pm1,pm2
   format: ""
-- field: openedDate
+- field: createdDate
   note: 创建时间
   range: (-30d)-(-1d)
   format: YYYY-MM-DD hh:mm:ss
@@ -148,11 +148,11 @@ fields:
   note: 通过时间
   range: (-30d)-(now)
   format: YYYY-MM-DD
-- field: lastEditedBy
+- field: editedBy
   note: 最后编辑者
   range: admin,user1,user2
   format: ""
-- field: lastEditedDate
+- field: editedDate
   note: 最后编辑时间
   range: (-30d)-(now)
   format: YYYY-MM-DD hh:mm:ss

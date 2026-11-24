@@ -46,14 +46,14 @@ $config->task->dtable->fieldList['branch']['sortType'] = false;
 $config->task->dtable->fieldList['branch']['width']    = '100';
 $config->task->dtable->fieldList['branch']['group']    = 1;
 
-$config->task->dtable->fieldList['openedBy']['title']    = $lang->task->openedByAB;
-$config->task->dtable->fieldList['openedBy']['type']     = 'user';
-$config->task->dtable->fieldList['openedBy']['sortType'] = true;
-$config->task->dtable->fieldList['openedBy']['group']    = 2;
+$config->task->dtable->fieldList['createdBy']['title']    = $lang->task->openedByAB;
+$config->task->dtable->fieldList['createdBy']['type']     = 'user';
+$config->task->dtable->fieldList['createdBy']['sortType'] = true;
+$config->task->dtable->fieldList['createdBy']['group']    = 2;
 
-$config->task->dtable->fieldList['openedDate']['type']     = 'date';
-$config->task->dtable->fieldList['openedDate']['sortType'] = true;
-$config->task->dtable->fieldList['openedDate']['group']    = 2;
+$config->task->dtable->fieldList['createdDate']['type']     = 'date';
+$config->task->dtable->fieldList['createdDate']['sortType'] = true;
+$config->task->dtable->fieldList['createdDate']['group']    = 2;
 
 $config->task->dtable->fieldList['assignedTo']['title']       = $lang->task->assignedTo;
 $config->task->dtable->fieldList['assignedTo']['type']        = 'assign';
@@ -161,13 +161,13 @@ $config->task->dtable->fieldList['canceledDate']['type']     = 'date';
 $config->task->dtable->fieldList['canceledDate']['sortType'] = true;
 $config->task->dtable->fieldList['canceledDate']['group']    = 7;
 
-$config->task->dtable->fieldList['lastEditedBy']['type']     = 'user';
-$config->task->dtable->fieldList['lastEditedBy']['sortType'] = true;
-$config->task->dtable->fieldList['lastEditedBy']['group']    = 8;
+$config->task->dtable->fieldList['editedBy']['type']     = 'user';
+$config->task->dtable->fieldList['editedBy']['sortType'] = true;
+$config->task->dtable->fieldList['editedBy']['group']    = 8;
 
-$config->task->dtable->fieldList['lastEditedDate']['type']     = 'date';
-$config->task->dtable->fieldList['lastEditedDate']['sortType'] = true;
-$config->task->dtable->fieldList['lastEditedDate']['group']    = 8;
+$config->task->dtable->fieldList['editedDate']['type']     = 'date';
+$config->task->dtable->fieldList['editedDate']['sortType'] = true;
+$config->task->dtable->fieldList['editedDate']['group']    = 8;
 
 $config->task->dtable->fieldList['activatedDate']['type']     = 'date';
 $config->task->dtable->fieldList['activatedDate']['sortType'] = true;

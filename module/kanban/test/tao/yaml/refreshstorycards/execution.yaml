@@ -99,12 +99,12 @@ fields:
   range: '1'
   prefix: ""
   postfix: ""
-- field: openedBy
+- field: createdBy
   note: 由谁创建
   range: admin
   prefix: ""
   postfix: ""
-- field: openedDate
+- field: createdDate
   note: 创建时间
   range: '`(-1M)`'
   prefix: ""

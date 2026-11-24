@@ -11,7 +11,7 @@ $zd_ticket->assignedDate->range('(M)-(w)')->type('timestamp')->format('YYYY-MM-D
 $zd_ticket->realStarted->range('(M)-(w)')->type('timestamp')->format('YYYY-MM-DD hh:mm:ss');
 $zd_ticket->startedDate->range('(M)-(w)')->type('timestamp')->format('YYYY-MM-DD hh:mm:ss');
 $zd_ticket->deadline->range('(M)-(w)')->type('timestamp')->format('YYYY-MM-DD');
-$zd_ticket->openedDate->range('(M)-(w)')->type('timestamp')->format('YYYY-MM-DD hh:mm:ss');
+$zd_ticket->createdDate->range('(M)-(w)')->type('timestamp')->format('YYYY-MM-DD hh:mm:ss');
 $zd_ticket->activatedCount->range('0');
 $zd_ticket->activatedDate->range('(M)-(w)')->type('timestamp')->format('YYYY-MM-DD hh:mm:ss');
 $zd_ticket->closedDate->range('(M)-(w)')->type('timestamp')->format('YYYY-MM-DD hh:mm:ss');

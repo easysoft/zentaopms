@@ -9,7 +9,7 @@ fields:
   range: sprint
 - field: deleted
   range: 0{1},1{1}
-- field: openedDate
+- field: createdDate
   range: "20100101 000000-20200101 000000:10D"
   type: timestamp
   format: YYYY-MM-DD

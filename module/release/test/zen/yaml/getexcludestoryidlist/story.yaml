@@ -94,10 +94,10 @@ fields:
 - field: fromVersion
   note: 来自版本
   range: 1{20}
-- field: openedBy
+- field: createdBy
   note: 创建者
   range: admin{20}
-- field: openedDate
+- field: createdDate
   note: 创建日期
   range: '`(-1M)-(w)`'
   format: YYYY-MM-DD hh:mm:ss
@@ -110,10 +110,10 @@ fields:
 - field: approvedDate
   note: 批准日期
   range: null
-- field: lastEditedBy
+- field: editedBy
   note: 最后编辑者
   range: '[]'
-- field: lastEditedDate
+- field: editedDate
   note: 最后编辑日期
   range: null
 - field: changedBy

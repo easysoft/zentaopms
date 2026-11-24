@@ -38,8 +38,8 @@ $schema->fields['product']      = array('type' => 'object', 'name' => $this->lan
 $schema->fields['storymodule']  = array('type' => 'object', 'name' => $this->lang->story->module, 'object' => 'storymodule', 'show' => 'storymodule.name');
 $schema->fields['closedDate']   = array('type' => 'date',   'name' => $this->lang->story->closedDate);
 $schema->fields['closedReason'] = array('type' => 'option', 'name' => $this->lang->story->closedReason, 'options' => $this->lang->story->reasonList);
-$schema->fields['openedBy']     = array('type' => 'user',   'name' => $this->lang->story->openedBy);
-$schema->fields['openedDate']   = array('type' => 'date',   'name' => $this->lang->story->openedDate);
+$schema->fields['createdBy']     = array('type' => 'user',   'name' => $this->lang->story->createdBy);
+$schema->fields['createdDate']   = array('type' => 'date',   'name' => $this->lang->story->createdDate);
 $schema->fields['assignedTo']   = array('type' => 'user',   'name' => $this->lang->story->assignedTo);
 $schema->fields['changedBy']    = array('type' => 'user',   'name' => $this->lang->story->changedBy);
 $schema->fields['closedBy']     = array('type' => 'user',   'name' => $this->lang->story->closedBy);

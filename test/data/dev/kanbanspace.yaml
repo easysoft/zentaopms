@@ -78,7 +78,7 @@ fields:
     prefix: "\t"
     type: timestamp
     format: "YYYY-MM-DD"
-  - field: lastEditedDate
+  - field: editedDate
     note: "最后编辑日期"
     range: ""
     prefix: ""

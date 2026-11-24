@@ -93,10 +93,10 @@ fields:
 - field: mailto
   note: 抄送给
   range: ''
-- field: openedBy
+- field: createdBy
   note: 创建人
   range: admin{10},user1{5},user2{5}
-- field: openedDate
+- field: createdDate
   note: 创建日期
   range: (-30d)-(-1d)
   format: YYYY-MM-DD hh:mm:ss
@@ -161,10 +161,10 @@ fields:
 - field: testtask
   note: 测试单
   range: 0
-- field: lastEditedBy
+- field: editedBy
   note: 最后编辑人
   range: ''
-- field: lastEditedDate
+- field: editedDate
   note: 最后编辑日期
   range: ''
 - field: deleted

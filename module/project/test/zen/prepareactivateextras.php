@@ -22,7 +22,7 @@ cid=17947
  - 属性status @doing
 - 步骤5：验证返回对象结构和标签过滤
  - 属性id @4
- - 属性lastEditedBy @admin
+ - 属性editedBy @admin
  - 属性realEnd @~~
 
 */
@@ -101,4 +101,4 @@ r($projectzenTest->prepareActivateExtrasTest(1, $testPostData1)) && p('id,status
 r($projectzenTest->prepareActivateExtrasTest(2, $testPostData2)) && p('id,begin,end') && e('2,~~,~~'); // 步骤2：0000-00-00日期处理
 r($projectzenTest->prepareActivateExtrasTest(999, $testPostData3)) && p('id,status') && e('999,doing'); // 步骤3：不存在项目ID处理
 r($projectzenTest->prepareActivateExtrasTest(0, $emptyPostData)) && p('id,status') && e('0,doing'); // 步骤4：零项目ID和空数据处理
-r($projectzenTest->prepareActivateExtrasTest(4, $testPostData4)) && p('id,lastEditedBy,realEnd') && e('4,admin,~~'); // 步骤5：验证返回对象结构和标签过滤
+r($projectzenTest->prepareActivateExtrasTest(4, $testPostData4)) && p('id,editedBy,realEnd') && e('4,admin,~~'); // 步骤5：验证返回对象结构和标签过滤

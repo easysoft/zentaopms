@@ -12,28 +12,28 @@ cid=16173
 - 获取没有可查看文档时，按标题倒序排序的文档 @0
 - 获取有可查看文档时，按id倒序排序的文档
  - 第1条的title属性 @我的文档1
- - 第1条的addedBy属性 @admin
+ - 第1条的createdBy属性 @admin
 - 获取有可查看文档时，按id正序排序的文档
  - 第1条的title属性 @我的文档1
- - 第1条的addedBy属性 @admin
+ - 第1条的createdBy属性 @admin
 - 获取有可查看文档时，按标题正序排序的文档
  - 第1条的title属性 @我的文档1
- - 第1条的addedBy属性 @admin
+ - 第1条的createdBy属性 @admin
 - 获取有可查看文档时，按标题倒序排序的文档
  - 第1条的title属性 @我的文档1
- - 第1条的addedBy属性 @admin
+ - 第1条的createdBy属性 @admin
 - 获取有可查看文档时，按id倒序排序的文档
  - 第41条的title属性 @产品文档41
- - 第41条的addedBy属性 @admin
+ - 第41条的createdBy属性 @admin
 - 获取有可查看文档时，按id正序排序的文档
  - 第41条的title属性 @产品文档41
- - 第41条的addedBy属性 @admin
+ - 第41条的createdBy属性 @admin
 - 获取有可查看文档时，按标题正序排序的文档
  - 第41条的title属性 @产品文档41
- - 第41条的addedBy属性 @admin
+ - 第41条的createdBy属性 @admin
 - 获取有可查看文档时，按标题倒序排序的文档
  - 第41条的title属性 @产品文档41
- - 第41条的addedBy属性 @admin
+ - 第41条的createdBy属性 @admin
 - 获取有可查看文档但没有数据时，按id倒序排序的文档 @0
 - 获取有可查看文档但没有数据时，按id正序排序的文档 @0
 - 获取有可查看文档但没有数据时，按标题正序排序的文档 @0
@@ -61,14 +61,14 @@ r($docTester->getOpenedDocsTest($hasPrivDocIdList[0], $sorts[0])) && p()        
 r($docTester->getOpenedDocsTest($hasPrivDocIdList[0], $sorts[1])) && p()                   && e('0');                // 获取没有可查看文档时，按id正序排序的文档
 r($docTester->getOpenedDocsTest($hasPrivDocIdList[0], $sorts[2])) && p()                   && e('0');                // 获取没有可查看文档时，按标题正序排序的文档
 r($docTester->getOpenedDocsTest($hasPrivDocIdList[0], $sorts[3])) && p()                   && e('0');                // 获取没有可查看文档时，按标题倒序排序的文档
-r($docTester->getOpenedDocsTest($hasPrivDocIdList[1], $sorts[0])) && p('1:title,addedBy')  && e('我的文档1,admin');  // 获取有可查看文档时，按id倒序排序的文档
-r($docTester->getOpenedDocsTest($hasPrivDocIdList[1], $sorts[1])) && p('1:title,addedBy')  && e('我的文档1,admin');  // 获取有可查看文档时，按id正序排序的文档
-r($docTester->getOpenedDocsTest($hasPrivDocIdList[1], $sorts[2])) && p('1:title,addedBy')  && e('我的文档1,admin');  // 获取有可查看文档时，按标题正序排序的文档
-r($docTester->getOpenedDocsTest($hasPrivDocIdList[1], $sorts[3])) && p('1:title,addedBy')  && e('我的文档1,admin');  // 获取有可查看文档时，按标题倒序排序的文档
-r($docTester->getOpenedDocsTest($hasPrivDocIdList[2], $sorts[0])) && p('41:title,addedBy') && e('产品文档41,admin'); // 获取有可查看文档时，按id倒序排序的文档
-r($docTester->getOpenedDocsTest($hasPrivDocIdList[2], $sorts[1])) && p('41:title,addedBy') && e('产品文档41,admin'); // 获取有可查看文档时，按id正序排序的文档
-r($docTester->getOpenedDocsTest($hasPrivDocIdList[2], $sorts[2])) && p('41:title,addedBy') && e('产品文档41,admin'); // 获取有可查看文档时，按标题正序排序的文档
-r($docTester->getOpenedDocsTest($hasPrivDocIdList[2], $sorts[3])) && p('41:title,addedBy') && e('产品文档41,admin'); // 获取有可查看文档时，按标题倒序排序的文档
+r($docTester->getOpenedDocsTest($hasPrivDocIdList[1], $sorts[0])) && p('1:title,createdBy')  && e('我的文档1,admin');  // 获取有可查看文档时，按id倒序排序的文档
+r($docTester->getOpenedDocsTest($hasPrivDocIdList[1], $sorts[1])) && p('1:title,createdBy')  && e('我的文档1,admin');  // 获取有可查看文档时，按id正序排序的文档
+r($docTester->getOpenedDocsTest($hasPrivDocIdList[1], $sorts[2])) && p('1:title,createdBy')  && e('我的文档1,admin');  // 获取有可查看文档时，按标题正序排序的文档
+r($docTester->getOpenedDocsTest($hasPrivDocIdList[1], $sorts[3])) && p('1:title,createdBy')  && e('我的文档1,admin');  // 获取有可查看文档时，按标题倒序排序的文档
+r($docTester->getOpenedDocsTest($hasPrivDocIdList[2], $sorts[0])) && p('41:title,createdBy') && e('产品文档41,admin'); // 获取有可查看文档时，按id倒序排序的文档
+r($docTester->getOpenedDocsTest($hasPrivDocIdList[2], $sorts[1])) && p('41:title,createdBy') && e('产品文档41,admin'); // 获取有可查看文档时，按id正序排序的文档
+r($docTester->getOpenedDocsTest($hasPrivDocIdList[2], $sorts[2])) && p('41:title,createdBy') && e('产品文档41,admin'); // 获取有可查看文档时，按标题正序排序的文档
+r($docTester->getOpenedDocsTest($hasPrivDocIdList[2], $sorts[3])) && p('41:title,createdBy') && e('产品文档41,admin'); // 获取有可查看文档时，按标题倒序排序的文档
 r($docTester->getOpenedDocsTest($hasPrivDocIdList[3], $sorts[0])) && p()                   && e('0');                // 获取有可查看文档但没有数据时，按id倒序排序的文档
 r($docTester->getOpenedDocsTest($hasPrivDocIdList[3], $sorts[1])) && p()                   && e('0');                // 获取有可查看文档但没有数据时，按id正序排序的文档
 r($docTester->getOpenedDocsTest($hasPrivDocIdList[3], $sorts[2])) && p()                   && e('0');                // 获取有可查看文档但没有数据时，按标题正序排序的文档

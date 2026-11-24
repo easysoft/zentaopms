@@ -22,19 +22,19 @@ class count_of_monthly_created_bug_in_product extends baseCalc
 {
     public $dataset = 'getBugs';
 
-    public $fieldList = array('t1.product', 't1.`openedDate`');
+    public $fieldList = array('t1.product', 't1.`createdDate`');
 
     public $result = array();
 
     public function calculate($row)
     {
         $product    = $row->product;
-        $openedDate = $row->openedDate;
+        $createdDate = $row->createdDate;
 
-        $year = $this->getYear($openedDate);
+        $year = $this->getYear($createdDate);
         if(!$year) return false;
 
-        $month = substr($openedDate, 5, 2);
+        $month = substr($createdDate, 5, 2);
 
         if(!isset($this->result[$product])) $this->result[$product] = array();
         if(!isset($this->result[$product][$year])) $this->result[$product][$year] = array();

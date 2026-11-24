@@ -519,18 +519,12 @@ class router extends baseRouter
     /**
      * Get sql driver instance.
      *
-     * @param  string $driverName mysql|duckdb
+     * @param  string $driverName mysql|dm
      * @access public
      * @return object
      */
     public function loadDriver($driverName = 'mysql')
     {
-        if($driverName == 'duckdb')
-        {
-            $this->loadClass('duckdb');
-            return new duckdb();
-        }
-
         return $this->dbh;
     }
 

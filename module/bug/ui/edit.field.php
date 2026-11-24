@@ -221,13 +221,13 @@ $fields->field('task')
     ->items(data('tasks'))
     ->value(data('bug.task'));
 
-$fields->field('openedBy')
+$fields->field('createdBy')
     ->position('basic')
     ->group($lang->bug->legendLife)
     ->disabled(true)
     ->control('picker')
     ->items(data('users'))
-    ->value(data('bug.openedBy'));
+    ->value(data('bug.createdBy'));
 
 $fields->field('openedBuild')
     ->position('basic')

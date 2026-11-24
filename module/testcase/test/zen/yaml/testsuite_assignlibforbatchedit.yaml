@@ -28,17 +28,17 @@ fields:
 - field: order
   note: 排序
   range: 1-10
-- field: addedBy
+- field: createdBy
   note: 创建者
   range: admin{5},user{5}
-- field: addedDate
+- field: createdDate
   note: 创建时间
   range: (2024-01-01)-(2024-12-31):1D
   format: YYYY-MM-DD hh:mm:ss
-- field: lastEditedBy
+- field: editedBy
   note: 最后编辑者
   range: admin{3},user{3},tester{4}
-- field: lastEditedDate
+- field: editedDate
   note: 最后编辑时间
   range: (2024-01-01)-(2024-12-31):1D
   format: YYYY-MM-DD hh:mm:ss
