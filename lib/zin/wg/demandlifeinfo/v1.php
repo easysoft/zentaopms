@@ -33,7 +33,7 @@ class demandLifeInfo extends wg
         $items[$lang->demand->reviewedDate] = helper::isZeroDate($demand->reviewedDate) ? '' : $demand->reviewedDate;
         $items[$lang->demand->closedBy]     = zget($users, $demand->closedBy);
         $items[$lang->demand->closedReason] = zget($lang->demand->reasonList, $demand->closedReason, '');
-        $items[$lang->demand->lastEditedBy] = zget($users, $demand->lastEditedBy) . $lang->at . helper::isZeroDate($demand->lastEditedDate) ? '' : $demand->lastEditedDate;
+        $items[$lang->demand->editedBy] = zget($users, $demand->editedBy) . $lang->at . helper::isZeroDate($demand->editedDate) ? '' : $demand->editedDate;
 
         return $items;
     }
