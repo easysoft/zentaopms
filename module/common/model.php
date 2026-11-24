@@ -3298,6 +3298,12 @@ eof;
                 case 'testcase':
                     $params = "productID=$productID&branch=&moduleID=0&from=&param=0&storyID=0&extras=from=global";
                     break;
+                /*
+                 * TODO【创建表单缓存来源-全局创建菜单反馈入口】
+                 * 改动：全局创建对象菜单的 feedback 入口补充 extras=from=global。
+                 * 逻辑：全局入口统一携带 from=global，创建页据此写入 globalEntry。
+                 * 影响：仅 feedback 全局入口；其余入口参数不变。
+                 */
                 case 'execution':
                     $projectID = isset($_SESSION['project']) ? $_SESSION['project'] : 0;
                     $params = "projectID={$projectID}&executionID=0&copyExecutionID=0&planID=0&confirm=no&productID=0&extra=from=global";
@@ -4207,6 +4213,34 @@ EOF;
         if(in_array($module, array('bug', 'testcase'), true)) return (int)($app->session->product ?? 0);
 
         return 0;
+    }
+
+    // #region
+    // 入参：$params 当前请求参数数组（$app->getParams()）
+    // 权限：无（内部方法，创建页渲染时调用）
+    // 参照：commonModel 中解析 extras 的既有写法（str_replace + parse_str）
+    // 处理流程（伪代码）：
+    //   foreach(array('extras', 'extra', 'cardPosition') as $key)
+    //       参数项为空则跳过；
+    //       把逗号、空格替换为 & 后 parse_str；
+    //       解析结果 from 严格等于 global 时返回 'global'；
+    //   遍历结束返回 'other'。
+    // 边界：三个参数项都为空 -> other；from 为其他值 -> other；
+    //       参数不是字符串 -> 先转字符串；同一项含多个 from 时以 parse_str 结果为准。
+    // 前端：无（结果写入创建页 autoSave 配置的 globalEntry）。
+    // 说明：空实现返回空串，实现阶段按伪代码返回 global 或 other。
+    // #endregion
+    /**
+     * 读取全局入口标记。
+     * Get the global entry marker.
+     *
+     * @param  array $params
+     * @access public
+     * @return string
+     */
+    public function getAutoSaveGlobalSource(array $params): string
+    {
+        return '';
     }
 
     /**

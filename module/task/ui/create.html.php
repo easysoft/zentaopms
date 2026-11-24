@@ -64,6 +64,12 @@ formGridPanel
     set::fields($fields),
     set::loadUrl($loadUrl),
     set::formGrid(['$options' => jsRaw('window.setFormGridOptions')]),
+    /*
+     * TODO【创建表单缓存来源-任务创建页声明】
+     * 改动：仅在 rawMethod 为 create 时给 autoSave 增加 sourceBinding=true。
+     * 逻辑：嵌套团队表单保持 autoSave(false)，复制页继续使用 objectID。
+     * 影响：任务创建页与复制页；批量创建页不涉及。
+     */
     set::autoSave
     (
         array
