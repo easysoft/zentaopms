@@ -4161,7 +4161,16 @@ EOF;
      */
     public function getPageSourceKey(string $module, string $method, array $params): string
     {
-        return '';
+        $id = 0;
+        if(!empty($params))
+        {
+            $first = reset($params);
+            if(is_numeric($first) && (int)$first > 0) $id = (int)$first;
+        }
+
+        if($id === 0) $id = $this->getPageSourceId($module);
+
+        return strtolower("{$module}-{$method}-{$id}");
     }
 
     // #region
@@ -4187,6 +4196,16 @@ EOF;
      */
     protected function getPageSourceId(string $module): int
     {
+        global $app;
+
+        $view = $app->control->view ?? null;
+
+        if($module === 'execution') return (int)($view->executionID ?? 0);
+        if($module === 'product')   return (int)($view->productID ?? 0);
+        if($module === 'project')   return (int)($view->projectID ?? 0);
+        if($module === 'program')   return (int)($view->programID ?? 0);
+        if(in_array($module, array('bug', 'testcase'), true)) return (int)($app->session->product ?? 0);
+
         return 0;
     }
 
