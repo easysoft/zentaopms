@@ -1,10 +1,10 @@
 <?php
 declare(strict_types=1);
 /**
- * ZAI PHP SDK - 1.4.0 资源类。
+ * ZAI PHP SDK - 2.0.0 资源类。
  *
  * 本文件由 misc/zai_sdk.php 生成，请勿手工修改。
- * @generated-from misc/zai/1.4.0/openapi.json
+ * @generated-from misc/zai/2.0.0/openapi.json
  * @openapi-version 1.0.0
  * @spec-sha256 afa09172ebd60e2398b69709d4d09bc620901892f933e4ef85da713e04ac3935
  *
@@ -16,7 +16,7 @@ declare(strict_types=1);
  *
  * @package zaisdk
  */
-class zai14AgentSkillsResource extends zaiResource
+class zai20AgentSkillsResource extends zaiResource
 {
     public function __construct(zaiClient $client)
     {
@@ -85,7 +85,7 @@ class zai14AgentSkillsResource extends zaiResource
  *
  * @package zaisdk
  */
-class zai14AgentsResource extends zaiResource
+class zai20AgentsResource extends zaiResource
 {
     public function __construct(zaiClient $client)
     {
@@ -168,18 +168,18 @@ class zai14AgentsResource extends zaiResource
  *
  * @package zaisdk
  */
-class zai14ChatResource extends zaiResource
+class zai20ChatResource extends zaiResource
 {
-    /** @var zai14ChatConversationsResource */
+    /** @var zai20ChatConversationsResource */
     public $conversations;
-    /** @var zai14ChatMessagesResource */
+    /** @var zai20ChatMessagesResource */
     public $messages;
 
     public function __construct(zaiClient $client)
     {
         parent::__construct($client);
-        $this->conversations = new zai14ChatConversationsResource($client);
-        $this->messages = new zai14ChatMessagesResource($client);
+        $this->conversations = new zai20ChatConversationsResource($client);
+        $this->messages = new zai20ChatMessagesResource($client);
     }
 
     /**
@@ -216,7 +216,7 @@ class zai14ChatResource extends zaiResource
  *
  * @package zaisdk
  */
-class zai14ChatConversationsResource extends zaiResource
+class zai20ChatConversationsResource extends zaiResource
 {
     public function __construct(zaiClient $client)
     {
@@ -309,7 +309,7 @@ class zai14ChatConversationsResource extends zaiResource
  *
  * @package zaisdk
  */
-class zai14ChatMessagesResource extends zaiResource
+class zai20ChatMessagesResource extends zaiResource
 {
     public function __construct(zaiClient $client)
     {
@@ -402,51 +402,51 @@ class zai14ChatMessagesResource extends zaiResource
  *
  * @package zaisdk
  */
-class zai14CodingResource extends zaiResource
+class zai20CodingResource extends zaiResource
 {
-    /** @var zai14CodingAgentsResource */
+    /** @var zai20CodingAgentsResource */
     public $agents;
-    /** @var zai14CodingEventsResource */
+    /** @var zai20CodingEventsResource */
     public $events;
-    /** @var zai14CodingGitResource */
+    /** @var zai20CodingGitResource */
     public $git;
-    /** @var zai14CodingInteractionsResource */
+    /** @var zai20CodingInteractionsResource */
     public $interactions;
-    /** @var zai14CodingKeysResource */
+    /** @var zai20CodingKeysResource */
     public $keys;
-    /** @var zai14CodingModelsResource */
+    /** @var zai20CodingModelsResource */
     public $models;
-    /** @var zai14CodingModesResource */
+    /** @var zai20CodingModesResource */
     public $modes;
-    /** @var zai14CodingRepositoriesResource */
+    /** @var zai20CodingRepositoriesResource */
     public $repositories;
-    /** @var zai14CodingRunnersResource */
+    /** @var zai20CodingRunnersResource */
     public $runners;
-    /** @var zai14CodingSessionsResource */
+    /** @var zai20CodingSessionsResource */
     public $sessions;
-    /** @var zai14CodingToolCallsResource */
+    /** @var zai20CodingToolCallsResource */
     public $toolCalls;
-    /** @var zai14CodingTurnsResource */
+    /** @var zai20CodingTurnsResource */
     public $turns;
-    /** @var zai14CodingWorkspacesResource */
+    /** @var zai20CodingWorkspacesResource */
     public $workspaces;
 
     public function __construct(zaiClient $client)
     {
         parent::__construct($client);
-        $this->agents = new zai14CodingAgentsResource($client);
-        $this->events = new zai14CodingEventsResource($client);
-        $this->git = new zai14CodingGitResource($client);
-        $this->interactions = new zai14CodingInteractionsResource($client);
-        $this->keys = new zai14CodingKeysResource($client);
-        $this->models = new zai14CodingModelsResource($client);
-        $this->modes = new zai14CodingModesResource($client);
-        $this->repositories = new zai14CodingRepositoriesResource($client);
-        $this->runners = new zai14CodingRunnersResource($client);
-        $this->sessions = new zai14CodingSessionsResource($client);
-        $this->toolCalls = new zai14CodingToolCallsResource($client);
-        $this->turns = new zai14CodingTurnsResource($client);
-        $this->workspaces = new zai14CodingWorkspacesResource($client);
+        $this->agents = new zai20CodingAgentsResource($client);
+        $this->events = new zai20CodingEventsResource($client);
+        $this->git = new zai20CodingGitResource($client);
+        $this->interactions = new zai20CodingInteractionsResource($client);
+        $this->keys = new zai20CodingKeysResource($client);
+        $this->models = new zai20CodingModelsResource($client);
+        $this->modes = new zai20CodingModesResource($client);
+        $this->repositories = new zai20CodingRepositoriesResource($client);
+        $this->runners = new zai20CodingRunnersResource($client);
+        $this->sessions = new zai20CodingSessionsResource($client);
+        $this->toolCalls = new zai20CodingToolCallsResource($client);
+        $this->turns = new zai20CodingTurnsResource($client);
+        $this->workspaces = new zai20CodingWorkspacesResource($client);
     }
 }
 
@@ -455,7 +455,7 @@ class zai14CodingResource extends zaiResource
  *
  * @package zaisdk
  */
-class zai14CodingAgentsResource extends zaiResource
+class zai20CodingAgentsResource extends zaiResource
 {
     public function __construct(zaiClient $client)
     {
@@ -572,7 +572,7 @@ class zai14CodingAgentsResource extends zaiResource
  *
  * @package zaisdk
  */
-class zai14CodingEventsResource extends zaiResource
+class zai20CodingEventsResource extends zaiResource
 {
     public function __construct(zaiClient $client)
     {
@@ -613,7 +613,7 @@ class zai14CodingEventsResource extends zaiResource
  *
  * @package zaisdk
  */
-class zai14CodingGitResource extends zaiResource
+class zai20CodingGitResource extends zaiResource
 {
     public function __construct(zaiClient $client)
     {
@@ -710,7 +710,7 @@ class zai14CodingGitResource extends zaiResource
  *
  * @package zaisdk
  */
-class zai14CodingInteractionsResource extends zaiResource
+class zai20CodingInteractionsResource extends zaiResource
 {
     public function __construct(zaiClient $client)
     {
@@ -751,7 +751,7 @@ class zai14CodingInteractionsResource extends zaiResource
  *
  * @package zaisdk
  */
-class zai14CodingKeysResource extends zaiResource
+class zai20CodingKeysResource extends zaiResource
 {
     public function __construct(zaiClient $client)
     {
@@ -806,7 +806,7 @@ class zai14CodingKeysResource extends zaiResource
  *
  * @package zaisdk
  */
-class zai14CodingModelsResource extends zaiResource
+class zai20CodingModelsResource extends zaiResource
 {
     public function __construct(zaiClient $client)
     {
@@ -833,7 +833,7 @@ class zai14CodingModelsResource extends zaiResource
  *
  * @package zaisdk
  */
-class zai14CodingModesResource extends zaiResource
+class zai20CodingModesResource extends zaiResource
 {
     public function __construct(zaiClient $client)
     {
@@ -860,7 +860,7 @@ class zai14CodingModesResource extends zaiResource
  *
  * @package zaisdk
  */
-class zai14CodingRepositoriesResource extends zaiResource
+class zai20CodingRepositoriesResource extends zaiResource
 {
     public function __construct(zaiClient $client)
     {
@@ -993,15 +993,15 @@ class zai14CodingRepositoriesResource extends zaiResource
  *
  * @package zaisdk
  */
-class zai14CodingRunnersResource extends zaiResource
+class zai20CodingRunnersResource extends zaiResource
 {
-    /** @var zai14CodingRunnersInstancesResource */
+    /** @var zai20CodingRunnersInstancesResource */
     public $instances;
 
     public function __construct(zaiClient $client)
     {
         parent::__construct($client);
-        $this->instances = new zai14CodingRunnersInstancesResource($client);
+        $this->instances = new zai20CodingRunnersInstancesResource($client);
     }
 
     /**
@@ -1091,7 +1091,7 @@ class zai14CodingRunnersResource extends zaiResource
  *
  * @package zaisdk
  */
-class zai14CodingRunnersInstancesResource extends zaiResource
+class zai20CodingRunnersInstancesResource extends zaiResource
 {
     public function __construct(zaiClient $client)
     {
@@ -1169,7 +1169,7 @@ class zai14CodingRunnersInstancesResource extends zaiResource
  *
  * @package zaisdk
  */
-class zai14CodingSessionsResource extends zaiResource
+class zai20CodingSessionsResource extends zaiResource
 {
     public function __construct(zaiClient $client)
     {
@@ -1414,7 +1414,7 @@ class zai14CodingSessionsResource extends zaiResource
  *
  * @package zaisdk
  */
-class zai14CodingToolCallsResource extends zaiResource
+class zai20CodingToolCallsResource extends zaiResource
 {
     public function __construct(zaiClient $client)
     {
@@ -1440,7 +1440,7 @@ class zai14CodingToolCallsResource extends zaiResource
  *
  * @package zaisdk
  */
-class zai14CodingTurnsResource extends zaiResource
+class zai20CodingTurnsResource extends zaiResource
 {
     public function __construct(zaiClient $client)
     {
@@ -1523,7 +1523,7 @@ class zai14CodingTurnsResource extends zaiResource
  *
  * @package zaisdk
  */
-class zai14CodingWorkspacesResource extends zaiResource
+class zai20CodingWorkspacesResource extends zaiResource
 {
     public function __construct(zaiClient $client)
     {
@@ -1630,7 +1630,7 @@ class zai14CodingWorkspacesResource extends zaiResource
  *
  * @package zaisdk
  */
-class zai14FilesResource extends zaiResource
+class zai20FilesResource extends zaiResource
 {
     public function __construct(zaiClient $client)
     {
@@ -1657,7 +1657,7 @@ class zai14FilesResource extends zaiResource
  *
  * @package zaisdk
  */
-class zai14MeResource extends zaiResource
+class zai20MeResource extends zaiResource
 {
     public function __construct(zaiClient $client)
     {
@@ -1684,7 +1684,7 @@ class zai14MeResource extends zaiResource
  *
  * @package zaisdk
  */
-class zai14MemoriesResource extends zaiResource
+class zai20MemoriesResource extends zaiResource
 {
     public function __construct(zaiClient $client)
     {
@@ -1973,7 +1973,7 @@ class zai14MemoriesResource extends zaiResource
  *
  * @package zaisdk
  */
-class zai14MessagesResource extends zaiResource
+class zai20MessagesResource extends zaiResource
 {
     public function __construct(zaiClient $client)
     {
@@ -2070,7 +2070,7 @@ class zai14MessagesResource extends zaiResource
  *
  * @package zaisdk
  */
-class zai14QaResource extends zaiResource
+class zai20QaResource extends zaiResource
 {
     public function __construct(zaiClient $client)
     {
@@ -2192,7 +2192,7 @@ class zai14QaResource extends zaiResource
  *
  * @package zaisdk
  */
-class zai14SessionsResource extends zaiResource
+class zai20SessionsResource extends zaiResource
 {
     public function __construct(zaiClient $client)
     {
@@ -2400,21 +2400,21 @@ class zai14SessionsResource extends zaiResource
  *
  * @package zaisdk
  */
-class zai14SettingsResource extends zaiResource
+class zai20SettingsResource extends zaiResource
 {
-    /** @var zai14SettingsChannelsResource */
+    /** @var zai20SettingsChannelsResource */
     public $channels;
-    /** @var zai14SettingsModelsResource */
+    /** @var zai20SettingsModelsResource */
     public $models;
-    /** @var zai14SettingsSigningSecretResource */
+    /** @var zai20SettingsSigningSecretResource */
     public $signingSecret;
 
     public function __construct(zaiClient $client)
     {
         parent::__construct($client);
-        $this->channels = new zai14SettingsChannelsResource($client);
-        $this->models = new zai14SettingsModelsResource($client);
-        $this->signingSecret = new zai14SettingsSigningSecretResource($client);
+        $this->channels = new zai20SettingsChannelsResource($client);
+        $this->models = new zai20SettingsModelsResource($client);
+        $this->signingSecret = new zai20SettingsSigningSecretResource($client);
     }
 }
 
@@ -2423,7 +2423,7 @@ class zai14SettingsResource extends zaiResource
  *
  * @package zaisdk
  */
-class zai14SettingsChannelsResource extends zaiResource
+class zai20SettingsChannelsResource extends zaiResource
 {
     public function __construct(zaiClient $client)
     {
@@ -2464,7 +2464,7 @@ class zai14SettingsChannelsResource extends zaiResource
  *
  * @package zaisdk
  */
-class zai14SettingsModelsResource extends zaiResource
+class zai20SettingsModelsResource extends zaiResource
 {
     public function __construct(zaiClient $client)
     {
@@ -2561,7 +2561,7 @@ class zai14SettingsModelsResource extends zaiResource
  *
  * @package zaisdk
  */
-class zai14SettingsSigningSecretResource extends zaiResource
+class zai20SettingsSigningSecretResource extends zaiResource
 {
     public function __construct(zaiClient $client)
     {
@@ -2602,7 +2602,7 @@ class zai14SettingsSigningSecretResource extends zaiResource
  *
  * @package zaisdk
  */
-class zai14SkillsResource extends zaiResource
+class zai20SkillsResource extends zaiResource
 {
     public function __construct(zaiClient $client)
     {
@@ -2755,7 +2755,7 @@ class zai14SkillsResource extends zaiResource
  *
  * @package zaisdk
  */
-final class zaiResources14
+final class zaiResources20
 {
     public const MAP = array(
         'me' => array(
@@ -4950,17 +4950,17 @@ final class zaiResources14
 
     public const GROUPS = array(
         'agentSkills' => array(
-                    'class' => 'zai14AgentSkillsResource',
+                    'class' => 'zai20AgentSkillsResource',
                     'children' => array(),
                     'container' => false,
                 ),
         'agents' => array(
-                    'class' => 'zai14AgentsResource',
+                    'class' => 'zai20AgentsResource',
                     'children' => array(),
                     'container' => false,
                 ),
         'chat' => array(
-                    'class' => 'zai14ChatResource',
+                    'class' => 'zai20ChatResource',
                     'children' => array(
                                     'chat.conversations',
                                     'chat.messages',
@@ -4968,17 +4968,17 @@ final class zaiResources14
                     'container' => false,
                 ),
         'chat.conversations' => array(
-                    'class' => 'zai14ChatConversationsResource',
+                    'class' => 'zai20ChatConversationsResource',
                     'children' => array(),
                     'container' => false,
                 ),
         'chat.messages' => array(
-                    'class' => 'zai14ChatMessagesResource',
+                    'class' => 'zai20ChatMessagesResource',
                     'children' => array(),
                     'container' => false,
                 ),
         'coding' => array(
-                    'class' => 'zai14CodingResource',
+                    'class' => 'zai20CodingResource',
                     'children' => array(
                                     'coding.agents',
                                     'coding.events',
@@ -4997,109 +4997,109 @@ final class zaiResources14
                     'container' => true,
                 ),
         'coding.agents' => array(
-                    'class' => 'zai14CodingAgentsResource',
+                    'class' => 'zai20CodingAgentsResource',
                     'children' => array(),
                     'container' => false,
                 ),
         'coding.events' => array(
-                    'class' => 'zai14CodingEventsResource',
+                    'class' => 'zai20CodingEventsResource',
                     'children' => array(),
                     'container' => false,
                 ),
         'coding.git' => array(
-                    'class' => 'zai14CodingGitResource',
+                    'class' => 'zai20CodingGitResource',
                     'children' => array(),
                     'container' => false,
                 ),
         'coding.interactions' => array(
-                    'class' => 'zai14CodingInteractionsResource',
+                    'class' => 'zai20CodingInteractionsResource',
                     'children' => array(),
                     'container' => false,
                 ),
         'coding.keys' => array(
-                    'class' => 'zai14CodingKeysResource',
+                    'class' => 'zai20CodingKeysResource',
                     'children' => array(),
                     'container' => false,
                 ),
         'coding.models' => array(
-                    'class' => 'zai14CodingModelsResource',
+                    'class' => 'zai20CodingModelsResource',
                     'children' => array(),
                     'container' => false,
                 ),
         'coding.modes' => array(
-                    'class' => 'zai14CodingModesResource',
+                    'class' => 'zai20CodingModesResource',
                     'children' => array(),
                     'container' => false,
                 ),
         'coding.repositories' => array(
-                    'class' => 'zai14CodingRepositoriesResource',
+                    'class' => 'zai20CodingRepositoriesResource',
                     'children' => array(),
                     'container' => false,
                 ),
         'coding.runners' => array(
-                    'class' => 'zai14CodingRunnersResource',
+                    'class' => 'zai20CodingRunnersResource',
                     'children' => array(
                                     'coding.runners.instances',
                                 ),
                     'container' => false,
                 ),
         'coding.runners.instances' => array(
-                    'class' => 'zai14CodingRunnersInstancesResource',
+                    'class' => 'zai20CodingRunnersInstancesResource',
                     'children' => array(),
                     'container' => false,
                 ),
         'coding.sessions' => array(
-                    'class' => 'zai14CodingSessionsResource',
+                    'class' => 'zai20CodingSessionsResource',
                     'children' => array(),
                     'container' => false,
                 ),
         'coding.toolCalls' => array(
-                    'class' => 'zai14CodingToolCallsResource',
+                    'class' => 'zai20CodingToolCallsResource',
                     'children' => array(),
                     'container' => false,
                 ),
         'coding.turns' => array(
-                    'class' => 'zai14CodingTurnsResource',
+                    'class' => 'zai20CodingTurnsResource',
                     'children' => array(),
                     'container' => false,
                 ),
         'coding.workspaces' => array(
-                    'class' => 'zai14CodingWorkspacesResource',
+                    'class' => 'zai20CodingWorkspacesResource',
                     'children' => array(),
                     'container' => false,
                 ),
         'files' => array(
-                    'class' => 'zai14FilesResource',
+                    'class' => 'zai20FilesResource',
                     'children' => array(),
                     'container' => false,
                 ),
         'me' => array(
-                    'class' => 'zai14MeResource',
+                    'class' => 'zai20MeResource',
                     'children' => array(),
                     'container' => false,
                 ),
         'memories' => array(
-                    'class' => 'zai14MemoriesResource',
+                    'class' => 'zai20MemoriesResource',
                     'children' => array(),
                     'container' => false,
                 ),
         'messages' => array(
-                    'class' => 'zai14MessagesResource',
+                    'class' => 'zai20MessagesResource',
                     'children' => array(),
                     'container' => false,
                 ),
         'qa' => array(
-                    'class' => 'zai14QaResource',
+                    'class' => 'zai20QaResource',
                     'children' => array(),
                     'container' => false,
                 ),
         'sessions' => array(
-                    'class' => 'zai14SessionsResource',
+                    'class' => 'zai20SessionsResource',
                     'children' => array(),
                     'container' => false,
                 ),
         'settings' => array(
-                    'class' => 'zai14SettingsResource',
+                    'class' => 'zai20SettingsResource',
                     'children' => array(
                                     'settings.channels',
                                     'settings.models',
@@ -5108,22 +5108,22 @@ final class zaiResources14
                     'container' => true,
                 ),
         'settings.channels' => array(
-                    'class' => 'zai14SettingsChannelsResource',
+                    'class' => 'zai20SettingsChannelsResource',
                     'children' => array(),
                     'container' => false,
                 ),
         'settings.models' => array(
-                    'class' => 'zai14SettingsModelsResource',
+                    'class' => 'zai20SettingsModelsResource',
                     'children' => array(),
                     'container' => false,
                 ),
         'settings.signingSecret' => array(
-                    'class' => 'zai14SettingsSigningSecretResource',
+                    'class' => 'zai20SettingsSigningSecretResource',
                     'children' => array(),
                     'container' => false,
                 ),
         'skills' => array(
-                    'class' => 'zai14SkillsResource',
+                    'class' => 'zai20SkillsResource',
                     'children' => array(),
                     'container' => false,
                 ),
@@ -5208,18 +5208,18 @@ final class zaiResources14
 
     public static function attach(zaiClient $client): void
     {
-        $client->agentSkills = new zai14AgentSkillsResource($client);
-        $client->agents = new zai14AgentsResource($client);
-        $client->chat = new zai14ChatResource($client);
-        $client->coding = new zai14CodingResource($client);
-        $client->files = new zai14FilesResource($client);
-        $client->me = new zai14MeResource($client);
-        $client->memories = new zai14MemoriesResource($client);
-        $client->messages = new zai14MessagesResource($client);
-        $client->qa = new zai14QaResource($client);
-        $client->sessions = new zai14SessionsResource($client);
-        $client->settings = new zai14SettingsResource($client);
-        $client->skills = new zai14SkillsResource($client);
+        $client->agentSkills = new zai20AgentSkillsResource($client);
+        $client->agents = new zai20AgentsResource($client);
+        $client->chat = new zai20ChatResource($client);
+        $client->coding = new zai20CodingResource($client);
+        $client->files = new zai20FilesResource($client);
+        $client->me = new zai20MeResource($client);
+        $client->memories = new zai20MemoriesResource($client);
+        $client->messages = new zai20MessagesResource($client);
+        $client->qa = new zai20QaResource($client);
+        $client->sessions = new zai20SessionsResource($client);
+        $client->settings = new zai20SettingsResource($client);
+        $client->skills = new zai20SkillsResource($client);
     }
 
     public static function resources(): array
