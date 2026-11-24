@@ -143,7 +143,7 @@ $config->kanban->taskColumnStatusList['pause']      = 'pause';
 $config->kanban->taskColumnStatusList['canceled']   = 'cancel';
 $config->kanban->taskColumnStatusList['closed']     = 'closed';
 
-$config->kanban->laneColorList   = array('#f8f4fe', '#fcfbee', '#fbeefb', '#f5fbee', '#eff9fe', '#eef2fc', '#fef0ed', '#eaf5e7', '#fbf8e6', '#f8ece4', '#f9e6e6', '#e3f0f0', '#f2e6f9', '#e3e9f9', '#ecedf0', '#e2e3e5');
+$config->kanban->laneColorList   = array('#dbd3e9', '#e7e5d0', '#cbe1ec', '#f3ddd8', '#d4dbed', '#d7ead2', '#e6cce6', '#e8e4cf', '#d8eeee', '#ecedf0', '#e4eed7', '#dfcfe7', '#eee1d7', '#d1d8ea', '#f2d9d9', '#c9c9ca');
 $config->kanban->columnColorList = array('#333', '#2b519c', '#e48610', '#d2313d', '#2a9f23', '#777', '#d2691e', '#2e8b8b', '#2f8b58', '#4168e0', '#4b0082', '#f58072', '#ba55d3', '#6a8e22');
 $config->kanban->cardColorList   = array('#fff', '#937c5a', '#fc5959', '#ff9f46');
 
