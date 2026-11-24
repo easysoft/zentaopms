@@ -30,7 +30,7 @@ class batchActions extends wg
                 btn
                 (
                     setClass('ghost del-btn'),
-                    set::icon('close icon-lg'),
+                    set::icon('trash icon-lg'),
                     bind::click('removeItem(event)')
                 )
             )
