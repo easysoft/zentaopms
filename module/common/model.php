@@ -4134,6 +4134,62 @@ EOF;
         }
     }
 
+    // #region
+    // 入参：$module 原始模块名（$app->rawModule）、$method 原始方法名（$app->rawMethod）、
+    //       $params 原始参数数组（$app->rawParams 或 $app->getParams()）
+    // 权限：无（内部方法，页面渲染时调用）
+    // 参照：pagebase::build() 的 config 输出；commonModel 中读取 $app->rawModule 的既有写法
+    // 处理流程（伪代码）：
+    //   $id = 0;
+    //   if(!empty($params)) 取 reset($params)，为数字且大于 0 时赋给 $id;
+    //   if($id === 0) $id = $this->getPageSourceId($module);
+    //   return strtolower("{$module}-{$method}-{$id}");
+    // 边界：参数为空 -> 走页面对象解析；首参为 0 或非数字 -> 走页面对象解析；
+    //       页面对象不存在 -> 0；模块或方法含大写 -> 统一转小写。
+    // 前端：无（结果由 pagebase 写入 window.config.sourceKey）。
+    // 说明：空实现返回空串，避免被误判为有效来源；实现阶段按伪代码补全返回值。
+    // #endregion
+    /**
+     * 计算当前页面的来源键。
+     * Build the source key of the current page.
+     *
+     * @param  string $module
+     * @param  string $method
+     * @param  array  $params
+     * @access public
+     * @return string
+     */
+    public function getPageSourceKey(string $module, string $method, array $params): string
+    {
+        return '';
+    }
+
+    // #region
+    // 入参：$module 原始模块名（由 getPageSourceKey 传入）
+    // 权限：无（内部方法，由 getPageSourceKey 调用）
+    // 参照：commonModel::getWorkspaceInfo 中读取 $app->cookie、$app->tab 的写法
+    // 处理流程（伪代码）：
+    //   global $app; $view = $app->control->view ?? null;
+    //   execution -> $view->executionID；product -> $view->productID；
+    //   project -> $view->projectID；program -> $view->programID；
+    //   bug、testcase -> $app->session->product；
+    //   其他模块 -> 0。
+    // 边界：视图对象或属性不存在 -> 0；会话产品为空 -> 0；模块名按传入原值比较。
+    // 前端：无（仅服务端计算来源键）。
+    // #endregion
+    /**
+     * 读取页面对象 ID。
+     * Get the page object ID.
+     *
+     * @param  string $module
+     * @access protected
+     * @return int
+     */
+    protected function getPageSourceId(string $module): int
+    {
+        return 0;
+    }
+
     /**
      * Get workspace info.
      *

@@ -67,6 +67,21 @@ class pageBase extends wg
         $jsConfig->zin           = !empty($zinMode) ? $zinMode : true;
         $jsConfig->maxUploadSize = ini_get('upload_max_filesize');
 
+        /*
+         * TODO【创建表单缓存来源-页面来源键输出】
+         * 改动：在 window.config 输出前计算 sourceKey 并写入页面配置。
+         * 逻辑：入口页需要把来源传给创建页；模块、方法与参数优先取原始路由，缺失时回退当前路由。
+         * 设计（伪代码）：
+         *   $sourceModule = !empty($jsConfig->rawModule) ? $jsConfig->rawModule : $jsConfig->currentModule;
+         *   $sourceMethod = !empty($jsConfig->rawMethod) ? $jsConfig->rawMethod : $jsConfig->currentMethod;
+         *   $sourceParams = !empty($app->rawParams) ? $app->rawParams : $app->getParams();
+         *   $commonModel  = $app->control->loadModel('common');
+         *   $sourceKey    = $commonModel->getPageSourceKey($sourceModule, $sourceMethod, $sourceParams);
+         *   if($sourceKey !== '') $jsConfig->sourceKey = $sourceKey;
+         * 影响：所有 zin 页面都会输出 sourceKey；创建页自身也会得到自己的来源键。
+         * 当前仅补充设计说明，不改变现有 window.config 输出。
+         */
+
         $headImports = array();
         $faviconUrl  = $webRoot . 'favicon.ico';
         if($config->edition == 'gitfox' && !empty($config->gitfox->logoImg)) $faviconUrl = $webRoot . 'theme/default/images/main/' . $config->gitfox->logoImg;
