@@ -87,7 +87,7 @@ class viewTester extends tester
         $style = $form->dom->firLane->attr('style');
         preg_match('/--kanban-lane-color:\s*([^;]+)/', $style, $matches);
         $colorValue = isset($matches[1]) ? trim($matches[1]) : null;
-        return ($colorValue == '#f8f4fe')
+        return ($colorValue == '#dbd3e9')
             ? $this->success('泳道背景色修改成功')
             : $this->failed('泳道背景色修改失败');
     }

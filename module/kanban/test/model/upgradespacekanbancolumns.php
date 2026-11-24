@@ -12,8 +12,8 @@ timeout=0
 cid=0
 
 - 执行成功 @1
-- 第 1 列取第一色 @f8f4fe
-- 第 17 列循环回第一色 @f8f4fe
+- 第 1 列取第一色 @dbd3e9
+- 第 17 列循环回第一色 @dbd3e9
 - PI 看板列保持不变 @123456
 - 已删除列保持不变 @000000
 
@@ -51,7 +51,7 @@ $result = $kanban->upgradeSpaceKanbanColumnsTest(array($kanbanB));
 $passed = $result === true;
 
 r($passed) && p() && e('1');
-r(ltrim($color($column1), '#')) && p() && e('f8f4fe');
-r(ltrim($color($column17), '#')) && p() && e('f8f4fe');
+r(ltrim($color($column1), '#')) && p() && e('dbd3e9');
+r(ltrim($color($column17), '#')) && p() && e('dbd3e9');
 r(ltrim($color($piColumn), '#')) && p() && e('123456');
 r(ltrim($color($deletedColumn), '#')) && p() && e('000000');

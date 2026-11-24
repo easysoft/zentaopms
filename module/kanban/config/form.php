@@ -81,7 +81,7 @@ $config->kanban->form->close['editedDate'] = array('type' => 'datetime', 'requir
 $config->kanban->form->createLane['name']           = array('type' => 'string',   'required' => true,  'default' => '');
 $config->kanban->form->createLane['mode']           = array('type' => 'string',   'required' => true,  'default' => '');
 $config->kanban->form->createLane['otherLane']      = array('type' => 'int',      'required' => false, 'default' => '');
-$config->kanban->form->createLane['color']          = array('type' => 'string',   'required' => true,  'default' => '#e2e3e5');
+$config->kanban->form->createLane['color']          = array('type' => 'string',   'required' => true,  'default' => '#c9c9ca');
 $config->kanban->form->createLane['lastEditedTime'] = array('type' => 'datetime', 'required' => true,  'default' => $now);
 
 $config->kanban->form->createColumn['name']    = array('type' => 'string', 'required' => true,  'default' => '');

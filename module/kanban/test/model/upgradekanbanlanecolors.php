@@ -12,9 +12,9 @@ timeout=0
 cid=0
 
 - 执行成功 @1
-- 空间看板第 1 条泳道取第一色 @f8f4fe
-- 空间看板第 2 条泳道取第二色 @fcfbee
-- 另一个看板重新从第一色开始 @f8f4fe
+- 空间看板第 1 条泳道取第一色 @dbd3e9
+- 空间看板第 2 条泳道取第二色 @e7e5d0
+- 另一个看板重新从第一色开始 @dbd3e9
 - 执行泳道不在处理范围 @000000
 - 已删除泳道保持不变 @000000
 
@@ -53,8 +53,8 @@ $result = $kanban->upgradeKanbanLaneColorsTest();
 $passed = $result === true;
 
 r($passed) && p() && e('1');
-r(ltrim($color($laneA1), '#')) && p() && e('f8f4fe');
-r(ltrim($color($laneA2), '#')) && p() && e('fcfbee');
-r(ltrim($color($laneB1), '#')) && p() && e('f8f4fe');
+r(ltrim($color($laneA1), '#')) && p() && e('dbd3e9');
+r(ltrim($color($laneA2), '#')) && p() && e('e7e5d0');
+r(ltrim($color($laneB1), '#')) && p() && e('dbd3e9');
 r(ltrim($color($executionLane), '#')) && p() && e('000000');
 r(ltrim($color($deletedLane), '#')) && p() && e('000000');
