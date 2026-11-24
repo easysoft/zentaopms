@@ -23,12 +23,13 @@ class olapSyncConfig
      * @param  string      $driver
      * @param  string      $database
      * @param  string      $schema
+     * @param  int|null    $syncIntervalSeconds
      * @access public
      * @return void
      */
-    public static function configure(?object $dao = null, string $tablePrefix = 'zt_', string $driver = 'mysql', string $database = '', string $schema = 'public', ?int $syncIntervalMinutes = null): void
+    public static function configure(?object $dao = null, string $tablePrefix = 'zt_', string $driver = 'mysql', string $database = '', string $schema = 'public', ?int $syncIntervalSeconds = null): void
     {
-        self::$syncIntervalSeconds = $syncIntervalMinutes !== null && $syncIntervalMinutes > 0 ? $syncIntervalMinutes * 60 : null;
+        self::$syncIntervalSeconds = $syncIntervalSeconds !== null && $syncIntervalSeconds > 0 ? $syncIntervalSeconds : null;
         if($dao === null)
         {
             self::$catalog = null;
@@ -60,7 +61,7 @@ class olapSyncConfig
                 (string)$app->config->db->driver,
                 (string)$app->config->db->name,
                 (string)($app->config->db->schema ?? 'public'),
-                isset($app->config->bi->olap->syncInterval) ? (int)$app->config->bi->olap->syncInterval : null
+                isset($app->config->bi->olap->syncInterval) && (int)$app->config->bi->olap->syncInterval > 0 ? (int)$app->config->bi->olap->syncInterval * 60 : null
             );
             self::$config = self::baseConfig();
         }

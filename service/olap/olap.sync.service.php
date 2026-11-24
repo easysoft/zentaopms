@@ -357,7 +357,7 @@ class olapSyncService
             'watermarkID'        => $watermarkID,
             'schema'             => $schema,
         );
-        if($watermarkTime !== null && $watermarkTime !== '') $payload['watermarkTime'] = (new DateTimeImmutable($watermarkTime))->format(DATE_ATOM);
+        if($watermarkTime !== null && $watermarkTime !== '') $payload['watermarkTime'] = (new DateTimeImmutable($watermarkTime, new DateTimeZone('UTC')))->format(DATE_ATOM);
 
         try
         {

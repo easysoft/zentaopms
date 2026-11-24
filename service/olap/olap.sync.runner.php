@@ -9,6 +9,7 @@ class olapSyncRunner
     private olapSyncService $service;
     private $clock;
     private string $tablePrefix;
+    private ?string $databaseNowCache = null;
 
     public function __construct(?object $dao = null, ?olapSyncState $state = null, ?olapSyncService $service = null, ?callable $clock = null, ?string $tablePrefix = null)
     {
@@ -16,7 +17,7 @@ class olapSyncRunner
         if(is_object($this->dao) && property_exists($this->dao, 'slaveDBH')) $this->dao->slaveDBH = false;
         $this->state       = $state ?? new olapSyncState($dao);
         $this->service     = $service ?? new olapSyncService($dao, null, null, $tablePrefix);
-        $this->clock       = $clock ?? static fn(): int => time();
+        $this->clock       = $clock ?? fn(): string => $this->databaseNow();
         $this->tablePrefix = $tablePrefix ?: 'zt_';
     }
 
@@ -166,10 +167,9 @@ class olapSyncRunner
         }
         catch(Throwable $e)
         {
-            $current = $this->state->get($table) ?: $row;
             $message = $e->getMessage();
             $code    = preg_match('/^([a-z0-9_]{1,64})(?::|$)/', $message, $matches) ? $matches[1] : 'olap_sync_failed';
-            $this->state->fail($current, $code, $message);
+            $this->state->fail($row, $code, $message);
             return array('status' => 'failed', 'error' => $code, 'message' => $message);
         }
     }
@@ -253,21 +253,23 @@ class olapSyncRunner
     private function due(object $row, array $spec): bool
     {
         if(empty($row->lastSuccessAt)) return true;
-        return call_user_func($this->clock) - strtotime((string)$row->lastSuccessAt) >= (int)$spec['syncInterval'];
+        return $this->timestamp($this->now()) - $this->timestamp((string)$row->lastSuccessAt) >= (int)$spec['syncInterval'];
     }
 
     private function fullReconcileDue(object $row, array $spec): bool
     {
         if(empty($row->lastFullAt)) return true;
-        return call_user_func($this->clock) - strtotime((string)$row->lastFullAt) >= (int)$spec['fullReconcileInterval'];
+        return $this->timestamp($this->now()) - $this->timestamp((string)$row->lastFullAt) >= (int)$spec['fullReconcileInterval'];
     }
 
     private function databaseNow(): string
     {
+        if($this->databaseNowCache !== null) return $this->databaseNowCache;
         $statement = $this->dao->query('SELECT CURRENT_TIMESTAMP AS server_time');
         $row = $statement === false ? false : $statement->fetch(PDO::FETCH_ASSOC);
         if(!is_array($row) || empty($row['server_time'])) throw new RuntimeException('olap_database_time_failed');
-        return (string)$row['server_time'];
+        $this->databaseNowCache = (string)$row['server_time'];
+        return $this->databaseNowCache;
     }
 
     private function maxID(string $table, string $primaryKey): int
@@ -324,7 +326,26 @@ class olapSyncRunner
     private function windowStart(string $watermarkTime, int $seconds): string
     {
         if($watermarkTime === '') throw new RuntimeException('olap_watermark_time_missing');
-        return date('Y-m-d H:i:s', strtotime($watermarkTime) - max(0, $seconds));
+        $watermark = new DateTimeImmutable($watermarkTime, new DateTimeZone('UTC'));
+        return $watermark->modify('-' . max(0, $seconds) . ' seconds')->format('Y-m-d H:i:s');
+    }
+
+    private function now(): string
+    {
+        $value = call_user_func($this->clock);
+        return is_int($value) ? gmdate('Y-m-d H:i:s', $value) : (string)$value;
+    }
+
+    private function timestamp(string $value): int
+    {
+        try
+        {
+            return (new DateTimeImmutable($value, new DateTimeZone('UTC')))->getTimestamp();
+        }
+        catch(Throwable $e)
+        {
+            throw new RuntimeException('olap_database_time_invalid');
+        }
     }
 
     private function physicalTable(string $table): string

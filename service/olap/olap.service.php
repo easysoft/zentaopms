@@ -20,6 +20,7 @@ class olapService
     private array $customViewSqlCache = array();
     private string $lastError = '';
     private string $syncOwner = '';
+    private string $retiredExcludedHash = '';
 
     /**
      * @param object $app
@@ -29,13 +30,14 @@ class olapService
     {
         $this->app = $app;
         olapConfig::configure($this->app->config->bi->olap ?? null);
+        $syncIntervalMinutes = isset($this->app->config->bi->olap->syncInterval) ? (int)$this->app->config->bi->olap->syncInterval : 0;
         olapSyncConfig::configure(
             $this->app->dao ?? null,
             (string)($this->app->config->db->prefix ?? 'zt_'),
             (string)($this->app->config->db->driver ?? 'mysql'),
             (string)($this->app->config->db->name ?? ''),
             (string)($this->app->config->db->schema ?? 'public'),
-            isset($this->app->config->bi->olap->syncInterval) ? (int)$this->app->config->bi->olap->syncInterval : null
+            $syncIntervalMinutes > 0 ? $syncIntervalMinutes * 60 : null
         );
     }
 
@@ -98,7 +100,10 @@ class olapService
     }
 
     /**
-     * 根据 SQL 引用的来源表选择查询引擎。
+     * 兼容带 SQL 参数的查询引擎选择入口。
+     *
+     * 当前策略按全局分析引擎选择，不根据 SQL 引用的表回退业务库；
+     * $sql 参数保留给既有调用方，避免调用契约分裂。
      *
      * @param  string $driver
      * @param  string $sql
@@ -175,6 +180,11 @@ class olapService
         if((int)($response['schemaVersion'] ?? 0) !== 1) return false;
         if((int)($response['compatibilityVersion'] ?? 0) !== olapCompiler::COMPATIBILITY_VERSION) return false;
         if(!isset($response['generations']) || !is_array($response['generations'])) return false;
+        if(!array_key_exists('total', $response))
+        {
+            $this->lastError = 'olap_query_total_missing';
+            return false;
+        }
 
         $rows = array();
         foreach($response['rows'] as $row)
@@ -188,7 +198,8 @@ class olapService
             'columns'              => array_values((array)$response['columns']),
             'columnTypes'          => is_array($response['columnTypes'] ?? null) ? $response['columnTypes'] : array(),
             'rows'                 => $rows,
-            'total'                => (int)($response['total'] ?? count($rows)),
+            'total'                => $skipCount ? 0 : (int)$response['total'],
+            'totalKnown'           => !$skipCount,
             'generations'          => $response['generations'],
             'truncated'            => (bool)($response['truncated'] ?? false),
         );
@@ -251,7 +262,7 @@ class olapService
             }
             $views[$key] = array(
                 'name' => $view,
-                'sql'  => olapCompiler::compile($source, 'duckdb', $tableMap)->sql,
+                'sql'  => olapCompiler::compile($source, 'duckdb', $tableMap, 'mysql')->sql,
             );
         }
         finally
@@ -422,14 +433,22 @@ class olapService
         try
         {
             if(!$this->syncState()->ensureAll()) return array('state' => array('status' => 'failed', 'error' => 'olap_state_unavailable'));
-            $this->retireExcludedTables();
+            try
+            {
+                $this->retireExcludedTables();
+            }
+            catch(Throwable $e)
+            {
+                return array('__retired__' => array('status' => 'failed', 'error' => 'olap_unpublish_failed', 'message' => $e->getMessage()));
+            }
             $tables = $tables ?: array_keys(olapSyncConfig::all()['tables']);
             $result = array();
+            $runner = $this->syncRunner();
             foreach($tables as $table)
             {
                 $table = (string)$table;
                 if(is_callable($progress)) call_user_func($progress, $table, 'export', null);
-                $tableResult = $this->syncRunner()->runDue($owner, array($table), $force);
+                $tableResult = $runner->runDue($owner, array($table), $force);
                 $result[$table] = $tableResult[$table] ?? array('status' => 'failed', 'error' => 'olap_sync_result_missing');
                 if(is_callable($progress)) call_user_func($progress, $table, 'done', $result[$table]);
             }
@@ -471,14 +490,22 @@ class olapService
         try
         {
             if(!$this->syncState()->ensureAll()) return array('state' => array('status' => 'failed', 'error' => 'olap_state_unavailable'));
-            $this->retireExcludedTables();
+            try
+            {
+                $this->retireExcludedTables();
+            }
+            catch(Throwable $e)
+            {
+                return array('__retired__' => array('status' => 'failed', 'error' => 'olap_unpublish_failed', 'message' => $e->getMessage()));
+            }
             $tables = $tables ?: array_keys(olapSyncConfig::all()['tables']);
             $result = array();
+            $runner = $this->syncRunner();
             foreach($tables as $table)
             {
                 $table = (string)$table;
                 if(is_callable($progress)) call_user_func($progress, $table, 'export', null);
-                $tableResult = $this->syncRunner()->rebuild($owner, array($table));
+                $tableResult = $runner->rebuild($owner, array($table));
                 $result[$table] = $tableResult[$table] ?? array('status' => 'failed', 'error' => 'olap_sync_result_missing');
                 if(is_callable($progress)) call_user_func($progress, $table, 'done', $result[$table]);
             }
@@ -761,7 +788,32 @@ class olapService
 
     private function retireExcludedTables(): void
     {
-        foreach(olapSyncConfig::excludedTables() as $table) $this->unpublish($table);
+        $tables = olapSyncConfig::excludedTables();
+        $hash   = hash('sha256', olapConfig::dataRoot() . "\n" . implode("\n", $tables));
+        if($this->retiredExcludedHash === $hash) return;
+
+        $marker = self::joinDataPath('retired-tables');
+        if(is_file($marker) && trim((string)@file_get_contents($marker)) === $hash)
+        {
+            $this->retiredExcludedHash = $hash;
+            return;
+        }
+
+        foreach($tables as $table)
+        {
+            if($this->unpublish($table) !== null) continue;
+            throw new RuntimeException('olap_unpublish_failed: ' . $table . ': ' . $this->lastError);
+        }
+        if(@file_put_contents($marker, $hash . "\n", LOCK_EX) === false)
+        {
+            throw new RuntimeException('olap_retired_tables_marker_failed');
+        }
+        $this->retiredExcludedHash = $hash;
+    }
+
+    private static function joinDataPath(string $file): string
+    {
+        return rtrim(olapConfig::dataRoot(), '/\\') . DIRECTORY_SEPARATOR . $file;
     }
 
     private function restartManagerIfBinaryChanged(): void

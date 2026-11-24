@@ -121,7 +121,7 @@ class olapSyncState
         if($row === null) return null;
 
         $now      = $this->now();
-        $leaseEnd = date('Y-m-d H:i:s', strtotime($now) + $this->leaseSeconds);
+        $leaseEnd = $this->addSeconds($now, $this->leaseSeconds);
         if(!empty($row->leaseEnd) && (string)$row->leaseEnd >= $now && (string)$row->leaseOwner !== $owner) return null;
 
         $condition = '(`leaseEnd` IS NULL OR `leaseEnd` < ' . $this->quote($now) . ' OR `leaseOwner` = ' . $this->quote($owner) . ')';
@@ -149,7 +149,7 @@ class olapSyncState
     {
         if($this->dao === null) return null;
         $now      = $this->now();
-        $leaseEnd = date('Y-m-d H:i:s', strtotime($now) + $this->leaseSeconds);
+        $leaseEnd = $this->addSeconds($now, $this->leaseSeconds);
         $affected = $this->dao->update(TABLE_OLAPSYNC)
             ->set('leaseEnd')->eq($leaseEnd)
             ->set('editedDate')->eq($now)
@@ -171,7 +171,7 @@ class olapSyncState
     {
         if($this->dao === null) return null;
         $now      = $this->now();
-        $leaseEnd = date('Y-m-d H:i:s', strtotime($now) + $this->leaseSeconds);
+        $leaseEnd = $this->addSeconds($now, $this->leaseSeconds);
         $affected = $this->dao->update(TABLE_OLAPSYNC)
             ->set('activeGeneration')->eq($generation)
             ->set('leaseEnd')->eq($leaseEnd)
@@ -240,7 +240,7 @@ class olapSyncState
     {
         if($this->dao === null) return null;
         $now      = $this->now();
-        $leaseEnd = date('Y-m-d H:i:s', strtotime($now) + $this->leaseSeconds);
+        $leaseEnd = $this->addSeconds($now, $this->leaseSeconds);
         $affected = $this->dao->update(TABLE_OLAPSYNC)
             ->set('activeGeneration')->eq(0)
             ->set('watermarkID')->eq(0)
@@ -348,9 +348,19 @@ class olapSyncState
         return "'" . str_replace("'", "''", $value) . "'";
     }
 
+    private function addSeconds(string $timestamp, int $seconds): string
+    {
+        $date = new DateTimeImmutable($timestamp, new DateTimeZone('UTC'));
+        return $date->modify('+' . max(0, $seconds) . ' seconds')->format('Y-m-d H:i:s');
+    }
+
     private function now(): string
     {
-        if(is_callable($this->clock)) return call_user_func($this->clock);
+        if(is_callable($this->clock))
+        {
+            $value = call_user_func($this->clock);
+            return is_int($value) ? gmdate('Y-m-d H:i:s', $value) : (string)$value;
+        }
         if($this->dao !== null && method_exists($this->dao, 'query'))
         {
             $statement = $this->dao->query('SELECT CURRENT_TIMESTAMP AS server_time');

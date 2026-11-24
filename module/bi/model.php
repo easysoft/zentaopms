@@ -1217,7 +1217,7 @@ class biModel extends model
             {
                 if(!in_array(strtolower($table), $allowedTables, true)) return null;
             }
-            return olapCompiler::compile($sql, 'duckdb', $tableMap)->sql;
+            return olapCompiler::compile($sql, 'duckdb', $tableMap, 'mysql')->sql;
         }
         catch(Throwable $e)
         {
@@ -3020,6 +3020,12 @@ class biModel extends model
         }
 
         if(isset($result['state'])) $failed++;
+        if(isset($result['__retired__']))
+        {
+            $failed++;
+            $lastErrorCode    = (string)($result['__retired__']['error'] ?? 'olap_unpublish_failed');
+            $lastErrorMessage = (string)($result['__retired__']['message'] ?? $lastErrorCode);
+        }
         $status = $failed ? 'failed' : 'success';
         $this->dao->update(TABLE_OLAPSYNCRUN)
             ->set('status')->eq($status)
