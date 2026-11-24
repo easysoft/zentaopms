@@ -58,19 +58,12 @@ class productRoadmapBox extends wg
             $defaultBranch = !empty($branches) ? key($branches) : 0;
             $roadmapPlans  = !empty($roadmapPlanGroups[$productID][$defaultBranch]) ? $roadmapPlanGroups[$productID][$defaultBranch] : array();
 
-            /*
-              TODO【需求池-分发-SR路标过滤】
-              现状：首屏直接使用 roadmapPlanGroups 生成路标/计划选项，未按默认需求层级过滤；默认 SR 时仍能选到路标。
-              设计（伪代码）：
-                $gradeList    = $storyGrades[$productID] ?? array();
-                $defaultGrade = $gradeList 的首项键名；
-                if($defaultGrade 前缀为 story-) $roadmapPlans 仅保留 plan- 项；
-                $roadmapPlanItems 基于过滤后的 $roadmapPlans 生成；
-                ...原有 ER/UR 首屏及 loadRoadmap 切换逻辑保持不变...
-              备注：
-                - 层级键格式为 type-grade，SR 对应 story，不能按显示名称判断。
-                - loadRoadmap 已在切到 SR 时请求 plan，本次只补首屏默认 SR 的同一过滤。
-            */
+            $storyGradeList = isset($storyGrades[$productID]) ? $storyGrades[$productID] : array();
+            $defaultGrade   = key($storyGradeList);
+            if(is_string($defaultGrade) && strpos($defaultGrade, 'story-') === 0)
+            {
+                $roadmapPlans = array_filter($roadmapPlans, function($key){return strpos((string)$key, 'plan-') === 0;}, ARRAY_FILTER_USE_KEY);
+            }
 
             /* Add label for options. */
             $roadmapPlanItems = array();
