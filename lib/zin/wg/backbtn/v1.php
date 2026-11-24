@@ -100,7 +100,7 @@ class backBtn extends btn
             'deliverable'    => 'deliverable-browse,project-deliverable,action-trash,activity-view',
             'weekly'         => 'weekly-browse',
             'milestone'      => 'weekly-browse',
-            'nc'             => 'nc-browse',
+            'nc'             => 'nc-browse,auditplan-browse,my-index',
             'effort'         => 'search-index',
             'budget'         => 'budget-browse,action-trash',
             'roadmap'        => 'roadmap-browse,roadmap-view,charter-view',
