@@ -9,6 +9,8 @@ class olapSyncRunner
     private olapSyncService $service;
     private $clock;
     private string $tablePrefix;
+
+    /* 当前表同步期间复用的数据库时间。*/
     private ?string $databaseNowCache = null;
 
     public function __construct(?object $dao = null, ?olapSyncState $state = null, ?olapSyncService $service = null, ?callable $clock = null, ?string $tablePrefix = null)
@@ -61,6 +63,7 @@ class olapSyncRunner
         foreach($tables as $table)
         {
             $table = (string)$table;
+            $this->databaseNowCache = null;
             $spec  = olapSyncConfig::resolved($table);
             if($spec === null) continue;
 
@@ -99,6 +102,7 @@ class olapSyncRunner
 
     private function runTable(string $table, string $owner, bool $force, bool $rebuild, bool $recovering = false): array
     {
+        $this->databaseNowCache = null;
         if($this->dao === null) return array('status' => 'failed', 'error' => 'olap_source_dao_unavailable');
         $spec = olapSyncConfig::resolved($table);
         if($spec === null) return array('status' => 'failed', 'error' => 'unknown_table');

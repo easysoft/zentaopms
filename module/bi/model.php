@@ -3021,12 +3021,34 @@ class biModel extends model
             return array('result' => 'skipped', 'reason' => 'global_sync_locked');
         }
 
-        if(isset($result['state'])) $failed++;
+        $preflightErrorCode = '';
+        $preflightMessage   = '';
+        if(isset($result['state']))
+        {
+            $preflightErrorCode = (string)($result['state']['error'] ?? 'olap_state_unavailable');
+            $preflightMessage   = (string)($result['state']['message'] ?? $preflightErrorCode);
+        }
         if(isset($result['__retired__']))
         {
-            $failed++;
-            $lastErrorCode    = (string)($result['__retired__']['error'] ?? 'olap_unpublish_failed');
-            $lastErrorMessage = (string)($result['__retired__']['message'] ?? $lastErrorCode);
+            $preflightErrorCode = (string)($result['__retired__']['error'] ?? 'olap_unpublish_failed');
+            $preflightMessage   = (string)($result['__retired__']['message'] ?? $preflightErrorCode);
+        }
+        if($preflightErrorCode !== '')
+        {
+            $lastErrorCode    = $preflightErrorCode;
+            $lastErrorMessage = $preflightMessage;
+            foreach($items as $index => $item)
+            {
+                if(in_array($item['status'] ?? '', array('queued', 'running'), true))
+                {
+                    $items[$index]['status']       = 'failed';
+                    $items[$index]['phase']        = 'done';
+                    $items[$index]['errorCode']    = $preflightErrorCode;
+                    $items[$index]['errorMessage'] = substr($preflightMessage, 0, 1000);
+                    $failed++;
+                }
+            }
+            if($failed === 0) $failed = 1;
         }
         $status = $failed ? 'failed' : 'success';
         $this->dao->update(TABLE_OLAPSYNCRUN)
@@ -3037,6 +3059,7 @@ class biModel extends model
             ->set('failedTables')->eq($failed)
             ->set('errorCode')->eq($failed ? $lastErrorCode : null)
             ->set('errorMessage')->eq($failed ? $lastErrorMessage : null)
+            ->set('items')->eq(json_encode($items, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES))
             ->set('version')->eq((int)$run->version + 2)
             ->where('id')->eq((int)$run->id)
             ->exec();

@@ -271,7 +271,8 @@ class olapConfig
     private static function normalizeDirectory(string $path): string
     {
         $path = trim($path);
-        if($path === '' || $path === DIRECTORY_SEPARATOR || $path === '/' || $path === '\\') return $path === '' ? '' : DIRECTORY_SEPARATOR;
+        if($path === '') return '';
+        if(preg_match('/^[\\\\\/]+$/', $path) === 1) return DIRECTORY_SEPARATOR;
         if(PHP_OS_FAMILY === 'Windows' && preg_match('/^[A-Za-z]:[\\\\\/]$/', $path))
         {
             return strtoupper(substr($path, 0, 2)) . DIRECTORY_SEPARATOR;
