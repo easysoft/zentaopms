@@ -15,6 +15,7 @@ modalHeader();
 
 formPanel
 (
+    set::submitBtnText($lang->save),
     on::change('[name=type]', 'changeKanbanType'),
     on::change('[name=space]', 'changeKanbanSpace'),
     on::click('#allUsers', 'loadAllUsers'),
