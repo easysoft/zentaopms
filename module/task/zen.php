@@ -367,6 +367,10 @@ class taskZen extends task
             }
         }
 
+        /* 维护团队链接模板：编辑页切换所属执行后，由前端替换占位符生成新的维护团队链接。 */
+        $manageLinkList['project']   = common::hasPriv('project', 'manageMembers')   ? $this->createLink('project', 'manageMembers', "projectID={projectID}")         : '';
+        $manageLinkList['execution'] = common::hasPriv('execution', 'manageMembers') ? $this->createLink('execution', 'manageMembers', "executionID={executionID}") : '';
+
         if($this->view->execution->multiple)  $manageLink = common::hasPriv('execution', 'manageMembers') ? $this->createLink('execution', 'manageMembers', "execution={$this->view->execution->id}") : '';
         if(!$this->view->execution->multiple) $manageLink = common::hasPriv('project', 'manageMembers') ? $this->createLink('project', 'manageMembers', "projectID={$this->view->execution->project}") : '';
 
@@ -382,6 +386,7 @@ class taskZen extends task
         $this->view->childDateLimit = $childDateLimit;
         $this->view->parentTask     = !empty($task->parent) ? $this->task->getById($task->parent) : null;
         $this->view->manageLink     = $manageLink;
+        $this->view->manageLinkList = $manageLinkList;
         $this->view->project        = $task->project ? $this->loadModel('project')->fetchById($task->project) : null;
         $this->display();
     }

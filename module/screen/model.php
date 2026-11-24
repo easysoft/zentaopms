@@ -2447,6 +2447,11 @@ class screenModel extends model
             $preChartOption->series = $chartOption['series'];
             if(!isset($preChartOption->xAxis)) $preChartOption->xAxis = $chartOption['xAxis'];
             $preChartOption->xAxis->data = $chartOption['xAxis']['data'];
+
+            /* 图例上移，避免与折线图最高点重叠。Move up the legend to avoid overlapping the highest point of the line chart. */
+            if(!isset($preChartOption->legend)) $preChartOption->legend = new stdclass();
+            $preChartOption->legend->top = 10;
+
             return $preChartOption;
         }
 
@@ -2462,6 +2467,7 @@ class screenModel extends model
         $chartOption['backgroundColor'] = "#0B1727FF";
 
         if(!isset($chartOption['legend'])) $chartOption['legend'] = array();
+        $chartOption['legend']['top']                = 10;
         $chartOption['legend']['textStyle']['color'] = 'white';
         $chartOption['legend']['inactiveColor']      = 'gray';
 

@@ -294,7 +294,7 @@ row
                     $config->edition != 'open' && !empty($project->workflowGroup) ? div
                     (
                         setClass('clip w-1/2'),
-                        set::title($lang->project->workflowGroup),
+                        set::title($workflowGroup->name),
                         icon('flow', setClass('pr-1')),
                         $workflowGroup->name
                     ) : null

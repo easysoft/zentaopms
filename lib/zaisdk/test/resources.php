@@ -2,7 +2,7 @@
 <?php
 declare(strict_types=1);
 /**
- * 1.3 与 1.4 全部资源方法的请求组装用例（离线，注入假传输）。
+ * 1.3 与 2.0 全部资源方法的请求组装用例（离线，注入假传输）。
  *
  * @package zaisdk
  */
@@ -113,17 +113,17 @@ function checkResources(string $profile, string $mapClass, string $basePath, int
 }
 
 checkResources('1.3', 'zaiResources', '/v8', 72);
-checkResources('1.4', 'zaiResources14', '/v1/zai', 166);
+checkResources('2.0', 'zaiResources20', '/v1/zai', 166);
 
 zaiTest::assertSame(10, count(zaiResources::resources()), '1.3 覆盖 10 个逻辑资源');
-zaiTest::assertSame(29, count(zaiResources14::resources()), '1.4 覆盖 29 个逻辑资源');
+zaiTest::assertSame(29, count(zaiResources20::resources()), '2.0 覆盖 29 个逻辑资源');
 
-/* 1.4 关键嵌套资源路径。 */
+/* 2.0 关键嵌套资源路径。 */
 $client = zaiTestV1Client();
 zaiTest::assertTrue($client->coding->turns instanceof zaiResource, 'client->coding->turns 可用');
 zaiTest::assertTrue($client->coding->runners->instances instanceof zaiResource, 'client->coding->runners->instances 可用');
 zaiTest::assertTrue($client->settings->models instanceof zaiResource, 'client->settings->models 可用');
-zaiTest::assertSame($client->settings->models, $client->models, '1.4 顶层 models 是 settings.models 的兼容别名');
+zaiTest::assertSame($client->settings->models, $client->models, '2.0 顶层 models 是 settings.models 的兼容别名');
 
 /* 1.3 管理令牌行为保持不变。 */
 zaiFakeTransport::$requests = array();
@@ -134,7 +134,7 @@ zaiTestClient(array(
 $adminRequest = zaiFakeTransport::last();
 zaiTest::assertTrue(strpos($adminRequest['request']['headers']['Authorization'], 'Bearer ak-') === 0, '1.3 admin 选项使用 ak- 令牌');
 
-/* 1.4 固定权限接口在本地拒绝冲突令牌。 */
+/* 2.0 固定权限接口在本地拒绝冲突令牌。 */
 zaiTest::assertThrows(zaiClientError::INVALID_INPUT, function(): void {
     zaiTestV1Client()->coding->keys->getPublic('a', array('tokenType' => 'admin'));
 }, 'externalUserAuth 拒绝 ak-');

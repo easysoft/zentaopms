@@ -4,6 +4,7 @@ include dirname(__FILE__, 5) . '/test/lib/init.php';
 include dirname(__FILE__, 2) . '/lib/model.class.php';
 
 zenData('user')->gen(5);
+zenData('config')->gen(0);
 su('admin');
 
 /**

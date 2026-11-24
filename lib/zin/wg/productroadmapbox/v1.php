@@ -58,6 +58,13 @@ class productRoadmapBox extends wg
             $defaultBranch = !empty($branches) ? key($branches) : 0;
             $roadmapPlans  = !empty($roadmapPlanGroups[$productID][$defaultBranch]) ? $roadmapPlanGroups[$productID][$defaultBranch] : array();
 
+            $storyGradeList = isset($storyGrades[$productID]) ? $storyGrades[$productID] : array();
+            $defaultGrade   = key($storyGradeList);
+            if(is_string($defaultGrade) && strpos($defaultGrade, 'story-') === 0)
+            {
+                $roadmapPlans = array_filter($roadmapPlans, function($key){return strpos((string)$key, 'plan-') === 0;}, ARRAY_FILTER_USE_KEY);
+            }
+
             /* Add label for options. */
             $roadmapPlanItems = array();
             foreach($roadmapPlans as $value => $text)

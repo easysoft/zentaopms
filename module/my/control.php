@@ -2117,4 +2117,15 @@ class my extends control
         if(dao::isError()) return $this->sendError(dao::getError());
         return $this->sendSuccess(array('message' => $this->lang->deleteSuccess, 'load' => true));
     }
+
+    /* TODO
+     *
+     * bug#77426  我的地盘待处理二级导航待办数字加载过慢
+     * 当客户数据量到达一定程度的时候，地盘待处理获取多个模块的待办事项数量时，速度明显下降。
+     * 改成异步加载，默认进来的时候显示数量0，等ajax请求结束后才显示正确的数字。
+     * 新增一个函数ajaxGetTodoList来调用原有的zen层函数showWorkCount。
+     * 在mainNavbar组件上新增参数badgeMode和badgeMethod，当badgeMode为async的时候，初始化组件时会调用badgeMethod函数，调用ajax方法获取badgeItems。
+     * 最终在badgeMethod的函数中根据返回的badgeItems渲染待办事项数量。
+     *
+     */
 }

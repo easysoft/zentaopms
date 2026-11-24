@@ -22,7 +22,7 @@ class zaiTokenProvider
     private int $refreshBeforeSeconds = 60;
     /** @var string 管理密钥（ak-） */
     private string $adminKey = '';
-    /** @var string 1.4 应用 API Key，用于签 ak- 和读取 signing secret */
+    /** @var string 2.0 应用 API Key，用于签 ak- 和读取 signing secret */
     private string $apiKey = '';
     /** @var callable|null 读取 signing secret 的回调 */
     private $fetchSigningSecret = null;
@@ -81,7 +81,7 @@ class zaiTokenProvider
     }
 
     /**
-     * 使用 1.4 应用 API Key。
+     * 使用 2.0 应用 API Key。
      *
      * 管理员令牌直接在本地用 API Key 签发。普通令牌首次需要时调用回调读取
      * signing secret，并校验 app_id、密钥和 `ek-` 前缀；后续只重新做本地签名。

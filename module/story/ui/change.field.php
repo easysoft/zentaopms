@@ -13,7 +13,7 @@ $fields->field('reviewer')
     ->control(array('control' => 'picker', 'disabled' => !data('forceReview') && data('needReview'), 'multiple' => true, 'items' => data('fields.reviewer.options'), 'value' => data('fields.reviewer.default')))
     ->itemEnd()
     ->itemBegin('needNotReview')
-    ->control(array('control' => 'checkbox', 'id' => 'needNotReview', 'checked' => data('needReview'), 'rootClass' => 'w-32 ml-2 items-center ' . (data('forceReview') ? 'hidden' : ''), 'text' => $lang->story->needNotReview, 'value' => '1'))
+    ->control(array('control' => 'checkbox', 'id' => 'needNotReview', 'checked' => !data('forceReview') && data('needReview'), 'rootClass' => 'w-32 ml-2 items-center ' . (data('forceReview') ? 'hidden' : ''), 'text' => $lang->story->needNotReview, 'value' => '1'))
     ->itemEnd();
 
 $fields->field('title')

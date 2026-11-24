@@ -7,42 +7,44 @@ title=测试 zaiModel::getUserAgent();
 timeout=0
 cid=0
 
-- 步骤1：表中无数据时获取agent返回空 @agent-admin-001
-- 步骤2：admin用户有agent记录时返回正确的agent ID @agent-admin-001
-- 步骤3：切换至无记录的用户返回空 @agent-user1-002
-- 步骤4：普通用户有agent记录时返回对应agent ID @agent-user1-002
-- 步骤5：agent字段为空字符串时返回空 @0
+- 表中没有 Agent 记录时返回空字符串 @1
+- 账号只有 runner 时查询默认 Agent 返回空字符串 @1
+- 默认查询返回当前账号的默认 Agent @agent-admin-001
+- 指定 runner 返回同一账号的 runner Agent @agent-admin-runner
+- 切换到没有记录的账号时返回空字符串 @1
+- 普通用户查询默认 Agent 时返回自己的 ID @agent-user1-002
+- 只有其他账号配置了 runner 时返回空字符串 @1
+- 命中记录的 agent 字段为空时返回空字符串 @1
 
 */
 
 include dirname(__FILE__, 5) . '/test/lib/init.php';
-include dirname(__FILE__, 2) . '/lib/model.class.php';
 
-zenData('user')->gen(5);
-zenData('config')->gen(0);
-$agent = zenData('ai_useragent');
-$agent->account->range('admin,user1');
-$agent->agent->range('agent-admin-001,agent-user1-002');
-$agent->gen(2);
+$zai = $tester->loadModel('zai');
+$dao = $zai->dao;
+$originalAccount = $app->user->account;
 
-global $tester;
-su('admin');
+$dao->begin();
+$dao->delete()->from(TABLE_AI_USERAGENT)->exec();
+$app->user->account = 'admin';
+r($zai->getUserAgent() === '') && p() && e('1'); // 表中没有 Agent 记录时返回空字符串
 
-$zai = new zaiModelTest();
+$dao->insert(TABLE_AI_USERAGENT)->data(array('account' => 'admin', 'type' => 'runner', 'agent' => 'agent-admin-runner'))->exec();
+r($zai->getUserAgent() === '') && p() && e('1'); // 账号只有 runner 时查询默认 Agent 返回空字符串
 
-/* 步骤1：表中无数据时获取agent返回空 */
-r($zai->getUserAgentTest()) && p() && e('agent-admin-001'); // 步骤1：表中无数据时获取agent返回空
+$dao->insert(TABLE_AI_USERAGENT)->data(array('account' => 'admin', 'type' => '', 'agent' => 'agent-admin-001'))->exec();
+r($zai->getUserAgent()) && p() && e('agent-admin-001'); // 默认查询返回当前账号的默认 Agent
+r($zai->getUserAgent('runner')) && p() && e('agent-admin-runner'); // 指定 runner 返回同一账号的 runner Agent
 
-/* 步骤2：admin用户有agent记录时返回正确的agent ID */
-r($zai->getUserAgentTest()) && p() && e('agent-admin-001'); // 步骤2：admin用户有agent记录时返回正确的agent ID
+$app->user->account = 'user1';
+r($zai->getUserAgent() === '') && p() && e('1'); // 切换到没有记录的账号时返回空字符串
 
-/* 步骤3：切换至无记录的用户返回空 */
-su('user1');
-r($zai->getUserAgentTest()) && p() && e('agent-user1-002'); // 步骤3：切换至无记录的用户返回空
+$dao->insert(TABLE_AI_USERAGENT)->data(array('account' => 'user1', 'type' => '', 'agent' => 'agent-user1-002'))->exec();
+r($zai->getUserAgent()) && p() && e('agent-user1-002'); // 普通用户查询默认 Agent 时返回自己的 ID
+r($zai->getUserAgent('runner') === '') && p() && e('1'); // 只有其他账号配置了 runner 时返回空字符串
 
-/* 步骤4：普通用户有agent记录时返回对应agent ID */
-r($zai->getUserAgentTest()) && p() && e('agent-user1-002'); // 步骤4：普通用户有agent记录时返回对应agent ID
+$dao->update(TABLE_AI_USERAGENT)->set('agent')->eq('')->where('account')->eq('user1')->andWhere('type')->eq('')->exec();
+r($zai->getUserAgent() === '') && p() && e('1'); // 命中记录的 agent 字段为空时返回空字符串
 
-zenData('ai_useragent')->gen(0);
-/* 步骤5：agent字段为空字符串时返回空 */
-r($zai->getUserAgentTest()) && p() && e('0'); // 步骤5：agent字段为空字符串时返回空
+$app->user->account = $originalAccount;
+$dao->rollBack();

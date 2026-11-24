@@ -69,6 +69,45 @@ function loadExecutionStories(executionID, moduleID)
     });
 }
 
+// #region
+// 入参：executionID（int，执行 ID，来自编辑页 [name=execution] 的当前值）
+// 权限：无（仅生成前端链接；是否展示由服务端 hasPriv 计算出的 manageLinkList 是否为空决定）
+// 参照：module/task/js/batchedit.ui.js 的 renderRowData() 中拼装 pickerToolbar 的逻辑
+// 处理流程（伪代码）：
+//   if(!manageLinkList) return ''
+//   link = executionMultiple ? manageLinkList.execution.replace('{executionID}', executionID)
+//                            : manageLinkList.project.replace('{projectID}', projectID)
+//   return link ? [{'className': 'text-primary manageTeamBtn', 'key': 'manageTeam', 'text': manageTeamMemberText, 'icon': 'plus-solid-circle', 'url': link, 'data-toggle': 'modal', 'data-size': 'lg', 'data-dismiss': 'pick'}] : ''
+// 边界：manageLinkList 为空、模板为空，或未启用迭代且 projectID 为空 -> 返回 ''（不展示维护团队成员按钮）
+// 前端：返回值直接传给 picker.render({toolbar: ...})；空字符串表示清除工具栏
+// #endregion
+/**
+ * 获取指派给下拉中“维护团队成员”工具栏项。
+ * Get the manage team toolbar item for the assignedTo picker.
+ *
+ * @param  int    executionID
+ * @access public
+ * @return array|string
+ */
+function getManageTeamToolbar(executionID)
+{
+    if(!manageLinkList) return '';
+
+    let link = '';
+    if(executionMultiple)
+    {
+        link = manageLinkList.execution.replace('{executionID}', executionID);
+    }
+    else
+    {
+        if(!projectID) return '';
+        link = manageLinkList.project.replace('{projectID}', projectID);
+    }
+    if(!link) return '';
+
+    return [{'className': 'text-primary manageTeamBtn', 'key': 'manageTeam', 'text': manageTeamMemberText, 'icon': 'plus-solid-circle', 'url': link, 'data-toggle': 'modal', 'data-size': 'lg', 'data-dismiss': 'pick'}];
+}
+
 /**
  * Load team members of the execution.
  *
@@ -81,12 +120,19 @@ function loadExecutionMembers(executionID)
     /* 如果任务状态是已关闭，不更新指派给字段。 */
     if($('input[name="status"]').val() === 'closed') return false;
 
-    const link = $.createLink('execution', 'ajaxGetMembers', 'executionID=' + executionID);
+    const toolbar = getManageTeamToolbar(executionID);
+    const link    = $.createLink('execution', 'ajaxGetMembers', 'executionID=' + executionID);
     $.getJSON(link, function(assignedToItems)
     {
         let $assignedToPicker = $('[name=assignedTo]').zui('picker');
-        $assignedToPicker.render({items: assignedToItems});
+        $assignedToPicker.render({items: assignedToItems, toolbar: toolbar});
         $assignedToPicker.$.setValue(oldAssignedTo);
+    });
+
+    $('#teamTable').find('.taskAssignedToBox').each(function()
+    {
+        const picker = $(this).zui('picker');
+        if(picker) picker.render({toolbar: toolbar});
     });
 }
 
@@ -325,6 +371,8 @@ window.renderRowData = function($row, index, row)
         const $team = info[0];
         const $preTeam = $row.prev().find('input[name^=team]').zui('picker');
         if($preTeam != undefined) $team.render({items: $preTeam.options.items});
+
+        $team.render({toolbar: getManageTeamToolbar($('[name=execution]').val())});
     })
 
     if(row && row.memberDisabled)
