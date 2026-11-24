@@ -2,7 +2,7 @@
 <?php
 declare(strict_types=1);
 /**
- * 协议选档、基础路径与 1.4 signing secret 用例。
+ * 协议选档、基础路径与 ZAI 2.0 signing secret 用例。
  *
  * @package zaisdk
  */
@@ -18,11 +18,13 @@ $v1 = zaiSdk::fromSetting((object)array(
 ), 'user-id', false, array('handler' => zaiFakeTransport::handler()));
 
 zaiTest::assertSame(zaiApiProfile::V1_ZAI, $v1->getProfile()->getName(), 'apiKey 选择 v1-zai');
-zaiTest::assertSame('http://zai.example.test/v1/zai', $v1->getBaseUrl(), '1.4 根路径为 /v1/zai');
-zaiTest::assertSame(array(), zaiFakeTransport::$requests, '构造 1.4 客户端不产生网络请求');
-zaiTest::assertTrue($v1->coding->turns instanceof zaiResource, '1.4 客户端装配嵌套资源');
+zaiTest::assertSame('http://zai.example.test/v1/zai', $v1->getBaseUrl(), '2.0 根路径为 /v1/zai');
+zaiTest::assertSame(array(), zaiFakeTransport::$requests, '构造 2.0 客户端不产生网络请求');
+zaiTest::assertTrue($v1->coding->turns instanceof zaiResource, '2.0 客户端装配嵌套资源');
+zaiTest::assertTrue(zaiApiProfile::fromName('2.0')->isV1(), '2.0 profile 别名映射到 /v1/zai');
+zaiTest::assertTrue(zaiApiProfile::fromName('2.0.0')->isV1(), '2.0.0 profile 别名映射到 /v1/zai');
 
-/* 1.4 普通调用：先用 ak 读 signing secret，再用 ek 调模型列表。 */
+/* 2.0 普通调用：先用 ak 读 signing secret，再用 ek 调模型列表。 */
 zaiFakeTransport::reset();
 zaiFakeTransport::$responder = function(string $method, string $url): array {
     if(strpos($url, '/signing_secret') !== false)
@@ -66,7 +68,7 @@ zaiTest::assertSame('https://zai.example.test/v1/zai', $explicitV1->getBaseUrl()
 
 zaiTest::assertThrows(zaiClientError::INVALID_INPUT, function(): void {
     zaiSdk::fromSetting((object)array('baseUrl' => 'https://zai.example.test/v8', 'appID' => 'a', 'apiKey' => 'k'), 'u');
-}, '1.4 配置拒绝显式 /v8');
+}, '2.0 配置拒绝显式 /v8');
 zaiTest::assertThrows(zaiClientError::INVALID_INPUT, function(): void {
     zaiSdk::fromSetting((object)array('baseUrl' => 'https://zai.example.test/v1/zai', 'appID' => 'a', 'token' => 'k'), 'u');
 }, '1.3 配置拒绝显式 /v1/zai');
@@ -77,10 +79,10 @@ $provider = zaiTokenProvider::fromApiKey('app-id', 'api-key', 'user-id', functio
 });
 $admin = $provider->getAdminToken();
 $user  = $provider->getToken();
-zaiTest::assertSame('ak-', substr($admin['token'], 0, 3), '1.4 管理员令牌使用 apiKey 签 ak-');
-zaiTest::assertSame('ek-', substr($user['token'], 0, 3), '1.4 普通令牌使用 signing secret 签 ek-');
+zaiTest::assertSame('ak-', substr($admin['token'], 0, 3), '2.0 管理员令牌使用 apiKey 签 ak-');
+zaiTest::assertSame('ek-', substr($user['token'], 0, 3), '2.0 普通令牌使用 signing secret 签 ek-');
 $payload = json_decode((string)base64_decode(substr($user['token'], 3)), true);
-zaiTest::assertSame(md5('signing-secret' . 'app-id' . 'user-id' . $user['expiresAt']), $payload['hash'], '1.4 ek- 签名使用 signing secret');
+zaiTest::assertSame(md5('signing-secret' . 'app-id' . 'user-id' . $user['expiresAt']), $payload['hash'], '2.0 ek- 签名使用 signing secret');
 
 $secretCalls = 0;
 $windowed = zaiTokenProvider::fromApiKey('app-id', 'api-key', 'user-id', function() use (&$secretCalls): array {

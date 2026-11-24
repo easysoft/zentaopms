@@ -36,7 +36,7 @@ final class zaiApiProfile
     }
 
     /**
-     * 1.4 /v1/zai 档案。
+     * ZAI 2.0 /v1/zai 档案。
      *
      * @access public
      * @return zaiApiProfile
@@ -59,7 +59,7 @@ final class zaiApiProfile
 
         $name = (string)$profile;
         if($name === self::LEGACY_V8 || $name === '1.3' || $name === 'v8') return self::legacyV8();
-        if($name === self::V1_ZAI || $name === '1.4' || $name === 'v1') return self::v1Zai();
+        if($name === self::V1_ZAI || in_array($name, array('2.0', '2.0.0', 'v1'), true)) return self::v1Zai();
         throw new zaiClientError(zaiClientError::INVALID_INPUT, '未知的 ZAI API 协议档案：' . $name);
     }
 
@@ -101,7 +101,7 @@ final class zaiApiProfile
     }
 
     /**
-     * 是否为 1.4 档案。
+     * 是否为 ZAI 2.0 档案。
      *
      * @access public
      * @return bool
@@ -119,6 +119,6 @@ final class zaiApiProfile
      */
     public function getResourcesClass(): string
     {
-        return $this->isV1() ? 'zaiResources14' : 'zaiResources';
+        return $this->isV1() ? 'zaiResources20' : 'zaiResources';
     }
 }
