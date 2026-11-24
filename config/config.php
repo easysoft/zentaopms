@@ -81,7 +81,6 @@ $config->db->enableSqlite  = false;        // 是否启用SQLite                
 
 $config->slaveDB      = new stdclass();
 $config->slaveDBList  = array();   // 支持多个从库。         Support multiple slave dbs.
-$config->enableDuckdb = false;
 
 $config->metricDB = new stdclass();
 $config->metricDB->type = 'mysql';   // 度量计算数据库类型。   The type of metric database.
