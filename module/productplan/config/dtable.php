@@ -157,16 +157,16 @@ $config->productplan->view->dtable->fieldList['status']['statusMap'] = $lang->st
 $config->productplan->view->dtable->fieldList['status']['show']      = true;
 $config->productplan->view->dtable->fieldList['status']['group']     = 4;
 
-$config->productplan->view->dtable->fieldList['createdBy']['title']    = $lang->story->openedByAB;
-$config->productplan->view->dtable->fieldList['createdBy']['sortType'] = true;
-$config->productplan->view->dtable->fieldList['createdBy']['type']     = 'user';
-$config->productplan->view->dtable->fieldList['createdBy']['show']     = true;
-$config->productplan->view->dtable->fieldList['createdBy']['group']    = 5;
+$config->productplan->view->dtable->fieldList['openedBy']['title']    = $lang->story->openedByAB;
+$config->productplan->view->dtable->fieldList['openedBy']['sortType'] = true;
+$config->productplan->view->dtable->fieldList['openedBy']['type']     = 'user';
+$config->productplan->view->dtable->fieldList['openedBy']['show']     = true;
+$config->productplan->view->dtable->fieldList['openedBy']['group']    = 5;
 
-$config->productplan->view->dtable->fieldList['createdDate']['title']    = $lang->story->createdDate;
-$config->productplan->view->dtable->fieldList['createdDate']['sortType'] = true;
-$config->productplan->view->dtable->fieldList['createdDate']['type']     = 'date';
-$config->productplan->view->dtable->fieldList['createdDate']['group']    = 5;
+$config->productplan->view->dtable->fieldList['openedDate']['title']    = $lang->story->openedDate;
+$config->productplan->view->dtable->fieldList['openedDate']['sortType'] = true;
+$config->productplan->view->dtable->fieldList['openedDate']['type']     = 'date';
+$config->productplan->view->dtable->fieldList['openedDate']['group']    = 5;
 
 $config->productplan->view->dtable->fieldList['estimate']['title']    = $lang->story->estimateAB;
 $config->productplan->view->dtable->fieldList['estimate']['sortType'] = true;
@@ -222,15 +222,15 @@ $config->productplan->view->dtable->fieldList['closedReason']['width']      = '9
 $config->productplan->view->dtable->fieldList['closedReason']['group']      = 8;
 $config->productplan->view->dtable->fieldList['closedReason']['dataSource'] = array('lang' => 'reasonList');
 
-$config->productplan->view->dtable->fieldList['editedBy']['title']    = $lang->story->editedBy;
-$config->productplan->view->dtable->fieldList['editedBy']['sortType'] = true;
-$config->productplan->view->dtable->fieldList['editedBy']['type']     = 'user';
-$config->productplan->view->dtable->fieldList['editedBy']['group']    = 9;
+$config->productplan->view->dtable->fieldList['lastEditedBy']['title']    = $lang->story->lastEditedBy;
+$config->productplan->view->dtable->fieldList['lastEditedBy']['sortType'] = true;
+$config->productplan->view->dtable->fieldList['lastEditedBy']['type']     = 'user';
+$config->productplan->view->dtable->fieldList['lastEditedBy']['group']    = 9;
 
-$config->productplan->view->dtable->fieldList['editedDate']['title']    = $lang->story->editedDate;
-$config->productplan->view->dtable->fieldList['editedDate']['sortType'] = true;
-$config->productplan->view->dtable->fieldList['editedDate']['type']     = 'date';
-$config->productplan->view->dtable->fieldList['editedDate']['group']    = 9;
+$config->productplan->view->dtable->fieldList['lastEditedDate']['title']    = $lang->story->lastEditedDate;
+$config->productplan->view->dtable->fieldList['lastEditedDate']['sortType'] = true;
+$config->productplan->view->dtable->fieldList['lastEditedDate']['type']     = 'date';
+$config->productplan->view->dtable->fieldList['lastEditedDate']['group']    = 9;
 
 $config->productplan->view->dtable->fieldList['source']['title']    = $lang->story->source;
 $config->productplan->view->dtable->fieldList['source']['sortType'] = true;
@@ -367,14 +367,14 @@ $config->productplan->viewBug->dtable->fieldList['openedBuild']['type']     = 't
 $config->productplan->viewBug->dtable->fieldList['openedBuild']['control']  = 'multiple';
 $config->productplan->viewBug->dtable->fieldList['openedBuild']['sortType'] = true;
 
-$config->productplan->viewBug->dtable->fieldList['createdBy']['title']    = $lang->bug->abbr->createdBy;
-$config->productplan->viewBug->dtable->fieldList['createdBy']['type']     = 'user';
-$config->productplan->viewBug->dtable->fieldList['createdBy']['show']     = true;
-$config->productplan->viewBug->dtable->fieldList['createdBy']['sortType'] = true;
+$config->productplan->viewBug->dtable->fieldList['openedBy']['title']    = $lang->bug->abbr->openedBy;
+$config->productplan->viewBug->dtable->fieldList['openedBy']['type']     = 'user';
+$config->productplan->viewBug->dtable->fieldList['openedBy']['show']     = true;
+$config->productplan->viewBug->dtable->fieldList['openedBy']['sortType'] = true;
 
-$config->productplan->viewBug->dtable->fieldList['createdDate']['title']    = $lang->bug->abbr->createdDate;
-$config->productplan->viewBug->dtable->fieldList['createdDate']['type']     = 'date';
-$config->productplan->viewBug->dtable->fieldList['createdDate']['sortType'] = true;
+$config->productplan->viewBug->dtable->fieldList['openedDate']['title']    = $lang->bug->abbr->openedDate;
+$config->productplan->viewBug->dtable->fieldList['openedDate']['type']     = 'date';
+$config->productplan->viewBug->dtable->fieldList['openedDate']['sortType'] = true;
 
 $config->productplan->viewBug->dtable->fieldList['confirmed']['title']    = $lang->bug->confirmed;
 $config->productplan->viewBug->dtable->fieldList['confirmed']['type']     = 'category';
@@ -486,13 +486,13 @@ $config->productplan->viewBug->dtable->fieldList['keywords']['title']    = $lang
 $config->productplan->viewBug->dtable->fieldList['keywords']['type']     = 'text';
 $config->productplan->viewBug->dtable->fieldList['keywords']['sortType'] = true;
 
-$config->productplan->viewBug->dtable->fieldList['editedBy']['title']    = $lang->bug->editedBy;
-$config->productplan->viewBug->dtable->fieldList['editedBy']['type']     = 'user';
-$config->productplan->viewBug->dtable->fieldList['editedBy']['sortType'] = true;
+$config->productplan->viewBug->dtable->fieldList['lastEditedBy']['title']    = $lang->bug->lastEditedBy;
+$config->productplan->viewBug->dtable->fieldList['lastEditedBy']['type']     = 'user';
+$config->productplan->viewBug->dtable->fieldList['lastEditedBy']['sortType'] = true;
 
-$config->productplan->viewBug->dtable->fieldList['editedDate']['title']    = $lang->bug->abbr->editedDate;
-$config->productplan->viewBug->dtable->fieldList['editedDate']['type']     = 'date';
-$config->productplan->viewBug->dtable->fieldList['editedDate']['sortType'] = true;
+$config->productplan->viewBug->dtable->fieldList['lastEditedDate']['title']    = $lang->bug->abbr->lastEditedDate;
+$config->productplan->viewBug->dtable->fieldList['lastEditedDate']['type']     = 'date';
+$config->productplan->viewBug->dtable->fieldList['lastEditedDate']['sortType'] = true;
 
 $config->productplan->viewBug->dtable->fieldList['closedBy']['title']    = $lang->bug->closedBy;
 $config->productplan->viewBug->dtable->fieldList['closedBy']['type']     = 'user';

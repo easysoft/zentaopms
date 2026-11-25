@@ -10,14 +10,14 @@ cid=17724
 - 执行programTest模块的buildProgramForCreateTest方法 
  - 属性type @program
  - 属性name @测试项目集
- - 属性createdBy @admin
+ - 属性openedBy @admin
 - 执行programTest模块的buildProgramForCreateTest方法 属性end @2059-12-31
 - 执行programTest模块的buildProgramForCreateTest方法 属性type @program
 - 执行programTest模块的buildProgramForCreateTest方法 
  - 属性name @新项目集
  - 属性PM @user1
 - 执行programTest模块的buildProgramForCreateTest方法 
- - 属性createdBy @admin
+ - 属性openedBy @admin
  - 属性type @program
 
 */
@@ -39,7 +39,7 @@ $_POST['acl'] = 'private';
 $_POST['whitelist'] = array('admin', 'user1');
 $_POST['desc'] = '这是测试描述';
 $_POST['longTime'] = 0;
-r($programTest->buildProgramForCreateTest()) && p('type,name,createdBy') && e('program,测试项目集,admin');
+r($programTest->buildProgramForCreateTest()) && p('type,name,openedBy') && e('program,测试项目集,admin');
 
 unset($_POST);
 $_POST['name'] = '长期项目集';
@@ -73,4 +73,4 @@ $_POST['begin'] = '2024-03-01';
 $_POST['end'] = '2024-09-30';
 $_POST['acl'] = 'private';
 $_POST['longTime'] = 0;
-r($programTest->buildProgramForCreateTest()) && p('createdBy,type') && e('admin,program');
+r($programTest->buildProgramForCreateTest()) && p('openedBy,type') && e('admin,program');

@@ -93,10 +93,10 @@ fields:
 - field: notifyEmail
   note: 通知邮箱
   range: '[]'
-- field: createdBy
+- field: openedBy
   note: 创建者
   range: 'admin{5},user1{3},user2{2}'
-- field: createdDate
+- field: openedDate
   note: 创建时间
   range: '2024-04-02 16:15:52'
 - field: openedBuild
@@ -147,10 +147,10 @@ fields:
 - field: testtask
   note: 版本ID
   range: '0'
-- field: editedBy
+- field: lastEditedBy
   note: 最后编辑者
   range: 'admin{7},[]{3}'
-- field: editedDate
+- field: lastEditedDate
   note: 最后编辑时间
   range: '2024-04-02 16:17:48,NULL{7}'
 - field: deleted

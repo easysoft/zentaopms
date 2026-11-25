@@ -34,8 +34,8 @@ $resultList   = array();
 foreach($actionList as $action)
 {
     $project = new stdclass();
-    $project->editedBy   = 'admin';
-    $project->editedDate = helper::now();
+    $project->lastEditedBy   = 'admin';
+    $project->lastEditedDate = helper::now();
     $project->status         = 'doing';
     if($action == 'start') $project->realBegan = helper::today();
     if($action == 'suspend')

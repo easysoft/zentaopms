@@ -125,7 +125,7 @@ $lang->user->todo      = '待辦';
 $lang->user->story     = $lang->SRCommon;
 $lang->user->dynamic   = '動態';
 
-$lang->user->createdBy    = '由%s創建';
+$lang->user->openedBy    = '由%s創建';
 $lang->user->assignedTo  = '指派給%s';
 $lang->user->finishedBy  = '由%s完成';
 $lang->user->resolvedBy  = '由%s解決';

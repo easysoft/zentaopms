@@ -32,8 +32,8 @@ $table->extension->range('txt{5}');
 $table->size->range('1024{5}');
 $table->objectType->range('bug{5}');
 $table->objectID->range('1{5}');
-$table->createdBy->range('admin{5}');
-$table->createdDate->range('`2024-01-01 10:00:00`,`2024-01-02 10:00:00`,`2024-01-03 10:00:00`,`2024-01-04 10:00:00`,`2024-01-05 10:00:00`');
+$table->addedBy->range('admin{5}');
+$table->addedDate->range('`2024-01-01 10:00:00`,`2024-01-02 10:00:00`,`2024-01-03 10:00:00`,`2024-01-04 10:00:00`,`2024-01-05 10:00:00`');
 $table->gen(5);
 
 // 3. 用户登录
@@ -50,8 +50,8 @@ $normalFile = array(
     'size'       => 2048,
     'objectType' => 'bug',
     'objectID'   => 200,
-    'createdBy'    => 'admin',
-    'createdDate'  => helper::now()
+    'addedBy'    => 'admin',
+    'addedDate'  => helper::now()
 );
 r($fileTest->saveFileTest($normalFile)) && p('') && e('6');
 
@@ -63,8 +63,8 @@ $skipFieldsFile = array(
     'size'       => 1024,
     'objectType' => 'task',
     'objectID'   => 201,
-    'createdBy'    => 'admin',
-    'createdDate'  => helper::now(),
+    'addedBy'    => 'admin',
+    'addedDate'  => helper::now(),
     'extra'      => 'skip',
     'realpath'   => '/tmp/realpath2'
 );
@@ -82,8 +82,8 @@ $specialFile = array(
     'size'       => 4096,
     'objectType' => 'story',
     'objectID'   => 202,
-    'createdBy'    => 'admin',
-    'createdDate'  => helper::now()
+    'addedBy'    => 'admin',
+    'addedDate'  => helper::now()
 );
 r($fileTest->saveFileTest($specialFile)) && p('') && e('8');
 
@@ -95,8 +95,8 @@ $validateFile = array(
     'size'       => 8192,
     'objectType' => 'bug',
     'objectID'   => 203,
-    'createdBy'    => 'admin',
-    'createdDate'  => helper::now()
+    'addedBy'    => 'admin',
+    'addedDate'  => helper::now()
 );
 $insertID = $fileTest->saveFileTest($validateFile);
 $savedFile = $fileTest->objectModel->getById($insertID);

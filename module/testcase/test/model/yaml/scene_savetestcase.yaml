@@ -29,19 +29,19 @@ fields:
   note: 排序
   range: 1-10
 
-- field: createdBy
+- field: openedBy
   note: 创建者
   range: admin,user1,user2
 
-- field: createdDate
+- field: openedDate
   note: 创建时间
   range: '2024-01-01 00:00:00,2024-01-02 00:00:00,2024-01-03 00:00:00'
 
-- field: editedBy
+- field: lastEditedBy
   note: 最后编辑者
   range: admin
 
-- field: editedDate
+- field: lastEditedDate
   note: 最后编辑时间
   range: '2025-09-10 00:00:00'
 

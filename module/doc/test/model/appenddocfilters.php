@@ -31,7 +31,7 @@ $docTable = zenData('doc');
 $docTable->id->range('1-4');
 $docTable->title->range('文档1,文档2,草稿文档,文档4');
 $docTable->status->range('normal,normal,draft,normal');
-$docTable->createdBy->range('admin,user1,admin,admin');
+$docTable->addedBy->range('admin,user1,admin,admin');
 $docTable->editedBy->range('admin,admin,admin,user1');
 $docTable->vision->range('rnd');
 $docTable->deleted->range('0');

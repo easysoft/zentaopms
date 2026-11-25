@@ -48,7 +48,7 @@ fields:
   note: 优先级
   range: 1{2},2{6},3{8},4{4}
 
-- field: createdBy
+- field: openedBy
   note: 创建者
   range: admin{10},user1{5},tester{5}
 
@@ -60,7 +60,7 @@ fields:
   note: 是否删除
   range: 0
 
-- field: createdDate
+- field: openedDate
   note: 创建日期
   range: (-30d)-(-1d)
   format: YYYY-MM-DD hh:mm:ss

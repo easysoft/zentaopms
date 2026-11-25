@@ -62,10 +62,10 @@ fields:
 - field: deleted
   range: '0'
   note: 是否删除
-- field: editedBy
+- field: lastEditedBy
   range: ''
   note: 最后编辑者
-- field: editedDate
+- field: lastEditedDate
   range: '0000-00-00 00:00:00'
   note: 最后编辑日期
 - field: createdBy

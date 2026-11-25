@@ -75,7 +75,7 @@ $story4->mailto     = 'user2';
 $story4->type       = 'story';
 $story4->version    = 1;
 $story4->status     = 'closed';
-$story4->createdBy   = 'creator';
+$story4->openedBy   = 'creator';
 $result4 = $requirementTest->getToAndCcListTest($story4, 'opened');
 r($result4[1]) && p() && e('user2,creator'); // 测试步骤4：story状态为closed时创建人加入抄送
 

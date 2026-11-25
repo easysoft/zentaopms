@@ -10,10 +10,10 @@ cid=0
 - 执行testcaseTest模块的initLibCaseTest方法，参数是$case, 1, 100, 50, array
  - 属性lib @1
  - 属性title @Test Case Title
- - 属性createdBy @admin
+ - 属性openedBy @admin
 - 执行testcaseTest模块的initLibCaseTest方法，参数是$case, 1, 100, 50, $libCases
  - 属性id @10
- - 属性editedBy @admin
+ - 属性lastEditedBy @admin
  - 属性version @3
 - 执行testcaseTest模块的initLibCaseTest方法，参数是$case, 1, 100, 50, array 属性module @0
 - 执行testcaseTest模块的initLibCaseTest方法，参数是$case, 1, 100, 50, array
@@ -76,10 +76,10 @@ $case->color = '#FF0000';
 $case->module = 0;
 
 // 测试步骤1:新增用例到库(libCases为空)
-r($testcaseTest->initLibCaseTest(clone $case, 1, 100, 50, array())) && p('lib,title,createdBy') && e('1,Test Case Title,admin');
+r($testcaseTest->initLibCaseTest(clone $case, 1, 100, 50, array())) && p('lib,title,openedBy') && e('1,Test Case Title,admin');
 // 测试步骤2:更新已存在的用例(libCases包含用例)
 $libCases = array(1 => array(10 => (object)array('version' => 2)));
-r($testcaseTest->initLibCaseTest(clone $case, 1, 100, 50, $libCases)) && p('id,editedBy,version') && e('10,admin,3');
+r($testcaseTest->initLibCaseTest(clone $case, 1, 100, 50, $libCases)) && p('id,lastEditedBy,version') && e('10,admin,3');
 // 测试步骤3:用例无模块(module为0)
 $case->module = 0;
 r($testcaseTest->initLibCaseTest(clone $case, 1, 100, 50, array())) && p('module') && e('0');

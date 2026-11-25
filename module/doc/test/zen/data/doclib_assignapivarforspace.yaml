@@ -56,9 +56,9 @@ fields:
   postfix: ""
   loop: 0
   format: ""
-- field: createdBy
+- field: addedBy
   range: admin{5},user1{3},user2{2}
-- field: createdDate
+- field: addedDate
   note: 创建日期
   range: (M)-(w)
   type: timestamp

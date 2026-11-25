@@ -40,8 +40,8 @@ initData();
 
 $project =  new stdClass;
 $project->status         = 'suspended';
-$project->editedBy   = 'admin';
-$project->editedDate = '2023-04-27';
+$project->lastEditedBy   = 'admin';
+$project->lastEditedDate = '2023-04-27';
 $project->suspendedDate  = '2023-05-03';
 
 $changes = $tester->project->suspend(2, $project);

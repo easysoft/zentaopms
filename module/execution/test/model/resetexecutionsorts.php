@@ -16,7 +16,7 @@ $execution->grade->range('1{4},2{2},3{2}');
 $execution->path->range('`,1,`,`,1,2,`,`,1,2,3`,`,1,2,4,`,`,1,2,3,5,`,`,1,2,3,6,`,`,1,2,3,5,7,`,`1,2,3,5,8,`');
 $execution->order->range('5,10,15,20,25,30,35,40');
 $execution->status->range('doing');
-$execution->createdBy->range('admin');
+$execution->openedBy->range('admin');
 $execution->begin->range('20220112 000000:0')->type('timestamp')->format('YY/MM/DD');
 $execution->end->range('20220212 000000:0')->type('timestamp')->format('YY/MM/DD');
 $execution->gen(8);

@@ -65,11 +65,11 @@ fields:
   note: 需求阶段
   range: 'wait'
 
-- field: createdBy
+- field: openedBy
   note: 由谁创建
   range: 'admin'
 
-- field: createdDate
+- field: openedDate
   note: 创建时间
   range: '2024-01-01 00:00:00'
 
@@ -81,11 +81,11 @@ fields:
   note: 指派时间
   range: ''
 
-- field: editedBy
+- field: lastEditedBy
   note: 最后编辑者
   range: 'admin'
 
-- field: editedDate
+- field: lastEditedDate
   note: 最后编辑时间
   range: '2024-01-01 00:00:00'
 

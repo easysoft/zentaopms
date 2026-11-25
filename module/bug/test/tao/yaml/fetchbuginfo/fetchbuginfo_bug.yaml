@@ -10,10 +10,10 @@ fields:
   format: "第%d个bug"
 - field: status
   range: active, resolved, closed, resolved, active
-- field: createdBy
+- field: openedBy
   range: 1-5
   prefix: user
-- field: createdDate
+- field: openedDate
   range: "20230101 000000:1D"
   type: timestamp
   format: "YYYY-MM-DD hh:mm:ss"

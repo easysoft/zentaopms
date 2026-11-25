@@ -5,7 +5,7 @@ version: "1.0"
 fields:
 - field: id
   range: 1-10000
-- field: createdDate
+- field: addedDate
   range: "20100101 000000-20210101 230000:10D"
   type: timestamp
   format: YYYY-MM-DD hh:mm:ss

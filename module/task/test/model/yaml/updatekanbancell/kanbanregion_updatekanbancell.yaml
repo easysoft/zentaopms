@@ -9,7 +9,7 @@ fields:
   range: 0
 - field: kanban
   range: 1
-- field: editedDate
+- field: lastEditedDate
   range: "20220101 000000"
   type: timestamp
   format: "YYYY-MM-DD hh:mm:ss"

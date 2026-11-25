@@ -26,8 +26,8 @@ $table->type->range('product{5},execution{3},custom{2}');
 $table->vision->range('rnd{10}');
 $table->name->range('产品库1,产品库2,产品库3,产品库4,产品库5,执行库1,执行库2,执行库3,自定义库1,自定义库2');
 $table->acl->range('open{8},private{2}');
-$table->createdBy->range('admin{10}');
-$table->createdDate->range('2023-09-08 10:00:00{10}');
+$table->addedBy->range('admin{10}');
+$table->addedDate->range('2023-09-08 10:00:00{10}');
 $table->deleted->range('0{10}');
 $table->gen(0); // 清空表，从空表开始测试
 

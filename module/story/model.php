@@ -93,11 +93,11 @@ class storyModel extends model
         $story->hasOtherTypeChild = $this->dao->select('id')->from(TABLE_STORY)->where('parent')->eq($story->id)->andWhere('type')->ne($story->type)->andWhere('deleted')->eq('0')->fetch('id');
         $story->hasSameTypeChild  = $this->dao->select('id')->from(TABLE_STORY)->where('parent')->eq($story->id)->andWhere('type')->eq($story->type)->andWhere('deleted')->eq('0')->fetch('id');
 
-        $story->createdDate     = helper::isZeroDate($story->createdDate)     ? '' : substr($story->createdDate,     0, 19);
+        $story->openedDate     = helper::isZeroDate($story->openedDate)     ? '' : substr($story->openedDate,     0, 19);
         $story->assignedDate   = helper::isZeroDate($story->assignedDate)   ? '' : substr($story->assignedDate,   0, 19);
         $story->reviewedDate   = helper::isZeroDate($story->reviewedDate)   ? '' : substr($story->reviewedDate,   0, 19);
         $story->closedDate     = helper::isZeroDate($story->closedDate)     ? '' : substr($story->closedDate,     0, 19);
-        $story->editedDate = helper::isZeroDate($story->editedDate) ? '' : substr($story->editedDate, 0, 19);
+        $story->lastEditedDate = helper::isZeroDate($story->lastEditedDate) ? '' : substr($story->lastEditedDate, 0, 19);
 
         return $story;
     }
@@ -243,7 +243,7 @@ class storyModel extends model
      */
     public function getAffectedScope(object $story): object
     {
-        $users = $this->loadModel('user')->getPairs('pofirst|nodeleted', "{$story->editedBy},{$story->createdBy},{$story->assignedTo}");
+        $users = $this->loadModel('user')->getPairs('pofirst|nodeleted', "{$story->lastEditedBy},{$story->openedBy},{$story->assignedTo}");
 
         if($story->type == 'story' && $story->isParent == '0')
         {
@@ -733,7 +733,7 @@ class storyModel extends model
     {
         $story->status       = 'active';
         $story->stage        = 'projected';
-        $story->createdBy     = $this->app->user->account;
+        $story->openedBy     = $this->app->user->account;
         $story->version      = 1;
         $story->pri          = 3;
         $story->assignedDate = isset($story->assignedTo) ? helper::now() : null;
@@ -1475,8 +1475,8 @@ class storyModel extends model
 
             $story = new stdClass();
             $story->reviewedDate   = $now;
-            $story->editedBy   = $account;
-            $story->editedDate = $now;
+            $story->lastEditedBy   = $account;
+            $story->lastEditedDate = $now;
             $story->status         = $oldStory->status;
             $story->closedReason   = $result == 'reject' ? $reason : '';
             $story->reviewedBy     = str_contains(",{$oldStory->reviewedBy},", ",{$account},") ? $oldStory->reviewedBy : ($oldStory->reviewedBy . ',' . $account);
@@ -1682,8 +1682,8 @@ class storyModel extends model
         /* Set childStories. */
         $newStory     = new stdClass();
         $newStory->isParent       = '1';
-        $newStory->editedBy   = $this->app->user->account;
-        $newStory->editedDate = $now;
+        $newStory->lastEditedBy   = $this->app->user->account;
+        $newStory->lastEditedDate = $now;
         $this->dao->update(TABLE_STORY)->data($newStory)->autoCheck()->where('id')->eq($storyID)->exec();
 
         $childStories = implode(',', $SRList);
@@ -1852,8 +1852,8 @@ class storyModel extends model
             if($moduleID == $oldStory->module) continue;
 
             $story = new stdclass();
-            $story->editedBy   = $this->app->user->account;
-            $story->editedDate = $now;
+            $story->lastEditedBy   = $this->app->user->account;
+            $story->lastEditedDate = $now;
             $story->module         = $moduleID;
 
             $this->dao->update(TABLE_STORY)->data($story)->autoCheck()->where('id')->eq((int)$storyID)->exec();
@@ -1903,8 +1903,8 @@ class storyModel extends model
 
             /* Init story and set last edited data. */
             $story = new stdclass();
-            $story->editedBy   = $this->app->user->account;
-            $story->editedDate = $now;
+            $story->lastEditedBy   = $this->app->user->account;
+            $story->lastEditedDate = $now;
             $story->demand         = $oldStory->demand;
 
             /* Remove old plan from the plan field. */
@@ -2102,8 +2102,8 @@ class storyModel extends model
             $oldStory = $oldStories[$storyID];
 
             $story = new stdclass();
-            $story->editedBy   = $this->app->user->account;
-            $story->editedDate = $now;
+            $story->lastEditedBy   = $this->app->user->account;
+            $story->lastEditedDate = $now;
             $story->branch         = $branchID;
             $story->module         = ($oldStory->branch != $branchID and !in_array($oldStory->module, $mainModules)) ? 0 : $oldStory->module;
 
@@ -2188,8 +2188,8 @@ class storyModel extends model
             }
 
             $story = new stdclass();
-            $story->editedBy   = $account;
-            $story->editedDate = $now;
+            $story->lastEditedBy   = $account;
+            $story->lastEditedDate = $now;
             $story->grade          = $grade;
 
             if($story->grade > $oldStory->grade)
@@ -2245,8 +2245,8 @@ class storyModel extends model
             }
 
             $story = new stdclass();
-            $story->editedBy   = $account;
-            $story->editedDate = $now;
+            $story->lastEditedBy   = $account;
+            $story->lastEditedDate = $now;
             $story->stage          = $stage;
             $story->stagedBy       = $account;
 
@@ -2387,8 +2387,8 @@ class storyModel extends model
             if($assignedTo == $oldStory->assignedTo) continue;
 
             $story = new stdclass();
-            $story->editedBy   = $this->app->user->account;
-            $story->editedDate = $now;
+            $story->lastEditedBy   = $this->app->user->account;
+            $story->lastEditedDate = $now;
             $story->assignedTo     = $assignedTo;
             $story->assignedDate   = $now;
 
@@ -2671,8 +2671,8 @@ class storyModel extends model
              ->set('`closedReason`')->eq($closedReason)
              ->set('`closedBy`')->eq($this->app->user->account)
              ->set('`closedDate`')->eq($now)
-             ->set('`editedBy`')->eq($this->app->user->account)
-             ->set('`editedDate`')->eq($now)
+             ->set('`lastEditedBy`')->eq($this->app->user->account)
+             ->set('`lastEditedDate`')->eq($now)
              ->where('id')->in($childIdList)
              ->exec();
 
@@ -2734,7 +2734,7 @@ class storyModel extends model
     }
 
     /**
-     * Get stories by createdBy.
+     * Get stories by openedBy.
      *
      * @param  int    $productID
      * @param  int    $branch
@@ -2748,7 +2748,7 @@ class storyModel extends model
      */
     public function getByOpenedBy($productID, $branch, $modules, $account, $type = 'story', $orderBy = '', $pager = null)
     {
-        return $this->getByField($productID, $branch, $modules, 'createdBy', $account, $type, $orderBy, $pager);
+        return $this->getByField($productID, $branch, $modules, 'openedBy', $account, $type, $orderBy, $pager);
     }
 
     /**
@@ -3375,7 +3375,7 @@ class storyModel extends model
             ->beginIF($type != 'all')
             ->beginIF($type == 'assignedTo')->andWhere('t1.`assignedTo`')->eq($account)->fi()
             ->beginIF($type == 'reviewBy')->andWhere('t3.reviewer')->eq($account)->andWhere('t3.result')->eq('')->andWhere('t1.status')->in('reviewing')->fi()
-            ->beginIF($type == 'createdBy')->andWhere('t1.`createdBy`')->eq($account)->fi()
+            ->beginIF($type == 'openedBy')->andWhere('t1.`openedBy`')->eq($account)->fi()
             ->beginIF($type == 'reviewedBy')->andWhere("CONCAT(',', t1.`reviewedBy`, ',')")->like("%,$account,%")->fi()
             ->beginIF($type == 'closedBy')->andWhere('t1.`closedBy`')->eq($account)->fi()
             ->fi()
@@ -3626,10 +3626,10 @@ class storyModel extends model
         $accounts = array();
         foreach($stories as $story)
         {
-            if(!empty($story->createdBy))     $accounts[] = $story->createdBy;
+            if(!empty($story->openedBy))     $accounts[] = $story->openedBy;
             if(!empty($story->assignedTo))   $accounts[] = $story->assignedTo;
             if(!empty($story->closedBy))     $accounts[] = $story->closedBy;
-            if(!empty($story->editedBy)) $accounts[] = $story->editedBy;
+            if(!empty($story->lastEditedBy)) $accounts[] = $story->lastEditedBy;
         }
         return array_unique($accounts);
     }
@@ -3644,10 +3644,10 @@ class storyModel extends model
     public function extractAccountsFromSingle(object $story): array
     {
         $accounts = array();
-        if(!empty($story->createdBy))     $accounts[] = $story->createdBy;
+        if(!empty($story->openedBy))     $accounts[] = $story->openedBy;
         if(!empty($story->assignedTo))   $accounts[] = $story->assignedTo;
         if(!empty($story->closedBy))     $accounts[] = $story->closedBy;
-        if(!empty($story->editedBy)) $accounts[] = $story->editedBy;
+        if(!empty($story->lastEditedBy)) $accounts[] = $story->lastEditedBy;
         return array_unique($accounts);
     }
 
@@ -3893,7 +3893,7 @@ class storyModel extends model
 
     /**
      * 获取按由谁创建来进行统计的数据。
-     * Get report data of stories per createdBy.
+     * Get report data of stories per openedBy.
      *
      * @param  string $storyType
      * @access public
@@ -3901,9 +3901,9 @@ class storyModel extends model
      */
     public function getDataOfStoriesPerOpenedBy(string $storyType = 'story'): array
     {
-        $datas = $this->dao->select('`createdBy` as name, count(`createdBy`) as value')->from(TABLE_STORY)
+        $datas = $this->dao->select('`openedBy` as name, count(`openedBy`) as value')->from(TABLE_STORY)
             ->where($this->reportCondition($storyType))
-            ->groupBy('`createdBy`')->orderBy('value DESC')
+            ->groupBy('`openedBy`')->orderBy('value DESC')
             ->fetchAll('name');
         if(!$datas) return array();
         if(!isset($this->users)) $this->users = $this->loadModel('user')->getPairs('noletter');
@@ -4056,7 +4056,7 @@ class storyModel extends model
     public function getToAndCcList(object $story, string $actionType): bool|array
     {
         /* Set toList and ccList. */
-        $toList = $story->assignedTo == 'closed' ? $story->createdBy : $story->assignedTo;
+        $toList = $story->assignedTo == 'closed' ? $story->openedBy : $story->assignedTo;
         $ccList = isset($story->mailto) ? str_replace(' ', '', trim($story->mailto, ',')) : '';
 
         /* If the action is changed or reviewed, mail to the project or execution team. */
@@ -4091,7 +4091,7 @@ class storyModel extends model
         }
         elseif($story->status == 'closed')
         {
-            $ccList .= ',' . $story->createdBy;
+            $ccList .= ',' . $story->openedBy;
             $ccList  = ltrim($ccList, ',');
         }
 
@@ -4709,8 +4709,8 @@ class storyModel extends model
         $storyEstimate->round      = empty($lastRound) ? 1 : $lastRound + 1;
         $storyEstimate->estimate   = json_encode($estimates);
         $storyEstimate->average    = (float)$data->average;
-        $storyEstimate->createdBy   = $this->app->user->account;
-        $storyEstimate->createdDate = helper::now();
+        $storyEstimate->openedBy   = $this->app->user->account;
+        $storyEstimate->openedDate = helper::now();
 
         $this->dao->insert(TABLE_STORYESTIMATE)->data($storyEstimate)->exec();
     }

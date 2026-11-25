@@ -150,8 +150,8 @@ class caselibTao extends caselibModel
         $caseData->product        = 0;
         $caseData->branch         = 0;
         $caseData->story          = 0;
-        $caseData->editedBy   = $this->app->user->account;
-        $caseData->editedDate = helper::now();
+        $caseData->lastEditedBy   = $this->app->user->account;
+        $caseData->lastEditedDate = helper::now();
         $caseData->stepChanged    = $stepChanged;
         $caseData->version        = $stepChanged ? $oldCase->version + 1 : $oldCase->version;
         if($stepChanged && !$forceNotReview) $caseData->status = 'wait';

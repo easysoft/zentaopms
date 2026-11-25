@@ -26,7 +26,7 @@ $program->name->range('1-3')->prefix('项目集');
 $program->type->range('program');
 $program->path->range('1-3')->prefix(',')->postfix(',');
 $program->grade->range('1');
-$program->createdBy->range('admin,test1');
+$program->openedBy->range('admin,test1');
 $program->begin->range('20220112 000000:0')->type('timestamp')->format('YYYY-MM-DD');
 $program->end->range('20220212 000000:0')->type('timestamp')->format('YYYY-MM-DD');
 $program->gen(3);

@@ -28,8 +28,8 @@ $file->extension->range('jpg,png,gif,pdf');
 $file->size->range('1024,2048,3072,4096');
 $file->objectType->range('mail');
 $file->objectID->range('1-4');
-$file->createdBy->range('admin');
-$file->createdDate->range('`2023-01-01 10:00:00`');
+$file->addedBy->range('admin');
+$file->addedDate->range('`2023-01-01 10:00:00`');
 $file->gen(4);
 
 /* 生成与图片记录对应的真实物理文件。Create real files matching the image records. */

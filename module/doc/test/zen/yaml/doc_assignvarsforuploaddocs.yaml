@@ -92,11 +92,11 @@ fields:
   note: 收藏者
   range: '""'
   format: ""
-- field: createdBy
+- field: addedBy
   note: 创建者
   range: admin{10},user1{5},user2{5}
   format: ""
-- field: createdDate
+- field: addedDate
   note: 创建时间
   range: (N-3d)-(N+1d):1h
   format: YYYY-MM-DD hh:mm:ss

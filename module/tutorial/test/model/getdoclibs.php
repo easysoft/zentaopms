@@ -12,7 +12,7 @@ cid=19425
  - 第2条的name属性 @Test Doc Lib
  - 第2条的type属性 @custom
  - 第2条的vision属性 @rnd
- - 第2条的createdBy属性 @admin
+ - 第2条的addedBy属性 @admin
 - 测试文档库2的详细属性
  - 第2条的parent属性 @1
  - 第2条的product属性 @0
@@ -42,7 +42,7 @@ su('admin');
 $tutorialTest = new tutorialModelTest();
 
 // 4. 强制要求：必须包含至少5个测试步骤
-r($tutorialTest->getDocLibsTest()) && p('2:id,name,type,vision,createdBy') && e('2,Test Doc Lib,custom,rnd,admin'); // 测试获取文档库列表的基本信息
+r($tutorialTest->getDocLibsTest()) && p('2:id,name,type,vision,addedBy') && e('2,Test Doc Lib,custom,rnd,admin'); // 测试获取文档库列表的基本信息
 r($tutorialTest->getDocLibsTest()) && p('2:parent,product,project,execution') && e('1,0,0,0'); // 测试文档库2的详细属性
 r($tutorialTest->getDocLibsTest()) && p('2:acl,main,deleted') && e('open,0,0'); // 测试文档库2的权限和状态属性
 r($tutorialTest->getDocLibsTest()) && p('2:order,allCount') && e('0,2'); // 测试文档库2的排序和统计属性

@@ -11,7 +11,7 @@ cid=0
 - 正常回滚阶段：验证deleted字段置0 @0
 - 正常回滚阶段：验证milestone字段 @1
 - 正常回滚阶段：验证attribute映射 @request
-- 正常回滚阶段：验证editedBy @admin
+- 正常回滚阶段：验证lastEditedBy @admin
 - 正常回滚阶段：验证begin字段 @2024-06-01
 
 */
@@ -64,5 +64,5 @@ r($result) && p('status') && e('doing');     // 正常回滚阶段：验证statu
 r($result) && p('deleted') && e('0');        // 正常回滚阶段：验证deleted字段置0
 r($result) && p('milestone') && e('1');      // 正常回滚阶段：验证milestone字段
 r($result) && p('attribute') && e('request'); // 正常回滚阶段：验证attribute映射
-r($result) && p('editedBy') && e('admin'); // 正常回滚阶段：验证editedBy
+r($result) && p('lastEditedBy') && e('admin'); // 正常回滚阶段：验证lastEditedBy
 r($result) && p('begin') && e('2024-06-01'); // 正常回滚阶段：验证begin字段

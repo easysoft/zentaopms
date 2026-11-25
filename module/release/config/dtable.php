@@ -10,8 +10,8 @@ $config->release->dtable->bug     = new stdclass();
 $config->release->dtable->leftBug = new stdclass();
 
 $config->release->dtable->defaultFields['linkStory']          = array('id', 'title', 'pri', 'status', 'linkedBuild', 'estimate', 'stage');
-$config->release->dtable->defaultFields['linkBug']['bug']     = array('id', 'title', 'pri', 'status', 'createdBy', 'resolvedBy');
-$config->release->dtable->defaultFields['linkBug']['leftBug'] = array('id', 'title', 'severity', 'pri', 'status','createdBy', 'resolvedBy');
+$config->release->dtable->defaultFields['linkBug']['bug']     = array('id', 'title', 'pri', 'status', 'openedBy', 'resolvedBy');
+$config->release->dtable->defaultFields['linkBug']['leftBug'] = array('id', 'title', 'severity', 'pri', 'status','openedBy', 'resolvedBy');
 
 $config->release->dtable->fieldList['id']['title'] = $lang->idAB;
 $config->release->dtable->fieldList['id']['name']  = 'id';
@@ -120,15 +120,15 @@ $config->release->story->dtable->fieldList['status']['type']      = 'status';
 $config->release->story->dtable->fieldList['status']['statusMap'] = $lang->story->statusList;
 $config->release->story->dtable->fieldList['status']['show']      = true;
 
-$config->release->story->dtable->fieldList['createdBy']['title'] = $lang->openedByAB;
-$config->release->story->dtable->fieldList['createdBy']['name']  = 'createdBy';
-$config->release->story->dtable->fieldList['createdBy']['type']  = 'user';
-$config->release->story->dtable->fieldList['createdBy']['show']  = true;
+$config->release->story->dtable->fieldList['openedBy']['title'] = $lang->openedByAB;
+$config->release->story->dtable->fieldList['openedBy']['name']  = 'openedBy';
+$config->release->story->dtable->fieldList['openedBy']['type']  = 'user';
+$config->release->story->dtable->fieldList['openedBy']['show']  = true;
 
-$config->release->story->dtable->fieldList['createdDate']['name']     = 'createdDate';
-$config->release->story->dtable->fieldList['createdDate']['title']    = $lang->story->createdDate;
-$config->release->story->dtable->fieldList['createdDate']['sortType'] = true;
-$config->release->story->dtable->fieldList['createdDate']['type']     = 'date';
+$config->release->story->dtable->fieldList['openedDate']['name']     = 'openedDate';
+$config->release->story->dtable->fieldList['openedDate']['title']    = $lang->story->openedDate;
+$config->release->story->dtable->fieldList['openedDate']['sortType'] = true;
+$config->release->story->dtable->fieldList['openedDate']['type']     = 'date';
 
 $config->release->story->dtable->fieldList['linkedBuild']['title'] = $lang->build->linkedBuild;
 $config->release->story->dtable->fieldList['linkedBuild']['name']  = 'buildName';
@@ -174,16 +174,16 @@ $config->release->story->dtable->fieldList['closedReason']['sortType']   = true;
 $config->release->story->dtable->fieldList['closedReason']['width']      = '90';
 $config->release->story->dtable->fieldList['closedReason']['map']        = $lang->story->reasonList;
 
-$config->release->story->dtable->fieldList['editedBy']['name']     = 'editedBy';
-$config->release->story->dtable->fieldList['editedBy']['title']    = $lang->story->editedBy;
-$config->release->story->dtable->fieldList['editedBy']['sortType'] = true;
-$config->release->story->dtable->fieldList['editedBy']['type']     = 'user';
+$config->release->story->dtable->fieldList['lastEditedBy']['name']     = 'lastEditedBy';
+$config->release->story->dtable->fieldList['lastEditedBy']['title']    = $lang->story->lastEditedBy;
+$config->release->story->dtable->fieldList['lastEditedBy']['sortType'] = true;
+$config->release->story->dtable->fieldList['lastEditedBy']['type']     = 'user';
 
-$config->release->story->dtable->fieldList['editedDate']['name']     = 'editedDate';
-$config->release->story->dtable->fieldList['editedDate']['title']    = $lang->story->editedDate;
-$config->release->story->dtable->fieldList['editedDate']['sortType'] = true;
-$config->release->story->dtable->fieldList['editedDate']['type']     = 'date';
-$config->release->story->dtable->fieldList['editedDate']['width']    = 120;
+$config->release->story->dtable->fieldList['lastEditedDate']['name']     = 'lastEditedDate';
+$config->release->story->dtable->fieldList['lastEditedDate']['title']    = $lang->story->lastEditedDate;
+$config->release->story->dtable->fieldList['lastEditedDate']['sortType'] = true;
+$config->release->story->dtable->fieldList['lastEditedDate']['type']     = 'date';
+$config->release->story->dtable->fieldList['lastEditedDate']['width']    = 120;
 
 $config->release->story->dtable->fieldList['keywords']['name']     = 'keywords';
 $config->release->story->dtable->fieldList['keywords']['title']    = $lang->story->keywords;
@@ -261,15 +261,15 @@ $config->release->dtable->bug->fieldList['resolvedBuild']['name']  = 'resolvedBu
 $config->release->dtable->bug->fieldList['resolvedBuild']['type']  = 'text';
 $config->release->dtable->bug->fieldList['resolvedBuild']['show']  = true;
 
-$config->release->dtable->bug->fieldList['createdBy']['title'] = $lang->openedByAB;
-$config->release->dtable->bug->fieldList['createdBy']['name']  = 'createdBy';
-$config->release->dtable->bug->fieldList['createdBy']['type']  = 'user';
-$config->release->dtable->bug->fieldList['createdBy']['show']  = true;
+$config->release->dtable->bug->fieldList['openedBy']['title'] = $lang->openedByAB;
+$config->release->dtable->bug->fieldList['openedBy']['name']  = 'openedBy';
+$config->release->dtable->bug->fieldList['openedBy']['type']  = 'user';
+$config->release->dtable->bug->fieldList['openedBy']['show']  = true;
 
-$config->release->dtable->bug->fieldList['createdDate']['title'] = $lang->bug->abbr->createdDate;
-$config->release->dtable->bug->fieldList['createdDate']['name']  = 'createdDate';
-$config->release->dtable->bug->fieldList['createdDate']['type']  = 'date';
-$config->release->dtable->bug->fieldList['createdDate']['show']  = true;
+$config->release->dtable->bug->fieldList['openedDate']['title'] = $lang->bug->abbr->openedDate;
+$config->release->dtable->bug->fieldList['openedDate']['name']  = 'openedDate';
+$config->release->dtable->bug->fieldList['openedDate']['type']  = 'date';
+$config->release->dtable->bug->fieldList['openedDate']['show']  = true;
 
 $config->release->dtable->bug->fieldList['resolvedBy']['title'] = $lang->bug->resolvedBy;
 $config->release->dtable->bug->fieldList['resolvedBy']['name']  = 'resolvedBy';
@@ -378,16 +378,16 @@ $config->release->bug->dtable->fieldList['openedBuild']['type']     = 'text';
 $config->release->bug->dtable->fieldList['openedBuild']['control']  = 'multiple';
 $config->release->bug->dtable->fieldList['openedBuild']['sortType'] = true;
 
-$config->release->bug->dtable->fieldList['createdBy']['title'] = $lang->openedByAB;
-$config->release->bug->dtable->fieldList['createdBy']['name']  = 'createdBy';
-$config->release->bug->dtable->fieldList['createdBy']['type']  = 'user';
-$config->release->bug->dtable->fieldList['createdBy']['show']  = true;
+$config->release->bug->dtable->fieldList['openedBy']['title'] = $lang->openedByAB;
+$config->release->bug->dtable->fieldList['openedBy']['name']  = 'openedBy';
+$config->release->bug->dtable->fieldList['openedBy']['type']  = 'user';
+$config->release->bug->dtable->fieldList['openedBy']['show']  = true;
 
-$config->release->bug->dtable->fieldList['createdDate']['title']           = $lang->bug->abbr->createdDate;
-$config->release->bug->dtable->fieldList['createdDate']['name']            = 'createdDate';
-$config->release->bug->dtable->fieldList['createdDate']['type']            = 'date';
-$config->release->bug->dtable->fieldList['createdDate']['show']            = true;
-if($isEn) $config->release->bug->dtable->fieldList['createdDate']['width'] = '120';
+$config->release->bug->dtable->fieldList['openedDate']['title']           = $lang->bug->abbr->openedDate;
+$config->release->bug->dtable->fieldList['openedDate']['name']            = 'openedDate';
+$config->release->bug->dtable->fieldList['openedDate']['type']            = 'date';
+$config->release->bug->dtable->fieldList['openedDate']['show']            = true;
+if($isEn) $config->release->bug->dtable->fieldList['openedDate']['width'] = '120';
 
 $config->release->bug->dtable->fieldList['confirmed']['title']           = $lang->bug->confirmed;
 $config->release->bug->dtable->fieldList['confirmed']['name']            = 'confirmed';
@@ -506,16 +506,16 @@ $config->release->bug->dtable->fieldList['keywords']['name']     = 'keywords';
 $config->release->bug->dtable->fieldList['keywords']['type']     = 'text';
 $config->release->bug->dtable->fieldList['keywords']['sortType'] = true;
 
-$config->release->bug->dtable->fieldList['editedBy']['title']    = $lang->bug->editedBy;
-$config->release->bug->dtable->fieldList['editedBy']['name']     = 'editedBy';
-$config->release->bug->dtable->fieldList['editedBy']['type']     = 'user';
-$config->release->bug->dtable->fieldList['editedBy']['sortType'] = true;
-$config->release->bug->dtable->fieldList['editedBy']['width']    = '90px';
+$config->release->bug->dtable->fieldList['lastEditedBy']['title']    = $lang->bug->lastEditedBy;
+$config->release->bug->dtable->fieldList['lastEditedBy']['name']     = 'lastEditedBy';
+$config->release->bug->dtable->fieldList['lastEditedBy']['type']     = 'user';
+$config->release->bug->dtable->fieldList['lastEditedBy']['sortType'] = true;
+$config->release->bug->dtable->fieldList['lastEditedBy']['width']    = '90px';
 
-$config->release->bug->dtable->fieldList['editedDate']['title']    = $lang->bug->abbr->editedDate;
-$config->release->bug->dtable->fieldList['editedDate']['name']     = 'editedDate';
-$config->release->bug->dtable->fieldList['editedDate']['type']     = 'date';
-$config->release->bug->dtable->fieldList['editedDate']['sortType'] = 'date';
+$config->release->bug->dtable->fieldList['lastEditedDate']['title']    = $lang->bug->abbr->lastEditedDate;
+$config->release->bug->dtable->fieldList['lastEditedDate']['name']     = 'lastEditedDate';
+$config->release->bug->dtable->fieldList['lastEditedDate']['type']     = 'date';
+$config->release->bug->dtable->fieldList['lastEditedDate']['sortType'] = 'date';
 
 $config->release->bug->dtable->fieldList['closedBy']['title']    = $lang->bug->closedBy;
 $config->release->bug->dtable->fieldList['closedBy']['name']     = 'closedBy';

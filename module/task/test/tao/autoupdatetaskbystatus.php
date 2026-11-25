@@ -54,8 +54,8 @@ cid=18860
  - 属性assignedTo @user3
  - 属性assignedDate @~c:<3~
 - 执行task模块的autoUpdateTaskByStatusTest方法，参数是$parentTask, $childTask, 'doing'
- - 属性editedBy @user4
- - 属性editedDate @~c:<3~
+ - 属性lastEditedBy @user4
+ - 属性lastEditedDate @~c:<3~
 
 */
 
@@ -92,7 +92,7 @@ $parentTask = new stdclass();
 $parentTask->id         = 1;
 $parentTask->project    = 1;
 $parentTask->execution  = 1;
-$parentTask->createdBy   = 'user1';
+$parentTask->openedBy   = 'user1';
 $parentTask->assignedTo = 'user2';
 $parentTask->status     = 'doing';
 
@@ -111,4 +111,4 @@ r($task->autoUpdateTaskByStatusTest($parentTask, $childTask, 'wait'))  && p('sta
 $parentTask->assignedTo = 'closed';
 r($task->autoUpdateTaskByStatusTest($parentTask, $childTask, 'doing')) && p('status,finishedBy,finishedDate,closedBy,closedDate,assignedTo,assignedDate') && e('doing,~~,~c:>100~,~~,~c:>100~,user3,~c:<3~');
 
-r($task->autoUpdateTaskByStatusTest($parentTask, $childTask, 'doing')) && p('editedBy,editedDate') && e('user4,~c:<3~');
+r($task->autoUpdateTaskByStatusTest($parentTask, $childTask, 'doing')) && p('lastEditedBy,lastEditedDate') && e('user4,~c:<3~');

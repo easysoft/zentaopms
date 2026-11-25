@@ -69,11 +69,11 @@ fields:
   note: 排序
   range: 1-10
   
-- field: createdBy
+- field: addedBy
   note: 添加者
   range: admin{5}, user{3}, test{2}
   
-- field: createdDate
+- field: addedDate
   note: 添加时间
   range: 2023-01-01 00:00:00{10}
   

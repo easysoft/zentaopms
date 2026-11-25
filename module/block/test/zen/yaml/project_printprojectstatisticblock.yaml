@@ -44,11 +44,11 @@ fields:
   note: 结束日期
   range: 2024-02-01-2025-12-31
   format: "YYYY-MM-DD"
-- field: createdBy
+- field: openedBy
   note: 创建者
   range: admin{20},user1{10},user2{10},user3{5},user4{5}
   format: ""
-- field: createdDate
+- field: openedDate
   note: 创建时间
   range: (-30d)-(+30d):3600
   format: "timestamp"

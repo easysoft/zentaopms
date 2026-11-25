@@ -29,7 +29,7 @@ fields:
   - field: settings
     range: '[{"calc":"count","goal":"*","conditions":[{"field":"status","condition":"=","value":"resolved"}]}]{10},[{"calc":"sum","goal":"estimate","conditions":[{"field":"status","condition":"=","value":"done"}]}]{10},[{"calc":"count","goal":"*","conditions":[{"field":"status","condition":"=","value":"closed"}]}]{10}'
   - field: filters
-    range: '[]{20},[{"field":"module","operator":"IN","value":"(1,2,3)"}]{5},[{"field":"createdDate","operator":"BETWEEN","value":"2023-01-01 and 2023-12-31"}]{5}'
+    range: '[]{20},[{"field":"module","operator":"IN","value":"(1,2,3)"}]{5},[{"field":"openedDate","operator":"BETWEEN","value":"2023-01-01 and 2023-12-31"}]{5}'
   - field: step
     range: 1-5
   - field: fields

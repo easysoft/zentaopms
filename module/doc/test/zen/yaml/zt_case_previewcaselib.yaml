@@ -40,17 +40,17 @@ fields:
 - field: version
   note: 版本号
   range: 1{8}, 2{2}
-- field: createdBy
+- field: openedBy
   note: 创建者
   range: admin{5}, user1{3}, user2{2}
-- field: createdDate
+- field: openedDate
   note: 创建日期
   range: (-10d)-(-1d)
   format: YYYY-MM-DD hh:mm:ss
-- field: editedBy
+- field: lastEditedBy
   note: 最后编辑者
   range: admin{4}, user1{3}, user2{2}, ""{1}
-- field: editedDate
+- field: lastEditedDate
   note: 最后编辑日期
   range: (-5d)-(now)
   format: YYYY-MM-DD hh:mm:ss

@@ -24,10 +24,10 @@ fields:
 - field: objectID
   note: 对象ID
   range: 0
-- field: createdBy
+- field: addedBy
   note: 添加人
   range: admin{5}
-- field: createdDate
+- field: addedDate
   note: 添加时间
   range: "2024-09-10 14:47:35"
 - field: downloads

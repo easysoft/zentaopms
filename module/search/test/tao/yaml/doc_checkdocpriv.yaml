@@ -22,9 +22,9 @@ fields:
   range: 'text'
 - field: status
   range: 'normal'
-- field: createdBy
+- field: addedBy
   range: 'admin'
-- field: createdDate
+- field: addedDate
   range: '`2024-01-01`'
 - field: editedBy
   range: 'admin'

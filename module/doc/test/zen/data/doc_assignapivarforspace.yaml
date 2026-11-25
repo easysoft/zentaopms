@@ -96,9 +96,9 @@ fields:
   postfix: ""
   loop: 0
   format: ""
-- field: createdBy
+- field: addedBy
   range: admin{8},user1{4},user2{3}
-- field: createdDate
+- field: addedDate
   note: 添加日期
   range: Y-m-d
   prefix: ""

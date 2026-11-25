@@ -10,7 +10,7 @@ fields:
     postfix: ""
     loop: 0
     format: "YYYY-MM-DD"
-  - field: createdDate
+  - field: openedDate
     range: "(+4w)-(-4w):-1w"
     type: timestamp
     prefix: ""

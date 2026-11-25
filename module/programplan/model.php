@@ -1322,8 +1322,8 @@ class programplanModel extends model
         $updateStage->closedDate     = $stage->closedDate ?: null;
         $updateStage->canceledBy     = $stage->canceledBy;
         $updateStage->canceledDate   = $stage->canceledDate ?: null;
-        $updateStage->editedBy   = $this->app->user->account;
-        $updateStage->editedDate = helper::now();
+        $updateStage->lastEditedBy   = $this->app->user->account;
+        $updateStage->lastEditedDate = helper::now();
         $updateStage->estimate       = $stage->estimate;
         $updateStage->consumed       = $stage->consumed;
         $updateStage->left           = $stage->left;
@@ -1409,8 +1409,8 @@ class programplanModel extends model
         $updateTask->canceledBy     = $task->canceledBy;
         $updateTask->canceledDate   = $task->canceledDate ?: null;
         $updateTask->activatedDate  = $task->activatedDate ?: null;
-        $updateTask->editedBy   = $this->app->user->account;
-        $updateTask->editedDate = helper::now();
+        $updateTask->lastEditedBy   = $this->app->user->account;
+        $updateTask->lastEditedDate = helper::now();
         $updateTask->deleted        = 0;
 
         $this->app->loadLang('task');

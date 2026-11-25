@@ -34,10 +34,10 @@ fields:
 - field: estimate
   note: 预计工时
   range: 0
-- field: createdBy
+- field: openedBy
   note: 创建者
   range: admin
-- field: createdDate
+- field: openedDate
   note: 创建时间
   range: 2024-01-01 09:00:00
 - field: assignedTo

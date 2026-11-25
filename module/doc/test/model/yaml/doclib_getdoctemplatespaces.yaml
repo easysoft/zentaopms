@@ -53,10 +53,10 @@ fields:
 - field: order
   note: 排序
   range: 10-100:10
-- field: createdBy
+- field: addedBy
   note: 创建者
   range: admin{10}
-- field: createdDate
+- field: addedDate
   note: 创建时间
   range: 2023-09-08 10:00:00{10}
   format: YYYY-MM-DD hh:mm:ss

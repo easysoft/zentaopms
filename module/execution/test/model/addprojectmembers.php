@@ -12,7 +12,7 @@ $execution->type->range('program,project{3},sprint,stage,kanban');
 $execution->model->range('[],scrum,waterfall,kanban,[]{3}');
 $execution->parent->range('0,1{3},2,3,4');
 $execution->status->range('doing');
-$execution->createdBy->range('admin,user1');
+$execution->openedBy->range('admin,user1');
 $execution->begin->range('20220112 000000:0')->type('timestamp')->format('YY/MM/DD');
 $execution->end->range('20220212 000000:0')->type('timestamp')->format('YY/MM/DD');
 $execution->gen(7);

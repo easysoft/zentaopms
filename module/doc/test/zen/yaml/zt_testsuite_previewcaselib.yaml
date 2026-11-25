@@ -17,10 +17,10 @@ fields:
 - field: acl
   note: 访问控制
   range: open{2}, private{1}
-- field: createdBy
+- field: addedBy
   note: 创建者
   range: admin{2}, user1{1}
-- field: createdDate
+- field: addedDate
   note: 创建时间
   range: (-30d)-(-10d)
   format: YYYY-MM-DD hh:mm:ss

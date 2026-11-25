@@ -80,11 +80,11 @@ fields:
   note: 子状态
   range: "[]"
   format: ""
-- field: createdBy
+- field: openedBy
   note: 创建者
   range: "admin,user1,user2"
   format: ""
-- field: createdDate
+- field: openedDate
   note: 创建时间
   range: "(-30D)-(-1D):1D"
   format: "YYYY-MM-DD hh:mm:ss"

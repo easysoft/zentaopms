@@ -17,13 +17,13 @@ cid=17901
 - 项目2修改前的状态
  - 属性status @wait
  - 属性suspendedDate @~~
- - 属性editedBy @~~
- - 属性editedDate @~~
+ - 属性lastEditedBy @~~
+ - 属性lastEditedDate @~~
 - 项目2修改后的状态
  - 属性status @suspended
  - 属性suspendedDate @2023-04-27
- - 属性editedBy @admin
- - 属性editedDate @2023-04-27 00:00:00
+ - 属性lastEditedBy @admin
+ - 属性lastEditedDate @2023-04-27 00:00:00
 - 项目10修改前的状态 @0
 - 项目10修改后的状态 @0
 
@@ -34,8 +34,8 @@ $tester->loadModel('project');
 
 $project =  new stdClass;
 $project->status         = 'suspended';
-$project->editedBy   = 'admin';
-$project->editedDate = '2023-04-27';
+$project->lastEditedBy   = 'admin';
+$project->lastEditedDate = '2023-04-27';
 $project->suspendedDate  = '2023-04-27';
 
 $oldProduct2  = $tester->project->fetchById(2);
@@ -47,7 +47,7 @@ r($tester->project->doSuspend(10, $project)) && p() && e('1'); // 更新不存�
 $newProduct2  = $tester->project->fetchById(2);
 $newProduct10 = $tester->project->fetchById(10);
 
-r($oldProduct2)  && p('status,suspendedDate,editedBy,editedDate') && e('wait,~~,~~,~~'); // 项目2修改前的状态
-r($newProduct2)  && p('status,suspendedDate,editedBy,editedDate') && e('suspended,2023-04-27 00:00:00,admin,2023-04-27 00:00:00'); // 项目2修改后的状态
+r($oldProduct2)  && p('status,suspendedDate,lastEditedBy,lastEditedDate') && e('wait,~~,~~,~~'); // 项目2修改前的状态
+r($newProduct2)  && p('status,suspendedDate,lastEditedBy,lastEditedDate') && e('suspended,2023-04-27 00:00:00,admin,2023-04-27 00:00:00'); // 项目2修改后的状态
 r($oldProduct10) && p() && e('0'); // 项目10修改前的状态
 r($newProduct10) && p() && e('0'); // 项目10修改后的状态

@@ -20,7 +20,7 @@ $zd_bug->result->range('0');
 $zd_bug->repo->range('0');
 $zd_bug->mr->range('0');
 $zd_bug->testtask->range('0');
-$zd_bug->editedDate->range('(M)-(w)')->type('timestamp')->format('YYYY-MM-DD hh:mm:ss');
+$zd_bug->lastEditedDate->range('(M)-(w)')->type('timestamp')->format('YYYY-MM-DD hh:mm:ss');
 $zd_bug->gen(5);
 $zd_user = zenData('user');
 $zd_user->id->range('1-1');

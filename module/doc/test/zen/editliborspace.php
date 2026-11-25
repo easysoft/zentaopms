@@ -31,7 +31,7 @@ $ids = array(903301, 903302, 903303, 903304);
 $tester->dao->delete()->from(TABLE_ACTION)->where('objectType')->in(array('doclib', 'docspace'))->andWhere('objectID')->in($ids)->exec();
 $tester->dao->delete()->from(TABLE_DOCLIB)->where('id')->in($ids)->exec();
 
-$makeLib = function(int $id, string $type, int $parent, string $name, string $acl, string $createdBy) use ($tester): void
+$makeLib = function(int $id, string $type, int $parent, string $name, string $acl, string $addedBy) use ($tester): void
 {
     $lib = new stdClass();
     $lib->id        = $id;
@@ -45,8 +45,8 @@ $makeLib = function(int $id, string $type, int $parent, string $name, string $ac
     $lib->groups    = '';
     $lib->users     = '';
     $lib->main      = 0;
-    $lib->createdBy   = $createdBy;
-    $lib->createdDate = helper::now();
+    $lib->addedBy   = $addedBy;
+    $lib->addedDate = helper::now();
     $lib->vision    = 'rnd';
     $lib->deleted   = 0;
     $tester->dao->insert(TABLE_DOCLIB)->data($lib)->exec();

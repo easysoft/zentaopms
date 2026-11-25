@@ -13,7 +13,7 @@ $execution->model->range('[],scrum{2},waterfall{2},kanban{2},[]{3}');
 $execution->parent->range('0,1{6},2,3,4');
 $execution->path->range('`,1,`,`,1,2,`,`,1,3,`,`,1,4,`,`,1,5,`,`,1,6,`,`1,7,`,`,1,2,8,`,`,1,3,9,`,`,1,4,10`');
 $execution->status->range('doing');
-$execution->createdBy->range('admin,user1');
+$execution->openedBy->range('admin,user1');
 $execution->begin->range('20220112 000000:0')->type('timestamp')->format('YY/MM/DD');
 $execution->end->range('20220212 000000:0')->type('timestamp')->format('YY/MM/DD');
 $execution->gen(10);

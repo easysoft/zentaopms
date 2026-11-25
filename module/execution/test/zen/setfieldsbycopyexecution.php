@@ -45,7 +45,7 @@ $table->team->range('团队A,团队B,团队C,团队D,团队E,团队F,团队G,团
 $table->acl->range('open{3},private{4},custom{3}');
 $table->whitelist->range('[]{5},user1,user2,user3{2},admin{2}');
 $table->status->range('wait{3},doing{4},done{2},closed{1}');
-$table->createdBy->range('admin,user1,user2,user3,user4,user5,user6,user7,user8,user9');
+$table->openedBy->range('admin,user1,user2,user3,user4,user5,user6,user7,user8,user9');
 $table->deleted->range('0');
 $table->gen(10);
 

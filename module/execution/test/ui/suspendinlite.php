@@ -32,7 +32,7 @@ $project->grade->range('1');
 $project->name->range('项目, 未开始的看板, 已关闭的看板');
 $project->begin->range('(-2M)-(-M):1D')->type('timestamp')->format('YY/MM/DD');
 $project->end->range('(+2M)-(+3M):1D')->type('timestamp')->format('YY/MM/DD');
-$project->createdBy->range('user1');
+$project->openedBy->range('user1');
 $project->acl->range('open');
 $project->status->range('doing, wait, doing');
 $project->vision->range('lite');

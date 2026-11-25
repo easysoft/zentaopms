@@ -102,7 +102,7 @@ class myTao extends myModel
             ->andWhere('t1.status')->notin('closed,cancel')
             ->fi()
             ->beginIF($moduleName == 'contributeTask')
-            ->andWhere('t1.`createdBy`', 1)->eq($account)
+            ->andWhere('t1.`openedBy`', 1)->eq($account)
             ->orWhere('t1.`closedBy`')->eq($account)
             ->orWhere('t1.`canceledBy`')->eq($account)
             ->orWhere('t1.finishedby')->eq($account)
@@ -144,7 +144,7 @@ class myTao extends myModel
                 ->leftJoin(TABLE_STORYREVIEW)->alias('t5')->on('t1.id = t5.story')
                 ->where($myStoryQuery)
                 ->andWhere('t1.type')->eq('story')
-                ->andWhere('t1.`createdBy`',1)->eq($this->app->user->account)
+                ->andWhere('t1.`openedBy`',1)->eq($this->app->user->account)
                 ->orWhere('t5.reviewer')->eq($this->app->user->account)
                 ->orWhere('t1.`closedBy`')->eq($this->app->user->account)
                 ->orWhere('t1.id')->in($storyIdList)
@@ -196,7 +196,7 @@ class myTao extends myModel
                 ->leftJoin(TABLE_STORYREVIEW)->alias('t3')->on('t1.id = t3.story')
                 ->where($myEpicQuery)
                 ->andWhere('t1.type')->eq('epic')
-                ->andWhere('t1.`createdBy`',1)->eq($this->app->user->account)
+                ->andWhere('t1.`openedBy`',1)->eq($this->app->user->account)
                 ->orWhere('t1.`closedBy`')->eq($this->app->user->account)
                 ->orWhere('(t3.reviewer')->eq($this->app->user->account)
                 ->andWhere('t3.result')->eq('')
@@ -253,7 +253,7 @@ class myTao extends myModel
                 ->leftJoin(TABLE_STORYREVIEW)->alias('t3')->on('t1.id = t3.story')
                 ->where($myRequirementQuery)
                 ->andWhere('t1.type')->eq('requirement')
-                ->andWhere('t1.`createdBy`',1)->eq($this->app->user->account)
+                ->andWhere('t1.`openedBy`',1)->eq($this->app->user->account)
                 ->orWhere('t1.`closedBy`')->eq($this->app->user->account)
                 ->orWhere('t3.reviewer')->eq($this->app->user->account)
                 ->orWhere('t1.id')->in($requirementIDList)
@@ -306,7 +306,7 @@ class myTao extends myModel
             $title           = '';
             $flow            = isset($flows[$objectType]) ? $flows[$objectType] : array();
             $titleFieldName  = zget($objectNameFields, $objectType, '');
-            $openedDateField = zget($this->config->my->openedDateField, $objectType, 'createdDate');
+            $openedDateField = zget($this->config->my->openedDateField, $objectType, 'openedDate');
             if(empty($titleFieldName) && !empty($flow)) $openedDateField = 'createdDate';
             if(!$flow->buildin) $openedDateField = 'createdDate';
 
@@ -321,7 +321,7 @@ class myTao extends myModel
                 $data->app      = isset($flows[$objectType]->app) ? $flows[$objectType]->app : zget($this->lang->navGroup, $objectType, '');
                 $data->product  = isset($object->product) ? $object->product : 0;
                 $data->project  = isset($object->project) ? $object->project : 0;
-                $data->createdBy = $this->getAuditObjectOpenedBy($object);
+                $data->openedBy = $this->getAuditObjectOpenedBy($object);
 
                 if(isset($object->type) && $object->type == 'project') $data->project = $object->id;
 

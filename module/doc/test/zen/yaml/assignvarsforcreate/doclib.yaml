@@ -21,9 +21,9 @@ fields:
     range: default
   - field: main
     range: 1,1,1,0,1,0,0,0,0,0
-  - field: createdBy
+  - field: addedBy
     range: admin
-  - field: createdDate
+  - field: addedDate
     range: now
   - field: vision
     range: rnd

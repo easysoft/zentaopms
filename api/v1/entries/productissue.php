@@ -43,10 +43,10 @@ class productIssueEntry extends entry
                 $issue->title          = $story->title;
                 $issue->labels         = array($this->app->lang->story->common, zget($this->app->lang->story->categoryList, $story->category));
                 $issue->pri            = $story->pri;
-                $issue->createdDate     = $story->createdDate;
-                $issue->createdBy       = $story->createdBy;
-                $issue->editedDate = $story->editedDate < '1970-01-01 01:01:01' ? $story->createdDate : $story->editedDate;
-                $issue->editedBy   = $story->editedDate < '1970-01-01 01:01:01' ? $story->createdBy   : $story->editedBy;
+                $issue->openedDate     = $story->openedDate;
+                $issue->openedBy       = $story->openedBy;
+                $issue->lastEditedDate = $story->lastEditedDate < '1970-01-01 01:01:01' ? $story->openedDate : $story->lastEditedDate;
+                $issue->lastEditedBy   = $story->lastEditedDate < '1970-01-01 01:01:01' ? $story->openedBy   : $story->lastEditedBy;
                 $issue->status         = $storyStatus[$story->status];
                 $issue->url            = helper::createLink('story', 'view', "storyID=$id");
 
@@ -68,10 +68,10 @@ class productIssueEntry extends entry
                 $issue->title          = $bug->title;
                 $issue->labels         = array($this->app->lang->bug->common, zget($this->app->lang->bug->typeList, $bug->type));
                 $issue->pri            = $bug->pri;
-                $issue->createdDate     = $bug->createdDate;
-                $issue->createdBy       = $bug->createdBy;
-                $issue->editedDate = helper::isZeroDate($bug->editedDate) ? $bug->createdDate : $bug->editedDate;
-                $issue->editedBy   = helper::isZeroDate($bug->editedDate) ? $bug->createdBy   : $bug->editedBy;
+                $issue->openedDate     = $bug->openedDate;
+                $issue->openedBy       = $bug->openedBy;
+                $issue->lastEditedDate = helper::isZeroDate($bug->lastEditedDate) ? $bug->openedDate : $bug->lastEditedDate;
+                $issue->lastEditedBy   = helper::isZeroDate($bug->lastEditedDate) ? $bug->openedBy   : $bug->lastEditedBy;
                 $issue->status         = $bugStatus[$bug->status];
                 $issue->url            = helper::createLink('bug', 'view', "bugID=$id");
                 $issue->desc           = $bug->steps;
@@ -90,10 +90,10 @@ class productIssueEntry extends entry
                 $issue->title          = $task->name;
                 $issue->labels         = array($this->app->lang->task->common, zget($this->app->lang->task->typeList, $task->type));
                 $issue->pri            = $task->pri;
-                $issue->createdDate     = $task->createdDate;
-                $issue->createdBy       = $task->createdBy;
-                $issue->editedDate = $task->editedDate < '1970-01-01 01:01:01' ? $task->createdDate : $task->editedDate;
-                $issue->editedBy   = $task->editedDate < '1970-01-01 01:01:01' ? $task->createdBy   : $task->editedBy;
+                $issue->openedDate     = $task->openedDate;
+                $issue->openedBy       = $task->openedBy;
+                $issue->lastEditedDate = $task->lastEditedDate < '1970-01-01 01:01:01' ? $task->openedDate : $task->lastEditedDate;
+                $issue->lastEditedBy   = $task->lastEditedDate < '1970-01-01 01:01:01' ? $task->openedBy   : $task->lastEditedBy;
                 $issue->status         = $taskStatus[$task->status];
                 $issue->url            = helper::createLink('task', 'view', "taskID=$id");
                 $issue->desc           = $task->desc;
@@ -125,11 +125,11 @@ class productIssueEntry extends entry
         /* Get all users in issues so that we can get user detail later in batch. */
         $accountList = array();
         foreach($issue->assignedTo as $account) $accountList[] = $account;
-        $accountList[]  = $issue->createdBy;
+        $accountList[]  = $issue->openedBy;
         $accountList    = array_unique($accountList);
         $profileList = $this->loadModel('user')->getListForGitLabAPI($accountList);
 
-        /* Set the user detail to assignedTo and createdBy. */
+        /* Set the user detail to assignedTo and openedBy. */
         foreach($issue->assignedTo as $key => $account)
         {
             if($account == 'closed')
@@ -140,9 +140,9 @@ class productIssueEntry extends entry
 
             $issue->assignedTo[$key] = $profileList[$account];
         }
-        $issue->createdBy = $profileList[$issue->createdBy];
+        $issue->openedBy = $profileList[$issue->openedBy];
 
-        return $this->send(200, array('issue' => $this->format($issue, 'createdDate:time,editedDate:time')));
+        return $this->send(200, array('issue' => $this->format($issue, 'openedDate:time,lastEditedDate:time')));
     }
 
     /**

@@ -24,7 +24,7 @@ $table = zenData('testsuite');
 $table->id->range('1-10');
 $table->name->range('用例库{1-10}');
 $table->type->range('public');
-$table->createdBy->range('admin');
+$table->addedBy->range('admin');
 $table->gen(5);
 
 // 创建测试CSV文件（必须在zentao路径下）

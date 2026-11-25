@@ -10,7 +10,7 @@ $config->doc->form->createspace['parent']    = array('type' => 'int',      'requ
 $config->doc->form->createspace['type']      = array('type' => 'string',   'required' => false, 'default' => 'custom');
 $config->doc->form->createspace['acl']       = array('type' => 'string',   'required' => false, 'default' => 'open');
 $config->doc->form->createspace['vision']    = array('type' => 'string',   'required' => false, 'default' => $config->vision);
-$config->doc->form->createspace['createdDate'] = array('type' => 'datetime', 'required' => false, 'default' => $now);
+$config->doc->form->createspace['addedDate'] = array('type' => 'datetime', 'required' => false, 'default' => $now);
 
 $config->doc->form->createlib['name']      = array('type' => 'string',   'required' => true,  'default' => '', 'filter' => 'trim');
 $config->doc->form->createlib['spaceName'] = array('type' => 'string',   'required' => false, 'default' => '', 'filter' => 'trim');
@@ -24,8 +24,8 @@ $config->doc->form->createlib['execution'] = array('type' => 'int',      'requir
 $config->doc->form->createlib['groups']    = array('type' => 'array',    'required' => false, 'default' => '', 'filter' => 'join');
 $config->doc->form->createlib['users']     = array('type' => 'array',    'required' => false, 'default' => '', 'filter' => 'join');
 $config->doc->form->createlib['vision']    = array('type' => 'string',   'required' => false, 'default' => $config->vision);
-$config->doc->form->createlib['createdBy']   = array('type' => 'string',   'required' => false, 'default' => '');
-$config->doc->form->createlib['createdDate'] = array('type' => 'datetime', 'required' => false, 'default' => $now);
+$config->doc->form->createlib['addedBy']   = array('type' => 'string',   'required' => false, 'default' => '');
+$config->doc->form->createlib['addedDate'] = array('type' => 'datetime', 'required' => false, 'default' => $now);
 $config->doc->form->createlib['orderBy']   = array('type' => 'string',   'required' => false, 'default' => 'id_asc');
 
 $config->doc->form->editlib['space']   = array('type' => 'string',   'required' => true,  'default' => '');
@@ -47,8 +47,8 @@ $config->doc->form->create['type']          = array('type' => 'string',   'requi
 $config->doc->form->create['keywords']      = array('type' => 'string',   'required' => false, 'default' => '', 'skipRequired' => true);
 $config->doc->form->create['acl']           = array('type' => 'string',   'required' => false, 'default' => '');
 $config->doc->form->create['vision']        = array('type' => 'string',   'required' => false, 'default' => $config->vision);
-$config->doc->form->create['createdBy']       = array('type' => 'string',   'required' => false, 'default' => '');
-$config->doc->form->create['createdDate']     = array('type' => 'datetime', 'required' => false, 'default' => $now);
+$config->doc->form->create['addedBy']       = array('type' => 'string',   'required' => false, 'default' => '');
+$config->doc->form->create['addedDate']     = array('type' => 'datetime', 'required' => false, 'default' => $now);
 $config->doc->form->create['editedBy']      = array('type' => 'string',   'required' => false, 'default' => '');
 $config->doc->form->create['editedDate']    = array('type' => 'datetime', 'required' => false, 'default' => $now);
 $config->doc->form->create['groups']        = array('type' => 'array',    'required' => false, 'default' => '', 'filter' => 'join');

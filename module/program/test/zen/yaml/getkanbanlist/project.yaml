@@ -115,10 +115,10 @@ fields:
 - field: realDuration
   note: 实际工期
   range: 0
-- field: createdBy
+- field: openedBy
   note: 创建者
   range: admin{30},user1{10},user2{10}
-- field: createdDate
+- field: openedDate
   note: 创建时间
   range: '(-6M)-(-1M):30D'
   type: timestamp
@@ -126,10 +126,10 @@ fields:
 - field: openedVersion
   note: 创建版本
   range: ''
-- field: editedBy
+- field: lastEditedBy
   note: 最后编辑者
   range: '[]'
-- field: editedDate
+- field: lastEditedDate
   note: 最后编辑时间
   range: '[]'
 - field: closedBy

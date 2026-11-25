@@ -11,7 +11,7 @@ fields:
     range: "0,1,2{3},1"
   - field: status
     range: "wait{3},suspended,closed,doing"
-  - field: createdBy
+  - field: openedBy
     range: "admin,user1"
   - field: begin
     range: "20220112 000000:0"

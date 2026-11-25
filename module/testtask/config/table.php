@@ -176,7 +176,7 @@ $config->testtask->linkcase->dtable->fieldList['version']['type']    = 'control'
 $config->testtask->linkcase->dtable->fieldList['version']['control'] = 'picker';
 $config->testtask->linkcase->dtable->fieldList['version']['group']   = 'version';
 
-$config->testtask->linkcase->dtable->fieldList['createdBy']      = $config->testcase->dtable->fieldList['createdBy'];
+$config->testtask->linkcase->dtable->fieldList['openedBy']      = $config->testcase->dtable->fieldList['openedBy'];
 $config->testtask->linkcase->dtable->fieldList['lastRunner']    = $config->testcase->dtable->fieldList['lastRunner'];
 $config->testtask->linkcase->dtable->fieldList['lastRunDate']   = $config->testcase->dtable->fieldList['lastRunDate'];
 $config->testtask->linkcase->dtable->fieldList['lastRunResult'] = $config->testcase->dtable->fieldList['lastRunResult'];

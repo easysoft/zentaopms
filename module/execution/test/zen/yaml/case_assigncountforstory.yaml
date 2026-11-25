@@ -29,16 +29,16 @@ fields:
 - field: status
   note: Case status
   range: normal{7},blocked{2},investigate{1}
-- field: createdBy
+- field: openedBy
   note: Opened by
   range: admin{5},user1{3},user2{2}
-- field: createdDate
+- field: openedDate
   note: Open date
   range: '2024-01-01 00:00:00','2024-02-01 00:00:00','2024-03-01 00:00:00'
-- field: editedBy
+- field: lastEditedBy
   note: Last edited by
   range: admin{4},user1{3},user2{3}
-- field: editedDate
+- field: lastEditedDate
   note: Last edited date
   range: '2024-01-01 00:00:00','2024-02-01 00:00:00','2024-03-01 00:00:00'
 - field: version

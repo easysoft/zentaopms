@@ -27,31 +27,31 @@ $storyTest = new storyModelTest();
 
 // 测试数据1：包含完整账户信息的故事列表
 $story1 = new stdClass();
-$story1->createdBy = 'admin';
+$story1->openedBy = 'admin';
 $story1->assignedTo = 'user1';
 $story1->closedBy = 'user2';
-$story1->editedBy = 'user3';
+$story1->lastEditedBy = 'user3';
 
 $story2 = new stdClass();
-$story2->createdBy = 'user4';
+$story2->openedBy = 'user4';
 $story2->assignedTo = 'user5';
 $story2->closedBy = 'admin';
-$story2->editedBy = 'user1';
+$story2->lastEditedBy = 'user1';
 
 $stories1 = array($story1, $story2);
 
 // 测试数据2：包含空字段的故事列表
 $story3 = new stdClass();
-$story3->createdBy = 'admin';
+$story3->openedBy = 'admin';
 $story3->assignedTo = '';
 $story3->closedBy = 'user1';
-$story3->editedBy = '';
+$story3->lastEditedBy = '';
 
 $story4 = new stdClass();
-$story4->createdBy = '';
+$story4->openedBy = '';
 $story4->assignedTo = 'user2';
 $story4->closedBy = '';
-$story4->editedBy = 'user3';
+$story4->lastEditedBy = 'user3';
 
 $stories2 = array($story3, $story4);
 
@@ -60,25 +60,25 @@ $stories3 = array();
 
 // 测试数据4：包含重复账户的故事列表
 $story5 = new stdClass();
-$story5->createdBy = 'admin';
+$story5->openedBy = 'admin';
 $story5->assignedTo = 'admin';
 $story5->closedBy = 'user1';
-$story5->editedBy = 'user1';
+$story5->lastEditedBy = 'user1';
 
 $story6 = new stdClass();
-$story6->createdBy = 'admin';
+$story6->openedBy = 'admin';
 $story6->assignedTo = 'user1';
 $story6->closedBy = 'admin';
-$story6->editedBy = 'user2';
+$story6->lastEditedBy = 'user2';
 
 $stories4 = array($story5, $story6);
 
 // 测试数据5：单个故事
 $story7 = new stdClass();
-$story7->createdBy = 'testuser';
+$story7->openedBy = 'testuser';
 $story7->assignedTo = 'assignee';
 $story7->closedBy = 'closer';
-$story7->editedBy = 'editor';
+$story7->lastEditedBy = 'editor';
 
 $stories5 = array($story7);
 

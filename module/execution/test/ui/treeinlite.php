@@ -59,7 +59,7 @@ $project->name->range('运营项目, 看板');
 $project->hasProduct->range('0');
 $project->begin->range('(-2M)-(-M):1D')->type('timestamp')->format('YY/MM/DD');
 $project->end->range('(+2M)-(+3M):1D')->type('timestamp')->format('YY/MM/DD');
-$project->createdBy->range('user1');
+$project->openedBy->range('user1');
 $project->acl->range('open');
 $project->status->range('doing');
 $project->vision->range('lite');

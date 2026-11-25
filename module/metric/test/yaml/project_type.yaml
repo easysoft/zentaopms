@@ -11,7 +11,7 @@ fields:
   range: closed{4},doing{3},suspended{2},wait{1}
 - field: deleted
   range: 0{10},1{10}
-- field: createdDate
+- field: openedDate
   range: "20100101 000000-20200101 000000:10D"
   type: timestamp
   format: YYYY-MM-DD

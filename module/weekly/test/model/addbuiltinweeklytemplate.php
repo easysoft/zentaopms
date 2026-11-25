@@ -29,4 +29,4 @@ r($weeklyTester->addBuiltinWeeklyTemplateTest()) && p('templateType,cycle,title,
 r($weeklyTester->addBuiltinWeeklyTemplateTest()) && p('type') && e('text'); // 再次添加验证模板类型
 r($weeklyTester->addBuiltinWeeklyTemplateTest()) && p('builtIn') && e('1'); // 验证内置标记
 r($weeklyTester->addBuiltinWeeklyTemplateTest()) && p('acl') && e('open'); // 验证访问控制
-r($weeklyTester->addBuiltinWeeklyTemplateTest()) && p('createdBy') && e('system'); // 验证创建人
+r($weeklyTester->addBuiltinWeeklyTemplateTest()) && p('addedBy') && e('system'); // 验证创建人

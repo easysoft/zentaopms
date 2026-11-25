@@ -381,13 +381,13 @@ $lang->block->ticketCount   = 'Tickets';
 
 $lang->block->typeList = new stdclass();
 $lang->block->typeList->task['assignedTo'] = 'Tâches qui me sont assignées';
-$lang->block->typeList->task['createdBy']   = "Tâches que j'ai créées";
+$lang->block->typeList->task['openedBy']   = "Tâches que j'ai créées";
 $lang->block->typeList->task['finishedBy'] = "Tâches que j'ai terminées";
 $lang->block->typeList->task['closedBy']   = "Tâches que j'ai fermées";
 $lang->block->typeList->task['canceledBy'] = "Tâches que j'ai annulées";
 
 $lang->block->typeList->bug['assignedTo'] = 'Bugs qui me sont assignés';
-$lang->block->typeList->bug['createdBy']   = "Bugs que j'ai détectés";
+$lang->block->typeList->bug['openedBy']   = "Bugs que j'ai détectés";
 $lang->block->typeList->bug['resolvedBy'] = "Bugs que j'ai résolus";
 $lang->block->typeList->bug['closedBy']   = "Bugs que j'ai fermés";
 
@@ -396,7 +396,7 @@ $lang->block->typeList->case['openedbyme'] = "CasTests que j'ai créés";;
 
 $lang->block->typeList->story['assignedTo'] = 'Stories qui me sont assignées';
 $lang->block->typeList->story['reviewBy']   = 'Stories besoins que j’accepte es';
-$lang->block->typeList->story['createdBy']   = "Stories que j'ai créées";
+$lang->block->typeList->story['openedBy']   = "Stories que j'ai créées";
 $lang->block->typeList->story['reviewedBy'] = "Stories que j'ai acceptées";
 $lang->block->typeList->story['closedBy']   = "Stories que j'ai fermées";
 

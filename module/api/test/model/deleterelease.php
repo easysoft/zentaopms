@@ -25,8 +25,8 @@ $table->id->range('1-5');
 $table->lib->range('1-3:R');
 $table->desc->range('测试发布版本{5}');
 $table->version->range('v1.0,v1.1,v1.2,v2.0,v2.1');
-$table->createdBy->range('admin{5}');
-$table->createdDate->range('`2023-01-01 00:00:00`');
+$table->addedBy->range('admin{5}');
+$table->addedDate->range('`2023-01-01 00:00:00`');
 $table->gen(5);
 
 // 3. 用户登录

@@ -77,11 +77,11 @@ fields:
   note: 草稿内容
   range: "{15}"
   
-- field: createdBy
+- field: addedBy
   note: 创建者
   range: admin{5},user1{3},user2{3},user3{2},user4{2}
   
-- field: createdDate
+- field: addedDate
   note: 创建时间
   range: "(-30d)-(-1d):1d"
   format: "YYYY-MM-DD hh:mm:ss"

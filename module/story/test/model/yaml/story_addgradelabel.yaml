@@ -77,7 +77,7 @@ fields:
   loop: 0
   format: ""
 
-- field: createdBy
+- field: openedBy
   note: Opened by user
   range: 'admin{7},user1{2},user2{1}'
   prefix: ""
@@ -85,7 +85,7 @@ fields:
   loop: 0
   format: ""
 
-- field: createdDate
+- field: openedDate
   note: Opened date
   range: '2024-01-01 00:00:00{3},2024-02-01 00:00:00{4},2024-03-01 00:00:00{3}'
   prefix: ""

@@ -47,7 +47,7 @@ class projectModel extends model
      */
     public function getListByAclAndType(string $acl, string $type = ''): array
     {
-        return $this->dao->select('id, project, type, parent, path, `createdBy`, `PO`, `PM`, `QD`, `RD`, acl')->from(TABLE_PROJECT)
+        return $this->dao->select('id, project, type, parent, path, `openedBy`, `PO`, `PM`, `QD`, `RD`, acl')->from(TABLE_PROJECT)
             ->where('acl')->in($acl)
             ->beginIF($type)->andWhere('type')->in($type)->fi()
             ->filterTpl('skip')
@@ -141,7 +141,7 @@ class projectModel extends model
     public function appendInvolvedCondition($stmt)
     {
         return $stmt->andWhere('t2.type')->eq('project')
-            ->andWhere('t1.`createdBy`', true)->eq($this->app->user->account)
+            ->andWhere('t1.`openedBy`', true)->eq($this->app->user->account)
             ->orWhere('t1.`PM`')->eq($this->app->user->account)
             ->orWhere('t2.account')->eq($this->app->user->account)
             ->orWhere('(t3.user')->eq($this->app->user->account)
@@ -859,7 +859,7 @@ class projectModel extends model
      */
     public function getToAndCcList(object $project): bool|array
     {
-        $toList = trim($project->createdBy . ',' . $project->PM, ',');
+        $toList = trim($project->openedBy . ',' . $project->PM, ',');
         $toList = implode(',', array_unique(array_filter(explode(',', $toList))));
         if(empty($toList)) return false;
 
@@ -1305,7 +1305,7 @@ class projectModel extends model
     protected function addTeamMembers(int $projectID, object $project, array $members): bool
     {
         /* Manage Team of project. */
-        array_push($members, $project->PM, $project->createdBy);
+        array_push($members, $project->PM, $project->openedBy);
         $members     = array_unique($members);
         $roles       = $this->loadModel('user')->getUserRoles(array_values($members));
         $teamMembers = array();
@@ -1377,7 +1377,7 @@ class projectModel extends model
         $this->loadModel('personnel')->updateWhitelist($whitelist, 'project', $projectID);
 
         $this->projectTao->createDocLib($projectID, $project, $program);
-        $this->addTeamMembers($projectID, $project, array($project->createdBy));
+        $this->addTeamMembers($projectID, $project, array($project->openedBy));
         if(in_array($project->model, array('waterfall', 'waterfallplus', 'ipd'))) $this->projectTao->createMilestoneReport($projectID);
 
         if($project->hasProduct && empty($postData->rawdata->newProduct)) $this->updateProducts($projectID);
@@ -1486,11 +1486,11 @@ class projectModel extends model
         $newMembers = array_unique($newMembers);
         $roles      = $this->loadModel('user')->getUserRoles(array_values($newMembers));
 
-        /* 看板项目与无迭代项目按提交结果删除成员（deleteMembers 内部保留 createdBy）。 */
+        /* 看板项目与无迭代项目按提交结果删除成员（deleteMembers 内部保留 openedBy）。 */
         if($oldProject->model == 'kanban' || empty($oldProject->multiple))
         {
             $deleteMembers = array_diff(array_keys($oldMembers), array_values($newMembers));
-            $this->projectTao->deleteMembers($projectID, $oldProject->createdBy, $deleteMembers);
+            $this->projectTao->deleteMembers($projectID, $oldProject->openedBy, $deleteMembers);
         }
 
         /* Init member default for update members. */
@@ -2759,8 +2759,8 @@ class projectModel extends model
             if($id == $newID) continue;
             $this->dao->update(TABLE_PROJECT)
                 ->set('`order`')->eq($order)
-                ->set('`editedBy`')->eq($this->app->user->account)
-                ->set('`editedDate`')->eq(helper::now())
+                ->set('`lastEditedBy`')->eq($this->app->user->account)
+                ->set('`lastEditedDate`')->eq(helper::now())
                 ->where('id')->eq($newID)
                 ->exec();
         }

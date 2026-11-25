@@ -29,8 +29,8 @@ $case->type->range('unit');
 $case->auto->range('unit');
 $case->status->range('normal');
 $case->version->range('1');
-$case->createdBy->range('admin');
-$case->createdDate->range('`2024-01-01 10:00:00`');
+$case->openedBy->range('admin');
+$case->openedDate->range('`2024-01-01 10:00:00`');
 $case->gen(5);
 
 zenData('webhook')->gen(0);
@@ -45,10 +45,10 @@ $testtaskModel = $testtaskTest->instance;
 // 5. 🔴 强制要求：必须包含至少5个测试步骤
 $cases = [
     (object)['id' => 1, 'title' => '更新测试用例', 'type' => 'unit', 'auto' => 'unit', 'product' => 1],
-    (object)['title' => '新建单元测试用例', 'type' => 'unit', 'auto' => 'unit', 'product' => 1, 'module' => 1, 'createdBy' => 'admin', 'createdDate' => '2024-01-01 10:00:00', 'status' => 'normal', 'version' => 1],
+    (object)['title' => '新建单元测试用例', 'type' => 'unit', 'auto' => 'unit', 'product' => 1, 'module' => 1, 'openedBy' => 'admin', 'openedDate' => '2024-01-01 10:00:00', 'status' => 'normal', 'version' => 1],
     (object)['title' => '测试用例1', 'type' => 'unit', 'auto' => 'unit', 'product' => 1],
-    (object)['title' => '带步骤的新用例', 'type' => 'unit', 'auto' => 'unit', 'product' => 1, 'module' => 1, 'createdBy' => 'admin', 'createdDate' => '2024-01-01 10:00:00', 'status' => 'normal', 'version' => 1, 'steps' => [(object)['desc' => '测试步骤1', 'expect' => '预期结果1'], (object)['desc' => '测试步骤2', 'expect' => '预期结果2']]],
-    (object)['title' => '空existCases测试', 'type' => 'unit', 'auto' => 'unit', 'product' => 1, 'module' => 1, 'createdBy' => 'admin', 'createdDate' => '2024-01-01 10:00:00', 'status' => 'normal', 'version' => 1]
+    (object)['title' => '带步骤的新用例', 'type' => 'unit', 'auto' => 'unit', 'product' => 1, 'module' => 1, 'openedBy' => 'admin', 'openedDate' => '2024-01-01 10:00:00', 'status' => 'normal', 'version' => 1, 'steps' => [(object)['desc' => '测试步骤1', 'expect' => '预期结果1'], (object)['desc' => '测试步骤2', 'expect' => '预期结果2']]],
+    (object)['title' => '空existCases测试', 'type' => 'unit', 'auto' => 'unit', 'product' => 1, 'module' => 1, 'openedBy' => 'admin', 'openedDate' => '2024-01-01 10:00:00', 'status' => 'normal', 'version' => 1]
 ];
 
 $testtaskModel->loadModel('action');

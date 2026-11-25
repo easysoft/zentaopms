@@ -32,10 +32,10 @@ fields:
 - field: end
   note: End date
   range: '2024-03-31','2024-04-30','2024-06-30'
-- field: createdBy
+- field: openedBy
   note: Opened by
   range: admin{3},user1{1},user2{1}
-- field: createdDate
+- field: openedDate
   note: Open date
   range: '2024-01-01 00:00:00','2024-02-01 00:00:00','2024-03-01 00:00:00'
 - field: PM

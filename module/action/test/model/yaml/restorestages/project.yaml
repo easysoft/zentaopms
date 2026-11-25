@@ -31,7 +31,7 @@ fields:
     range: open,private,program
   - field: order
     range: 5-10000:5
-  - field: createdBy
+  - field: openedBy
     range: admin,user1
   - field: deleted
     range: 0,1{4}

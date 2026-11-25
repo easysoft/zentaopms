@@ -11,7 +11,7 @@ declare(strict_types = 1);
 namespace zin;
 
 $cols = $config->pivot->dtable->bugCreate->fieldList;
-$cols['createdBy']['map'] = $users;
+$cols['openedBy']['map'] = $users;
 $data        = new stdclass();
 $data->cols  = $this->pivot->processDTableCols($cols);
 $data->array = $this->pivot->processDTableData(array_keys($cols), $bugs);

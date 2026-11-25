@@ -44,7 +44,7 @@ $cols['pri'] = array('name' => 'pri', 'title' => $lang->bug->pri, 'type' => 'pri
 $cols['severity'] = array('name' => 'severity', 'title' => $lang->bug->severity, 'type' => 'severity', 'severityList' => $lang->bug->severityList, 'show' => true, 'sortType' => false);
 $cols['productTitle'] = array('name' => 'productTitle', 'title' => $lang->bug->product, 'type' => 'text', 'show' => true, 'sortType' => false);
 $cols['moduleTitle'] = array('name' => 'moduleTitle', 'title' => $lang->bug->module, 'type' => 'text', 'show' => true, 'sortType' => false);
-$cols['createdBy'] = array('name' => 'createdBy', 'title' => $lang->bug->abbr->createdBy, 'type' => 'user', 'show' => true, 'sortType' => false);
+$cols['openedBy'] = array('name' => 'openedBy', 'title' => $lang->bug->abbr->openedBy, 'type' => 'user', 'show' => true, 'sortType' => false);
 $cols['assignedTo'] = array('name' => 'assignedTo', 'title' => $lang->bug->assignedTo, 'type' => 'user', 'show' => true, 'sortType' => false);
 $cols['status'] = array('name' => 'status', 'title' => $lang->bug->abbr->status, 'type' => 'status', 'statusMap' => $lang->bug->statusList, 'show' => true, 'sortType' => false);
 

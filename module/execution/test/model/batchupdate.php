@@ -13,7 +13,7 @@ $execution->type->range('program,project,sprint,stage,kanban');
 $execution->model->range('{1},scrum,{3}');
 $execution->parent->range('0,1,2{3}');
 $execution->status->range('wait{3},suspended,closed,doing');
-$execution->createdBy->range('admin,user1');
+$execution->openedBy->range('admin,user1');
 $execution->gen(5);
 
 /**

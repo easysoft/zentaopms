@@ -41,8 +41,8 @@ $schema->fields['deadline']     = array('type' => 'date',   'name' => $this->lan
 $schema->fields['assignedTo']   = array('type' => 'user',   'name' => $this->lang->task->assignedTo);
 $schema->fields['finishedBy']   = array('type' => 'user',   'name' => $this->lang->task->finishedBy);
 $schema->fields['closedBy']     = array('type' => 'user',   'name' => $this->lang->task->closedBy);
-$schema->fields['createdBy']     = array('type' => 'user',   'name' => $this->lang->task->createdBy);
-$schema->fields['createdDate']   = array('type' => 'date',   'name' => $this->lang->task->createdDate);
+$schema->fields['openedBy']     = array('type' => 'user',   'name' => $this->lang->task->openedBy);
+$schema->fields['openedDate']   = array('type' => 'date',   'name' => $this->lang->task->openedDate);
 $schema->fields['canceledBy']   = array('type' => 'user',   'name' => $this->lang->task->canceledBy);
 $schema->fields['closedReason'] = array('type' => 'option', 'name' => $this->lang->task->closedReason, 'options' => $this->lang->task->reasonList);
 

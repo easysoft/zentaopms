@@ -39,7 +39,7 @@ $task = zenData('task');
 $task->id->range('1-3');
 $task->name->range('Task 1,Task 2,Task 3');
 $task->desc->range('Task desc 1,Task desc 2,Task desc 3');
-$task->createdDate->range('`2026-06-30`{3}');
+$task->openedDate->range('`2026-06-30`{3}');
 $task->deleted->range('0');
 $task->gen(3);
 

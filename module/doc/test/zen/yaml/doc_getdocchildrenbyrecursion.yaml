@@ -39,9 +39,9 @@ fields:
   range: 0
 - field: views
   range: 0
-- field: createdBy
+- field: addedBy
   range: admin
-- field: createdDate
+- field: addedDate
   range: 2023-01-01 00:00:00
 - field: editedBy
   range: admin

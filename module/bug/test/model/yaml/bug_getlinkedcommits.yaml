@@ -104,10 +104,10 @@ fields:
 - field: mailto
   note: 抄送
   range: ''
-- field: createdBy
+- field: openedBy
   note: 由谁创建
   range: admin{3}, user1{2}
-- field: createdDate
+- field: openedDate
   note: 创建时间
   range: 2024-01-01 10:00:00{2}, 2024-01-02 11:00:00{2}, 2024-01-03 12:00:00{1}
 - field: openedBuild
@@ -173,10 +173,10 @@ fields:
 - field: deleted
   note: 已删除
   range: '0'
-- field: editedBy
+- field: lastEditedBy
   note: 最后编辑
   range: ''
-- field: editedDate
+- field: lastEditedDate
   note: 最后编辑时间
   range: '0000-00-00 00:00:00'
 - field: case

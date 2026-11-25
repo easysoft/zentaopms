@@ -95,7 +95,7 @@ $task->name->range('1-100');
 $task->type->range('devel');
 $task->deadline->range('(-5D)-(-4D):1D, (+3D)-(+4D):2h')->type('timestamp')->format('YY/MM/DD');
 $task->status->range('wait{3}, doing{3}, done{2}, cancel, closed{3}');
-$task->createdBy->range('admin{6}, user1{6}');
+$task->openedBy->range('admin{6}, user1{6}');
 $task->assignedTo->range('[]{3}, user1{4}, admin{2}, closed{3}');
 $task->finishedBy->range('[]{6}, admin, user1, [], admin, user1{2}');
 $task->canceledBy->range('[]{8}, admin, []{3}');

@@ -21,7 +21,7 @@ featureBar
     li(searchToggle(set::module('contributeDoc'), set::open($browseType == 'bysearch')))
 );
 
-if($browseType == 'openedbyme') unset($config->my->doc->dtable->fieldList['createdBy']);
+if($browseType == 'openedbyme') unset($config->my->doc->dtable->fieldList['addedBy']);
 if($browseType == 'editedbyme') unset($config->my->doc->dtable->fieldList['editedBy']);
 
 $cols = $this->loadModel('datatable')->getSetting('my', 'doc');

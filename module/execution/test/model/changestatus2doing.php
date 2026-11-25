@@ -17,7 +17,7 @@ $execution->project->range('0,1{7}');
 $execution->parent->range('0,1,1,1,1,1,6,6');
 $execution->path->range("`,1,`,`,1,2,`,`,1,3,`,`,1,4,`,`,1,5,`,`,1,6,`,`,1,6,7,`,`,1,6,8,`");
 $execution->status->range('doing,wait,doing,closed,suspended,wait,wait,wait');
-$execution->createdBy->range('admin,user1');
+$execution->openedBy->range('admin,user1');
 $execution->begin->range('20220112 000000:0')->type('timestamp')->format('YY/MM/DD');
 $execution->end->range('20220212 000000:0')->type('timestamp')->format('YY/MM/DD');
 $execution->realBegan->range('20220112 000000:0,20220212 000000:0')->type('timestamp')->format('YY/MM/DD');

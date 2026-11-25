@@ -34,7 +34,7 @@ $story->title->range('激活研发需求, 草稿研发需求, 激活用户需求
 $story->type->range('story{2}, requirement{2}, epic{2}');
 $story->stage->range('closed');
 $story->status->range('closed');
-$story->createdBy->range('admin');
+$story->openedBy->range('admin');
 $story->version->range('1');
 $story->gen(6);
 

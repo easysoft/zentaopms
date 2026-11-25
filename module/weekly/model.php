@@ -644,8 +644,8 @@ class weeklyModel extends model
         $scope->type      = 'reportTemplate';
         $scope->main      = '1';
         $scope->vision    = $this->config->vision;
-        $scope->createdBy   = 'system';
-        $scope->createdDate = helper::now();
+        $scope->addedBy   = 'system';
+        $scope->addedDate = helper::now();
         foreach($this->lang->weekly->builtInScopes as $vision => $scopeList)
         {
             $scopeMaps = array();
@@ -718,8 +718,8 @@ class weeklyModel extends model
         $template->cycle        = 'week';
         $template->cycleConfig  = json_encode($cycleConfig);
         $template->objects      = ',' . implode(',', $objects) . ',';
-        $template->createdBy      = 'system';
-        $template->createdDate    = $now;
+        $template->addedBy      = 'system';
+        $template->addedDate    = $now;
         $this->dao->insert(TABLE_DOC)->data($template)->exec();
 
         $templateID = $this->dao->lastInsertID();
@@ -732,8 +732,8 @@ class weeklyModel extends model
         $templateContent->type       = 'doc';
         $templateContent->version    = 1;
         $templateContent->rawContent = $this->getBuildinRawContent($blockIdList);
-        $templateContent->createdBy    = 'system';
-        $templateContent->createdDate  = $now;
+        $templateContent->addedBy    = 'system';
+        $templateContent->addedDate  = $now;
         $this->dao->insert(TABLE_DOCCONTENT)->data($templateContent)->exec();
 
         $this->loadModel('action')->create('reportTemplate', $templateID, 'Created', '', '', 'system');

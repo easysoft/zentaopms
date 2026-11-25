@@ -3,14 +3,14 @@ class avg_of_release_story_delivery_time extends baseCalc
 {
     public $dataset = 'getAllDevStories';
 
-    public $fieldList = array('t1.`closedDate`', 't1.`closedReason`', 't1.`releasedDate`', 't1.`createdDate`', 't1.stage');
+    public $fieldList = array('t1.`closedDate`', 't1.`closedReason`', 't1.`releasedDate`', 't1.`openedDate`', 't1.stage');
 
     public $result = array();
 
     public function calculate($row)
     {
         $releasedDate = $row->releasedDate;
-        $createdDate   = $row->createdDate;
+        $openedDate   = $row->openedDate;
         $closedDate   = $row->closedDate;
         $closedReason = $row->closedReason;
         $stage        = $row->stage;
@@ -24,7 +24,7 @@ class avg_of_release_story_delivery_time extends baseCalc
         $month = substr($releasedDate, 5, 2);
 
         $date1 = new DateTime($releasedDate);
-        $date2 = new DateTime($createdDate);
+        $date2 = new DateTime($openedDate);
 
         $days = $date1->diff($date2)->days;
 

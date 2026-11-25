@@ -39,10 +39,10 @@ fields:
 - field: realEnd
   note: 实际结束时间
   range: "2024-12-31"
-- field: createdBy
+- field: openedBy
   note: 创建人
   range: admin{10}
-- field: createdDate
+- field: openedDate
   note: 创建时间
   range: "2024-01-01 00:00:00"
 - field: closedBy

@@ -37,7 +37,7 @@ $task->name->range('任务1,任务2,任务3,任务4,任务5,任务6,任务7,任�
 $task->type->range('devel');
 $task->status->range('wait{3},doing{3},done{2},cancel{2}');
 $task->assignedTo->range('user1,user2,admin');
-$task->createdBy->range('user1');
+$task->openedBy->range('user1');
 $task->left->range('5');
 $task->consumed->range('3');
 $task->estimate->range('8');
@@ -47,7 +47,7 @@ $task->mode->range('``');
 $task->design->range('0');
 $task->story->range('0');
 $task->version->range('1');
-$task->editedDate->range('`2024-01-01 10:00:00`');
+$task->lastEditedDate->range('`2024-01-01 10:00:00`');
 $task->estStarted->range('`2024-01-01`');
 $task->deadline->range('`2024-12-31`');
 $task->gen(10);
@@ -97,7 +97,7 @@ $task1->story = false;
 $task1->mode = '';
 $task1->realStarted = '';
 $task1->finishedDate = '';
-$task1->editedDate = '2024-01-01 10:00:00';
+$task1->lastEditedDate = '2024-01-01 10:00:00';
 r($taskZenTest->buildTaskForEditTest($task1)) && p('id,name,estimate') && e('1,修改后的任务名称,10'); // 步骤1:正常编辑任务
 
 // 步骤2:任务状态变更为done,验证完成相关字段自动设置
@@ -116,7 +116,7 @@ $task2->mode = '';
 $task2->finishedBy = '';
 $task2->realStarted = '';
 $task2->finishedDate = '';
-$task2->editedDate = '2024-01-01 10:00:00';
+$task2->lastEditedDate = '2024-01-01 10:00:00';
 r($taskZenTest->buildTaskForEditTest($task2)) && p('status,left,finishedBy') && e('done,0,admin'); // 步骤2:状态变更为done
 
 // 步骤3:任务状态变更为cancel,验证取消相关字段自动设置
@@ -136,7 +136,7 @@ $task3->canceledBy = '';
 $task3->canceledDate = '';
 $task3->realStarted = '';
 $task3->finishedDate = '';
-$task3->editedDate = '2024-01-01 10:00:00';
+$task3->lastEditedDate = '2024-01-01 10:00:00';
 r($taskZenTest->buildTaskForEditTest($task3)) && p('status,canceledBy,assignedTo') && e('cancel,admin,user1'); // 步骤3:状态变更为cancel
 
 // 步骤4:编辑时estimate为负数,应返回错误
@@ -154,10 +154,10 @@ $task4->story = false;
 $task4->mode = '';
 $task4->realStarted = '';
 $task4->finishedDate = '';
-$task4->editedDate = '2024-01-01 10:00:00';
+$task4->lastEditedDate = '2024-01-01 10:00:00';
 r($taskZenTest->buildTaskForEditTest($task4)) && p('0') && e('%s不能为负数'); // 步骤4:负数验证失败
 
-// 步骤5:编辑时editedDate不一致,检测并发编辑冲突
+// 步骤5:编辑时lastEditedDate不一致,检测并发编辑冲突
 $task5 = new stdclass();
 $task5->id = 5;
 $task5->name = '任务5';
@@ -172,5 +172,5 @@ $task5->story = false;
 $task5->mode = '';
 $task5->realStarted = '';
 $task5->finishedDate = '';
-$task5->editedDate = '2024-01-01 09:00:00';
+$task5->lastEditedDate = '2024-01-01 09:00:00';
 r($taskZenTest->buildTaskForEditTest($task5)) && p('0') && e('该记录可能已经被改动。请刷新页面重新编辑！'); // 步骤5:并发编辑检查

@@ -2631,7 +2631,7 @@ class userModel extends model
         if(strpos($this->app->company->admins, ',' . $account . ',') !== false) return true;
 
         /* 当前用户为项目集的PM或创建者则判断为有权限。 */
-        if($program->PM == $account || $program->createdBy == $account) return true;
+        if($program->PM == $account || $program->openedBy == $account) return true;
 
         if($program->acl == 'open')        return true; // 如果项目集为公开则判断为有权限。
         if(isset($stakeholders[$account])) return true; // 如果该用户是项目集的干系人则判断为有权限。
@@ -2642,11 +2642,11 @@ class userModel extends model
         if($program->parent != 0 && $program->acl == 'program')
         {
             $path    = str_replace(",{$program->id},", ',', "{$program->path}");
-            $parents = $this->mao->select('`createdBy`,`PM`')->from(TABLE_PROGRAM)->where('id')->in($path)->fetchAll();
+            $parents = $this->mao->select('`openedBy`,`PM`')->from(TABLE_PROGRAM)->where('id')->in($path)->fetchAll();
             foreach($parents as $parent)
             {
                 /* 当前用户是其中一个父项目集的PM或创建者则判断为有权限。 */
-                if($parent->PM == $account || $parent->createdBy == $account) return true;
+                if($parent->PM == $account || $parent->openedBy == $account) return true;
             }
         }
 
@@ -2684,11 +2684,11 @@ class userModel extends model
         if($project->type == 'project' && $project->parent != 0 && $project->acl == 'program')
         {
             $path     = str_replace(",{$project->id},", ',', "{$project->path}");
-            $programs = $this->mao->select('`createdBy`,`PM`')->from(TABLE_PROJECT)->where('id')->in($path)->fetchAll();
+            $programs = $this->mao->select('`openedBy`,`PM`')->from(TABLE_PROJECT)->where('id')->in($path)->fetchAll();
             foreach($programs as $program)
             {
                 /* 当前用户是其中一个父项目集的PM或创建者则判断为有权限。 */
-                if($program->PM == $account || $program->createdBy == $account) return true;
+                if($program->PM == $account || $program->openedBy == $account) return true;
             }
         }
 
@@ -2697,11 +2697,11 @@ class userModel extends model
         {
             if(empty($project->project)) return false;
 
-            $project = $this->mao->select('`createdBy`,`PM`')->from(TABLE_PROJECT)->where('id')->eq($project->project)->fetch();
+            $project = $this->mao->select('`openedBy`,`PM`')->from(TABLE_PROJECT)->where('id')->eq($project->project)->fetch();
             if(empty($project)) return false;
 
             /* 当前用户是所属项目的PM或创建者则判断为有权限。 */
-            if($project->PM == $account || $project->createdBy == $account) return true;
+            if($project->PM == $account || $project->openedBy == $account) return true;
         }
 
         return false;
@@ -2755,7 +2755,7 @@ class userModel extends model
     private function getProgramAuthedUsers(object $program, array $stakeholders, array $whiteList, array $admins): array
     {
         $users = array();
-        $users[$program->createdBy] = $program->createdBy;
+        $users[$program->openedBy] = $program->openedBy;
         $users[$program->PM]       = $program->PM;
 
         $users += $stakeholders ? $stakeholders : array();
@@ -2769,10 +2769,10 @@ class userModel extends model
         if($program->parent != 0 && $program->acl == 'program')
         {
             $path    = str_replace(",{$program->id},", ',', "{$program->path}");
-            $parents = $this->mao->select('`createdBy`,`PM`')->from(TABLE_PROGRAM)->where('id')->in($path)->fetchAll();
+            $parents = $this->mao->select('`openedBy`,`PM`')->from(TABLE_PROGRAM)->where('id')->in($path)->fetchAll();
             foreach($parents as $parent)
             {
-                $users[$parent->createdBy] = $parent->createdBy;
+                $users[$parent->openedBy] = $parent->openedBy;
                 $users[$parent->PM]       = $parent->PM;
             }
         }
@@ -2795,7 +2795,7 @@ class userModel extends model
     private function getProjectAuthedUsers(object $project, array $stakeholders, array $teams, array $whiteList, array $admins = array()): array
     {
         $users = array();
-        $users[$project->createdBy] = $project->createdBy;
+        $users[$project->openedBy] = $project->openedBy;
         $users[$project->PM]       = $project->PM;
         $users[$project->PO]       = $project->PO;
         $users[$project->QD]       = $project->QD;
@@ -2813,10 +2813,10 @@ class userModel extends model
         if($project->type == 'project' && $project->parent != 0 && $project->acl == 'program')
         {
             $path     = str_replace(",{$project->id},", ',', "{$project->path}");
-            $programs = $this->mao->select('`createdBy`,`PM`')->from(TABLE_PROJECT)->where('id')->in($path)->fetchAll();
+            $programs = $this->mao->select('`openedBy`,`PM`')->from(TABLE_PROJECT)->where('id')->in($path)->fetchAll();
             foreach($programs as $program)
             {
-                $users[$program->createdBy] = $program->createdBy;
+                $users[$program->openedBy] = $program->openedBy;
                 $users[$program->PM]       = $program->PM;
             }
         }
@@ -2826,10 +2826,10 @@ class userModel extends model
         {
             if(empty($project->project)) return $users;
 
-            $parent = $this->mao->select('`createdBy`,`PM`')->from(TABLE_PROJECT)->where('id')->eq($project->project)->fetch();
+            $parent = $this->mao->select('`openedBy`,`PM`')->from(TABLE_PROJECT)->where('id')->eq($project->project)->fetch();
             if($parent)
             {
-                $users[$parent->createdBy] = $parent->createdBy;
+                $users[$parent->openedBy] = $parent->openedBy;
                 $users[$parent->PM]       = $parent->PM;
             }
         }

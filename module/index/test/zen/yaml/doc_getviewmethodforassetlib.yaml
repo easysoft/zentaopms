@@ -43,9 +43,9 @@ fields:
   range: ''
 - field: collects
   range: 0
-- field: createdBy
+- field: addedBy
   range: admin
-- field: createdDate
+- field: addedDate
   range: '2023-01-01 10:00:00'
 - field: assignedTo
   range: ''
@@ -57,9 +57,9 @@ fields:
   range: ''
 - field: editedDate
   range: '0000-00-00 00:00:00'
-- field: editedBy
+- field: lastEditedBy
   range: ''
-- field: editedDate
+- field: lastEditedDate
   range: '0000-00-00 00:00:00'
 - field: version
   range: 1

@@ -733,8 +733,8 @@ class executionZen extends execution
             $task->type         = 'devel';
             $task->consumed     = 0;
             $task->status       = 'wait';
-            $task->createdDate   = $now;
-            $task->createdBy     = $this->app->user->account;
+            $task->openedDate   = $now;
+            $task->openedBy     = $this->app->user->account;
             $task->estStarted   = $task->estStarted ? $task->estStarted : null;
             $task->deadline     = $task->deadline ? $task->deadline : null;
 
@@ -995,10 +995,10 @@ class executionZen extends execution
 
         $this->correctErrorLang();
         $execution = form::data($fields)
-            ->setDefault('createdBy', $this->app->user->account)
-            ->setDefault('createdDate', $now)
-            ->setDefault('editedBy', $this->app->user->account)
-            ->setDefault('editedDate', $now)
+            ->setDefault('openedBy', $this->app->user->account)
+            ->setDefault('openedDate', $now)
+            ->setDefault('lastEditedBy', $this->app->user->account)
+            ->setDefault('lastEditedDate', $now)
             ->setDefault('type', $type)
             ->setDefault('team', $this->post->name)
             ->setDefault('parent', $this->post->project)

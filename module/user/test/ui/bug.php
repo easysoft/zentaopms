@@ -38,7 +38,7 @@ $bug->severity->range('1,2,3,4');
 $bug->pri->range('1,2,3,4');
 $bug->type->range('codeerror,install,performance,others');
 $bug->assignedTo->range('admin,user1,user2');
-$bug->createdBy->range('admin,user1,user2');
+$bug->openedBy->range('admin,user1,user2');
 $bug->resolvedBy->range('admin,user1,user2');
 $bug->closedBy->range('admin,user1,user2');
 $bug->resolution->range('fixed,duplicate,bydesign,');
@@ -51,7 +51,7 @@ $users = $uiTester->dao->select('*')->from('zt_user')->fetchAll();
 // 补充 openedByName/resolvedByName 字段用于比对（页面使用 userMap 渲染真实姓名）
 $bugs = $uiTester->dao->select("b.*, u1.realname AS openedByName, u2.realname AS resolvedByName")
     ->from('zt_bug')->alias('b')
-    ->leftJoin('zt_user')->alias('u1')->on('b.createdBy = u1.account')
+    ->leftJoin('zt_user')->alias('u1')->on('b.openedBy = u1.account')
     ->leftJoin('zt_user')->alias('u2')->on('b.resolvedBy = u2.account')
     ->fetchAll('id');
 

@@ -2647,9 +2647,9 @@ class commonTaoTest extends baseTest
                 $app->user->rights = array('rights' => array('my' => array('limited' => true)));
 
                 $mockObject = new stdClass();
-                $mockObject->createdBy = 'other_user'; // 不是当前用户
+                $mockObject->openedBy = 'other_user'; // 不是当前用户
                 $mockObject->assignedTo = 'other_user'; // 不是当前用户
-                $mockObject->createdBy = 'other_user'; // 不是当前用户
+                $mockObject->addedBy = 'other_user'; // 不是当前用户
 
                 $result = $method_reflection->invokeArgs(null, array($module, $method, $acls, $mockObject));
             } else {

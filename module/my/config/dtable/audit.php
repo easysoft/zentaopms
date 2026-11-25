@@ -54,11 +54,11 @@ if($config->edition != 'gitfox')
     $config->my->audit->dtable->fieldList['product']['show']     = true;
 }
 
-$config->my->audit->dtable->fieldList['createdBy']['name']     = 'createdBy';
-$config->my->audit->dtable->fieldList['createdBy']['title']    = $lang->my->auditField->createdBy;
-$config->my->audit->dtable->fieldList['createdBy']['type']     = 'user';
-$config->my->audit->dtable->fieldList['createdBy']['sortType'] = true;
-$config->my->audit->dtable->fieldList['createdBy']['show']     = false;
+$config->my->audit->dtable->fieldList['openedBy']['name']     = 'openedBy';
+$config->my->audit->dtable->fieldList['openedBy']['title']    = $lang->my->auditField->openedBy;
+$config->my->audit->dtable->fieldList['openedBy']['type']     = 'user';
+$config->my->audit->dtable->fieldList['openedBy']['sortType'] = true;
+$config->my->audit->dtable->fieldList['openedBy']['show']     = false;
 
 $config->my->audit->dtable->fieldList['time']['name']     = 'time';
 $config->my->audit->dtable->fieldList['time']['title']    = $lang->my->auditField->time;
@@ -109,8 +109,8 @@ $config->my->contributeAudit->dtable->fieldList['title']['sortType']      = fals
 $config->my->contributeAudit->dtable->fieldList['status']['sortType']     = false;
 $config->my->contributeAudit->dtable->fieldList['project']['sortType']    = false;
 $config->my->contributeAudit->dtable->fieldList['product']['sortType']    = false;
-$config->my->contributeAudit->dtable->fieldList['createdBy']['show']       = true;
-$config->my->contributeAudit->dtable->fieldList['createdBy']['sortType']   = false;
+$config->my->contributeAudit->dtable->fieldList['openedBy']['show']       = true;
+$config->my->contributeAudit->dtable->fieldList['openedBy']['sortType']   = false;
 $config->my->contributeAudit->dtable->fieldList['reviewer']['show']       = true;
 $config->my->contributeAudit->dtable->fieldList['reviewer']['sortType']   = false;
 $config->my->contributeAudit->dtable->fieldList['opinion']['show']        = true;

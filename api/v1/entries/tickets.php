@@ -34,7 +34,7 @@ class ticketsEntry extends entry
         $result = array();
         foreach($tickets as $ticket)
         {
-            $result[] = $this->format($ticket, 'createdBy:user,createdDate:time,activatedBy:user,activatedDate:time,finishedBy:user,finishedDate:time,closedBy:user,closedDate:time,editedBy:user,editedDate:time,deadline:time,assignedTo:user,mailto:userList,deleted:bool');
+            $result[] = $this->format($ticket, 'openedBy:user,openedDate:time,activatedBy:user,activatedDate:time,finishedBy:user,finishedDate:time,closedBy:user,closedDate:time,editedBy:user,editedDate:time,deadline:time,assignedTo:user,mailto:userList,deleted:bool');
         }
 
         $data = array();
@@ -67,7 +67,7 @@ class ticketsEntry extends entry
 
         $ticket = $this->loadModel('ticket')->getByID($data->id);
 
-        return $this->send(201, $this->format($ticket, 'createdBy:user,createdDate:time,activatedBy:user,activatedDate:time,finishedBy:user,finishedDate:time,closedBy:user,closedDate:time,editedBy:user,editedDate:time,deadline:time,assignedTo:user,mailto:userList,deleted:bool'));
+        return $this->send(201, $this->format($ticket, 'openedBy:user,openedDate:time,activatedBy:user,activatedDate:time,finishedBy:user,finishedDate:time,closedBy:user,closedDate:time,editedBy:user,editedDate:time,deadline:time,assignedTo:user,mailto:userList,deleted:bool'));
     }
 
     /**

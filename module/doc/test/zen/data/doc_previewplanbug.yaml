@@ -37,7 +37,7 @@ fields:
   note: Bug类型
   range: codeerror{10},designdefect{5},others{5}
   
-- field: createdBy
+- field: openedBy
   note: 创建者
   range: admin{20}
   

@@ -39,10 +39,10 @@ fields:
 - field: assignedDate
   note: 指派时间
   range: 2023-01-01{5},2023-02-01{5},2023-03-01{10}
-- field: createdBy
+- field: openedBy
   note: 由谁创建
   range: admin{10},user{8},test{2}
-- field: createdDate
+- field: openedDate
   note: 创建时间
   range: 2023-01-01 00:00:00{5},2023-01-15 12:00:00{8},2023-02-01 15:30:00{7}
 - field: mode

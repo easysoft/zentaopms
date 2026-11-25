@@ -33,11 +33,11 @@ fields:
   note: 阶段
   range: wait{8}, projected{6}, developing{4}, released{2}
 
-- field: createdBy
+- field: openedBy
   note: 创建者
   range: admin{10}, user1{5}, user2{5}
 
-- field: createdDate
+- field: openedDate
   note: 创建时间
   range: '2024-01-01 00:00:00'-'2024-12-31 23:59:59'
 

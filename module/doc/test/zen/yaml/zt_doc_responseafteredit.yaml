@@ -73,11 +73,11 @@ fields:
   range: '0-50:R'
   note: 查看次数
 
-- field: createdBy
+- field: addedBy
   range: '[admin,user1,user2]{4,3,3}'
   note: 添加者
 
-- field: createdDate
+- field: addedDate
   range: '2025-01-01 09:00:00'
   note: 添加时间
 

@@ -203,7 +203,7 @@ foreach($zentaoData->dynamics as $dynamic)
                 setClass('text-lg text-primary pr-1'),
                 'horn'
             ),
-            span(substr($dynamic->createdDate, 0, 10)),
+            span(substr($dynamic->addedDate, 0, 10)),
             a
             (
                 setClass('text-black ml-1'),

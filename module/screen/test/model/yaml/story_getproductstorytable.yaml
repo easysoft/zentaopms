@@ -17,7 +17,7 @@ fields:
     range: "done{5},[]{15}"
   - field: deleted
     range: "0"
-  - field: createdDate
+  - field: openedDate
     range: "2023-12-01 00:00:00{5},2023-01-01 00:00:00{15}"
     type: timestamp
     format: "YYYY-MM-DD hh:mm:ss"

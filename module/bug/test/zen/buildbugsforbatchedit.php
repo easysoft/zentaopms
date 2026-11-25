@@ -43,19 +43,19 @@ $oldBug1 = new stdClass();
 $oldBug1->id = 1;
 $oldBug1->status = 'active';
 $oldBug1->assignedTo = 'admin';
-$oldBug1->createdBy = 'user1';
+$oldBug1->openedBy = 'user1';
 
 $oldBug2 = new stdClass();
 $oldBug2->id = 2;
 $oldBug2->status = 'closed';
 $oldBug2->assignedTo = 'user1';
-$oldBug2->createdBy = 'user2';
+$oldBug2->openedBy = 'user2';
 
 $oldBug3 = new stdClass();
 $oldBug3->id = 3;
 $oldBug3->status = 'active';
 $oldBug3->assignedTo = 'user2';
-$oldBug3->createdBy = 'user3';
+$oldBug3->openedBy = 'user3';
 
 // 测试步骤2:验证os数组字段转换
 $_POST['id'] = array(1);

@@ -35,10 +35,10 @@ $config->story->list = new stdclass();
 $config->story->exportFields = '
     id, product, branch, module, plan, source, sourceNote, title, spec, verify, grade, parent, keywords,
     pri, estimate, status, stage, category, taskCountAB, bugCountAB, caseCountAB,
-    createdBy, createdDate, assignedTo, assignedDate, mailto,
+    openedBy, openedDate, assignedTo, assignedDate, mailto,
     reviewedBy, reviewedDate,
     closedBy, closedDate, closedReason,
-    editedBy, editedDate, feedbackBy,
+    lastEditedBy, lastEditedDate, feedbackBy,
     duplicateStory, files';
 
 $config->story->list->customCreateFields      = '';

@@ -122,7 +122,7 @@ class productTao extends productModel
             ->beginIF($browseType == 'undone')->andWhere('t2.status')->in('wait,doing')->fi()
             ->beginIF(strpos(",all,undone,", ",$browseType,") === false)->andWhere('t2.status')->eq($browseType)->fi()
             ->beginIF(!$this->app->user->admin)->andWhere('t2.id')->in($this->app->user->view->projects)->fi()
-            ->andWhere('t2.`createdBy`', true)->eq($this->app->user->account)
+            ->andWhere('t2.`openedBy`', true)->eq($this->app->user->account)
             ->orWhere('t2.`PM`')->eq($this->app->user->account)
             ->orWhere('t3.account')->eq($this->app->user->account)
             ->orWhere('(t4.user')->eq($this->app->user->account)
@@ -265,7 +265,7 @@ class productTao extends productModel
             ->beginIF($type == 'unResolved')->orWhere('resolution')->eq('postponed')->fi()
             ->beginIF($type == 'closedBugs' || $type == 'fixedBugs')->andWhere('status')->eq('closed')->fi()
             ->beginIF($type == 'unResolved' || $type == 'activeBugs')->andWhere('status')->eq('active')->fi()
-            ->beginIF($type == 'thisWeekBugs')->andWhere('`createdDate`')->between($weekDate['begin'], $weekDate['end'])->fi()
+            ->beginIF($type == 'thisWeekBugs')->andWhere('`openedDate`')->between($weekDate['begin'], $weekDate['end'])->fi()
             ->beginIF($type != 'latestReleases')->groupBy('product')->fi()
             ->beginIF($type == 'latestReleases')->orderBy('id_desc')->fi();
 
@@ -378,8 +378,8 @@ class productTao extends productModel
         $lib->main      = '1';
         $lib->acl       = 'default';
         $lib->vision    = $this->config->vision;
-        $lib->createdBy   = $this->app->user->account;
-        $lib->createdDate = helper::now();
+        $lib->addedBy   = $this->app->user->account;
+        $lib->addedDate = helper::now();
         $this->dao->insert(TABLE_DOCLIB)->data($lib)->exec();
 
         $productSettingList = isset($this->config->global->productSettingList) ? json_decode($this->config->global->productSettingList, true) : array();

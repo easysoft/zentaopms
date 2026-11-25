@@ -84,10 +84,10 @@ fields:
 - field: order
   note: 排序
   range: '5{3},10{3},15{3},20{3},25{2},30{1}'
-- field: createdBy
+- field: openedBy
   note: 创建者
   range: 'test1{5},test2{5},test3{5}'
-- field: createdDate
+- field: openedDate
   note: 创建时间
   range: '2025-09-12 00:00:00,2025-09-12 00:10:00,2025-09-12 00:20:00,2025-09-12 00:30:00,2025-09-12 00:40:00,2025-09-12 00:50:00,2025-09-12 01:00:00,2025-09-12 01:10:00,2025-09-12 01:20:00,2025-09-12 01:30:00'
 - field: reviewedBy
@@ -96,10 +96,10 @@ fields:
 - field: reviewedDate
   note: 评审时间
   range: '2025-09-12 00:05:00,2025-09-12 00:15:00,2025-09-12 00:25:00,2025-09-12 00:35:00,2025-09-12 00:45:00'
-- field: editedBy
+- field: lastEditedBy
   note: 最后编辑者
   range: 'admin'
-- field: editedDate
+- field: lastEditedDate
   note: 最后编辑时间
   range: '2025-09-12 00:05:00,2025-09-12 00:15:00,2025-09-12 00:25:00,2025-09-12 00:35:00,2025-09-12 00:45:00'
 - field: version

@@ -46,7 +46,7 @@ $case->title->range('测试用例1,测试用例2,测试用例3,测试用例4,测
 $case->type->range('feature{10},performance{5},config{3},install{2}');
 $case->pri->range('1-4');
 $case->status->range('normal');
-$case->createdBy->range('admin');
+$case->openedBy->range('admin');
 $case->deleted->range('0');
 $case->gen(20);
 

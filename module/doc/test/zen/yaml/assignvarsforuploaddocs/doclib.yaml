@@ -51,13 +51,13 @@ fields:
   prefix: ""
   postfix: ""
 
-- field: createdBy
+- field: addedBy
   note: 创建者
   range: admin
   prefix: ""
   postfix: ""
 
-- field: createdDate
+- field: addedDate
   note: 创建时间
   range: (-1M)-(now):1D
   format: YYYY-MM-DD hh:mm:ss

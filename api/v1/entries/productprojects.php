@@ -35,8 +35,8 @@ class productProjectsEntry extends entry
             {
                 foreach($project->hours as $field => $value) $project->$field = $value;
 
-                $project  = $this->filterFields($project, 'id,name,code,model,type,budget,budgetUnit,parent,begin,end,status,createdBy,createdDate,PM,delay,progress,' . $appendFields);
-                $result[] = $this->format($project, 'createdDate:time,editedDate:time,closedDate:time,canceledDate:time');
+                $project  = $this->filterFields($project, 'id,name,code,model,type,budget,budgetUnit,parent,begin,end,status,openedBy,openedDate,PM,delay,progress,' . $appendFields);
+                $result[] = $this->format($project, 'openedDate:time,lastEditedDate:time,closedDate:time,canceledDate:time');
             }
 
             $data = array();
@@ -85,7 +85,7 @@ class productProjectsEntry extends entry
 
         $project = $this->loadModel('project')->getByID($data->id);
 
-        return $this->send(201, $this->format($project, 'createdDate:time,editedDate:time,closedDate:time,canceledDate:time'));
+        return $this->send(201, $this->format($project, 'openedDate:time,lastEditedDate:time,closedDate:time,canceledDate:time'));
     }
 
     /**

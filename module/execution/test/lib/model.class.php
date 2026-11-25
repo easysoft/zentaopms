@@ -222,7 +222,7 @@ class executionModelTest extends baseTest
         $createFields = array('project' => (int)$project, 'name' => '', 'code' => '', 'begin' => $beginData, 'end' => $endData,
             'lifetime' => 'short', 'status' => 'wait', 'products' => $products, 'days' => $days, 'type' => 'sprint',
             'plans' => $plans, 'team' => '', 'PO' => '', 'QD' => '', 'PM' => '', 'RD' => '', 'whitelist' => '',
-            'desc' => '', 'acl' => 'private', 'percent' => '0', 'createdBy' => 'admin', 'createdDate' => date('Y-m-d H:i:s'));
+            'desc' => '', 'acl' => 'private', 'percent' => '0', 'openedBy' => 'admin', 'openedDate' => date('Y-m-d H:i:s'));
 
         $execution = new stdclass();
         foreach($createFields as $field => $defaultValue) $execution->$field = $defaultValue;
@@ -1394,8 +1394,8 @@ class executionModelTest extends baseTest
             $task->type         = 'devel';
             $task->consumed     = 0;
             $task->status       = 'wait';
-            $task->createdDate   = $now;
-            $task->createdBy     = $this->instance->app->user->account;
+            $task->openedDate   = $now;
+            $task->openedBy     = $this->instance->app->user->account;
 
             $tasks[$bugID] = $task;
         }
@@ -2702,8 +2702,8 @@ class executionModelTest extends baseTest
         $executionData->whitelist = '';
         $executionData->plans = array();
         $executionData->hasProduct = $project->hasProduct;
-        $executionData->createdBy = $this->instance->app->user->account;
-        $executionData->createdDate = helper::now();
+        $executionData->openedBy = $this->instance->app->user->account;
+        $executionData->openedDate = helper::now();
         $executionData->parent = $projectID;
         $executionData->isTpl = $project->isTpl;
         if($project->code) $executionData->code = $project->code;
@@ -3830,7 +3830,7 @@ class executionModelTest extends baseTest
     {
         if($executionID <= 0) return false;
 
-        $execution = $this->instance->dao->select('id,status,realBegan,editedBy,editedDate')
+        $execution = $this->instance->dao->select('id,status,realBegan,lastEditedBy,lastEditedDate')
             ->from(TABLE_EXECUTION)
             ->where('id')->eq($executionID)
             ->fetch();
