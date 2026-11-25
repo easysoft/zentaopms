@@ -392,12 +392,8 @@ class testcase extends control
         $this->view->customFields = $customFields;
         $this->view->showFields   = $this->config->testcase->custom->createFields;
 
-        /*
-         * TODO【创建表单缓存来源-用例页保留 extras】
-         * 改动：在解析 extras 之前把原始值写入视图变量。
-         * 逻辑：创建页 loadUrl 需要回写 extras 以保留 from=global；解析后原值已被替换。
-         * 影响：仅 testcase 创建页；依赖 $output 的既有逻辑不变。
-         */
+        $this->view->extras       = $extras;
+
         $extras = str_replace(array(',', ' '), array('&', ''), $extras);
         parse_str($extras, $output);
 
