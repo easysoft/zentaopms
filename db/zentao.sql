@@ -2066,6 +2066,7 @@ CREATE INDEX `status_leaseEnd` ON `zt_queue`(`status`, `leaseEnd`, `id`);
 CREATE INDEX `cron_id` ON `zt_queue`(`cron`, `id`);
 CREATE INDEX `status_createdDate` ON `zt_queue`(`status`, `createdDate`, `id`);
 
+-- DROP TABLE IF EXISTS `zt_queueexec`;
 CREATE TABLE IF NOT EXISTS `zt_queueexec` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '执行记录ID，自增主键',
   `queueID` bigint unsigned NOT NULL DEFAULT 0 COMMENT '关联的队列任务ID',
@@ -2092,6 +2093,7 @@ CREATE TABLE IF NOT EXISTS `zt_queueexec` (
 ) ENGINE=InnoDB COMMENT='任务队列执行记录表';
 CREATE INDEX `queueID_attempt` ON `zt_queueexec`(`queueID`, `attempt`);
 
+-- DROP TABLE IF EXISTS `zt_servernode`;
 CREATE TABLE IF NOT EXISTS `zt_servernode` (
   `id` int unsigned NOT NULL AUTO_INCREMENT COMMENT '节点记录ID，自增主键',
   `nodeID` varchar(64) NOT NULL DEFAULT '' COMMENT '节点唯一标识，也用于控制类保留节点',
