@@ -66,6 +66,7 @@ $lang->artifact->selectHandleType = '请选择处理方式';
 $lang->artifact->renameTip        = '有重复名字，请重命名';
 $lang->artifact->overwrite        = '覆盖';
 $lang->artifact->fileName         = '文件名称';
+$lang->artifact->downloadAddress  = '下载地址';
 $lang->artifact->nameExists       = '当前名称已存在';
 $lang->artifact->nameRequired     = '请输入文件名称';
 $lang->artifact->renameExists     = '已存在相同内容的同名文件 请修改名字再次尝试';
