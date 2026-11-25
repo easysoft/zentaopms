@@ -19,6 +19,7 @@ window.loadAll = function()
                 loadModuleMenu(executionID);
                 loadExecutionStories(executionID);
                 loadExecutionMembers(executionID);
+                loadExecutionParentTasks(executionID);
             }
             else
             {
@@ -47,6 +48,28 @@ function loadModuleMenu(executionID)
         let $modulePicker = $('[name=module]').zui('picker');
         $modulePicker.render({items: moduleItems});
         $modulePicker.$.setValue(oldModuleID);
+    });
+}
+
+/**
+ * 加载执行的父任务候选列表。
+ * Load parent tasks of the execution.
+ *
+ * @param  int    $executionID
+ * @access public
+ * @return void
+ */
+function loadExecutionParentTasks(executionID)
+{
+    const $parent = $('[name=parent]').zui('picker');
+    $parent.render({items: []});
+    $parent.$.setValue('');
+
+    const link = $.createLink('task', 'ajaxGetParentTasks', 'executionID=' + executionID + '&taskID=' + taskID);
+    $.getJSON(link, function(parentItems)
+    {
+        if(!Array.isArray(parentItems) || String(executionID) !== String($('[name=execution]').val())) return;
+        $parent.render({items: parentItems});
     });
 }
 
