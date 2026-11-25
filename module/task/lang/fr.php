@@ -337,6 +337,7 @@ $lang->task->error->estimateNumber    = '"Les estimations" doivent toujours êtr
 $lang->task->error->leftNumber        = '"Entrez" doit être numérique.';
 $lang->task->error->recordMinus       = '%s should not be negative number.';
 $lang->task->error->consumedSmall     = '"Coût Total" doit être > au dernier chiffre.';
+$lang->task->error->consumedSmallTip  = '"Coût Total" doit être > au dernier chiffre %s.';
 $lang->task->error->dateEmpty         = 'Please enter "Date"';
 $lang->task->error->consumedThisTime  = 'Entrez le "Coût en Heures"';
 $lang->task->error->left              = 'Entrez les "Heures Restantes"';

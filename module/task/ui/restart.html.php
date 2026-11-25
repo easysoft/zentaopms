@@ -12,10 +12,12 @@ namespace zin;
 
 $fields = useFields('task.restart');
 
+$recordedConsumed = !empty($currentTeam) ? (float)$currentTeam->consumed : (float)$task->consumed;
+
 jsVar('confirmFinish', $lang->task->confirmFinish);
 jsVar('confirmTeamFinish', $lang->task->confirmTeamFinish);
-jsVar('consumedSmallError', $lang->task->error->consumedSmall);
-jsVar('recordedConsumed', !empty($currentTeam) ? (float)$currentTeam->consumed : (float)$task->consumed);
+jsVar('consumedSmallError', sprintf($lang->task->error->consumedSmallTip, helper::formatEffort($recordedConsumed)));
+jsVar('recordedConsumed', $recordedConsumed);
 jsVar('currentTeam', $currentTeam);
 
 modalHeader();

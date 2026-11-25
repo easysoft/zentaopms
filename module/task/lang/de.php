@@ -337,6 +337,7 @@ $lang->task->error->estimateNumber    = '"Schätzungen" müssen immer eine posit
 $lang->task->error->leftNumber        = '"Left" must be numbers.';
 $lang->task->error->recordMinus       = '%s should not be negative number.';
 $lang->task->error->consumedSmall     = '"Genutzt" muss larger than before.';
+$lang->task->error->consumedSmallTip  = '"Genutzt" muss larger than before %s.';
 $lang->task->error->dateEmpty         = 'Please enter "Date"';
 $lang->task->error->consumedThisTime  = 'Bitte geben Sie die Stunden an';
 $lang->task->error->left              = 'Bitte geben Sie die verbleibenden Stunden an"';
