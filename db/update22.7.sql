@@ -2303,8 +2303,6 @@ DELETE FROM `zt_cron` WHERE `command` = 'moduleName=errorlog&methodName=deleteLo
 
 DELETE FROM `zt_grouppriv` WHERE `module` = 'ci' AND `method` = 'checkCompileStatus';
 
-CREATE TEMPORARY TABLE `tmp_queue_audit_legacy` AS SELECT `id`, `type`, `command` FROM `zt_queue`;
-CREATE INDEX `tmp_queue_audit_legacy_id` ON `tmp_queue_audit_legacy` (`id`);
 ALTER TABLE `zt_queue`
   ADD COLUMN `createdBy` varchar(30) NOT NULL DEFAULT '',
   ADD COLUMN `editedBy` varchar(30) NOT NULL DEFAULT '',
@@ -2335,43 +2333,44 @@ ALTER TABLE `zt_queue`
   MODIFY COLUMN `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '队列任务ID，自增主键',
   MODIFY COLUMN `cron` int unsigned NOT NULL DEFAULT 0 COMMENT '关联的定时任务ID，0表示非定时任务',
   MODIFY COLUMN `startedDate` datetime DEFAULT NULL COMMENT '首次开始执行时间',
-  MODIFY COLUMN `status` varchar(16) NOT NULL DEFAULT 'queued' COMMENT '任务状态：queued待执行，retrying待重试，running执行中，succeeded成功，failed失败，canceled已取消',
+  MODIFY COLUMN `status` varchar(16) NOT NULL DEFAULT 'queued' COMMENT '任务状态：queued待执行，retrying待重试，running执行中，succeeded成功，failed失败，canceled已取消';
+
+UPDATE `zt_queue`
+SET `uuid`           = UUID(),
+    `channel`        = 'default',
+    `handler`        = 'cron',
+    `payload`        = JSON_OBJECT('type', `type`, 'command', `command`),
+    `attempts`       = CASE WHEN `status` = 'doing' THEN 1 ELSE 0 END,
+    `status`         = CASE `status`
+                           WHEN 'wait'  THEN 'queued'
+                           WHEN 'doing' THEN 'retrying'
+                           WHEN 'done'  THEN 'succeeded'
+                           ELSE COALESCE(NULLIF(`status`, ''), 'queued')
+                       END,
+    `maxAttempts`    = 3,
+    `availableDate`  = COALESCE(`createdDate`, NOW()),
+    `timeoutSeconds` = 300,
+    `idempotencyKey` = CONCAT('legacy-queue-', `id`),
+    `traceID`        = UUID(),
+    `createdBy`      = 'system',
+    `editedDate`     = COALESCE(`createdDate`, NOW())
+WHERE `uuid` = '' OR `uuid` IS NULL;
+
+ALTER TABLE `zt_queue`
   DROP INDEX `uk_cron_pending`,
   DROP COLUMN `type`,
   DROP COLUMN `command`,
   DROP COLUMN `pending`,
   DROP COLUMN `execId`,
   DROP COLUMN `deleted`,
+  COMMENT = '持久化任务队列表';
+
+ALTER TABLE `zt_queue`
+  ADD UNIQUE KEY `uuid` (`uuid`),
   ADD UNIQUE KEY `channel_idempotencyKey` (`channel`, `idempotencyKey`),
   ADD KEY `channel_status_availableDate` (`channel`, `status`, `availableDate`, `priority`, `id`),
   ADD KEY `status_leaseEnd` (`status`, `leaseEnd`, `id`),
-  ADD KEY `cron_id` (`cron`, `id`),
-  COMMENT = '持久化任务队列表';
-
-UPDATE `zt_queue` AS `q`
-INNER JOIN `tmp_queue_audit_legacy` AS `l` ON `l`.`id` = `q`.`id`
-SET `q`.`uuid`           = UUID(),
-    `q`.`channel`        = 'default',
-    `q`.`handler`        = 'cron',
-    `q`.`payload`        = JSON_OBJECT('type', `l`.`type`, 'command', `l`.`command`),
-    `q`.`attempts`       = CASE WHEN `q`.`status` = 'doing' THEN 1 ELSE 0 END,
-    `q`.`status`         = CASE `q`.`status`
-                               WHEN 'wait'  THEN 'queued'
-                               WHEN 'doing' THEN 'retrying'
-                               WHEN 'done'  THEN 'succeeded'
-                               ELSE COALESCE(NULLIF(`q`.`status`, ''), 'queued')
-                           END,
-    `q`.`maxAttempts`    = 3,
-    `q`.`availableDate`  = COALESCE(`q`.`createdDate`, NOW()),
-    `q`.`timeoutSeconds` = 300,
-    `q`.`idempotencyKey` = CONCAT('legacy-queue-', `q`.`id`),
-    `q`.`traceID`        = UUID(),
-    `q`.`createdBy`      = 'system',
-    `q`.`editedDate`     = COALESCE(`q`.`createdDate`, NOW());
-
-ALTER TABLE `zt_queue` ADD UNIQUE KEY `uuid` (`uuid`);
-
-DROP TEMPORARY TABLE `tmp_queue_audit_legacy`;
+  ADD KEY `cron_id` (`cron`, `id`);
 
 INSERT INTO `zt_servernode` (`nodeID`, `nodeType`, `tokenHash`, `state`, `role`, `version`, `startedDate`, `editedDate`) VALUES
 ('__cron_mode__', 'control', '', 'stopped', '', '0', NOW(), NOW()),
