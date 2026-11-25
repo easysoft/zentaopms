@@ -16,7 +16,7 @@ $recordedConsumed = !empty($currentTeam) ? (float)$currentTeam->consumed : (floa
 
 jsVar('confirmFinish', $lang->task->confirmFinish);
 jsVar('confirmTeamFinish', $lang->task->confirmTeamFinish);
-jsVar('consumedSmallError', $lang->task->error->consumedSmall . helper::formatEffort($recordedConsumed));
+jsVar('consumedSmallError', sprintf($lang->task->error->consumedSmallTip, helper::formatEffort($recordedConsumed)));
 jsVar('recordedConsumed', $recordedConsumed);
 jsVar('currentTeam', $currentTeam);
 

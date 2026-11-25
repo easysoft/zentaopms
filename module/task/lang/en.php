@@ -339,6 +339,7 @@ $lang->task->error->estimateNumber    = 'Initial Estimation must be a positive n
 $lang->task->error->leftNumber        = 'Remaining must be a number.';
 $lang->task->error->recordMinus       = '%s cannot be a negative number.';
 $lang->task->error->consumedSmall     = 'Total Cost must be greater than the previous spent hours.';
+$lang->task->error->consumedSmallTip  = 'Total Cost must be greater than the previous spent hours %s.';
 $lang->task->error->dateEmpty         = 'Please enter the Date.';
 $lang->task->error->consumedThisTime  = 'Please enter the Cost.';
 $lang->task->error->left              = 'Please enter the Remaining.';
