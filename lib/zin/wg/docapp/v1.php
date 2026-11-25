@@ -268,8 +268,8 @@ class docApp extends wg
         $langData->tableCols['title']      = $lang->doc->title;
         $langData->tableCols['collects']   = $lang->doc->collect;
         $langData->tableCols['views']      = $lang->doc->views;
-        $langData->tableCols['createdBy']    = $lang->doc->createdBy;
-        $langData->tableCols['createdDate']  = $lang->doc->createdDate;
+        $langData->tableCols['addedBy']    = $lang->doc->addedBy;
+        $langData->tableCols['addedDate']  = $lang->doc->addedDate;
         $langData->tableCols['editedBy']   = $lang->doc->editedBy;
         $langData->tableCols['editedDate'] = $lang->doc->editedDate;
         $langData->tableCols['actions']    = $lang->actions;
@@ -284,8 +284,8 @@ class docApp extends wg
         $langData->fileTableCols['objectName'] = $lang->doc->source;
         $langData->fileTableCols['extension']  = $lang->doc->extension;
         $langData->fileTableCols['size']       = $lang->doc->size;
-        $langData->fileTableCols['createdBy']    = $lang->doc->createdBy;
-        $langData->fileTableCols['createdDate']  = $lang->doc->createdDate;
+        $langData->fileTableCols['addedBy']    = $lang->doc->addedBy;
+        $langData->fileTableCols['addedDate']  = $lang->doc->addedDate;
         $langData->fileTableCols['actions']    = $lang->actions;
 
         /**

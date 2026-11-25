@@ -47,6 +47,6 @@ fields:
 - field: status
   note: 状态
   range: ['wait','doing','done','closed','cancel']
-- field: createdBy
+- field: openedBy
   note: 创建者
   range: ['admin','user1','user2','tester','pm']
