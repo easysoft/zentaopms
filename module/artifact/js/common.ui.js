@@ -228,7 +228,7 @@ window.copyArtifactDownloadLink = function(event)
         console.warn('[artifact] Failed to create absolute download link.', error);
     }
 
-    copyArtifactTextToClipboard(`${copyFileName}：${name}\n${copyDownloadAddress}：${absoluteLink}`);
+    copyArtifactTextToClipboard(`${copyFileName}: ${name}\n${copyDownloadAddress}: ${absoluteLink}`);
 };
 
 function copyArtifactTextToClipboard(command)
