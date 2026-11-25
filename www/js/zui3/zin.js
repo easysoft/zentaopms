@@ -77,14 +77,11 @@
         else request.headers['X-ZIN-Request-ID'] = generateRequestID();
     }
 
-    if(zui.Ajax && zui.Ajax.globalBeforeSends) zui.Ajax.globalBeforeSends.push(addRequestIDToAjax);
-
-    /*
-     * TODO【创建表单缓存来源-全局请求头注册】
-     * 改动：在 addRequestIDToAjax 之后注册 addSourceToAjax。
-     * 逻辑：requestContent 之外的模态等 ajax 请求也需要携带来源。
-     * 影响：所有 zui.Ajax 全局请求；无来源时函数直接返回。
-     */
+    if(zui.Ajax && zui.Ajax.globalBeforeSends)
+    {
+        zui.Ajax.globalBeforeSends.push(addRequestIDToAjax);
+        zui.Ajax.globalBeforeSends.push(addSourceToAjax);
+    }
 
     const fetchedErrorLogIDs = new Set();
 
@@ -673,16 +670,9 @@
             'X-ZIN-UID': zui.uid ? zui.uid() : ''
         };
         if(options.modal) headers['X-Zui-Modal'] = 'true';
+        const source = options.source || window.formAutoSaveSource || '';
+        if(source) headers['X-ZIN-Source'] = source;
         if(isTutorial && top.getCurrentStepID) headers['X-ZIN-Tutorial'] = top.getCurrentStepID();
-
-        /*
-         * TODO【创建表单缓存来源-请求头】
-         * 改动：页面与局部刷新请求写入 X-ZIN-Source。
-         * 设计（伪代码）：
-         *   const source = options.source || window.formAutoSaveSource || '';
-         *   if(source) headers['X-ZIN-Source'] = source;
-         * 影响：仅 requestContent 发起的请求；其他 ajax 由 addSourceToAjax 补充。
-         */
         const requestMethod = (options.method || 'GET').toUpperCase();
         if(!options.cache && options.cache !== false) options.cache = !!(requestMethod === 'GET' && config.clientCache && !options.partial);
         if(options.cache === true) options.cache = url + (url.includes('?') ? '&zin=' : '?zin=') + encodeURIComponent(selectors.join(','));
@@ -1613,6 +1603,24 @@
      */
     function addSourceToAjax(request)
     {
+        if(!request || !request.headers) return;
+
+        const currentConfig = window.config || config;
+        if(currentConfig.currentModule === 'index') return;
+
+        const pageSource = currentConfig.currentMethod === 'create' ? '' : currentConfig.sourceKey;
+        const source = window.formAutoSaveSource || pageSource || '';
+        if(!source) return;
+
+        if(typeof request.headers.has === 'function')
+        {
+            if(request.headers.has('X-ZIN-Source')) return;
+            request.headers.set('X-ZIN-Source', source);
+            return;
+        }
+
+        if(Object.prototype.hasOwnProperty.call(request.headers, 'X-ZIN-Source')) return;
+        request.headers['X-ZIN-Source'] = source;
     }
 
     /**
@@ -1638,20 +1646,11 @@
             options.url = url;
         }
 
-        /*
-         * TODO【创建表单缓存来源-点击携带】
-         * 改动：确定本次打开的来源键并写入 options.source。
-         * 逻辑：优先使用当前创建页已注入的来源，其次是入口页面的来源；外层 index 不读取自身来源。
-         * 设计（伪代码）：
-         *   if(!options.source)
-         *   {
-         *       const currentConfig = window.config || config;
-         *       options.source = window.formAutoSaveSource
-         *           || (currentConfig.currentModule === 'index' ? '' : currentConfig.sourceKey)
-         *           || '';
-         *   }
-         * 影响：所有经 openUrl 打开的页面；避免直开创建页继承 index-app-0。
-         */
+        if(!options.source)
+        {
+            const currentConfig = window.config || config;
+            options.source = window.formAutoSaveSource || (currentConfig.currentModule === 'index' ? '' : currentConfig.sourceKey) || '';
+        }
 
         if(typeof url === 'string' && url.includes('#'))
         {
@@ -1697,17 +1696,14 @@
                 }
                 if(load === 'modal')
                 {
-                    /*
-                     * TODO【创建表单缓存来源-模态请求携带】
-                     * 改动：存在 options.source 时，为模态请求追加 X-ZIN-Source。
-                     * 逻辑：保留原有 X-ZUI-Modal，避免影响模态识别。
-                     * 设计（伪代码）：
-                     *   options.request = $.extend({}, options.request, {
-                     *       headers: $.extend({'X-ZUI-Modal': 'true'}, options.request?.headers,
-                     *           {'X-ZIN-Source': options.source})
-                     *   });
-                     * 影响：仅 load === 'modal' 的打开方式。
-                     */
+                    if(options.source)
+                    {
+                        options.request = $.extend({}, options.request, {
+                            headers: $.extend({'X-ZUI-Modal': 'true'}, options.request && options.request.headers, {
+                                'X-ZIN-Source': options.source
+                            })
+                        });
+                    }
                     if(!options.target && event) options.target = $(event.target).closest('.modal').attr('id');
                     return loadModal(options);
                 }
@@ -1720,12 +1716,7 @@
 
         if(typeof options.back === 'string') return goBack(options.back, url);
 
-        /*
-         * TODO【创建表单缓存来源-选项传递】
-         * 改动：把 options 传给 openPage，使来源经父级 openApp 转交目标 iframe。
-         * 影响：仅 openUrl 的页面打开分支。
-         */
-        return openPage(url, options.app);
+        return openPage(url, options.app, options);
     }
 
     /**
