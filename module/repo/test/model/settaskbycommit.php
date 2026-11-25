@@ -60,7 +60,7 @@ $taskData->type->range('design,devel,misc');
 $taskData->consumed->range('3,4,10');
 $taskData->left->range('0,1,4');
 $taskData->status->range('wait,doing,doing');
-$taskData->createdBy->range('admin');
+$taskData->openedBy->range('admin');
 $taskData->deleted->range('0');
 $taskData->mode->range('none');
 $taskData->gen(3);

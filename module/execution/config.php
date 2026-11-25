@@ -72,15 +72,15 @@ $config->execution->search['fields']['story']          = $lang->task->story;
 if($config->vision != 'lite') $config->execution->search['fields']['fromBug'] = $lang->task->fromBugID;
 $config->execution->search['fields']['closedReason']   = $lang->task->closedReason;
 
-$config->execution->search['fields']['createdBy']       = $lang->task->createdBy;
+$config->execution->search['fields']['openedBy']       = $lang->task->openedBy;
 $config->execution->search['fields']['finishedBy']     = $lang->task->finishedBy;
 $config->execution->search['fields']['closedBy']       = $lang->task->closedBy;
 $config->execution->search['fields']['canceledBy']     = $lang->task->canceledBy;
-$config->execution->search['fields']['editedBy']   = $lang->task->editedBy;
+$config->execution->search['fields']['lastEditedBy']   = $lang->task->lastEditedBy;
 
 $config->execution->search['fields']['mailto']         = $lang->task->mailto;
 
-$config->execution->search['fields']['createdDate']     = $lang->task->createdDate;
+$config->execution->search['fields']['openedDate']     = $lang->task->openedDate;
 $config->execution->search['fields']['deadline']       = $lang->task->deadline;
 $config->execution->search['fields']['estStarted']     = $lang->task->estStarted;
 $config->execution->search['fields']['realStarted']    = $lang->task->realStarted;
@@ -88,7 +88,7 @@ $config->execution->search['fields']['assignedDate']   = $lang->task->assignedDa
 $config->execution->search['fields']['finishedDate']   = $lang->task->finishedDate;
 $config->execution->search['fields']['closedDate']     = $lang->task->closedDate;
 $config->execution->search['fields']['canceledDate']   = $lang->task->canceledDate;
-$config->execution->search['fields']['editedDate'] = $lang->task->editedDate;
+$config->execution->search['fields']['lastEditedDate'] = $lang->task->lastEditedDate;
 $config->execution->search['fields']['activatedDate']  = $lang->task->activatedDate;
 
 $config->execution->search['params']['name']           = array('operator' => 'include', 'control' => 'input',  'values' => '');
@@ -109,15 +109,15 @@ $config->execution->search['params']['story']          = array('operator' => '='
 $config->execution->search['params']['fromBug']        = array('operator' => '=',       'control' => 'input',  'values' => $lang->task->typeList);
 $config->execution->search['params']['closedReason']   = array('operator' => '=',       'control' => 'select', 'values' => $lang->task->reasonList);
 
-$config->execution->search['params']['createdBy']       = array('operator' => '=',       'control' => 'select', 'values' => 'users');
+$config->execution->search['params']['openedBy']       = array('operator' => '=',       'control' => 'select', 'values' => 'users');
 $config->execution->search['params']['finishedBy']     = array('operator' => '=',       'control' => 'select', 'values' => 'users');
 $config->execution->search['params']['closedBy']       = array('operator' => '=',       'control' => 'select', 'values' => 'users');
 $config->execution->search['params']['canceledBy']     = array('operator' => '=',       'control' => 'select', 'values' => 'users');
-$config->execution->search['params']['editedBy']   = array('operator' => '=',       'control' => 'select', 'values' => 'users');
+$config->execution->search['params']['lastEditedBy']   = array('operator' => '=',       'control' => 'select', 'values' => 'users');
 
 $config->execution->search['params']['mailto']         = array('operator' => 'include', 'control' => 'select', 'values' => 'users');
 
-$config->execution->search['params']['createdDate']     = array('operator' => '=',      'control' => 'date',  'values' => '');
+$config->execution->search['params']['openedDate']     = array('operator' => '=',      'control' => 'date',  'values' => '');
 $config->execution->search['params']['deadline']       = array('operator' => '=',      'control' => 'date',  'values' => '');
 $config->execution->search['params']['estStarted']     = array('operator' => '=',      'control' => 'date',  'values' => '');
 $config->execution->search['params']['realStarted']    = array('operator' => '=',      'control' => 'date',  'values' => '');
@@ -125,7 +125,7 @@ $config->execution->search['params']['assignedDate']   = array('operator' => '='
 $config->execution->search['params']['finishedDate']   = array('operator' => '=',      'control' => 'date',  'values' => '');
 $config->execution->search['params']['closedDate']     = array('operator' => '=',      'control' => 'date',  'values' => '');
 $config->execution->search['params']['canceledDate']   = array('operator' => '=',      'control' => 'date',  'values' => '');
-$config->execution->search['params']['editedDate'] = array('operator' => '=',      'control' => 'date',  'values' => '');
+$config->execution->search['params']['lastEditedDate'] = array('operator' => '=',      'control' => 'date',  'values' => '');
 $config->execution->search['params']['activatedDate']  = array('operator' => '=',      'control' => 'date',  'values' => '');
 
 $app->loadLang('execution');
@@ -136,14 +136,14 @@ $config->execution->all->search['fields']['id']             = $lang->execution->
 $config->execution->all->search['fields']['status']         = $lang->execution->execStatus;
 $config->execution->all->search['fields']['project']        = $lang->execution->project;
 $config->execution->all->search['fields']['PM']             = $lang->execution->owner;
-$config->execution->all->search['fields']['createdBy']       = $lang->execution->createdBy;
-$config->execution->all->search['fields']['createdDate']     = $lang->execution->createdDate;
+$config->execution->all->search['fields']['openedBy']       = $lang->execution->openedBy;
+$config->execution->all->search['fields']['openedDate']     = $lang->execution->openedDate;
 $config->execution->all->search['fields']['begin']          = $lang->execution->begin;
 $config->execution->all->search['fields']['end']            = $lang->execution->end;
 $config->execution->all->search['fields']['realBegan']      = $lang->execution->realBegan;
 $config->execution->all->search['fields']['realEnd']        = $lang->execution->realEnd;
 $config->execution->all->search['fields']['closedBy']       = $lang->execution->closedBy;
-$config->execution->all->search['fields']['editedDate'] = $lang->execution->editedDate;
+$config->execution->all->search['fields']['lastEditedDate'] = $lang->execution->lastEditedDate;
 $config->execution->all->search['fields']['closedDate']     = $lang->execution->closedDate;
 
 $config->execution->all->search['params']['name']           = array('operator' => 'include', 'control' => 'input',  'values' => '');
@@ -151,14 +151,14 @@ $config->execution->all->search['params']['id']             = array('operator' =
 $config->execution->all->search['params']['status']         = array('operator' => '=',       'control' => 'select', 'values' => array('') + $lang->execution->statusList);
 $config->execution->all->search['params']['project']        = array('operator' => '=',       'control' => 'select', 'values' => '');
 $config->execution->all->search['params']['PM']             = array('operator' => '=',       'control' => 'select', 'values' => 'users');
-$config->execution->all->search['params']['createdBy']       = array('operator' => '=',       'control' => 'select', 'values' => 'users');
-$config->execution->all->search['params']['createdDate']     = array('operator' => '=',       'control' => 'date',  'values' => '');
+$config->execution->all->search['params']['openedBy']       = array('operator' => '=',       'control' => 'select', 'values' => 'users');
+$config->execution->all->search['params']['openedDate']     = array('operator' => '=',       'control' => 'date',  'values' => '');
 $config->execution->all->search['params']['begin']          = array('operator' => '=',       'control' => 'date',  'values' => '');
 $config->execution->all->search['params']['end']            = array('operator' => '=',       'control' => 'date',  'values' => '');
 $config->execution->all->search['params']['realBegan']      = array('operator' => '=',       'control' => 'date',  'values' => '');
 $config->execution->all->search['params']['realEnd']        = array('operator' => '=',       'control' => 'date',  'values' => '');
 $config->execution->all->search['params']['closedBy']       = array('operator' => '=',       'control' => 'select', 'values' => 'users');
-$config->execution->all->search['params']['editedDate'] = array('operator' => '=',       'control' => 'date',  'values' => '');
+$config->execution->all->search['params']['lastEditedDate'] = array('operator' => '=',       'control' => 'date',  'values' => '');
 $config->execution->all->search['params']['closedDate']     = array('operator' => '=',       'control' => 'date',  'values' => '');
 
 $config->printKanban = new stdClass();

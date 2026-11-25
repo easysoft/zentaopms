@@ -4,13 +4,19 @@
  */
 class olapSyncState
 {
+    /**
+     * 同步状态版本。2 表示 watermarkTime 使用应用时区（与业务字段同源）；
+     * 低于该版本的状态行在下一轮执行一次全量以修正旧水位。
+     */
+    public const STATE_VERSION = 2;
+
     private const STATE_COLUMNS = 'id,sourceTable,sourceType,syncMode,schemaVersion,schemaHash,watermarkID,watermarkTime,activeGeneration,status,leaseOwner,leaseEnd,lastErrorCode,lastError,lastSuccessAt,lastFullAt,createdDate,editedDate,version';
 
     private ?object $dao;
     private int $leaseSeconds;
     private $clock;
 
-    public function __construct(?object $dao = null, int $leaseSeconds = 900, ?callable $clock = null)
+    public function __construct(?object $dao = null, int $leaseSeconds = 300, ?callable $clock = null)
     {
         $this->dao          = $dao;
         $this->leaseSeconds = max(30, $leaseSeconds);
@@ -54,7 +60,7 @@ class olapSyncState
                 'sourceTable'     => $table,
                 'sourceType'      => $spec['sourceType'] ?? 'builtin',
                 'syncMode'        => $spec['mode'],
-                'schemaVersion'   => 1,
+                'schemaVersion'   => self::STATE_VERSION,
                 'schemaHash'      => $spec['schemaHash'] ?? '',
                 'watermarkID'     => 0,
                 'watermarkTime'   => null,
@@ -156,7 +162,10 @@ class olapSyncState
             ->where('id')->eq((int)$row->id)
             ->andWhere('leaseOwner')->eq((string)($row->leaseOwner ?? ''))
             ->exec();
-        return (int)$affected === 1 ? $this->get((string)$row->sourceTable) : null;
+        $current = $this->get((string)$row->sourceTable);
+        if((int)$affected === 1) return $current;
+        if($current === null || (string)($current->leaseOwner ?? '') !== (string)($row->leaseOwner ?? '') || empty($current->leaseEnd) || (string)$current->leaseEnd < $now) return null;
+        return $current;
     }
 
     /**
@@ -220,7 +229,7 @@ class olapSyncState
             $this->dao->update(TABLE_OLAPSYNC)
                 ->set('sourceType')->eq($spec['sourceType'] ?? 'builtin')
                 ->set('syncMode')->eq($spec['mode'])
-                ->set('schemaVersion')->eq(1)
+                ->set('schemaVersion')->eq(self::STATE_VERSION)
                 ->set('schemaHash')->eq($spec['schemaHash'] ?? '')
                 ->where('sourceTable')->eq($table)
                 ->exec();
@@ -306,6 +315,7 @@ class olapSyncState
             ->set('syncMode')->eq($spec['mode'] ?? ($row->syncMode ?? 'snapshot'))
             ->set('sourceType')->eq($spec['sourceType'] ?? ($row->sourceType ?? 'builtin'))
             ->set('schemaHash')->eq($spec['schemaHash'] ?? ($row->schemaHash ?? ''))
+            ->set('schemaVersion')->eq(self::STATE_VERSION)
             ->set('status')->eq('ready')
             ->set('leaseOwner')->eq(null)
             ->set('leaseEnd')->eq(null)

@@ -47,9 +47,9 @@ fields:
   range: [任务详细描述1,任务详细描述2,任务详细描述3]
 - field: version
   range: 1
-- field: createdBy
+- field: openedBy
   range: admin
-- field: createdDate
+- field: openedDate
   range: '2023-01-01 09:00:00':'2023-12-31 18:00:00'
 - field: assignedTo
   range: admin
@@ -79,9 +79,9 @@ fields:
   range: 0
 - field: closedReason
   range: ''
-- field: editedBy
+- field: lastEditedBy
   range: ''
-- field: editedDate
+- field: lastEditedDate
   range: '0000-00-00 00:00:00'
 - field: activation
   range: 0

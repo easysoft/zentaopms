@@ -30,10 +30,10 @@ fields:
 - field: version
   note: 版本号
   range: 1{5}
-- field: createdBy
+- field: openedBy
   note: 创建者
   range: admin{2}, user1{2}, user2{1}
-- field: createdDate
+- field: openedDate
   note: 创建时间
   range: (-15D)-(-5D):2D
   format: YYYY-MM-DD hh:mm:ss

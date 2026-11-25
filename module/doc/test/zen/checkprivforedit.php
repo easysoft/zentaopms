@@ -29,7 +29,7 @@ $tester->app->user->groups  = array(1, 2);
 
 $docTest = new docZenTest();
 
-$makeLib = function(int $id, string $acl, string $createdBy, string $users = ''): object
+$makeLib = function(int $id, string $acl, string $addedBy, string $users = ''): object
 {
     $lib = new stdClass();
     $lib->id      = $id;
@@ -38,7 +38,7 @@ $makeLib = function(int $id, string $acl, string $createdBy, string $users = '')
     $lib->project = 0;
     $lib->execution = 0;
     $lib->acl     = $acl;
-    $lib->createdBy = $createdBy;
+    $lib->addedBy = $addedBy;
     $lib->users   = $users;
     $lib->groups  = '';
     $lib->deleted = 0;
@@ -54,49 +54,49 @@ $privateProductLib->product = 1;
 $openDoc = new stdClass();
 $openDoc->lib     = 101;
 $openDoc->acl     = 'open';
-$openDoc->createdBy = 'admin';
+$openDoc->addedBy = 'admin';
 $openDoc->users   = '';
 $openDoc->groups  = '';
 
 $privateAuthorDoc = new stdClass();
 $privateAuthorDoc->lib     = 101;
 $privateAuthorDoc->acl     = 'private';
-$privateAuthorDoc->createdBy = 'user1';
+$privateAuthorDoc->addedBy = 'user1';
 $privateAuthorDoc->users   = '';
 $privateAuthorDoc->groups  = '';
 
 $privateAdminDoc = new stdClass();
 $privateAdminDoc->lib     = 101;
 $privateAdminDoc->acl     = 'private';
-$privateAdminDoc->createdBy = 'admin';
+$privateAdminDoc->addedBy = 'admin';
 $privateAdminDoc->users   = '';
 $privateAdminDoc->groups  = '';
 
 $editUserDoc = new stdClass();
 $editUserDoc->lib     = 101;
 $editUserDoc->acl     = 'private';
-$editUserDoc->createdBy = 'admin';
+$editUserDoc->addedBy = 'admin';
 $editUserDoc->users   = 'user1,user2';
 $editUserDoc->groups  = '';
 
 $editGroupDoc = new stdClass();
 $editGroupDoc->lib     = 101;
 $editGroupDoc->acl     = 'private';
-$editGroupDoc->createdBy = 'admin';
+$editGroupDoc->addedBy = 'admin';
 $editGroupDoc->users   = '';
 $editGroupDoc->groups  = '2,3';
 
 $unrelatedUserDoc = new stdClass();
 $unrelatedUserDoc->lib     = 101;
 $unrelatedUserDoc->acl     = 'private';
-$unrelatedUserDoc->createdBy = 'admin';
+$unrelatedUserDoc->addedBy = 'admin';
 $unrelatedUserDoc->users   = 'user2';
 $unrelatedUserDoc->groups  = '3,4';
 
 $emptyGroupsDoc = new stdClass();
 $emptyGroupsDoc->lib     = 101;
 $emptyGroupsDoc->acl     = 'private';
-$emptyGroupsDoc->createdBy = 'admin';
+$emptyGroupsDoc->addedBy = 'admin';
 $emptyGroupsDoc->users   = 'user1';
 $emptyGroupsDoc->groups  = '';
 

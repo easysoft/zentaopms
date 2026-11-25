@@ -198,13 +198,13 @@ fields:
   prefix: ""
   postfix: ""
 
-- field: createdBy
+- field: openedBy
   note: 创建者
   range: admin{3},user1{4},user2{4},user3{2},user4{2}
   prefix: ""
   postfix: ""
 
-- field: createdDate
+- field: openedDate
   note: 创建时间
   range: (-30d)-(-1d)
   format: YYYY-MM-DD hh:mm:ss

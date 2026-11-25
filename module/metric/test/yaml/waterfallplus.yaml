@@ -11,7 +11,7 @@ fields:
   range: waterfallplus
 - field: deleted
   range: 0
-- field: createdDate
+- field: openedDate
   range: "20100101 000000-20200101 000000:10D"
   type: timestamp
   format: YYYY-MM-DD

@@ -38,11 +38,11 @@ fields:
   note: 全局ID
   range: '{3}'
   format: ""
-- field: createdBy
+- field: addedBy
   note: 添加者
   range: 'admin{3}'
   format: ""
-- field: createdDate
+- field: addedDate
   note: 添加日期
   range: '2025-01-08 12:30:00{3}'
   format: ""

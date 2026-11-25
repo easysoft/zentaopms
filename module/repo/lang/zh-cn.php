@@ -193,8 +193,9 @@ $lang->repo->task               = '任务';
 
 $lang->repo->title      = '标题';
 $lang->repo->status     = '状态';
+$lang->repo->openedBy   = '创建者';
 $lang->repo->assignedTo = '指派给';
-$lang->repo->createdDate = '创建日期';
+$lang->repo->openedDate = '创建日期';
 
 $lang->repo->actionInfo     = "由%s在%s添加";
 $lang->repo->changes        = "修改记录";

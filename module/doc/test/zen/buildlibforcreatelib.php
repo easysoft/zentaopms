@@ -7,13 +7,13 @@ title=测试 docZen::buildLibForCreateLib();
 timeout=0
 cid=16183
 
-- 测试创建产品类型文档库属性createdBy @admin
+- 测试创建产品类型文档库属性addedBy @admin
 - 测试创建产品类型文档库并关联产品属性product @1
 - 测试创建项目类型文档库并关联项目属性project @2
-- 测试创建执行类型文档库属性createdBy @admin
-- 测试创建API类型文档库属性createdBy @admin
-- 测试创建自定义类型文档库属性createdBy @admin
-- 测试创建我的空间类型文档库属性createdBy @admin
+- 测试创建执行类型文档库属性addedBy @admin
+- 测试创建API类型文档库属性addedBy @admin
+- 测试创建自定义类型文档库属性addedBy @admin
+- 测试创建我的空间类型文档库属性addedBy @admin
 
 */
 
@@ -30,7 +30,7 @@ $docTest = new docZenTest();
 
 $_POST['type'] = 'product';
 $_POST['name'] = 'Product Lib';
-r($docTest->buildLibForCreateLibTest()) && p('createdBy') && e('admin'); // 测试创建产品类型文档库
+r($docTest->buildLibForCreateLibTest()) && p('addedBy') && e('admin'); // 测试创建产品类型文档库
 
 $_POST['type'] = 'product';
 $_POST['product'] = 1;
@@ -48,19 +48,19 @@ $_POST['project'] = '';
 $_POST['libType'] = 'lib';
 $_POST['execution'] = 3;
 $_POST['name'] = 'Execution Lib';
-r($docTest->buildLibForCreateLibTest()) && p('createdBy') && e('admin'); // 测试创建执行类型文档库
+r($docTest->buildLibForCreateLibTest()) && p('addedBy') && e('admin'); // 测试创建执行类型文档库
 
 $_POST['type'] = 'api';
 $_POST['execution'] = '';
 $_POST['libType'] = 'api';
 $_POST['name'] = 'API Lib';
-r($docTest->buildLibForCreateLibTest()) && p('createdBy') && e('admin'); // 测试创建API类型文档库
+r($docTest->buildLibForCreateLibTest()) && p('addedBy') && e('admin'); // 测试创建API类型文档库
 
 $_POST['type'] = 'custom';
 $_POST['libType'] = '';
 $_POST['name'] = 'Custom Lib';
-r($docTest->buildLibForCreateLibTest()) && p('createdBy') && e('admin'); // 测试创建自定义类型文档库
+r($docTest->buildLibForCreateLibTest()) && p('addedBy') && e('admin'); // 测试创建自定义类型文档库
 
 $_POST['type'] = 'mine';
 $_POST['name'] = 'Mine Lib';
-r($docTest->buildLibForCreateLibTest()) && p('createdBy') && e('admin'); // 测试创建我的空间类型文档库
+r($docTest->buildLibForCreateLibTest()) && p('addedBy') && e('admin'); // 测试创建我的空间类型文档库

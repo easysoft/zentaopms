@@ -134,11 +134,11 @@ fields:
   note: 发布负责人
   range: admin{3},user1,user2
   format: ""
-- field: createdBy
+- field: openedBy
   note: 创建者
   range: admin{5}
   format: ""
-- field: createdDate
+- field: openedDate
   note: 创建时间
   range: 2023-01-01 10:00:00,2023-02-01 10:00:00,2023-03-01 10:00:00,2023-04-01 10:00:00,2023-05-01 10:00:00
   format: ""
@@ -146,11 +146,11 @@ fields:
   note: 创建版本
   range: 1.0{5}
   format: ""
-- field: editedBy
+- field: lastEditedBy
   note: 最后编辑者
   range: admin{3},user1,user2
   format: ""
-- field: editedDate
+- field: lastEditedDate
   note: 最后编辑时间
   range: 2023-01-15 10:00:00,2023-02-15 10:00:00,2023-03-15 10:00:00,2023-04-15 10:00:00,2023-05-15 10:00:00
   format: ""

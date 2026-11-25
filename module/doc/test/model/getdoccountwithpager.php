@@ -37,7 +37,7 @@ $docTable->lib->range('1');
 $docTable->title->range('测试文档1,测试文档2');
 $docTable->status->range('normal,draft');
 $docTable->vision->range('rnd');
-$docTable->createdBy->range('admin');
+$docTable->addedBy->range('admin');
 $docTable->deleted->range('0');
 $docTable->gen(2);
 

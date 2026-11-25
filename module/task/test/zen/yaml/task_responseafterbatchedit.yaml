@@ -80,14 +80,14 @@ fields:
   postfix: ""
   loop: 0
   format: ""
-- field: createdBy
+- field: openedBy
   note: 创建者
   range: "admin{5}, user1{3}, user2{2}"
   prefix: ""
   postfix: ""
   loop: 0
   format: ""
-- field: createdDate
+- field: openedDate
   note: 创建时间
   range: "(-10D)-(-1D):1D"
   prefix: ""

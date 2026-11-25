@@ -31,7 +31,7 @@ foreach($relation as $key => $story)
         ),
         h::td
         (
-            zget($users, $story->createdBy)
+            zget($users, $story->openedBy)
         ),
         h::td
         (
@@ -70,7 +70,7 @@ h::table
         h::th
         (
             set::width('100px'),
-            $lang->story->createdBy
+            $lang->story->openedBy
         ),
         h::th
         (

@@ -378,7 +378,7 @@ class taskZen extends task
         $this->view->stories        = $this->story->addGradeLabel($stories);
         $this->view->tasks          = $tasks;
         $this->view->taskMembers    = $taskMembers;
-        $this->view->users          = $this->loadModel('user')->getPairs('nodeleted|noclosed', "{$task->createdBy},{$task->canceledBy},{$task->closedBy}");
+        $this->view->users          = $this->loadModel('user')->getPairs('nodeleted|noclosed', "{$task->openedBy},{$task->canceledBy},{$task->closedBy}");
         $this->view->showAllModule  = isset($this->config->execution->task->allModule) ? $this->config->execution->task->allModule : '';
         $this->view->modules        = $this->tree->getTaskOptionMenu($task->execution, 0, $this->view->showAllModule ? 'allModule' : '');
         $this->view->executions     = $executions;
@@ -584,7 +584,7 @@ class taskZen extends task
         /* Check if the fields is valid. */
         if($task->estimate < 0 or $task->left < 0 or $task->consumed < 0) dao::$errors[] = $this->lang->task->error->recordMinus;
         if(!empty($this->config->limitTaskDate)) $this->task->checkEstStartedAndDeadline($oldTask->execution, (string)$task->estStarted, (string)$task->deadline);
-        if(!empty($_POST['editedDate']) && $oldTask->editedDate != $this->post->editedDate) dao::$errors[] = $this->lang->error->editedByOther;
+        if(!empty($_POST['lastEditedDate']) && $oldTask->lastEditedDate != $this->post->lastEditedDate) dao::$errors[] = $this->lang->error->editedByOther;
         if(!helper::isZeroDate($task->finishedDate) && $task->realStarted > $task->finishedDate) dao::$errors['finishedDate'][] = $this->lang->task->error->finishedDateSmall;
         if(dao::isError()) return false;
 
@@ -594,7 +594,7 @@ class taskZen extends task
 
         $task = form::data($formConfig, $task->id)
             ->add('id', $task->id)
-            ->add('editedDate', $now)
+            ->add('lastEditedDate', $now)
             ->setDefault('design', $oldTask->design)
             ->setIF(!$task->assignedTo && !empty($oldTask->team) && !empty($this->post->team), 'assignedTo', $this->task->getAssignedTo4Multi($this->post->team, $oldTask))
             ->setIF($task->assignedTo != $oldTask->assignedTo, 'assignedDate', $now)
@@ -607,7 +607,7 @@ class taskZen extends task
             ->setIF($task->status == 'done'   && empty($task->finishedDate), 'finishedDate', $now)
             ->setIF($task->status == 'cancel' && empty($task->canceledBy),   'canceledBy',   $this->app->user->account)
             ->setIF($task->status == 'cancel' && empty($task->canceledDate), 'canceledDate', $now)
-            ->setIF($task->status == 'cancel', 'assignedTo',   $oldTask->createdBy)
+            ->setIF($task->status == 'cancel', 'assignedTo',   $oldTask->openedBy)
             ->setIF($task->status == 'cancel', 'assignedDate', $now)
             ->setIF($task->status == 'closed' && empty($task->closedBy),     'closedBy',     $this->app->user->account)
             ->setIF($task->status == 'closed' && empty($task->closedDate),   'closedDate',   $now)
@@ -666,8 +666,8 @@ class taskZen extends task
         {
             $prepareTask = new stdclass();
             $prepareTask->id             = $task->id;
-            $prepareTask->editedBy   = $this->app->user->account;
-            $prepareTask->editedDate = $now;
+            $prepareTask->lastEditedBy   = $this->app->user->account;
+            $prepareTask->lastEditedDate = $now;
             $prepareTask->assignedDate   = $now;
             $prepareTask->assignedTo     = $assignedTo;
 
@@ -860,7 +860,7 @@ class taskZen extends task
             $task->status       = 'done';
             $task->finishedBy   = $this->app->user->account;
             $task->finishedDate = $now;
-            $task->assignedTo   = $oldTask->createdBy;
+            $task->assignedTo   = $oldTask->openedBy;
         }
 
         /* Check if the input post data meets the requirements. */
@@ -884,11 +884,11 @@ class taskZen extends task
         $task = form::data($this->config->task->form->cancel, $oldTask->id)
             ->add('id', $oldTask->id)
             ->setDefault('status', 'cancel')
-            ->setDefault('assignedTo', $oldTask->createdBy)
+            ->setDefault('assignedTo', $oldTask->openedBy)
             ->setDefault('assignedDate', $now)
             ->setDefault('finishedBy', '')
-            ->setDefault('canceledBy, editedBy', $this->app->user->account)
-            ->setDefault('canceledDate, editedDate', $now)
+            ->setDefault('canceledBy, lastEditedBy', $this->app->user->account)
+            ->setDefault('canceledDate, lastEditedDate', $now)
             ->setIF(empty($oldTask->finishedDate), 'finishedDate', null)
             ->remove('comment')
             ->get();
@@ -930,8 +930,8 @@ class taskZen extends task
             $task->type       = 'test'; /* Setting the task type to test to prevent duplicate tasks from being created. */
             $task->vision     = $this->config->vision;
             $task->project    = $execution->project;
-            $task->createdBy   = $this->app->user->account;
-            $task->createdDate = $now;
+            $task->openedBy   = $this->app->user->account;
+            $task->openedDate = $now;
 
             $testTasks[] = $task;
         }
@@ -981,7 +981,7 @@ class taskZen extends task
         $now = helper::now();
         $task = form::data($this->config->task->form->finish, $oldTask->id)->add('id', $oldTask->id)
             ->setIF(!$this->post->realStarted && helper::isZeroDate($oldTask->realStarted), 'realStarted', $now)
-            ->setDefault('assignedTo', $oldTask->createdBy)
+            ->setDefault('assignedTo', $oldTask->openedBy)
             ->get();
 
         if(!$this->post->realStarted)
@@ -1402,19 +1402,19 @@ class taskZen extends task
         if(isset($taskLang->reasonList[$task->closedReason])) $task->closedReason = $taskLang->reasonList[$task->closedReason];
         if(isset($taskLang->modeList[$task->mode]))           $task->mode         = $taskLang->modeList[$task->mode];
 
-        if(isset($users[$task->createdBy]))     $task->createdBy     = $users[$task->createdBy];
+        if(isset($users[$task->openedBy]))     $task->openedBy     = $users[$task->openedBy];
         if(isset($users[$task->assignedTo]))   $task->assignedTo   = $users[$task->assignedTo];
         if(isset($users[$task->finishedBy]))   $task->finishedBy   = $users[$task->finishedBy];
         if(isset($users[$task->canceledBy]))   $task->canceledBy   = $users[$task->canceledBy];
         if(isset($users[$task->closedBy]))     $task->closedBy     = $users[$task->closedBy];
-        if(isset($users[$task->editedBy])) $task->editedBy = $users[$task->editedBy];
+        if(isset($users[$task->lastEditedBy])) $task->lastEditedBy = $users[$task->lastEditedBy];
 
-        $task->createdDate     = helper::isZeroDate($task->createdDate) ? '' : substr($task->createdDate,     0, 10);
+        $task->openedDate     = helper::isZeroDate($task->openedDate) ? '' : substr($task->openedDate,     0, 10);
         $task->assignedDate   = helper::isZeroDate($task->assignedDate) ? '' : substr($task->assignedDate,   0, 10);
         $task->finishedDate   = helper::isZeroDate($task->finishedDate) ? '' : substr($task->finishedDate,   0, 10);
         $task->canceledDate   = helper::isZeroDate($task->canceledDate) ? '' : substr($task->canceledDate,   0, 10);
         $task->closedDate     = helper::isZeroDate($task->closedDate) ? '' : substr($task->closedDate,     0, 10);
-        $task->editedDate = helper::isZeroDate($task->editedDate) ? '' : substr($task->editedDate, 0, 10);
+        $task->lastEditedDate = helper::isZeroDate($task->lastEditedDate) ? '' : substr($task->lastEditedDate, 0, 10);
         $task->rawEstimate    = $task->estimate;
         $task->rawConsumed    = $task->consumed;
         $task->rawLeft        = $task->left;
@@ -1554,7 +1554,7 @@ class taskZen extends task
     protected function prepareManageTeam(form $postData, int $taskID): object
     {
         return $postData->add('id', $taskID)
-            ->add('editedBy', $this->app->user->account)
+            ->add('lastEditedBy', $this->app->user->account)
             ->get();
     }
 
@@ -1744,7 +1744,7 @@ class taskZen extends task
         case 'cancel':
             $task->canceledBy   = $oldTask->status == 'cancel' ? $oldTask->canceledBy : $currentAccount;
             $task->canceledDate = $oldTask->status == 'cancel' ? $oldTask->canceledDate : $now;
-            $task->assignedTo   = $oldTask->createdBy;
+            $task->assignedTo   = $oldTask->openedBy;
             $task->assignedDate = $now;
             $task->finishedBy   = '';
             $task->finishedDate = null;

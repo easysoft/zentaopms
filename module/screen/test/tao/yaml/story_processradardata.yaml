@@ -38,10 +38,10 @@ fields:
 - field: type
   note: Story type
   range: 'story{15}, epic{3}, requirement{2}'
-- field: createdBy
+- field: openedBy
   note: Opened by user
   range: 'admin{5}, user1{5}, user2{5}, user3{5}'
-- field: createdDate
+- field: openedDate
   note: Opened date
   range: '2024-01-01 00:00:00, 2024-12-31 23:59:59'
   format: 'YYYY-MM-DD hh:mm:ss'

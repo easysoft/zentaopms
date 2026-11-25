@@ -22,15 +22,15 @@ class count_of_annual_created_story extends baseCalc
 {
     public $dataset = 'getAllDevStories';
 
-    public $fieldList = array('t1.`createdDate`');
+    public $fieldList = array('t1.`openedDate`');
 
     public $result = array();
 
     public function calculate($data)
     {
-        $createdDate = $data->createdDate;
+        $openedDate = $data->openedDate;
 
-        $year = $this->getYear($createdDate);
+        $year = $this->getYear($openedDate);
         if(!$year) return false;
 
         if(!isset($this->result[$year])) $this->result[$year] = 0;

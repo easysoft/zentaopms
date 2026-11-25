@@ -552,8 +552,8 @@ class caselibModelTest extends baseTest
             {
                 $testcase->lib        = $libID;
                 $testcase->project    = 0;
-                $testcase->createdBy   = $account;
-                $testcase->createdDate = $now;
+                $testcase->openedBy   = $account;
+                $testcase->openedDate = $now;
                 $testcase->status     = $forceNotReview ? 'normal' : 'wait';
                 $testcase->version    = 1;
                 $testcase->steps      = array();
@@ -1089,11 +1089,11 @@ class caselibModelTest extends baseTest
         }
         if($type == 'first_case_openedBy' && !empty($result)) {
             $firstCase = reset($result);
-            return $firstCase->createdBy ?? '';
+            return $firstCase->openedBy ?? '';
         }
         if($type == 'first_case_openedDate' && !empty($result)) {
             $firstCase = reset($result);
-            return $firstCase->createdDate ?? '';
+            return $firstCase->openedDate ?? '';
         }
         if($type == 'first_case_stepDesc' && !empty($result)) {
             $firstCase = reset($result);

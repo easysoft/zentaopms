@@ -22,7 +22,7 @@ class count_of_test_task_in_execution_when_starting extends baseCalc
 {
     public $dataset = 'getTasks';
 
-    public $fieldList = array('t1.type', 't1.status', 't1.`createdDate`', 't1.execution', 't2.`realBegan`');
+    public $fieldList = array('t1.type', 't1.status', 't1.`openedDate`', 't1.execution', 't2.`realBegan`');
 
     public $result = array();
 
@@ -30,7 +30,7 @@ class count_of_test_task_in_execution_when_starting extends baseCalc
 
     public function calculate($row)
     {
-        if($row->type == 'test' && $row->status != 'cancel' && !empty($row->realBegan) && date('Y-m-d', strtotime($row->createdDate)) <= $row->realBegan)
+        if($row->type == 'test' && $row->status != 'cancel' && !empty($row->realBegan) && date('Y-m-d', strtotime($row->openedDate)) <= $row->realBegan)
         {
             if(!isset($this->result[$row->execution])) $this->result[$row->execution] = 0;
             $this->result[$row->execution] ++;

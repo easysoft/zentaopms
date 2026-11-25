@@ -45,7 +45,7 @@ fields:
 
 - field: params
   note: 区块参数JSON字符串
-  range: '{"type":"assignedTo","count":20}{5}, {"type":"createdBy","count":15}{5}, {"type":"all","count":10}{5}, ""{5}'
+  range: '{"type":"assignedTo","count":20}{5}, {"type":"openedBy","count":15}{5}, {"type":"all","count":10}{5}, ""{5}'
   prefix: ""
   postfix: ""
   loop: 0

@@ -22,13 +22,13 @@ class count_of_annual_created_doc extends baseCalc
 {
     public $dataset = 'getDocs';
 
-    public $fieldList = array('t1.`createdDate`');
+    public $fieldList = array('t1.`addedDate`');
 
     public $result = array();
 
     public function calculate($row)
     {
-        $year = $this->getYear($row->createdDate);
+        $year = $this->getYear($row->addedDate);
         if(!$year) return false;
 
         if(!isset($this->result[$year])) $this->result[$year] = 0;

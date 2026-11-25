@@ -210,8 +210,8 @@ class fileModel extends model
 
             $file['objectType'] = $objectType;
             $file['objectID']   = $objectID;
-            $file['createdBy']    = $this->app->user->account;
-            $file['createdDate']  = $now;
+            $file['addedBy']    = $this->app->user->account;
+            $file['addedDate']  = $now;
             if($extra) $file['extra'] = $extra;
             unset($file['tmpname']);
             $this->dao->insert(TABLE_FILE)->data($file)->exec();
@@ -244,8 +244,8 @@ class fileModel extends model
 
         $file['objectType'] = $objectType;
         $file['objectID']   = $objectID;
-        $file['createdBy']    = $this->app->user->account;
-        $file['createdDate']  = $now;
+        $file['addedBy']    = $this->app->user->account;
+        $file['addedDate']  = $now;
         $file['extra']      = $extra;
         unset($file['tmpname']);
         $this->dao->insert(TABLE_FILE)->data($file)->exec();
@@ -724,8 +724,8 @@ class fileModel extends model
         $file = $this->compressImage($file);
 
         $fileInfo = new stdclass();
-        $fileInfo->createdBy   = $this->app->user->account;
-        $fileInfo->createdDate = helper::now();
+        $fileInfo->addedBy   = $this->app->user->account;
+        $fileInfo->addedDate = helper::now();
         $fileInfo->size      = $file['size'];
         $this->dao->update(TABLE_FILE)->data($fileInfo)->where('id')->eq($fileID)->exec();
         return true;
@@ -841,8 +841,8 @@ class fileModel extends model
                 $file['extension'] = $extension;
                 $file['pathname']  = $this->setPathName($key, $file['extension']);
                 $file['size']      = strlen($imageData);
-                $file['createdBy']   = $this->app->user->account;
-                $file['createdDate'] = helper::today();
+                $file['addedBy']   = $this->app->user->account;
+                $file['addedDate'] = helper::today();
                 $file['title']     = str_replace(".$extension", '', basename($file['pathname']));
 
                 $imagePath = $this->savePath . $this->getSaveName($file['pathname']);
@@ -1423,7 +1423,7 @@ class fileModel extends model
         $html = '';
 
         $sessionString = session_name() . '=' . session_id();
-        $uploadDate    = $this->lang->file->uploadDate . substr($file->createdDate, 0, 10);
+        $uploadDate    = $this->lang->file->uploadDate . substr($file->addedDate, 0, 10);
         $fileTitle     = "<i class='icon icon-file-text'></i> &nbsp;" . $file->title;
         $fileSize      = helper::formatKB((float)$file->size);
         if(strpos($file->title, ".{$file->extension}") === false && $file->extension != 'txt') $fileTitle .= ".{$file->extension}";
@@ -1655,11 +1655,11 @@ class fileModel extends model
      *
      * @param  int    $fileID
      * @param  string $title
-     * @param  string $createdDate
+     * @param  string $addedDate
      * @access public
      * @return bool
      */
-    public function updateSearchIndex(int $fileID, string $title, string $createdDate = ''): bool
+    public function updateSearchIndex(int $fileID, string $title, string $addedDate = ''): bool
     {
         $this->loadModel('search');
 
@@ -1688,7 +1688,7 @@ class fileModel extends model
         $data = new stdclass();
         $data->id        = $fileID;
         $data->title     = $title;
-        $data->createdDate = $createdDate ?: helper::today();
+        $data->addedDate = $addedDate ?: helper::today();
         $data->vision    = $vision;
         $data->comment   = '';
 

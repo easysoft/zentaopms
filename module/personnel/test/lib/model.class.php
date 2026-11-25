@@ -205,7 +205,7 @@ class personnelModelTest extends baseTest
     {
         global $tester;
         $projects = $tester->dao->select('id')->from(TABLE_PROJECT)->where('id')->in($projectID)->fetchAll('id');
-        $tasks = $tester->dao->select('id,status,createdBy,finishedBy,assignedTo,project')->from(TABLE_TASK)
+        $tasks = $tester->dao->select('id,status,openedBy,finishedBy,assignedTo,project')->from(TABLE_TASK)
             ->where('project')->in(array_keys($projects))
             ->andWhere('deleted')->eq('0')
             ->fetchAll('id');
@@ -221,10 +221,10 @@ class personnelModelTest extends baseTest
 
         foreach($tasks as $task)
         {
-            if($task->createdBy && isset($invest[$task->createdBy]))
+            if($task->openedBy && isset($invest[$task->openedBy]))
             {
-                $invest[$task->createdBy]['createdTask'] += 1;
-                $userTasks[$task->createdBy][$task->id]   = $task->id;
+                $invest[$task->openedBy]['createdTask'] += 1;
+                $userTasks[$task->openedBy][$task->id]   = $task->id;
             }
 
             if($task->finishedBy && isset($invest[$task->finishedBy]))

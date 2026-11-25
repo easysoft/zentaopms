@@ -909,7 +909,7 @@ class execution extends control
         $executionID = $execution->id;
 
         $this->app->loadClass('date');
-        $minDate = !helper::isZeroDate($execution->createdDate) ? date('Y-m-d', strtotime($execution->createdDate)) : date('Y-m-d', strtotime($execution->begin));
+        $minDate = !helper::isZeroDate($execution->openedDate) ? date('Y-m-d', strtotime($execution->openedDate)) : date('Y-m-d', strtotime($execution->begin));
         $maxDate = !helper::isZeroDate($execution->closedDate) ? date('Y-m-d', strtotime($execution->closedDate)) : helper::today();
         if($execution->lifetime == 'ops' or in_array($execution->attribute, array('request', 'review'))) $type = 'task';
 
@@ -1225,8 +1225,8 @@ class execution extends control
             /* Get the data from the post. */
             $formData = form::data(null, $executionID)
                 ->add('id', $executionID)
-                ->setDefault('editedBy', $this->app->user->account)
-                ->setDefault('editedDate', helper::now())
+                ->setDefault('lastEditedBy', $this->app->user->account)
+                ->setDefault('lastEditedDate', helper::now())
                 ->setIF($this->post->heightType == 'auto', 'displayCards', 0)
                 ->setIF(helper::isZeroDate($this->post->begin), 'begin', '')
                 ->setIF(helper::isZeroDate($this->post->end), 'end', '')
@@ -1577,8 +1577,8 @@ class execution extends control
             $postData = fixer::input('post')
                 ->add('id', $executionID)
                 ->setDefault('status', 'doing')
-                ->setDefault('editedBy', $this->app->user->account)
-                ->setDefault('editedDate', helper::now())
+                ->setDefault('lastEditedBy', $this->app->user->account)
+                ->setDefault('lastEditedDate', helper::now())
                 ->stripTags($this->config->execution->editor->start['id'], $this->config->allowedTags)
                 ->get();
 
@@ -1623,8 +1623,8 @@ class execution extends control
             $postData = fixer::input('post')
                 ->add('id', $executionID)
                 ->stripTags($this->config->execution->editor->putoff['id'], $this->config->allowedTags)
-                ->setDefault('editedBy', $this->app->user->account)
-                ->setDefault('editedDate', helper::now())
+                ->setDefault('lastEditedBy', $this->app->user->account)
+                ->setDefault('lastEditedDate', helper::now())
                 ->get();
 
             $this->execution->putoff($executionID, $postData);
@@ -1665,8 +1665,8 @@ class execution extends control
             $postData = fixer::input('post')
                 ->add('id', $executionID)
                 ->setDefault('status', 'suspended')
-                ->setDefault('editedBy', $this->app->user->account)
-                ->setDefault('editedDate', helper::now())
+                ->setDefault('lastEditedBy', $this->app->user->account)
+                ->setDefault('lastEditedDate', helper::now())
                 ->setDefault('suspendedDate', helper::today())
                 ->stripTags($this->config->execution->editor->suspend['id'], $this->config->allowedTags)
                 ->get();
@@ -1714,8 +1714,8 @@ class execution extends control
                 ->add('id', $executionID)
                 ->setDefault('realEnd', null)
                 ->setDefault('status', 'doing')
-                ->setDefault('editedBy', $this->app->user->account)
-                ->setDefault('editedDate', helper::now())
+                ->setDefault('lastEditedBy', $this->app->user->account)
+                ->setDefault('lastEditedDate', helper::now())
                 ->setDefault('closedBy', '')
                 ->setDefault('closedDate', null)
                 ->stripTags($this->config->execution->editor->activate['id'], $this->config->allowedTags)
@@ -1784,8 +1784,8 @@ class execution extends control
                 ->setDefault('status', 'closed')
                 ->setDefault('closedBy', $this->app->user->account)
                 ->setDefault('closedDate', $now)
-                ->setDefault('editedBy', $this->app->user->account)
-                ->setDefault('editedDate', $now)
+                ->setDefault('lastEditedBy', $this->app->user->account)
+                ->setDefault('lastEditedDate', $now)
                 ->stripTags($this->config->execution->editor->close['id'], $this->config->allowedTags)
                 ->remove('verifyPassword')
                 ->get();

@@ -142,7 +142,7 @@ $lang->user->todo      = '待办';
 $lang->user->story     = $lang->SRCommon;
 $lang->user->dynamic   = '动态';
 
-$lang->user->createdBy    = '由%s创建';
+$lang->user->openedBy    = '由%s创建';
 $lang->user->assignedTo  = '指派给%s';
 $lang->user->finishedBy  = '由%s完成';
 $lang->user->involved    = '由%s参与';

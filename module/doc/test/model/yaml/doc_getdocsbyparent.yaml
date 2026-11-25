@@ -90,11 +90,11 @@ fields:
   note: 收藏者
   range: admin,user1,user2,''
   format: ""
-- field: createdBy
+- field: addedBy
   note: 创建人
   range: admin,user1,user2
   format: ""
-- field: createdDate
+- field: addedDate
   note: 创建时间
   range: 2024-01-01 00:00:00-2024-12-31 23:59:59
   format: ""

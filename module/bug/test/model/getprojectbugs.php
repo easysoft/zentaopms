@@ -19,7 +19,7 @@ function initData()
     $bug->title->prefix("BUG")->range('1-10');
     $bug->plan->range('1,0');
     $bug->assignedTo->range('admin,zhangsan');
-    $bug->createdBy->range('admin,zhangsan');
+    $bug->openedBy->range('admin,zhangsan');
     $bug->resolvedBy->range('admin');
     $bug->confirmed->range('0,1');
     $bug->resolution->range('postponed,fixed');

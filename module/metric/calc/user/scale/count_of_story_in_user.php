@@ -28,8 +28,8 @@ class count_of_story_in_user extends baseCalc
 
     public function calculate($row)
     {
-        if(!isset($this->result[$row->createdBy])) $this->result[$row->createdBy] = 0;
-        $this->result[$row->createdBy] += 1;
+        if(!isset($this->result[$row->openedBy])) $this->result[$row->openedBy] = 0;
+        $this->result[$row->openedBy] += 1;
     }
 
     public function getResult($options = array())

@@ -29,11 +29,11 @@ fields:
   note: 额外信息
   range: 'normal{2},partial{1},empty{1},invalid{1}'
 
-- field: createdBy
+- field: addedBy
   note: 添加者
   range: admin,user1,user2
 
-- field: createdDate
+- field: addedDate
   note: 添加时间
   range: (now)-(1d)
   format: YYYY-MM-DD hh:mm:ss

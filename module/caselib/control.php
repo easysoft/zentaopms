@@ -38,8 +38,8 @@ class caselib extends control
             /* Set case lib. */
             $data = form::data($this->config->caselib->form->create);
             $lib  = $data->setForce('type', 'library')
-                ->add('createdBy', $this->app->user->account)
-                ->add('createdDate', helper::now())
+                ->add('addedBy', $this->app->user->account)
+                ->add('addedDate', helper::now())
                 ->setIF($this->lang->navGroup->caselib != 'qa', 'project', (int)$this->session->project)
                 ->stripTags($this->config->caselib->editor->create['id'], $this->config->allowedTags)
                 ->get();

@@ -84,10 +84,10 @@ fields:
 - field: openedBuild
   note: 影响版本
   range: 1{3},2{3},trunk{4}
-- field: createdBy
+- field: openedBy
   note: 由谁创建
   range: admin{5},user1{3},user2{2}
-- field: createdDate
+- field: openedDate
   note: 创建日期
   range: (-30d)-(-1d):1d
   format: YYYY-MM-DD hh:mm:ss

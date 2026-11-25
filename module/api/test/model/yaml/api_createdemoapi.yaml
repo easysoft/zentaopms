@@ -66,10 +66,10 @@ fields:
 - field: commonParams
   note: 公共参数
   range: []{10}
-- field: createdBy
+- field: addedBy
   note: 创建者
   range: admin{10}
-- field: createdDate
+- field: addedDate
   note: 创建时间
   range: 2024-01-01 00:00:00{10}
 - field: editedBy

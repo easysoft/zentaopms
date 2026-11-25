@@ -22,16 +22,16 @@ class count_of_annual_created_story_in_product extends baseCalc
 {
     public $dataset = 'getDevStories';
 
-    public $fieldList = array('t1.product', 't1.`createdDate`');
+    public $fieldList = array('t1.product', 't1.`openedDate`');
 
     public $result = array();
 
     public function calculate($row)
     {
         $product    = $row->product;
-        $createdDate = $row->createdDate;
+        $openedDate = $row->openedDate;
 
-        $year = $this->getYear($createdDate);
+        $year = $this->getYear($openedDate);
         if(!$year) return false;
 
         if(!isset($this->result[$product])) $this->result[$product] = array();

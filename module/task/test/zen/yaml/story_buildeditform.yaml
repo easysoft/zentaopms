@@ -19,8 +19,8 @@ fields:
   range: draft{3},active{10},developed{5},testing{2}
 - field: stage
   range: wait{5},planned{5},projected{5},developing{3},testing{2}
-- field: createdBy
+- field: openedBy
   range: admin{5},user1{5},user2{5},user3{5}
-- field: createdDate
+- field: openedDate
   range: (-45D)-(0D):1D
   format: YYYY-MM-DD hh:mm:ss

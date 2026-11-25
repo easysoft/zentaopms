@@ -125,11 +125,11 @@ fields:
   note: From version
   range: 1{20}
 
-- field: createdBy
+- field: openedBy
   note: Opened by
   range: admin{20}
 
-- field: createdDate
+- field: openedDate
   note: Opened date
   range: 2024-01-01 00:00:00{20}
 
@@ -141,11 +141,11 @@ fields:
   note: Assigned date
   range: "0000-00-00 00:00:00"{20}
 
-- field: editedBy
+- field: lastEditedBy
   note: Last edited by
   range: ""{20}
 
-- field: editedDate
+- field: lastEditedDate
   note: Last edited date
   range: "0000-00-00 00:00:00"{20}
 

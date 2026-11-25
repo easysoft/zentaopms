@@ -27,7 +27,7 @@ fields:
   range: 'admin,user1,user2,user3'
 - field: status
   range: 'wait{10}'
-- field: createdBy
+- field: openedBy
   range: 'admin{10}'
-- field: createdDate
+- field: openedDate
   range: '`2024-01-01 10:00:00`{10}'

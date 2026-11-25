@@ -40,7 +40,7 @@ $tester->dao->exec("INSERT INTO zt_product (id, name, PO, QD, feedback) VALUES
 (4, 'Product D', 'po4', 'qd4', 'fb4'),
 (5, 'Product E', 'po5', 'qd5', 'fb5')");
 
-$tester->dao->exec("INSERT INTO zt_story (id, createdBy, notifyEmail, deleted) VALUES
+$tester->dao->exec("INSERT INTO zt_story (id, openedBy, notifyEmail, deleted) VALUES
 (1, 'story1', 'story1@test.com', '0'),
 (2, 'story2', 'story2@test.com', '0'),
 (3, 'story3', 'story3@test.com', '0'),

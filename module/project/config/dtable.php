@@ -251,14 +251,14 @@ $config->project->execution->dtable->fieldList['PM']['group']    = '2';
 $config->project->execution->dtable->fieldList['PM']['show']     = true;
 if($isEn) $config->project->execution->dtable->fieldList['PM']['width'] = '150';
 
-$config->project->execution->dtable->fieldList['createdDate']['title']    = $lang->execution->createdDate;
-$config->project->execution->dtable->fieldList['createdDate']['name']     = 'createdDate';
-$config->project->execution->dtable->fieldList['createdDate']['type']     = 'date';
-$config->project->execution->dtable->fieldList['createdDate']['sortType'] = true;
-$config->project->execution->dtable->fieldList['createdDate']['width']    = '96';
-$config->project->execution->dtable->fieldList['createdDate']['group']    = '3';
-$config->project->execution->dtable->fieldList['createdDate']['show']     = true;
-if($isEn) $config->project->execution->dtable->fieldList['createdDate']['width'] = '120';
+$config->project->execution->dtable->fieldList['openedDate']['title']    = $lang->execution->openedDate;
+$config->project->execution->dtable->fieldList['openedDate']['name']     = 'openedDate';
+$config->project->execution->dtable->fieldList['openedDate']['type']     = 'date';
+$config->project->execution->dtable->fieldList['openedDate']['sortType'] = true;
+$config->project->execution->dtable->fieldList['openedDate']['width']    = '96';
+$config->project->execution->dtable->fieldList['openedDate']['group']    = '3';
+$config->project->execution->dtable->fieldList['openedDate']['show']     = true;
+if($isEn) $config->project->execution->dtable->fieldList['openedDate']['width'] = '120';
 
 $config->project->execution->dtable->fieldList['begin']['title']    = $lang->execution->begin;
 $config->project->execution->dtable->fieldList['begin']['name']     = 'begin';

@@ -440,6 +440,18 @@ class cron extends control
 
         $type    = (string)zget($payload, 'type', 'zentao');
         $command = (string)$payload['command'];
+        $isOlapSyncTask = $type === 'zentao'
+            && str_contains($command, 'moduleName=bi')
+            && str_contains($command, 'methodName=syncData');
+        $previousHeartbeat = $GLOBALS['cronQueueHeartbeat'] ?? null;
+        $GLOBALS['cronQueueLastProgress'] = time();
+        $GLOBALS['cronQueueHeartbeat'] = function() use ($task): bool
+        {
+            $result = $this->cron->heartbeatTask($task, (int)($task->leaseSeconds ?? 0));
+            if($result) $GLOBALS['cronQueueLastProgress'] = time();
+            return $result;
+        };
+        $stopWatchdog = $isOlapSyncTask ? $this->startOlapTaskWatchdog() : null;
         try
         {
             if($type === 'zentao')
@@ -492,6 +504,13 @@ class cron extends control
         {
             return array('result' => 'retry', 'code' => 'handler_exception', 'message' => $this->formatException($e));
         }
+        finally
+        {
+            if($previousHeartbeat === null) unset($GLOBALS['cronQueueHeartbeat']);
+            else $GLOBALS['cronQueueHeartbeat'] = $previousHeartbeat;
+            if($stopWatchdog !== null) $stopWatchdog();
+            unset($GLOBALS['cronQueueLastProgress']);
+        }
 
         return array('result' => 'failed', 'code' => 'unsupported_type', 'message' => 'cron type is not supported');
     }
@@ -506,6 +525,35 @@ class cron extends control
     protected function createRunnerOwner(string $mode): string
     {
         return $mode . ':' . gethostname() . ':' . getmypid() . ':' . bin2hex(random_bytes(4));
+    }
+
+    /**
+     * Interrupt an OLAP task that stops making progress.
+     *
+     * @access protected
+     * @return callable
+     */
+    protected function startOlapTaskWatchdog(): callable
+    {
+        if(!function_exists('pcntl_async_signals') || !function_exists('pcntl_signal') || !function_exists('pcntl_signal_get_handler') || !function_exists('pcntl_alarm') || !defined('SIGALRM')) return static function(): void {};
+
+        $stallSeconds = max(60, (int)($this->config->cron->olapTaskStallTime ?? 300));
+        $previousAsync = pcntl_async_signals(true);
+        $previousHandler = pcntl_signal_get_handler(SIGALRM);
+        pcntl_signal(SIGALRM, static function() use ($stallSeconds): void
+        {
+            $lastProgress = (int)($GLOBALS['cronQueueLastProgress'] ?? time());
+            if(time() - $lastProgress >= $stallSeconds) throw new RuntimeException('olap_task_stalled');
+            pcntl_alarm(30);
+        });
+        pcntl_alarm(30);
+
+        return static function() use ($previousAsync, $previousHandler): void
+        {
+            pcntl_alarm(0);
+            pcntl_signal(SIGALRM, $previousHandler);
+            pcntl_async_signals($previousAsync);
+        };
     }
 
     /**

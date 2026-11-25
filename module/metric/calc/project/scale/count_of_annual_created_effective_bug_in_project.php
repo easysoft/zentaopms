@@ -22,15 +22,15 @@ class count_of_annual_created_effective_bug_in_project extends baseCalc
 {
     public $dataset = 'getProjectBugs';
 
-    public $fieldList = array('t1.project', 't1.status', 't1.resolution', 't1.`createdDate`');
+    public $fieldList = array('t1.project', 't1.status', 't1.resolution', 't1.`openedDate`');
 
     public $result = array();
 
     public function calculate($data)
     {
-        $createdDate = $data->createdDate;
+        $openedDate = $data->openedDate;
 
-        $year = $this->getYear($createdDate);
+        $year = $this->getYear($openedDate);
         if(!$year) return false;
 
         $project = $data->project;

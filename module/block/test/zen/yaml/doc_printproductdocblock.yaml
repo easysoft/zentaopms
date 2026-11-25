@@ -30,12 +30,12 @@ fields:
   range: [text{30}, markdown{15}, html{5}]
   prefix: ""
   postfix: ""
-- field: createdBy
+- field: addedBy
   note: 创建者
   range: [admin{25}, user1{15}, user2{10}]
   prefix: ""
   postfix: ""
-- field: createdDate
+- field: addedDate
   note: 创建时间
   range: 2023-01-01 00:00:00~2023-12-31 23:59:59
   prefix: ""

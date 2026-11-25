@@ -35,7 +35,7 @@ $story->title->range('父研发需求,子研发需求');
 $story->type->range('story');
 $story->stage->range('wait');
 $story->status->range('active');
-$story->createdBy->range('admin');
+$story->openedBy->range('admin');
 $story->version->range('1');
 $story->parentVersion->range('0,1');
 $story->assignedTo->range('[]');

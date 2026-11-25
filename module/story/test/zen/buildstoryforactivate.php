@@ -7,11 +7,11 @@ title=测试 storyZen::buildStoryForActivate();
 timeout=0
 cid=18669
 
-- 步骤1：正常需求ID的editedBy应为admin属性editedBy @admin
-- 步骤2：已激活需求ID的editedBy应为admin属性editedBy @admin
-- 步骤3：草稿状态需求ID的editedBy应为admin属性editedBy @admin
-- 步骤4：已关闭需求ID的editedBy应为admin属性editedBy @admin
-- 步骤5：不存在需求ID的editedBy应为admin属性editedBy @admin
+- 步骤1：正常需求ID的lastEditedBy应为admin属性lastEditedBy @admin
+- 步骤2：已激活需求ID的lastEditedBy应为admin属性lastEditedBy @admin
+- 步骤3：草稿状态需求ID的lastEditedBy应为admin属性lastEditedBy @admin
+- 步骤4：已关闭需求ID的lastEditedBy应为admin属性lastEditedBy @admin
+- 步骤5：不存在需求ID的lastEditedBy应为admin属性lastEditedBy @admin
 
 */
 
@@ -27,7 +27,7 @@ $story->title->range('激活测试需求1,激活测试需求2,激活测试需求
 $story->type->range('story{8},requirement{2}');
 $story->status->range('active{3},draft{3},changing{2},closed{2}');
 $story->stage->range('wait{4},planned{3},developed{3}');
-$story->createdBy->range('admin,user1,user2{8}');
+$story->openedBy->range('admin,user1,user2{8}');
 $story->assignedTo->range('admin,user1,user2,{7}');
 $story->closedBy->range('{5},admin,user1,user2{2}');
 $story->closedReason->range('{5},done,cancel{2},postponed{2}');
@@ -57,8 +57,8 @@ su('admin');
 $storyZenTest = new storyZenTest();
 
 // 5. 强制要求：必须包含至少5个测试步骤
-r($storyZenTest->buildStoryForActivateTest(1)) && p('editedBy') && e('admin'); // 步骤1：正常需求ID的editedBy应为admin
-r($storyZenTest->buildStoryForActivateTest(2)) && p('editedBy') && e('admin'); // 步骤2：已激活需求ID的editedBy应为admin
-r($storyZenTest->buildStoryForActivateTest(5)) && p('editedBy') && e('admin'); // 步骤3：草稿状态需求ID的editedBy应为admin
-r($storyZenTest->buildStoryForActivateTest(9)) && p('editedBy') && e('admin'); // 步骤4：已关闭需求ID的editedBy应为admin
-r($storyZenTest->buildStoryForActivateTest(999)) && p('editedBy') && e('admin'); // 步骤5：不存在需求ID的editedBy应为admin
+r($storyZenTest->buildStoryForActivateTest(1)) && p('lastEditedBy') && e('admin'); // 步骤1：正常需求ID的lastEditedBy应为admin
+r($storyZenTest->buildStoryForActivateTest(2)) && p('lastEditedBy') && e('admin'); // 步骤2：已激活需求ID的lastEditedBy应为admin
+r($storyZenTest->buildStoryForActivateTest(5)) && p('lastEditedBy') && e('admin'); // 步骤3：草稿状态需求ID的lastEditedBy应为admin
+r($storyZenTest->buildStoryForActivateTest(9)) && p('lastEditedBy') && e('admin'); // 步骤4：已关闭需求ID的lastEditedBy应为admin
+r($storyZenTest->buildStoryForActivateTest(999)) && p('lastEditedBy') && e('admin'); // 步骤5：不存在需求ID的lastEditedBy应为admin

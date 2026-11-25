@@ -36,11 +36,11 @@ $lang->testsuite->type           = 'Type';
 $lang->testsuite->desc           = 'Beschreibung';
 $lang->testsuite->mailto         = 'Mailto';
 $lang->testsuite->author         = 'Zugriffskontrolle';
-$lang->testsuite->createdBy        = 'Ersteller';
-$lang->testsuite->createdDate      = 'Create Date';
+$lang->testsuite->addedBy        = 'Ersteller';
+$lang->testsuite->addedDate      = 'Create Date';
 $lang->testsuite->addedTime      = 'Create Time';
-$lang->testsuite->editedBy   = 'Last Edited by';
-$lang->testsuite->editedDate = 'Last Edited Date';
+$lang->testsuite->lastEditedBy   = 'Last Edited by';
+$lang->testsuite->lastEditedDate = 'Last Edited Date';
 
 $lang->testsuite->legendDesc      = 'Beschreibung';
 $lang->testsuite->legendBasicInfo = 'Basis Info';

@@ -1672,7 +1672,7 @@ class repoTaoTest extends baseTest
         $task->status = 'wait';
         $task->consumed = isset($params['consumed']) ? $params['consumed'] : 0;
         $task->left = isset($params['left']) ? $params['left'] : 8;
-        $task->createdBy = 'admin';
+        $task->openedBy = 'admin';
         $task->assignedTo = 'user1';
         $task->mode = 'linear';
         $task->team = '';
@@ -1736,13 +1736,13 @@ class repoTaoTest extends baseTest
         $newTask->status         = 'done';
         $newTask->left           = zget($params, 'left', 0);
         $newTask->consumed       = $params['consumed'] + $task->consumed;
-        $newTask->assignedTo     = $task->createdBy;
+        $newTask->assignedTo     = $task->openedBy;
         $newTask->realStarted    = $task->realStarted ? $task->realStarted : $now;
         $newTask->finishedDate   = $now;
-        $newTask->editedDate = $now;
+        $newTask->lastEditedDate = $now;
         $newTask->assignedDate   = $now;
         $newTask->finishedBy     = $this->objectModel->app->user->account;
-        $newTask->editedBy   = $this->objectModel->app->user->account;
+        $newTask->lastEditedBy   = $this->objectModel->app->user->account;
 
         // 验证团队处理逻辑
         if(empty($task->team))

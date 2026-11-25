@@ -25,9 +25,9 @@ fields:
   range: '[0{8},1{2}]'
 - field: parent
   range: '[0{9},1{1}]'
-- field: createdBy
+- field: addedBy
   range: '[admin{8},user1{1},user2{1}]'
-- field: createdDate
+- field: addedDate
   range: '2023-01-01 00:00:00,2023-12-31 23:59:59'
 - field: editedBy
   range: '[]'

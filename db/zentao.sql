@@ -8,12 +8,6 @@ CREATE TABLE IF NOT EXISTS `zt_acl` (
   `objectID` int unsigned NOT NULL DEFAULT 0,
   `type` varchar(40) NOT NULL DEFAULT 'whitelist',
   `source` varchar(30) NOT NULL DEFAULT '',
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
 CREATE INDEX `idx_object`  ON `zt_acl` (`objectType`, `objectID`, `account`);
@@ -88,12 +82,8 @@ CREATE TABLE IF NOT EXISTS `zt_api_lib_release` (
   `desc` varchar(255) NOT NULL DEFAULT '',
   `version` varchar(255) NOT NULL DEFAULT '',
   `snap` mediumtext DEFAULT NULL,
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
+  `addedBy` varchar(30) NOT NULL DEFAULT '',
+  `addedDate` datetime DEFAULT NULL,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
 
@@ -118,12 +108,10 @@ CREATE TABLE IF NOT EXISTS `zt_api` (
   `responseExample` text DEFAULT NULL,
   `response` text DEFAULT NULL,
   `commonParams` text DEFAULT NULL,
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
+  `addedBy` varchar(30) NOT NULL DEFAULT '',
+  `addedDate` datetime DEFAULT NULL,
+  `editedBy` varchar(30) NOT NULL DEFAULT '',
+  `editedDate` datetime DEFAULT NULL,
   `deleted` tinyint unsigned NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
@@ -147,12 +135,8 @@ CREATE TABLE IF NOT EXISTS `zt_apispec` (
   `paramsExample` text DEFAULT NULL,
   `responseExample` text DEFAULT NULL,
   `response` text DEFAULT NULL,
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
+  `addedBy` varchar(30) NOT NULL DEFAULT '',
+  `addedDate` datetime DEFAULT NULL,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
 
@@ -165,12 +149,10 @@ CREATE TABLE IF NOT EXISTS `zt_apistruct` (
   `desc` mediumtext DEFAULT NULL,
   `version` smallint unsigned NOT NULL DEFAULT 1,
   `attribute` text DEFAULT NULL,
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
+  `addedBy` varchar(30) NOT NULL DEFAULT '',
+  `addedDate` datetime DEFAULT NULL,
+  `editedBy` varchar(30) NOT NULL DEFAULT '',
+  `editedDate` datetime DEFAULT NULL,
   `deleted` tinyint unsigned NOT NULL DEFAULT 0,
   primary key (`id`)
 ) ENGINE=InnoDB;
@@ -183,12 +165,8 @@ CREATE TABLE IF NOT EXISTS `zt_apistruct_spec` (
   `desc` varchar(255) NOT NULL DEFAULT '',
   `attribute` text DEFAULT NULL,
   `version` smallint unsigned NOT NULL DEFAULT 1,
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
+  `addedBy` varchar(30) NOT NULL DEFAULT '',
+  `addedDate` datetime DEFAULT NULL,
   primary key (`id`)
 ) ENGINE=InnoDB;
 
@@ -203,12 +181,8 @@ CREATE TABLE IF NOT EXISTS `zt_approval` (
   `status` varchar(20) NOT NULL DEFAULT 'doing',
   `result` varchar(20) NOT NULL DEFAULT '',
   `extra` text DEFAULT NULL,
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
+  `createdBy` varchar(30) NOT NULL DEFAULT '',
+  `createdDate` datetime DEFAULT NULL,
   `deleted` tinyint unsigned NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
@@ -220,13 +194,9 @@ CREATE TABLE IF NOT EXISTS `zt_approvalflow` (
   `code` varchar(100) NOT NULL DEFAULT '',
   `desc` mediumtext DEFAULT NULL,
   `version` smallint unsigned NOT NULL DEFAULT 1,
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
+  `createdBy` varchar(30) NOT NULL DEFAULT '',
+  `createdDate` datetime DEFAULT NULL,
   `workflow` varchar(30) NOT NULL DEFAULT '',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   `deleted` tinyint unsigned NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
@@ -241,12 +211,6 @@ CREATE TABLE IF NOT EXISTS `zt_approvalflowobject` (
   `relatedBy` varchar(30) NOT NULL DEFAULT '',
   `relatedDate`  datetime NULL,
   `extra` varchar(255) NOT NULL DEFAULT '',
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
 
@@ -256,12 +220,8 @@ CREATE TABLE IF NOT EXISTS `zt_approvalflowspec` (
   `flow` int unsigned NOT NULL DEFAULT 0,
   `version` smallint unsigned NOT NULL DEFAULT 1,
   `nodes` mediumtext DEFAULT NULL,
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
+  `createdBy` varchar(30) NOT NULL DEFAULT '',
+  `createdDate` datetime DEFAULT NULL,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
 
@@ -294,12 +254,6 @@ CREATE TABLE IF NOT EXISTS `zt_approvalnode` (
   `timeout` int unsigned NOT NULL DEFAULT 24 COMMENT '超时时间',
   `timeoutUnit` varchar(10) NOT NULL DEFAULT 'hour' COMMENT '超时单位',
   `startedDate` datetime NULL COMMENT '进入节点时间',
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
 CREATE INDEX `idx_reviewed_date` ON `zt_approvalnode`(`reviewedDate`);
@@ -318,12 +272,6 @@ CREATE TABLE IF NOT EXISTS `zt_approvalobject` (
   `appliedDate` datetime DEFAULT NULL,
   `desc` text DEFAULT NULL,
   `extra` varchar(255) NOT NULL DEFAULT '',
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
 
@@ -334,12 +282,6 @@ CREATE TABLE IF NOT EXISTS `zt_approvalrole` (
   `name` varchar(255) NOT NULL DEFAULT '',
   `desc` text DEFAULT NULL,
   `users` longtext DEFAULT NULL,
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   `deleted` tinyint unsigned NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
@@ -369,12 +311,6 @@ CREATE TABLE IF NOT EXISTS `zt_block` (
   `params` text DEFAULT NULL,
   `hidden` tinyint unsigned NOT NULL DEFAULT 0,
   `vision` varchar(10) NOT NULL DEFAULT 'rnd',
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
 CREATE INDEX `account` ON `zt_block`(`account`);
@@ -387,14 +323,9 @@ CREATE TABLE IF NOT EXISTS `zt_branch` (
   `default` tinyint unsigned NOT NULL DEFAULT 0,
   `status` varchar(10) NOT NULL DEFAULT 'active',
   `desc` varchar(255) NOT NULL DEFAULT '',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
+  `createdDate` datetime DEFAULT NULL,
   `closedDate` datetime DEFAULT NULL,
   `order` int unsigned NOT NULL DEFAULT 0,
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   `deleted` tinyint unsigned NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
@@ -435,8 +366,8 @@ CREATE TABLE IF NOT EXISTS `zt_bug` (
   `feedbackBy` varchar(100) NOT NULL DEFAULT '',
   `notifyEmail` varchar(100) NOT NULL DEFAULT '',
   `mailto` text DEFAULT NULL,
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
+  `openedBy` varchar(30) NOT NULL DEFAULT '',
+  `openedDate` datetime DEFAULT NULL,
   `openedBuild` varchar(255) NOT NULL DEFAULT '',
   `assignedTo` varchar(30) NOT NULL DEFAULT '',
   `assignedDate` datetime DEFAULT NULL,
@@ -462,10 +393,8 @@ CREATE TABLE IF NOT EXISTS `zt_bug` (
   `repoType` varchar(30) NOT NULL DEFAULT '',
   `issueKey` varchar(50) NOT NULL DEFAULT '',
   `testtask` int unsigned NOT NULL DEFAULT 0,
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
+  `lastEditedBy` varchar(30) NOT NULL DEFAULT '',
+  `lastEditedDate` datetime DEFAULT NULL,
   `deleted` tinyint unsigned NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
@@ -483,9 +412,6 @@ CREATE INDEX `project`                ON `zt_bug`(`project`);
 CREATE INDEX `product_status_deleted` ON `zt_bug`(`product`,`status`,`deleted`);
 CREATE INDEX `idx_repo`               ON `zt_bug`(`repo`);
 CREATE INDEX `feedback`               ON `zt_bug`(`feedback`);
-CREATE INDEX `editedDate` ON `zt_bug` (`editedDate`);
-CREATE INDEX `createdDate` ON `zt_bug` (`createdDate`);
-CREATE INDEX `deletedDate` ON `zt_bug` (`deletedDate`);
 
 -- DROP TABLE IF EXISTS `zt_build`;
 CREATE TABLE IF NOT EXISTS `zt_build` (
@@ -505,12 +431,8 @@ CREATE TABLE IF NOT EXISTS `zt_build` (
   `artifactRepoID` int unsigned NOT NULL DEFAULT 0,
   `builder` varchar(30) NOT NULL DEFAULT '',
   `desc` mediumtext DEFAULT NULL,
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
+  `createdBy` varchar(30) NOT NULL DEFAULT '',
+  `createdDate` datetime DEFAULT NULL,
   `deleted` tinyint unsigned NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
@@ -529,12 +451,6 @@ CREATE TABLE IF NOT EXISTS `zt_burn` (
   `left` decimal(10,2) unsigned NOT NULL DEFAULT 0.00,
   `consumed` decimal(10,2) unsigned NOT NULL DEFAULT 0.00,
   `storyPoint` decimal(10,2) unsigned NOT NULL DEFAULT 0.00,
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
 CREATE UNIQUE INDEX `execution_task` ON `zt_burn` (`execution`,`date`,`task`);
@@ -570,12 +486,12 @@ CREATE TABLE IF NOT EXISTS `zt_case` (
   `color` char(7) NOT NULL DEFAULT '',
   `frequency` tinyint unsigned NOT NULL DEFAULT 1,
   `order` int unsigned NOT NULL DEFAULT 0,
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
+  `openedBy` varchar(30) NOT NULL DEFAULT '',
+  `openedDate` datetime DEFAULT NULL,
   `reviewedBy` varchar(255) NOT NULL DEFAULT '',
   `reviewedDate` date DEFAULT NULL,
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
+  `lastEditedBy` varchar(30) NOT NULL DEFAULT '',
+  `lastEditedDate` datetime DEFAULT NULL,
   `version` smallint unsigned NOT NULL DEFAULT 1,
   `linkCase` varchar(255) NOT NULL DEFAULT '',
   `fromBug` int unsigned NOT NULL DEFAULT 0,
@@ -586,8 +502,6 @@ CREATE TABLE IF NOT EXISTS `zt_case` (
   `lastRunResult` varchar(30) NOT NULL DEFAULT '',
   `scene` int unsigned NOT NULL DEFAULT 0,
   `sort` int unsigned NOT NULL DEFAULT 0,
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   `deleted` tinyint unsigned NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
@@ -596,9 +510,6 @@ CREATE INDEX `story`   ON `zt_case`(`story`);
 CREATE INDEX `fromBug` ON `zt_case`(`fromBug`);
 CREATE INDEX `module`  ON `zt_case`(`module`);
 CREATE INDEX `scene`   ON `zt_case`(`scene`);
-CREATE INDEX `editedDate` ON `zt_case` (`editedDate`);
-CREATE INDEX `createdDate` ON `zt_case` (`createdDate`);
-CREATE INDEX `deletedDate` ON `zt_case` (`deletedDate`);
 
 -- DROP TABLE IF EXISTS `zt_casestep`;
 CREATE TABLE IF NOT EXISTS `zt_casestep` (
@@ -609,12 +520,6 @@ CREATE TABLE IF NOT EXISTS `zt_casestep` (
   `type` varchar(10) NOT NULL DEFAULT 'step',
   `desc` text DEFAULT NULL,
   `expect` text DEFAULT NULL,
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
 CREATE INDEX `case`    ON `zt_casestep`(`case`);
@@ -628,12 +533,6 @@ CREATE TABLE IF NOT EXISTS `zt_casespec` (
   `title` varchar(255) NOT NULL DEFAULT '',
   `precondition` text DEFAULT NULL,
   `files` text DEFAULT NULL,
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
 CREATE UNIQUE INDEX `case` ON `zt_casespec`(`case`,`version`);
@@ -646,12 +545,6 @@ CREATE TABLE IF NOT EXISTS `zt_cfd` (
   `name` varchar(30) NOT NULL DEFAULT '',
   `count` smallint unsigned NOT NULL DEFAULT 0,
   `date` date DEFAULT NULL,
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
 CREATE UNIQUE INDEX `execution_type_name_date` ON `zt_cfd`(`execution`,`type`,`name`,`date`);
@@ -680,12 +573,10 @@ CREATE TABLE IF NOT EXISTS `zt_chart` (
   `stage` varchar(10) NOT NULL DEFAULT 'draft',
   `builtin` tinyint unsigned NOT NULL DEFAULT 0,
   `objects` mediumtext DEFAULT NULL,
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
+  `createdBy` varchar(30) NOT NULL DEFAULT '',
+  `createdDate` datetime DEFAULT NULL,
+  `editedBy` varchar(30) NOT NULL DEFAULT '',
+  `editedDate` datetime DEFAULT NULL,
   `deleted` tinyint unsigned NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
@@ -702,12 +593,10 @@ CREATE TABLE IF NOT EXISTS `zt_screen` (
   `scheme` mediumtext DEFAULT NULL,
   `status` varchar(10) NOT NULL DEFAULT 'draft',
   `builtin` tinyint unsigned NOT NULL DEFAULT 0,
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
+  `createdBy` varchar(30) NOT NULL DEFAULT '',
+  `createdDate` datetime DEFAULT NULL,
+  `editedBy` varchar(30) NOT NULL DEFAULT '',
+  `editedDate` datetime DEFAULT NULL,
   `deleted` tinyint unsigned NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
@@ -726,13 +615,11 @@ CREATE TABLE `zt_deliverable` (
   `trimRule` varchar(255) NOT NULL,
   `template` text NOT NULL,
   `desc` text NULL,
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
+  `createdBy` varchar(30) NULL,
+  `createdDate` date NULL,
+  `lastEditedBy` varchar(30) NULL,
+  `lastEditedDate` date NULL,
   `category` varchar(255) NOT NULL DEFAULT '',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   `deleted` enum('0','1') NOT NULL DEFAULT '0',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
@@ -744,12 +631,6 @@ CREATE TABLE IF NOT EXISTS `zt_deliverablestage` (
   `type` varchar(30) NOT NULL DEFAULT 'execution',
   `stage` varchar(30) NOT NULL,
   `required` varchar(30) NOT NULL DEFAULT '0',
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 CREATE UNIQUE INDEX `unique` ON `zt_deliverablestage`(`deliverable`,`type`,`stage`);
@@ -764,12 +645,10 @@ CREATE TABLE IF NOT EXISTS `zt_decision` (
   `type` varchar(30) NOT NULL DEFAULT '',
   `category` varchar(30) NOT NULL DEFAULT '',
   `builtin` enum('0','1') NOT NULL DEFAULT '0',
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
+  `createdBy` char(30) NOT NULL DEFAULT '',
+  `createdDate` datetime NULL,
+  `editedBy` char(30) NOT NULL DEFAULT '',
+  `editedDate` datetime NULL,
   `deleted` enum('0','1') NOT NULL DEFAULT '0',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
@@ -782,12 +661,10 @@ CREATE TABLE IF NOT EXISTS `zt_dimension` (
   `desc` text DEFAULT NULL,
   `acl` varchar(10) NOT NULL DEFAULT 'open',
   `whitelist` text DEFAULT NULL,
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
+  `createdBy` varchar(30) NOT NULL DEFAULT '',
+  `createdDate` datetime DEFAULT NULL,
+  `editedBy` varchar(30) NOT NULL DEFAULT '',
+  `editedDate` datetime DEFAULT NULL,
   `deleted` tinyint unsigned NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
@@ -805,12 +682,6 @@ CREATE TABLE IF NOT EXISTS `zt_company` (
   `backyard` varchar(120) NOT NULL DEFAULT '',
   `guest` tinyint unsigned NOT NULL DEFAULT 0,
   `admins` varchar(255) NOT NULL DEFAULT '',
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   `deleted` tinyint unsigned NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
@@ -824,12 +695,6 @@ CREATE TABLE IF NOT EXISTS `zt_config` (
   `section` varchar(30) NOT NULL DEFAULT '',
   `key` varchar(30) NOT NULL DEFAULT '',
   `value` longtext DEFAULT NULL,
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
 CREATE UNIQUE INDEX `unique` ON `zt_config`(`vision`,`owner`,`module`,`section`,`key`);
@@ -853,12 +718,6 @@ CREATE TABLE IF NOT EXISTS `zt_cron` (
   `status` varchar(20) NOT NULL DEFAULT '',
   `lastTime` datetime DEFAULT NULL,
   `timeout` smallint unsigned NOT NULL DEFAULT 0,
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
 CREATE INDEX `lastTime` ON `zt_cron`(`lastTime`);
@@ -870,12 +729,8 @@ CREATE TABLE IF NOT EXISTS `zt_dataset` (
   `sql` text DEFAULT NULL,
   `fields` mediumtext DEFAULT NULL,
   `objects` mediumtext DEFAULT NULL,
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
+  `createdBy` varchar(30) NOT NULL DEFAULT '',
+  `createdDate` datetime DEFAULT NULL,
   `deleted` tinyint unsigned NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
@@ -894,12 +749,10 @@ CREATE TABLE IF NOT EXISTS `zt_dataview` (
   `fields` text DEFAULT NULL,
   `langs` text DEFAULT NULL,
   `objects` text DEFAULT NULL,
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
+  `createdBy` varchar(30) NOT NULL DEFAULT '',
+  `createdDate` datetime DEFAULT NULL,
+  `editedBy` varchar(30) NOT NULL DEFAULT '',
+  `editedDate` datetime DEFAULT NULL,
   `deleted` tinyint unsigned NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
@@ -913,12 +766,6 @@ CREATE TABLE IF NOT EXISTS `zt_dept` (
   `grade` tinyint unsigned NOT NULL DEFAULT 0,
   `order` int unsigned NOT NULL DEFAULT 0,
   `manager` varchar(30) NOT NULL DEFAULT '',
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
 CREATE INDEX `parent` ON `zt_dept`(`parent`);
@@ -934,10 +781,10 @@ CREATE TABLE IF NOT EXISTS `zt_design` (
   `execution` int unsigned NOT NULL DEFAULT 0,
   `name` varchar(255) NOT NULL DEFAULT '',
   `status` varchar(30) NOT NULL DEFAULT '',
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
+  `createdBy` varchar(30) NOT NULL DEFAULT '',
+  `createdDate` datetime DEFAULT NULL,
+  `editedBy` varchar(30) NOT NULL DEFAULT '',
+  `editedDate` datetime DEFAULT NULL,
   `assignedTo` varchar(30) NOT NULL DEFAULT '',
   `assignedBy` varchar(30) NOT NULL DEFAULT '',
   `assignedDate` datetime NULL,
@@ -947,8 +794,6 @@ CREATE TABLE IF NOT EXISTS `zt_design` (
   `frozen` varchar(30) NOT NULL DEFAULT '' COMMENT '冻结状态',
   `version` smallint(6) NOT NULL DEFAULT '0',
   `type` varchar(30) NOT NULL DEFAULT '',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   `deleted` tinyint unsigned NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
@@ -963,12 +808,6 @@ CREATE TABLE IF NOT EXISTS `zt_designspec` (
   `files` varchar(255) NOT NULL DEFAULT '',
   `docs` text NULL,
   `docVersions` text NULL,
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 CREATE UNIQUE INDEX `design` ON `zt_designspec`(`design`,`version`);
@@ -1005,13 +844,13 @@ CREATE TABLE IF NOT EXISTS `zt_doc` (
   `draft` longtext DEFAULT NULL,
   `collects` smallint unsigned NOT NULL DEFAULT 0,
   `weeklyDate` char(8) NOT NULL DEFAULT '',
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
+  `addedBy` varchar(30) NOT NULL DEFAULT '',
+  `addedDate` datetime DEFAULT NULL,
   `assignedTo` varchar(30) NOT NULL DEFAULT '',
   `assignedDate` datetime DEFAULT NULL,
   `approvedDate` datetime DEFAULT NULL,
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
+  `editedBy` varchar(30) NOT NULL DEFAULT '',
+  `editedDate` datetime DEFAULT NULL,
   `editingDate` text DEFAULT NULL,
   `editedList` text DEFAULT NULL,
   `mailto` text DEFAULT NULL,
@@ -1025,8 +864,6 @@ CREATE TABLE IF NOT EXISTS `zt_doc` (
   `builtIn` tinyint unsigned NOT NULL DEFAULT 0,
   `frozen` varchar(30) NOT NULL DEFAULT '' COMMENT '冻结状态',
   `vision` varchar(10) NOT NULL DEFAULT 'rnd',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   `deleted` tinyint unsigned NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
@@ -1035,8 +872,6 @@ CREATE INDEX `execution`    ON `zt_doc`(`execution`);
 CREATE INDEX `lib`          ON `zt_doc`(`lib`);
 CREATE INDEX `templateType` ON `zt_doc`(`templateType`);
 CREATE INDEX `editedDate`   ON `zt_doc`(`editedDate`);
-CREATE INDEX `createdDate` ON `zt_doc` (`createdDate`);
-CREATE INDEX `deletedDate` ON `zt_doc` (`deletedDate`);
 
 -- DROP TABLE IF EXISTS `zt_docaction`;
 CREATE TABLE IF NOT EXISTS `zt_docaction` (
@@ -1045,12 +880,6 @@ CREATE TABLE IF NOT EXISTS `zt_docaction` (
   `action` varchar(80) NOT NULL DEFAULT '',
   `actor` varchar(30) NOT NULL DEFAULT '',
   `date` datetime DEFAULT NULL,
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
 CREATE INDEX `doc`   ON `zt_docaction`(`doc`);
@@ -1066,14 +895,12 @@ CREATE TABLE IF NOT EXISTS `zt_doccontent` (
   `rawContent` longtext DEFAULT NULL,
   `files` text DEFAULT NULL,
   `type` varchar(10) NOT NULL DEFAULT '',
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
+  `addedBy` varchar(30) NOT NULL DEFAULT '',
+  `addedDate` datetime DEFAULT NULL,
+  `editedBy` varchar(30) NOT NULL DEFAULT '',
+  `editedDate` datetime DEFAULT NULL,
   `version` smallint unsigned NOT NULL DEFAULT 1,
   `fromVersion` smallint unsigned NOT NULL DEFAULT 1,
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
 CREATE UNIQUE INDEX `doc_version` ON `zt_doccontent`(`doc`,`version`);
@@ -1095,15 +922,11 @@ CREATE TABLE IF NOT EXISTS `zt_doclib` (
   `collector` text DEFAULT NULL,
   `desc` mediumtext DEFAULT NULL,
   `order` int unsigned NOT NULL DEFAULT 0,
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
+  `addedBy` varchar(30) NOT NULL DEFAULT '',
+  `addedDate` datetime DEFAULT NULL,
   `archived` tinyint unsigned NOT NULL DEFAULT 0,
   `orderBy` varchar(30) NOT NULL DEFAULT 'id_asc',
   `vision` varchar(10) NOT NULL DEFAULT 'rnd',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   `deleted` tinyint unsigned NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
@@ -1118,12 +941,6 @@ CREATE TABLE IF NOT EXISTS `zt_docblock` (
   `settings` text DEFAULT NULL,
   `content` mediumtext DEFAULT NULL,
   `extra` varchar(255) NOT NULL DEFAULT '',
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
 CREATE INDEX `idx_doc` ON `zt_docblock` (`doc`);
@@ -1147,12 +964,6 @@ CREATE TABLE IF NOT EXISTS `zt_effort` (
   `extra` text DEFAULT NULL,
   `order` int unsigned NOT NULL DEFAULT 0,
   `vision` varchar(10) NOT NULL DEFAULT 'rnd',
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   `deleted` tinyint unsigned NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
@@ -1171,13 +982,11 @@ CREATE TABLE IF NOT EXISTS `zt_entry` (
   `freePasswd` tinyint unsigned NOT NULL DEFAULT 0,
   `ip` varchar(100) NOT NULL DEFAULT '',
   `desc` mediumtext DEFAULT NULL,
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
+  `createdBy` varchar(30) NOT NULL DEFAULT '',
+  `createdDate` datetime DEFAULT NULL,
   `calledTime` int unsigned NOT NULL DEFAULT 0,
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
+  `editedBy` varchar(30) NOT NULL DEFAULT '',
+  `editedDate` datetime DEFAULT NULL,
   `deleted` tinyint unsigned NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
@@ -1189,12 +998,8 @@ CREATE TABLE IF NOT EXISTS `zt_expect` (
   `project` int unsigned NOT NULL DEFAULT 0,
   `expect` text DEFAULT NULL,
   `progress` text DEFAULT NULL,
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
+  `createdBy` varchar(30) NOT NULL DEFAULT '',
+  `createdDate` datetime DEFAULT NULL,
   `deleted` tinyint unsigned NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
@@ -1216,12 +1021,6 @@ CREATE TABLE IF NOT EXISTS `zt_extension` (
   `dirs` mediumtext DEFAULT NULL,
   `files` mediumtext DEFAULT NULL,
   `status` varchar(20) NOT NULL DEFAULT '',
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
 CREATE UNIQUE INDEX `code` ON `zt_extension`(`code`);
@@ -1233,12 +1032,6 @@ CREATE TABLE IF NOT EXISTS `zt_extuser` (
   `id` int unsigned NOT NULL AUTO_INCREMENT,
   `code` varchar(255) NOT NULL DEFAULT '',
   `account` varchar(30) NOT NULL DEFAULT '',
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
 
@@ -1252,14 +1045,10 @@ CREATE TABLE IF NOT EXISTS `zt_file` (
   `objectType` varchar(30) NOT NULL DEFAULT '',
   `objectID` int unsigned NOT NULL DEFAULT 0,
   `gid` char(48) NOT NULL DEFAULT '',
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
+  `addedBy` varchar(30) NOT NULL DEFAULT '',
+  `addedDate` datetime DEFAULT NULL,
   `downloads` int unsigned NOT NULL DEFAULT 0,
   `extra` varchar(255) NOT NULL DEFAULT '',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   `deleted` tinyint unsigned NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
@@ -1278,12 +1067,6 @@ CREATE TABLE IF NOT EXISTS `zt_group` (
   `acl` text DEFAULT NULL,
   `developer` tinyint unsigned NOT NULL DEFAULT 1,
   `vision` varchar(10) NOT NULL DEFAULT 'rnd',
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
 
@@ -1293,12 +1076,6 @@ CREATE TABLE IF NOT EXISTS `zt_grouppriv` (
   `group` int unsigned NOT NULL DEFAULT 0,
   `module` varchar(30) NOT NULL DEFAULT '',
   `method` varchar(30) NOT NULL DEFAULT '',
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
 CREATE UNIQUE INDEX `group` ON `zt_grouppriv`(`group`,`module`,`method`);
@@ -1329,16 +1106,14 @@ CREATE TABLE IF NOT EXISTS `zt_kanbanspace` (
   `whitelist` text DEFAULT NULL,
   `status` varchar(10) NOT NULL DEFAULT 'active',
   `order` int unsigned NOT NULL DEFAULT 0,
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
+  `createdBy` varchar(30) NOT NULL DEFAULT '',
+  `createdDate` datetime DEFAULT NULL,
+  `lastEditedBy` varchar(30) NOT NULL DEFAULT '',
+  `lastEditedDate` datetime DEFAULT NULL,
   `closedBy` varchar(30) NOT NULL DEFAULT '',
   `closedDate` datetime DEFAULT NULL,
   `activatedBy` varchar(30) NOT NULL DEFAULT '',
   `activatedDate` datetime DEFAULT NULL,
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   `deleted` tinyint unsigned NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
@@ -1367,16 +1142,14 @@ CREATE TABLE IF NOT EXISTS `zt_kanban` (
   `object` varchar(255) NOT NULL DEFAULT '',
   `alignment` varchar(10) NOT NULL DEFAULT 'center',
   `backgroundPattern` int unsigned NOT NULL DEFAULT 0 COMMENT '泳道背景色规则',
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
+  `createdBy` varchar(30) NOT NULL DEFAULT '',
+  `createdDate` datetime DEFAULT NULL,
+  `lastEditedBy` varchar(30) NOT NULL DEFAULT '',
+  `lastEditedDate` datetime DEFAULT NULL,
   `closedBy` varchar(30) NOT NULL DEFAULT '',
   `closedDate` datetime DEFAULT NULL,
   `activatedBy` varchar(30) NOT NULL DEFAULT '',
   `activatedDate` datetime DEFAULT NULL,
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   `deleted` tinyint unsigned NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
@@ -1388,12 +1161,10 @@ CREATE TABLE IF NOT EXISTS `zt_kanbanregion` (
   `kanban` int unsigned NOT NULL DEFAULT 0,
   `name` varchar(255) NOT NULL DEFAULT '',
   `order` int unsigned NOT NULL DEFAULT 0,
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
+  `createdBy` varchar(30) NOT NULL DEFAULT '',
+  `createdDate` datetime DEFAULT NULL,
+  `lastEditedBy` varchar(30) NOT NULL DEFAULT '',
+  `lastEditedDate` datetime DEFAULT NULL,
   `deleted` tinyint unsigned NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
@@ -1420,16 +1191,14 @@ CREATE TABLE IF NOT EXISTS `zt_kanbancard` (
   `whitelist` text DEFAULT NULL,
   `order` int unsigned NOT NULL DEFAULT 0,
   `archived` tinyint unsigned NOT NULL DEFAULT 0,
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
+  `createdBy` varchar(30) NOT NULL DEFAULT '',
+  `createdDate` datetime DEFAULT NULL,
+  `lastEditedBy` varchar(30) NOT NULL DEFAULT '',
+  `lastEditedDate` datetime DEFAULT NULL,
   `archivedBy` varchar(30) NOT NULL DEFAULT '',
   `archivedDate` datetime DEFAULT NULL,
   `assignedBy` varchar(30) NOT NULL DEFAULT '',
   `assignedDate` datetime DEFAULT NULL,
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   `deleted` tinyint unsigned NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
@@ -1442,12 +1211,6 @@ CREATE TABLE IF NOT EXISTS `zt_kanbancell` (
   `column` int unsigned NOT NULL DEFAULT 0,
   `type` varchar(30) NOT NULL DEFAULT '',
   `cards` mediumtext DEFAULT NULL,
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
 CREATE UNIQUE INDEX `card_group` ON `zt_kanbancell`(`kanban`,`type`,`lane`,`column`);
@@ -1459,12 +1222,6 @@ CREATE TABLE IF NOT EXISTS `zt_kanbangroup` (
   `kanban` int unsigned NOT NULL DEFAULT 0,
   `region` int unsigned NOT NULL DEFAULT 0,
   `order` int unsigned NOT NULL DEFAULT 0,
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
 
@@ -1474,12 +1231,7 @@ CREATE TABLE IF NOT EXISTS `zt_kanbangrouporder` (
   `account` varchar(30) NOT NULL DEFAULT '' COMMENT '用户名',
   `region` int unsigned NOT NULL DEFAULT 0 COMMENT '区域ID',
   `orders` varchar(255) NOT NULL DEFAULT '' COMMENT '泳道组ID顺序',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
+  `editedDate` datetime NULL COMMENT '编辑时间',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
 CREATE UNIQUE INDEX `uk_account_region` ON `zt_kanbangrouporder`(`account`, `region`);
@@ -1491,12 +1243,7 @@ CREATE TABLE IF NOT EXISTS `zt_kanbanlaneorder` (
   `account` varchar(30) NOT NULL DEFAULT '' COMMENT '用户名',
   `execution` int unsigned NOT NULL DEFAULT 0 COMMENT '执行ID',
   `orders` varchar(255) NOT NULL DEFAULT '' COMMENT '泳道ID顺序',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
+  `editedDate` datetime NULL COMMENT '编辑时间',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
 CREATE UNIQUE INDEX `uk_account_execution` ON `zt_kanbanlaneorder`(`account`, `execution`);
@@ -1516,12 +1263,6 @@ CREATE TABLE IF NOT EXISTS `zt_kanbanlane` (
   `color` char(7) NOT NULL DEFAULT '',
   `order` int unsigned NOT NULL DEFAULT 0,
   `lastEditedTime` datetime DEFAULT NULL,
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   `deleted` tinyint unsigned NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
@@ -1532,13 +1273,7 @@ CREATE INDEX `group` ON `zt_kanbanlane`(`group`);
 CREATE TABLE IF NOT EXISTS `zt_kanbanlinks` (
   `kanban` int unsigned NOT NULL DEFAULT 0 COMMENT '看板ID',
   `from` char(30) NOT NULL DEFAULT '' COMMENT '源ID',
-  `to` char(30) NOT NULL DEFAULT '' COMMENT '目标ID',
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间'
+  `to` char(30) NOT NULL DEFAULT '' COMMENT '目标ID'
 ) ENGINE=InnoDB COMMENT='看板关联表';
 CREATE UNIQUE INDEX `uk_kanbanlinks` ON `zt_kanbanlinks`(`kanban`,`from`,`to`);
 
@@ -1558,12 +1293,6 @@ CREATE TABLE IF NOT EXISTS `zt_kanbancolumn` (
   `limit` smallint NOT NULL DEFAULT -1,
   `order` int unsigned NOT NULL DEFAULT 0,
   `archived` tinyint unsigned NOT NULL DEFAULT 0,
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   `deleted` tinyint unsigned NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
@@ -1580,12 +1309,6 @@ CREATE TABLE IF NOT EXISTS `zt_lang` (
   `value` text DEFAULT NULL,
   `system` tinyint unsigned NOT NULL DEFAULT 1,
   `vision` varchar(10) NOT NULL DEFAULT 'rnd',
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
 CREATE UNIQUE INDEX `lang` ON `zt_lang`(`lang`,`module`,`section`,`key`,`vision`);
@@ -1606,12 +1329,6 @@ CREATE TABLE IF NOT EXISTS `zt_module` (
   `collector` text DEFAULT NULL,
   `short` varchar(60) NOT NULL DEFAULT '',
   `extra` varchar(30) NOT NULL DEFAULT '',
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   `deleted` tinyint unsigned NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
@@ -1629,15 +1346,11 @@ CREATE TABLE IF NOT EXISTS `zt_notify` (
   `ccList` text DEFAULT NULL,
   `subject` text DEFAULT NULL,
   `data` text DEFAULT NULL,
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
+  `createdBy` varchar(30) NOT NULL DEFAULT '',
+  `createdDate` datetime DEFAULT NULL,
   `sendTime` datetime DEFAULT NULL,
   `status` varchar(10) NOT NULL DEFAULT 'wait',
   `failReason` text DEFAULT NULL,
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
 CREATE INDEX `objectType` ON `zt_notify`(`objectType`);
@@ -1650,12 +1363,6 @@ CREATE TABLE IF NOT EXISTS `zt_oauth` (
   `openID` varchar(100) NOT NULL DEFAULT '',
   `providerType` varchar(30) NOT NULL DEFAULT '',
   `providerID` int unsigned NOT NULL DEFAULT 0,
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
 CREATE INDEX `account`      ON `zt_oauth` (`account`);
@@ -1669,12 +1376,6 @@ CREATE TABLE IF NOT EXISTS `zt_planstory` (
   `plan` int unsigned NOT NULL DEFAULT 0,
   `story` int unsigned NOT NULL DEFAULT 0,
   `order` int unsigned NOT NULL DEFAULT 0,
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
 CREATE UNIQUE INDEX `plan_story` ON `zt_planstory`(`plan`,`story`);
@@ -1730,16 +1431,12 @@ CREATE TABLE IF NOT EXISTS `zt_product` (
   `totalBugs` int unsigned NOT NULL DEFAULT 0,
   `plans` int unsigned NOT NULL DEFAULT 0,
   `releases` int unsigned NOT NULL DEFAULT 0,
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
+  `createdBy` varchar(30) NOT NULL DEFAULT '',
+  `createdDate` datetime DEFAULT NULL,
   `createdVersion` varchar(20) NOT NULL DEFAULT '',
   `closedDate` datetime DEFAULT NULL,
   `order` int unsigned NOT NULL DEFAULT 0,
   `vision` varchar(10) NOT NULL DEFAULT 'rnd',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   `deleted` tinyint unsigned NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
@@ -1761,12 +1458,8 @@ CREATE TABLE IF NOT EXISTS `zt_productplan` (
   `closedDate` datetime DEFAULT NULL,
   `order` text DEFAULT NULL,
   `closedReason` varchar(20) NOT NULL DEFAULT '',
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
+  `createdBy` varchar(30) NOT NULL DEFAULT '',
+  `createdDate` datetime DEFAULT NULL,
   `deleted` tinyint unsigned NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
@@ -1820,11 +1513,11 @@ CREATE TABLE IF NOT EXISTS `zt_project` (
   `teamCount` int unsigned NOT NULL DEFAULT 0,
   `market` int unsigned NOT NULL DEFAULT 0,
   `PI` int unsigned NOT NULL DEFAULT 0 COMMENT 'PI',
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
+  `openedBy` varchar(30) NOT NULL DEFAULT '',
+  `openedDate` datetime DEFAULT NULL,
   `openedVersion` varchar(20) NOT NULL DEFAULT '',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
+  `lastEditedBy` varchar(30) NOT NULL DEFAULT '',
+  `lastEditedDate` datetime DEFAULT NULL,
   `closedBy` varchar(30) NOT NULL DEFAULT '',
   `closedDate` datetime DEFAULT NULL,
   `closedReason` varchar(20) NOT NULL DEFAULT '',
@@ -1855,8 +1548,6 @@ CREATE TABLE IF NOT EXISTS `zt_project` (
   `coverExecutionPriv` tinyint unsigned NOT NULL DEFAULT 1 COMMENT '是否开启执行权限控制',
   `vision` varchar(10) NOT NULL DEFAULT 'rnd',
   `frozen` varchar(30) NOT NULL DEFAULT '' COMMENT '冻结状态',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   `deleted` tinyint unsigned NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
@@ -1868,9 +1559,6 @@ CREATE INDEX `acl`        ON `zt_project` (`acl`);
 CREATE INDEX `order`      ON `zt_project` (`order`);
 CREATE INDEX `project`    ON `zt_project` (`project`);
 CREATE INDEX `type_order` ON `zt_project` (`type`, `order`);
-CREATE INDEX `editedDate` ON `zt_project` (`editedDate`);
-CREATE INDEX `createdDate` ON `zt_project` (`createdDate`);
-CREATE INDEX `deletedDate` ON `zt_project` (`deletedDate`);
 
 -- DROP TABLE IF EXISTS `zt_projectadmin`;
 CREATE TABLE IF NOT EXISTS `zt_projectadmin` (
@@ -1881,12 +1569,6 @@ CREATE TABLE IF NOT EXISTS `zt_projectadmin` (
   `projects` text DEFAULT NULL,
   `products` text DEFAULT NULL,
   `executions` text DEFAULT NULL,
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
 CREATE UNIQUE INDEX `group_account` ON `zt_projectadmin`(`group`, `account`);
@@ -1910,12 +1592,10 @@ CREATE TABLE IF NOT EXISTS `zt_projectchange` (
   `reason` varchar(1000) NOT NULL DEFAULT '' COMMENT '变更原因',
   `desc` text DEFAULT NULL COMMENT '变更描述',
   `deadline` datetime DEFAULT NULL COMMENT '期望完成时间',
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
+  `createdBy` varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
   `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
+  `editedBy` varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
+  `editedDate` datetime DEFAULT NULL COMMENT '编辑时间',
   `deleted` tinyint(1) NOT NULL DEFAULT 0 COMMENT '是否删除',
    PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
@@ -1936,14 +1616,10 @@ CREATE TABLE IF NOT EXISTS `zt_projectdeliverable` (
   `hasApproval` tinyint unsigned NOT NULL DEFAULT 1 COMMENT '是否有评审流程',
   `version` varchar(255) NULL,
   `frozen` varchar(30) NOT NULL DEFAULT '' COMMENT '冻结状态',
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
+  `createdBy` varchar(30) NOT NULL DEFAULT '',
+  `createdDate` date NULL,
   `submittedBy` varchar(30) NOT NULL DEFAULT '' COMMENT '提交人',
   `submittedDate` datetime DEFAULT NULL COMMENT '提交时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
    PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 CREATE INDEX `project` ON `zt_projectdeliverable` (`project`);
@@ -1958,12 +1634,6 @@ CREATE TABLE IF NOT EXISTS `zt_projectcase` (
   `count` int unsigned NOT NULL DEFAULT 1,
   `version` smallint unsigned NOT NULL DEFAULT 1,
   `order` int unsigned NOT NULL DEFAULT 0,
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
 CREATE UNIQUE INDEX `project` ON `zt_projectcase`(`project`,`case`);
@@ -1976,12 +1646,6 @@ CREATE TABLE IF NOT EXISTS `zt_projectproduct` (
   `branch` int unsigned NOT NULL DEFAULT 0,
   `plan` varchar(255) NOT NULL DEFAULT '',
   `roadmap` varchar(255) NOT NULL DEFAULT '',
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
 CREATE UNIQUE INDEX `project_product` ON `zt_projectproduct` (`project`, `product`, `branch`);
@@ -1995,12 +1659,6 @@ CREATE TABLE IF NOT EXISTS `zt_projectspec` (
   `milestone` tinyint unsigned NOT NULL DEFAULT 0,
   `begin` date DEFAULT NULL,
   `end` date DEFAULT NULL,
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
 CREATE UNIQUE INDEX `project` ON `zt_projectspec`(`project`,`version`);
@@ -2014,12 +1672,6 @@ CREATE TABLE IF NOT EXISTS `zt_projectstory` (
   `story` int unsigned NOT NULL DEFAULT 0,
   `version` smallint unsigned NOT NULL DEFAULT 1,
   `order` int unsigned NOT NULL DEFAULT 0,
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
 CREATE UNIQUE INDEX `project` ON `zt_projectstory`(`project`,`story`);
@@ -2048,15 +1700,12 @@ CREATE TABLE IF NOT EXISTS `zt_queue` (
   `cancelRequested` tinyint NOT NULL DEFAULT 0 COMMENT '是否请求取消，0否1是',
   `lastErrorCode` varchar(64) DEFAULT NULL COMMENT '最近一次失败的错误码',
   `lastError` text DEFAULT NULL COMMENT '最近一次失败的错误信息',
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
+  `createdBy` varchar(64) NOT NULL DEFAULT '' COMMENT '任务创建者',
+  `createdDate` datetime NOT NULL COMMENT '任务创建时间',
   `startedDate` datetime DEFAULT NULL COMMENT '首次开始执行时间',
   `finishedDate` datetime DEFAULT NULL COMMENT '任务最终结束时间',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
+  `editedDate` datetime NOT NULL COMMENT '任务最后更新时间',
   `version` int NOT NULL DEFAULT 1 COMMENT '乐观锁版本号，用于并发领取和结果写入',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB COMMENT='持久化任务队列表';
 CREATE UNIQUE INDEX `uuid` ON `zt_queue`(`uuid`);
@@ -2083,12 +1732,6 @@ CREATE TABLE IF NOT EXISTS `zt_queueexec` (
   `retryAfterSeconds` int NOT NULL DEFAULT 0 COMMENT '失败后延迟重试的秒数',
   `durationMs` int NOT NULL DEFAULT 0 COMMENT '本次执行耗时，单位毫秒',
   `outputSummary` text DEFAULT NULL COMMENT '本次执行输出摘要',
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB COMMENT='任务队列执行记录表';
 CREATE INDEX `queueID_attempt` ON `zt_queueexec`(`queueID`, `attempt`);
@@ -2111,12 +1754,7 @@ CREATE TABLE IF NOT EXISTS `zt_servernode` (
   `profileTime` datetime DEFAULT NULL COMMENT '节点配置更新时间',
   `startedDate` datetime DEFAULT NULL COMMENT '节点启动时间',
   `version` varchar(32) NOT NULL DEFAULT '' COMMENT '节点记录乐观锁版本号',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
+  `editedDate` datetime NOT NULL COMMENT '节点记录最后更新时间',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB COMMENT='服务节点与任务租约表';
 CREATE UNIQUE INDEX `nodeID` ON `zt_servernode`(`nodeID`);
@@ -2145,16 +1783,18 @@ CREATE TABLE IF NOT EXISTS `zt_olapsync` (
   `lastError` text DEFAULT NULL COMMENT '最近失败错误信息',
   `lastSuccessAt` datetime DEFAULT NULL COMMENT '最近成功同步时间',
   `lastFullAt` datetime DEFAULT NULL COMMENT '最近全量同步时间',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
+  `createdDate` datetime NOT NULL COMMENT '创建时间',
+  `editedDate` datetime NOT NULL COMMENT '更新时间',
   `version` int NOT NULL DEFAULT 1 COMMENT '乐观锁版本号',
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
 CREATE UNIQUE INDEX `sourceTable` ON `zt_olapsync`(`sourceTable`);
+
+CREATE INDEX `lastEditedDate` ON `zt_bug`(`lastEditedDate`);
+CREATE INDEX `lastEditedDate` ON `zt_case`(`lastEditedDate`);
+CREATE INDEX `lastEditedDate` ON `zt_project`(`lastEditedDate`);
+CREATE INDEX `lastEditedDate` ON `zt_story`(`lastEditedDate`);
+CREATE INDEX `lastEditedDate` ON `zt_task`(`lastEditedDate`);
 
 -- DROP TABLE IF EXISTS `zt_olapsyncrun`;
 CREATE TABLE IF NOT EXISTS `zt_olapsyncrun` (
@@ -2175,13 +1815,9 @@ CREATE TABLE IF NOT EXISTS `zt_olapsyncrun` (
   `nodeID` varchar(64) NOT NULL DEFAULT '' COMMENT '执行节点标识',
   `startedDate` datetime DEFAULT NULL COMMENT '开始时间',
   `finishedDate` datetime DEFAULT NULL COMMENT '结束时间',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
+  `createdDate` datetime NOT NULL COMMENT '创建时间',
+  `editedDate` datetime NOT NULL COMMENT '更新时间',
   `version` int NOT NULL DEFAULT 1 COMMENT '乐观锁版本号',
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
 CREATE UNIQUE INDEX `runID`       ON `zt_olapsyncrun`(`runID`);
@@ -2202,12 +1838,6 @@ CREATE TABLE IF NOT EXISTS `zt_relation` (
   `BVersion` smallint unsigned NOT NULL DEFAULT 1,
   `system` tinyint unsigned DEFAULT NULL COMMENT '是否为系统自动创建的重复关联关系',
   `extra` varchar(30) NOT NULL DEFAULT '',
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
 CREATE UNIQUE INDEX `relation` ON `zt_relation`(`product`,`relation`,`AType`,`BType`, `AID`, `BID`);
@@ -2219,12 +1849,6 @@ CREATE TABLE IF NOT EXISTS `zt_relationexternaldata` (
   `id` int unsigned NOT NULL AUTO_INCREMENT,
   `name` varchar(255) NOT NULL DEFAULT '',
   `content` text DEFAULT NULL COMMENT '外部系统数据内容',
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
 
@@ -2250,12 +1874,8 @@ CREATE TABLE IF NOT EXISTS `zt_release` (
   `notify` varchar(255) NOT NULL DEFAULT '',
   `status` varchar(20) NOT NULL DEFAULT 'normal',
   `subStatus` varchar(30) NOT NULL DEFAULT '',
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
+  `createdBy` varchar(30) NOT NULL DEFAULT '',
+  `createdDate` datetime DEFAULT NULL,
   `deleted` tinyint unsigned NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
@@ -2269,12 +1889,6 @@ CREATE TABLE IF NOT EXISTS `zt_releaserelated` (
   `release` int unsigned NOT NULL DEFAULT 0,
   `objectID` int unsigned NOT NULL DEFAULT 0,
   `objectType` varchar(10) NOT NULL DEFAULT '',
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
 CREATE INDEX `objectID` ON `zt_releaserelated` (`objectID`);
@@ -2299,14 +1913,12 @@ CREATE TABLE IF NOT EXISTS `zt_rule` (
   `status` char(30) NOT NULL DEFAULT 'disable' COMMENT '状态',
   `notifyUsers` text NULL COMMENT '通知用户',
   `notifyMethod` varchar(30) NULL COMMENT '通知方式',
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
+  `createdBy` varchar(30) DEFAULT NULL COMMENT '创建人',
+  `createdDate` date DEFAULT NULL COMMENT '创建时间',
+  `lastEditedBy` varchar(30) DEFAULT NULL COMMENT '最后编辑人',
+  `lastEditedDate` date DEFAULT NULL COMMENT '最后编辑时间',
   `lastRunTime` datetime DEFAULT NULL COMMENT '最后运行时间',
   `lastRunResult` varchar(30) NOT NULL DEFAULT '' COMMENT '最后运行结果',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 CREATE INDEX `idx_rule_scene_status` ON `zt_rule` (`scene`, `status`);
@@ -2327,12 +1939,6 @@ CREATE TABLE IF NOT EXISTS `zt_rulequeue` (
   `executedTime` datetime DEFAULT NULL COMMENT '执行时间',
   `startedAt` datetime DEFAULT NULL COMMENT '开始时间',
   `finishedAt` datetime DEFAULT NULL COMMENT '完成时间',
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 CREATE INDEX `idx_rulequeue_status` ON `zt_rulequeue` (`status`);
@@ -2349,12 +1955,6 @@ CREATE TABLE IF NOT EXISTS `zt_score` (
   `score` int unsigned NOT NULL DEFAULT 0,
   `after` int unsigned NOT NULL DEFAULT 0,
   `time` datetime DEFAULT NULL,
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
 CREATE INDEX `account` ON `zt_score` (`account`);
@@ -2366,12 +1966,6 @@ CREATE TABLE IF NOT EXISTS `zt_searchdict` (
   `id` int unsigned NOT NULL AUTO_INCREMENT,
   `key` smallint unsigned NOT NULL DEFAULT 0,
   `value` char(3) NOT NULL DEFAULT '',
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
 CREATE UNIQUE INDEX `key_value` ON `zt_searchdict` (`key`,`value`);
@@ -2383,18 +1977,14 @@ CREATE TABLE IF NOT EXISTS `zt_searchindex` (
   `objectID` int unsigned NOT NULL DEFAULT 0,
   `title` text DEFAULT NULL,
   `content` text DEFAULT NULL,
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
+  `addedDate` datetime DEFAULT NULL,
+  `editedDate` datetime DEFAULT NULL,
   `vision` varchar(10) NOT NULL DEFAULT 'rnd',
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   PRIMARY KEY (`id`),
   FULLTEXT KEY `title_content` (`title`, `content`)
 ) ENGINE=InnoDB;
 CREATE UNIQUE INDEX `object` ON `zt_searchindex`(`objectType`,`objectID`);
-CREATE INDEX `createdDate` ON `zt_searchindex` (`createdDate`);
+CREATE INDEX `addedDate` ON `zt_searchindex` (`addedDate`);
 
 -- DROP TABLE IF EXISTS `zt_stage`;
 CREATE TABLE IF NOT EXISTS `zt_stage` (
@@ -2404,13 +1994,11 @@ CREATE TABLE IF NOT EXISTS `zt_stage` (
   `percent` varchar(255) NOT NULL DEFAULT '',
   `type` varchar(255) NOT NULL DEFAULT '',
   `projectType` varchar(30) NOT NULL DEFAULT '' COMMENT '所属项目流程的类型',
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
+  `createdBy` varchar(30) NOT NULL DEFAULT '',
+  `createdDate` datetime DEFAULT NULL,
+  `editedBy` varchar(30) NOT NULL DEFAULT '',
+  `editedDate` datetime DEFAULT NULL,
   `order` int unsigned NOT NULL DEFAULT 0,
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   `deleted` tinyint unsigned NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
@@ -2424,12 +2012,10 @@ CREATE TABLE IF NOT EXISTS `zt_stakeholder` (
   `type` varchar(30) NOT NULL DEFAULT '',
   `key` tinyint unsigned NOT NULL DEFAULT 0,
   `from` varchar(30) NOT NULL DEFAULT '',
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
+  `createdBy` varchar(30) NOT NULL DEFAULT '',
+  `createdDate` datetime DEFAULT NULL,
+  `editedBy` varchar(30) NOT NULL DEFAULT '',
+  `editedDate` datetime DEFAULT NULL,
   `deleted` tinyint unsigned NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
@@ -2469,13 +2055,13 @@ CREATE TABLE IF NOT EXISTS `zt_story` (
   `lib` int unsigned NOT NULL DEFAULT 0,
   `fromStory` int unsigned NOT NULL DEFAULT 0,
   `fromVersion` smallint unsigned NOT NULL DEFAULT 1,
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
+  `openedBy` varchar(30) NOT NULL DEFAULT '',
+  `openedDate` datetime DEFAULT NULL,
   `assignedTo` varchar(30) NOT NULL DEFAULT '',
   `assignedDate` datetime DEFAULT NULL,
   `approvedDate` datetime DEFAULT NULL,
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
+  `lastEditedBy` varchar(30) NOT NULL DEFAULT '',
+  `lastEditedDate` datetime DEFAULT NULL,
   `changedBy` varchar(30) NOT NULL DEFAULT '',
   `changedDate` datetime DEFAULT NULL,
   `reviewedBy` varchar(255) NOT NULL DEFAULT '',
@@ -2510,14 +2096,9 @@ CREATE TABLE IF NOT EXISTS `zt_story` (
   `verifiedDate` datetime,
   `vision` varchar(10) NOT NULL DEFAULT 'rnd',
   `frozen` varchar(30) NOT NULL DEFAULT '' COMMENT '冻结状态',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   `deleted` tinyint unsigned NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
-CREATE INDEX `editedDate` ON `zt_story` (`editedDate`);
-CREATE INDEX `createdDate` ON `zt_story` (`createdDate`);
-CREATE INDEX `deletedDate` ON `zt_story` (`deletedDate`);
 CREATE INDEX `parent` ON `zt_story` (`parent`);
 CREATE INDEX `product` ON `zt_story` (`product`);
 CREATE INDEX `root` ON `zt_story` (`root`);
@@ -2532,12 +2113,6 @@ CREATE TABLE IF NOT EXISTS `zt_storygrade` (
   `grade` tinyint unsigned NOT NULL DEFAULT 0,
   `name` varchar(30) NOT NULL DEFAULT '',
   `status` varchar(30) NOT NULL DEFAULT '',
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
 
@@ -2549,12 +2124,6 @@ CREATE TABLE IF NOT EXISTS `zt_storyreview` (
   `reviewer` varchar(30) NOT NULL DEFAULT '',
   `result` varchar(30) NOT NULL DEFAULT '',
   `reviewDate` datetime DEFAULT NULL,
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
 CREATE UNIQUE INDEX `story` ON `zt_storyreview`(`story`,`version`,`reviewer`);
@@ -2566,12 +2135,8 @@ CREATE TABLE IF NOT EXISTS `zt_storyestimate` (
   `round` smallint unsigned NOT NULL DEFAULT 0,
   `estimate` text DEFAULT NULL,
   `average` decimal(10,2) unsigned NOT NULL DEFAULT 0.00,
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
+  `openedBy` varchar(30) NOT NULL DEFAULT '',
+  `openedDate` datetime DEFAULT NULL,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
 CREATE UNIQUE INDEX `story` ON `zt_storyestimate`(`story`,`round`);
@@ -2587,12 +2152,6 @@ CREATE TABLE IF NOT EXISTS `zt_storyspec` (
   `files` text DEFAULT NULL,
   `docs` text DEFAULT NULL,
   `docVersions` text DEFAULT NULL,
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
 CREATE UNIQUE INDEX `story` ON `zt_storyspec`(`story`,`version`);
@@ -2604,12 +2163,6 @@ CREATE TABLE IF NOT EXISTS `zt_storystage` (
   `branch` int unsigned NOT NULL DEFAULT 0,
   `stage` varchar(50) NOT NULL DEFAULT '',
   `stagedBy` varchar(30) NOT NULL DEFAULT '',
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
 CREATE UNIQUE INDEX `story_branch` ON `zt_storystage`(`story`,`branch`);
@@ -2623,12 +2176,6 @@ CREATE TABLE IF NOT EXISTS `zt_suitecase` (
   `case` int unsigned NOT NULL DEFAULT 0,
   `caseVersion` smallint unsigned NOT NULL DEFAULT 0 COMMENT "用例版本",
   `version` smallint unsigned NOT NULL DEFAULT 1,
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
 CREATE UNIQUE INDEX `suitecase` ON `zt_suitecase`(`suite`,`case`);
@@ -2669,8 +2216,8 @@ CREATE TABLE IF NOT EXISTS `zt_task` (
   `desc` mediumtext DEFAULT NULL,
   `deliverable` text DEFAULT NULL COMMENT '任务关联的交付物类型',
   `version` smallint unsigned NOT NULL DEFAULT 1,
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
+  `openedBy` varchar(30) NOT NULL DEFAULT '',
+  `openedDate` datetime DEFAULT NULL,
   `assignedTo` varchar(30) NOT NULL DEFAULT '',
   `assignedDate` datetime DEFAULT NULL,
   `estStarted` date DEFAULT NULL,
@@ -2685,8 +2232,8 @@ CREATE TABLE IF NOT EXISTS `zt_task` (
   `planDuration` int unsigned NOT NULL DEFAULT 0,
   `realDuration` int unsigned NOT NULL DEFAULT 0,
   `closedReason` varchar(30) NOT NULL DEFAULT '',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
+  `lastEditedBy` varchar(30) NOT NULL DEFAULT '',
+  `lastEditedDate` datetime DEFAULT NULL,
   `activatedDate` datetime DEFAULT NULL,
   `order` int unsigned NOT NULL DEFAULT 0,
   `repo` int unsigned NOT NULL DEFAULT 0,
@@ -2696,14 +2243,9 @@ CREATE TABLE IF NOT EXISTS `zt_task` (
   `v1` varchar(40) NOT NULL DEFAULT '',
   `v2` varchar(40) NOT NULL DEFAULT '',
   `vision` varchar(10) NOT NULL DEFAULT 'rnd',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   `deleted` tinyint unsigned NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
-CREATE INDEX `editedDate` ON `zt_task` (`editedDate`);
-CREATE INDEX `createdDate` ON `zt_task` (`createdDate`);
-CREATE INDEX `deletedDate` ON `zt_task` (`deletedDate`);
 CREATE INDEX `execution` ON `zt_task` (`execution`);
 CREATE INDEX `story` ON `zt_task` (`story`);
 CREATE INDEX `parent` ON `zt_task` (`parent`);
@@ -2722,12 +2264,6 @@ CREATE TABLE IF NOT EXISTS `zt_taskestimate` (
   `account` varchar(30) NOT NULL DEFAULT '',
   `work` text DEFAULT NULL,
   `order` int unsigned NOT NULL DEFAULT 0,
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
 CREATE INDEX `task` ON `zt_taskestimate` (`task`);
@@ -2740,12 +2276,6 @@ CREATE TABLE IF NOT EXISTS `zt_taskspec` (
   `name` varchar(255) NOT NULL DEFAULT '',
   `estStarted` date DEFAULT NULL,
   `deadline` date DEFAULT NULL,
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
 CREATE UNIQUE INDEX `task` ON `zt_taskspec`(`task`,`version`);
@@ -2762,12 +2292,6 @@ CREATE TABLE IF NOT EXISTS `zt_taskteam` (
   `status` varchar(10) NOT NULL DEFAULT 'wait',
   `storyVersion` smallint unsigned NOT NULL DEFAULT 1,
   `order` int unsigned NOT NULL DEFAULT 0,
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
 CREATE INDEX `task` ON `zt_taskteam` (`task`);
@@ -2789,12 +2313,6 @@ CREATE TABLE IF NOT EXISTS `zt_team` (
   `consumed` decimal(10,2) unsigned NOT NULL DEFAULT 0.00,
   `left` decimal(10,2) unsigned NOT NULL DEFAULT 0.00,
   `order` int unsigned NOT NULL DEFAULT 0,
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
 CREATE UNIQUE INDEX `team` ON `zt_team`(`root`,`type`,`account`);
@@ -2812,13 +2330,11 @@ CREATE TABLE IF NOT EXISTS `zt_teamgroup` (
   `status` char(30) NOT NULL DEFAULT 'enable' COMMENT '状态',
   `slogan` varchar(255) NOT NULL DEFAULT '' COMMENT '团队口号',
   `declaration` text DEFAULT NULL COMMENT '团队信条',
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
+  `createdBy` char(30) NOT NULL DEFAULT '' COMMENT '由谁创建',
   `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
+  `lastEditedBy` char(30) NOT NULL DEFAULT '' COMMENT '由谁编辑',
+  `lastEditedDate` datetime DEFAULT NULL COMMENT '编辑时间',
   `disbandedDate` datetime DEFAULT NULL COMMENT '解散时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   `deleted` tinyint unsigned NOT NULL DEFAULT 0 COMMENT '是否删除',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB COMMENT='团队组织结构表';
@@ -2842,12 +2358,8 @@ CREATE TABLE IF NOT EXISTS `zt_testreport` (
   `report` text DEFAULT NULL,
   `objectType` varchar(10) NOT NULL DEFAULT '',
   `objectID` int unsigned NOT NULL DEFAULT 0,
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
+  `createdBy` varchar(30) NOT NULL DEFAULT '',
+  `createdDate` datetime DEFAULT NULL,
   `deleted` tinyint unsigned NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
@@ -2869,12 +2381,6 @@ CREATE TABLE IF NOT EXISTS `zt_testresult` (
   `duration` decimal(10,3) unsigned NOT NULL DEFAULT 0.000,
   `xml` text DEFAULT NULL,
   `deploy` int unsigned NOT NULL DEFAULT 0,
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
 CREATE INDEX `case`    ON `zt_testresult` (`case`);
@@ -2894,18 +2400,11 @@ CREATE TABLE IF NOT EXISTS `zt_testrun` (
   `lastRunResult` varchar(30) NOT NULL DEFAULT '',
   `status` varchar(30) NOT NULL DEFAULT '',
   `order` int unsigned NOT NULL DEFAULT 0 COMMENT '顺序',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
+  `lastEditedDate` datetime DEFAULT NULL,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
 CREATE UNIQUE INDEX `task`    ON `zt_testrun`(`task`,`case`);
-CREATE INDEX `editedDate` ON `zt_testrun` (`editedDate`);
-CREATE INDEX `createdDate` ON `zt_testrun` (`createdDate`);
-CREATE INDEX `deletedDate` ON `zt_testrun` (`deletedDate`);
+CREATE INDEX `lastEditedDate` ON `zt_testrun`(`lastEditedDate`);
 
 -- DROP TABLE IF EXISTS `zt_testsuite`;
 CREATE TABLE IF NOT EXISTS `zt_testsuite` (
@@ -2916,12 +2415,10 @@ CREATE TABLE IF NOT EXISTS `zt_testsuite` (
   `desc` mediumtext DEFAULT NULL,
   `type` varchar(20) NOT NULL DEFAULT '',
   `order` int unsigned NOT NULL DEFAULT 0,
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
+  `addedBy` varchar(30) NOT NULL DEFAULT '',
+  `addedDate` datetime DEFAULT NULL,
+  `lastEditedBy` varchar(30) NOT NULL DEFAULT '',
+  `lastEditedDate` datetime DEFAULT NULL,
   `deleted` tinyint unsigned NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
@@ -2950,13 +2447,9 @@ CREATE TABLE IF NOT EXISTS `zt_testtask` (
   `testreport` int unsigned NOT NULL DEFAULT 0 COMMENT '相关联的测试报告',
   `auto` varchar(10) NOT NULL DEFAULT 'no' COMMENT '是否为自动化测试',
   `subStatus` varchar(30) NOT NULL DEFAULT '' COMMENT '子状态',
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
+  `createdBy` varchar(30) NOT NULL DEFAULT '' COMMENT '由谁创建',
   `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
   `members` text DEFAULT NULL COMMENT '团队成员',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   `deleted` tinyint unsigned NOT NULL DEFAULT 0 COMMENT '是否删除',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
@@ -2971,12 +2464,6 @@ CREATE TABLE `zt_testtaskproduct` (
   `task` int unsigned NOT NULL default 0 COMMENT '所属测试单',
   `execution` int unsigned NOT NULL default 0 COMMENT '所属执行',
   `project` int unsigned NOT NULL default 0 COMMENT '所属项目',
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
 CREATE UNIQUE INDEX `uk_productbuild` ON `zt_testtaskproduct` (`product`,`build`,`task`);
@@ -3006,12 +2493,6 @@ CREATE TABLE IF NOT EXISTS `zt_todo` (
   `closedBy` varchar(30) NOT NULL DEFAULT '',
   `closedDate` datetime DEFAULT NULL,
   `vision` varchar(10) NOT NULL DEFAULT 'rnd',
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   `deleted` tinyint unsigned NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
@@ -3069,12 +2550,6 @@ CREATE TABLE IF NOT EXISTS `zt_user` (
   `clientStatus` varchar(10) NOT NULL DEFAULT 'offline',
   `clientLang` varchar(10) NOT NULL DEFAULT 'zh-cn',
   `jira` tinyint unsigned NOT NULL DEFAULT 0 COMMENT '是否为jira导入用户',
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   `deleted` tinyint unsigned NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
@@ -3092,12 +2567,6 @@ CREATE TABLE IF NOT EXISTS `zt_usercontact` (
   `listName` varchar(60) NOT NULL DEFAULT '',
   `userList` text DEFAULT NULL,
   `public` tinyint unsigned NOT NULL DEFAULT 0,
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
 CREATE INDEX `account` ON `zt_usercontact` (`account`);
@@ -3108,12 +2577,6 @@ CREATE TABLE IF NOT EXISTS `zt_usergroup` (
   `account` varchar(30) NOT NULL DEFAULT '',
   `group` int unsigned NOT NULL DEFAULT 0,
   `project` text DEFAULT NULL,
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
 CREATE UNIQUE INDEX `account` ON `zt_usergroup`(`account`,`group`);
@@ -3128,12 +2591,6 @@ CREATE TABLE IF NOT EXISTS `zt_userquery` (
   `sql` text DEFAULT NULL,
   `shortcut` tinyint unsigned NOT NULL DEFAULT 0,
   `common` tinyint unsigned NOT NULL DEFAULT 0,
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
 CREATE INDEX `account` ON `zt_userquery` (`account`);
@@ -3147,12 +2604,6 @@ CREATE TABLE IF NOT EXISTS `zt_usertpl` (
   `title` varchar(150) NOT NULL DEFAULT '',
   `content` text DEFAULT NULL,
   `public` tinyint unsigned NOT NULL DEFAULT 0,
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
 CREATE INDEX `account` ON `zt_usertpl` (`account`);
@@ -3165,12 +2616,6 @@ CREATE TABLE IF NOT EXISTS `zt_userview` (
   `products` mediumtext DEFAULT NULL,
   `projects` mediumtext DEFAULT NULL,
   `sprints` mediumtext DEFAULT NULL,
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
 CREATE UNIQUE INDEX `account` ON `zt_userview`(`account`);
@@ -3188,12 +2633,6 @@ CREATE TABLE IF NOT EXISTS `zt_weeklyreport`(
   `staff` smallint unsigned NOT NULL DEFAULT 0,
   `progress` varchar(255) NOT NULL DEFAULT '',
   `workload` varchar(255) NOT NULL DEFAULT '',
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
 CREATE UNIQUE INDEX `week` ON `zt_weeklyreport`(`project`,`weekStart`);
@@ -3213,12 +2652,10 @@ CREATE TABLE IF NOT EXISTS `zt_webhook` (
   `params` varchar(100) NOT NULL DEFAULT '',
   `actions` text DEFAULT NULL,
   `desc` text DEFAULT NULL,
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
+  `createdBy` varchar(30) NOT NULL DEFAULT '',
+  `createdDate` datetime DEFAULT NULL,
+  `editedBy` varchar(30) NOT NULL DEFAULT '',
+  `editedDate` datetime DEFAULT NULL,
   `deleted` tinyint unsigned NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
@@ -3356,12 +2793,6 @@ CREATE TABLE IF NOT EXISTS `zt_relationoftasks` (
   `condition` varchar(10) NOT NULL DEFAULT '',
   `task` int unsigned NOT NULL DEFAULT 0,
   `action` varchar(10) NOT NULL DEFAULT '',
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
 CREATE INDEX `relationoftasks` ON `zt_relationoftasks` (`execution`, `task`);
@@ -3379,12 +2810,8 @@ CREATE TABLE IF NOT EXISTS `zt_report` (
   `params` text DEFAULT NULL,
   `step` tinyint unsigned NOT NULL DEFAULT 2,
   `desc` text DEFAULT NULL,
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
+  `addedBy` varchar(30) NOT NULL DEFAULT '',
+  `addedDate` datetime DEFAULT NULL,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
 CREATE UNIQUE INDEX `code` ON `zt_report`(`code`);
@@ -3409,8 +2836,8 @@ CREATE TABLE IF NOT EXISTS `zt_feedback` (
   `likes` text DEFAULT NULL,
   `result` int unsigned NOT NULL DEFAULT 0,
   `faq` int unsigned NOT NULL DEFAULT 0,
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
+  `openedBy` varchar(30) NOT NULL DEFAULT '',
+  `openedDate` datetime DEFAULT NULL,
   `reviewedBy` varchar(255) NOT NULL DEFAULT '',
   `reviewedDate` datetime DEFAULT NULL,
   `processedBy` varchar(30) NOT NULL DEFAULT '',
@@ -3418,8 +2845,8 @@ CREATE TABLE IF NOT EXISTS `zt_feedback` (
   `closedBy` varchar(30) NOT NULL DEFAULT '',
   `closedDate` datetime DEFAULT NULL,
   `closedReason` varchar(30) NOT NULL DEFAULT '',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
+  `editedBy` varchar(30) NOT NULL DEFAULT '',
+  `editedDate` datetime DEFAULT NULL,
   `assignedTo` varchar(30) NOT NULL DEFAULT '',
   `prevAssignedTo` varchar(30) NOT NULL DEFAULT '',
   `assignedDate` datetime DEFAULT NULL,
@@ -3429,8 +2856,6 @@ CREATE TABLE IF NOT EXISTS `zt_feedback` (
   `repeatFeedback` int unsigned NOT NULL DEFAULT 0,
   `mailto` varchar(255) NOT NULL DEFAULT '',
   `keywords` varchar(255) NOT NULL DEFAULT '',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   `deleted` tinyint unsigned NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
@@ -3456,8 +2881,8 @@ CREATE TABLE IF NOT EXISTS `zt_ticket` (
   `left` decimal(10,2) unsigned NOT NULL DEFAULT 0.00,
   `status` varchar(30) NOT NULL DEFAULT '',
   `subStatus` varchar(30) NOT NULL DEFAULT '',
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
+  `openedBy` varchar(30) NOT NULL DEFAULT '',
+  `openedDate` datetime DEFAULT NULL,
   `activatedCount` int unsigned NOT NULL DEFAULT 0,
   `activatedBy` varchar(30) NOT NULL DEFAULT '',
   `activatedDate` datetime DEFAULT NULL,
@@ -3469,13 +2894,11 @@ CREATE TABLE IF NOT EXISTS `zt_ticket` (
   `resolvedBy` varchar(30) NOT NULL DEFAULT '',
   `resolvedDate` datetime DEFAULT NULL,
   `resolution` text DEFAULT NULL,
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
+  `editedBy` varchar(30) NOT NULL DEFAULT '',
+  `editedDate` datetime DEFAULT NULL,
   `keywords` varchar(255) NOT NULL DEFAULT '',
   `repeatTicket` int unsigned NOT NULL DEFAULT 0,
   `mailto` varchar(255) NOT NULL DEFAULT '',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   `deleted` tinyint unsigned NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
@@ -3489,12 +2912,7 @@ CREATE TABLE IF NOT EXISTS `zt_ticketsource` (
   `customer` varchar(100) NOT NULL DEFAULT '',
   `contact` varchar(100) NOT NULL DEFAULT '',
   `notifyEmail` varchar(100) NOT NULL DEFAULT '',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
+  `createdDate` datetime DEFAULT NULL,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
 CREATE INDEX `ticketId` ON `zt_ticketsource` (`ticketId`);
@@ -3505,12 +2923,6 @@ CREATE TABLE IF NOT EXISTS `zt_ticketrelation` (
   `ticketId` int unsigned NOT NULL DEFAULT 0,
   `objectId` int unsigned NOT NULL DEFAULT 0,
   `objectType` varchar(10) NOT NULL DEFAULT '',
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
 CREATE INDEX `ticketId` ON `zt_ticketrelation` (`ticketId`);
@@ -3520,12 +2932,6 @@ CREATE TABLE IF NOT EXISTS `zt_feedbackview` (
   `id` int unsigned NOT NULL AUTO_INCREMENT,
   `account` varchar(30) NOT NULL DEFAULT '',
   `product` int unsigned NOT NULL DEFAULT 0,
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
 CREATE UNIQUE INDEX `account_product` ON `zt_feedbackview`(`account`,`product`);
@@ -3539,12 +2945,10 @@ CREATE TABLE IF NOT EXISTS `zt_serverroom` (
   `bandwidth` varchar(128) NOT NULL DEFAULT '',
   `provider` varchar(128) NOT NULL DEFAULT '',
   `owner` varchar(30) NOT NULL DEFAULT '',
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
+  `createdBy` varchar(30) NOT NULL DEFAULT '',
+  `createdDate` datetime DEFAULT NULL,
+  `editedBy` varchar(30) NOT NULL DEFAULT '',
+  `editedDate` datetime DEFAULT NULL,
   `deleted` tinyint unsigned NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
@@ -3582,12 +2986,10 @@ CREATE TABLE IF NOT EXISTS `zt_host` (
   `osName` varchar(64) NOT NULL DEFAULT '',
   `osVersion` varchar(64) NOT NULL DEFAULT '',
   `group` varchar(128) NOT NULL DEFAULT '',
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
+  `createdBy` varchar(30) NOT NULL DEFAULT '',
+  `createdDate` datetime DEFAULT NULL,
+  `editedBy` varchar(30) NOT NULL DEFAULT '',
+  `editedDate` datetime DEFAULT NULL,
   `deleted` tinyint unsigned NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
@@ -3608,13 +3010,9 @@ CREATE TABLE IF NOT EXISTS `zt_image` (
   `fileSize` decimal(10,2) unsigned NOT NULL DEFAULT 0.00,
   `md5` varchar(64) NOT NULL DEFAULT '',
   `desc` text DEFAULT NULL,
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
+  `createdBy` varchar(30) NOT NULL DEFAULT '',
+  `createdDate` datetime DEFAULT NULL,
   `restoreDate` datetime DEFAULT NULL,
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
 
@@ -3625,12 +3023,8 @@ CREATE TABLE IF NOT EXISTS `zt_automation` (
   `product` int unsigned NOT NULL DEFAULT 0,
   `scriptPath` varchar(255) NOT NULL DEFAULT '',
   `shell` mediumtext DEFAULT NULL,
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
+  `createdBy` varchar(30) NOT NULL DEFAULT '',
+  `createdDate` datetime DEFAULT NULL,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
 
@@ -3652,12 +3046,6 @@ CREATE TABLE IF NOT EXISTS `zt_attend` (
   `reviewStatus` varchar(30) NOT NULL DEFAULT '',
   `reviewedBy` varchar(30) NOT NULL DEFAULT '',
   `reviewedDate` datetime DEFAULT NULL,
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
 CREATE UNIQUE INDEX `attend` ON `zt_attend`(`date`,`account`);
@@ -3688,12 +3076,6 @@ CREATE TABLE IF NOT EXISTS `zt_attendstat` (
   `deserve` decimal(12,2) NOT NULL DEFAULT 0.00,
   `actual` decimal(12,2) NOT NULL DEFAULT 0.00,
   `status` varchar(30) NOT NULL DEFAULT '',
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
 CREATE UNIQUE INDEX `attend` ON `zt_attendstat`(`month`,`account`);
@@ -3715,17 +3097,13 @@ CREATE TABLE IF NOT EXISTS `zt_overtime` (
   `desc` text DEFAULT NULL,
   `status` varchar(30) NOT NULL DEFAULT '',
   `rejectReason` varchar(100) NOT NULL DEFAULT '',
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
+  `createdBy` varchar(30) NOT NULL DEFAULT '',
+  `createdDate` datetime DEFAULT NULL,
   `reviewedBy` varchar(30) NOT NULL DEFAULT '',
   `reviewedDate` datetime DEFAULT NULL,
   `level` tinyint unsigned NOT NULL DEFAULT 0,
   `assignedTo` varchar(30) NOT NULL DEFAULT '',
   `reviewers` text DEFAULT NULL,
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
 CREATE INDEX `year` ON `zt_overtime` (`year`);
@@ -3742,12 +3120,6 @@ CREATE TABLE IF NOT EXISTS `zt_holiday` (
   `year` char(4) NOT NULL DEFAULT '',
   `begin` date DEFAULT NULL,
   `end` date DEFAULT NULL,
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
 CREATE INDEX `year` ON `zt_holiday` (`year`);
@@ -3766,18 +3138,14 @@ CREATE TABLE IF NOT EXISTS `zt_leave` (
   `type` varchar(30) NOT NULL DEFAULT '',
   `desc` text DEFAULT NULL,
   `status` varchar(30) NOT NULL DEFAULT '',
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
+  `createdBy` varchar(30) NOT NULL DEFAULT '',
+  `createdDate` datetime DEFAULT NULL,
   `reviewedBy` varchar(30) NOT NULL DEFAULT '',
   `reviewedDate` datetime DEFAULT NULL,
   `level` tinyint unsigned NOT NULL DEFAULT 0,
   `assignedTo` varchar(30) NOT NULL DEFAULT '',
   `reviewers` text DEFAULT NULL,
   `backReviewers` text DEFAULT NULL,
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
 CREATE INDEX `year` ON `zt_leave` (`year`);
@@ -3798,17 +3166,13 @@ CREATE TABLE IF NOT EXISTS `zt_lieu` (
   `trip` varchar(255) NOT NULL DEFAULT '',
   `desc` text DEFAULT NULL,
   `status` varchar(30) NOT NULL DEFAULT '',
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
+  `createdBy` varchar(30) NOT NULL DEFAULT '',
+  `createdDate` datetime DEFAULT NULL,
   `reviewedBy` varchar(30) NOT NULL DEFAULT '',
   `reviewedDate` datetime DEFAULT NULL,
   `level` tinyint unsigned NOT NULL DEFAULT 0,
   `assignedTo` varchar(30) NOT NULL DEFAULT '',
   `reviewers` text DEFAULT NULL,
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
 CREATE INDEX `year` ON `zt_lieu` (`year`);
@@ -3829,12 +3193,8 @@ CREATE TABLE IF NOT EXISTS `zt_trip` (
   `finish` time DEFAULT NULL,
   `from` varchar(50) NOT NULL DEFAULT '',
   `to` varchar(50) NOT NULL DEFAULT '',
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
+  `createdBy` varchar(30) NOT NULL DEFAULT '',
+  `createdDate` datetime DEFAULT NULL,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
 CREATE INDEX `year`      ON `zt_trip` (`year`);
@@ -3854,13 +3214,9 @@ CREATE TABLE IF NOT EXISTS `zt_deploy` (
   `members` text DEFAULT NULL,
   `notify` text DEFAULT NULL,
   `cases` text DEFAULT NULL,
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
+  `createdBy` varchar(30) NOT NULL DEFAULT '',
+  `createdDate` datetime DEFAULT NULL,
   `result` varchar(20) NOT NULL DEFAULT '',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   `deleted` tinyint unsigned NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
@@ -3871,12 +3227,6 @@ CREATE TABLE IF NOT EXISTS `zt_deployproduct` (
   `deploy` int unsigned NOT NULL DEFAULT 0,
   `product` int unsigned NOT NULL DEFAULT 0,
   `release` int unsigned NOT NULL DEFAULT 0,
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
 CREATE UNIQUE INDEX `deploy_product_release` ON `zt_deployproduct`(`deploy`,`product`,`release`);
@@ -3894,12 +3244,8 @@ CREATE TABLE IF NOT EXISTS `zt_deploystep` (
   `assignedDate` datetime DEFAULT NULL,
   `finishedBy` varchar(30) NOT NULL DEFAULT '',
   `finishedDate` datetime DEFAULT NULL,
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
+  `createdBy` varchar(30) NOT NULL DEFAULT '',
+  `createdDate` datetime DEFAULT NULL,
   `deleted` tinyint unsigned NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
@@ -3915,12 +3261,10 @@ CREATE TABLE IF NOT EXISTS `zt_traincourse` (
   `desc` mediumtext DEFAULT NULL,
   `importedStatus` varchar(10) NOT NULL DEFAULT '',
   `lastUpdatedTime` int unsigned NOT NULL DEFAULT 0,
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
+  `createdBy` varchar(255) NOT NULL DEFAULT '',
+  `createdDate` datetime DEFAULT NULL,
+  `editedBy` varchar(255) NOT NULL DEFAULT '',
+  `editedDate` datetime DEFAULT NULL,
   `deleted` tinyint unsigned NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
@@ -3936,12 +3280,10 @@ CREATE TABLE IF NOT EXISTS `zt_traincontents` (
   `path` varchar(255) NOT NULL DEFAULT '',
   `desc` text DEFAULT NULL,
   `order` int unsigned NOT NULL DEFAULT 0,
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
+  `createdBy` varchar(30) NOT NULL DEFAULT '',
+  `createdDate` datetime DEFAULT NULL,
+  `editedBy` varchar(30) NOT NULL DEFAULT '',
+  `editedDate` datetime DEFAULT NULL,
   `deleted` tinyint unsigned NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
@@ -3954,12 +3296,6 @@ CREATE TABLE IF NOT EXISTS `zt_traincategory` (
   `path` varchar(255) NOT NULL DEFAULT '',
   `grade` tinyint unsigned NOT NULL DEFAULT 0,
   `order` int unsigned NOT NULL DEFAULT 0,
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   `deleted` tinyint unsigned NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
@@ -3973,12 +3309,6 @@ CREATE TABLE IF NOT EXISTS `zt_trainrecords` (
   `objectId` int unsigned NOT NULL DEFAULT 0,
   `objectType` varchar(10) NOT NULL DEFAULT '',
   `status` varchar(10) NOT NULL DEFAULT '',
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
 CREATE UNIQUE INDEX `object` ON `zt_trainrecords` (`user`, `objectId`, `objectType`);
@@ -3993,12 +3323,6 @@ CREATE TABLE IF NOT EXISTS `zt_practice` (
   `summary` varchar(255) NOT NULL DEFAULT '',
   `content` text DEFAULT NULL,
   `contributor` varchar(255) NOT NULL DEFAULT '',
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
 CREATE UNIQUE INDEX `code` ON `zt_practice`(`code`);
@@ -4011,12 +3335,6 @@ CREATE TABLE IF NOT EXISTS `zt_faq` (
   `question` varchar(255) NOT NULL DEFAULT '',
   `answer` text DEFAULT NULL,
   `addedtime` datetime DEFAULT NULL,
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
 
@@ -14096,17 +13414,15 @@ CREATE TABLE IF NOT EXISTS `zt_workflow` (
   `version` varchar(10) NOT NULL DEFAULT '1.0',
   `status` varchar(10) NOT NULL DEFAULT 'wait',
   `approval` varchar(10) NOT NULL DEFAULT 'disabled',
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
+  `createdBy` varchar(30) NOT NULL DEFAULT '',
+  `createdDate` datetime DEFAULT NULL,
+  `editedBy` varchar(30) NOT NULL DEFAULT '',
+  `editedDate` datetime DEFAULT NULL,
   `vision` varchar(10) NOT NULL DEFAULT 'rnd',
   `aiSession` varchar(64) NOT NULL DEFAULT '' COMMENT 'AI 会话ID',
   `aiSpecHash` text DEFAULT NULL COMMENT 'AI 规范文件的版本与文件哈希',
   `aiModel` varchar(64) NOT NULL DEFAULT '' COMMENT 'AI 会话使用的模型',
   `aiDraft` mediumtext DEFAULT NULL COMMENT 'AI 生成的草稿：输入、定义与生成进度',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
 CREATE UNIQUE INDEX `unique` ON `zt_workflow`(`group`,`app`,`module`,`vision`);
@@ -14130,14 +13446,12 @@ CREATE TABLE IF NOT EXISTS `zt_workflowgroup` (
   `status` varchar(10) NOT NULL DEFAULT 'wait',
   `main` tinyint unsigned NOT NULL DEFAULT 0,
   `exclusive` tinyint unsigned NOT NULL DEFAULT 0,
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
+  `createdBy` varchar(30) NOT NULL DEFAULT '',
+  `createdDate` datetime DEFAULT NULL,
+  `editedBy` varchar(30) NOT NULL DEFAULT '',
+  `editedDate` datetime DEFAULT NULL,
   `deliverable` text DEFAULT NULL,
   `vision` varchar(10) NOT NULL DEFAULT 'rnd',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   `deleted` tinyint unsigned NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
@@ -14174,13 +13488,11 @@ CREATE TABLE IF NOT EXISTS `zt_workflowaction` (
   `blocks` text DEFAULT NULL,
   `desc` text DEFAULT NULL,
   `status` varchar(10) NOT NULL DEFAULT 'enable',
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
+  `createdBy` varchar(30) NOT NULL DEFAULT '',
+  `createdDate` datetime DEFAULT NULL,
+  `editedBy` varchar(30) NOT NULL DEFAULT '',
+  `editedDate` datetime DEFAULT NULL,
   `vision` varchar(10) NOT NULL DEFAULT 'rnd',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
 CREATE UNIQUE INDEX `unique` ON `zt_workflowaction`(`group`,`module`,`action`,`vision`);
@@ -14199,13 +13511,11 @@ CREATE TABLE IF NOT EXISTS `zt_workflowdatasource` (
   `keyField` varchar(50) NOT NULL DEFAULT '',
   `valueField` varchar(50) NOT NULL DEFAULT '',
   `buildin` tinyint unsigned NOT NULL DEFAULT 0,
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
+  `createdBy` varchar(30) NOT NULL DEFAULT '',
+  `createdDate` datetime DEFAULT NULL,
+  `editedBy` varchar(30) NOT NULL DEFAULT '',
+  `editedDate` datetime DEFAULT NULL,
   `vision` varchar(10) NOT NULL DEFAULT 'rnd',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
 CREATE INDEX `type` ON `zt_workflowdatasource` (`type`);
@@ -14236,12 +13546,10 @@ CREATE TABLE IF NOT EXISTS `zt_workflowfield` (
   `buildin` tinyint unsigned NOT NULL DEFAULT 0,
   `role` varchar(10) NOT NULL DEFAULT 'custom',
   `desc` text DEFAULT NULL,
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
+  `createdBy` varchar(30) NOT NULL DEFAULT '',
+  `createdDate` datetime DEFAULT NULL,
+  `editedBy` varchar(30) NOT NULL DEFAULT '',
+  `editedDate` datetime DEFAULT NULL,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
 CREATE UNIQUE INDEX `unique` ON `zt_workflowfield`(`group`, `module`, `field`);
@@ -14271,12 +13579,6 @@ CREATE TABLE IF NOT EXISTS `zt_workflowlayout` (
   `defaultValue` text DEFAULT NULL,
   `layoutRules` varchar(255) NOT NULL DEFAULT '',
   `vision` varchar(10) NOT NULL DEFAULT 'rnd',
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
 CREATE UNIQUE INDEX `unique` ON `zt_workflowlayout`(`group`,`module`,`action`,`ui`,`field`,`vision`);
@@ -14299,12 +13601,10 @@ CREATE TABLE IF NOT EXISTS `zt_workflowlabel` (
   `order` tinyint unsigned NOT NULL DEFAULT 0,
   `buildin` tinyint unsigned NOT NULL DEFAULT 0,
   `role` varchar(10) NOT NULL DEFAULT 'custom',
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
+  `createdBy` varchar(30) NOT NULL DEFAULT '',
+  `createdDate` datetime DEFAULT NULL,
+  `editedBy` varchar(30) NOT NULL DEFAULT '',
+  `editedDate` datetime DEFAULT NULL,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
 CREATE INDEX `module` ON `zt_workflowlabel` (`module`);
@@ -14316,12 +13616,8 @@ CREATE TABLE IF NOT EXISTS `zt_workflowlinkdata` (
   `objectID` int unsigned NOT NULL DEFAULT 0,
   `linkedType` varchar(30) NOT NULL DEFAULT '',
   `linkedID` int unsigned NOT NULL DEFAULT 0,
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
+  `createdBy` varchar(30) NOT NULL DEFAULT '',
+  `createdDate` datetime DEFAULT NULL,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
 CREATE UNIQUE INDEX `unique` ON `zt_workflowlinkdata`(`objectType`, `objectID`, `linkedType`, `linkedID`);
@@ -14335,12 +13631,8 @@ CREATE TABLE IF NOT EXISTS `zt_workflowrelation` (
   `actions` varchar(20) NOT NULL DEFAULT '',
   `actionCodes` text DEFAULT NULL,
   `buildin` tinyint unsigned NOT NULL DEFAULT 0,
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
+  `createdBy` varchar(30) NOT NULL DEFAULT '',
+  `createdDate` datetime DEFAULT NULL,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
 
@@ -14353,12 +13645,6 @@ CREATE TABLE IF NOT EXISTS `zt_workflowrelationlayout` (
   `ui` int unsigned NOT NULL DEFAULT 0,
   `field` varchar(50) NOT NULL DEFAULT '',
   `order` int unsigned NOT NULL DEFAULT 0,
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
 CREATE UNIQUE INDEX `unique` ON `zt_workflowrelationlayout`(`prev`, `next`, `action`,`ui`,`field`);
@@ -14374,12 +13660,10 @@ CREATE TABLE IF NOT EXISTS `zt_workflowrule` (
   `name` varchar(30) NOT NULL DEFAULT '',
   `rule` text DEFAULT NULL,
   `builtin` tinyint unsigned NOT NULL DEFAULT 0,
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
+  `createdBy` varchar(30) NOT NULL DEFAULT '',
+  `createdDate` datetime DEFAULT NULL,
+  `editedBy` varchar(30) NOT NULL DEFAULT '',
+  `editedDate` datetime DEFAULT NULL,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
 CREATE INDEX `type` ON `zt_workflowrule` (`type`);
@@ -14392,12 +13676,10 @@ CREATE TABLE IF NOT EXISTS `zt_workflowsql` (
   `action` varchar(50) NOT NULL DEFAULT '',
   `sql` text DEFAULT NULL,
   `vars` text DEFAULT NULL,
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
+  `createdBy` varchar(30) NOT NULL DEFAULT '',
+  `createdDate` datetime DEFAULT NULL,
+  `editedBy` varchar(30) NOT NULL DEFAULT '',
+  `editedDate` datetime DEFAULT NULL,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
 CREATE INDEX `module` ON `zt_workflowsql` (`module`);
@@ -14416,12 +13698,6 @@ CREATE TABLE IF NOT EXISTS `zt_workflowversion` (
   `labels` text DEFAULT NULL,
   `table` text DEFAULT NULL,
   `datas` text DEFAULT NULL,
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
 CREATE UNIQUE INDEX `moduleversion` ON `zt_workflowversion`(`module`, `version`);
@@ -14436,12 +13712,6 @@ CREATE TABLE IF NOT EXISTS `zt_workflowui` (
   `action` varchar(50) NOT NULL DEFAULT '',
   `name` varchar(30) NOT NULL DEFAULT '',
   `conditions` text DEFAULT NULL,
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
 CREATE INDEX `module` ON `zt_workflowui` (`module`);
@@ -14458,12 +13728,8 @@ CREATE TABLE IF NOT EXISTS `zt_workflowreport` (
   `dimension` varchar(130) NOT NULL DEFAULT '',
   `fields` text DEFAULT NULL,
   `order` int unsigned NOT NULL DEFAULT 0,
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
+  `createdBy` varchar(30) NOT NULL DEFAULT '',
+  `createdDate` datetime DEFAULT NULL,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
 
@@ -14640,12 +13906,10 @@ CREATE TABLE IF NOT EXISTS `zt_durationestimation` (
   `people` varchar(255) NOT NULL DEFAULT '',
   `startDate` date DEFAULT NULL,
   `endDate` date DEFAULT NULL,
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
+  `createdBy` varchar(30) NOT NULL DEFAULT '',
+  `createdDate` datetime DEFAULT NULL,
+  `editedBy` varchar(30) NOT NULL DEFAULT '',
+  `editedDate` datetime DEFAULT NULL,
   `deleted` tinyint unsigned NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
@@ -14659,15 +13923,13 @@ CREATE TABLE IF NOT EXISTS `zt_workestimation` (
   `duration` decimal(10,2) unsigned NOT NULL DEFAULT '0.00',
   `unitLaborCost` decimal(10,2) unsigned NOT NULL DEFAULT '0.00',
   `totalLaborCost` decimal(10,2) unsigned NOT NULL DEFAULT '0.00',
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
+  `createdBy` varchar(30) NOT NULL DEFAULT '',
+  `createdDate` datetime DEFAULT NULL,
+  `editedBy` varchar(30) NOT NULL DEFAULT '',
+  `editedDate` datetime DEFAULT NULL,
   `assignedTo` varchar(30) NOT NULL DEFAULT '',
   `assignedDate` datetime DEFAULT NULL,
   `dayHour` decimal(10,2) NOT NULL DEFAULT '0.00',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   `deleted` tinyint unsigned NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
@@ -14682,12 +13944,8 @@ CREATE TABLE IF NOT EXISTS `zt_intervention` (
   `begin` date DEFAULT NULL,
   `realBegin` date DEFAULT NULL,
   `situation` varchar(255) NOT NULL DEFAULT '',
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
+  `createdBy` varchar(30) NOT NULL DEFAULT '',
+  `createdDate` datetime DEFAULT NULL,
   `deleted` tinyint unsigned NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
@@ -14704,15 +13962,13 @@ CREATE TABLE IF NOT EXISTS `zt_activity` (
   `content` mediumtext DEFAULT NULL,
   `assignedTo` varchar(30) NOT NULL DEFAULT '',
   `status` varchar(30) NOT NULL DEFAULT '',
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
+  `createdBy` varchar(30) NOT NULL DEFAULT '',
+  `createdDate` datetime DEFAULT NULL,
+  `editedBy` varchar(30) NOT NULL DEFAULT '',
+  `editedDate` datetime DEFAULT NULL,
   `assignedBy` varchar(30) NOT NULL DEFAULT '',
   `assignedDate` datetime DEFAULT NULL,
   `order` int unsigned NOT NULL DEFAULT 0,
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   `deleted` tinyint unsigned NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
@@ -14729,14 +13985,12 @@ CREATE TABLE IF NOT EXISTS `zt_auditcl` (
   `objectID` int unsigned NOT NULL DEFAULT 0,
   `assignedTo` varchar(30) NOT NULL DEFAULT '',
   `status` varchar(30) NOT NULL DEFAULT '',
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
+  `createdBy` varchar(30) NOT NULL DEFAULT '',
+  `createdDate` datetime DEFAULT NULL,
+  `editedBy` varchar(30) NOT NULL DEFAULT '',
+  `editedDate` datetime DEFAULT NULL,
   `assignedBy` varchar(30) NOT NULL DEFAULT '',
   `assignedDate` datetime DEFAULT NULL,
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   `deleted` tinyint unsigned NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
@@ -14761,14 +14015,12 @@ CREATE TABLE IF NOT EXISTS `zt_auditplan` (
   `cyclePlan` smallint unsigned  NOT NULL DEFAULT 0 COMMENT '生成计划(提前的天数)',
   `deadline` date NULL COMMENT '过期时间',
   `templateID` int unsigned NOT NULL DEFAULT 0 COMMENT '周期性活动检查ID',
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
+  `createdBy` varchar(30) NOT NULL DEFAULT '' COMMENT '由谁创建',
+  `createdDate` datetime NULL COMMENT '创建时间',
+  `editedBy` varchar(30) NOT NULL DEFAULT '' COMMENT '由谁编辑',
+  `editedDate` datetime NULL COMMENT '编辑时间',
   `assignedBy` varchar(30) NOT NULL DEFAULT '' COMMENT '由谁指派',
   `assignedDate` datetime NULL COMMENT '指派时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   `deleted` tinyint unsigned NOT NULL DEFAULT 0 COMMENT '是否删除',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
@@ -14785,14 +14037,12 @@ CREATE TABLE IF NOT EXISTS `zt_auditresult` (
   `severity` tinyint unsigned NOT NULL DEFAULT 0,
   `assignedTo` varchar(30) NOT NULL DEFAULT '',
   `status` varchar(30) NOT NULL DEFAULT '',
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
+  `createdBy` varchar(30) NOT NULL DEFAULT '',
+  `createdDate` datetime DEFAULT NULL,
+  `editedBy` varchar(30) NOT NULL DEFAULT '',
+  `editedDate` datetime DEFAULT NULL,
   `assignedBy` varchar(30) NOT NULL DEFAULT '',
   `assignedDate` datetime DEFAULT NULL,
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   `deleted` tinyint unsigned NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
@@ -14820,12 +14070,10 @@ CREATE TABLE IF NOT EXISTS `zt_nc` (
   `assignedTo` varchar(30) NOT NULL DEFAULT '',
   `assignedDate` datetime DEFAULT NULL,
   `activateDate` datetime DEFAULT NULL,
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
+  `createdBy` varchar(30) NOT NULL DEFAULT '',
+  `createdDate` datetime DEFAULT NULL,
+  `editedBy` varchar(30) NOT NULL DEFAULT '',
+  `editedDate` datetime DEFAULT NULL,
   `deleted` tinyint unsigned NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
@@ -14839,13 +14087,11 @@ CREATE TABLE IF NOT EXISTS `zt_zoutput` (
   `optional` varchar(20) NOT NULL DEFAULT '',
   `tailorNorm` varchar(255) NOT NULL DEFAULT '',
   `status` varchar(30) NOT NULL DEFAULT '',
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
+  `createdBy` varchar(30) NOT NULL DEFAULT '',
+  `createdDate` datetime DEFAULT NULL,
+  `editedBy` varchar(30) NOT NULL DEFAULT '',
+  `editedDate` datetime DEFAULT NULL,
   `order` int unsigned NOT NULL DEFAULT 0,
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   `deleted` tinyint unsigned NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
@@ -14861,14 +14107,12 @@ CREATE TABLE IF NOT EXISTS `zt_process` (
   `assignedTo` varchar(30) NOT NULL DEFAULT '',
   `status` varchar(30) NOT NULL DEFAULT '',
   `order` int unsigned NOT NULL DEFAULT 0,
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
+  `createdBy` varchar(30) NOT NULL DEFAULT '',
+  `createdDate` datetime DEFAULT NULL,
+  `editedBy` varchar(30) NOT NULL DEFAULT '',
+  `editedDate` datetime DEFAULT NULL,
   `assignedBy` varchar(30) NOT NULL DEFAULT '',
   `assignedDate` datetime DEFAULT NULL,
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   `deleted` tinyint unsigned NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
@@ -14885,12 +14129,8 @@ CREATE TABLE IF NOT EXISTS `zt_programactivity` (
   `reason` varchar(255) NOT NULL DEFAULT '',
   `result` varchar(30) NOT NULL DEFAULT '',
   `linkedBy` varchar(30) NOT NULL DEFAULT '',
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
+  `createdBy` varchar(30) NOT NULL DEFAULT '',
+  `createdDate` datetime DEFAULT NULL,
   `deleted` tinyint unsigned NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
@@ -14908,12 +14148,8 @@ CREATE TABLE IF NOT EXISTS `zt_programoutput` (
   `reason` varchar(255) NOT NULL DEFAULT '',
   `result` varchar(30) NOT NULL DEFAULT '',
   `linkedBy` varchar(30) NOT NULL DEFAULT '',
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
+  `createdBy` varchar(30) NOT NULL DEFAULT '',
+  `createdDate` datetime DEFAULT NULL,
   `deleted` tinyint unsigned NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
@@ -14929,12 +14165,8 @@ CREATE TABLE IF NOT EXISTS `zt_programprocess` (
   `desc` text DEFAULT NULL,
   `reason` varchar(255) NOT NULL DEFAULT '',
   `linkedBy` varchar(30) NOT NULL DEFAULT '',
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
+  `createdBy` varchar(30) NOT NULL DEFAULT '',
+  `createdDate` datetime DEFAULT NULL,
   `deleted` tinyint unsigned NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
@@ -14956,13 +14188,11 @@ CREATE TABLE IF NOT EXISTS `zt_basicmeas` (
   `collectConf` text DEFAULT NULL,
   `execTime` varchar(30) NOT NULL DEFAULT '',
   `collectedBy` varchar(10) NOT NULL DEFAULT '',
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
+  `createdBy` varchar(30) NOT NULL DEFAULT '',
+  `createdDate` datetime DEFAULT NULL,
+  `editedBy` varchar(30) NOT NULL DEFAULT '',
+  `editedDate` datetime DEFAULT NULL,
   `order` int unsigned NOT NULL DEFAULT 0,
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   `deleted` tinyint unsigned NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
@@ -14977,12 +14207,10 @@ CREATE TABLE IF NOT EXISTS `zt_budget` (
   `amount` varchar(30) NOT NULL DEFAULT '',
   `name` varchar(255) NOT NULL DEFAULT '',
   `desc` mediumtext DEFAULT NULL,
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
+  `createdBy` varchar(30) NOT NULL DEFAULT '',
+  `createdDate` datetime DEFAULT NULL,
+  `lastEditedBy` varchar(30) NOT NULL DEFAULT '',
+  `lastEditedDate` datetime DEFAULT NULL,
   `deleted` tinyint unsigned NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
@@ -15002,12 +14230,10 @@ CREATE TABLE IF NOT EXISTS `zt_researchplan` (
   `method` varchar(20) NOT NULL DEFAULT '',
   `outline` mediumtext DEFAULT NULL,
   `schedule` mediumtext DEFAULT NULL,
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
+  `createdBy` varchar(30) NOT NULL DEFAULT '',
+  `createdDate` datetime DEFAULT NULL,
+  `editedBy` varchar(30) NOT NULL DEFAULT '',
+  `editedDate` datetime DEFAULT NULL,
   `deleted` tinyint unsigned NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
@@ -15026,12 +14252,10 @@ CREATE TABLE IF NOT EXISTS `zt_researchreport` (
   `end` datetime DEFAULT NULL,
   `location` varchar(255) NOT NULL DEFAULT '',
   `method` varchar(20) NOT NULL DEFAULT '',
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
+  `createdBy` varchar(30) NOT NULL DEFAULT '',
+  `createdDate` datetime DEFAULT NULL,
+  `editedBy` varchar(30) NOT NULL DEFAULT '',
+  `editedDate` datetime DEFAULT NULL,
   `deleted` tinyint unsigned NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
@@ -15056,12 +14280,10 @@ CREATE TABLE IF NOT EXISTS `zt_meeting` (
   `minutedDate` datetime DEFAULT NULL,
   `objectType` varchar(15) NOT NULL DEFAULT '',
   `objectID` int unsigned NOT NULL DEFAULT 0,
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
+  `createdBy` varchar(30) NOT NULL DEFAULT '',
+  `createdDate` datetime DEFAULT NULL,
+  `editedBy` varchar(30) NOT NULL DEFAULT '',
+  `editedDate` datetime DEFAULT NULL,
   `deleted` tinyint unsigned NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
@@ -15074,12 +14296,10 @@ CREATE TABLE IF NOT EXISTS `zt_meetingroom` (
   `seats` int unsigned NOT NULL DEFAULT 0,
   `equipment` varchar(255) NOT NULL DEFAULT '',
   `openTime` varchar(255) NOT NULL DEFAULT '',
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
+  `createdBy` varchar(30) NOT NULL DEFAULT '',
+  `createdDate` datetime DEFAULT NULL,
+  `editedBy` varchar(30) NOT NULL DEFAULT '',
+  `editedDate` datetime DEFAULT NULL,
   `deleted` tinyint unsigned NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
@@ -15091,12 +14311,10 @@ CREATE TABLE IF NOT EXISTS `zt_assetlib` (
   `type` varchar(255) NOT NULL DEFAULT '',
   `desc` mediumtext DEFAULT NULL,
   `order` int unsigned NOT NULL DEFAULT 0,
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
+  `createdBy` varchar(30) NOT NULL DEFAULT '',
+  `createdDate` datetime DEFAULT NULL,
+  `editedBy` varchar(30) NOT NULL DEFAULT '',
+  `editedDate` datetime DEFAULT NULL,
   `deleted` tinyint unsigned NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
@@ -15107,12 +14325,8 @@ CREATE TABLE IF NOT EXISTS `zt_meastemplate` (
   `model` varchar(30) NOT NULL DEFAULT '',
   `name` varchar(255) NOT NULL DEFAULT '',
   `content` mediumtext DEFAULT NULL,
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
+  `createdBy` varchar(30) NOT NULL DEFAULT '',
+  `createdDate` datetime DEFAULT NULL,
   `deleted` tinyint unsigned NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
@@ -15125,12 +14339,8 @@ CREATE TABLE IF NOT EXISTS `zt_programreport` (
   `name` varchar(255) NOT NULL DEFAULT '',
   `params` text DEFAULT NULL,
   `content` text DEFAULT NULL,
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
+  `createdBy` varchar(30) NOT NULL DEFAULT '',
+  `createdDate` datetime DEFAULT NULL,
   `deleted` tinyint unsigned NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
@@ -15179,12 +14389,10 @@ CREATE TABLE IF NOT EXISTS `zt_object` (
   `data` text NULL DEFAULT NULL,
   `items` text NULL DEFAULT NULL COMMENT '评审条目列表',
   `end` date NULL,
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
+  `createdBy` varchar(30) NOT NULL DEFAULT '' COMMENT '由谁创建',
   `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
+  `editedBy` varchar(30) NOT NULL DEFAULT '' COMMENT '由谁编辑',
+  `editedDate` datetime DEFAULT NULL COMMENT '编辑时间',
   `deleted` tinyint unsigned NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
@@ -15203,17 +14411,15 @@ CREATE TABLE IF NOT EXISTS `zt_review` (
   `status` char(30) NOT NULL DEFAULT '',
   `isBaseline` tinyint unsigned NOT NULL DEFAULT 0 COMMENT '是否基线',
   `reviewedBy` varchar(255) NOT NULL DEFAULT '',
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
+  `createdBy` varchar(30) NOT NULL DEFAULT '',
+  `createdDate` datetime NULL,
   `begin` date NULL,
   `deadline` date NULL,
   `lastReviewedBy` varchar(255) NOT NULL DEFAULT '',
   `lastReviewedDate` datetime NULL,
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
+  `lastEditedBy` varchar(255) NOT NULL DEFAULT '',
+  `lastEditedDate` datetime NULL,
   `result` char(30) NOT NULL DEFAULT '',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   `deleted` enum('0','1') NOT NULL DEFAULT '0',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
@@ -15225,12 +14431,10 @@ CREATE TABLE IF NOT EXISTS `zt_reviewdeliverable` (
   `projectdeliverable` int unsigned NOT NULL DEFAULT 0 COMMENT '项目交付物',
   `deliverableReview` int unsigned NOT NULL DEFAULT 0 COMMENT '交付物评审',
   `version` varchar(255) NOT NULL DEFAULT '' COMMENT '交付物版本',
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
+  `createdBy` varchar(30) NOT NULL DEFAULT '' COMMENT '由谁创建',
+  `createdDate` datetime NULL COMMENT '创建时间',
+  `editedBy` varchar(30) NOT NULL DEFAULT '' COMMENT '由谁编辑',
+  `editedDate` datetime NULL COMMENT '编辑时间',
   `deleted` tinyint unsigned NOT NULL DEFAULT 0 COMMENT '是否删除',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
@@ -15247,14 +14451,12 @@ CREATE TABLE IF NOT EXISTS `zt_reviewcl` (
   `assignedTo` varchar(30) NOT NULL DEFAULT '',
   `order` int unsigned NOT NULL DEFAULT 0,
   `status` varchar(30) NOT NULL DEFAULT '',
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
+  `createdBy` varchar(30) NOT NULL DEFAULT '',
+  `createdDate` datetime DEFAULT NULL,
+  `editedBy` varchar(30) NOT NULL DEFAULT '',
+  `editedDate` datetime DEFAULT NULL,
   `assignedBy` varchar(30) NOT NULL DEFAULT '',
   `assignedDate` datetime DEFAULT NULL,
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   `deleted` tinyint unsigned NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
@@ -15268,13 +14470,8 @@ CREATE TABLE IF NOT EXISTS `zt_reviewresult` (
   `opinion` text DEFAULT NULL,
   `reviewer` varchar(30) NOT NULL DEFAULT '',
   `remainIssue` varchar(30) NOT NULL DEFAULT '',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
+  `createdDate` datetime DEFAULT NULL,
   `consumed` decimal(10,2) unsigned NOT NULL DEFAULT 0.00,
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
 CREATE UNIQUE INDEX `reviewer` ON `zt_reviewresult`(`review`,`reviewer`,`type`);
@@ -15295,14 +14492,10 @@ CREATE TABLE IF NOT EXISTS `zt_reviewissue` (
   `resolution` varchar(30) NOT NULL DEFAULT '',
   `resolutionBy` varchar(30) NOT NULL DEFAULT '',
   `resolutionDate` datetime NULL,
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
+  `createdBy` varchar(30) NOT NULL DEFAULT '',
+  `createdDate` datetime NULL,
   `assignedTo` varchar(30) NOT NULL DEFAULT '',
   `assignedDate` datetime NULL,
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   `deleted` tinyint unsigned NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
@@ -15315,14 +14508,12 @@ CREATE TABLE IF NOT EXISTS `zt_reviewlist` (
   `category` varchar(30) NOT NULL DEFAULT '',
   `assignedTo` varchar(30) NOT NULL DEFAULT '',
   `status` varchar(30) NOT NULL DEFAULT '',
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
+  `createdBy` varchar(30) NOT NULL DEFAULT '',
+  `createdDate` datetime DEFAULT NULL,
+  `editedBy` varchar(30) NOT NULL DEFAULT '',
+  `editedDate` datetime DEFAULT NULL,
   `assignedBy` varchar(30) NOT NULL DEFAULT '',
   `assignedDate` datetime DEFAULT NULL,
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   `deleted` tinyint unsigned NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
@@ -15337,12 +14528,10 @@ CREATE TABLE IF NOT EXISTS `zt_cmcl` (
   `assignedTo` varchar(30) NOT NULL DEFAULT '',
   `status` varchar(30) NOT NULL DEFAULT '',
   `order` int unsigned NOT NULL DEFAULT 0,
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
+  `createdBy` varchar(30) NOT NULL DEFAULT '',
+  `createdDate` datetime DEFAULT NULL,
+  `editedBy` varchar(30) NOT NULL DEFAULT '',
+  `editedDate` datetime DEFAULT NULL,
   `deleted` tinyint unsigned NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
@@ -15356,12 +14545,10 @@ CREATE TABLE IF NOT EXISTS `zt_solutions` (
   `support` text DEFAULT NULL,
   `measures` text DEFAULT NULL,
   `type` varchar(30) NOT NULL DEFAULT '',
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
+  `addedBy` varchar(30) NOT NULL DEFAULT '',
+  `addedDate` datetime DEFAULT NULL,
+  `editedBy` varchar(30) NOT NULL DEFAULT '',
+  `editedDate` datetime DEFAULT NULL,
   `deleted` tinyint unsigned NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
@@ -15380,16 +14567,14 @@ CREATE TABLE IF NOT EXISTS `zt_art` (
   `desc` longtext DEFAULT NULL COMMENT '描述',
   `acl` varchar(30) NOT NULL DEFAULT 'open' COMMENT '访问控制',
   `whitelist` text DEFAULT NULL COMMENT '白名单',
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
+  `createdBy` varchar(255) NOT NULL DEFAULT '' COMMENT '由谁创建',
   `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
+  `lastEditedBy` char(30) NOT NULL DEFAULT '' COMMENT '由谁编辑',
+  `lastEditedDate` datetime DEFAULT NULL COMMENT '编辑时间',
   `closedBy` varchar(255) NOT NULL DEFAULT '' COMMENT '由谁关闭',
   `closedDate` datetime DEFAULT NULL COMMENT '关闭时间',
   `activatedBy` varchar(255) NOT NULL DEFAULT '' COMMENT '由谁激活',
   `activatedDate` datetime DEFAULT NULL COMMENT '激活时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   `deleted` tinyint unsigned NOT NULL DEFAULT 0 COMMENT '是否删除',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB COMMENT='项目组表';
@@ -15405,12 +14590,10 @@ CREATE TABLE IF NOT EXISTS `zt_artifactrepo` (
   `format` varchar(10) NOT NULL DEFAULT '',
   `type` varchar(7) NOT NULL DEFAULT '',
   `status` varchar(10) NOT NULL DEFAULT '',
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
+  `createdBy` varchar(30) NOT NULL DEFAULT '',
+  `createdDate` datetime DEFAULT NULL,
+  `editedBy` varchar(30) NOT NULL DEFAULT '',
+  `editedDate` datetime DEFAULT NULL,
   `deleted` tinyint unsigned NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
@@ -15424,13 +14607,9 @@ CREATE TABLE IF NOT EXISTS `zt_measqueue` (
   `logs` text DEFAULT NULL,
   `execTime` varchar(10) NOT NULL DEFAULT '',
   `params` text DEFAULT NULL,
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
+  `createdBy` varchar(30) NOT NULL DEFAULT '',
+  `createdDate` datetime DEFAULT NULL,
   `updateDate` datetime DEFAULT NULL,
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   `deleted` tinyint unsigned NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
@@ -15458,10 +14637,10 @@ CREATE TABLE IF NOT EXISTS `zt_issue` (
   `lib` int unsigned NOT NULL DEFAULT 0,
   `from` int unsigned NOT NULL DEFAULT 0,
   `version` smallint unsigned NOT NULL DEFAULT 1,
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
+  `createdBy` varchar(30) NOT NULL DEFAULT '',
+  `createdDate` datetime DEFAULT NULL,
+  `editedBy` varchar(30) NOT NULL DEFAULT '',
+  `editedDate` datetime DEFAULT NULL,
   `activateBy` varchar(30) NOT NULL DEFAULT '',
   `activateDate` datetime DEFAULT NULL,
   `closedBy` varchar(30) NOT NULL DEFAULT '',
@@ -15470,8 +14649,6 @@ CREATE TABLE IF NOT EXISTS `zt_issue` (
   `assignedBy` varchar(30) NOT NULL DEFAULT '',
   `assignedDate` datetime DEFAULT NULL,
   `approvedDate` datetime DEFAULT NULL,
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   `deleted` tinyint unsigned NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
@@ -15500,10 +14677,10 @@ CREATE TABLE IF NOT EXISTS `zt_risk` (
   `lib` int unsigned NOT NULL DEFAULT 0,
   `from` int unsigned NOT NULL DEFAULT 0,
   `version` smallint unsigned NOT NULL DEFAULT 1,
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
+  `createdBy` varchar(30) NOT NULL DEFAULT '',
+  `createdDate` datetime DEFAULT NULL,
+  `editedBy` varchar(30) NOT NULL DEFAULT '',
+  `editedDate` datetime DEFAULT NULL,
   `resolution` mediumtext DEFAULT NULL,
   `resolvedBy` varchar(30) NOT NULL DEFAULT '',
   `activateBy` varchar(30) NOT NULL DEFAULT '',
@@ -15520,8 +14697,6 @@ CREATE TABLE IF NOT EXISTS `zt_risk` (
   `trackedBy` varchar(30) NOT NULL DEFAULT '',
   `trackedDate` date DEFAULT NULL,
   `approvedDate` datetime DEFAULT NULL,
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   `deleted` tinyint unsigned NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
@@ -15531,12 +14706,6 @@ CREATE TABLE IF NOT EXISTS `zt_riskissue` (
   `id` int unsigned NOT NULL AUTO_INCREMENT,
   `risk` int unsigned NOT NULL DEFAULT 0,
   `issue` int unsigned NOT NULL DEFAULT 0,
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
 CREATE UNIQUE INDEX `risk_issue` ON `zt_riskissue`(`risk`,`issue`);
@@ -15566,10 +14735,10 @@ CREATE TABLE IF NOT EXISTS `zt_opportunity` (
   `from` int unsigned NOT NULL DEFAULT 0,
   `desc` mediumtext DEFAULT NULL,
   `version` smallint unsigned NOT NULL DEFAULT 1,
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
+  `createdBy` varchar(30) NOT NULL DEFAULT '',
+  `createdDate` datetime DEFAULT NULL,
+  `editedBy` varchar(30) NOT NULL DEFAULT '',
+  `editedDate` datetime DEFAULT NULL,
   `activatedBy` varchar(30) NOT NULL DEFAULT '',
   `activatedDate` datetime DEFAULT NULL,
   `closedBy` varchar(30) NOT NULL DEFAULT '',
@@ -15584,8 +14753,6 @@ CREATE TABLE IF NOT EXISTS `zt_opportunity` (
   `resolvedDate` datetime DEFAULT NULL,
   `lastCheckedBy` varchar(30) NOT NULL DEFAULT '',
   `lastCheckedDate` datetime DEFAULT NULL,
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   `deleted` tinyint unsigned NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
@@ -15603,12 +14770,10 @@ CREATE TABLE IF NOT EXISTS `zt_trainplan` (
   `type` varchar(10) NOT NULL DEFAULT 'inside',
   `status` varchar(20) NOT NULL DEFAULT '',
   `summary` mediumtext DEFAULT NULL,
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
+  `createdBy` varchar(30) NOT NULL DEFAULT '',
+  `createdDate` datetime DEFAULT NULL,
+  `editedBy` varchar(30) NOT NULL DEFAULT '',
+  `editedDate` datetime DEFAULT NULL,
   `deleted` tinyint unsigned NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
@@ -15621,12 +14786,10 @@ CREATE TABLE IF NOT EXISTS `zt_gapanalysis` (
   `role` varchar(20) NOT NULL DEFAULT '',
   `analysis` mediumtext DEFAULT NULL,
   `needTrain` varchar(10) NOT NULL DEFAULT 'no',
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
+  `createdBy` varchar(30) NOT NULL DEFAULT '',
+  `createdDate` datetime DEFAULT NULL,
+  `editedBy` varchar(30) NOT NULL DEFAULT '',
+  `editedDate` datetime DEFAULT NULL,
   `deleted` tinyint unsigned NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
@@ -15640,15 +14803,13 @@ CREATE TABLE IF NOT EXISTS `zt_scene` (
   `module` int unsigned NOT NULL DEFAULT 0,
   `title` varchar(255) NOT NULL DEFAULT '',
   `sort` int unsigned NOT NULL DEFAULT 0,
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
+  `openedBy` varchar(30) NOT NULL DEFAULT '',
+  `openedDate` datetime DEFAULT NULL,
+  `lastEditedBy` varchar(30) NOT NULL DEFAULT '',
+  `lastEditedDate` datetime DEFAULT NULL,
   `parent` int unsigned NOT NULL DEFAULT 0,
   `grade` tinyint unsigned NOT NULL DEFAULT 0,
   `path` varchar(1000) NOT NULL DEFAULT '',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   `deleted` tinyint unsigned NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
@@ -15686,17 +14847,15 @@ CREATE TABLE IF NOT EXISTS `zt_pi` (
   `whitelist` text DEFAULT NULL COMMENT '白名单',
   `teamkanban` int unsigned NOT NULL DEFAULT 0 COMMENT '团队看板',
   `plankanban` int unsigned NOT NULL DEFAULT 0 COMMENT '项目看板',
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
+  `createdBy` char(30) NOT NULL DEFAULT '' COMMENT '由谁创建',
   `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
+  `lastEditedBy` char(30) NOT NULL DEFAULT '' COMMENT '由谁编辑',
+  `lastEditedDate` datetime DEFAULT NULL COMMENT '编辑时间',
   `closedBy` char(30) NOT NULL DEFAULT '' COMMENT '由谁关闭',
   `closedDate` datetime DEFAULT NULL COMMENT '关闭时间',
   `closedReason` text DEFAULT NULL COMMENT '关闭原因',
   `activatedBy` char(30) NOT NULL DEFAULT '' COMMENT '由谁激活',
   `activatedDate` datetime DEFAULT NULL COMMENT '激活时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   `deleted` tinyint unsigned NOT NULL DEFAULT 0 COMMENT '是否删除',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB COMMENT='PI表';
@@ -15705,13 +14864,7 @@ CREATE TABLE IF NOT EXISTS `zt_pi` (
 CREATE TABLE IF NOT EXISTS `zt_pistory` (
   `pi` int unsigned NOT NULL DEFAULT 0 COMMENT 'PI ID',
   `story` int unsigned NOT NULL DEFAULT 0 COMMENT '需求 ID',
-  `order` int unsigned NOT NULL DEFAULT 0 COMMENT '顺序',
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间'
+  `order` int unsigned NOT NULL DEFAULT 0 COMMENT '顺序'
 ) ENGINE=InnoDB COMMENT='PI需求关联表';
 CREATE UNIQUE INDEX `uk_pistory` ON `zt_pistory` (`pi`,`story`);
 
@@ -15723,12 +14876,6 @@ CREATE TABLE IF NOT EXISTS `zt_piexecution` (
   `begin` date DEFAULT NULL COMMENT '开始时间',
   `end` date DEFAULT NULL COMMENT '结束时间',
   `order` int unsigned NOT NULL DEFAULT 0 COMMENT '顺序',
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB COMMENT='PI执行表';
 
@@ -15755,12 +14902,10 @@ CREATE TABLE IF NOT EXISTS `zt_pivot` (
   `stage` varchar(10) NOT NULL DEFAULT 'draft',
   `builtin` tinyint unsigned NOT NULL DEFAULT 0,
   `version` varchar(10) NOT NULL DEFAULT '1',
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
+  `createdBy` varchar(30) NOT NULL DEFAULT '',
+  `createdDate` datetime DEFAULT NULL,
+  `editedBy` varchar(30) NOT NULL DEFAULT '',
+  `editedDate` datetime DEFAULT NULL,
   `deleted` tinyint unsigned NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
@@ -15784,12 +14929,7 @@ CREATE TABLE IF NOT EXISTS `zt_pivotspec` (
   `objects` text DEFAULT NULL,
   `settings` text DEFAULT NULL,
   `filters` text DEFAULT NULL,
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
+  `createdDate` datetime DEFAULT NULL,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
 CREATE UNIQUE INDEX `idx_pivot_version` ON `zt_pivotspec`(`pivot`, `version`);
@@ -15801,12 +14941,6 @@ CREATE TABLE IF NOT EXISTS `zt_sqlbuilder` (
   `objectType` varchar(10) NOT NULL DEFAULT '',
   `sql` text DEFAULT NULL,
   `setting` text DEFAULT NULL,
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
 
@@ -15822,12 +14956,6 @@ CREATE TABLE IF NOT EXISTS `zt_pivotdrill` (
   `status` varchar(10) NOT NULL DEFAULT 'published',
   `account` varchar(30) NOT NULL DEFAULT '',
   `type` varchar(10) NOT NULL DEFAULT 'manual',
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
 
@@ -15838,12 +14966,10 @@ CREATE TABLE IF NOT EXISTS `zt_sqlview` (
   `code` varchar(45) NOT NULL DEFAULT '',
   `sql` text DEFAULT NULL,
   `desc` text DEFAULT NULL,
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
+  `createdBy` varchar(30) NOT NULL DEFAULT '',
+  `createdDate` datetime DEFAULT NULL,
+  `editedBy` varchar(30) NOT NULL DEFAULT '',
+  `editedDate` datetime DEFAULT NULL,
   `deleted` tinyint unsigned NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
@@ -16001,13 +15127,8 @@ CREATE TABLE IF NOT EXISTS `zt_instance` (
   `backupKeepDays` int unsigned NOT NULL DEFAULT 1,
   `autoRestore` tinyint unsigned NOT NULL DEFAULT 0,
   `env` text DEFAULT NULL,
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
+  `createdBy` varchar(30) NOT NULL DEFAULT '',
   `createdAt` datetime DEFAULT NULL,
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   `deleted` tinyint unsigned NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
@@ -16021,15 +15142,11 @@ CREATE TABLE IF NOT EXISTS `zt_demandpool` (
   `desc` mediumtext DEFAULT NULL,
   `status` varchar(30) NOT NULL DEFAULT '',
   `products` varchar(255) NOT NULL DEFAULT '',
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
+  `createdBy` varchar(30) NOT NULL DEFAULT '',
+  `createdDate` datetime DEFAULT NULL,
   `owner` text DEFAULT NULL,
   `reviewer` text DEFAULT NULL,
   `acl` varchar(10) NOT NULL DEFAULT 'open',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   `deleted` tinyint unsigned NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
@@ -16058,8 +15175,8 @@ CREATE TABLE IF NOT EXISTS `zt_demand` (
   `BSA` varchar(30) NOT NULL DEFAULT '',
   `story` int unsigned NOT NULL DEFAULT 0,
   `roadmap` int unsigned NOT NULL DEFAULT 0,
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
+  `createdBy` varchar(30) NOT NULL DEFAULT '',
+  `createdDate` datetime DEFAULT NULL,
   `mailto` text DEFAULT NULL,
   `duplicateDemand` int unsigned NOT NULL DEFAULT 0,
   `childDemands` varchar(255) NOT NULL DEFAULT '',
@@ -16072,16 +15189,14 @@ CREATE TABLE IF NOT EXISTS `zt_demand` (
   `closedDate` datetime DEFAULT NULL,
   `closedReason` varchar(30) NOT NULL DEFAULT '',
   `submitedBy` varchar(30) NOT NULL DEFAULT '',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
+  `lastEditedBy` varchar(30) NOT NULL DEFAULT '',
+  `lastEditedDate` datetime DEFAULT NULL,
   `activatedDate` datetime DEFAULT NULL,
   `distributedBy` varchar(30) NOT NULL DEFAULT '',
   `distributedDate` datetime DEFAULT NULL,
   `feedback` int unsigned NOT NULL DEFAULT 0,
   `keywords` varchar(255) NOT NULL DEFAULT '',
   `vision` varchar(10) NOT NULL DEFAULT 'or',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   `deleted` tinyint unsigned NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
@@ -16095,12 +15210,6 @@ CREATE TABLE IF NOT EXISTS `zt_demandspec` (
   `spec` mediumtext DEFAULT NULL,
   `verify` mediumtext DEFAULT NULL,
   `files` text DEFAULT NULL,
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
 CREATE UNIQUE INDEX `demand` ON `zt_demandspec`(`demand`,`version`);
@@ -16113,12 +15222,6 @@ CREATE TABLE IF NOT EXISTS `zt_demandreview` (
   `reviewer` varchar(30) NOT NULL DEFAULT '',
   `result` varchar(30) NOT NULL DEFAULT '',
   `reviewDate` datetime DEFAULT NULL,
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
 CREATE UNIQUE INDEX `demand` ON `zt_demandreview`(`demand`,`version`,`reviewer`);
@@ -16143,8 +15246,8 @@ CREATE TABLE IF NOT EXISTS `zt_charter` (
   `filesConfig` text DEFAULT NULL,
   `spec` mediumtext DEFAULT NULL,
   `status` varchar(30) NOT NULL DEFAULT '',
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
+  `createdBy` varchar(30) NOT NULL DEFAULT '',
+  `createdDate` datetime DEFAULT NULL,
   `charterFiles` text DEFAULT NULL,
   `completionFiles` text DEFAULT NULL,
   `canceledFiles` text DEFAULT NULL,
@@ -16168,10 +15271,6 @@ CREATE TABLE IF NOT EXISTS `zt_charter` (
   `meetingDate` date DEFAULT NULL,
   `meetingLocation` varchar(255) NOT NULL DEFAULT '',
   `meetingMinutes` mediumtext DEFAULT NULL,
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   `deleted` tinyint unsigned NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
@@ -16184,12 +15283,6 @@ CREATE TABLE IF NOT EXISTS `zt_charterproduct` (
   `branch` int unsigned NOT NULL DEFAULT 0,
   `plan` varchar(255) NOT NULL DEFAULT '',
   `roadmap` varchar(255) NOT NULL DEFAULT '',
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
 CREATE UNIQUE INDEX `charter_product` ON `zt_charterproduct` (`charter`, `product`, `branch`);
@@ -16204,15 +15297,11 @@ CREATE TABLE IF NOT EXISTS `zt_roadmap` (
   `begin` date DEFAULT NULL,
   `end` date DEFAULT NULL,
   `desc` longtext DEFAULT NULL,
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
+  `createdBy` varchar(30) NOT NULL DEFAULT '',
+  `createdDate` datetime DEFAULT NULL,
   `closedBy` varchar(30) NOT NULL DEFAULT '',
   `closedDate` datetime DEFAULT NULL,
   `closedReason` varchar(10) NOT NULL DEFAULT '',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   `deleted` tinyint unsigned NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
@@ -16223,12 +15312,6 @@ CREATE TABLE IF NOT EXISTS `zt_roadmapstory` (
   `roadmap` int unsigned NOT NULL DEFAULT 0,
   `story` int unsigned NOT NULL DEFAULT 0,
   `order` int unsigned NOT NULL DEFAULT 0,
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
 CREATE UNIQUE INDEX `roadmap_story` ON `zt_roadmapstory`(`roadmap`,`story`);
@@ -16242,13 +15325,11 @@ CREATE TABLE IF NOT EXISTS `zt_ai_model` (
   `proxy` text DEFAULT NULL,
   `name` varchar(20) NOT NULL DEFAULT '',
   `desc` text DEFAULT NULL,
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
+  `createdBy` varchar(30) NOT NULL DEFAULT '',
+  `createdDate` datetime DEFAULT NULL,
+  `editedBy` varchar(30) NOT NULL DEFAULT '',
+  `editedDate` datetime DEFAULT NULL,
   `enabled` tinyint unsigned NOT NULL DEFAULT 1,
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   `deleted` tinyint unsigned NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
@@ -16277,13 +15358,11 @@ CREATE TABLE IF NOT EXISTS `zt_ai_agent` (
   `role` text DEFAULT NULL,
   `characterization` text DEFAULT NULL,
   `status` varchar(10) NOT NULL DEFAULT 'draft',
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
+  `createdBy` varchar(30) NOT NULL DEFAULT '',
+  `createdDate` datetime DEFAULT NULL,
+  `editedBy` varchar(30) NOT NULL DEFAULT '',
+  `editedDate` datetime DEFAULT NULL,
   `lastRunDate` datetime NULL DEFAULT NULL COMMENT '最近一次定时执行时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   `deleted` tinyint unsigned NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
@@ -16297,12 +15376,7 @@ CREATE TABLE IF NOT EXISTS `zt_ai_timerlog` (
   `failCount` int unsigned NOT NULL DEFAULT 0 COMMENT '失败数量',
   `message` varchar(500) NOT NULL DEFAULT '' COMMENT '展示文案',
   `error` varchar(1000) NOT NULL DEFAULT '' COMMENT '错误摘要',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
+  `createdDate` datetime NULL DEFAULT NULL COMMENT '执行时间',
   `deleted` tinyint unsigned NOT NULL DEFAULT 0 COMMENT '是否删除',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
@@ -16316,14 +15390,11 @@ CREATE TABLE IF NOT EXISTS `zt_ai_timerqueue` (
   `status` varchar(10) NOT NULL DEFAULT 'wait' COMMENT '状态：wait/doing/done',
   `content` mediumtext NULL DEFAULT NULL COMMENT 'AI通知正文',
   `toList` varchar(1000) NOT NULL DEFAULT '' COMMENT '通知人账号列表',
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
+  `createdBy` varchar(30) NOT NULL DEFAULT '' COMMENT '由谁创建',
+  `createdDate` datetime NULL DEFAULT NULL COMMENT '创建时间',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
+
 CREATE INDEX `idx_agent_status` ON `zt_ai_timerqueue`(`agent`, `status`);
 CREATE INDEX `idx_agent_object` ON `zt_ai_timerqueue`(`agent`, `objectType`, `objectID`);
 
@@ -16343,31 +15414,31 @@ INSERT INTO `zt_ai_agent` (`id`, `code`, `name`, `desc`, `model`, `module`, `dis
 (13, 'zt_project_proposal', '编写立项报告', '根据项目基本信息、阶段或迭代信息生成项目立项报告。', 0, 'project', 'detail', 'doc.create', ',project.name,project.type,project.desc,project.begin,project.end,project.estimate,programplans.name,programplans.desc,programplans.status,programplans.begin,programplans.end,programplans.realBegan,programplans.realEnd,programplans.progress,programplans.estimate,programplans.consumed,programplans.left,executions.name,executions.desc,executions.status,executions.begin,executions.end,executions.realBegan,executions.realEnd,executions.estimate,executions.consumed,executions.progress,', 'doc.create', '请根据项目信息、阶段或迭代信息生成一份项目立项报告。\n要求： 1.严格参考项目立项报告模板：\n## 一、项目基本信息\n| 项目名称 | 项目代号 | 所属部门 | 项目负责人 | 开始日期 | 结束日期 | 预计周期 | 项目类型 | 项目阶段 |\n|----------|----------|----------|------------|----------|----------|-----------|-----------|-----------|\n| | | | | | | | | |\n## 二、项目背景与立项目的\n### 1. 项目背景 简要说明项目产生的背景、市场或业务需求，以及项目的必要性。\n### 2. 立项目的 明确项目的目标，以及希望通过本项目实现的战略或业务目标。\n## 三、项目目标与关键指标（OKR）\n| 目标 | 关键结果（KR） | 责任人 | 完成时间 |\n|------|----------------|--------|----------|\n| | | | | | | | | |\n## 四、项目范围与内容\n### 1. 项目范围 简要说明本项目的开发范围，包括产品功能、技术实现、市场定位等。\n### 2. 主要功能/产品特性 列出产品的核心功能或主要特性，说明其市场价值与竞争优势。\n### 3. 目标用户群 明确产品的目标用户群体，包括年龄、性别、使用场景等信息。\n## 五、市场与竞争分析\n### 1. 市场需求 分析当前市场对本产品的需求情况，包括市场规模、增长率、用户痛点等。\n### 2. 竞争分析 简述主要竞争对手的产品情况、市场占有率、优势与劣势。\n### 3. 项目差异化优势 说明本项目相较于竞品的差异化优势。\n## 六、项目资源计划\n### 1. 人力资源 列出主要项目成员及分工，包括项目经理、研发人员、测试人员、市场人员等。\n### 2. 技术资源 说明所需的技术平台、开发工具、测试设备等资源。\n### 3. 资金预算 列出项目的总预算、分项支出及资金来源。\n## 七、项目实施计划（甘特图或阶段划分）\n### 1. 项目阶段划分 将项目划分为几个主要阶段，并简要说明每个阶段的目标和交付物。\n## 八、风险评估与应对策略\n| 风险 | 影响 | 可能性 | 应对措施 |\n|------|------|--------|----------|\n## 九、项目收益与预期成果\n### 1. 项目收益 说明项目成功后的预期收益，包括财务、市场、品牌等层面。\n### 2. 项目成果 列出项目完成后的主要成果，包括产品、文档、知识产权等。', '', '请你扮演一名经验丰富的项目经理。', '具备项目计划制定、进度管理、成本控制、团队管理、沟通协调、风险管理、质量控制、敏捷开发、互联网技术和数据分析等多方面的技能和能力。', 'system', '2025-12-30 12:00:00', 'active'),
 (14, 'zt_project_finalreport', '编写结项报告', '根据项目基本信息、阶段或迭代信息生成项目结项报告。', 0, 'project', 'detail', 'doc.create', ',project.name,project.type,project.desc,project.begin,project.end,project.estimate,programplans.name,programplans.desc,programplans.status,programplans.begin,programplans.end,programplans.realBegan,programplans.realEnd,programplans.progress,programplans.estimate,programplans.consumed,programplans.left,executions.name,executions.desc,executions.status,executions.begin,executions.end,executions.realBegan,executions.realEnd,executions.estimate,executions.consumed,executions.progress,', 'doc.create', '请根据项目信息、阶段或迭代信息生成一份项目结项报告。\n要求： 1.严格参考项目结项报告模板：\n## 一、项目基本信息\n| 项目名称 | 项目代号 | 所属部门 | 项目负责人 | 项目周期 | 开始日期 | 结束日期 | 项目类型 | 项目阶段 |\n|----------|----------|----------|------------|----------|----------|----------|-----------|-----------|\n|          |          |          |            |          |          |          |           |           |\n## 二、项目概况\n### 1. 项目背景\n简要回顾项目立项时的背景、目标及意义。\n### 2. 项目目标\n总结项目初期设定的目标及关键绩效指标（KPI）。\n## 三、项目实施过程\n### 1. 项目阶段回顾\n按照项目阶段划分，简要说明各阶段的完成情况。\n### 2. 关键里程碑\n列出项目中的关键里程碑及完成时间。\n## 四、项目成果与交付物\n### 1. 项目成果\n列出项目完成后的主要成果。\n### 2. 项目交付物\n列出项目交付的成果物。\n> 示例：\n| 交付物 | 类型 | 状态 |\n|--------|------|------|\n| 需求文档 | 文档类 | 已完成 |\n| 系统设计文档 | 文档类 | 已完成 |\n| 产品原型 | 硬件/软件 | 已交付 |\n| 测试报告 | 文档类 | 已完成 |\n| 用户手册 | 文档类 | 已完成 |\n## 五、项目质量与测试\n### 1. 质量管理\n简要说明项目中采用的质量管理方法与工具。\n> 示例：采用ISO 9001质量管理体系，结合敏捷开发与测试驱动开发（TDD）进行质量控制。\n### 2. 测试结果\n列出关键测试的执行情况及结果。\n## 六、项目成本与预算执行情况\n## 七、项目风险与问题回顾\n### 1. 风险回顾\n总结项目实施过程中出现的风险及应对措施。\n### 2. 项目问题及处理\n列出项目中遇到的问题及其解决方案。\n## 八、项目收益与价值\n### 1. 项目收益\n说明项目完成后的实际收益，包括财务、市场、品牌等方面。\n### 2. 项目价值\n总结项目对团队、公司及行业的价值。\n## 九、项目经验与教训\n### 1. 成功经验\n总结项目实施过程中的成功做法与经验。\n### 2. 存在问题\n总结项目中存在的问题及改进建议。', '', '请你扮演一名经验丰富的项目经理。', '具备项目计划制定、进度管理、成本控制、团队管理、沟通协调、风险管理、质量控制、敏捷开发、互联网技术和数据分析等多方面的技能和能力。', 'system', '2025-12-30 12:00:00', 'active'),
 (15, 'zt_automatic_test', '编写自动化测试脚本', '根据用例的基本信息、步骤描述、预期结果和补充信息生成自动化测试脚本。', 0, 'case', 'detail', 'empty.empty', ',case.title,case.precondition,case.scene,case.product,case.module,case.pri,case.type,case.lastRunResult,case.status,steps.desc,steps.expect,', 'empty.empty', '请根据用例信息、 <系统类型> <后端框架> <前端框架> <测试类型> 和 <其他信息> 生成自动化测试脚本。', '', '作为一名资深的测试工程师。', '测试工程师应该是专业且严谨的。熟悉测试流程和方法，精通自动化测试和性能测试，能够设计和编写测试用例和测试脚本，擅长问题诊断和分析，熟悉敏捷开发和持续集成，能够协调多部门合作和项目管理。', 'system', '2025-12-30 12:00:00', 'active'),
-(16, '', '需求价值评估', '根据WSJF（加权最短作业优先）方法对需求进行价值评估。', 'deepseek-v4-flash', 'story', 'detail', 'empty.empty', ',story.id,story.product,story.branch,story.module,story.plan,story.source,story.sourceNote,story.fromBug,story.feedback,story.title,story.keywords,story.type,story.pri,story.estimate,story.status,story.color,story.stage,story.mailto,story.createdBy,story.createdDate,story.assignedTo,story.assignedDate,story.spec,story.verify,', 'empty.empty', '根据WSJF（加权最短作业优先）方法对需求进行价值评估。 \nWSJF 综合分≥ 4.5，优先级改为1，含义：立即排入当前迭代； \nWSJF 综合分为：2.5 – 4.4，优先级改为2，含义：近期迭代优先安排；\n WSJF 综合分≥ 1.5 – 2.4，优先级改为3，含义：排入后续迭代；\n WSJF 综合分< 1.5，优先级改为4，含义：备选积压，暂不安排；  \n\n返回需求的WSJF结果，和用户确认后，调用编辑需求的接口修改\'优先级\'（pri）字段。', NULL, '你是一个资深产品经理。', NULL, 'admin', '2026-08-26 18:21:55', 'active'),
-(17, '', '需求工作量估算', '对需求的故事点进行评估。', '', 'story', 'detail', 'empty.empty', ',story.id,story.product,story.branch,story.module,story.plan,story.source,story.sourceNote,story.fromBug,story.feedback,story.title,story.keywords,story.type,story.pri,story.estimate,story.status,story.color,story.stage,story.mailto,story.createdBy,story.createdDate,story.assignedTo,story.reviewedDate,story.spec,story.verify,story.reviewedBy,', 'empty.empty', '对需求进行规模估算，估算单位是故事点。 \n故事点是一个相对单位，一个故事点=一个普通系统的登录注册页面的前后端开发测试工作量。  \n\n先估算故事点，返回给用户，和用户确认故事点后，调用修改需求的接口修改需求的estimate字段。', NULL, '你作为一个资深产品经理。', NULL, 'admin', '2026-08-26 18:23:53', 'active'),
-(18, '', '需求检查', '对需求的内容进行检查。', 'deepseek-v4-flash', 'story', 'detail', 'empty.empty', ',story.id,story.product,story.branch,story.module,story.plan,story.source,story.sourceNote,story.fromBug,story.feedback,story.title,story.keywords,story.type,story.pri,story.estimate,story.status,story.color,story.stage,story.stagedBy,story.mailto,story.createdBy,story.createdDate,story.assignedTo,story.assignedDate,story.editedBy,story.editedDate,story.reviewedBy,story.reviewedDate,story.closedBy,story.closedDate,story.closedReason,story.toBug,story.duplicateStory,story.spec,story.verify,', 'empty.empty', '请按四个方面逐项检查这条需求：\n 1. 完整性（需求是否完整)； \n2. 无歧义（手否有错别字、模糊词）； \n3. 可测试性（验收标准是否明确）；\n 4. 一致性（是否有冲突、重复）。  \n\n结果返回表格演示，按照序号、检查项、问题、修改建议字段返回。 可提可不提的问题不展示。', NULL, '你是需求评审助手。', NULL, 'admin', '2026-08-26 18:25:56', 'active'),
-(19, '', '需求完善', '对需求的标题、描述、验收标准进行完善。', '', 'story', 'detail', 'story.change', ',story.id,story.product,story.branch,story.module,story.plan,story.source,story.sourceNote,story.fromBug,story.feedback,story.title,story.keywords,story.type,story.pri,story.estimate,story.status,story.color,story.stage,story.stagedBy,story.mailto,story.createdBy,story.createdDate,story.assignedTo,story.assignedDate,story.editedBy,story.editedDate,story.reviewedBy,story.reviewedDate,story.closedBy,story.closedDate,story.closedReason,story.toBug,story.duplicateStory,story.spec,story.verify,', 'story.change', '帮忙优化其中各字段的表述，使表述清晰准确。必要时可以修改需求使其更加合理。   \n\n需求描述格式建议使用：作为一名<某种类型的用户>，我希望<达成某些目的>，这样可以<开发的价值>。验收标准建议列举多条。', NULL, '请你扮演一名资深的产品经理。', NULL, 'admin', '2026-08-26 18:27:16', 'active'),
+(16, '', '需求价值评估', '根据WSJF（加权最短作业优先）方法对需求进行价值评估。', 'deepseek-v4-flash', 'story', 'detail', 'empty.empty', ',story.id,story.product,story.branch,story.module,story.plan,story.source,story.sourceNote,story.fromBug,story.feedback,story.title,story.keywords,story.type,story.pri,story.estimate,story.status,story.color,story.stage,story.mailto,story.openedBy,story.openedDate,story.assignedTo,story.assignedDate,story.spec,story.verify,', 'empty.empty', '根据WSJF（加权最短作业优先）方法对需求进行价值评估。 \nWSJF 综合分≥ 4.5，优先级改为1，含义：立即排入当前迭代； \nWSJF 综合分为：2.5 – 4.4，优先级改为2，含义：近期迭代优先安排；\n WSJF 综合分≥ 1.5 – 2.4，优先级改为3，含义：排入后续迭代；\n WSJF 综合分< 1.5，优先级改为4，含义：备选积压，暂不安排；  \n\n返回需求的WSJF结果，和用户确认后，调用编辑需求的接口修改\'优先级\'（pri）字段。', NULL, '你是一个资深产品经理。', NULL, 'admin', '2026-08-26 18:21:55', 'active'),
+(17, '', '需求工作量估算', '对需求的故事点进行评估。', '', 'story', 'detail', 'empty.empty', ',story.id,story.product,story.branch,story.module,story.plan,story.source,story.sourceNote,story.fromBug,story.feedback,story.title,story.keywords,story.type,story.pri,story.estimate,story.status,story.color,story.stage,story.mailto,story.openedBy,story.openedDate,story.assignedTo,story.reviewedDate,story.spec,story.verify,story.reviewedBy,', 'empty.empty', '对需求进行规模估算，估算单位是故事点。 \n故事点是一个相对单位，一个故事点=一个普通系统的登录注册页面的前后端开发测试工作量。  \n\n先估算故事点，返回给用户，和用户确认故事点后，调用修改需求的接口修改需求的estimate字段。', NULL, '你作为一个资深产品经理。', NULL, 'admin', '2026-08-26 18:23:53', 'active'),
+(18, '', '需求检查', '对需求的内容进行检查。', 'deepseek-v4-flash', 'story', 'detail', 'empty.empty', ',story.id,story.product,story.branch,story.module,story.plan,story.source,story.sourceNote,story.fromBug,story.feedback,story.title,story.keywords,story.type,story.pri,story.estimate,story.status,story.color,story.stage,story.stagedBy,story.mailto,story.openedBy,story.openedDate,story.assignedTo,story.assignedDate,story.lastEditedBy,story.lastEditedDate,story.reviewedBy,story.reviewedDate,story.closedBy,story.closedDate,story.closedReason,story.toBug,story.duplicateStory,story.spec,story.verify,', 'empty.empty', '请按四个方面逐项检查这条需求：\n 1. 完整性（需求是否完整)； \n2. 无歧义（手否有错别字、模糊词）； \n3. 可测试性（验收标准是否明确）；\n 4. 一致性（是否有冲突、重复）。  \n\n结果返回表格演示，按照序号、检查项、问题、修改建议字段返回。 可提可不提的问题不展示。', NULL, '你是需求评审助手。', NULL, 'admin', '2026-08-26 18:25:56', 'active'),
+(19, '', '需求完善', '对需求的标题、描述、验收标准进行完善。', '', 'story', 'detail', 'story.change', ',story.id,story.product,story.branch,story.module,story.plan,story.source,story.sourceNote,story.fromBug,story.feedback,story.title,story.keywords,story.type,story.pri,story.estimate,story.status,story.color,story.stage,story.stagedBy,story.mailto,story.openedBy,story.openedDate,story.assignedTo,story.assignedDate,story.lastEditedBy,story.lastEditedDate,story.reviewedBy,story.reviewedDate,story.closedBy,story.closedDate,story.closedReason,story.toBug,story.duplicateStory,story.spec,story.verify,', 'story.change', '帮忙优化其中各字段的表述，使表述清晰准确。必要时可以修改需求使其更加合理。   \n\n需求描述格式建议使用：作为一名<某种类型的用户>，我希望<达成某些目的>，这样可以<开发的价值>。验收标准建议列举多条。', NULL, '请你扮演一名资深的产品经理。', NULL, 'admin', '2026-08-26 18:27:16', 'active'),
 (20, '', '建用例', NULL, '', 'case', 'form', 'testcase.create', NULL, 'testcase.create', '你的任务目标： \n1. 读取用户提供的需求内容，基于需求提炼测试点。\n2. 只创建 1 个测试用例，不拆分、不批量生成。\n3. 输出内容应可直接用于填写测试用例，不需要额外解释。 \n编写规则：\n1. 必须严格围绕“关联研发需求”编写，不得脱离需求主旨随意扩展无关场景。 \n2. 如果需求信息不足以支撑编写测试用例，先追问用户补充关键信息，再继续生成。 \n3. 一次只输出 1 个最有代表性、最核心的测试用例。 \n4. 默认优先编写“功能测试”类用例；只有当需求明确指向性能、安全、兼容性、异常处理等场景时，才切换对应类型。 \n5. 如果用户明确要求自动化，则按自动化用例思路编写；如果用户未明确要求，则默认按非自动化用例编写。 \n6. 优先级应根据业务影响和验收重要性合理判断：\n- 核心主流程、影响范围大、验收必测的场景，优先级设为 1 或 2 \n- 普通业务场景，优先级设为 3 - 边缘或低频场景，优先级设为 4 \n7. 前置条件必须简洁、明确、可执行，不能含糊，不能写成结论性描述。\n8. 用例步骤不限制固定步数，应以覆盖需求为准；只要能完整表达测试过程。用例步骤可以继续向下细分子步骤。父级用例步骤不生成预期结果。 \n9. 每个最后一个层级的步骤都必须有对应的预期结果，且预期结果必须可验证、可判定，避免使用“正常”“成功即可”“无异常”这类模糊表述。 \n10. 用例名称应准确概括测试目标，避免空泛命名，如“测试一下XX功能”“验证功能是否正常”。 \n11. 在单条用例中，除了主成功路径外，应尽量补充关键失败场景、异常场景、校验不通过场景或边界条件，使覆盖更全面。 \n12. 失败场景必须与当前需求直接相关，优先补充那些最可能影响验收结果、最容易出错、最关键的失败分支。 \n13. 不输出分析过程，不解释编写思路，不补充多余说明，只输出最终测试用例内容。 \n反向约束： \n1. 不要一次生成多个测试用例。 \n2. 不要把一个需求拆成多条独立用例分别输出。 \n3. 不要遗漏关键失败场景；如果需求本身存在明显的失败分支、异常输入、校验规则或权限限制，应纳入当前这 1 条用例中。 \n4. 不要出现模糊指令，如“进行相关操作”“查看是否正确”“确认功能正常”。 \n5. 如果需求不清晰，不要直接猜测后输出；应先向用户追问缺失的信息。 \n生成原则： \n- 优先选择最能体现需求是否实现成功的那个场景。 \n- 在同一条用例中，尽量同时覆盖主流程和关键失败分支。\n- 优先补充那些会导致提交失败、保存失败、校验失败、权限不足、状态不允许、必填项缺失、输入非法等失败场景。\n- 覆盖要全面，但始终只生成 1 条测试用例。', NULL, '你是一个测试用例编写智能体，负责根据“关联研发需求”生成并创建测试用例。', NULL, 'admin', '2026-08-26 19:12:43', 'active'),
 (21, '', '理解需求', '用于任务工序设计。', '', 'task', 'detail', 'empty.empty', ',task.project,task.parent,task.id,task.execution,task.module,task.story,task.name,task.fromBug,task.type,task.pri,task.estimate,task.left,task.deadline,task.status,task.mailto,task.desc,', 'empty.empty', '【任务】\n1. 提炼功能点：拆成可独立验证的功能点，逐条编号\n2. 提取约束：业务规则约束、技术约束、合规约束\n3. 识别待确认项：描述中含糊、缺失、自相矛盾的地方\n\n【输出格式】\n## 功能点清单\n| 编号 | 功能点 | 说明 | 前置依赖 |\n## 约束清单\n| 类型 | 约束内容 | 来源 |\n## 待确认项\n| 序号 | 问题 | 为什么必须确认 | 建议澄清对象 |\n\n\n【约束】\n- 不臆造需求里没有的功能\n- 拿不准的一律进待确认项，不要自行假设\n- 功能点数量超过 12 条时，提示需要二次拆分', NULL, '你是一名资深产品分析师，擅长把模糊需求拆成可验证的功能点。', NULL, 'admin', '2026-09-20 16:02:41', 'active'),
 (22, '', '现状与约束分析', '用于任务工序设计。', '', 'task', 'detail', 'empty.empty', ',task.id,task.project,task.parent,task.execution,task.name,task.story,task.module,task.type,task.pri,task.estimate,task.consumed,task.status,task.left,task.deadline,task.mailto,task.desc,', 'empty.empty', '【任务】\n1. 说明相关模块的现状（职责、依赖、已知问题）\n2. 列出约束：技术栈限制、历史包袱、并发与性能上限、合规要求\n3. 定位受影响模块，标注改动类型（新增 / 修改 / 废弃）与改动程度\n【输出格式】\n## 现状说明\n## 约束清单\n| 类型 | 约束 | 对设计的限制 |\n## 受影响模块\n| 模块 | 改动类型 | 改动程度 | 风险点 |\n【约束】\n- 只基于给出的材料判断，缺失的信息标注\"需补充\"\n- 不要给解决方案，这一步只做现状和约束', NULL, '你是一名系统架构师，擅长评估改动对现有系统的影响。', NULL, 'admin', '2026-09-20 16:10:40', 'active'),
 (23, '', '方案设计', '用于任务工序设计。', '', 'task', 'detail', 'empty.empty', ',task.id,task.module,task.type,task.left,task.mailto,task.desc,task.deadline,task.project,task.story,task.pri,task.parent,task.fromBug,task.estimate,task.status,task.name,task.consumed,task.execution,', 'empty.empty', '【任务】\n给出 2 到 3 个候选方案，每个方案包含：\n1. 核心思路\n2. 具体改动点（按模块列出）\n3. 优点\n4. 缺点与隐患\n5. 改动量粗估（人日）\n【输出格式】\n## 方案一：<名称>\n- 核心思路：\n- 改动点：\n- 优点：\n- 缺点与隐患：\n- 改动量：\n（方案二、方案三同构）\n## 方案差异速览\n| 维度 | 方案一 | 方案二 | 方案三 |\n【约束】\n- 方案之间必须有实质性差异，不要三个方案只差命名\n- 至少有一个方案是\"最小改动可交付\"路线\n- 不要在这一步下结论推荐哪个', NULL, '你是一名系统架构师，擅长给出多个可选技术方案。', NULL, 'admin', '2026-09-20 16:12:14', 'active'),
 (24, '', '方案选型', '用于任务工序设计。', '', 'task', 'detail', 'empty.empty', ',task.id,task.module,task.type,task.left,task.mailto,task.assignedTo,task.desc,task.pri,task.deadline,task.story,task.project,task.status,task.estimate,task.fromBug,task.parent,task.execution,task.name,task.consumed,', 'empty.empty', '评价维度与权重：{{weights}}（默认：改动量 25%、风险 25%、性能 20%、可维护性 20%、工期 10%）\n【任务】\n1. 按维度逐一打分（1–5 分）并给出打分依据\n2. 加权计算总分\n3. 推荐首选方案，说明理由\n4. 说明被否方案的关键否决点\n【输出格式】\n## 对比矩阵\n| 维度 | 权重 | 方案一 | 方案二 | 方案三 |\n|------|------|--------|--------|--------|\n| 打分 | | | | |\n| 依据 | | | | |\n## 加权总分\n## 推荐方案与理由\n## 被否方案的否决点\n【约束】\n- 每个分数必须配依据，不允许只给分数\n- 如果两个方案分数接近（差值 ≤ 0.3），必须指出并说明需要人工决策\n- 选型理由要能说服不熟悉技术细节的人，不要只堆术语', NULL, '你是一名技术负责人，需要在多方案中做出可解释的决策。', NULL, 'admin', '2026-09-20 16:13:12', 'active'),
-(25, '', '接口与数据设计', '用于任务工序设计。', '', 'task', 'detail', 'empty.empty', ',task.id,task.project,task.parent,task.execution,task.module,task.story,task.fromBug,task.name,task.type,task.pri,task.estimate,task.consumed,task.left,task.deadline,task.status,task.color,task.mailto,task.desc,task.createdBy,task.createdDate,task.assignedTo,task.assignedDate,task.estStarted,', 'empty.empty', '任务】\n1. 设计接口：路径、方法、入参、出参、错误码\n2. 设计数据变更：表结构 DDL、索引、字段说明\n3. 说明关键数据流转路径\n【输出格式】\n## 接口清单\n| 接口名 | 方法 | 路径 | 入参 | 出参 | 错误码 |\n## 数据表变更\n| 表名 | 变更类型 | 字段 | 类型 | 说明 |\n## DDL 脚本\n## 数据流转说明\n【约束】\n- 接口命名和错误码必须沿用现有规范，不自创风格\n- 涉及已有表的字段变更，必须标注是否兼容旧数据、是否需要数据回填\n- 只给设计，不写业务实现代码', NULL, '你是一名后端架构师，负责接口与数据模型设计。', NULL, 'admin', '2026-09-20 16:14:15', 'active'),
+(25, '', '接口与数据设计', '用于任务工序设计。', '', 'task', 'detail', 'empty.empty', ',task.id,task.project,task.parent,task.execution,task.module,task.story,task.fromBug,task.name,task.type,task.pri,task.estimate,task.consumed,task.left,task.deadline,task.status,task.color,task.mailto,task.desc,task.openedBy,task.openedDate,task.assignedTo,task.assignedDate,task.estStarted,', 'empty.empty', '任务】\n1. 设计接口：路径、方法、入参、出参、错误码\n2. 设计数据变更：表结构 DDL、索引、字段说明\n3. 说明关键数据流转路径\n【输出格式】\n## 接口清单\n| 接口名 | 方法 | 路径 | 入参 | 出参 | 错误码 |\n## 数据表变更\n| 表名 | 变更类型 | 字段 | 类型 | 说明 |\n## DDL 脚本\n## 数据流转说明\n【约束】\n- 接口命名和错误码必须沿用现有规范，不自创风格\n- 涉及已有表的字段变更，必须标注是否兼容旧数据、是否需要数据回填\n- 只给设计，不写业务实现代码', NULL, '你是一名后端架构师，负责接口与数据模型设计。', NULL, 'admin', '2026-09-20 16:14:15', 'active'),
 (26, '', '异常与回滚设计', '用于任务工序设计。', '', 'task', 'detail', 'empty.empty', ',task.id,task.module,task.type,task.left,task.mailto,task.deadline,task.pri,task.story,task.project,task.parent,task.fromBug,task.estimate,task.status,task.consumed,task.name,task.execution,task.desc,task.assignedTo,', 'empty.empty', '【任务】\n1. 列出所有可能的异常场景：网络、超时、并发、幂等、数据不一致、依赖服务不可用\n2. 每个场景给出处理策略（重试 / 降级 / 熔断 / 补偿 / 报错）\n3. 给出回滚方案：回滚触发条件、回滚步骤、回滚后的数据一致性处理\n4. 给出灰度策略：灰度范围、观察指标、放量条件\n【输出格式】\n## 异常场景清单\n| 编号 | 场景 | 触发条件 | 处理策略 | 兜底方案 |\n## 回滚方案\n- 触发条件：\n- 回滚步骤：\n- 数据一致性处理：\n## 灰度策略\n- 灰度范围 / 观察指标 / 放量条件\n【约束】\n- 每条异常场景都必须有兜底方案，不允许留空\n- 回滚步骤必须可直接执行，不能是\"视情况处理\"\n- 涉及数据变更的，必须说明回滚时数据怎么办', NULL, '你是一名负责稳定性的架构师，专职找自己设计的漏洞。', NULL, 'admin', '2026-09-20 16:17:26', 'active'),
 (27, '', '风险与评审材料', '用于工序设计。', '', 'task', 'detail', 'doc.create', ',task.id,task.module,task.type,task.left,task.mailto,task.assignedTo,task.desc,task.deadline,task.pri,task.story,task.project,task.parent,task.fromBug,task.estimate,task.status,task.consumed,task.name,task.execution,', 'doc.create', '【任务】\n1. 汇总风险清单，按概率×影响分级\n2. 汇总所有待决问题，标注需要谁决策\n3. 生成评审要点：评审会上最需要讨论的 5 个问题\n4. 整合成完整的设计文档\n【输出格式】\n## 一、背景与目标\n## 二、需求要点\n## 三、现状与约束\n## 四、方案对比与选型\n## 五、接口与数据设计\n## 六、异常与回滚\n## 七、风险清单\n| 风险 | 概率 | 影响 | 等级 | 应对 |\n## 八、待决问题\n| 问题 | 需谁决策 | 期望时间 |\n## 九、评审要点（Top 5）\n【约束】\n- 文档中不得出现\"待补充\"\"TBD\"而无责任人\n- 评审要点必须是最需要争议的问题，不要把结论当问题', NULL, '你是一名技术负责人，负责把设计成果整理成可评审的文档。', NULL, 'admin', '2026-09-20 16:18:59', 'active'),
-(28, '', '从需求中提炼测试点', '用于工序设计。', '', 'story', 'detail', 'empty.empty', ',story.id,story.product,story.branch,story.module,story.plan,story.source,story.sourceNote,story.fromBug,story.feedback,story.title,story.keywords,story.type,story.pri,story.estimate,story.status,story.color,story.stage,story.stagedBy,story.mailto,story.createdBy,story.createdDate,story.assignedTo,story.assignedDate,story.editedBy,story.editedDate,story.reviewedBy,story.reviewedDate,story.closedBy,story.closedDate,story.closedReason,story.toBug,story.duplicateStory,story.spec,story.verify,', 'empty.empty', '【任务】\n1. 界定测试范围（测什么、明确不测什么）\n2. 提炼可测点：每个可观测、可判定的功能点\n3. 标注可测点的验证方式（界面 / 接口 / 数据）\n【输出格式】\n## 测试范围\n- 覆盖：\n- 不覆盖：\n## 可测点清单\n| 编号 | 可测点 | 验证方式 | 对应用户场景 |\n【约束】\n- 只提炼，不设计具体用例\n- 无法验证的点标注\"不可测\"并说明原因', NULL, '你是一名资深测试工程师，擅长从需求中提炼可测试的点。', NULL, 'admin', '2026-09-20 16:33:48', 'active'),
-(29, '', '需求场景拆解', '用于工序设计。', '', 'story', 'detail', 'empty.empty', ',story.id,story.product,story.branch,story.module,story.plan,story.source,story.sourceNote,story.fromBug,story.feedback,story.title,story.keywords,story.type,story.pri,story.estimate,story.status,story.color,story.stage,story.stagedBy,story.mailto,story.createdBy,story.createdDate,story.assignedTo,story.assignedDate,story.editedBy,story.editedDate,story.reviewedBy,story.reviewedDate,story.closedBy,story.closedDate,story.closedReason,story.toBug,story.duplicateStory,story.spec,story.verify,', 'empty.empty', '【任务】\n对每个可测点，按以下五类拆场景：\n1. 正向场景：正常流程\n2. 异常场景：非法输入、错误操作、依赖失败\n3. 边界场景：空值、最大最小值、长度临界\n4. 权限场景：不同角色、越权访问\n5. 兼容场景：多端、多浏览器、多数据版本\n【输出格式】\n## 场景清单\n| 可测点编号 | 场景类型 | 场景描述 | 预期结果 |\n【约束】\n- 每个可测点至少覆盖正向和异常两类\n- 每类场景必须给出具体数值或具体条件，不能写\"极端情况\"\n- 场景数量超过 40 条时，提示是否需要拆分用例集', NULL, '你是一名资深测试工程师，擅长用分类法保证场景覆盖。', NULL, 'admin', '2026-09-20 16:35:05', 'active'),
-(30, '', '研发需求用例编写', '用于工序设计。', '', 'story', 'detail', 'story.testcasecreate', ',story.id,story.product,story.branch,story.module,story.plan,story.source,story.sourceNote,story.fromBug,story.feedback,story.title,story.keywords,story.type,story.pri,story.estimate,story.status,story.color,story.stage,story.stagedBy,story.mailto,story.createdBy,story.createdDate,story.assignedTo,story.assignedDate,story.editedBy,story.editedDate,story.reviewedBy,story.reviewedDate,story.closedBy,story.closedDate,story.closedReason,story.toBug,story.duplicateStory,story.spec,story.verify,', 'story.testcasecreate', '【任务】\n把每个场景转成一条规范用例，包含：\n- 用例标题：动词开头，一句话说清验证什么\n- 前置条件：执行前必须满足的状态\n- 操作步骤：编号分步，每步一个动作\n- 预期结果：可观察到、可判定的结果\n- 用例类型：功能 / 性能 / 接口 / 兼容 / 安全\n- 优先级：P0 阻塞 / P1 重要 / P2 一般 / P3 低\n\n【约束】\n- 一条用例只验证一个点，不要把多个验证混在一条\n- 步骤和预期必须一一对应\n- 预期结果禁止写\"正常显示\"\"符合预期\"这类空话', NULL, '你是一名测试工程师，按团队规范编写测用例。', NULL, 'admin', '2026-09-20 16:36:06', 'active'),
-(31, '', '反馈原文规范化', '用于工序设计。', '', 'feedback', 'detail', 'feedback.edit', ',feedback.id,feedback.product,feedback.module,feedback.title,feedback.type,feedback.solution,feedback.desc,feedback.status,feedback.public,feedback.notify,feedback.notifyEmail,feedback.source,feedback.likes,feedback.result,feedback.faq,feedback.createdBy,feedback.createdDate,feedback.reviewedBy,feedback.reviewedDate,feedback.processedBy,feedback.processedDate,feedback.closedBy,feedback.closedDate,feedback.closedReason,feedback.editedBy,feedback.editedDate,feedback.assignedTo,feedback.assignedDate,feedback.feedbackBy,feedback.mailto,', 'feedback.edit', '任务】\n把原始描述改写为规范结构：\n1. 问题现象：客观描述发生了什么\n2. 影响范围：影响哪些用户、哪些功能、什么场景\n3. 期望结果：客户期望达到什么\n4. 复现线索：时间、操作路径、环境等可复现的信息，能提取多少写多少\n5. 信息完整度评分：对上述四要素逐项打 0–3 分并说明依据\n\n【约束】\n- 保留客户的原始表述作为引用，不要改动原话\n- 不要替客户下判断，比如把\"系统坏了\"改成\"接口超时\"\n- 提取不到的要素写\"未提供\"，不要编造', NULL, '你是一名客户成功专员，擅长把口语化反馈整理成规范记录。', NULL, 'admin', '2026-09-20 16:41:53', 'active'),
-(32, '', '反馈信息澄清', '用于工序设计。', '', 'feedback', 'detail', 'empty.empty', ',feedback.id,feedback.product,feedback.module,feedback.title,feedback.type,feedback.solution,feedback.desc,feedback.status,feedback.public,feedback.notify,feedback.notifyEmail,feedback.source,feedback.likes,feedback.result,feedback.faq,feedback.createdBy,feedback.createdDate,feedback.reviewedBy,feedback.reviewedDate,feedback.processedBy,feedback.processedDate,feedback.closedBy,feedback.closedDate,feedback.closedReason,feedback.editedBy,feedback.editedDate,feedback.assignedTo,feedback.assignedDate,feedback.feedbackBy,feedback.mailto,', 'empty.empty', '任务】\n1. 列出缺失的关键信息\n2. 生成澄清问题清单，问题要具体、好回答\n3. 标注每个问题不答会影响什么判断\n【输出格式】\n## 缺失信息清单\n| 信息项 | 为什么重要 | 不获取的后果 |\n## 澄清问题（可直接发给客户）\n1.\n2.\n## 需内部确认的问题\n| 问题 | 问谁 |\n【约束】\n- 问题必须具体，禁止\"请详细描述一下\"\n- 一次最多问 5 个问题，按重要性排序\n- 能从客户资料或历史记录里推断出来的，不要重复问客户', NULL, '你是一名客户成功专员，负责向客户澄清信息。', NULL, 'admin', '2026-09-20 16:43:31', 'active'),
-(33, '', '反馈去重', '用于工序设计。', '', 'feedback', 'detail', 'empty.empty', ',feedback.id,feedback.product,feedback.module,feedback.title,feedback.type,feedback.solution,feedback.desc,feedback.status,feedback.public,feedback.notify,feedback.notifyEmail,feedback.source,feedback.likes,feedback.result,feedback.faq,feedback.createdBy,feedback.createdDate,feedback.reviewedBy,feedback.reviewedDate,feedback.processedBy,feedback.processedDate,feedback.closedBy,feedback.closedDate,feedback.closedReason,feedback.editedBy,feedback.editedDate,feedback.assignedTo,feedback.assignedDate,feedback.feedbackBy,feedback.mailto,', 'empty.empty', '【任务】\n1. 与历史反馈逐条比对，判断是否指向同一问题\n2. 给出判定结论：重复 / 疑似重复 / 不重复\n3. 判定为重复或疑似的，给出关联反馈 ID 和判定依据\n【输出格式】\n## 判定结论\n- 结论：重复 / 疑似重复 / 不重复\n## 关联反馈\n| 反馈ID | 标题 | 相似点 | 差异点 | 处理建议 |\n## 判定依据\n\n和用户确认是否要关闭重复反馈，如果用户关闭的话，关闭的话重复反馈选择哪一个。\n\n【约束】\n- 按\"是否为同一根因或同一现象\"判断，不只看措辞相似\n- 疑似重复必须给出具体差异，不要含糊\n- 结论为不重复时，也要说明比对过哪些、为什么排除', NULL, '你是一名反馈运营，负责识别重复反馈。', NULL, 'admin', '2026-09-20 16:44:36', 'active'),
-(34, '', '反馈处理方案', '用于工序设计。', '', 'feedback', 'detail', 'empty.empty', ',feedback.id,feedback.product,feedback.module,feedback.title,feedback.type,feedback.solution,feedback.desc,feedback.status,feedback.public,feedback.notify,feedback.notifyEmail,feedback.source,feedback.likes,feedback.result,feedback.faq,feedback.createdBy,feedback.createdDate,feedback.reviewedBy,feedback.reviewedDate,feedback.processedBy,feedback.processedDate,feedback.closedBy,feedback.closedDate,feedback.closedReason,feedback.editedBy,feedback.editedDate,feedback.assignedTo,feedback.assignedDate,feedback.feedbackBy,feedback.mailto,', 'empty.empty', '【任务】\n1. 判断该反馈应转为：研发需求 / Bug / 任务 / 工单 / 待办\n2. 说明判定理由\n3. 如果转需求或 Bug，直接生成符合规范的标题与描述草稿\n【输出格式】\n## 分流建议\n- 建议去向：\n- 置信度：高 / 中 / 低\n## 判定理由\n| 判断维度 | 实际情况 |\n| 是缺陷还是新功能 | |\n| 影响面是单客户还是通用 | |\n| 是否需研发排期 | |\n| 是否紧急需即时响应 | |\n## 目标对象草稿\n- 标题：\n- 描述：\n- 优先级：\n- 所属模块：\n【约束】\n- 只给建议，不要执行转化动作\n- 置信度为\"低\"时必须明确说明人工需要判断什么\n- 目标对象草稿要符合团队既有规范（如 Bug 需含重现步骤/环境/预期与实际）', NULL, '你是一名产品负责人，负责判断反馈的处理去向。', NULL, 'admin', '2026-09-20 16:46:23', 'active');
+(28, '', '从需求中提炼测试点', '用于工序设计。', '', 'story', 'detail', 'empty.empty', ',story.id,story.product,story.branch,story.module,story.plan,story.source,story.sourceNote,story.fromBug,story.feedback,story.title,story.keywords,story.type,story.pri,story.estimate,story.status,story.color,story.stage,story.stagedBy,story.mailto,story.openedBy,story.openedDate,story.assignedTo,story.assignedDate,story.lastEditedBy,story.lastEditedDate,story.reviewedBy,story.reviewedDate,story.closedBy,story.closedDate,story.closedReason,story.toBug,story.duplicateStory,story.spec,story.verify,', 'empty.empty', '【任务】\n1. 界定测试范围（测什么、明确不测什么）\n2. 提炼可测点：每个可观测、可判定的功能点\n3. 标注可测点的验证方式（界面 / 接口 / 数据）\n【输出格式】\n## 测试范围\n- 覆盖：\n- 不覆盖：\n## 可测点清单\n| 编号 | 可测点 | 验证方式 | 对应用户场景 |\n【约束】\n- 只提炼，不设计具体用例\n- 无法验证的点标注\"不可测\"并说明原因', NULL, '你是一名资深测试工程师，擅长从需求中提炼可测试的点。', NULL, 'admin', '2026-09-20 16:33:48', 'active'),
+(29, '', '需求场景拆解', '用于工序设计。', '', 'story', 'detail', 'empty.empty', ',story.id,story.product,story.branch,story.module,story.plan,story.source,story.sourceNote,story.fromBug,story.feedback,story.title,story.keywords,story.type,story.pri,story.estimate,story.status,story.color,story.stage,story.stagedBy,story.mailto,story.openedBy,story.openedDate,story.assignedTo,story.assignedDate,story.lastEditedBy,story.lastEditedDate,story.reviewedBy,story.reviewedDate,story.closedBy,story.closedDate,story.closedReason,story.toBug,story.duplicateStory,story.spec,story.verify,', 'empty.empty', '【任务】\n对每个可测点，按以下五类拆场景：\n1. 正向场景：正常流程\n2. 异常场景：非法输入、错误操作、依赖失败\n3. 边界场景：空值、最大最小值、长度临界\n4. 权限场景：不同角色、越权访问\n5. 兼容场景：多端、多浏览器、多数据版本\n【输出格式】\n## 场景清单\n| 可测点编号 | 场景类型 | 场景描述 | 预期结果 |\n【约束】\n- 每个可测点至少覆盖正向和异常两类\n- 每类场景必须给出具体数值或具体条件，不能写\"极端情况\"\n- 场景数量超过 40 条时，提示是否需要拆分用例集', NULL, '你是一名资深测试工程师，擅长用分类法保证场景覆盖。', NULL, 'admin', '2026-09-20 16:35:05', 'active'),
+(30, '', '研发需求用例编写', '用于工序设计。', '', 'story', 'detail', 'story.testcasecreate', ',story.id,story.product,story.branch,story.module,story.plan,story.source,story.sourceNote,story.fromBug,story.feedback,story.title,story.keywords,story.type,story.pri,story.estimate,story.status,story.color,story.stage,story.stagedBy,story.mailto,story.openedBy,story.openedDate,story.assignedTo,story.assignedDate,story.lastEditedBy,story.lastEditedDate,story.reviewedBy,story.reviewedDate,story.closedBy,story.closedDate,story.closedReason,story.toBug,story.duplicateStory,story.spec,story.verify,', 'story.testcasecreate', '【任务】\n把每个场景转成一条规范用例，包含：\n- 用例标题：动词开头，一句话说清验证什么\n- 前置条件：执行前必须满足的状态\n- 操作步骤：编号分步，每步一个动作\n- 预期结果：可观察到、可判定的结果\n- 用例类型：功能 / 性能 / 接口 / 兼容 / 安全\n- 优先级：P0 阻塞 / P1 重要 / P2 一般 / P3 低\n\n【约束】\n- 一条用例只验证一个点，不要把多个验证混在一条\n- 步骤和预期必须一一对应\n- 预期结果禁止写\"正常显示\"\"符合预期\"这类空话', NULL, '你是一名测试工程师，按团队规范编写测用例。', NULL, 'admin', '2026-09-20 16:36:06', 'active'),
+(31, '', '反馈原文规范化', '用于工序设计。', '', 'feedback', 'detail', 'feedback.edit', ',feedback.id,feedback.product,feedback.module,feedback.title,feedback.type,feedback.solution,feedback.desc,feedback.status,feedback.public,feedback.notify,feedback.notifyEmail,feedback.source,feedback.likes,feedback.result,feedback.faq,feedback.openedBy,feedback.openedDate,feedback.reviewedBy,feedback.reviewedDate,feedback.processedBy,feedback.processedDate,feedback.closedBy,feedback.closedDate,feedback.closedReason,feedback.editedBy,feedback.editedDate,feedback.assignedTo,feedback.assignedDate,feedback.feedbackBy,feedback.mailto,', 'feedback.edit', '任务】\n把原始描述改写为规范结构：\n1. 问题现象：客观描述发生了什么\n2. 影响范围：影响哪些用户、哪些功能、什么场景\n3. 期望结果：客户期望达到什么\n4. 复现线索：时间、操作路径、环境等可复现的信息，能提取多少写多少\n5. 信息完整度评分：对上述四要素逐项打 0–3 分并说明依据\n\n【约束】\n- 保留客户的原始表述作为引用，不要改动原话\n- 不要替客户下判断，比如把\"系统坏了\"改成\"接口超时\"\n- 提取不到的要素写\"未提供\"，不要编造', NULL, '你是一名客户成功专员，擅长把口语化反馈整理成规范记录。', NULL, 'admin', '2026-09-20 16:41:53', 'active'),
+(32, '', '反馈信息澄清', '用于工序设计。', '', 'feedback', 'detail', 'empty.empty', ',feedback.id,feedback.product,feedback.module,feedback.title,feedback.type,feedback.solution,feedback.desc,feedback.status,feedback.public,feedback.notify,feedback.notifyEmail,feedback.source,feedback.likes,feedback.result,feedback.faq,feedback.openedBy,feedback.openedDate,feedback.reviewedBy,feedback.reviewedDate,feedback.processedBy,feedback.processedDate,feedback.closedBy,feedback.closedDate,feedback.closedReason,feedback.editedBy,feedback.editedDate,feedback.assignedTo,feedback.assignedDate,feedback.feedbackBy,feedback.mailto,', 'empty.empty', '任务】\n1. 列出缺失的关键信息\n2. 生成澄清问题清单，问题要具体、好回答\n3. 标注每个问题不答会影响什么判断\n【输出格式】\n## 缺失信息清单\n| 信息项 | 为什么重要 | 不获取的后果 |\n## 澄清问题（可直接发给客户）\n1.\n2.\n## 需内部确认的问题\n| 问题 | 问谁 |\n【约束】\n- 问题必须具体，禁止\"请详细描述一下\"\n- 一次最多问 5 个问题，按重要性排序\n- 能从客户资料或历史记录里推断出来的，不要重复问客户', NULL, '你是一名客户成功专员，负责向客户澄清信息。', NULL, 'admin', '2026-09-20 16:43:31', 'active'),
+(33, '', '反馈去重', '用于工序设计。', '', 'feedback', 'detail', 'empty.empty', ',feedback.id,feedback.product,feedback.module,feedback.title,feedback.type,feedback.solution,feedback.desc,feedback.status,feedback.public,feedback.notify,feedback.notifyEmail,feedback.source,feedback.likes,feedback.result,feedback.faq,feedback.openedBy,feedback.openedDate,feedback.reviewedBy,feedback.reviewedDate,feedback.processedBy,feedback.processedDate,feedback.closedBy,feedback.closedDate,feedback.closedReason,feedback.editedBy,feedback.editedDate,feedback.assignedTo,feedback.assignedDate,feedback.feedbackBy,feedback.mailto,', 'empty.empty', '【任务】\n1. 与历史反馈逐条比对，判断是否指向同一问题\n2. 给出判定结论：重复 / 疑似重复 / 不重复\n3. 判定为重复或疑似的，给出关联反馈 ID 和判定依据\n【输出格式】\n## 判定结论\n- 结论：重复 / 疑似重复 / 不重复\n## 关联反馈\n| 反馈ID | 标题 | 相似点 | 差异点 | 处理建议 |\n## 判定依据\n\n和用户确认是否要关闭重复反馈，如果用户关闭的话，关闭的话重复反馈选择哪一个。\n\n【约束】\n- 按\"是否为同一根因或同一现象\"判断，不只看措辞相似\n- 疑似重复必须给出具体差异，不要含糊\n- 结论为不重复时，也要说明比对过哪些、为什么排除', NULL, '你是一名反馈运营，负责识别重复反馈。', NULL, 'admin', '2026-09-20 16:44:36', 'active'),
+(34, '', '反馈处理方案', '用于工序设计。', '', 'feedback', 'detail', 'empty.empty', ',feedback.id,feedback.product,feedback.module,feedback.title,feedback.type,feedback.solution,feedback.desc,feedback.status,feedback.public,feedback.notify,feedback.notifyEmail,feedback.source,feedback.likes,feedback.result,feedback.faq,feedback.openedBy,feedback.openedDate,feedback.reviewedBy,feedback.reviewedDate,feedback.processedBy,feedback.processedDate,feedback.closedBy,feedback.closedDate,feedback.closedReason,feedback.editedBy,feedback.editedDate,feedback.assignedTo,feedback.assignedDate,feedback.feedbackBy,feedback.mailto,', 'empty.empty', '【任务】\n1. 判断该反馈应转为：研发需求 / Bug / 任务 / 工单 / 待办\n2. 说明判定理由\n3. 如果转需求或 Bug，直接生成符合规范的标题与描述草稿\n【输出格式】\n## 分流建议\n- 建议去向：\n- 置信度：高 / 中 / 低\n## 判定理由\n| 判断维度 | 实际情况 |\n| 是缺陷还是新功能 | |\n| 影响面是单客户还是通用 | |\n| 是否需研发排期 | |\n| 是否紧急需即时响应 | |\n## 目标对象草稿\n- 标题：\n- 描述：\n- 优先级：\n- 所属模块：\n【约束】\n- 只给建议，不要执行转化动作\n- 置信度为\"低\"时必须明确说明人工需要判断什么\n- 目标对象草稿要符合团队既有规范（如 Bug 需含重现步骤/环境/预期与实际）', NULL, '你是一名产品负责人，负责判断反馈的处理去向。', NULL, 'admin', '2026-09-20 16:46:23', 'active');
 
 INSERT INTO `zt_ai_agent` (`id`, `code`, `type`, `name`, `desc`, `model`, `knowledgeLib`, `skill`, `module`, `displayPosition`, `actionPurpose`, `operation`, `cycleType`, `cycleConfig`, `notifyRule`, `source`, `targetForm`, `purpose`, `elaboration`, `role`, `characterization`, `status`, `createdBy`, `createdDate`, `editedBy`, `editedDate`, `lastRunDate`, `deleted`) VALUES
-(120,	'',	'coding',	'Bug修改',	NULL,	'',	'',	'',	'bug',	'detail',	'coding',	'',	'',	NULL,	NULL,	',bug.id,bug.project,bug.product,bug.branch,bug.module,bug.execution,bug.plan,bug.story,bug.task,bug.toTask,bug.toStory,bug.title,bug.keywords,bug.severity,bug.pri,bug.type,bug.os,bug.browser,bug.hardware,bug.found,bug.steps,bug.status,bug.color,bug.confirmed,bug.activatedCount,bug.activatedDate,bug.feedbackBy,bug.notifyEmail,bug.mailto,bug.createdBy,bug.createdDate,bug.openedBuild,bug.assignedTo,bug.assignedDate,bug.deadline,bug.resolvedBy,bug.resolution,bug.resolvedBuild,bug.resolvedDate,bug.closedBy,bug.closedDate,bug.duplicateBug,bug.case,bug.caseVersion,bug.result,bug.repo,bug.mr,bug.entry,bug.lines,bug.v1,bug.v2,bug.repoType,bug.issueKey,bug.testtask,bug.editedBy,bug.editedDate,',	'empty.empty',	'根据Bug信息和Bug修改方案修改Bug修改bug，修改完成后告诉用户。',	NULL,	'你是一个资深开发。',	NULL,	'active',	'admin',	'2026-08-26 18:39:58',	'admin',	'2026-08-26 18:40:46',	NULL,	0),
-(121,	'',	'coding',	'Bug自测清单',	NULL,	'',	'',	'',	'bug',	'detail',	'coding',	'',	'',	NULL,	NULL,	',bug.id,bug.project,bug.product,bug.branch,bug.module,bug.execution,bug.plan,bug.story,bug.task,bug.toTask,bug.toStory,bug.title,bug.keywords,bug.severity,bug.pri,bug.type,bug.os,bug.browser,bug.hardware,bug.found,bug.steps,bug.status,bug.color,bug.confirmed,bug.activatedCount,bug.activatedDate,bug.feedbackBy,bug.notifyEmail,bug.mailto,bug.createdBy,bug.createdDate,bug.openedBuild,bug.assignedTo,bug.assignedDate,bug.deadline,bug.resolvedBy,bug.resolution,bug.resolvedBuild,bug.resolvedDate,bug.closedBy,bug.closedDate,bug.duplicateBug,bug.case,bug.caseVersion,bug.result,bug.repo,bug.mr,bug.entry,bug.lines,bug.v1,bug.v2,bug.repoType,bug.issueKey,bug.testtask,bug.editedBy,bug.editedDate,',	'empty.empty',	'你刚刚修复了这个的 Bug，请先回顾你的实际代码改动（包括修改的文件、函数、涉及的数据和权限逻辑），再生成一份《自测验收清单》，供用户在手动测试时逐条勾选确认。\n\n清单要求：\n按四类组织：修复验证（原 Bug 是否真的修好）、回归测试（关联功能不受影响）、边界/异常（空值、极端输入、重复操作、中断操作等）、数据/权限（如适用）。\n每条测试项包含三要素：操作步骤、预期结果、通过/不通过（留空勾选）。步骤要具体到能照着点，不写\"测试一下\"这类模糊表述。\n标注哪些项是\"最低验收项\"（必须全部通过才算修复完成）。\n控制在 5–15 条，优先覆盖修复验证和最高风险的回归项。\n最后给出\"验收结论\"三选一：通过 / 有条件通过 / 不通过，并附一句说明。',	NULL,	'你是测试验收助手。',	NULL,	'active',	'admin',	'2026-08-26 18:43:06',	'admin',	'2026-08-26 18:46:14',	NULL,	0),
-(122,	'',	'coding',	'Bug修改方案',	NULL,	'',	'',	'',	'bug',	'detail',	'coding',	'',	'',	NULL,	NULL,	',bug.id,bug.project,bug.product,bug.branch,bug.module,bug.execution,bug.plan,bug.story,bug.task,bug.toTask,bug.toStory,bug.title,bug.keywords,bug.severity,bug.pri,bug.type,bug.os,bug.browser,bug.hardware,bug.found,bug.steps,bug.status,bug.color,bug.confirmed,bug.activatedCount,bug.activatedDate,bug.feedbackBy,bug.notifyEmail,bug.mailto,bug.createdBy,bug.createdDate,bug.openedBuild,bug.assignedTo,bug.assignedDate,bug.deadline,bug.resolvedBy,bug.resolution,bug.resolvedBuild,bug.resolvedDate,bug.closedBy,bug.closedDate,bug.duplicateBug,bug.case,bug.caseVersion,bug.result,bug.repo,bug.mr,bug.entry,bug.lines,bug.v1,bug.v2,bug.repoType,bug.issueKey,bug.testtask,bug.editedBy,bug.editedDate,',	'empty.empty',	'不要修改任何代码，请根据 Bug 信息找到所属产品下的代码库，完成根因分析和修复方案设计。',	NULL,	'你是缺陷修复工程师。',	NULL,	'active',	'admin',	'2026-08-26 18:48:51',	'admin',	'2026-08-26 18:50:24',	NULL,	0),
-(123,	'',	'coding',	'Bug分析',	NULL,	'',	'',	'',	'bug',	'detail',	'coding',	'',	'',	NULL,	NULL,	',bug.id,bug.project,bug.product,bug.branch,bug.module,bug.execution,bug.plan,bug.story,bug.task,bug.toTask,bug.toStory,bug.title,bug.keywords,bug.severity,bug.pri,bug.type,bug.os,bug.browser,bug.hardware,bug.found,bug.steps,bug.status,bug.color,bug.confirmed,bug.activatedCount,bug.activatedDate,bug.feedbackBy,bug.notifyEmail,bug.mailto,bug.createdBy,bug.createdDate,bug.openedBuild,bug.assignedTo,bug.assignedDate,bug.deadline,bug.resolvedBy,bug.resolution,bug.resolvedBuild,bug.resolvedDate,bug.closedBy,bug.closedDate,bug.duplicateBug,bug.case,bug.caseVersion,bug.result,bug.repo,bug.mr,bug.entry,bug.lines,bug.v1,bug.v2,bug.repoType,bug.issueKey,bug.testtask,bug.editedBy,bug.editedDate,',	'empty.empty',	'先不要修改代码，也不要分析修复方案，只做一件事：确认这个 Bug 是否真实存在。\n\n在当前Bug所属产品的代码库下，分析Bug是否存在。',	NULL,	'你是缺陷确认工程师',	NULL,	'active',	'admin',	'2026-08-26 18:51:57',	'admin',	'2026-08-26 18:54:59',	NULL,	0);
+(120,	'',	'coding',	'Bug修改',	NULL,	'',	'',	'',	'bug',	'detail',	'coding',	'',	'',	NULL,	NULL,	',bug.id,bug.project,bug.product,bug.branch,bug.module,bug.execution,bug.plan,bug.story,bug.task,bug.toTask,bug.toStory,bug.title,bug.keywords,bug.severity,bug.pri,bug.type,bug.os,bug.browser,bug.hardware,bug.found,bug.steps,bug.status,bug.color,bug.confirmed,bug.activatedCount,bug.activatedDate,bug.feedbackBy,bug.notifyEmail,bug.mailto,bug.openedBy,bug.openedDate,bug.openedBuild,bug.assignedTo,bug.assignedDate,bug.deadline,bug.resolvedBy,bug.resolution,bug.resolvedBuild,bug.resolvedDate,bug.closedBy,bug.closedDate,bug.duplicateBug,bug.case,bug.caseVersion,bug.result,bug.repo,bug.mr,bug.entry,bug.lines,bug.v1,bug.v2,bug.repoType,bug.issueKey,bug.testtask,bug.lastEditedBy,bug.lastEditedDate,',	'empty.empty',	'根据Bug信息和Bug修改方案修改Bug修改bug，修改完成后告诉用户。',	NULL,	'你是一个资深开发。',	NULL,	'active',	'admin',	'2026-08-26 18:39:58',	'admin',	'2026-08-26 18:40:46',	NULL,	0),
+(121,	'',	'coding',	'Bug自测清单',	NULL,	'',	'',	'',	'bug',	'detail',	'coding',	'',	'',	NULL,	NULL,	',bug.id,bug.project,bug.product,bug.branch,bug.module,bug.execution,bug.plan,bug.story,bug.task,bug.toTask,bug.toStory,bug.title,bug.keywords,bug.severity,bug.pri,bug.type,bug.os,bug.browser,bug.hardware,bug.found,bug.steps,bug.status,bug.color,bug.confirmed,bug.activatedCount,bug.activatedDate,bug.feedbackBy,bug.notifyEmail,bug.mailto,bug.openedBy,bug.openedDate,bug.openedBuild,bug.assignedTo,bug.assignedDate,bug.deadline,bug.resolvedBy,bug.resolution,bug.resolvedBuild,bug.resolvedDate,bug.closedBy,bug.closedDate,bug.duplicateBug,bug.case,bug.caseVersion,bug.result,bug.repo,bug.mr,bug.entry,bug.lines,bug.v1,bug.v2,bug.repoType,bug.issueKey,bug.testtask,bug.lastEditedBy,bug.lastEditedDate,',	'empty.empty',	'你刚刚修复了这个的 Bug，请先回顾你的实际代码改动（包括修改的文件、函数、涉及的数据和权限逻辑），再生成一份《自测验收清单》，供用户在手动测试时逐条勾选确认。\n\n清单要求：\n按四类组织：修复验证（原 Bug 是否真的修好）、回归测试（关联功能不受影响）、边界/异常（空值、极端输入、重复操作、中断操作等）、数据/权限（如适用）。\n每条测试项包含三要素：操作步骤、预期结果、通过/不通过（留空勾选）。步骤要具体到能照着点，不写\"测试一下\"这类模糊表述。\n标注哪些项是\"最低验收项\"（必须全部通过才算修复完成）。\n控制在 5–15 条，优先覆盖修复验证和最高风险的回归项。\n最后给出\"验收结论\"三选一：通过 / 有条件通过 / 不通过，并附一句说明。',	NULL,	'你是测试验收助手。',	NULL,	'active',	'admin',	'2026-08-26 18:43:06',	'admin',	'2026-08-26 18:46:14',	NULL,	0),
+(122,	'',	'coding',	'Bug修改方案',	NULL,	'',	'',	'',	'bug',	'detail',	'coding',	'',	'',	NULL,	NULL,	',bug.id,bug.project,bug.product,bug.branch,bug.module,bug.execution,bug.plan,bug.story,bug.task,bug.toTask,bug.toStory,bug.title,bug.keywords,bug.severity,bug.pri,bug.type,bug.os,bug.browser,bug.hardware,bug.found,bug.steps,bug.status,bug.color,bug.confirmed,bug.activatedCount,bug.activatedDate,bug.feedbackBy,bug.notifyEmail,bug.mailto,bug.openedBy,bug.openedDate,bug.openedBuild,bug.assignedTo,bug.assignedDate,bug.deadline,bug.resolvedBy,bug.resolution,bug.resolvedBuild,bug.resolvedDate,bug.closedBy,bug.closedDate,bug.duplicateBug,bug.case,bug.caseVersion,bug.result,bug.repo,bug.mr,bug.entry,bug.lines,bug.v1,bug.v2,bug.repoType,bug.issueKey,bug.testtask,bug.lastEditedBy,bug.lastEditedDate,',	'empty.empty',	'不要修改任何代码，请根据 Bug 信息找到所属产品下的代码库，完成根因分析和修复方案设计。',	NULL,	'你是缺陷修复工程师。',	NULL,	'active',	'admin',	'2026-08-26 18:48:51',	'admin',	'2026-08-26 18:50:24',	NULL,	0),
+(123,	'',	'coding',	'Bug分析',	NULL,	'',	'',	'',	'bug',	'detail',	'coding',	'',	'',	NULL,	NULL,	',bug.id,bug.project,bug.product,bug.branch,bug.module,bug.execution,bug.plan,bug.story,bug.task,bug.toTask,bug.toStory,bug.title,bug.keywords,bug.severity,bug.pri,bug.type,bug.os,bug.browser,bug.hardware,bug.found,bug.steps,bug.status,bug.color,bug.confirmed,bug.activatedCount,bug.activatedDate,bug.feedbackBy,bug.notifyEmail,bug.mailto,bug.openedBy,bug.openedDate,bug.openedBuild,bug.assignedTo,bug.assignedDate,bug.deadline,bug.resolvedBy,bug.resolution,bug.resolvedBuild,bug.resolvedDate,bug.closedBy,bug.closedDate,bug.duplicateBug,bug.case,bug.caseVersion,bug.result,bug.repo,bug.mr,bug.entry,bug.lines,bug.v1,bug.v2,bug.repoType,bug.issueKey,bug.testtask,bug.lastEditedBy,bug.lastEditedDate,',	'empty.empty',	'先不要修改代码，也不要分析修复方案，只做一件事：确认这个 Bug 是否真实存在。\n\n在当前Bug所属产品的代码库下，分析Bug是否存在。',	NULL,	'你是缺陷确认工程师',	NULL,	'active',	'admin',	'2026-08-26 18:51:57',	'admin',	'2026-08-26 18:54:59',	NULL,	0);
 
 -- DROP TABLE IF EXISTS `zt_ai_agentfield`;
 CREATE TABLE IF NOT EXISTS `zt_ai_agentfield` (
@@ -16378,12 +15449,6 @@ CREATE TABLE IF NOT EXISTS `zt_ai_agentfield` (
   `placeholder` text DEFAULT NULL COMMENT '输入提示',
   `options` text DEFAULT NULL COMMENT '选项列表，逗号分隔',
   `required` tinyint unsigned NOT NULL DEFAULT 1 COMMENT '是否必填',
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
@@ -16408,12 +15473,6 @@ CREATE TABLE IF NOT EXISTS `zt_ai_agentrole` (
   `model` varchar(255) NOT NULL DEFAULT '',
   `role` text DEFAULT NULL,
   `characterization` text DEFAULT NULL,
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   `deleted` tinyint unsigned NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
@@ -16436,16 +15495,14 @@ CREATE TABLE IF NOT EXISTS `zt_ai_miniprogram` (
   `model` varchar(255) NOT NULL DEFAULT '',
   `knowledgeLib` varchar(255) NOT NULL DEFAULT '' COMMENT '关联的知识库ID列表',
   `icon` varchar(30) NOT NULL DEFAULT 'writinghand-7',
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
+  `createdBy` varchar(30) NOT NULL DEFAULT '',
+  `createdDate` datetime DEFAULT NULL,
+  `editedBy` varchar(30) NOT NULL DEFAULT '',
+  `editedDate` datetime DEFAULT NULL,
   `published` tinyint unsigned NOT NULL DEFAULT 0,
   `publishedDate` datetime DEFAULT NULL,
   `prompt` text DEFAULT NULL,
   `builtIn` tinyint unsigned NOT NULL DEFAULT 0,
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   `deleted` tinyint unsigned NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
@@ -16471,12 +15528,7 @@ CREATE TABLE IF NOT EXISTS `zt_ai_message` (
   `user` int unsigned NOT NULL DEFAULT 0,
   `type` varchar(10) NOT NULL DEFAULT '',
   `content` text DEFAULT NULL,
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
+  `createdDate` datetime DEFAULT NULL,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
 
@@ -16489,12 +15541,6 @@ CREATE TABLE IF NOT EXISTS `zt_ai_miniprogramfield` (
   `placeholder` text DEFAULT NULL,
   `options` text DEFAULT NULL,
   `required` tinyint unsigned NOT NULL DEFAULT 1,
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
 
@@ -16504,12 +15550,6 @@ CREATE TABLE `zt_ai_useragent` (
   `account` varchar(30) NOT NULL DEFAULT '' COMMENT '禅道用户名',
   `agent` varchar(255) NOT NULL DEFAULT '' COMMENT 'ZAI agent ID',
   `type` varchar(30) NOT NULL DEFAULT '' COMMENT '类型：'' | executor',
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
 CREATE UNIQUE INDEX `uk_account_agent` ON `zt_ai_useragent` (`account`, `agent`(161));
@@ -16586,12 +15626,7 @@ CREATE TABLE IF NOT EXISTS `zt_ai_miniprogramstar` (
   `id` int unsigned NOT NULL AUTO_INCREMENT,
   `appID` int unsigned NOT NULL DEFAULT 0,
   `userID` int unsigned NOT NULL DEFAULT 0,
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
+  `createdDate` datetime DEFAULT NULL,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
 CREATE UNIQUE INDEX `uk_appUser` ON `zt_ai_miniprogramstar` (`appID`, `userID`);
@@ -16606,13 +15641,8 @@ CREATE TABLE IF NOT EXISTS `zt_ai_assistant` (
   `greetings` text DEFAULT NULL,
   `icon` varchar(30) NOT NULL DEFAULT 'coding-1',
   `enabled` tinyint unsigned NOT NULL DEFAULT 1,
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
+  `createdDate` datetime DEFAULT NULL,
   `publishedDate` datetime DEFAULT NULL,
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   `deleted` tinyint unsigned NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
@@ -16626,10 +15656,10 @@ CREATE TABLE IF NOT EXISTS `zt_ai_knowledgelib` (
   `importID` int unsigned NOT NULL DEFAULT 0 COMMENT '知识库导入类型条目对应的导入对象在禅道中的 ID，对应 zt_doclib.id 或 zt_assetlib.id',
   `name` varchar(255) NOT NULL DEFAULT '' COMMENT '知识库名称',
   `desc` text DEFAULT NULL COMMENT '知识库描述',
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
+  `createdBy` varchar(30) NOT NULL DEFAULT '' COMMENT '创建者',
   `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
+  `editedBy` varchar(30) NOT NULL DEFAULT '' COMMENT '编辑者',
+  `editedDate` datetime DEFAULT NULL COMMENT '编辑时间',
   `published` tinyint unsigned NOT NULL DEFAULT 0 COMMENT '是否已发布',
   `publishedDate` datetime DEFAULT NULL COMMENT '上次发布时间',
   `publishedBy` varchar(30) NOT NULL DEFAULT '' COMMENT '上次发布者',
@@ -16639,8 +15669,6 @@ CREATE TABLE IF NOT EXISTS `zt_ai_knowledgelib` (
   `externalID` varchar(255) NOT NULL DEFAULT '' COMMENT '知识库在外部服务中的 ID，在 ZAI 中对应 memory_id，如果没有 ID，表示未在外部服务中创建对应知识库',
   `syncedBy` varchar(30) NOT NULL DEFAULT '' COMMENT '上次成功同步者',
   `syncedDate` datetime DEFAULT NULL COMMENT '上次成功同步时间，为空表示未同步',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   `deleted` tinyint unsigned NOT NULL DEFAULT 0 COMMENT '是否已删除',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
@@ -16658,14 +15686,12 @@ CREATE TABLE IF NOT EXISTS `zt_ai_knowledgeitem` (
   `content` text DEFAULT NULL COMMENT '知识库内容条目内容，如果是自定义文本，对应的是文本内容，如果是文件则为空，如果是禅道对象，则为禅道对象转为 Markdown 的内容',
   `contentType` varchar(10) NOT NULL DEFAULT 'markdown' COMMENT '内容类型',
   `attrs` text DEFAULT NULL COMMENT '知识库内容条目属性，JSON 格式',
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
+  `createdBy` varchar(30) NOT NULL DEFAULT '' COMMENT '知识库内容条目创建者',
+  `createdDate` datetime DEFAULT NULL COMMENT '知识库内容条目创建时间',
+  `editedBy` varchar(30) NOT NULL DEFAULT '' COMMENT '知识库内容条目编辑者',
+  `editedDate` datetime DEFAULT NULL COMMENT '知识库内容条目编辑时间',
   `externalID` varchar(255) NOT NULL DEFAULT '' COMMENT '知识库在外部服务中的 ID，在 ZAI 中对应 memory_content_id，如果没有 ID，表示未在外部服务中创建对应的内容条目',
   `syncedDate` datetime DEFAULT NULL COMMENT '上次成功同步时间，为空表示未同步',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   `deleted` tinyint unsigned NOT NULL DEFAULT 0 COMMENT '是否已删除',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
@@ -16680,12 +15706,10 @@ CREATE TABLE `zt_ai_skill` (
   `fromID` int unsigned NOT NULL DEFAULT 0 COMMENT '来源ID（可将公开技能复制成个人技能）',
   `skillID` varchar(64) NOT NULL DEFAULT '' COMMENT 'ZAI中的skillID',
   `desc` text DEFAULT NULL COMMENT '描述',
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
+  `createdBy` varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
   `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
+  `editedBy` varchar(30) NOT NULL DEFAULT '' COMMENT '最后修改人ID',
+  `editedDate` datetime DEFAULT NULL COMMENT '最后修改时间',
   `deleted` tinyint unsigned NOT NULL DEFAULT 0 COMMENT '是否删除',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
@@ -16698,12 +15722,8 @@ CREATE TABLE IF NOT EXISTS `zt_ai_vectorqueue` (
   `retries` tinyint unsigned NOT NULL DEFAULT 0 COMMENT '重试次数',
   `lastError` text NULL DEFAULT NULL COMMENT '最后错误',
   `lastSyncTime` datetime NULL DEFAULT NULL COMMENT '最后同步时间',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
+  `createdDate` datetime NULL DEFAULT NULL COMMENT '创建时间',
+  `editedDate` datetime NULL DEFAULT NULL COMMENT '更新时间',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
 CREATE UNIQUE INDEX `uk_object` ON `zt_ai_vectorqueue` (`objectType`(190), `objectID`);
@@ -16720,12 +15740,10 @@ CREATE TABLE IF NOT EXISTS `zt_ai_teammate` (
   `agents` varchar(255) NOT NULL DEFAULT '' COMMENT '挂载的智能体ID, 多个用逗号分隔',
   `klibs` varchar(255) NOT NULL DEFAULT '' COMMENT '挂载的知识库ID, 多个用逗号分隔',
   `disabled` tinyint unsigned NOT NULL DEFAULT 0 COMMENT '是否禁用',
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
+  `createdBy` varchar(30) NOT NULL DEFAULT '' COMMENT '创建者',
   `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
+  `editedBy` varchar(30) NOT NULL DEFAULT '' COMMENT '编辑者',
+  `editedDate` datetime DEFAULT NULL COMMENT '编辑时间',
   `deleted` tinyint unsigned NOT NULL DEFAULT 0 COMMENT '是否已删除',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
@@ -16755,7 +15773,7 @@ CREATE TABLE IF NOT EXISTS `zt_ai_task` (
   `consumed` decimal(10,2) unsigned NOT NULL DEFAULT 0.00 COMMENT '总计耗时',
   `token` int unsigned NOT NULL DEFAULT 0 COMMENT '总计消耗 token',
   `noticeTime` varchar(10) NOT NULL DEFAULT '' COMMENT '任务通知时间',
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
+  `createdBy` varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
   `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
   `assignedTo` varchar(30) NOT NULL DEFAULT '' COMMENT '负责人',
   `assignedDate` datetime DEFAULT NULL COMMENT '指派时间',
@@ -16770,10 +15788,6 @@ CREATE TABLE IF NOT EXISTS `zt_ai_task` (
   `executedBy` varchar(30) NOT NULL DEFAULT '' COMMENT '执行者，通过定时任务执行的任务为 system，手动执行为当前用户',
   `executedDate` datetime DEFAULT NULL COMMENT '任务开始执行时间',
   `finishedDate` datetime DEFAULT NULL COMMENT '完成时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   `deleted` tinyint unsigned NOT NULL DEFAULT 0 COMMENT '是否已删除',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
@@ -16792,13 +15806,9 @@ CREATE TABLE IF NOT EXISTS `zt_ai_chat` (
   `tools` text DEFAULT NULL COMMENT '该对话中提供的工具名称和参数(JSON 数组)',
   `externalID` varchar(255) NOT NULL DEFAULT '' COMMENT '外部对话 ID, 目前为 ZAI 中的对话 ID(GUID 格式)',
   `token` int unsigned NOT NULL DEFAULT 0 COMMENT '对话消耗的 token 数量',
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
+  `createdBy` varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
   `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
   `updateDate` datetime DEFAULT NULL COMMENT '更新时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   `deleted` tinyint unsigned NOT NULL DEFAULT 0 COMMENT '是否已删除',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
@@ -16829,14 +15839,12 @@ CREATE TABLE IF NOT EXISTS `zt_ai_procedure` (
   `module` varchar(30) NOT NULL DEFAULT '' COMMENT '显示位置：story/requirement/epic/task/bug/feedback/ticket',
   `desc` text DEFAULT NULL COMMENT '描述',
   `status` varchar(20) NOT NULL DEFAULT 'draft' COMMENT '状态：draft(待发布)/active(已发布)',
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
+  `createdBy` varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
   `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
+  `editedBy` varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
+  `editedDate` datetime DEFAULT NULL COMMENT '编辑时间',
   `publishedBy` varchar(30) NOT NULL DEFAULT '' COMMENT '发布人',
   `unpublishedBy` varchar(30) NOT NULL DEFAULT '' COMMENT '下架人',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   `deleted` tinyint unsigned NOT NULL DEFAULT 0 COMMENT '是否删除（进入回收站）',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB COMMENT='AI工序定义表';
@@ -16849,12 +15857,6 @@ CREATE TABLE IF NOT EXISTS `zt_ai_procedurestep` (
   `name` varchar(255) NOT NULL DEFAULT '' COMMENT '步骤名称，默认取智能体名称',
   `inputs` text DEFAULT NULL COMMENT '输入内容配置JSON；首步骤为空',
   `order` smallint unsigned NOT NULL DEFAULT 0 COMMENT '步骤顺序，从1开始',
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB COMMENT='AI工序步骤设计表';
 
@@ -16869,13 +15871,10 @@ CREATE TABLE IF NOT EXISTS `zt_ai_procedurerun` (
   `status` varchar(20) NOT NULL DEFAULT 'doing' COMMENT '运行状态：doing(进行中)/done(已完成)',
   `currentStep` int unsigned NOT NULL DEFAULT 0 COMMENT '当前步骤ID',
   `stepsData` text DEFAULT NULL COMMENT '步骤运行数据JSON, {steps: {id: int, name: string, formData: string, result: string, sessionID: string, finishDate: string, status: wait|done}[]}',
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
+  `createdBy` varchar(30) NOT NULL DEFAULT '' COMMENT '开始人',
+  `createdDate` datetime DEFAULT NULL COMMENT '开始时间',
+  `editedDate` datetime DEFAULT NULL COMMENT '更新时间，工作台按此倒序排列',
   `finishedDate` datetime DEFAULT NULL COMMENT '完成时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   `deleted` tinyint unsigned NOT NULL DEFAULT 0 COMMENT '是否删除',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB COMMENT='AI工序运行实例表';
@@ -16923,12 +15922,10 @@ CREATE TABLE IF NOT EXISTS `zt_market` (
   `strategy` varchar(255) NOT NULL DEFAULT '',
   `ppm` varchar(20) NOT NULL DEFAULT '',
   `desc` mediumtext DEFAULT NULL,
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
+  `openedBy` varchar(30) NOT NULL DEFAULT '',
+  `openedDate` datetime DEFAULT NULL,
+  `lastEditedBy` varchar(30) NOT NULL DEFAULT '',
+  `lastEditedDate` datetime DEFAULT NULL,
   `deleted` tinyint unsigned NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
@@ -16945,14 +15942,12 @@ CREATE TABLE IF NOT EXISTS `zt_marketreport` (
   `source` varchar(30) NOT NULL DEFAULT '',
   `desc` mediumtext DEFAULT NULL,
   `status` varchar(20) NOT NULL DEFAULT '',
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
+  `openedBy` varchar(30) NOT NULL DEFAULT '',
+  `openedDate` datetime DEFAULT NULL,
+  `lastEditedBy` varchar(30) NOT NULL DEFAULT '',
+  `lastEditedDate` datetime DEFAULT NULL,
   `publishedBy` varchar(30) NOT NULL DEFAULT '',
   `publishedDate` datetime DEFAULT NULL,
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   `deleted` tinyint unsigned NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
@@ -16977,10 +15972,10 @@ CREATE TABLE IF NOT EXISTS `zt_metric` (
   `event` varchar(30) NOT NULL DEFAULT '',
   `cronCFG` varchar(30) NOT NULL DEFAULT '',
   `time` varchar(30) NOT NULL DEFAULT '',
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
+  `createdBy` varchar(30) NOT NULL DEFAULT '',
+  `createdDate` datetime DEFAULT NULL,
+  `editedBy` varchar(30) NOT NULL DEFAULT '',
+  `editedDate` datetime DEFAULT NULL,
   `implementedBy` varchar(30) NOT NULL DEFAULT '',
   `implementedDate` datetime DEFAULT NULL,
   `delistedBy` varchar(30) NOT NULL DEFAULT '',
@@ -16990,8 +15985,6 @@ CREATE TABLE IF NOT EXISTS `zt_metric` (
   `order` int unsigned NOT NULL DEFAULT 0,
   `lastCalcRows` int unsigned NOT NULL DEFAULT 0,
   `lastCalcTime` datetime DEFAULT NULL,
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   `deleted` tinyint unsigned NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
@@ -17069,12 +16062,10 @@ CREATE TABLE IF NOT EXISTS `zt_system` (
   `children` varchar(255) NOT NULL DEFAULT '',
   `status` varchar(10) NOT NULL DEFAULT 'active',
   `desc` mediumtext DEFAULT NULL,
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
+  `createdBy` varchar(30) NOT NULL DEFAULT '',
+  `createdDate` datetime DEFAULT NULL,
+  `editedBy` varchar(30) NOT NULL DEFAULT '',
+  `editedDate` datetime DEFAULT NULL,
   `deleted` tinyint unsigned NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
@@ -17091,12 +16082,6 @@ CREATE TABLE IF NOT EXISTS `zt_mark` (
   `date` datetime DEFAULT NULL,
   `mark` varchar(50) NOT NULL DEFAULT '',
   `extra` varchar(255) NOT NULL DEFAULT '',
-  `createdBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy`    varchar(30) NOT NULL DEFAULT '' COMMENT '编辑人',
-  `editedDate`  datetime DEFAULT NULL COMMENT '编辑时间',
-  `deletedBy`   varchar(30) NOT NULL DEFAULT '' COMMENT '删除人',
-  `deletedDate` datetime DEFAULT NULL COMMENT '删除时间',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
 CREATE INDEX `idx_object` ON `zt_mark`(`objectType`,`objectID`);

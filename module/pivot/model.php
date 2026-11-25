@@ -421,7 +421,7 @@ class pivotModel extends model
         foreach($bugGroups as $account => $userBugs)
         {
             $bug = array();
-            $bug['createdBy']   = $account;
+            $bug['openedBy']   = $account;
             $bug['unResolved'] = 0;
             $bug['validRate']  = 0;
             $bug['total']      = 0;

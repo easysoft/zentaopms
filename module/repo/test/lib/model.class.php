@@ -2750,8 +2750,8 @@ class repoModelTest extends baseTest
         $bug = new stdclass();
         foreach($bugData as $key => $value) $bug->$key = $value;
         if(!isset($bug->execution)) $bug->execution = 0;
-        if(!isset($bug->createdDate)) $bug->createdDate = '2026-06-26 10:00:00';
-        if(!isset($bug->createdBy))   $bug->createdBy   = 'admin';
+        if(!isset($bug->openedDate)) $bug->openedDate = '2026-06-26 10:00:00';
+        if(!isset($bug->openedBy))   $bug->openedBy   = 'admin';
         if(!isset($bug->lines))      $bug->lines      = '';
         if(!isset($bug->entry))      $bug->entry      = '';
         if(!isset($bug->v1))         $bug->v1         = '';
@@ -2768,7 +2768,7 @@ class repoModelTest extends baseTest
         if(isset($result['result']) && $result['result'] == 'fail') return 'fail';
         if(isset($result['result']) && $result['result'] == 'success')
         {
-            $saved = $this->instance->dao->select('id,product,execution,title,createdBy')->from(TABLE_BUG)->where('id')->eq((int)$result['id'])->fetch();
+            $saved = $this->instance->dao->select('id,product,execution,title,openedBy')->from(TABLE_BUG)->where('id')->eq((int)$result['id'])->fetch();
             return $saved ? $saved : 'not_saved';
         }
         return 'unknown';

@@ -22,8 +22,8 @@ class taskLifeInfo extends wg
         $users     = $this->prop('users', data('users'));
         $items     = array();
 
-        $items[$lang->task->createdBy] =
-            $task->createdBy ? zget($users, $task->createdBy, $task->createdBy) . $lang->at . $task->createdDate : '';
+        $items[$lang->task->openedBy] =
+            $task->openedBy ? zget($users, $task->openedBy, $task->openedBy) . $lang->at . $task->openedDate : '';
         $items[$lang->task->finishedBy] =
             $task->finishedBy ? zget($users, $task->finishedBy, $task->finishedBy) . $lang->at . $task->finishedDate : '';
         $items[$lang->task->canceledBy] =
@@ -33,7 +33,7 @@ class taskLifeInfo extends wg
         $items[$lang->task->closedReason] =
             $task->closedReason ? $lang->task->reasonList[$task->closedReason] : '';
         $items[$lang->task->lastEdited] =
-            $task->editedBy ? zget($users, $task->editedBy, $task->editedBy) . $lang->at . $task->editedDate : '';
+            $task->lastEditedBy ? zget($users, $task->lastEditedBy, $task->lastEditedBy) . $lang->at . $task->lastEditedDate : '';
 
         return $items;
     }

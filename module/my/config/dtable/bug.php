@@ -40,7 +40,7 @@ $config->my->bug->actionList['copy']['data-size']   = 'lg';
 $config->my->bug->actionList['copy']['data-toggle'] = 'modal';
 
 $config->my->bug->dtable = new stdclass();
-$config->my->bug->dtable->defaultField = array('id', 'title', 'severity', 'pri', 'status', 'createdBy', 'createdDate', 'confirmed', 'assignedTo', 'resolution', 'actions');
+$config->my->bug->dtable->defaultField = array('id', 'title', 'severity', 'pri', 'status', 'openedBy', 'openedDate', 'confirmed', 'assignedTo', 'resolution', 'actions');
 
 $config->my->bug->dtable->fieldList['id']['title']    = $lang->idAB;
 $config->my->bug->dtable->fieldList['id']['type']     = 'checkID';
@@ -114,18 +114,18 @@ $config->my->bug->dtable->fieldList['openedBuild']['group']    = 3;
 $config->my->bug->dtable->fieldList['openedBuild']['control']  = 'multiple';
 $config->my->bug->dtable->fieldList['openedBuild']['sortType'] = true;
 
-$config->my->bug->dtable->fieldList['createdBy']['title']    = $lang->bug->abbr->createdBy;
-$config->my->bug->dtable->fieldList['createdBy']['type']     = 'user';
-$config->my->bug->dtable->fieldList['createdBy']['show']     = true;
-$config->my->bug->dtable->fieldList['createdBy']['group']    = 4;
-$config->my->bug->dtable->fieldList['createdBy']['sortType'] = true;
+$config->my->bug->dtable->fieldList['openedBy']['title']    = $lang->bug->abbr->openedBy;
+$config->my->bug->dtable->fieldList['openedBy']['type']     = 'user';
+$config->my->bug->dtable->fieldList['openedBy']['show']     = true;
+$config->my->bug->dtable->fieldList['openedBy']['group']    = 4;
+$config->my->bug->dtable->fieldList['openedBy']['sortType'] = true;
 
-$config->my->bug->dtable->fieldList['createdDate']['title']    = $lang->bug->abbr->createdDate;
-$config->my->bug->dtable->fieldList['createdDate']['type']     = 'date';
-$config->my->bug->dtable->fieldList['createdDate']['show']     = true;
-$config->my->bug->dtable->fieldList['createdDate']['group']    = 4;
-$config->my->bug->dtable->fieldList['createdDate']['sortType'] = 'date';
-if($isEn) $config->my->bug->dtable->fieldList['createdDate']['width'] = '120';
+$config->my->bug->dtable->fieldList['openedDate']['title']    = $lang->bug->abbr->openedDate;
+$config->my->bug->dtable->fieldList['openedDate']['type']     = 'date';
+$config->my->bug->dtable->fieldList['openedDate']['show']     = true;
+$config->my->bug->dtable->fieldList['openedDate']['group']    = 4;
+$config->my->bug->dtable->fieldList['openedDate']['sortType'] = 'date';
+if($isEn) $config->my->bug->dtable->fieldList['openedDate']['width'] = '120';
 
 $config->my->bug->dtable->fieldList['confirmed']['title']    = $lang->bug->confirmed;
 $config->my->bug->dtable->fieldList['confirmed']['type']     = 'category';
@@ -243,16 +243,16 @@ $config->my->bug->dtable->fieldList['keywords']['type']     = 'text';
 $config->my->bug->dtable->fieldList['keywords']['group']    = 9;
 $config->my->bug->dtable->fieldList['keywords']['sortType'] = true;
 
-$config->my->bug->dtable->fieldList['editedBy']['title']    = $lang->bug->editedBy;
-$config->my->bug->dtable->fieldList['editedBy']['type']     = 'user';
-$config->my->bug->dtable->fieldList['editedBy']['group']    = 10;
-$config->my->bug->dtable->fieldList['editedBy']['sortType'] = true;
-$config->my->bug->dtable->fieldList['editedBy']['width']    = '90px';
+$config->my->bug->dtable->fieldList['lastEditedBy']['title']    = $lang->bug->lastEditedBy;
+$config->my->bug->dtable->fieldList['lastEditedBy']['type']     = 'user';
+$config->my->bug->dtable->fieldList['lastEditedBy']['group']    = 10;
+$config->my->bug->dtable->fieldList['lastEditedBy']['sortType'] = true;
+$config->my->bug->dtable->fieldList['lastEditedBy']['width']    = '90px';
 
-$config->my->bug->dtable->fieldList['editedDate']['title']    = $lang->bug->abbr->editedDate;
-$config->my->bug->dtable->fieldList['editedDate']['type']     = 'date';
-$config->my->bug->dtable->fieldList['editedDate']['group']    = 10;
-$config->my->bug->dtable->fieldList['editedDate']['sortType'] = 'date';
+$config->my->bug->dtable->fieldList['lastEditedDate']['title']    = $lang->bug->abbr->lastEditedDate;
+$config->my->bug->dtable->fieldList['lastEditedDate']['type']     = 'date';
+$config->my->bug->dtable->fieldList['lastEditedDate']['group']    = 10;
+$config->my->bug->dtable->fieldList['lastEditedDate']['sortType'] = 'date';
 
 $config->my->bug->dtable->fieldList['closedBy']['title']    = $lang->bug->closedBy;
 $config->my->bug->dtable->fieldList['closedBy']['type']     = 'user';

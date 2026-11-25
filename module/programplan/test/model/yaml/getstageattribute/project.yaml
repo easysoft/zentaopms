@@ -18,7 +18,7 @@ fields:
     range: 'doing{10}'
   - field: attribute
     range: '``,review,release,qa,dev,design,request,qa,review,release'
-  - field: createdBy
+  - field: openedBy
     range: 'admin{10}'
   - field: begin
     range: '20230501 000000:0'

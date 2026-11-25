@@ -1528,7 +1528,7 @@ eof;
         $this->app->user = clone $_SESSION['user'];
         $rights = $this->app->user->rights['rights'];
 
-        if($this->app->user->account == $program->createdBy or $this->app->user->account == $program->PM) $program->auth = 'extend';
+        if($this->app->user->account == $program->openedBy or $this->app->user->account == $program->PM) $program->auth = 'extend';
 
         if($program->auth == 'extend') $this->app->user->rights['rights'] = array_merge_recursive($programRightGroup, $rights);
         if($program->auth == 'reset')
@@ -1639,14 +1639,14 @@ eof;
             if(!empty($reviewer)) return true;
         }
 
-        if(!empty($object->createdBy)     && $object->createdBy     == $account) return true;
-        if(!empty($object->createdBy)      && $object->createdBy      == $account) return true;
+        if(!empty($object->openedBy)     && $object->openedBy     == $account) return true;
+        if(!empty($object->addedBy)      && $object->addedBy      == $account) return true;
         if(!empty($object->account)      && $object->account      == $account) return true;
         if(!empty($object->assignedTo)   && $object->assignedTo   == $account) return true;
         if(!empty($object->finishedBy)   && $object->finishedBy   == $account) return true;
         if(!empty($object->canceledBy)   && $object->canceledBy   == $account) return true;
         if(!empty($object->closedBy)     && $object->closedBy     == $account) return true;
-        if(!empty($object->editedBy) && $object->editedBy == $account) return true;
+        if(!empty($object->lastEditedBy) && $object->lastEditedBy == $account) return true;
 
         return false;
     }

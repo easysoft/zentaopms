@@ -2433,7 +2433,7 @@ class repo extends control
             $bug = form::data($config->repo->form->addBug)
                 ->setIF(!$this->post->entry, 'entry', $file)
                 ->setIF(!empty($assignedTo), 'assignedTo', $assignedTo)
-                ->add('createdBy', $this->app->user->account)
+                ->add('openedBy', $this->app->user->account)
                 ->add('repo', $repoID)
                 ->add('mr', empty($ppmID) ? 0 : $ppmID)
                 ->add('lines', $begin . ',' . $end)
@@ -2572,7 +2572,7 @@ class repo extends control
             $bug->moduleName = zget($modules, $bug->module, '');
             $bug = $this->file->replaceImgURL($bug, 'steps');
 
-            $accounts[] = $bug->createdBy;
+            $accounts[] = $bug->openedBy;
         }
 
         $this->view->repoID     = $repoID;

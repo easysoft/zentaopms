@@ -69,19 +69,19 @@ fields:
   note: 指派日期
   range: 2024-01-01 10:00:00{5}, ''{5}
 
-- field: createdBy
+- field: openedBy
   note: 创建者
   range: admin{5}, user1{3}, user2{2}
 
-- field: createdDate
+- field: openedDate
   note: 创建时间
   range: 2024-01-01 09:00:00-2024-01-10 18:00:00:1D
 
-- field: editedBy
+- field: lastEditedBy
   note: 最后编辑者
   range: admin{4}, user1{3}, user2{3}
 
-- field: editedDate
+- field: lastEditedDate
   note: 最后编辑时间
   range: 2024-01-01 10:00:00-2024-01-15 18:00:00:1D
 

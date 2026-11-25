@@ -43,9 +43,9 @@ fields:
     range: ''
   - field: notifyEmail
     range: ''
-  - field: createdBy
+  - field: openedBy
     range: 'admin,user1,user2,pm,tester'
-  - field: createdDate
+  - field: openedDate
     range: (2023-01-01)-(2024-12-31):30D
     format: YYYY-MM-DD hh:mm:ss
   - field: openedBuild
@@ -98,9 +98,9 @@ fields:
     range: ''
   - field: testtask
     range: 0{40},1-5{10}
-  - field: editedBy
+  - field: lastEditedBy
     range: 'admin,user1,user2,pm,tester,[]{10}'
-  - field: editedDate
+  - field: lastEditedDate
     range: 0000-00-00 00:00:00{10},(2023-01-01)-(2024-12-31){40}
     format: YYYY-MM-DD hh:mm:ss
   - field: deleted

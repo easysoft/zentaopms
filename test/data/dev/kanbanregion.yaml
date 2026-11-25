@@ -17,9 +17,9 @@ fields:
       format: "YYYY-MM-DD"
     - field: createdBy
       range: "admin"
-    - field: editedBy
+    - field: lastEditedBy
       range: ""
-    - field: editedDate
+    - field: lastEditedDate
       range: ""
     - field: deleted
       range: "0"

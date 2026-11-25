@@ -30,7 +30,7 @@ include dirname(__FILE__, 2) . '/lib/model.class.php';
 $docTable = zenData('doc')->loadYaml('doc');
 $docTable->assetLibType->range('practice,component,[]{18}');
 $docTable->users->range('user1');
-$docTable->createdBy->range('admin{5},user1,admin{14}');
+$docTable->addedBy->range('admin{5},user1,admin{14}');
 $docTable->type->range('text{19},article');
 $docTable->gen(20);
 

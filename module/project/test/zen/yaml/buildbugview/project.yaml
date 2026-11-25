@@ -47,10 +47,10 @@ fields:
 - field: PM
   note: 项目经理
   range: admin{3},user1{2}
-- field: createdBy
+- field: openedBy
   note: 创建人
   range: admin
-- field: createdDate
+- field: openedDate
   note: 创建时间
   range: (-90d)-(-60d)
   format: YYYY-MM-DD hh:mm:ss

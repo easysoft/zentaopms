@@ -44,12 +44,12 @@ $project->PM         = 'admin';
 $project->type       = 'project';
 $project->model      = 'scrum';
 $project->multiple   = 1;
-$project->createdBy   = 'user1';
+$project->openedBy   = 'user1';
 $project->hasProduct = 1;
 $project->category   = '';
 $project->status     = 'wait';
-$project->createdBy   = 'admin';
-$project->createdDate = helper::now();
+$project->openedBy   = 'admin';
+$project->openedDate = helper::now();
 
 $postData = new stdclass();
 $postData->rawdata = clone $project;

@@ -68,8 +68,8 @@ class bugModel extends model
      */
     public function createBugFromGitlabIssue(object $bug, int $executionID): int|bool
     {
-        $bug->createdBy     = $this->app->user->account;
-        $bug->createdDate   = helper::now();
+        $bug->openedBy     = $this->app->user->account;
+        $bug->openedDate   = helper::now();
         $bug->assignedDate = isset($bug->assignedTo) ? helper::now() : null;
         $bug->openedBuild  = 'trunk';
         $bug->story        = 0;
@@ -752,7 +752,7 @@ class bugModel extends model
             if($day == $days -1) $startDate = date('Y-m-d', $time) . ' 00:00:00';
         }
 
-        $dateFields = array('createdDate', 'resolvedDate', 'closedDate');
+        $dateFields = array('openedDate', 'resolvedDate', 'closedDate');
         $staticData = array();
         foreach($dateFields as $field)
         {
@@ -942,7 +942,7 @@ class bugModel extends model
             ->beginIF($type == 'bysearch' and $moduleName == 'workBug')->andWhere("t1.`assignedTo`")->eq($account)->fi()
             ->beginIF($type == 'assignedTo' and $moduleName == 'workBug')->andWhere('t1.status')->ne('closed')->fi()
             ->beginIF($type == 'bysearch' and $moduleName == 'contributeBug')
-            ->andWhere('t1.`createdBy`', 1)->eq($account)
+            ->andWhere('t1.`openedBy`', 1)->eq($account)
             ->orWhere('t1.`closedBy`')->eq($account)
             ->orWhere('t1.`resolvedBy`')->eq($account)
             ->orWhere('t1.id')->in(!empty($bugsAssignedByMe) ? array_keys($bugsAssignedByMe) : array())
@@ -1024,8 +1024,8 @@ class bugModel extends model
         }
         else
         {
-            $editedDate = '';
-            if($type == 'longlifebugs') $editedDate = date(DT_DATE1, time() - $this->config->bug->longlife * 24 * 3600);
+            $lastEditedDate = '';
+            if($type == 'longlifebugs') $lastEditedDate = date(DT_DATE1, time() - $this->config->bug->longlife * 24 * 3600);
 
             $bugIdListAssignedByMe = array();
             if($type == 'assignedbyme') $bugIdListAssignedByMe = $this->dao->select('`objectID`')->from(TABLE_ACTION)->where('`objectType`')->eq('bug')->andWhere('action')->eq('assigned')->andWhere('actor')->eq($this->app->user->account)->fetchPairs();
@@ -1042,14 +1042,14 @@ class bugModel extends model
                 ->beginIF($type == 'unresolved')->andWhere('t1.status')->eq('active')->fi()
                 ->beginIF($type == 'unclosed' || $type == 'noclosed')->andWhere('t1.status')->ne('closed')->fi()
                 ->beginIF($type == 'assigntome' || $type == 'assignedtome')->andWhere('t1.`assignedTo`')->eq($this->app->user->account)->fi()
-                ->beginIF($type == 'openedbyme')->andWhere('t1.`createdBy`')->eq($this->app->user->account)->fi()
+                ->beginIF($type == 'openedbyme')->andWhere('t1.`openedBy`')->eq($this->app->user->account)->fi()
                 ->beginIF($type == 'resolvedbyme')->andWhere('t1.`resolvedBy`')->eq($this->app->user->account)->fi()
                 ->beginIF($type == 'assigntonull')->andWhere('t1.`assignedTo`')->eq('')->fi()
                 ->beginIF($type == 'unconfirmed')->andWhere('t1.confirmed')->eq(0)->fi()
                 ->beginIF($type == 'toclosed')->andWhere('t1.status')->eq('resolved')->fi()
                 ->beginIF($type == 'postponedbugs')->andWhere('t1.resolution')->eq('postponed')->fi()
                 ->beginIF($type == 'assignedbyme')->andWhere('t1.status')->ne('closed')->andWhere('t1.id')->in($bugIdListAssignedByMe)->fi()
-                ->beginIF($type == 'longlifebugs')->andWhere('t1.`editedDate`')->lt($editedDate)->andWhere('t1.`createdDate`')->lt($editedDate)->andWhere('t1.status')->ne('closed')->fi()
+                ->beginIF($type == 'longlifebugs')->andWhere('t1.`lastEditedDate`')->lt($lastEditedDate)->andWhere('t1.`openedDate`')->lt($lastEditedDate)->andWhere('t1.status')->ne('closed')->fi()
                 ->beginIF($type == 'overduebugs')->andWhere('t1.status')->eq('active')->andWhere('t1.deadline')->lt(helper::today())->fi()
                 ->beginIF($type == 'needconfirm')->andWhere('t3.status')->eq('active')->andWhere('t3.version > t1.`storyVersion`')->fi()
                 ->beginIF($type == 'review')->andWhere("FIND_IN_SET('{$this->app->user->account}', reviewers)")->fi()
@@ -1111,8 +1111,8 @@ class bugModel extends model
                 $condition = "($condition)";
             }
 
-            $editedDate = '';
-            if($type == 'longlifebugs') $editedDate = date(DT_DATE1, time() - $this->config->bug->longlife * 24 * 3600);
+            $lastEditedDate = '';
+            if($type == 'longlifebugs') $lastEditedDate = date(DT_DATE1, time() - $this->config->bug->longlife * 24 * 3600);
 
             $bugIdListAssignedByMe = array();
             if($type == 'assignedbyme') $bugIdListAssignedByMe = $this->dao->select('`objectID`')->from(TABLE_ACTION)->where('`objectType`')->eq('bug')->andWhere('action')->eq('assigned')->andWhere('actor')->eq($this->app->user->account)->fetchPairs();
@@ -1129,14 +1129,14 @@ class bugModel extends model
                 ->beginIF($type == 'unresolved')->andWhere('t1.status')->eq('active')->fi()
                 ->beginIF($type == 'unclosed' || $type == 'noclosed')->andWhere('t1.status')->ne('closed')->fi()
                 ->beginIF($type == 'assigntome' || $type == 'assignedtome')->andWhere('t1.`assignedTo`')->eq($this->app->user->account)->fi()
-                ->beginIF($type == 'openedbyme')->andWhere('t1.`createdBy`')->eq($this->app->user->account)->fi()
+                ->beginIF($type == 'openedbyme')->andWhere('t1.`openedBy`')->eq($this->app->user->account)->fi()
                 ->beginIF($type == 'resolvedbyme')->andWhere('t1.`resolvedBy`')->eq($this->app->user->account)->fi()
                 ->beginIF($type == 'assigntonull')->andWhere('t1.`assignedTo`')->eq('')->fi()
                 ->beginIF($type == 'unconfirmed')->andWhere('t1.confirmed')->eq(0)->fi()
                 ->beginIF($type == 'toclosed')->andWhere('t1.status')->eq('resolved')->fi()
                 ->beginIF($type == 'postponedbugs')->andWhere('t1.resolution')->eq('postponed')->fi()
                 ->beginIF($type == 'assignedbyme')->andWhere('t1.status')->ne('closed')->andWhere('t1.id')->in($bugIdListAssignedByMe)->fi()
-                ->beginIF($type == 'longlifebugs')->andWhere('t1.`editedDate`')->lt($editedDate)->andWhere('t1.`createdDate`')->lt($editedDate)->andWhere('t1.status')->ne('closed')->fi()
+                ->beginIF($type == 'longlifebugs')->andWhere('t1.`lastEditedDate`')->lt($lastEditedDate)->andWhere('t1.`openedDate`')->lt($lastEditedDate)->andWhere('t1.status')->ne('closed')->fi()
                 ->beginIF($type == 'overduebugs')->andWhere('t1.status')->eq('active')->andWhere('t1.deadline')->lt(helper::today())->fi()
                 ->beginIF($type == 'needconfirm')->andWhere('t3.status')->eq('active')->andWhere('t3.version > t1.`storyVersion`')->fi()
                 ->beginIF($condition)->andWhere("$condition")->fi()
@@ -1206,8 +1206,8 @@ class bugModel extends model
         return $this->dao->select('*')->from(TABLE_BUG)->where('deleted')->eq(0)
             ->andWhere('product')->eq($productID)
             ->andWhere('`toStory`')->eq(0)
-            ->andWhere('`createdDate`')->ge($minBegin)
-            ->andWhere('`createdDate`')->le($maxEnd)
+            ->andWhere('`openedDate`')->ge($minBegin)
+            ->andWhere('`openedDate`')->le($maxEnd)
             ->andWhere("(status = 'active' OR `resolvedDate` > '{$maxEnd}')")
             ->andWhere('`openedBuild`')->notin($beforeBuilds)
             ->beginIF($linkedBugs)->andWhere('id')->notIN($linkedBugs)->fi()
@@ -1297,7 +1297,7 @@ class bugModel extends model
         foreach($executions as $execution)
         {
             if(empty($minBegin) or $minBegin > $execution->begin) $minBegin = $execution->begin;
-            $condition .= " OR (`execution` = '{$execution->id}' AND createdDate < '{$execution->begin}')";
+            $condition .= " OR (`execution` = '{$execution->id}' AND openedDate < '{$execution->begin}')";
         }
 
         return $this->dao->select('*')->from(TABLE_BUG)
@@ -1308,7 +1308,7 @@ class bugModel extends model
             ->beginIF($branch)->andWhere('branch')->in("0,$branch")->fi()
             ->andWhere("($condition)")
             ->andWhere('deleted')->eq(0)
-            ->orderBy('`createdDate` ASC')
+            ->orderBy('`openedDate` ASC')
             ->page($pager)
             ->fetchAll('id', false);
     }
@@ -1595,7 +1595,7 @@ class bugModel extends model
      */
     public function getDataOfOpenedBugsPerDay(): array
     {
-        return $this->dao->select("DATE_FORMAT(`createdDate`, '%Y-%m-%d') AS name, COUNT(1) AS value")->from(TABLE_BUG)->where($this->reportCondition())->groupBy('name')->orderBy('name')->fetchAll();
+        return $this->dao->select("DATE_FORMAT(`openedDate`, '%Y-%m-%d') AS name, COUNT(1) AS value")->from(TABLE_BUG)->where($this->reportCondition())->groupBy('name')->orderBy('name')->fetchAll();
     }
 
     /**
@@ -1641,7 +1641,7 @@ class bugModel extends model
      */
     public function getDataOfOpenedBugsPerUser(): array
     {
-        $datas = $this->dao->select('`createdBy` AS name, COUNT(1) AS value')->from(TABLE_BUG)->where($this->reportCondition())->groupBy('name')->orderBy('value DESC')->fetchAll('name');
+        $datas = $this->dao->select('`openedBy` AS name, COUNT(1) AS value')->from(TABLE_BUG)->where($this->reportCondition())->groupBy('name')->orderBy('value DESC')->fetchAll('name');
         if(!$datas) return array();
 
         if(!isset($this->users)) $this->users = $this->loadModel('user')->getPairs('noletter');
@@ -1917,7 +1917,7 @@ class bugModel extends model
         return $this->dao->select('*')->from(TABLE_BUG)
             ->where('product')->in($productIdList)
             ->beginIF($type == 'resolved')->andWhere('`resolvedDate`')->ge($begin)->andWhere('`resolvedDate`')->le("{$end} 23:59:59")->fi()
-            ->beginIF($type == 'opened')->andWhere('`createdDate`')->ge($begin)->andWhere('`createdDate`')->le("{$end} 23:59:59")->fi()
+            ->beginIF($type == 'opened')->andWhere('`openedDate`')->ge($begin)->andWhere('`openedDate`')->le("{$end} 23:59:59")->fi()
             ->andWhere('deleted')->eq(0)
             ->fetchAll('id', false);
     }

@@ -27,7 +27,7 @@ $table->id->range('1-10');
 $table->name->range('测试任务{1-10}');
 $table->status->range('doing{5},wait{3},pause{2}');
 $table->consumed->range('0{3},1-5{7}');
-$table->createdBy->range('admin,user1,user2');
+$table->openedBy->range('admin,user1,user2');
 $table->execution->range('1-3');
 $table->project->range('1');
 $table->type->range('devel{7},test{2},design{1}');
@@ -44,7 +44,7 @@ $oldTask1 = new stdclass();
 $oldTask1->id = 1;
 $oldTask1->consumed = 2;
 $oldTask1->realStarted = '2024-01-01 09:00:00';
-$oldTask1->createdBy = 'admin';
+$oldTask1->openedBy = 'admin';
 $_POST = array('realStarted' => '2024-01-01 09:00:00', 'finishedDate' => '2024-01-02 18:00:00', 'currentConsumed' => 1);
 r($taskZenTest->buildTaskForFinishTest($oldTask1)) && p('status,consumed') && e('done,3'); // 步骤1：正常情况
 
@@ -52,7 +52,7 @@ $oldTask2 = new stdclass();
 $oldTask2->id = 2;
 $oldTask2->consumed = 0;
 $oldTask2->realStarted = null;
-$oldTask2->createdBy = 'user1';
+$oldTask2->openedBy = 'user1';
 $_POST = array('realStarted' => '', 'finishedDate' => '2024-01-02 18:00:00', 'currentConsumed' => 2);
 r($taskZenTest->buildTaskForFinishTest($oldTask2)) && p('realStarted') && e('~~'); // 步骤2：零日期处理 - 检查非空
 
@@ -60,7 +60,7 @@ $oldTask3 = new stdclass();
 $oldTask3->id = 3;
 $oldTask3->consumed = 0;
 $oldTask3->realStarted = '2024-01-01 09:00:00';
-$oldTask3->createdBy = 'user2';
+$oldTask3->openedBy = 'user2';
 $_POST = array('realStarted' => '2024-01-01 09:00:00', 'finishedDate' => '2024-01-02 18:00:00', 'currentConsumed' => '');
 r($taskZenTest->buildTaskForFinishTest($oldTask3)) && p('currentConsumed:0') && e('总计消耗为0时不能完成任务，请填写本次消耗工时'); // 步骤3：消耗工时验证
 
@@ -68,7 +68,7 @@ $oldTask4 = new stdclass();
 $oldTask4->id = 4;
 $oldTask4->consumed = 1;
 $oldTask4->realStarted = '2024-01-02 10:00:00';
-$oldTask4->createdBy = 'admin';
+$oldTask4->openedBy = 'admin';
 $_POST = array('realStarted' => '2024-01-02 10:00:00', 'finishedDate' => '2024-01-02 08:00:00', 'currentConsumed' => 1);
 r($taskZenTest->buildTaskForFinishTest($oldTask4)) && p('finishedDate:0') && e('实际完成不能小于实际开始'); // 步骤4：日期验证
 
@@ -76,6 +76,6 @@ $oldTask5 = new stdclass();
 $oldTask5->id = 5;
 $oldTask5->consumed = 1;
 $oldTask5->realStarted = '2024-01-01 09:00:00';
-$oldTask5->createdBy = 'admin';
+$oldTask5->openedBy = 'admin';
 $_POST = array('realStarted' => '2024-01-01 09:00:00', 'finishedDate' => '2024-01-02 18:00:00', 'currentConsumed' => 1);
 r($taskZenTest->buildTaskForFinishTest($oldTask5)) && p('status') && e('done'); // 步骤5：正常完成验证

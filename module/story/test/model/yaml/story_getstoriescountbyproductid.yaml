@@ -23,10 +23,10 @@ fields:
 - field: title
   range: 需求标题{12}
   note: 需求标题
-- field: createdBy
+- field: openedBy
   range: admin{8},user1{4},user2{4}
   note: 创建人
-- field: createdDate
+- field: openedDate
   range: 2023-01-01 00:00:00{6},2023-06-01 00:00:00{6},2023-12-01 00:00:00{6}
   note: 创建时间
 - field: assignedTo

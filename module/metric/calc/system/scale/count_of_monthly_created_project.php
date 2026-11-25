@@ -22,16 +22,16 @@ class count_of_monthly_created_project extends baseCalc
 {
     public $dataset = 'getAllProjects';
 
-    public $fieldList = array('t1.`createdDate`');
+    public $fieldList = array('t1.`openedDate`');
 
     public $result = array();
 
     public function calculate($row)
     {
-        $year = $this->getYear($row->createdDate);
+        $year = $this->getYear($row->openedDate);
         if(!$year) return false;
 
-        $month = substr($row->createdDate, 5, 2);
+        $month = substr($row->openedDate, 5, 2);
 
         if(!isset($this->result[$year])) $this->result[$year] = array();
         if(!isset($this->result[$year][$month])) $this->result[$year][$month] = 0;

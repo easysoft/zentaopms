@@ -22,18 +22,18 @@ class count_of_daily_created_story extends baseCalc
 {
     public $dataset = 'getAllStories';
 
-    public $fieldList = array('t1.`createdDate`');
+    public $fieldList = array('t1.`openedDate`');
 
     public $result = array();
 
     public function calculate($row)
     {
-        $createdDate = $row->createdDate;
+        $openedDate = $row->openedDate;
 
-        $year = $this->getYear($createdDate);
+        $year = $this->getYear($openedDate);
         if(!$year) return false;
 
-        list($year, $month, $day) = explode('-', $createdDate);
+        list($year, $month, $day) = explode('-', $openedDate);
 
         $day = substr($day, 0, 2);
 

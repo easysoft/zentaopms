@@ -10,7 +10,7 @@ cid=0
 - 执行testcaseTest模块的prepareEditExtrasTest方法，参数是$formData1, $oldCase, $postData1
  - 属性id @1
  - 属性version @1
- - 属性editedBy @admin
+ - 属性lastEditedBy @admin
 - 执行testcaseTest模块的prepareEditExtrasTest方法，参数是$formData2, $oldCase, $postData2 第message条的0属性 @步骤1不能为空
 - 执行testcaseTest模块的prepareEditExtrasTest方法，参数是$formData3, $oldCase, $postData3 属性version @2
 - 执行testcaseTest模块的prepareEditExtrasTest方法，参数是$formData4, $oldCase, $postData4 属性storyVersion @2
@@ -31,7 +31,7 @@ $caseTable->story->range('1,2,3,4,5');
 $caseTable->title->range('测试用例1,测试用例2,测试用例3,测试用例4,测试用例5');
 $caseTable->version->range('1');
 $caseTable->status->range('normal,wait');
-$caseTable->editedDate->range('`2023-09-01 10:00:00`');
+$caseTable->lastEditedDate->range('`2023-09-01 10:00:00`');
 $caseTable->storyVersion->range('1');
 $caseTable->auto->range('no,auto');
 $caseTable->script->range('[]');
@@ -87,7 +87,7 @@ $oldCase->story = 1;
 $oldCase->title = '测试用例标题1';
 $oldCase->version = 1;
 $oldCase->status = 'normal';
-$oldCase->editedDate = '2023-09-01 10:00:00';
+$oldCase->lastEditedDate = '2023-09-01 10:00:00';
 $oldCase->storyVersion = 1;
 $oldCase->script = '';
 $oldCase->lib = 0;
@@ -129,9 +129,9 @@ $postData1 = array(
     'steps' => array('步骤1', '步骤2', '步骤3'),
     'expects' => array('期望1', '期望2', '期望3'),
     'stepType' => array('step', 'step', 'step'),
-    'editedDate' => '2023-09-01 10:00:00'
+    'lastEditedDate' => '2023-09-01 10:00:00'
 );
-r($testcaseTest->prepareEditExtrasTest($formData1, $oldCase, $postData1)) && p('id,version,editedBy') && e('1,1,admin');
+r($testcaseTest->prepareEditExtrasTest($formData1, $oldCase, $postData1)) && p('id,version,lastEditedBy') && e('1,1,admin');
 
 // 步骤2:边界情况 - expect存在但对应的step为空
 $formData2 = array(
@@ -151,7 +151,7 @@ $postData2 = array(
     'steps' => array('步骤1', '', '步骤3'),
     'expects' => array('期望1', '期望2', '期望3'),
     'stepType' => array('step', 'step', 'step'),
-    'editedDate' => '2023-09-01 10:00:00'
+    'lastEditedDate' => '2023-09-01 10:00:00'
 );
 r($testcaseTest->prepareEditExtrasTest($formData2, $oldCase, $postData2)) && p('message:0') && e('步骤1不能为空');
 
@@ -173,7 +173,7 @@ $postData3 = array(
     'steps' => array('修改后的步骤1', '步骤2', '步骤3'),
     'expects' => array('期望1', '期望2', '期望3'),
     'stepType' => array('step', 'step', 'step'),
-    'editedDate' => '2023-09-01 10:00:00'
+    'lastEditedDate' => '2023-09-01 10:00:00'
 );
 r($testcaseTest->prepareEditExtrasTest($formData3, $oldCase, $postData3)) && p('version') && e('2');
 
@@ -195,7 +195,7 @@ $postData4 = array(
     'steps' => array('步骤1', '步骤2'),
     'expects' => array('期望1', '期望2'),
     'stepType' => array('step', 'step'),
-    'editedDate' => '2023-09-01 10:00:00'
+    'lastEditedDate' => '2023-09-01 10:00:00'
 );
 r($testcaseTest->prepareEditExtrasTest($formData4, $oldCase, $postData4)) && p('storyVersion') && e('2');
 
@@ -219,6 +219,6 @@ $postData5 = array(
     'steps' => array('步骤1', '步骤2'),
     'expects' => array('期望1', '期望2'),
     'stepType' => array('step', 'step'),
-    'editedDate' => '2023-09-01 10:00:00'
+    'lastEditedDate' => '2023-09-01 10:00:00'
 );
 r($testcaseTest->prepareEditExtrasTest($formData5, $oldCase5, $postData5)) && p('script') && e('&lt;script&gt;alert(&quot;test&quot;)&lt;/script&gt;');

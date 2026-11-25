@@ -48,11 +48,11 @@ fields:
   note: 结束日期
   range: 2025-01-01-2025-12-31
   format: YYYY-MM-DD
-- field: createdBy
+- field: openedBy
   note: 创建者
   range: admin{10}, user1{5}, user2{5}
   format: ""
-- field: createdDate
+- field: openedDate
   note: 创建日期
   range: 2024-01-01 00:00:00-2024-12-31 23:59:59
   format: YYYY-MM-DD hh:mm:ss

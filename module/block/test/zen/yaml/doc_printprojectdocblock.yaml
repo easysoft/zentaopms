@@ -68,10 +68,10 @@ fields:
 - field: collector
   range: ""
   note: Document collector
-- field: createdBy
+- field: addedBy
   range: admin{25},user1{15},user2{10}
   note: Added by user
-- field: createdDate
+- field: addedDate
   range: 2024-01-01 00:00:00-2024-12-31 23:59:59:7D
   note: Added date
 - field: assignedTo

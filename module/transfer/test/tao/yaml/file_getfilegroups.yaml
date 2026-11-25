@@ -29,10 +29,10 @@ fields:
 - field: gid
   note: 文件组ID
   range: 'group1,group2,group3,group4,group5,group1,group2,group3,group4,group5,group1,group2,group3,group4,group5,group1,group2,group3,group4,group5'
-- field: createdBy
+- field: addedBy
   note: 添加者
   range: 'admin,user1,user2,dev1,tester1,admin,user1,user2,dev1,tester1,admin,user1,user2,dev1,tester1,admin,user1,user2,dev1,tester1'
-- field: createdDate
+- field: addedDate
   note: 添加时间
   range: '2024-01-01 00:00:00'
 - field: downloads

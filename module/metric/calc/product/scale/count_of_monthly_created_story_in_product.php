@@ -22,20 +22,20 @@ class count_of_monthly_created_story_in_product extends baseCalc
 {
     public $dataset = 'getDevStories';
 
-    public $fieldList = array('t1.product', 't1.`createdDate`');
+    public $fieldList = array('t1.product', 't1.`openedDate`');
 
     public $result = array();
 
     public function calculate($data)
     {
         $product    = $data->product;
-        $createdDate = $data->createdDate;
+        $openedDate = $data->openedDate;
 
-        $year = $this->getYear($createdDate);
+        $year = $this->getYear($openedDate);
         if(!$year) return false;
 
-        $year  = substr($createdDate, 0, 4);
-        $month = substr($createdDate, 5, 2);
+        $year  = substr($openedDate, 0, 4);
+        $month = substr($openedDate, 5, 2);
 
         if(!isset($this->result[$product])) $this->result[$product] = array();
         if(!isset($this->result[$product][$year])) $this->result[$product][$year] = array();

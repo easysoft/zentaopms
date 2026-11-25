@@ -29,10 +29,10 @@ $table->name->range('基础功能测试库{2},性能测试库{2},安全测试库
 $table->desc->range('基础功能测试用例集合,性能测试相关用例,安全测试用例库,回归测试用例集,API接口测试用例');
 $table->type->range('library');
 $table->order->range('1-10');
-$table->createdBy->range('admin{5},user{5}');
-$table->createdDate->range('`2024-01-01 10:00:00`');
-$table->editedBy->range('admin{3},user{3},tester{4}');
-$table->editedDate->range('`2024-01-01 10:00:00`');
+$table->addedBy->range('admin{5},user{5}');
+$table->addedDate->range('`2024-01-01 10:00:00`');
+$table->lastEditedBy->range('admin{3},user{3},tester{4}');
+$table->lastEditedDate->range('`2024-01-01 10:00:00`');
 $table->deleted->range('0{8},1{2}');
 $table->gen(10);
 

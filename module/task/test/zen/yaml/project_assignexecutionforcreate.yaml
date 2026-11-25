@@ -65,15 +65,15 @@ fields:
   range: 0
 - field: teamCount
   range: 5
-- field: createdBy
+- field: openedBy
   range: 'admin'
-- field: createdDate
+- field: openedDate
   range: '2024-01-01 09:00:00'
 - field: openedVersion
   range: '1.0'
-- field: editedBy
+- field: lastEditedBy
   range: 'admin'
-- field: editedDate
+- field: lastEditedDate
   range: '2024-01-01 09:00:00'
 - field: closedBy
   range: ''

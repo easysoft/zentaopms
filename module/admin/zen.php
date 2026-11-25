@@ -98,7 +98,7 @@ class adminZen extends admin
             $dynamics[$index] = new stdClass();
             $dynamics[$index]->id        = $article->id;
             $dynamics[$index]->title     = $article->title;
-            $dynamics[$index]->createdDate = $article->createdDate;
+            $dynamics[$index]->addedDate = $article->addedDate;
             $dynamics[$index]->link      = $this->config->admin->apiRoot . "/download/{$article->alias}-{$article->id}.html";
             $index ++;
         }

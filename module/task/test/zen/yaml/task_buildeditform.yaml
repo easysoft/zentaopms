@@ -29,11 +29,11 @@ fields:
   range: 0-30
 - field: status
   range: wait{15},doing{15},done{10},pause{5},cancel{5}
-- field: createdBy
+- field: openedBy
   range: admin{10},user1{10},user2{10},user3{10},user4{10}
 - field: assignedTo
   range: admin{5},user1{10},user2{10},user3{10},user4{10},closed{5}
-- field: createdDate
+- field: openedDate
   range: (-30D)-(0D):1D
   format: YYYY-MM-DD hh:mm:ss
 - field: deadline

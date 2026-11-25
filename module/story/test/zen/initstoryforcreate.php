@@ -53,7 +53,7 @@ $bug->steps->range('1.打开系统;2.输入用户名密码;3.点击登录,1.访�
 $bug->keywords->range('登录,性能,显示,功能,界面');
 $bug->pri->range('1-4{5}');
 $bug->mailto->range('developer@zentao.net,tester@zentao.net,admin@zentao.net,{2}');
-$bug->createdBy->range('admin,tester,developer{2}');
+$bug->openedBy->range('admin,tester,developer{2}');
 $bug->product->range('1{5}');
 $bug->status->range('active{5}');
 $bug->deleted->range('0{5}');

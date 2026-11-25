@@ -31,9 +31,9 @@ fields:
   range: 0
 - field: status
   range: wait,doing,done,pause,cancel,closed
-- field: createdBy
+- field: openedBy
   range: admin,user1,user2,user3
-- field: createdDate
+- field: openedDate
   range: '2024-01-01 09:00:00'
 - field: assignedTo
   range: admin,user1,user2,user3

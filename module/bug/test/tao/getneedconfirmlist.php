@@ -13,7 +13,7 @@ $bug->module->range('1,0,0,1');
 $bug->status->range("resolved,active,closed");
 $bug->title->prefix("BUG")->range('1-10');
 $bug->assignedTo->range('admin');
-$bug->createdBy->range('admin');
+$bug->openedBy->range('admin');
 $bug->resolvedBy->range('admin');
 $bug->confirmed->range('0,1,1,0');
 $bug->resolution->range('postponed,fixed');

@@ -32,8 +32,8 @@ $docTable->type->range('text');
 $docTable->status->range('normal');
 $docTable->acl->range('open');
 $docTable->assetLibType->range('practice,practice,practice,component,component,component,\'\',\'\',\'\',component');
-$docTable->createdBy->range('admin');
-$docTable->createdDate->range('`2023-01-01 10:00:00`');
+$docTable->addedBy->range('admin');
+$docTable->addedDate->range('`2023-01-01 10:00:00`');
 $docTable->deleted->range('0');
 $docTable->gen(10);
 
@@ -45,8 +45,8 @@ $storyTable->title->range('测试需求1,测试需求2,测试需求3,测试需�
 $storyTable->type->range('story');
 $storyTable->status->range('active');
 $storyTable->lib->range('1,1,1,2,2,2,0,0,0,0');
-$storyTable->createdBy->range('admin');
-$storyTable->createdDate->range('`2023-01-01 10:00:00`');
+$storyTable->openedBy->range('admin');
+$storyTable->openedDate->range('`2023-01-01 10:00:00`');
 $storyTable->deleted->range('0');
 $storyTable->gen(10);
 

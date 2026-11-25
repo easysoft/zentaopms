@@ -121,11 +121,11 @@ class my extends control
      * @access public
      * @return void
      */
-    public function contribute(string $mode = 'task', string $browseType = 'createdBy', int $param = 0, string $orderBy = 'id_desc', int $recTotal = 0, int $recPerPage = 20, int $pageID = 1)
+    public function contribute(string $mode = 'task', string $browseType = 'openedBy', int $param = 0, string $orderBy = 'id_desc', int $recTotal = 0, int $recPerPage = 20, int $pageID = 1)
     {
-        if((in_array($mode, array('issue', 'risk', 'reviewissue'))) && $browseType == 'createdBy') $browseType = 'createdBy';
-        if($mode == 'testtask' && $browseType == 'createdBy') $browseType = 'done';
-        if(($mode == 'doc' || $mode == 'testcase') && $browseType == 'createdBy') $browseType = 'openedbyme';
+        if((in_array($mode, array('issue', 'risk', 'reviewissue'))) && $browseType == 'openedBy') $browseType = 'createdBy';
+        if($mode == 'testtask' && $browseType == 'openedBy') $browseType = 'done';
+        if(($mode == 'doc' || $mode == 'testcase') && $browseType == 'openedBy') $browseType = 'openedbyme';
         $this->lang->my->featureBar[$this->app->rawMethod] = $this->lang->my->featureBar[$this->app->rawMethod][strtolower($mode)];
 
         echo $this->fetch('my', $mode, "browseType={$browseType}&param={$param}&orderBy={$orderBy}&recTotal={$recTotal}&recPerPage={$recPerPage}&pageID={$pageID}");

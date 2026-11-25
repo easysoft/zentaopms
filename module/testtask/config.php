@@ -25,7 +25,7 @@ $config->testtask->editor->importunitresult = array('id' => 'desc', 'tools' => '
 $config->testtask->editor->assignCase       = array('id' => 'comment', 'tools' => 'simpleTools');
 
 $config->testtask->datatable = new stdclass();
-$config->testtask->datatable->defaultField = array('id', 'title', 'pri', 'assignedTo', 'createdBy', 'lastRunner', 'lastRunDate', 'lastRunResult', 'actions');
+$config->testtask->datatable->defaultField = array('id', 'title', 'pri', 'assignedTo', 'openedBy', 'lastRunner', 'lastRunDate', 'lastRunResult', 'actions');
 
 $config->testtask->unitResultRules = new stdclass();
 $config->testtask->unitResultRules->common  = array('path' => array('testsuite/testcase', 'testcase'), 'name' => array('classname', 'name'), 'failure' => 'failure', 'skipped' => 'skipped', 'suite' => 'name', 'aliasSuite' => array('classname'));

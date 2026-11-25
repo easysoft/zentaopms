@@ -17,11 +17,11 @@ $config->doc->dtable->fieldList['module']['title']    = $lang->doc->position;
 $config->doc->dtable->fieldList['module']['type']     = 'desc';
 $config->doc->dtable->fieldList['module']['sortType'] = true;
 
-$config->doc->dtable->fieldList['createdBy']['title'] = $lang->doc->createdBy;
-$config->doc->dtable->fieldList['createdBy']['type']  = 'user';
+$config->doc->dtable->fieldList['addedBy']['title'] = $lang->doc->addedBy;
+$config->doc->dtable->fieldList['addedBy']['type']  = 'user';
 
-$config->doc->dtable->fieldList['createdDate']['title'] = $lang->doc->createdDate;
-$config->doc->dtable->fieldList['createdDate']['type']  = 'date';
+$config->doc->dtable->fieldList['addedDate']['title'] = $lang->doc->addedDate;
+$config->doc->dtable->fieldList['addedDate']['type']  = 'date';
 
 $config->doc->dtable->fieldList['editedBy']['title'] = $lang->doc->editedBy;
 $config->doc->dtable->fieldList['editedBy']['type']  = 'user';
@@ -49,9 +49,9 @@ $config->doc->showfiles->dtable->fieldList['extension']['type'] = 'category';
 
 $config->doc->showfiles->dtable->fieldList['size']['type'] = 'count';
 
-$config->doc->showfiles->dtable->fieldList['createdBy']['type'] = 'user';
+$config->doc->showfiles->dtable->fieldList['addedBy']['type'] = 'user';
 
-$config->doc->showfiles->dtable->fieldList['createdDate']['type'] = 'date';
+$config->doc->showfiles->dtable->fieldList['addedDate']['type'] = 'date';
 
 $config->doc->showfiles->dtable->fieldList['actions']['type'] = 'actions';
 $config->doc->showfiles->dtable->fieldList['actions']['menu'] = array('download');

@@ -174,6 +174,59 @@ class olapConfig
         return 'http://127.0.0.1:' . self::port() . '/internal/runtime/olap/v1/unpublish';
     }
 
+    /**
+     * 数据集标识绑定地址。
+     *
+     * @access public
+     * @return string
+     */
+    public static function datasetClaimURL(): string
+    {
+        return 'http://127.0.0.1:' . self::port() . '/internal/runtime/olap/v1/dataset/claim';
+    }
+
+    /**
+     * 是否由 zentao-runtime 宿主桥接发布与查询。
+     *
+     * 宿主模式下数据集目录由 Runtime 按应用分配，不在 sidecar 数据目录中，
+     * 不参与多节点数据集标识校验。
+     *
+     * @access public
+     * @return bool
+     */
+    public static function hostedBridge(): bool
+    {
+        return trim((string)getenv('ZENTAO_OLAP_PUBLISH_URL')) !== '';
+    }
+
+    /**
+     * 当前请求配置中的数据集标识。
+     *
+     * 多节点共享同一 dataRoot（NFS）时，所有节点的查询、发布都携带该标识，
+     * Runtime 校验 dataRoot 下的 dataset.id，挂载错误的节点直接报错。
+     *
+     * @access public
+     * @return string
+     */
+    public static function datasetID(): string
+    {
+        if(self::hostedBridge() || self::$config === null) return '';
+        $id = strtolower(trim((string)(self::$config->datasetID ?? '')));
+        return self::validDatasetID($id) ? $id : '';
+    }
+
+    /**
+     * 数据集标识格式校验。
+     *
+     * @param  string $id
+     * @access public
+     * @return bool
+     */
+    public static function validDatasetID(string $id): bool
+    {
+        return preg_match('/^[a-f0-9]{32}$/', $id) === 1;
+    }
+
     public static function statusURL(): string
     {
         return 'http://127.0.0.1:' . self::port() . '/internal/runtime/olap/v1/status';
@@ -231,6 +284,58 @@ class olapConfig
     {
         $maxRows = (int)getenv('ZENTAO_OLAP_MAX_ROWS');
         return $maxRows > 0 ? $maxRows : 10000;
+    }
+
+    /**
+     * 单条业务库同步查询的最长执行时间，单位秒。
+     *
+     * @access public
+     * @return int
+     */
+    public static function syncQueryTimeout(): int
+    {
+        $timeout = (int)getenv('ZENTAO_OLAP_QUERY_TIMEOUT');
+        if($timeout <= 0) $timeout = 120;
+        return max(5, min(1800, $timeout));
+    }
+
+    /**
+     * 单次 sidecar 发布请求的最长执行时间，单位秒。
+     *
+     * @access public
+     * @return int
+     */
+    public static function syncPublishTimeout(): int
+    {
+        $timeout = (int)getenv('ZENTAO_OLAP_PUBLISH_TIMEOUT');
+        if($timeout <= 0) $timeout = 180;
+        return max(5, min(1800, $timeout));
+    }
+
+    /**
+     * OLAP 全局及单表租约时长，单位秒。
+     *
+     * @access public
+     * @return int
+     */
+    public static function syncLeaseSeconds(): int
+    {
+        $seconds = (int)getenv('ZENTAO_OLAP_LEASE_SECONDS');
+        if($seconds <= 0) $seconds = 300;
+        return max(60, min(1800, $seconds));
+    }
+
+    /**
+     * 运行心跳失效阈值，单位秒。
+     *
+     * @access public
+     * @return int
+     */
+    public static function syncRunStaleSeconds(): int
+    {
+        $seconds = (int)getenv('ZENTAO_OLAP_RUN_STALE_SECONDS');
+        if($seconds <= 0) $seconds = 180;
+        return max(30, min(1800, $seconds));
     }
 
     /**

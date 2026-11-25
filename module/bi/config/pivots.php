@@ -1632,7 +1632,7 @@ select
     t1.name as executionname,
     t1.id as execution,
     t2.id as bugID,
-    t2.`createdBy`
+    t2.`openedBy`
 from zt_project as t1
 left join zt_bug as t2 on t1.id=t2.execution
 left join zt_project as t3 on t3.id=t1.project
@@ -1649,7 +1649,7 @@ EOT,
         'summary'     => 'use',
         'columns'     => array
         (
-            array('field' => 'createdBy', 'slice' => 'createdBy', 'stat' => 'count', 'showTotal' => 'sum', 'showMode' => 'default', 'monopolize' => 0, 'showOrigin' => 0)
+            array('field' => 'openedBy', 'slice' => 'openedBy', 'stat' => 'count', 'showTotal' => 'sum', 'showMode' => 'default', 'monopolize' => 0, 'showOrigin' => 0)
         ),
         'columnTotal' => 'sum',
         'group1'      => 'projectname',
@@ -1670,7 +1670,7 @@ EOT,
         'executionname' => array('object' => 'project', 'field' => 'name', 'type' => 'string'),
         'execution'     => array('object' => 'project', 'field' => 'name', 'type' => 'string'),
         'bugID'         => array('object' => 'bug', 'field' => '', 'type' => 'number'),
-        'createdBy'      => array('object' => 'project', 'field' => 'createdBy', 'type' => 'user')
+        'openedBy'      => array('object' => 'project', 'field' => 'openedBy', 'type' => 'user')
     ),
     'langs'     => array
     (
@@ -1680,7 +1680,7 @@ EOT,
         'executionname' => array('zh-cn' => '执行名称', 'zh-tw' => '', 'en' => '', 'de' => '', 'fr' => ''),
         'execution'     => array('zh-cn' => '执行ID', 'zh-tw' => '', 'en' => '', 'de' => '', 'fr' => ''),
         'bugID'         => array('zh-cn' => 'bugID', 'zh-tw' => '', 'en' => '', 'de' => '', 'fr' => ''),
-        'createdBy'      => array('zh-cn' => '创建者', 'zh-tw' => '', 'en' => '', 'de' => '', 'fr' => '')
+        'openedBy'      => array('zh-cn' => '创建者', 'zh-tw' => '', 'en' => '', 'de' => '', 'fr' => '')
     ),
     'vars'      => array
     (
@@ -1694,14 +1694,14 @@ EOT,
     (
         array
         (
-            'field'     => 'createdBy',
+            'field'     => 'openedBy',
             'object'    => 'bug',
             'whereSql'  => "left join zt_project as t2 on t2.id=t1.execution  left join zt_project as t3 on t3.id=t2.project  where t1.deleted='0' and t2.deleted='0'",
             'condition' => array
             (
                 array('drillObject' => 'zt_project', 'drillAlias' => 't2', 'drillField' => 'name', 'queryField' => 'executionname'),
                 array('drillObject' => 'zt_project', 'drillAlias' => 't3', 'drillField' => 'name', 'queryField' => 'projectname'),
-                array('drillObject' => 'zt_bug', 'drillAlias' => 't1', 'drillField' => 'createdBy', 'queryField' => 'createdBy')
+                array('drillObject' => 'zt_bug', 'drillAlias' => 't1', 'drillField' => 'openedBy', 'queryField' => 'openedBy')
             )
         )
     ),

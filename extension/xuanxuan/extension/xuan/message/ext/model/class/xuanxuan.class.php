@@ -108,7 +108,7 @@ class xuanxuanMessage extends messageModel
                 }
                 else
                 {
-                    if(!empty($object->assignedTo)) $target .= $object->assignedTo == 'closed' ? $object->createdBy : $object->assignedTo;
+                    if(!empty($object->assignedTo)) $target .= $object->assignedTo == 'closed' ? $object->openedBy : $object->assignedTo;
                     if(!empty($object->mailto))     $target .= ",{$object->mailto}";
                 }
                 if(($objectType == 'mr' or $objectType == 'kanbancard') and !empty($object->createdBy)) $target .= ",{$object->createdBy}";

@@ -53,8 +53,8 @@ $doc1->execution = 1;
 $doc1->version = 1;
 $doc1->lib = 1;
 $doc1->module = 1;
-$doc1->createdBy = 'admin';
-$doc1->createdDate = '2023-01-01 10:00:00';
+$doc1->addedBy = 'admin';
+$doc1->addedDate = '2023-01-01 10:00:00';
 $doc1->editedBy = 'admin';
 $doc1->editedDate = '2023-01-02 10:00:00';
 
@@ -70,8 +70,8 @@ $doc2->version = 1;
 $doc2->lib = 2;
 $doc2->module = 2;
 $doc2->content = '<p>这是直接在doc对象中的内容</p>';
-$doc2->createdBy = 'admin';
-$doc2->createdDate = '2023-01-03 10:00:00';
+$doc2->addedBy = 'admin';
+$doc2->addedDate = '2023-01-03 10:00:00';
 $doc2->editedBy = '';
 $doc2->editedDate = '';
 

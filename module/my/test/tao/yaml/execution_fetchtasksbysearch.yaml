@@ -27,10 +27,10 @@ fields:
 - field: percent
   note: 完成百分比
   range: 0{3},50{4},80{2},100{1}
-- field: createdBy
+- field: openedBy
   note: 由谁创建
   range: admin{8},user{2}
-- field: createdDate
+- field: openedDate
   note: 创建时间
   range: 2023-01-01 00:00:00{3},2023-01-15 10:00:00{4},2023-02-01 14:00:00{3}
 - field: deleted

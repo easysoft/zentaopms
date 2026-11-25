@@ -49,9 +49,9 @@ fields:
   range: ''
 - field: mailto
   range: ''
-- field: createdBy
+- field: openedBy
   range: admin
-- field: createdDate
+- field: openedDate
   range: '2023-01-01 09:00:00':'2023-12-31 18:00:00'
 - field: openedBuild
   range: trunk
@@ -99,9 +99,9 @@ fields:
   range: ''
 - field: testtask
   range: 0
-- field: editedBy
+- field: lastEditedBy
   range: ''
-- field: editedDate
+- field: lastEditedDate
   range: '0000-00-00 00:00:00'
 - field: deleted
   range: 0

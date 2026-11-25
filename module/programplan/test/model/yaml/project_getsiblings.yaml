@@ -28,9 +28,9 @@ fields:
     range: "2024-01-01{5},2024-02-01{5}"
   - field: end
     range: "2024-12-31{5},2025-01-31{5}"
-  - field: createdBy
+  - field: openedBy
     range: "admin{5},user{5}"
-  - field: createdDate
+  - field: openedDate
     range: "2024-01-01 09:00:00{5},2024-01-02 09:00:00{5}"
   - field: deleted
     range: "0{9},1{1}"

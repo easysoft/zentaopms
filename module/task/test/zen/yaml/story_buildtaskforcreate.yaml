@@ -33,9 +33,9 @@ fields:
   range: wait,planned,projected,developing,developed,testing,tested,verified,released,closed
 - field: version
   range: 1,2
-- field: createdBy
+- field: openedBy
   range: admin,user1,user2
-- field: createdDate
+- field: openedDate
   range: '2024-01-01 09:00:00'
 - field: assignedTo
   range: user1,user2,user3

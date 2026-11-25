@@ -1435,7 +1435,7 @@ class actionModel extends model
         $this->loadModel('doc');
         if($docIdList)
         {
-            $docList = $this->dao->select("`id`,`createdBy`,`type`,`lib`,`acl`,`users`,`readUsers`,`groups`,`readGroups`,`status`,`path`,`deleted`")->from(TABLE_DOC)->where('id')->in($docIdList)->fetchAll('id');
+            $docList = $this->dao->select("`id`,`addedBy`,`type`,`lib`,`acl`,`users`,`readUsers`,`groups`,`readGroups`,`status`,`path`,`deleted`")->from(TABLE_DOC)->where('id')->in($docIdList)->fetchAll('id');
             $docList = $this->doc->batchCheckPrivDoc($docList);
         }
         if($docLibIdList)
@@ -2241,7 +2241,7 @@ class actionModel extends model
             ->fetchAll();
         foreach($actions as $action)
         {
-            if($action->action == 'opened') $data->{$field->createdDate} = $action->date;
+            if($action->action == 'opened') $data->{$field->addedDate} = $action->date;
             $data->{$field->editedDate} = $action->date;
             if(!empty($action->comment)) $data->comment .= $action->comment . "\n";
         }

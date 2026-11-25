@@ -12,13 +12,13 @@ cid=16138
  - 属性vision @rnd
  - 属性parent @0
  - 属性acl @open
- - 属性createdBy @system
+ - 属性addedBy @system
 - 步骤2：创建子空间
  - 属性type @doctemplate
  - 属性vision @rnd
  - 属性parent @1
  - 属性acl @open
- - 属性createdBy @system
+ - 属性addedBy @system
 - 步骤3：验证空间名称正确设置属性name @设计模板
 - 步骤4：验证父子关系和名称
  - 属性parent @2
@@ -50,8 +50,8 @@ $lang->doctemplate->test = '测试模板';
 $lang->doctemplate->api = 'API模板';
 
 // 5. 强制要求：必须包含至少5个测试步骤
-r($docTest->initDocDefaultSpacesTest('plan', 0)) && p('type,vision,parent,acl,createdBy') && e('doctemplate,rnd,0,open,system'); // 步骤1：正常情况创建父级空间
-r($docTest->initDocDefaultSpacesTest('requirement', 1)) && p('type,vision,parent,acl,createdBy') && e('doctemplate,rnd,1,open,system'); // 步骤2：创建子空间
+r($docTest->initDocDefaultSpacesTest('plan', 0)) && p('type,vision,parent,acl,addedBy') && e('doctemplate,rnd,0,open,system'); // 步骤1：正常情况创建父级空间
+r($docTest->initDocDefaultSpacesTest('requirement', 1)) && p('type,vision,parent,acl,addedBy') && e('doctemplate,rnd,1,open,system'); // 步骤2：创建子空间
 r($docTest->initDocDefaultSpacesTest('design', 0)) && p('name') && e('设计模板'); // 步骤3：验证空间名称正确设置
 r($docTest->initDocDefaultSpacesTest('test', 2)) && p('parent,name') && e('2,测试模板'); // 步骤4：验证父子关系和名称
 r($docTest->initDocDefaultSpacesTest('api', 99)) && p('type,parent,name') && e('doctemplate,99,API模板'); // 步骤5：测试不同父级ID

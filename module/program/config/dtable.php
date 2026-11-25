@@ -255,21 +255,21 @@ $config->program->browse->dtable->fieldList['invested']['show']     = true;
 $config->program->browse->dtable->fieldList['invested']['group']    = 3;
 if($isEn) $config->program->browse->dtable->fieldList['invested']['minWidth'] = 120;
 
-$config->program->browse->dtable->fieldList['createdDate']['name']     = 'createdDate';
-$config->program->browse->dtable->fieldList['createdDate']['title']    = $lang->program->createdDate;
-$config->program->browse->dtable->fieldList['createdDate']['type']     = 'date';
-$config->program->browse->dtable->fieldList['createdDate']['sortType'] = true;
-$config->program->browse->dtable->fieldList['createdDate']['minWidth'] = 90;
-$config->program->browse->dtable->fieldList['createdDate']['group']    = 4;
-if($isEn) $config->program->browse->dtable->fieldList['createdDate']['minWidth'] = 120;
+$config->program->browse->dtable->fieldList['openedDate']['name']     = 'openedDate';
+$config->program->browse->dtable->fieldList['openedDate']['title']    = $lang->program->openedDate;
+$config->program->browse->dtable->fieldList['openedDate']['type']     = 'date';
+$config->program->browse->dtable->fieldList['openedDate']['sortType'] = true;
+$config->program->browse->dtable->fieldList['openedDate']['minWidth'] = 90;
+$config->program->browse->dtable->fieldList['openedDate']['group']    = 4;
+if($isEn) $config->program->browse->dtable->fieldList['openedDate']['minWidth'] = 120;
 
-$config->program->browse->dtable->fieldList['createdBy']['name']     = 'createdBy';
-$config->program->browse->dtable->fieldList['createdBy']['title']    = $lang->program->createdBy;
-$config->program->browse->dtable->fieldList['createdBy']['type']     = 'user';
-$config->program->browse->dtable->fieldList['createdBy']['sortType'] = true;
-$config->program->browse->dtable->fieldList['createdBy']['minWidth'] = 80;
-$config->program->browse->dtable->fieldList['createdBy']['group']    = 4;
-if($isEn) $config->program->browse->dtable->fieldList['createdBy']['minWidth'] = 100;
+$config->program->browse->dtable->fieldList['openedBy']['name']     = 'openedBy';
+$config->program->browse->dtable->fieldList['openedBy']['title']    = $lang->program->openedBy;
+$config->program->browse->dtable->fieldList['openedBy']['type']     = 'user';
+$config->program->browse->dtable->fieldList['openedBy']['sortType'] = true;
+$config->program->browse->dtable->fieldList['openedBy']['minWidth'] = 80;
+$config->program->browse->dtable->fieldList['openedBy']['group']    = 4;
+if($isEn) $config->program->browse->dtable->fieldList['openedBy']['minWidth'] = 100;
 
 $config->program->browse->dtable->fieldList['begin']['name']     = 'begin';
 $config->program->browse->dtable->fieldList['begin']['title']    = $lang->program->begin;

@@ -8,7 +8,7 @@ class taskPage extends page
         $this->xpath = array(
             'userPicker'    => '//div[contains(@class, "picker-select-single")]',
             'assignedTo'    => "//*[@id='mainContent']/div/menu/li[1]",
-            'createdBy'      => "//*[@id='mainContent']/div/menu/li[2]",
+            'openedBy'      => "//*[@id='mainContent']/div/menu/li[2]",
             'finishedBy'    => "//*[@id='mainContent']/div/menu/li[3]",
             'involvedIn'    => "//*[@id='mainContent']/div/menu/li[4]",
             'closedBy'      => "//*[@id='mainContent']/div/menu/li[5]",

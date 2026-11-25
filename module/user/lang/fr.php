@@ -142,7 +142,7 @@ $lang->user->todo      = 'Todo List';
 $lang->user->story     = 'Stories';
 $lang->user->dynamic   = 'Historique';
 
-$lang->user->createdBy    = 'Créé par %s';
+$lang->user->openedBy    = 'Créé par %s';
 $lang->user->assignedTo  = 'Assigné à %s';
 $lang->user->finishedBy  = 'Terminé par %s';
 $lang->user->involved    = 'Involved by %s';

@@ -30,7 +30,7 @@ $project->model->range('scrum,kanban,waterfall,scrum,scrum');
 $project->status->range('wait{5}');
 $project->begin->range('20240101 000000:0')->type('timestamp')->format('YY/MM/DD');
 $project->end->range('20240601 000000:0')->type('timestamp')->format('YY/MM/DD');
-$project->createdBy->range('admin{5}');
+$project->openedBy->range('admin{5}');
 $project->parent->range('0{5}');
 $project->gen(5);
 

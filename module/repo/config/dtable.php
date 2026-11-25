@@ -363,11 +363,11 @@ $config->repo->reviewDtable->fieldList['type']['map']  += $lang->bug->typeList;
 
 $config->repo->reviewDtable->fieldList['status']['map'] = $lang->bug->statusList;
 
-$config->repo->reviewDtable->fieldList['createdBy']['type'] = 'user';
+$config->repo->reviewDtable->fieldList['openedBy']['type'] = 'user';
 
 $config->repo->reviewDtable->fieldList['assignedTo']['type'] = 'user';
 
-$config->repo->reviewDtable->fieldList['createdDate']['type'] = 'datetime';
+$config->repo->reviewDtable->fieldList['openedDate']['type'] = 'datetime';
 
 $config->repo->dtable->tag = new stdclass();
 $config->repo->dtable->tag->fieldList['name']['title']    = $lang->repo->tag;
@@ -378,7 +378,7 @@ $config->repo->dtable->tag->fieldList['name']['width']    = 250;
 $config->repo->dtable->tag->fieldList['name']['order']    = 10;
 $config->repo->dtable->tag->fieldList['name']['group']    = 1;
 
-$config->repo->dtable->tag->fieldList['createdDate']['title']      = $lang->repo->createdDate;
+$config->repo->dtable->tag->fieldList['createdDate']['title']      = $lang->repo->openedDate;
 $config->repo->dtable->tag->fieldList['createdDate']['type']       = 'datetime';
 $config->repo->dtable->tag->fieldList['createdDate']['formatDate'] = 'YYYY-MM-dd hh:mm';
 $config->repo->dtable->tag->fieldList['createdDate']['order']      = 30;

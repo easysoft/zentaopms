@@ -29,7 +29,7 @@ fields:
     range: 1
   - field: collects
     range: 2
-  - field: createdBy
+  - field: addedBy
     range: admin
   - field: vision
     range: rnd

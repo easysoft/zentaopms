@@ -16,13 +16,13 @@ fields:
   range: 'public{5},private{5}'
 - field: order
   range: '0'
-- field: createdBy
+- field: addedBy
   range: 'admin{5},user{5}'
-- field: createdDate
+- field: addedDate
   range: '`2024-01-01`'
-- field: editedBy
+- field: lastEditedBy
   range: 'admin{5},user{5}'
-- field: editedDate
+- field: lastEditedDate
   range: '`2024-01-01`'
 - field: deleted
   range: '0'

@@ -68,14 +68,14 @@ fields:
   postfix: ""
   loop: 0
   format: ""
-- field: createdBy
+- field: openedBy
   note: 创建者
   range: '[admin,tester,manager]'
   prefix: ""
   postfix: ""
   loop: 0
   format: ""
-- field: createdDate
+- field: openedDate
   note: 创建时间
   range: '2024-01-01 10:00:00-2024-06-30 18:00:00:1D'
   prefix: ""

@@ -24,13 +24,13 @@ fields:
 - field: status
   note: 状态
   range: 'normal{6},wait{2},blocked{2}'
-- field: createdBy
+- field: openedBy
   note: 创建者
   range: 'admin{5},user1{3},user2{2}'
-- field: editedBy
+- field: lastEditedBy
   note: 最后编辑者
   range: 'admin{4},user1{3},user2{3}'
-- field: createdDate
+- field: openedDate
   note: 创建日期
   range: '2023-01-01 10:00:00{5},2023-01-02 10:00:00{3},2023-01-03 10:00:00{2}'
 - field: lastRunDate

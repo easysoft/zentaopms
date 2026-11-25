@@ -23,9 +23,9 @@ fields:
   range: 'codeerror{15},interface{8},config{7}'
 - field: status
   range: 'active{20},resolved{6},closed{4}'
-- field: createdBy
+- field: openedBy
   range: 'admin{10},user{10},tester{10}'
-- field: createdDate
+- field: openedDate
   range: '2023-01-01 00:00:00'
 - field: assignedTo
   range: 'admin{8},user{12},tester{10}'

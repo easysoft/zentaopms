@@ -30,9 +30,9 @@ fields:
     range: admin{6},user1{5},user2{4},user3{3},user4{2}
   - field: assignedDate
     range: "2024-01-01 00:00:00"
-  - field: createdBy
+  - field: openedBy
     range: admin{20}
-  - field: createdDate
+  - field: openedDate
     range: "2024-01-01 00:00:00"
   - field: deleted
     range: "0"

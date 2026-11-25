@@ -32,10 +32,10 @@ $lang->testsuite->type           = '類型';
 $lang->testsuite->desc           = '描述';
 $lang->testsuite->mailto         = '抄送給';
 $lang->testsuite->author         = '訪問權限';
-$lang->testsuite->createdBy        = '創建者';
-$lang->testsuite->createdDate      = '創建時間';
-$lang->testsuite->editedBy   = '最後編輯人';
-$lang->testsuite->editedDate = '最後編輯時間';
+$lang->testsuite->addedBy        = '創建者';
+$lang->testsuite->addedDate      = '創建時間';
+$lang->testsuite->lastEditedBy   = '最後編輯人';
+$lang->testsuite->lastEditedDate = '最後編輯時間';
 
 $lang->testsuite->legendDesc      = '描述';
 $lang->testsuite->legendBasicInfo = '基本信息';

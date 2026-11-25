@@ -24,7 +24,7 @@ $table = zenData('project');
 $table->id->range('1-10');
 $table->name->range('项目{1-10}');
 $table->status->range('wait{5},doing{3},closed{2}');
-$table->createdBy->range('admin');
+$table->openedBy->range('admin');
 $table->gen(10);
 
 // 3. 用户登录

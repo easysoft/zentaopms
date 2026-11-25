@@ -154,8 +154,8 @@ class projectTaoTest extends baseTest
             $project->name = '项目' . $i;
             $project->type = 'project';
             $project->status = 'doing';
-            $project->createdBy = ($i <= 2) ? 'admin' : (($i <= 4) ? 'user1' : 'testuser');
-            $project->PM = $project->createdBy;
+            $project->openedBy = ($i <= 2) ? 'admin' : (($i <= 4) ? 'user1' : 'testuser');
+            $project->PM = $project->openedBy;
             $project->acl = 'open';
             $project->deleted = 0;
             $project->order = $i;

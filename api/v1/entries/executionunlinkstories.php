@@ -70,7 +70,7 @@ class executionUnlinkStoriesEntry extends entry
                 $product              = $this->product->getById($story->product);
                 $story->productStatus = $product->status;
 
-                $result[] = $this->format($story, 'createdBy:user,createdDate:time,assignedTo:user,assignedDate:time,reviewedBy:user,reviewedDate:time,editedBy:user,editedDate:time,closedBy:user,closedDate:time,deleted:bool,mailto:userList');
+                $result[] = $this->format($story, 'openedBy:user,openedDate:time,assignedTo:user,assignedDate:time,reviewedBy:user,reviewedDate:time,lastEditedBy:user,lastEditedDate:time,closedBy:user,closedDate:time,deleted:bool,mailto:userList');
             }
             return $this->send(200, array('page' => $pager->pageID, 'total' => $pager->recTotal, 'limit' => $pager->recPerPage, 'stories' => $result));
         }

@@ -27,10 +27,10 @@ fields:
 - field: version
   note: Version
   range: 1-3
-- field: createdBy
+- field: addedBy
   note: Added By
   range: 'admin{5}, user1{3}, user2{2}'
-- field: createdDate
+- field: addedDate
   note: Added Date
   range: '2023-01-01 00:00:00'
 - field: editedBy

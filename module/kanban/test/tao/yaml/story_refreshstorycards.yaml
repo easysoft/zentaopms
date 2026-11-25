@@ -41,9 +41,9 @@ fields:
   range: Story verification content{10}
 - field: keywords
   range: test{5},story{5}
-- field: createdBy
+- field: openedBy
   range: admin{5},user1{3},user2{2}
-- field: createdDate
+- field: openedDate
   range: '`2023-01-01 00:00:00`{3},`2023-01-02 00:00:00`{3},`2023-01-03 00:00:00`{4}'
 - field: assignedTo
   range: user1{4},user2{3},admin{3}
@@ -51,9 +51,9 @@ fields:
   range: '`2023-01-01 00:00:00`{3},`2023-01-02 00:00:00`{3},`2023-01-03 00:00:00`{4}'
 - field: mailto
   range: ''
-- field: editedBy
+- field: lastEditedBy
   range: admin{5},user1{3},user2{2}
-- field: editedDate
+- field: lastEditedDate
   range: '`2023-01-05 00:00:00`{5},`2023-01-06 00:00:00`{5}'
 - field: closedBy
   range: []{9},admin{1}

@@ -38,11 +38,11 @@ fields:
   note: 分组ID
   range: '{10}'
   format: ""
-- field: createdBy
+- field: addedBy
   note: 添加者
   range: 'admin{5}, user{5}'
   format: ""
-- field: createdDate
+- field: addedDate
   note: 添加日期
   range: '2024-09-01 10:00:00{3}, 2024-09-05 14:30:00{3}, 2024-09-08 09:15:00{4}'
   format: ""

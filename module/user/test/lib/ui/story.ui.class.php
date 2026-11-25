@@ -1,7 +1,7 @@
 <?php
 require_once dirname(__FILE__, 6) . '/test/lib/ui.php';
 
-define('STORY_MENUS', array('assignedTo','createdBy','reviewedBy','closedBy'));
+define('STORY_MENUS', array('assignedTo','openedBy','reviewedBy','closedBy'));
 define('STORY_COLUMNS', array('id','title','pri','status','productTitle','planTitle','openedByName','estimate','stage'));
 define('PAGESIZE', array(5,10,15,20,25,30,35,40,45,50,100,200,500,1000,2000));
 
@@ -56,7 +56,7 @@ class storyTester extends tester
      * @param  array  $users     用户列表
      * @param  array  $stories   研发/用户需求数据
      * @param  string $storyType story|requirement
-     * @param  string $menu      assignedTo|createdBy|reviewedBy|closedBy
+     * @param  string $menu      assignedTo|openedBy|reviewedBy|closedBy
      * @param  int    $pageSize  每页大小
      * @return object            成功返回null，失败返回对象
      */

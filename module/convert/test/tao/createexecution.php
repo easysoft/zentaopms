@@ -27,8 +27,8 @@ $table->code->range('project{1-10}');
 $table->status->range('wait,doing,done');
 $table->type->range('project');
 $table->PM->range('admin,user1,user2');
-$table->createdBy->range('admin');
-$table->createdDate->range('`2023-01-01 00:00:00`');
+$table->openedBy->range('admin');
+$table->openedDate->range('`2023-01-01 00:00:00`');
 $table->gen(5);
 
 $userTable = zenData('user');

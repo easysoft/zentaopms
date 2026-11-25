@@ -1919,7 +1919,7 @@ class aiModelTest extends baseTest
             'verify' => '验收标准',
             'category' => '需求类型',
             'name' => '执行名称',
-            'createdDate' => '创建日期',
+            'openedDate' => '创建日期',
         );
 
         $dataObject = array();

@@ -57,20 +57,20 @@ class productIssuesEntry extends entry
 
         switch($order)
         {
-        case 'createdDate':
-            $taskFields  .= ',createdDate';
-            $storyFields .= ',createdDate';
-            $bugFields   .= ',createdDate';
+        case 'openedDate':
+            $taskFields  .= ',openedDate';
+            $storyFields .= ',openedDate';
+            $bugFields   .= ',openedDate';
             break;
         case 'title':
             $taskFields  .= ',name as title';
             $storyFields .= ',title';
             $bugFields   .= ',title';
             break;
-        case 'editedDate':
-            $taskFields  .= ",if(editedDate < '1970-01-01 01-01-01', createdDate, editedDate) as editedDate";
-            $storyFields .= ",if(editedDate < '1970-01-01 01-01-01', createdDate, editedDate) as editedDate";
-            $bugFields   .= ",if(editedDate < '1970-01-01 01-01-01', createdDate, editedDate) as editedDate";
+        case 'lastEditedDate':
+            $taskFields  .= ",if(lastEditedDate < '1970-01-01 01-01-01', openedDate, lastEditedDate) as lastEditedDate";
+            $storyFields .= ",if(lastEditedDate < '1970-01-01 01-01-01', openedDate, lastEditedDate) as lastEditedDate";
+            $bugFields   .= ",if(lastEditedDate < '1970-01-01 01-01-01', openedDate, lastEditedDate) as lastEditedDate";
             break;
         default:
             $this->sendError(400, 'The order is not supported');
@@ -212,10 +212,10 @@ class productIssuesEntry extends entry
                 $r->title          = $task->name;
                 $r->labels         = array($this->app->lang->task->common, zget($this->app->lang->task->typeList, $task->type));
                 $r->pri            = $task->pri;
-                $r->createdDate     = $task->createdDate;
-                $r->createdBy       = $task->createdBy;
-                $r->editedDate = $task->editedDate < '1970-01-01 01:01:01' ? $task->createdDate : $task->editedDate;
-                $r->editedBy   = $task->editedDate < '1970-01-01 01:01:01' ? $task->createdBy   : $task->editedBy;
+                $r->openedDate     = $task->openedDate;
+                $r->openedBy       = $task->openedBy;
+                $r->lastEditedDate = $task->lastEditedDate < '1970-01-01 01:01:01' ? $task->openedDate : $task->lastEditedDate;
+                $r->lastEditedBy   = $task->lastEditedDate < '1970-01-01 01:01:01' ? $task->openedBy   : $task->lastEditedBy;
                 $r->status         = $issue['status'];
                 $r->url            = helper::createLink('task', 'view', "taskID=$task->id");
                 $r->assignedTo     = array();
@@ -252,10 +252,10 @@ class productIssuesEntry extends entry
                 $r->title          = $story->title;
                 $r->labels         = array($this->app->lang->story->common, zget($this->app->lang->story->categoryList, $story->category));
                 $r->pri            = $story->pri;
-                $r->createdDate     = $story->createdDate;
-                $r->createdBy       = $story->createdBy;
-                $r->editedDate = $story->editedDate < '1970-01-01 01:01:01' ? $story->createdDate : $story->editedDate;
-                $r->editedBy   = $story->editedDate < '1970-01-01 01:01:01' ? $story->createdBy   : $story->editedBy;
+                $r->openedDate     = $story->openedDate;
+                $r->openedBy       = $story->openedBy;
+                $r->lastEditedDate = $story->lastEditedDate < '1970-01-01 01:01:01' ? $story->openedDate : $story->lastEditedDate;
+                $r->lastEditedBy   = $story->lastEditedDate < '1970-01-01 01:01:01' ? $story->openedBy   : $story->lastEditedBy;
                 $r->status         = $issue['status'];
                 $r->url            = helper::createLink('story', 'view', "storyID=$story->id");
 
@@ -276,10 +276,10 @@ class productIssuesEntry extends entry
                 $r->title          = $bug->title;
                 $r->labels         = array($this->app->lang->bug->common, zget($this->app->lang->bug->typeList, $bug->type));
                 $r->pri            = $bug->pri;
-                $r->createdDate     = $bug->createdDate;
-                $r->createdBy       = $bug->createdBy;
-                $r->editedDate = $bug->editedDate < '1970-01-01 01:01:01' ? $bug->createdDate : $bug->editedDate;
-                $r->editedBy   = $bug->editedDate < '1970-01-01 01:01:01' ? $bug->createdBy   : $bug->editedBy;
+                $r->openedDate     = $bug->openedDate;
+                $r->openedBy       = $bug->openedBy;
+                $r->lastEditedDate = $bug->lastEditedDate < '1970-01-01 01:01:01' ? $bug->openedDate : $bug->lastEditedDate;
+                $r->lastEditedBy   = $bug->lastEditedDate < '1970-01-01 01:01:01' ? $bug->openedBy   : $bug->lastEditedBy;
                 $r->status         = $issue['status'];
                 $r->url            = helper::createLink('bug', 'view', "bugID=$bug->id");
 
@@ -293,7 +293,7 @@ class productIssuesEntry extends entry
                 }
             }
 
-            $result[] = $this->format($r, 'createdDate:time,editedDate:time');
+            $result[] = $this->format($r, 'openedDate:time,lastEditedDate:time');
         }
 
         /**
@@ -307,13 +307,13 @@ class productIssuesEntry extends entry
             {
                 $userList[] = $account;
             }
-            $userList[] = $issue->createdBy;
+            $userList[] = $issue->openedBy;
         }
         $userList    = array_unique($userList);
         $userDetails = $this->loadModel('user')->getListForGitLabAPI($userList);
 
         /**
-         * Set the user detail to assignedTo and createdBy.
+         * Set the user detail to assignedTo and openedBy.
          *
          */
         foreach($result as $issue)
@@ -327,7 +327,7 @@ class productIssuesEntry extends entry
                 }
                 $issue->assignedTo[$key] = $userDetails[$account];
             }
-            $issue->createdBy = $userDetails[$issue->createdBy];
+            $issue->openedBy = $userDetails[$issue->openedBy];
         }
 
         return $result;

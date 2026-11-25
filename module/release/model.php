@@ -677,7 +677,7 @@ class releaseModel extends model
                 $stories  = trim(str_replace(',,', ',', $stories), ',');
                 if(empty($stories)) continue;
 
-                $openedByList   = $this->dao->select('`createdBy`')->from(TABLE_STORY)->where('id')->in($stories)->fetchPairs();
+                $openedByList   = $this->dao->select('`openedBy`')->from(TABLE_STORY)->where('id')->in($stories)->fetchPairs();
                 $notifyPersons += $openedByList;
             }
             elseif($notify == 'ET' && !empty($release->build))
@@ -1474,7 +1474,7 @@ class releaseModel extends model
         $bugs = $this->dao->select("*, IF(`severity` = 0, {$this->config->maxPriValue}, `severity`) AS `severityOrder`")->from(TABLE_BUG)
             ->where('deleted')->eq('0')
             ->andWhere('product')->eq($release->product)
-            ->andWhere('`createdDate`')->ge($release->releasedDate)
+            ->andWhere('`openedDate`')->ge($release->releasedDate)
             ->andWhere('(' . implode(' OR ', $conditions) . ')')
             ->beginIF($orderBy)->orderBy($orderBy)->fi()
             ->page($pager)

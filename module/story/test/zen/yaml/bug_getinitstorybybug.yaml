@@ -36,11 +36,11 @@ fields:
   note: 抄送人员
   range: 'user1@test.com,user2@test.com,,user3@test.com,user4@test.com'
   format: ""
-- field: createdBy
+- field: openedBy
   note: 由谁创建
   range: 'admin,user1,user2,user3,user4'
   format: ""
-- field: createdDate
+- field: openedDate
   note: 创建时间
   range: (d-30)-(d):7D
   format: "YYYY-MM-DD hh:mm:ss"

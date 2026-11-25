@@ -62,7 +62,7 @@ $story->type->range('story');
 $story->status->range('draft');
 $story->stage->range('projected');
 $story->version->range('1');
-$story->createdBy->range('admin');
+$story->openedBy->range('admin');
 $story->gen(1);
 
 $storyspec = ZenData('storyspec');

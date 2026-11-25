@@ -63,11 +63,11 @@ fields:
     range: open,private,program
   - field: order
     range: 5-10000:5
-  - field: createdBy
+  - field: openedBy
     range: "admin"
   - field: openedVersion
     range: "18.4"
-  - field: createdDate
+  - field: openedDate
     range: "(-3M)-(+M):1D"
     type: timestamp
     format: "YY/MM/DD"

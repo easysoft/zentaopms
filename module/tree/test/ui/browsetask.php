@@ -64,7 +64,7 @@ $project->grade->range('1');
 $project->name->range('项目, 执行1, 执行2, 执行3, 执行4, 执行5, 执行6');
 $project->begin->range('(-2M)-(-M):1D')->type('timestamp')->format('YY/MM/DD');
 $project->end->range('(+2M)-(+3M):1D')->type('timestamp')->format('YY/MM/DD');
-$project->createdBy->range('admin');
+$project->openedBy->range('admin');
 $project->acl->range('open');
 $project->status->range('doing');
 $project->gen(4);

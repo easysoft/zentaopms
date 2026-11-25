@@ -45,9 +45,9 @@ fields:
     range: "[]{5},admin,user1,user2"
   - field: order
     range: 1-10
-  - field: createdBy
+  - field: openedBy
     range: admin,user1,user2
-  - field: createdDate
+  - field: openedDate
     range: "(-1M)-(now):1D"
     type: timestamp
     format: "YY/MM/DD hh:mm:ss"

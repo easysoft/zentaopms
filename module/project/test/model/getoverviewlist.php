@@ -18,7 +18,7 @@ $project->desc->range("[]");
 $project->budget->range("100000,200000");
 $project->budgetUnit->range("CNY");
 $project->percent->range("0-0");
-$project->createdDate->range("`2023-05-01 10:00:10`");
+$project->openedDate->range("`2023-05-01 10:00:10`");
 $project->gen(9);
 
 zenData('team')->gen(10);

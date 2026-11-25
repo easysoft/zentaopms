@@ -32,7 +32,7 @@ $bugTable = zenData('bug');
 $bugTable->id->range('1-20');
 $bugTable->status->range('active{10},resolved{3},closed{2},active{5}');
 $bugTable->resolution->range('[]{13},fixed{3},bydesign{2},[]{2}');
-$bugTable->createdBy->range('admin,user1,user2{18}');
+$bugTable->openedBy->range('admin,user1,user2{18}');
 $bugTable->assignedTo->range('admin,dev1,test1{17}');
 $bugTable->resolvedBy->range('[]{13},admin{3},user1{2},[]{2}');
 $bugTable->resolvedBuild->range('[]{15},1{3},2{2}');

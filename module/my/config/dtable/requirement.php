@@ -104,18 +104,18 @@ $config->my->requirement->dtable->fieldList['status']['statusMap'] = $lang->stor
 $config->my->requirement->dtable->fieldList['status']['show']      = true;
 $config->my->requirement->dtable->fieldList['status']['group']     = 4;
 
-$config->my->requirement->dtable->fieldList['createdBy']['name']     = 'createdBy';
-$config->my->requirement->dtable->fieldList['createdBy']['title']    = $lang->story->openedByAB;
-$config->my->requirement->dtable->fieldList['createdBy']['sortType'] = true;
-$config->my->requirement->dtable->fieldList['createdBy']['type']     = 'user';
-$config->my->requirement->dtable->fieldList['createdBy']['show']     = true;
-$config->my->requirement->dtable->fieldList['createdBy']['group']    = 5;
+$config->my->requirement->dtable->fieldList['openedBy']['name']     = 'openedBy';
+$config->my->requirement->dtable->fieldList['openedBy']['title']    = $lang->story->openedByAB;
+$config->my->requirement->dtable->fieldList['openedBy']['sortType'] = true;
+$config->my->requirement->dtable->fieldList['openedBy']['type']     = 'user';
+$config->my->requirement->dtable->fieldList['openedBy']['show']     = true;
+$config->my->requirement->dtable->fieldList['openedBy']['group']    = 5;
 
-$config->my->requirement->dtable->fieldList['createdDate']['name']     = 'createdDate';
-$config->my->requirement->dtable->fieldList['createdDate']['title']    = $lang->story->createdDate;
-$config->my->requirement->dtable->fieldList['createdDate']['sortType'] = true;
-$config->my->requirement->dtable->fieldList['createdDate']['type']     = 'date';
-$config->my->requirement->dtable->fieldList['createdDate']['group']    = 5;
+$config->my->requirement->dtable->fieldList['openedDate']['name']     = 'openedDate';
+$config->my->requirement->dtable->fieldList['openedDate']['title']    = $lang->story->openedDate;
+$config->my->requirement->dtable->fieldList['openedDate']['sortType'] = true;
+$config->my->requirement->dtable->fieldList['openedDate']['type']     = 'date';
+$config->my->requirement->dtable->fieldList['openedDate']['group']    = 5;
 
 $config->my->requirement->dtable->fieldList['estimate']['name']     = 'estimate';
 $config->my->requirement->dtable->fieldList['estimate']['title']    = $lang->story->estimateAB;
@@ -200,18 +200,18 @@ $config->my->requirement->dtable->fieldList['closedReason']['type']     = 'categ
 $config->my->requirement->dtable->fieldList['closedReason']['map']      = $lang->story->reasonList;
 $config->my->requirement->dtable->fieldList['closedReason']['group']    = 8;
 
-$config->my->requirement->dtable->fieldList['editedBy']['name']     = 'editedBy';
-$config->my->requirement->dtable->fieldList['editedBy']['title']    = $lang->story->editedBy;
-$config->my->requirement->dtable->fieldList['editedBy']['sortType'] = true;
-$config->my->requirement->dtable->fieldList['editedBy']['type']     = 'user';
-$config->my->requirement->dtable->fieldList['editedBy']['group']    = 9;
+$config->my->requirement->dtable->fieldList['lastEditedBy']['name']     = 'lastEditedBy';
+$config->my->requirement->dtable->fieldList['lastEditedBy']['title']    = $lang->story->lastEditedBy;
+$config->my->requirement->dtable->fieldList['lastEditedBy']['sortType'] = true;
+$config->my->requirement->dtable->fieldList['lastEditedBy']['type']     = 'user';
+$config->my->requirement->dtable->fieldList['lastEditedBy']['group']    = 9;
 
-$config->my->requirement->dtable->fieldList['editedDate']['name']     = 'editedDate';
-$config->my->requirement->dtable->fieldList['editedDate']['title']    = $lang->story->editedDate;
-$config->my->requirement->dtable->fieldList['editedDate']['sortType'] = true;
-$config->my->requirement->dtable->fieldList['editedDate']['type']     = 'date';
-$config->my->requirement->dtable->fieldList['editedDate']['width']    = '120';
-$config->my->requirement->dtable->fieldList['editedDate']['group']    = 9;
+$config->my->requirement->dtable->fieldList['lastEditedDate']['name']     = 'lastEditedDate';
+$config->my->requirement->dtable->fieldList['lastEditedDate']['title']    = $lang->story->lastEditedDate;
+$config->my->requirement->dtable->fieldList['lastEditedDate']['sortType'] = true;
+$config->my->requirement->dtable->fieldList['lastEditedDate']['type']     = 'date';
+$config->my->requirement->dtable->fieldList['lastEditedDate']['width']    = '120';
+$config->my->requirement->dtable->fieldList['lastEditedDate']['group']    = 9;
 
 $config->my->requirement->dtable->fieldList['keywords']['name']     = 'keywords';
 $config->my->requirement->dtable->fieldList['keywords']['title']    = $lang->story->keywords;

@@ -12,7 +12,7 @@ $execution->parent->range('0,1{3},2{2},3{2},4{2}');
 $execution->project->range('0{4},2{2},3{2},4{2}');
 $execution->status->range('doing');
 $execution->vision->range('rnd');
-$execution->createdBy->range('admin,user1');
+$execution->openedBy->range('admin,user1');
 $execution->begin->range('20220112 000000:0')->type('timestamp')->format('YY/MM/DD');
 $execution->end->range('20220212 000000:0')->type('timestamp')->format('YY/MM/DD');
 $execution->gen(10);

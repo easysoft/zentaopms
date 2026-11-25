@@ -20,7 +20,7 @@ $config->pivot->scopeOptionList = array('user', 'product', 'project', 'execution
 
 $config->pivot->multiColumn = array('cluBarX' => 'yaxis', 'cluBarY' => 'yaxis', 'radar' => 'yaxis', 'line' => 'yaxis', 'stackedBar' => 'yaxis', 'stackedBarY' => 'yaxis');
 
-$config->pivot->userFields = array('assignedTo', 'createdBy', 'resolvedBy', 'closedBy', 'finishedBy', 'account', 'user');
+$config->pivot->userFields = array('assignedTo', 'createdBy', 'openedBy', 'resolvedBy', 'closedBy', 'finishedBy', 'account', 'user');
 
 $config->pivot->checkForm = array();
 $config->pivot->checkForm['line']        = array('cantequal' => 'xaxis,yaxis');
@@ -106,13 +106,13 @@ $config->pivot->drillObjectFields['execution']   = array('id', 'name', 'status',
 $config->pivot->drillObjectFields['product']     = array('id', 'name', 'status', 'PO', 'totalEpics', 'totalRequirements', 'totalStories', 'unresolvedBugs', 'plans', 'releases');
 $config->pivot->drillObjectFields['productplan'] = array('id', 'title', 'status', 'begin', 'end');
 $config->pivot->drillObjectFields['release']     = array('id', 'name', 'status', 'date');
-$config->pivot->drillObjectFields['story']       = array('id', 'title', 'pri', 'status', 'stage', 'estimate', 'createdBy', 'reviewer', 'assignedTo');
+$config->pivot->drillObjectFields['story']       = array('id', 'title', 'pri', 'status', 'stage', 'estimate', 'openedBy', 'reviewer', 'assignedTo');
 $config->pivot->drillObjectFields['task']        = array('id', 'name', 'pri', 'status', 'type', 'estimate', 'consumed', 'left', 'assignedTo', 'closedReason');
-$config->pivot->drillObjectFields['bug']         = array('id', 'title', 'severity', 'pri', 'status', 'confirmed', 'resolution', 'resolvedBy', 'createdBy', 'assignedTo');
-$config->pivot->drillObjectFields['testcase']    = array('id', 'title', 'lastRunner', 'lastRunResult', 'pri', 'status', 'createdBy', 'reviewedBy');
-$config->pivot->drillObjectFields['doc']         = array('id', 'title', 'createdBy', 'createdDate', 'editedBy', 'editedDate');
-$config->pivot->drillObjectFields['feedback']    = array('id', 'title', 'pri', 'status', 'type', 'assignedTo', 'solution', 'createdBy');
-$config->pivot->drillObjectFields['ticket']      = array('id', 'title', 'pri', 'status', 'type', 'assignedTo', 'createdBy');
+$config->pivot->drillObjectFields['bug']         = array('id', 'title', 'severity', 'pri', 'status', 'confirmed', 'resolution', 'resolvedBy', 'openedBy', 'assignedTo');
+$config->pivot->drillObjectFields['testcase']    = array('id', 'title', 'lastRunner', 'lastRunResult', 'pri', 'status', 'openedBy', 'reviewedBy');
+$config->pivot->drillObjectFields['doc']         = array('id', 'title', 'addedBy', 'addedDate', 'editedBy', 'editedDate');
+$config->pivot->drillObjectFields['feedback']    = array('id', 'title', 'pri', 'status', 'type', 'assignedTo', 'solution', 'openedBy');
+$config->pivot->drillObjectFields['ticket']      = array('id', 'title', 'pri', 'status', 'type', 'assignedTo', 'openedBy');
 $config->pivot->drillObjectFields['productLine'] = array();
 $config->pivot->drillObjectFields['user']        = array();
 
@@ -187,10 +187,10 @@ if($config->edition != 'open')
     $config->pivot->objectTableFields->ticket['estimate']['title'] = $lang->ticket->estimate;
     $config->pivot->objectTableFields->ticket['estimate']['type']  = 'number';
 
-    $config->pivot->objectTableFields->ticket['createdBy']['name']     = 'createdBy';
-    $config->pivot->objectTableFields->ticket['createdBy']['title']    = $lang->ticket->createdBy;
-    $config->pivot->objectTableFields->ticket['createdBy']['type']     = 'user';
-    $config->pivot->objectTableFields->ticket['createdBy']['sortType'] = false;
+    $config->pivot->objectTableFields->ticket['openedBy']['name']     = 'openedBy';
+    $config->pivot->objectTableFields->ticket['openedBy']['title']    = $lang->ticket->openedBy;
+    $config->pivot->objectTableFields->ticket['openedBy']['type']     = 'user';
+    $config->pivot->objectTableFields->ticket['openedBy']['sortType'] = false;
 }
 
 $config->pivot->objectTableFields->story = array();
@@ -228,6 +228,6 @@ $config->pivot->objectTableFields->product['totalRequirements']['width'] = 100;
 $config->pivot->objectTableFields->product['totalStories']['width']      = 100;
 $config->pivot->objectTableFields->product['unresolvedBugs']['width']    = 100;
 
-$config->pivot->userTypeCols      = array('assignedTo', 'createdBy', 'closedBy', 'resolvedBy', 'finishedBy', 'reviewer', 'reviewedBy', 'editedBy', 'lastRunner', 'modifiedBy', 'deletedBy', 'confirmedBy', 'PO', 'PM', 'account', 'user');
+$config->pivot->userTypeCols      = array('assignedTo', 'openedBy', 'closedBy', 'resolvedBy', 'finishedBy', 'reviewer', 'reviewedBy', 'createdBy', 'editedBy', 'lastEditedBy', 'lastRunner', 'addedBy', 'modifiedBy', 'deletedBy', 'confirmedBy', 'PO', 'PM', 'account', 'user');
 $config->pivot->nameTypeCols      = array('title', 'name');
 $config->pivot->reuseDtableFields = array('name', 'title', 'type', 'width', 'sortType', 'checkbox', 'link', 'map', 'statusMap');

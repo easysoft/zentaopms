@@ -22,17 +22,17 @@ class count_of_monthly_created_story extends baseCalc
 {
     public $dataset = 'getAllDevStories';
 
-    public $fieldList = array('t1.`createdDate`');
+    public $fieldList = array('t1.`openedDate`');
 
     public $result = array();
 
     public function calculate($data)
     {
-        $createdDate = $data->createdDate;
+        $openedDate = $data->openedDate;
 
-        $year = $this->getYear($createdDate);
+        $year = $this->getYear($openedDate);
         if(!$year) return false;
-        $month = substr($createdDate, 5, 2);
+        $month = substr($openedDate, 5, 2);
 
         if(!isset($this->result[$year])) $this->result[$year] = array();
         if(!isset($this->result[$year][$month])) $this->result[$year][$month] = 0;

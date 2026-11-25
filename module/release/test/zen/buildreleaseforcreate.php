@@ -46,8 +46,8 @@ $project->status->range('wait{2},doing{2},done{1}');
 $project->begin->range('`2024-01-01`');
 $project->end->range('`2024-12-31`');
 $project->acl->range('open');
-$project->createdBy->range('admin');
-$project->createdDate->range('`2024-01-01 00:00:00`');
+$project->openedBy->range('admin');
+$project->openedDate->range('`2024-01-01 00:00:00`');
 $project->gen(5);
 
 $projectproduct = zenData('projectproduct');
