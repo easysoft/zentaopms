@@ -1230,6 +1230,25 @@ class task extends control
     }
 
     /**
+     * AJAX：获取执行的父任务候选列表。
+     * AJAX: return parent task options of an execution.
+     *
+     * @param  int    $executionID
+     * @param  int    $taskID
+     * @access public
+     * @return string
+     */
+    public function ajaxGetParentTasks(int $executionID, int $taskID = 0)
+    {
+        if(!$executionID) return print(json_encode(array()));
+        if(!$this->execution->checkPriv($executionID)) return $this->send(array('result' => 'fail', 'message' => $this->lang->error->accessDenied));
+
+        $taskPairs = $this->task->getParentTaskPairs($executionID, '', $taskID);
+
+        return print(json_encode($this->task->addTaskLabel($taskPairs)));
+    }
+
+    /**
      * 禅道客户端获取任务动态。
      * AJAX: get the actions of a task. for web app.
      *
