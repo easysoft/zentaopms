@@ -450,7 +450,7 @@ class testcaseModel extends model
      */
     public function getByOpenedBy(string $account, string $auto = 'no', string $orderBy = 'id_desc', ?object $pager = null): array
     {
-        return $this->dao->findByOpenedBy($account)->from(TABLE_CASE)
+        return $this->dao->findByCreatedBy($account)->from(TABLE_CASE)
             ->andWhere('deleted')->eq('0')
             ->beginIF($auto != 'skip')->andWhere('product')->ne(0)->fi()
             ->beginIF($auto != 'skip' && $auto != 'unit')->andWhere('auto')->ne('unit')->fi()
