@@ -460,6 +460,7 @@ $config->ajaxDependencies['system.ajaxgetupgradeprogress']                    = 
 $config->ajaxDependencies['system.ajaxossinfo']                               = 'system.ossview';
 $config->ajaxDependencies['system.ajaxvalidatecert']                          = 'system.editdomain';
 $config->ajaxDependencies['task.ajaxgetexecutiontasks']                       = 'bug.edit';
+$config->ajaxDependencies['task.ajaxgetparenttasks']                          = 'task.edit';
 $config->ajaxDependencies['task.ajaxgetstories']                              = ['task.batchedit', 'task.batchcreate'];
 $config->ajaxDependencies['task.ajaxgettaskeststartedanddeadline']            = ['task.create', 'task.edit'];
 $config->ajaxDependencies['task.ajaxgetteststories']                          = 'task.create';
