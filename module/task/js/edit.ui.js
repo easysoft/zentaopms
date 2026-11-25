@@ -64,12 +64,22 @@ function loadExecutionParentTasks(executionID)
     const $parent = $('[name=parent]').zui('picker');
     $parent.render({items: []});
     $parent.$.setValue('');
+    window.getParentEstStartedAndDeadline();
 
     const link = $.createLink('task', 'ajaxGetParentTasks', 'executionID=' + executionID + '&taskID=' + taskID);
     $.getJSON(link, function(parentItems)
     {
-        if(!Array.isArray(parentItems) || String(executionID) !== String($('[name=execution]').val())) return;
+        if(String(executionID) !== String($('[name=execution]').val())) return;
+        if(!Array.isArray(parentItems))
+        {
+            if(parentItems && parentItems.result === 'fail') zui.Modal.alert(parentItems.message);
+            return;
+        }
         $parent.render({items: parentItems});
+    }).fail(function(error)
+    {
+        if(String(executionID) !== String($('[name=execution]').val())) return;
+        zui.Modal.alert(error.message);
     });
 }
 
