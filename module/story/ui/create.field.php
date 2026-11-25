@@ -53,7 +53,7 @@ if($showTwins)
 }
 else
 {
-    $fields->field('twinsStory')->control('hidden')->hidden(true)->value('');
+    $fields->field('twinsStory')->control('hidden')->value('');
 }
 
 $fields->field('parent')

@@ -1770,13 +1770,18 @@ class storyZen extends story
         {
             if($planID > 0) return $this->createLink('productplan', 'view', "planID=$planID");
 
-            $storyProductID = $this->story->fetchByID($storyID)->product;
+            $story = $this->story->fetchByID($storyID);
+            $storyProductID = $story ? (int)$story->product : $productID;
 
             $storyList = (string)$this->session->storyList;
             $sameProduct = $storyList && (preg_match('/(?:^|[?&])(?:productID|product)=' . $storyProductID . '(?:&|$)/', $storyList) || preg_match('/(?:^|\/)(?:product-)?browse-' . $storyProductID . '(?:-|\.)/', $storyList));
             if($sameProduct)
             {
-                if(!empty($_POST['branches']) && count($_POST['branches']) > 1) $storyList = preg_replace('/branch=(\d+|[A-Za-z]+)/', 'branch=all', $storyList);
+                if(!empty($_POST['branches']) && count($_POST['branches']) > 1)
+                {
+                    $storyList = preg_replace('/branch=(\d+|[A-Za-z]+)/', 'branch=all', $storyList);
+                    $storyList = preg_replace('/((?:\/|^)(?:product-)?browse-' . $storyProductID . '-)(?:[^-.\/?]+)/', '${1}all', $storyList);
+                }
                 return $storyList;
             }
 
