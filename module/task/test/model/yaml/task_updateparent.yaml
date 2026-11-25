@@ -75,11 +75,11 @@ fields:
   note: 截止日期
   range: 2024-12-31{5},2024-06-30{3},0000-00-00{2}
 
-- field: openedBy
+- field: createdBy
   note: 创建者
   range: admin{5},user1{3},user2{2}
 
-- field: openedDate
+- field: createdDate
   note: 创建时间
   range: 2024-01-01 10:00:00{10}
 
@@ -111,11 +111,11 @@ fields:
   note: 关闭原因
   range: []{10}
 
-- field: lastEditedBy
+- field: editedBy
   note: 最后编辑者
   range: []{5},admin{3},user1{2}
 
-- field: lastEditedDate
+- field: editedDate
   note: 最后编辑时间
   range: 0000-00-00 00:00:00{10}
 

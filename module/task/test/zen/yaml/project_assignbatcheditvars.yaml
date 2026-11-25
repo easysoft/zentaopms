@@ -35,10 +35,10 @@ fields:
 - field: status
   range: wait{3}, doing{4}, suspended{2}, closed{1}
 
-- field: openedBy
+- field: createdBy
   range: admin, projectManager, user1
 
-- field: openedDate
+- field: createdDate
   range: 2024-01-01-2024-03-01
   format: YYYY-MM-DD hh:mm:ss
 

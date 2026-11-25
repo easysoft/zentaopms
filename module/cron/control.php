@@ -197,6 +197,7 @@ class cron extends control
         session_write_close();
 
         if($restart) $this->cron->restartCron(0);
+        $this->detachWebRunner();
         $this->runQueueLoop('web', 'all');
     }
 
@@ -263,7 +264,7 @@ class cron extends control
         session_write_close();
 
         $owner = $this->createRunnerOwner($mode);
-        $webDeadline = $mode === 'web' ? time() + max(30, (int)$this->config->cron->webRunMaxTime) : 0;
+        $webDeadline = $this->getWebRunDeadline($mode);
         $this->loadModel('common');
         $this->common->setCompany();
         $this->common->loadConfigFromDB();
@@ -312,6 +313,36 @@ class cron extends control
         {
             $this->cron->releaseCronLeases($owner);
         }
+    }
+
+    /**
+     * Detach the long-running web fallback from the HTTP client.
+     *
+     * @access protected
+     * @return void
+     */
+    protected function detachWebRunner(): void
+    {
+        if(PHP_SAPI === 'cli') return;
+
+        if(!headers_sent()) header('Content-Type: application/json; charset=UTF-8');
+        echo json_encode(array('result' => 'success', 'message' => 'cron runner started'));
+        if(function_exists('fastcgi_finish_request')) fastcgi_finish_request();
+    }
+
+    /**
+     * Calculate the web fallback deadline. Zero means unlimited.
+     *
+     * @param  string $mode
+     * @access protected
+     * @return int
+     */
+    protected function getWebRunDeadline(string $mode): int
+    {
+        if($mode !== 'web') return 0;
+
+        $maxRunTime = (int)$this->config->cron->webRunMaxTime;
+        return $maxRunTime > 0 ? time() + $maxRunTime : 0;
     }
 
     /**

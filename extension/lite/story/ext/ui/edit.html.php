@@ -268,8 +268,8 @@ detailBody
             set::title($lang->story->legendLifeTime),
             item
             (
-                set::name($lang->story->openedBy),
-                zget($users, $story->openedBy)
+                set::name($lang->story->createdBy),
+                zget($users, $story->createdBy)
             ),
             item
             (

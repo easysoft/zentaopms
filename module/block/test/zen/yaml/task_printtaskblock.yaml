@@ -22,10 +22,10 @@ fields:
 - field: assignedTo
   note: 指派给
   range: admin{8},user1{6},user2{4},user3{2}
-- field: openedBy
+- field: createdBy
   note: 由谁创建
   range: admin{10},user1{6},user2{4}
-- field: openedDate
+- field: createdDate
   note: 创建时间
   range: (`-30D`)-(`-1D`):1D
   format: YYYY-MM-DD hh:mm:ss

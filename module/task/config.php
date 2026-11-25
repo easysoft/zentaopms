@@ -45,10 +45,10 @@ $config->task->exportFields = '
     name, desc, parent,
     type, pri,estStarted, realStarted, deadline, status,estimate, consumed, left,
     keywords,mailto, progress, mode,
-    openedBy, openedDate, assignedTo, assignedDate,
+    createdBy, createdDate, assignedTo, assignedDate,
     finishedBy, finishedDate, canceledBy, canceledDate,
     closedBy, closedDate, closedReason,
-    lastEditedBy, lastEditedDate, activatedDate, files
+    editedBy, editedDate, activatedDate, files
     ';
 
 $config->task->list = new stdclass();
@@ -65,7 +65,7 @@ $config->task->custom->batchEditFields   = 'module,assignedTo,status,pri,estimat
 
 $config->task->excludeCheckFields = ',pri,estStartedDitto,deadlineDitto,parent,regions,lanes,vision,region,';
 
-$config->task->dateFields = array('assignedDate', 'finishedDate', 'canceledDate', 'closedDate', 'lastEditedDate', 'activatedDate', 'deadline', 'openedDate', 'realStarted', 'estStarted', 'estimateStartDate', 'actualStartDate', 'replacetypeDate');
+$config->task->dateFields = array('assignedDate', 'finishedDate', 'canceledDate', 'closedDate', 'editedDate', 'activatedDate', 'deadline', 'createdDate', 'realStarted', 'estStarted', 'estimateStartDate', 'actualStartDate', 'replacetypeDate');
 
 $config->task->create->template = new stdclass();
 $config->task->create->template->module     = 0;

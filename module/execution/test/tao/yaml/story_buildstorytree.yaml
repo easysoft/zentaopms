@@ -80,7 +80,7 @@ fields:
     postfix: ""
     loop: 0
     format: ""
-  - field: openedBy
+  - field: createdBy
     note: "由谁创建"
     range: admin{5},user{3},dev{2}
     prefix: ""

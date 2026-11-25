@@ -30,7 +30,7 @@ $execution->PO->range('po1,po2,admin');
 $execution->PM->range('pm1,pm2,admin');
 $execution->QD->range('qd1,qd2,admin');
 $execution->RD->range('rd1,rd2,admin');
-$execution->openedBy->range('admin');
+$execution->createdBy->range('admin');
 $execution->acl->range('private');
 $execution->days->range('10');
 $execution->gen(3);

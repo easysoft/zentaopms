@@ -46,7 +46,7 @@ $story->title->range('运营界面目标1');
 $story->type->range('story');
 $story->stage->range('wait');
 $story->status->range('active');
-$story->openedBy->range('admin');
+$story->createdBy->range('admin');
 $story->version->range('1');
 $story->assignedTo->range('[]');
 $story->reviewedBy->range('[]');

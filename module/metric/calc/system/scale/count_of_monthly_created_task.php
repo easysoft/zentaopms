@@ -22,17 +22,17 @@ class count_of_monthly_created_task extends baseCalc
 {
     public $dataset = 'getTasks';
 
-    public $fieldList = array('t1.`openedDate`');
+    public $fieldList = array('t1.`createdDate`');
 
     public $result = array();
 
     public function calculate($row)
     {
-        $openedDate = $row->openedDate;
-        $year = $this->getYear($openedDate);
+        $createdDate = $row->createdDate;
+        $year = $this->getYear($createdDate);
         if(!$year) return false;
 
-        $month = substr($openedDate, 5, 2);
+        $month = substr($createdDate, 5, 2);
 
         if(!isset($this->result[$year])) $this->result[$year] = array();
         if(!isset($this->result[$year][$month])) $this->result[$year][$month] = 0;

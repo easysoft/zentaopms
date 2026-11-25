@@ -59,10 +59,10 @@ fields:
 - field: assignedTo
   range: admin, user1, user2, user3, user4, tester1
 
-- field: openedBy
+- field: createdBy
   range: admin, user1, user2, projectManager
 
-- field: openedDate
+- field: createdDate
   range: 2024-01-01-2024-12-31
   format: YYYY-MM-DD hh:mm:ss
 

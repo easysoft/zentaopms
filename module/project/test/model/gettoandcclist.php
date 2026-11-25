@@ -20,23 +20,23 @@ su('admin');
 $projectTest = new projectModelTest();
 
 $normalProject = new stdclass();
-$normalProject->openedBy = 'dev1';
+$normalProject->createdBy = 'dev1';
 $normalProject->PM       = 'pm1';
 
 $pmOnlyProject = new stdclass();
-$pmOnlyProject->openedBy = '';
+$pmOnlyProject->createdBy = '';
 $pmOnlyProject->PM       = 'pm1';
 
 $creatorOnlyProject = new stdclass();
-$creatorOnlyProject->openedBy = 'dev1';
+$creatorOnlyProject->createdBy = 'dev1';
 $creatorOnlyProject->PM       = '';
 
 $sameUserProject = new stdclass();
-$sameUserProject->openedBy = 'pm1';
+$sameUserProject->createdBy = 'pm1';
 $sameUserProject->PM       = 'pm1';
 
 $emptyProject = new stdclass();
-$emptyProject->openedBy = '';
+$emptyProject->createdBy = '';
 $emptyProject->PM       = '';
 
 r($projectTest->getToAndCcListTest($normalProject))      && p('0') && e('dev1,pm1'); // 测试步骤1：创建人和项目负责人均存在

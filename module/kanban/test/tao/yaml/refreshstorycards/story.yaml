@@ -76,12 +76,12 @@ fields:
   range: 'wait,projected,designing,designed,developing,developed,testing,tested,verified,released'
   prefix: ""
   postfix: ""
-- field: openedBy
+- field: createdBy
   note: 由谁创建
   range: admin
   prefix: ""
   postfix: ""
-- field: openedDate
+- field: createdDate
   note: 创建时间
   range: '`(-1M)-(-1w):1D`'
   prefix: ""

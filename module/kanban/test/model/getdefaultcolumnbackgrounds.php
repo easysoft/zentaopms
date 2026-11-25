@@ -29,7 +29,7 @@ zenData('kanbancolumn')->gen(0);
 $kanban = new kanbanModelTest();
 
 $lane = new stdclass();
-$lane->region = 1; $lane->group = 1; $lane->type = 'common'; $lane->name = '默认泳道'; $lane->color = '#f8f4fe'; $lane->order = 1; $lane->groupby = ''; $lane->extra = '';
+$lane->region = 1; $lane->group = 1; $lane->type = 'common'; $lane->name = '默认泳道'; $lane->color = '#dbd3e9'; $lane->order = 1; $lane->groupby = ''; $lane->extra = '';
 $kanban->instance->dao->insert(TABLE_KANBANLANE)->data($lane)->exec();
 
 $colors = array('#112233', '#223344', '#334455', '#445566');

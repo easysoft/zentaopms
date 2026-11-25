@@ -13,7 +13,7 @@ $fields->field('reviewer')
     ->control(array('control' => 'picker', 'disabled' => !data('forceReview') && data('needReview'), 'multiple' => true, 'items' => data('fields.reviewer.options'), 'value' => data('fields.reviewer.default')))
     ->itemEnd()
     ->itemBegin('needNotReview')
-    ->control(array('control' => 'checkbox', 'id' => 'needNotReview', 'checked' => data('needReview'), 'rootClass' => 'w-32 ml-2 items-center ' . (data('forceReview') ? 'hidden' : ''), 'text' => $lang->story->needNotReview, 'value' => '1'))
+    ->control(array('control' => 'checkbox', 'id' => 'needNotReview', 'checked' => !data('forceReview') && data('needReview'), 'rootClass' => 'w-32 ml-2 items-center ' . (data('forceReview') ? 'hidden' : ''), 'text' => $lang->story->needNotReview, 'value' => '1'))
     ->itemEnd();
 
 $fields->field('title')
@@ -60,11 +60,11 @@ $fields->field('title')
 
 $storyType = data('story.type') ? data('story.type') : 'story';
 
-$fields->field('lastEditedDate')->width('1/3')->control('hidden')->value(data('story.lastEditedDate'))->skipCustomUI();
+$fields->field('editedDate')->width('1/3')->control('hidden')->value(data('story.editedDate'))->skipCustomUI();
 $fields->field('spec')->required(strpos(",{$config->{$storyType}->change->requiredFields},", ",spec,") !== false)->width('full')->control(array('control' => 'editor', 'value' => data('fields.spec.default')));
 
 $pageFields = data('fields') ? data('fields') : $config->story->form->change;
-unset($pageFields['reviewer'], $pageFields['title'], $pageFields['color'], $pageFields['status'], $pageFields['lastEditedDate'], $pageFields['spec']);
+unset($pageFields['reviewer'], $pageFields['title'], $pageFields['color'], $pageFields['status'], $pageFields['editedDate'], $pageFields['spec']);
 
 foreach($pageFields as $field => $attr)
 {

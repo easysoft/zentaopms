@@ -69,11 +69,11 @@ fields:
   range: '1-5'
   note: 排序
 
-- field: addedBy
+- field: createdBy
   range: '[admin]{5}'
   note: 添加者
 
-- field: addedDate
+- field: createdDate
   range: '2025-01-01 08:00:00'
   note: 添加时间
 

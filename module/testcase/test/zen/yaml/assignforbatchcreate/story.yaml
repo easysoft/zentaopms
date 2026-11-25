@@ -61,10 +61,10 @@ fields:
 - field: mailto
   note: 抄送人
   range: ''
-- field: openedBy
+- field: createdBy
   note: 创建者
   range: admin
-- field: openedDate
+- field: createdDate
   note: 创建时间
   range: 2024-01-01 09:00:00
 - field: assignedTo
@@ -73,10 +73,10 @@ fields:
 - field: assignedDate
   note: 指派时间
   range: 2024-01-01 09:00:00
-- field: lastEditedBy
+- field: editedBy
   note: 最后编辑者
   range: ''
-- field: lastEditedDate
+- field: editedDate
   note: 最后编辑时间
   range: '0000-00-00 00:00:00'
 - field: reviewedBy

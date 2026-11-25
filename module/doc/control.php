@@ -360,7 +360,7 @@ class doc extends control
         if(!empty($_POST))
         {
             $this->lang->doc->name = $this->lang->doclib->spaceName;
-            $space = form::data()->setDefault('addedBy', $this->app->user->account)->get();
+            $space = form::data()->setDefault('createdBy', $this->app->user->account)->get();
             if($type) $space->type = $type;
 
             $spaceID = $this->doc->doInsertLib($space);
@@ -650,7 +650,7 @@ class doc extends control
 
             helper::setcookie('lastDocModule', $moduleID);
             $docData = form::data()
-                ->setDefault('addedBy', $this->app->user->account)
+                ->setDefault('createdBy', $this->app->user->account)
                 ->setDefault('editedBy', $this->app->user->account)
                 ->get();
             if(empty($docData->module)) return $this->sendError(sprintf($this->lang->error->notempty, $this->lang->docTemplate->module));
@@ -778,7 +778,7 @@ class doc extends control
             $this->config->doc->create->requiredFields = trim(str_replace(array(',content,', ',keywords,'), ",", ",{$this->config->doc->create->requiredFields},"), ',');
 
             $docData = form::data(!empty($docID) ? $this->config->doc->form->edit : $this->config->doc->form->create)->remove('fromVersion')->get();
-            if(empty($docID))  $docData->addedBy  = $this->app->user->account;
+            if(empty($docID))  $docData->createdBy  = $this->app->user->account;
             if(!empty($docID)) $docData->editedBy = $this->app->user->account;
 
             if(empty($docID) && $docData->parent && !$docData->module)
@@ -858,7 +858,7 @@ class doc extends control
             if($_POST['type'] == 'chapter') $this->lang->doc->title = $this->lang->doc->chapterName;
 
             $docData = form::data()
-                ->setDefault('addedBy', $this->app->user->account)
+                ->setDefault('createdBy', $this->app->user->account)
                 ->setDefault('editedBy', $this->app->user->account)
                 ->get();
 
@@ -1343,7 +1343,7 @@ class doc extends control
         $_SESSION["doc_{$doc->id}_nopriv"] = '';
         if(!$isApi && !$this->doc->checkPrivDoc($doc))
         {
-            $user         = $this->loadModel('user')->getByID($doc->addedBy);
+            $user         = $this->loadModel('user')->getByID($doc->createdBy);
             $realname     = $user->deleted ? $user->account : $user->realname;
             $errorMessage = empty($_SESSION["doc_{$doc->id}_nopriv"]) ? sprintf($this->lang->doc->cannotView, $realname) : $_SESSION["doc_{$doc->id}_nopriv"];
             unset($_SESSION["doc_{$doc->id}_nopriv"]);
@@ -2210,7 +2210,7 @@ class doc extends control
         if($lib->acl == 'open') return print('');
         if($lib->acl == 'default' && strpos("product,project,execution", $lib->type) !== false) return $this->ajaxCheckObjectPriv($lib->type, zget($lib, $lib->type, 0));
 
-        $authAccounts[$lib->addedBy] = $lib->addedBy;
+        $authAccounts[$lib->createdBy] = $lib->createdBy;
         if($lib->groups) $authAccounts += $this->loadModel('group')->getGroupAccounts(explode(',', $lib->groups));
         if($lib->users)
         {

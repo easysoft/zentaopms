@@ -18,7 +18,7 @@ declare(strict_types=1);
  *   ZAI_BASE_URL   可选 API 根地址；也可用 ZAI_HOST（可带 scheme）+ ZAI_PORT + ZAI_SCHEME
  *   ZAI_APP_ID     集成 ID
  *   ZAI_APP_KEY    应用密钥（ek- 签名）
- *   ZAI_API_KEY    1.4 应用 API Key；存在时选择 /v1/zai
+ *   ZAI_API_KEY    ZAI 2.0 应用 API Key；存在时选择 /v1/zai
  *   ZAI_USER_ID    外部用户 ID
  *   ZAI_ADMIN_KEY  管理密钥（ak- 签名），可选
  *   ZAI_MODEL      期望可用的模型 id，可选（用于校验 /v8/models 返回）

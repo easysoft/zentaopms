@@ -26,6 +26,6 @@ fields:
   range: 1-4:R
 - field: pri
   range: 1-4:R
-- field: openedBy
+- field: createdBy
   range: "admin,user1,user2,dev1,dev2"
   loop: 4

@@ -46,12 +46,12 @@ fields:
   range: 1-8
   format: ""
 
-- field: openedBy
+- field: createdBy
   note: 创建人
   range: admin,pm,user1{17}
   format: ""
 
-- field: openedDate
+- field: createdDate
   note: 创建时间
   range: (2024-01-01)-(2024-03-31):30D
   format: YYYY-MM-DD hh:mm:ss

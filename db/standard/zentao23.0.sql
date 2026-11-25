@@ -2058,6 +2058,7 @@ CREATE TABLE `zt_chart` (
   `fields` mediumtext,
   `langs` text,
   `sql` mediumtext,
+  `duckdbSql` mediumtext,
   `version` varchar(10) NOT NULL DEFAULT '1',
   `stage` varchar(10) NOT NULL DEFAULT 'draft',
   `builtin` tinyint unsigned NOT NULL DEFAULT '0',
@@ -2208,6 +2209,7 @@ CREATE TABLE `zt_dataview` (
   `driver` varchar(10) NOT NULL DEFAULT 'mysql',
   `view` varchar(57) NOT NULL DEFAULT '',
   `sql` text,
+  `duckdbSql` mediumtext,
   `fields` text,
   `langs` text,
   `objects` text,
@@ -2577,14 +2579,6 @@ CREATE TABLE `zt_doclib` (
   KEY `product` (`product`),
   KEY `execution` (`execution`)
 ) ENGINE=InnoDB;
-CREATE TABLE `zt_duckdbqueue` (
-  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
-  `object` varchar(255) NOT NULL DEFAULT '',
-  `updatedTime` datetime DEFAULT NULL,
-  `syncTime` datetime DEFAULT NULL,
-  PRIMARY KEY (`id`),
-  UNIQUE KEY `object` (`object`(190))
-) ENGINE=InnoDB;
 CREATE TABLE `zt_durationestimation` (
   `id` int unsigned NOT NULL AUTO_INCREMENT,
   `project` int unsigned NOT NULL DEFAULT '0',
@@ -2643,30 +2637,6 @@ CREATE TABLE `zt_entry` (
   `deleted` tinyint unsigned NOT NULL DEFAULT '0',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
-CREATE TABLE `zt_errorlog` (
-  `md5` char(32) NOT NULL DEFAULT '' COMMENT '错误签名MD5',
-  `file` varchar(255) NOT NULL DEFAULT '' COMMENT '错误文件',
-  `line` int unsigned NOT NULL DEFAULT '0' COMMENT '错误行号',
-  `level` smallint unsigned NOT NULL DEFAULT '0' COMMENT '错误级别',
-  `message` text COMMENT '错误信息',
-  `trace` text COMMENT '错误堆栈',
-  PRIMARY KEY (`md5`)
-) ENGINE=InnoDB COMMENT='错误本体';
-CREATE TABLE `zt_errorlogreq` (
-  `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '主键ID',
-  `requestID` varchar(64) NOT NULL DEFAULT '' COMMENT '请求ID',
-  `md5` char(32) NOT NULL DEFAULT '' COMMENT '错误签名MD5',
-  `module` varchar(30) NOT NULL DEFAULT '' COMMENT '模块',
-  `method` varchar(100) NOT NULL DEFAULT '' COMMENT '方法',
-  `account` varchar(30) NOT NULL DEFAULT '' COMMENT '用户账号',
-  `url` varchar(255) NOT NULL DEFAULT '' COMMENT '请求地址',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  PRIMARY KEY (`id`),
-  UNIQUE KEY `uk_requestID_md5` (`requestID`,`md5`),
-  KEY `idx_requestID` (`requestID`),
-  KEY `idx_md5` (`md5`),
-  KEY `idx_createdDate` (`createdDate`)
-) ENGINE=InnoDB COMMENT='错误请求记录';
 CREATE TABLE `zt_expect` (
   `id` int unsigned NOT NULL AUTO_INCREMENT,
   `userID` int unsigned NOT NULL DEFAULT '0',
@@ -3230,20 +3200,6 @@ CREATE TABLE `zt_lieu` (
   KEY `status` (`status`),
   KEY `createdBy` (`createdBy`)
 ) ENGINE=InnoDB;
-CREATE TABLE `zt_log` (
-  `id` int unsigned NOT NULL AUTO_INCREMENT,
-  `objectType` varchar(30) NOT NULL DEFAULT '',
-  `objectID` int unsigned NOT NULL DEFAULT '0',
-  `action` int unsigned NOT NULL DEFAULT '0',
-  `date` datetime DEFAULT NULL,
-  `url` varchar(255) NOT NULL DEFAULT '',
-  `contentType` varchar(30) NOT NULL DEFAULT '',
-  `data` text,
-  `result` text,
-  PRIMARY KEY (`id`),
-  KEY `objectType` (`objectType`),
-  KEY `obejctID` (`objectID`)
-) ENGINE=InnoDB;
 CREATE TABLE `zt_mark` (
   `id` int unsigned NOT NULL AUTO_INCREMENT,
   `objectType` varchar(10) NOT NULL DEFAULT '',
@@ -3717,6 +3673,7 @@ CREATE TABLE `zt_pivotspec` (
   `name` text,
   `desc` text,
   `sql` text,
+  `duckdbSql` mediumtext,
   `fields` text,
   `langs` text,
   `vars` text,
@@ -4180,6 +4137,60 @@ CREATE TABLE `zt_servernode` (
   UNIQUE KEY `nodeID` (`nodeID`),
   KEY `nodeType_profile` (`nodeType`,`profileTime`)
 ) ENGINE=InnoDB COMMENT='服务节点与任务租约表';
+CREATE TABLE `zt_olapsync` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '自增主键',
+  `sourceTable` varchar(64) NOT NULL DEFAULT '' COMMENT '同步逻辑表名',
+  `sourceType` varchar(16) NOT NULL DEFAULT 'builtin' COMMENT '来源类型：builtin|workflow',
+  `syncMode` varchar(16) NOT NULL DEFAULT 'snapshot' COMMENT '同步模式：snapshot|append|rewrite',
+  `schemaVersion` int NOT NULL DEFAULT 1 COMMENT '同步结构版本',
+  `schemaHash` char(64) NOT NULL DEFAULT '' COMMENT '来源表结构哈希',
+  `watermarkID` bigint unsigned NOT NULL DEFAULT 0 COMMENT '增量同步 ID 水位',
+  `watermarkTime` datetime DEFAULT NULL COMMENT '增量同步时间水位',
+  `activeGeneration` bigint unsigned NOT NULL DEFAULT 0 COMMENT '当前已发布 Manifest 版本',
+  `status` varchar(16) NOT NULL DEFAULT 'idle' COMMENT '同步状态：idle|queued|running|ready|failed',
+  `leaseOwner` varchar(128) DEFAULT NULL COMMENT '当前同步租约持有者',
+  `leaseEnd` datetime DEFAULT NULL COMMENT '同步租约到期时间',
+  `lastErrorCode` varchar(64) DEFAULT NULL COMMENT '最近失败错误码',
+  `lastError` text COMMENT '最近失败错误信息',
+  `lastSuccessAt` datetime DEFAULT NULL COMMENT '最近成功同步时间',
+  `lastFullAt` datetime DEFAULT NULL COMMENT '最近全量同步时间',
+  `createdDate` datetime NOT NULL COMMENT '创建时间',
+  `editedDate` datetime NOT NULL COMMENT '更新时间',
+  `version` int NOT NULL DEFAULT 1 COMMENT '乐观锁版本号',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `sourceTable` (`sourceTable`)
+) ENGINE=InnoDB;
+CREATE INDEX `lastEditedDate` ON `zt_bug`(`lastEditedDate`);
+CREATE INDEX `lastEditedDate` ON `zt_case`(`lastEditedDate`);
+CREATE INDEX `lastEditedDate` ON `zt_project`(`lastEditedDate`);
+CREATE INDEX `lastEditedDate` ON `zt_story`(`lastEditedDate`);
+CREATE INDEX `lastEditedDate` ON `zt_task`(`lastEditedDate`);
+CREATE INDEX `editedDate`     ON `zt_doc`(`editedDate`);
+CREATE TABLE `zt_olapsyncrun` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '自增主键',
+  `runID` char(36) NOT NULL DEFAULT '' COMMENT '同步运行唯一标识',
+  `triggerType` varchar(16) NOT NULL DEFAULT 'manual' COMMENT '触发方式：manual|cron',
+  `status` varchar(16) NOT NULL DEFAULT 'queued' COMMENT '运行状态：queued|running|success|failed',
+  `items` text COMMENT '分表执行进度 JSON',
+  `totalTables` int NOT NULL DEFAULT '0' COMMENT '总表数',
+  `completedTables` int NOT NULL DEFAULT '0' COMMENT '已完成表数',
+  `failedTables` int NOT NULL DEFAULT '0' COMMENT '失败表数',
+  `currentTable` varchar(64) NOT NULL DEFAULT '' COMMENT '当前处理表',
+  `currentPhase` varchar(16) NOT NULL DEFAULT '' COMMENT '当前执行阶段',
+  `processedRows` bigint unsigned NOT NULL DEFAULT '0' COMMENT '已处理行数',
+  `errorCode` varchar(64) DEFAULT NULL COMMENT '失败错误码',
+  `errorMessage` text COMMENT '失败错误信息',
+  `startedBy` varchar(30) NOT NULL DEFAULT '' COMMENT '触发人',
+  `nodeID` varchar(64) NOT NULL DEFAULT '' COMMENT '执行节点标识',
+  `startedDate` datetime DEFAULT NULL COMMENT '开始时间',
+  `finishedDate` datetime DEFAULT NULL COMMENT '结束时间',
+  `createdDate` datetime NOT NULL COMMENT '创建时间',
+  `editedDate` datetime NOT NULL COMMENT '更新时间',
+  `version` int NOT NULL DEFAULT '1' COMMENT '乐观锁版本号',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `runID` (`runID`),
+  KEY `status_createdDate` (`status`,`createdDate`)
+) ENGINE=InnoDB;
 CREATE TABLE `zt_relation` (
   `id` int unsigned NOT NULL AUTO_INCREMENT,
   `project` int unsigned NOT NULL DEFAULT '0',
@@ -5064,8 +5075,10 @@ CREATE TABLE `zt_testrun` (
   `lastRunDate` datetime DEFAULT NULL,
   `lastRunResult` varchar(30) NOT NULL DEFAULT '',
   `status` varchar(30) NOT NULL DEFAULT '',
+  `lastEditedDate` datetime DEFAULT NULL,
   PRIMARY KEY (`id`),
-  UNIQUE KEY `task` (`task`,`case`)
+  UNIQUE KEY `task` (`task`,`case`),
+  KEY `lastEditedDate` (`lastEditedDate`)
 ) ENGINE=InnoDB;
 CREATE TABLE `zt_testsuite` (
   `id` int unsigned NOT NULL AUTO_INCREMENT,

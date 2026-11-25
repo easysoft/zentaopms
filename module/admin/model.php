@@ -15,6 +15,58 @@ declare(strict_types=1);
 class adminModel extends model
 {
     /**
+     * 获取当前业务数据库类型。
+     *
+     * @access public
+     * @return string
+     */
+    public function getOlapDatabaseType(): string
+    {
+        $driver = strtolower((string)$this->config->db->driver);
+        $types  = array(
+            'mysql'     => 'MySQL',
+            'oceanbase' => 'OceanBase',
+            'dm'        => '达梦 DM8',
+            'postgres'  => 'PostgreSQL',
+            'pgsql'     => 'PostgreSQL',
+            'gauss'     => 'GaussDB',
+            'kingbase'  => '人大金仓',
+            'highgo'    => '瀚高数据库',
+        );
+        return zget($types, $driver, $driver === '' ? 'Unknown' : strtoupper($driver));
+    }
+
+    /**
+     * 获取 OLAP 默认数据目录。
+     *
+     * @access public
+     * @return string
+     */
+    public function getOlapDefaultDataRoot(): string
+    {
+        return rtrim((string)$this->app->getBasePath(), '/\\') . DIRECTORY_SEPARATOR . 'tmp' . DIRECTORY_SEPARATOR . 'olap';
+    }
+
+    /**
+     * 将 OLAP 到期检查任务固定为每五分钟执行一次。
+     *
+     * @access public
+     * @return bool
+     */
+    public function updateOlapSyncCron(): bool
+    {
+        $this->dao->update(TABLE_CRON)
+            ->set('m')->eq('*/5')
+            ->set('h')->eq('*')
+            ->set('dom')->eq('*')
+            ->set('mon')->eq('*')
+            ->set('dow')->eq('*')
+            ->where('command')->eq('moduleName=bi&methodName=syncData')
+            ->exec();
+        return !dao::isError();
+    }
+
+    /**
      * 获取密钥。
      * Get secret key.
      *

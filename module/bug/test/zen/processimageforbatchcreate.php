@@ -34,8 +34,8 @@ $nonExistingFile = array(
         'realpath'  => '/tmp/nonexisting_file_' . time() . '.jpg',
         'extension' => 'jpg',
         'size'      => 1024,
-        'addedBy'   => '',
-        'addedDate' => ''
+        'createdBy'   => '',
+        'createdDate' => ''
     )
 );
 
@@ -45,8 +45,8 @@ $invalidKeyFile = array(
         'realpath'  => '/tmp/other_' . time() . '.jpg',
         'extension' => 'jpg',
         'size'      => 1024,
-        'addedBy'   => '',
-        'addedDate' => ''
+        'createdBy'   => '',
+        'createdDate' => ''
     )
 );
 

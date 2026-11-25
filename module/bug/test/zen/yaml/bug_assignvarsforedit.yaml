@@ -49,17 +49,17 @@ fields:
 - field: pri
   note: 优先级
   range: 1-4
-- field: openedBy
+- field: createdBy
   note: 由谁创建
   range: 'admin{3}, user1{2}'
-- field: openedDate
+- field: createdDate
   note: 创建日期
   range: '2023-01-01 00:00:00-2023-12-31 23:59:59'
   format: 'YYYY-MM-DD hh:mm:ss'
-- field: lastEditedBy
+- field: editedBy
   note: 最后编辑者
   range: '[admin, user1, user2]{3}, []{2}'
-- field: lastEditedDate
+- field: editedDate
   note: 最后编辑时间
   range: '[2023-01-01 00:00:00-2023-12-31 23:59:59]{3}, []{2}'
   format: 'YYYY-MM-DD hh:mm:ss'

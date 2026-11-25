@@ -21,7 +21,7 @@ $config->doc->dtable->fieldList['actions']['menu'] = array('edit', 'movedoc', 'd
 foreach($config->doc->dtable->fieldList as $colName => $col)
 {
     if($type == 'mine' && in_array($colName, array('objectName', 'module', 'editedBy'))) continue;
-    if($colName == 'addedBy' && in_array($type, array('mine', 'createdby'))) continue;
+    if($colName == 'createdBy' && in_array($type, array('mine', 'createdby'))) continue;
 
     if($canExport && $colName == 'id') $col['type'] = 'checkID';
     $cols[$colName] = $col;

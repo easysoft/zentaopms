@@ -118,14 +118,14 @@ fields:
     postfix: ""
     loop: 0
     format: ""
-  - field: addedBy
+  - field: createdBy
     note: "添加者"
     range: admin
     prefix: ""
     postfix: ""
     loop: 0
     format: ""
-  - field: addedDate
+  - field: createdDate
     note: "添加日期"
     range: Y-m-d
     prefix: ""

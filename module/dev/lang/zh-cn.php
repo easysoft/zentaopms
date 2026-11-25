@@ -239,13 +239,13 @@ $lang->dev->fieldDesc['task']['estimate']     = '预计工时，单位小时。'
 $lang->dev->fieldDesc['task']['consumed']     = '已消耗工时，单位小时。';
 $lang->dev->fieldDesc['task']['left']         = '剩余工时，单位小时。';
 $lang->dev->fieldDesc['task']['deadline']     = '截止日期。';
-$lang->dev->fieldDesc['task']['openedBy']     = '创建人，对应 zt_user.account。';
+$lang->dev->fieldDesc['task']['createdBy']     = '创建人，对应 zt_user.account。';
 $lang->dev->fieldDesc['task']['assignedTo']   = '当前指派人，对应 zt_user.account；多人任务用逗号分隔。';
 $lang->dev->fieldDesc['task']['finishedBy']   = '完成任务的人，对应 zt_user.account。';
 $lang->dev->fieldDesc['task']['canceledBy']   = '取消任务的人，对应 zt_user.account。';
 $lang->dev->fieldDesc['task']['closedBy']     = '关闭任务的人，对应 zt_user.account。';
 $lang->dev->fieldDesc['task']['closedReason'] = '任务关闭原因。';
-$lang->dev->fieldDesc['task']['lastEditedBy'] = '最后修改人，对应 zt_user.account。';
+$lang->dev->fieldDesc['task']['editedBy'] = '最后修改人，对应 zt_user.account。';
 $lang->dev->fieldDesc['task']['deleted']      = '软删除标记，0 未删除、1 已删除。';
 
 /* Bug。 */
@@ -270,11 +270,11 @@ $lang->dev->fieldDesc['bug']['type']         = 'Bug 类型，如 codeerror 代�
 $lang->dev->fieldDesc['bug']['resolution']   = '解决方案，如 fixed 已修复、willnotfix 不予解决、duplicate 重复 Bug、bydesign 设计如此、notrepro 无法重现、postponed 延期处理。';
 $lang->dev->fieldDesc['bug']['openedBuild']  = '影响版本，对应 zt_build.id，多个版本用逗号分隔。';
 $lang->dev->fieldDesc['bug']['resolvedBuild'] = '解决版本，对应 zt_build.id。';
-$lang->dev->fieldDesc['bug']['openedBy']     = '创建人，对应 zt_user.account。';
+$lang->dev->fieldDesc['bug']['createdBy']     = '创建人，对应 zt_user.account。';
 $lang->dev->fieldDesc['bug']['assignedTo']   = '当前指派人，对应 zt_user.account。';
 $lang->dev->fieldDesc['bug']['resolvedBy']   = '解决人，对应 zt_user.account。';
 $lang->dev->fieldDesc['bug']['closedBy']     = '关闭人，对应 zt_user.account。';
-$lang->dev->fieldDesc['bug']['lastEditedBy'] = '最后修改人，对应 zt_user.account。';
+$lang->dev->fieldDesc['bug']['editedBy'] = '最后修改人，对应 zt_user.account。';
 $lang->dev->fieldDesc['bug']['deleted']      = '软删除标记，0 未删除、1 已删除。';
 
 /* 需求。Story. */
@@ -295,13 +295,13 @@ $lang->dev->fieldDesc['story']['type']           = '需求类型：story 需求�
 $lang->dev->fieldDesc['story']['category']       = '需求类别：feature 功能、interface 接口、performance 性能、safe 安全、experience 体验、improve 改进、other 其他。';
 $lang->dev->fieldDesc['story']['pri']            = '优先级，数字越小优先级越高。';
 $lang->dev->fieldDesc['story']['estimate']       = '预计工时，单位小时。';
-$lang->dev->fieldDesc['story']['openedBy']       = '创建人，对应 zt_user.account。';
+$lang->dev->fieldDesc['story']['createdBy']       = '创建人，对应 zt_user.account。';
 $lang->dev->fieldDesc['story']['assignedTo']     = '当前指派人，对应 zt_user.account。';
 $lang->dev->fieldDesc['story']['changedBy']      = '最近变更人，对应 zt_user.account。';
 $lang->dev->fieldDesc['story']['closedBy']       = '关闭人，对应 zt_user.account。';
 $lang->dev->fieldDesc['story']['retractedBy']    = '撤回人，对应 zt_user.account。';
 $lang->dev->fieldDesc['story']['submitedBy']     = '提交评审人，对应 zt_user.account。';
-$lang->dev->fieldDesc['story']['lastEditedBy']   = '最后修改人，对应 zt_user.account。';
+$lang->dev->fieldDesc['story']['editedBy']   = '最后修改人，对应 zt_user.account。';
 $lang->dev->fieldDesc['story']['deleted']        = '软删除标记，0 未删除、1 已删除。';
 
 /* 项目与项目集。Project and program. */
@@ -311,10 +311,10 @@ $lang->dev->fieldDesc['project']['type']         = '对象类型：project 项�
 $lang->dev->fieldDesc['project']['model']        = '项目管理模型：scrum 敏捷、waterfall 瀑布、kanban 看板等。';
 $lang->dev->fieldDesc['project']['status']       = '状态：wait 未开始、doing 进行中、suspended 已挂起、closed 已关闭。';
 $lang->dev->fieldDesc['project']['acl']          = '访问控制：open 公开、private 私有、custom 自定义。';
-$lang->dev->fieldDesc['project']['openedBy']     = '创建人，对应 zt_user.account。';
+$lang->dev->fieldDesc['project']['createdBy']     = '创建人，对应 zt_user.account。';
 $lang->dev->fieldDesc['project']['closedBy']     = '关闭人，对应 zt_user.account。';
 $lang->dev->fieldDesc['project']['canceledBy']   = '取消人，对应 zt_user.account。';
-$lang->dev->fieldDesc['project']['lastEditedBy'] = '最后修改人，对应 zt_user.account。';
+$lang->dev->fieldDesc['project']['editedBy'] = '最后修改人，对应 zt_user.account。';
 $lang->dev->fieldDesc['project']['deleted']      = '软删除标记，0 未删除、1 已删除。';
 
 /* 产品。Product. */
@@ -364,11 +364,11 @@ $lang->dev->fieldDesc['case']['type']          = '用例类型：feature 功能�
 $lang->dev->fieldDesc['case']['stage']         = '适用阶段，如 unittest 单元测试阶段、feature 功能测试阶段、intergrate 集成测试阶段、system 系统测试阶段、smoke 冒烟测试阶段、bvt 版本验证阶段。';
 $lang->dev->fieldDesc['case']['status']        = '状态：normal 正常、blocked 被阻塞、investigate 研究中、wait 待评审、reviewing 评审中、pass 已通过、fail 失败。';
 $lang->dev->fieldDesc['case']['pri']           = '优先级，数字越小优先级越高。';
-$lang->dev->fieldDesc['case']['openedBy']      = '创建人，对应 zt_user.account。';
+$lang->dev->fieldDesc['case']['createdBy']      = '创建人，对应 zt_user.account。';
 $lang->dev->fieldDesc['case']['scriptedBy']    = '脚本创建人，对应 zt_user.account。';
 $lang->dev->fieldDesc['case']['lastRunner']    = '最近执行人，对应 zt_user.account。';
 $lang->dev->fieldDesc['case']['lastRunResult'] = '最近执行结果：pass 通过、fail 失败、blocked 阻塞。';
-$lang->dev->fieldDesc['case']['lastEditedBy']  = '最后修改人，对应 zt_user.account。';
+$lang->dev->fieldDesc['case']['editedBy']  = '最后修改人，对应 zt_user.account。';
 $lang->dev->fieldDesc['case']['deleted']       = '软删除标记，0 未删除、1 已删除。';
 
 /* 测试单。Test task. */
@@ -392,7 +392,7 @@ $lang->dev->fieldDesc['doc']['module']     = '所属目录，对应 zt_module.id
 $lang->dev->fieldDesc['doc']['parent']     = '父文档，对应 zt_doc.id；0 表示顶级文档。';
 $lang->dev->fieldDesc['doc']['type']       = '文档类型，如 text 富文本、markdown 等。';
 $lang->dev->fieldDesc['doc']['status']     = '状态：normal 正常、draft 草稿。';
-$lang->dev->fieldDesc['doc']['addedBy']    = '创建人，对应 zt_user.account。';
+$lang->dev->fieldDesc['doc']['createdBy']    = '创建人，对应 zt_user.account。';
 $lang->dev->fieldDesc['doc']['editedBy']   = '最后编辑人，对应 zt_user.account。';
 $lang->dev->fieldDesc['doc']['assignedTo'] = '指派给，对应 zt_user.account。';
 $lang->dev->fieldDesc['doc']['deleted']    = '软删除标记，0 未删除、1 已删除。';
@@ -420,7 +420,7 @@ $lang->dev->fieldDesc['file']['objectType'] = '关联对象的类型，取值是
 $lang->dev->fieldDesc['file']['objectID']   = '关联对象的 ID，具体指向哪张表由 objectType 决定。';
 $lang->dev->fieldDesc['file']['pathname']   = '附件的存储路径和文件名。';
 $lang->dev->fieldDesc['file']['gid']        = '附件分组，同一分组内的附件属于同一次上传。';
-$lang->dev->fieldDesc['file']['addedBy']    = '上传人，对应 zt_user.account。';
+$lang->dev->fieldDesc['file']['createdBy']    = '上传人，对应 zt_user.account。';
 $lang->dev->fieldDesc['file']['extra']      = '附件的扩展信息，如图片尺寸等。';
 $lang->dev->fieldDesc['file']['deleted']    = '软删除标记，0 未删除、1 已删除。';
 

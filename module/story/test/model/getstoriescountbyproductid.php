@@ -27,7 +27,7 @@ $story->type->range('requirement{8},story{7}');
 $story->status->range('draft{3},active{4},closed{3},changing{2},reviewing{2},launched{1}');
 $story->deleted->range('0{14},1{1}');
 $story->title->range('需求标题{15}');
-$story->openedBy->range('admin{8},user1{4},user2{3}');
+$story->createdBy->range('admin{8},user1{4},user2{3}');
 $story->assignedTo->range('admin{5},user1{5},user2{5}');
 $story->version->range('1{12},2{2},3{1}');
 $story->gen(15);

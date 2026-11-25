@@ -8,7 +8,7 @@ class viewPage extends page
             /*运营管理界面*/
             'storyName'        => "//*[@id='mainContent']/div/div[1]/div[1]/span[2]",
             'TargetLife'       => "//*[@id='mainContent']/div/div[2]/div[2]/div[1]/div[1]/ul/li[2]/a",
-            'openedBy'         => "//*[@id='mainContent']/div/div[2]/div[2]//div[2]/div[2]//div[1]/div[3]/div[2]//span",
+            'createdBy'         => "//*[@id='mainContent']/div/div[2]/div[2]//div[2]/div[2]//div[1]/div[3]/div[2]//span",
             'storyStatus'      => '//*[@id="zin_projectstory_view_tabPane"]/div/div[2]/div[2]/span',
             'targetLife'       => '//*[@id="mainContent"]/div/div[2]/div[2]/div[1]/div[1]/ul/li[2]',
             'assignTo'         => '//*[@id="zin_projectstory_view_tabPane_1"]/div/div[2]/div[2]',

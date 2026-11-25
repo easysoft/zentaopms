@@ -26,8 +26,8 @@ $file->extension->range('jpg,png,gif');
 $file->size->range('1024,2048,3072');
 $file->objectType->range('mail,mail,mail');
 $file->objectID->range('1-3');
-$file->addedBy->range('admin');
-$file->addedDate->range('`2023-01-01 10:00:00`');
+$file->createdBy->range('admin');
+$file->createdDate->range('`2023-01-01 10:00:00`');
 $file->gen(3);
 
 su('admin');

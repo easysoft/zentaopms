@@ -27,4 +27,4 @@ fields:
 
 - field: sql
   note: SQL查询语句
-  range: '1=1','id>0','status="active"','deleted="0"','type="bug"','priority>1','status in ("active","doing")','owner="admin"','openedBy="user1"','id between 1 and 100'
+  range: '1=1','id>0','status="active"','deleted="0"','type="bug"','priority>1','status in ("active","doing")','owner="admin"','createdBy="user1"','id between 1 and 100'

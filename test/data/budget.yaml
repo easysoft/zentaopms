@@ -68,7 +68,7 @@ fields:
     postfix: ""
     loop: 0
     format: ""
-  - field: lastEditedBy
+  - field: editedBy
     note: "最后编辑者"
     from: common.user.v1.yaml
     use: user
@@ -76,7 +76,7 @@ fields:
     postfix: ""
     loop: 0
     format: ""
-  - field: lastEditedDate
+  - field: editedDate
     note: "最后编辑时间"
     from: common.date.v1.yaml
     use: dateA

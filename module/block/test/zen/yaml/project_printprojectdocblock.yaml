@@ -110,19 +110,19 @@ fields:
 - field: vision
   range: rnd
   note: Project vision
-- field: openedBy
+- field: createdBy
   range: admin{8},user1{2}
   note: Opened by user
-- field: openedDate
+- field: createdDate
   range: 2024-01-01 00:00:00
   note: Opened date
 - field: openedVersion
   range: ""
   note: Opened version
-- field: lastEditedBy
+- field: editedBy
   range: ""
   note: Last edited by
-- field: lastEditedDate
+- field: editedDate
   range: ""
   note: Last edited date
 - field: closedBy

@@ -217,13 +217,13 @@ class myModel extends model
         $contribute->myTaskTotal          = (int)$this->dao->select('COUNT(1) AS count')->from(TABLE_TASK)->where('`assignedTo`')->eq($account)->andWhere('deleted')->eq(0)->fetch('count');
         $contribute->myStoryTotal         = (int)$this->dao->select('COUNT(1) AS count')->from(TABLE_STORY)->where('`assignedTo`')->eq($account)->andWhere('deleted')->eq(0)->andWhere('type')->eq('story')->fetch('count');
         $contribute->myBugTotal           = (int)$this->dao->select('COUNT(1) AS count')->from(TABLE_BUG)->where('`assignedTo`')->eq($account)->andWhere('deleted')->eq(0)->fetch('count');
-        $contribute->docCreatedTotal      = (int)$this->dao->select('COUNT(1) AS count')->from(TABLE_DOC)->where('`addedBy`')->eq($account)->andWhere('deleted')->eq('0')->fetch('count');
+        $contribute->docCreatedTotal      = (int)$this->dao->select('COUNT(1) AS count')->from(TABLE_DOC)->where('`createdBy`')->eq($account)->andWhere('deleted')->eq('0')->fetch('count');
         $contribute->ownerProductTotal    = (int)$this->dao->select('COUNT(1) AS count')->from(TABLE_PRODUCT)->where('PO')->eq($account)->andWhere('deleted')->eq('0')->fetch('count');
         $contribute->involvedProjectTotal = (int)$this->dao->select('COUNT(DISTINCT id) AS count')->from(TABLE_PROJECT)
             ->where('deleted')->eq('0')
             ->andWhere('type')->eq('project')
             ->andWhere('id', true)->in($inTeam)
-            ->orWhere('`openedBy`')->eq($account)
+            ->orWhere('`createdBy`')->eq($account)
             ->orWhere('PO')->eq($account)
             ->orWhere('PM')->eq($account)
             ->orWhere('QD')->eq($account)
@@ -288,7 +288,7 @@ class myModel extends model
         if($objectType == 'feedback' || $objectType == 'ticket')
         {
             return $this->dao->select('t1.*,t2.dept')->from($this->config->objectTables[$module])->alias('t1')
-                ->leftJoin(TABLE_USER)->alias('t2')->on('t1.`openedBy` = t2.account')
+                ->leftJoin(TABLE_USER)->alias('t2')->on('t1.`createdBy` = t2.account')
                 ->leftJoin(TABLE_PRODUCT)->alias('t3')->on('t1.product = t3.id')
                 ->where('t1.deleted')->eq(0)
                 ->andWhere('t3.deleted')->eq(0)
@@ -429,7 +429,7 @@ class myModel extends model
         {
             $cases = $this->dao->select('*')->from(TABLE_CASE)->alias('t1')
                 ->where($myTestcaseQuery)
-                ->andWhere('t1.`openedBy`')->eq($this->app->user->account)
+                ->andWhere('t1.`createdBy`')->eq($this->app->user->account)
                 ->andWhere('t1.deleted')->eq(0)
                 ->orderBy($orderBy)
                 ->page($pager)
@@ -1196,7 +1196,7 @@ class myModel extends model
      */
     protected function getAuditObjectOpenedBy(object $object): string
     {
-        if(isset($object->openedBy) && $object->openedBy !== '')  return $object->openedBy;
+        if(isset($object->createdBy) && $object->createdBy !== '')  return $object->createdBy;
         if(isset($object->createdBy) && $object->createdBy !== '') return $object->createdBy;
         if(isset($object->account) && $object->account !== '')    return $object->account;
         return '';
@@ -1246,7 +1246,7 @@ class myModel extends model
             $data->status  = $demand->status;
             $data->product = $demand->product;
             $data->project = 0;
-            $data->openedBy = $this->getAuditObjectOpenedBy($demand);
+            $data->createdBy = $this->getAuditObjectOpenedBy($demand);
 
             $reviewList[$id] = $data;
         }
@@ -1313,12 +1313,12 @@ class myModel extends model
             $data->title     = $story->title;
             $data->type      = 'story';
             $data->storyType = $story->type;
-            $data->time      = $story->openedDate;
+            $data->time      = $story->createdDate;
             $data->status    = $story->status;
             $data->product   = $story->product;
             $data->project   = 0;
             $data->parent    = $story->parent;
-            $data->openedBy  = $this->getAuditObjectOpenedBy($story);
+            $data->createdBy  = $this->getAuditObjectOpenedBy($story);
 
             $reviewList[$storyID] = $data;
         }
@@ -1375,11 +1375,11 @@ class myModel extends model
             $data->id      = $case->id;
             $data->title   = $case->title;
             $data->type    = 'testcase';
-            $data->time    = $case->openedDate;
+            $data->time    = $case->createdDate;
             $data->status  = $case->status;
             $data->product = isset($case->product) ? $case->product : 0;
             $data->project = isset($case->project) ? $case->project : 0;
-            $data->openedBy = $this->getAuditObjectOpenedBy($case);
+            $data->createdBy = $this->getAuditObjectOpenedBy($case);
             $reviewList[] = $data;
         }
 
@@ -1401,7 +1401,7 @@ class myModel extends model
         $server = $this->loadModel('gitfox')->getServer();
         if(!$server) return array();
 
-        $ppms = $this->dao->select("t1.`id`, t1.`title`, IF(t1.`flow`='1', 'pullreq', 'ppm') AS type, t1.`createdDate` AS time, 0 AS product, 0 AS project, t1.`createdBy` AS `openedBy`, t3.definition, t1.`reviewStatus`")->from(TABLE_PPM)->alias('t1')
+        $ppms = $this->dao->select("t1.`id`, t1.`title`, IF(t1.`flow`='1', 'pullreq', 'ppm') AS type, t1.`createdDate` AS time, 0 AS product, 0 AS project, t1.`createdBy` AS `createdBy`, t3.definition, t1.`reviewStatus`")->from(TABLE_PPM)->alias('t1')
             ->leftJoin(TABLE_PPMREVIEWERS)->alias('t2')->on('t1.id = t2.`requestID`')
             ->leftJoin(TABLE_REVIEWFLOW)->alias('t3')->on('t3.repo = t1.`repoID`')
             ->where('t1.status')->ne('closed')
@@ -1524,7 +1524,7 @@ class myModel extends model
             $data->status  = $review->status;
             $data->product = $review->product;
             $data->project = $review->project;
-            $data->openedBy = $this->getAuditObjectOpenedBy($review);
+            $data->createdBy = $this->getAuditObjectOpenedBy($review);
             $reviewList[] = $data;
         }
         return $reviewList;
@@ -1624,11 +1624,11 @@ class myModel extends model
             $data->id      = $feedback->id;
             $data->title   = $feedback->title;
             $data->type    = 'feedback';
-            $data->time    = $feedback->openedDate;
+            $data->time    = $feedback->createdDate;
             $data->status  = $feedback->status;
             $data->product = isset($feedback->product) ? $feedback->product : 0;
             $data->project = isset($feedback->project) ? $feedback->project : 0;
-            $data->openedBy = $this->getAuditObjectOpenedBy($feedback);
+            $data->createdBy = $this->getAuditObjectOpenedBy($feedback);
             $reviewList[] = $data;
         }
 
@@ -1796,7 +1796,7 @@ class myModel extends model
             $review->opinion    = '';
             $review->reviewTime = '';
 
-            $review->openedBy = $this->getAuditObjectOpenedBy($object);
+            $review->createdBy = $this->getAuditObjectOpenedBy($object);
 
             $reviewAction = isset($reviewActions[$objectType][$action->objectID]) ? $reviewActions[$objectType][$action->objectID] : null;
             if(isset($action->action) && in_array($action->action, array('reviewed', 'approvalreview'))) $reviewAction = $action;

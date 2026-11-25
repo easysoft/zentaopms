@@ -38,7 +38,7 @@ $bug->openedBuild = 'trunk';
 $bug->story       = 0;
 $bug->storyTitle  = '';
 $bug->testtask    = 0;
-$bug->openedBy    = 'admin';
+$bug->createdBy    = 'admin';
 $bug->resolvedBy  = '';
 $bug->closedBy    = '';
 

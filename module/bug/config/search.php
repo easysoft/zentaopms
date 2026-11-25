@@ -31,9 +31,9 @@ $config->bug->search['fields']['activatedCount'] = $lang->bug->activatedCount;
 $config->bug->search['fields']['toTask']         = $lang->bug->toTask;
 $config->bug->search['fields']['toStory']        = $lang->bug->toStory;
 
-$config->bug->search['fields']['openedBy']       = $lang->bug->openedBy;
+$config->bug->search['fields']['createdBy']       = $lang->bug->createdBy;
 $config->bug->search['fields']['closedBy']       = $lang->bug->closedBy;
-$config->bug->search['fields']['lastEditedBy']   = $lang->bug->abbr->lastEditedBy;
+$config->bug->search['fields']['editedBy']   = $lang->bug->abbr->editedBy;
 
 if(in_array($config->edition, array('max', 'ipd')))
 {
@@ -45,11 +45,11 @@ $config->bug->search['fields']['mailto']         = $lang->bug->mailto;
 $config->bug->search['fields']['openedBuild']    = $lang->bug->openedBuild;
 $config->bug->search['fields']['resolvedBuild']  = $lang->bug->resolvedBuild;
 
-$config->bug->search['fields']['openedDate']     = $lang->bug->openedDate;
+$config->bug->search['fields']['createdDate']     = $lang->bug->createdDate;
 $config->bug->search['fields']['assignedDate']   = $lang->bug->assignedDate;
 $config->bug->search['fields']['resolvedDate']   = $lang->bug->resolvedDate;
 $config->bug->search['fields']['closedDate']     = $lang->bug->closedDate;
-$config->bug->search['fields']['lastEditedDate'] = $lang->bug->abbr->lastEditedDate;
+$config->bug->search['fields']['editedDate'] = $lang->bug->abbr->editedDate;
 $config->bug->search['fields']['deadline']       = $lang->bug->deadline;
 $config->bug->search['fields']['activatedDate']  = $lang->bug->activatedDate;
 
@@ -78,9 +78,9 @@ $config->bug->search['params']['resolution']    = array('operator' => '=',      
 $config->bug->search['params']['activatedCount']= array('operator' => '>=',      'control' => 'input',  'values' => '');
 $config->bug->search['params']['toTask']        = array('operator' => '=',       'control' => 'input',  'values' => '');
 $config->bug->search['params']['toStory']       = array('operator' => '=',       'control' => 'input',  'values' => '');
-$config->bug->search['params']['openedBy']      = array('operator' => '=',       'control' => 'select', 'values' => 'users');
+$config->bug->search['params']['createdBy']      = array('operator' => '=',       'control' => 'select', 'values' => 'users');
 $config->bug->search['params']['closedBy']      = array('operator' => '=',       'control' => 'select', 'values' => 'users');
-$config->bug->search['params']['lastEditedBy']  = array('operator' => '=',       'control' => 'select', 'values' => 'users');
+$config->bug->search['params']['editedBy']  = array('operator' => '=',       'control' => 'select', 'values' => 'users');
 
 if(in_array($config->edition, array('max', 'ipd')))
 {
@@ -91,10 +91,10 @@ if(in_array($config->edition, array('max', 'ipd')))
 $config->bug->search['params']['mailto']        = array('operator' => 'include', 'control' => 'select', 'values' => 'users');
 $config->bug->search['params']['openedBuild']   = array('operator' => 'include', 'control' => 'select', 'values' => 'builds');
 $config->bug->search['params']['resolvedBuild'] = array('operator' => '=',       'control' => 'select', 'values' => 'builds');
-$config->bug->search['params']['openedDate']    = array('operator' => '=',       'control' => 'date',  'values' => '');
+$config->bug->search['params']['createdDate']    = array('operator' => '=',       'control' => 'date',  'values' => '');
 $config->bug->search['params']['assignedDate']  = array('operator' => '=',       'control' => 'date',  'values' => '');
 $config->bug->search['params']['resolvedDate']  = array('operator' => '=',       'control' => 'date',  'values' => '');
 $config->bug->search['params']['closedDate']    = array('operator' => '=',       'control' => 'date',  'values' => '');
-$config->bug->search['params']['lastEditedDate']= array('operator' => '=',       'control' => 'date',  'values' => '');
+$config->bug->search['params']['editedDate']= array('operator' => '=',       'control' => 'date',  'values' => '');
 $config->bug->search['params']['deadline']      = array('operator' => '=',       'control' => 'date',  'values' => '');
 $config->bug->search['params']['activatedDate'] = array('operator' => '=',       'control' => 'date',  'values' => '');

@@ -28,17 +28,17 @@ $projectTest = new projectModelTest();
 
 $project1 = new stdClass();
 $project1->PM = 'pm1';
-$project1->openedBy = 'admin';
+$project1->createdBy = 'admin';
 $project1->days = 30;
 
 $project2 = new stdClass();
 $project2->PM = 'user1';
-$project2->openedBy = 'user1';
+$project2->createdBy = 'user1';
 $project2->days = 0;
 
 $emptyProject = new stdClass();
 $emptyProject->PM = '';
-$emptyProject->openedBy = '';
+$emptyProject->createdBy = '';
 $emptyProject->days = 0;
 
 r($projectTest->addTeamMembersTest(1, $project1, array('user1', 'user2', 'dev1')))   && p() && e('1');

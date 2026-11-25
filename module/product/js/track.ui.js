@@ -78,7 +78,7 @@ window.getItem = function(info)
         info.item.titleAttrs = {'title' : title};
 
         info.item.content.push({html: ''});
-        info.item.content.push({html: (users[info.item.addedBy] ? users[info.item.addedBy] : info.item.addedBy)});
+        info.item.content.push({html: (users[info.item.createdBy] ? users[info.item.createdBy] : info.item.createdBy)});
     }
     else if(col == 'design')
     {

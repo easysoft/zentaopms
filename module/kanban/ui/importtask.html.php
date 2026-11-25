@@ -90,7 +90,7 @@ foreach($tasks as $task)
 $tasks = initTableData($tasks, $config->my->task->dtable->fieldList, $this->task);
 
 /* 弹窗任务列表固定字段：ID、任务名称、P、状态、指派人、进度、预计、消耗、剩余、所属项目、所属执行、预计开始、截止、实际开始、实际完成、创建者、完成者。 */
-$taskColumnList = array('id', 'name', 'pri', 'status', 'assignedTo', 'progress', 'estimate', 'consumed', 'left', 'projectName', 'executionName', 'estStarted', 'deadline', 'realStarted', 'finishedDate', 'openedBy', 'finishedBy');
+$taskColumnList = array('id', 'name', 'pri', 'status', 'assignedTo', 'progress', 'estimate', 'consumed', 'left', 'projectName', 'executionName', 'estStarted', 'deadline', 'realStarted', 'finishedDate', 'createdBy', 'finishedBy');
 $cols = array();
 foreach($taskColumnList as $field)
 {

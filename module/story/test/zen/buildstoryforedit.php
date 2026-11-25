@@ -27,7 +27,7 @@ $story->type->range('story{8},requirement{2}');
 $story->status->range('active{3},draft{3},changing{2},closed{2}');
 $story->stage->range('wait{4},planned{3},developed{3}');
 $story->plan->range('1,2,3,1,2{5}');
-$story->openedBy->range('admin,user1,user2{8}');
+$story->createdBy->range('admin,user1,user2{8}');
 $story->assignedTo->range('admin,user1,user2{8}');
 $story->closedBy->range('admin,user1,{8}');
 $story->closedReason->range('done,cancel,{8}');

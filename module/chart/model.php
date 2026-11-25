@@ -226,6 +226,7 @@ class chartModel extends model
      */
     public function getEchartOptions(object $chart): array
     {
+        $chart    = olapSqlResolver::resolveObject($chart, (string)($chart->driver ?: $this->config->db->driver), (string)$this->config->db->prefix, $this->app->service('olap')->engine());
         $settings = current($chart->settings);
         $type     = $settings['type'];
         $driver   = $chart->driver;

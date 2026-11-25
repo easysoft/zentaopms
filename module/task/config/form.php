@@ -25,8 +25,8 @@ $config->task->form->create['estStarted']   = array('type' => 'date',     'requi
 $config->task->form->create['deadline']     = array('type' => 'date',     'required' => false, 'default' => null);
 $config->task->form->create['vision']       = array('type' => 'string',   'required' => false, 'default' => $config->vision);
 $config->task->form->create['status']       = array('type' => 'string',   'required' => false, 'default' => 'wait');
-$config->task->form->create['openedBy']     = array('type' => 'string',   'required' => false, 'default' => $account);
-$config->task->form->create['openedDate']   = array('type' => 'datetime', 'required' => false, 'default' => $now);
+$config->task->form->create['createdBy']     = array('type' => 'string',   'required' => false, 'default' => $account);
+$config->task->form->create['createdDate']   = array('type' => 'datetime', 'required' => false, 'default' => $now);
 $config->task->form->create['version']      = array('type' => 'int',      'required' => false, 'default' => 1);
 $config->task->form->create['storyVersion'] = array('type' => 'int',      'required' => false, 'default' => 1);
 $config->task->form->create['uid']          = array('type' => 'int',      'required' => false, 'default' => 0);
@@ -37,8 +37,8 @@ $config->task->form->assign = array();
 $config->task->form->assign['assignedTo']     = array('type' => 'string',   'required' => false, 'default' => '');
 $config->task->form->assign['assignedDate']   = array('type' => 'datetime', 'required' => false, 'default' => $now);
 $config->task->form->assign['left']           = array('type' => 'float',    'required' => false, 'default' => 0);
-$config->task->form->assign['lastEditedBy']   = array('type' => 'string',   'required' => false, 'default' => $account);
-$config->task->form->assign['lastEditedDate'] = array('type' => 'datetime', 'required' => false, 'default' => $now);
+$config->task->form->assign['editedBy']   = array('type' => 'string',   'required' => false, 'default' => $account);
+$config->task->form->assign['editedDate'] = array('type' => 'datetime', 'required' => false, 'default' => $now);
 $config->task->form->assign['comment']        = array('type' => 'string',   'required' => false, 'default' => '', 'control' => 'editor');
 
 $config->task->form->cancel = array();
@@ -50,7 +50,7 @@ $config->task->form->manageTeam['status']         = array('type' => 'string',   
 $config->task->form->manageTeam['estimate']       = array('type' => 'float',    'required' => false, 'default' => 0);
 $config->task->form->manageTeam['left']           = array('type' => 'float',    'required' => false, 'default' => 0);
 $config->task->form->manageTeam['consumed']       = array('type' => 'float',    'required' => false, 'default' => 0);
-$config->task->form->manageTeam['lastEditedDate'] = array('type' => 'datetime', 'required' => false, 'default' => $now);
+$config->task->form->manageTeam['editedDate'] = array('type' => 'datetime', 'required' => false, 'default' => $now);
 $config->task->form->manageTeam['assignedDate']   = array('type' => 'string',   'required' => false, 'default' => $now);
 
 $config->task->form->edit = array();
@@ -81,8 +81,8 @@ $config->task->form->edit['canceledDate']   = array('type' => 'datetime', 'requi
 $config->task->form->edit['closedBy']       = array('type' => 'string',   'required' => false, 'default' => '');
 $config->task->form->edit['closedReason']   = array('type' => 'string',   'required' => false, 'default' => '');
 $config->task->form->edit['closedDate']     = array('type' => 'datetime', 'required' => false, 'default' => null);
-$config->task->form->edit['lastEditedBy']   = array('type' => 'string',   'required' => false, 'default' => $account);
-$config->task->form->edit['lastEditedDate'] = array('type' => 'datetime', 'required' => false, 'default' => $now);
+$config->task->form->edit['editedBy']   = array('type' => 'string',   'required' => false, 'default' => $account);
+$config->task->form->edit['editedDate'] = array('type' => 'datetime', 'required' => false, 'default' => $now);
 $config->task->form->edit['deleteFiles']    = array('type' => 'array',    'required' => false, 'default' => array());
 $config->task->form->edit['renameFiles']    = array('type' => 'array',    'required' => false, 'default' => array());
 
@@ -111,8 +111,8 @@ $config->task->form->batchedit['estimate']       = array('type' => 'float',    '
 $config->task->form->batchedit['consumed']       = array('type' => 'float',    'required' => false, 'default' => 0);
 $config->task->form->batchedit['left']           = array('type' => 'float',    'required' => false, 'default' => 0);
 $config->task->form->batchedit['mailto']         = array('type' => 'array',    'required' => false, 'default' => '', 'filter' => 'join');
-$config->task->form->batchedit['lastEditedBy']   = array('type' => 'string',   'required' => false, 'default' => $account, 'layout' => false);
-$config->task->form->batchedit['lastEditedDate'] = array('type' => 'datetime', 'required' => false, 'default' => $now, 'layout' => false);
+$config->task->form->batchedit['editedBy']   = array('type' => 'string',   'required' => false, 'default' => $account, 'layout' => false);
+$config->task->form->batchedit['editedDate'] = array('type' => 'datetime', 'required' => false, 'default' => $now, 'layout' => false);
 
 $config->task->form->batchcreate = array();
 $config->task->form->batchcreate['module']        = array('type' => 'int',      'required' => false, 'default' => 0);
@@ -131,14 +131,14 @@ $config->task->form->batchcreate['deadline']      = array('type' => 'date',     
 $config->task->form->batchcreate['desc']          = array('type' => 'string',   'required' => false, 'default' => '');
 $config->task->form->batchcreate['lane']          = array('type' => 'int',      'required' => false, 'default' => 0);
 $config->task->form->batchcreate['column']        = array('type' => 'int',      'required' => false, 'default' => 0);
-$config->task->form->batchcreate['openedBy']      = array('type' => 'string',   'required' => false, 'default' => $account, 'layout' => false);
-$config->task->form->batchcreate['openedDate']    = array('type' => 'datetime', 'required' => false, 'default' => $now, 'layout' => false);
+$config->task->form->batchcreate['createdBy']      = array('type' => 'string',   'required' => false, 'default' => $account, 'layout' => false);
+$config->task->form->batchcreate['createdDate']    = array('type' => 'datetime', 'required' => false, 'default' => $now, 'layout' => false);
 $config->task->form->batchcreate['vision']        = array('type' => 'string',   'required' => false, 'default' => $config->vision, 'layout' => false);
 $config->task->form->batchcreate['level']         = array('type' => 'string',   'required' => false, 'default' => 0, 'layout' => false);
 
 $config->task->form->pause = array();
-$config->task->form->pause['lastEditedBy']   = array('type' => 'string',   'required' => false, 'default' => $account);
-$config->task->form->pause['lastEditedDate'] = array('type' => 'datetime', 'required' => false, 'default' => $now);
+$config->task->form->pause['editedBy']   = array('type' => 'string',   'required' => false, 'default' => $account);
+$config->task->form->pause['editedDate'] = array('type' => 'datetime', 'required' => false, 'default' => $now);
 $config->task->form->pause['status']         = array('type' => 'string',   'required' => false, 'default' => 'pause');
 $config->task->form->pause['comment']        = array('type' => 'string',   'required' => false, 'default' => '', 'control' => 'editor');
 
@@ -150,8 +150,8 @@ $config->task->form->activate['comment']        = array('type' => 'string',   'r
 $config->task->form->activate['status']         = array('type' => 'string',   'required' => false, 'default' => 'doing');
 $config->task->form->activate['activatedDate']  = array('type' => 'datetime', 'required' => false, 'default' => $now);
 $config->task->form->activate['assignedDate']   = array('type' => 'datetime', 'required' => false, 'default' => $now);
-$config->task->form->activate['lastEditedBy']   = array('type' => 'string',   'required' => false, 'default' => $account);
-$config->task->form->activate['lastEditedDate'] = array('type' => 'datetime', 'required' => false, 'default' => $now);
+$config->task->form->activate['editedBy']   = array('type' => 'string',   'required' => false, 'default' => $account);
+$config->task->form->activate['editedDate'] = array('type' => 'datetime', 'required' => false, 'default' => $now);
 $config->task->form->activate['finishedBy']     = array('type' => 'string',   'required' => false, 'default' => '');
 $config->task->form->activate['canceledBy']     = array('type' => 'string',   'required' => false, 'default' => '');
 $config->task->form->activate['closedBy']       = array('type' => 'string',   'required' => false, 'default' => '');
@@ -166,8 +166,8 @@ $config->task->form->start['consumed']       = array('type' => 'float',    'requ
 $config->task->form->start['left']           = array('type' => 'float',    'required' => false, 'default' => 0);
 $config->task->form->start['assignedTo']     = array('type' => 'string',   'required' => false, 'default' => '');
 $config->task->form->start['realStarted']    = array('type' => 'datetime', 'required' => false, 'default' => null);
-$config->task->form->start['lastEditedBy']   = array('type' => 'string',   'required' => false, 'default' => $account);
-$config->task->form->start['lastEditedDate'] = array('type' => 'datetime', 'required' => false, 'default' => $now);
+$config->task->form->start['editedBy']   = array('type' => 'string',   'required' => false, 'default' => $account);
+$config->task->form->start['editedDate'] = array('type' => 'datetime', 'required' => false, 'default' => $now);
 $config->task->form->start['comment']        = array('type' => 'string',   'required' => false, 'default' => '', 'control' => 'editor');
 
 $config->task->form->finish = array();
@@ -177,11 +177,11 @@ $config->task->form->finish['consumed']        = array('type' => 'float',    're
 $config->task->form->finish['assignedTo']      = array('type' => 'string',   'required' => false, 'default' => '');
 $config->task->form->finish['status']          = array('type' => 'string',   'required' => false, 'default' => 'done');
 $config->task->form->finish['finishedDate']    = array('type' => 'datetime', 'required' => false, 'default' => $now);
-$config->task->form->finish['lastEditedDate']  = array('type' => 'datetime', 'required' => false, 'default' => $now);
+$config->task->form->finish['editedDate']  = array('type' => 'datetime', 'required' => false, 'default' => $now);
 $config->task->form->finish['assignedDate']    = array('type' => 'string',   'required' => false, 'default' => $now);
 $config->task->form->finish['finishedBy']      = array('type' => 'string',   'required' => false, 'default' => $account);
-$config->task->form->finish['lastEditedBy']    = array('type' => 'string',   'required' => false, 'default' => $account);
-$config->task->form->finish['lastEditedDate']  = array('type' => 'datetime', 'required' => false, 'default' => $now);
+$config->task->form->finish['editedBy']    = array('type' => 'string',   'required' => false, 'default' => $account);
+$config->task->form->finish['editedDate']  = array('type' => 'datetime', 'required' => false, 'default' => $now);
 $config->task->form->finish['comment']         = array('type' => 'string',   'required' => false, 'default' => '', 'control' => 'editor');
 
 $config->task->form->close = array();
@@ -190,8 +190,8 @@ $config->task->form->close['assignedTo']     = array('type' => 'string',   'requ
 $config->task->form->close['assignedDate']   = array('type' => 'datetime', 'required' => false, 'default' => $now);
 $config->task->form->close['closedBy']       = array('type' => 'string',   'required' => false, 'default' => $account);
 $config->task->form->close['closedDate']     = array('type' => 'datetime', 'required' => false, 'default' => $now);
-$config->task->form->close['lastEditedBy']   = array('type' => 'string',   'required' => false, 'default' => $account);
-$config->task->form->close['lastEditedDate'] = array('type' => 'datetime', 'required' => false, 'default' => $now);
+$config->task->form->close['editedBy']   = array('type' => 'string',   'required' => false, 'default' => $account);
+$config->task->form->close['editedDate'] = array('type' => 'datetime', 'required' => false, 'default' => $now);
 $config->task->form->close['comment']        = array('type' => 'string',   'required' => false, 'default' => '', 'control' => 'editor');
 
 $config->task->form->testTask->create = array();

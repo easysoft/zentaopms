@@ -69,7 +69,7 @@ $config->my->story->dtable->fieldList['moduleTitle']['sortType'] = false;
 $config->my->story->dtable->fieldList['moduleTitle']['group']    = 3;
 
 /* 弹窗需求列表固定字段：ID、需求名称、所属产品、所属模块、创建者、指派给、预计、状态、阶段。 */
-$storyColumnList = array('id', 'title', 'productTitle', 'moduleTitle', 'openedBy', 'assignedTo', 'estimate', 'status', 'stage');
+$storyColumnList = array('id', 'title', 'productTitle', 'moduleTitle', 'createdBy', 'assignedTo', 'estimate', 'status', 'stage');
 $cols = array();
 foreach($storyColumnList as $field)
 {

@@ -37,10 +37,10 @@ fields:
   note: 结束日期
   range: 2024-12-31{10}
   format: YYYY-MM-DD
-- field: openedBy
+- field: createdBy
   note: 创建者
   range: admin{5}, user1{3}, user2{2}
-- field: openedDate
+- field: createdDate
   note: 创建日期
   range: 2024-01-01 00:00:00{10}
   format: YYYY-MM-DD hh:mm:ss

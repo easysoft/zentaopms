@@ -91,7 +91,7 @@ $config->repo->form->addBug['assignedTo']    = array('required' => false, 'type'
 $config->repo->form->addBug['steps']         = array('required' => false, 'type' => 'string', 'default' => '', 'control' => 'editor');
 $config->repo->form->addBug['fromRevision']  = array('required' => false, 'type' => 'string', 'default' => '');
 $config->repo->form->addBug['severity']      = array('required' => false, 'type' => 'int',    'default' => 3);
-$config->repo->form->addBug['openedDate']    = array('required' => false, 'type' => 'string', 'default' => $now);
+$config->repo->form->addBug['createdDate']    = array('required' => false, 'type' => 'string', 'default' => $now);
 $config->repo->form->addBug['assignedDate']  = array('required' => false, 'type' => 'string', 'default' => $now);
 $config->repo->form->addBug['openedBuild']   = array('required' => false, 'type' => 'string', 'default' => 'trunk');
 

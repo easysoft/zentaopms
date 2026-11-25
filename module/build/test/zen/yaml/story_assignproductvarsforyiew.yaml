@@ -76,11 +76,11 @@ fields:
   note: 版本号
   range: 1{8}, 2{2}
   format: ""
-- field: openedBy
+- field: createdBy
   note: 创建人
   range: 'admin{4}, user1{3}, user2{3}'
   format: ""
-- field: openedDate
+- field: createdDate
   note: 创建时间
   range: '2024-01-01{3}, 2024-01-15{4}, 2024-02-01{3}'
   format: ""
@@ -92,11 +92,11 @@ fields:
   note: 指派时间
   range: '2024-01-02{3}, 2024-01-16{3}, 2024-02-02{2}, 0000-00-00 00:00:00{2}'
   format: ""
-- field: lastEditedBy
+- field: editedBy
   note: 最后编辑人
   range: 'admin{4}, user1{3}, user2{3}'
   format: ""
-- field: lastEditedDate
+- field: editedDate
   note: 最后编辑时间
   range: '2024-01-03{3}, 2024-01-17{4}, 2024-02-03{3}'
   format: ""

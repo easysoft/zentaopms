@@ -37,8 +37,8 @@ $config->story->form->create['modules']     = array('type' => 'array',   'contro
 $config->story->form->create['plans']       = array('type' => 'array',   'control' => 'select',       'required' => false, 'default' => 0, 'options' => array());
 $config->story->form->create['vision']      = array('type' => 'string',  'control' => '',             'required' => false, 'default' => $config->vision);
 $config->story->form->create['version']     = array('type' => 'int',     'control' => '',             'required' => false, 'default' => 1);
-$config->story->form->create['openedBy']    = array('type' => 'string',  'control' => '',             'required' => false, 'default' => $account);
-$config->story->form->create['openedDate']  = array('type' => 'string',  'control' => '',             'required' => false, 'default' => helper::now());
+$config->story->form->create['createdBy']    = array('type' => 'string',  'control' => '',             'required' => false, 'default' => $account);
+$config->story->form->create['createdDate']  = array('type' => 'string',  'control' => '',             'required' => false, 'default' => helper::now());
 
 $config->story->form->edit = array();
 $config->story->form->edit['product']        = array('type' => 'int',     'control' => 'select',       'required' => false, 'default' => 0,  'options' => array());
@@ -119,8 +119,8 @@ $config->story->form->batchclose['duplicateStory'] = array('type' => 'int',    '
 
 $config->story->form->assignTo = array();
 $config->story->form->assignTo['assignedTo']     = array('type' => 'string',   'control' => 'picker', 'required' => false, 'default' => '');
-$config->story->form->assignTo['lastEditedBy']   = array('type' => 'string',   'control' => 'hidden', 'required' => false, 'default' => $account);
-$config->story->form->assignTo['lastEditedDate'] = array('type' => 'datetime', 'control' => 'hidden', 'required' => false, 'default' => $now);
+$config->story->form->assignTo['editedBy']   = array('type' => 'string',   'control' => 'hidden', 'required' => false, 'default' => $account);
+$config->story->form->assignTo['editedDate'] = array('type' => 'datetime', 'control' => 'hidden', 'required' => false, 'default' => $now);
 $config->story->form->assignTo['assignedDate']   = array('type' => 'datetime', 'control' => 'hidden', 'required' => false, 'default' => $now);
 
 $config->story->form->change = array();
@@ -131,7 +131,7 @@ $config->story->form->change['spec']           = array('type' => 'string',  'con
 $config->story->form->change['verify']         = array('type' => 'string',  'control' => 'editor',       'required' => false, 'default' => '');
 $config->story->form->change['relievedTwins']  = array('type' => 'string',  'control' => 'text',         'required' => false, 'default' => '1');
 $config->story->form->change['status']         = array('type' => 'string',  'control' => 'hidden',       'required' => false, 'default' => '');
-$config->story->form->change['lastEditedDate'] = array('type' => 'string',  'control' => 'hidden',       'required' => false, 'default' => '');
+$config->story->form->change['editedDate'] = array('type' => 'string',  'control' => 'hidden',       'required' => false, 'default' => '');
 $config->story->form->change['deleteFiles']    = array('type' => 'array',   'control' => 'hidden',       'required' => false, 'default' => array());
 $config->story->form->change['renameFiles']    = array('type' => 'array',   'control' => 'hidden',       'required' => false, 'default' => array());
 
@@ -147,8 +147,8 @@ $config->story->form->review['duplicateStory'] = array('type' => 'string', 'cont
 $config->story->form->activate = array();
 $config->story->form->activate['assignedTo']      = array('type' => 'string',   'required' => false, 'default' => '');
 $config->story->form->activate['activatedDate']   = array('type' => 'datetime', 'required' => false, 'default' => $now);
-$config->story->form->activate['lastEditedDate']  = array('type' => 'datetime', 'required' => false, 'default' => $now);
-$config->story->form->activate['lastEditedBy']    = array('type' => 'string',   'required' => false, 'default' => $account);
+$config->story->form->activate['editedDate']  = array('type' => 'datetime', 'required' => false, 'default' => $now);
+$config->story->form->activate['editedBy']    = array('type' => 'string',   'required' => false, 'default' => $account);
 $config->story->form->activate['closedBy']        = array('type' => 'string',   'required' => false, 'default' => '');
 $config->story->form->activate['closedReason']    = array('type' => 'string',   'required' => false, 'default' => '');
 $config->story->form->activate['closedDate']      = array('type' => 'datetime', 'required' => false, 'default' => null);
@@ -161,8 +161,8 @@ $config->story->form->activate['retractedDate']   = array('type' => 'datetime', 
 $config->story->form->close = array();
 $config->story->form->close['status']         = array('type' => 'string',   'required' => false, 'default' => 'closed');
 $config->story->form->close['stage']          = array('type' => 'string',   'required' => false, 'default' => 'closed');
-$config->story->form->close['lastEditedDate'] = array('type' => 'datetime', 'required' => false, 'default' => $now);
-$config->story->form->close['lastEditedBy']   = array('type' => 'string',   'required' => false, 'default' => $account);
+$config->story->form->close['editedDate'] = array('type' => 'datetime', 'required' => false, 'default' => $now);
+$config->story->form->close['editedBy']   = array('type' => 'string',   'required' => false, 'default' => $account);
 $config->story->form->close['closedBy']       = array('type' => 'string',   'required' => false, 'default' => $account);
 $config->story->form->close['closedReason']   = array('type' => 'string',   'required' => false, 'default' => '');
 $config->story->form->close['closedDate']     = array('type' => 'datetime', 'required' => false, 'default' => $now);
@@ -192,6 +192,6 @@ $config->story->form->batchToTask['deadline']   = array('type' => 'date',   'req
 $config->story->form->batchToTask['pri']        = array('type' => 'int',    'required' => false, 'default' => 3);
 $config->story->form->batchToTask['status']     = array('type' => 'string', 'required' => false, 'default' => 'wait');
 $config->story->form->batchToTask['vision']     = array('type' => 'string', 'required' => false, 'default' => 'rnd');
-$config->story->form->batchToTask['openedBy']   = array('type' => 'string', 'required' => false, 'default' => $account);
-$config->story->form->batchToTask['openedDate'] = array('type' => 'string', 'required' => false, 'default' => $now);
+$config->story->form->batchToTask['createdBy']   = array('type' => 'string', 'required' => false, 'default' => $account);
+$config->story->form->batchToTask['createdDate'] = array('type' => 'string', 'required' => false, 'default' => $now);
 $config->story->form->batchToTask['version']    = array('type' => 'int',    'required' => false, 'default' => 1);

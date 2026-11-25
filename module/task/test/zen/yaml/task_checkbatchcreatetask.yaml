@@ -86,13 +86,13 @@ fields:
   range: 2024-01-01 09:00:00{5},2024-01-02 10:00:00{3},2024-01-03 14:00:00{2},'0000-00-00 00:00:00'{10}
   format: ""
 
-- field: openedBy
+- field: createdBy
   note: 由谁创建
   range: admin{15},user1{3},user2{2}
   prefix: ""
   postfix: ""
 
-- field: openedDate
+- field: createdDate
   note: 创建日期
   range: 2024-01-01 08:00:00{8},2024-01-02 09:00:00{6},2024-01-03 10:00:00{6}
   format: ""

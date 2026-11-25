@@ -36,6 +36,6 @@ class taskAssignToEntry extends entry
 
         $task = $this->loadModel('task')->getByID($taskID);
 
-        return $this->send(200, $this->format($task, 'openedDate:time,assignedDate:time,realStarted:time,finishedDate:time,canceledDate:time,closedDate:time,lastEditedDate:time'));
+        return $this->send(200, $this->format($task, 'createdDate:time,assignedDate:time,realStarted:time,finishedDate:time,canceledDate:time,closedDate:time,editedDate:time'));
     }
 }

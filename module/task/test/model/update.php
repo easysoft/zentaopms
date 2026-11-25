@@ -54,7 +54,7 @@ $execution->type->range('sprint{4},kanban{2},stage{3}');
 $execution->parent->range('0');
 $execution->path->range('1-9');
 $execution->status->range('doing');
-$execution->openedBy->range('admin,user1');
+$execution->createdBy->range('admin,user1');
 $execution->begin->range('(-3M)-(+M):1D')->type('timestamp')->format('YYYY-MM-DD');
 $execution->end->range('(+5w)-(+2M):1D')->type('timestamp')->format('YYYY-MM-DD');
 $execution->gen(9);

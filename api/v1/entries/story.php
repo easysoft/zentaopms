@@ -84,7 +84,7 @@ class storyEntry extends entry
         $actionBtnList        = $this->loadModel('common')->buildOperateMenu($story, $story->type);
         $story->actionBtnList = array_column(zget($actionBtnList, 'mainActions', array()), 'icon');
 
-        return $this->send(200, $this->format($story, 'title:decodeHtml,openedBy:user,openedDate:time,assignedTo:user,assignedDate:time,reviewedBy:user,reviewedDate:time,lastEditedBy:user,lastEditedDate:time,closedBy:user,closedDate:time,deleted:bool,mailto:userList'));
+        return $this->send(200, $this->format($story, 'title:decodeHtml,createdBy:user,createdDate:time,assignedTo:user,assignedDate:time,reviewedBy:user,reviewedDate:time,editedBy:user,editedDate:time,closedBy:user,closedDate:time,deleted:bool,mailto:userList'));
     }
 
     /**
@@ -140,7 +140,7 @@ class storyEntry extends entry
         if(!isset($data->data)) return $this->sendError(400, 'error');
 
         $story = $this->story->getByID($storyID);
-        return $this->send(200, $this->format($story, 'openedBy:user,openedDate:time,assignedTo:user,assignedDate:time,reviewedBy:user,reviewedDate:time,lastEditedBy:user,lastEditedDate:time,closedBy:user,closedDate:time,deleted:bool,mailto:userList'));
+        return $this->send(200, $this->format($story, 'createdBy:user,createdDate:time,assignedTo:user,assignedDate:time,reviewedBy:user,reviewedDate:time,editedBy:user,editedDate:time,closedBy:user,closedDate:time,deleted:bool,mailto:userList'));
     }
 
     /**

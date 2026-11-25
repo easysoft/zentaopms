@@ -71,7 +71,7 @@ fields:
   note: 用例状态
   range: normal{3},wait{2}
 
-- field: openedBy
+- field: createdBy
   note: 创建者
   range: admin{3},user1{1},user2{1}
 

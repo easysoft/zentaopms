@@ -197,9 +197,8 @@ $lang->repo->task               = 'Task';
 
 $lang->repo->title      = 'Titre';
 $lang->repo->status     = 'Statut';
-$lang->repo->openedBy   = 'Créé par';
 $lang->repo->assignedTo = 'Assigné à';
-$lang->repo->openedDate = 'Date Création';
+$lang->repo->createdDate = 'Date Création';
 
 $lang->repo->actionInfo     = "Ajouté par %s dans %s";
 $lang->repo->changes        = "Change Log";

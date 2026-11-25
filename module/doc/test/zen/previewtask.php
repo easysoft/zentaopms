@@ -26,7 +26,7 @@ $taskTable->type->range('devel{10},test{5},design{3},study{2}');
 $taskTable->status->range('wait{5},doing{5},done{5},cancel{3},closed{2}');
 $taskTable->pri->range('1{5},2{5},3{5},4{5}');
 $taskTable->assignedTo->range('admin,user1,user2,user3,user4');
-$taskTable->openedBy->range('admin');
+$taskTable->createdBy->range('admin');
 $taskTable->estimate->range('1-10');
 $taskTable->consumed->range('0-5');
 $taskTable->left->range('0-5');

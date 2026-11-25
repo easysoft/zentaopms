@@ -103,14 +103,14 @@ fields:
   postfix: ""
   loop: 0
   format: ""
-- field: openedBy
+- field: createdBy
   note: 创建者
   range: admin{10}
   prefix: ""
   postfix: ""
   loop: 0
   format: ""
-- field: openedDate
+- field: createdDate
   note: 创建日期
   range: '2024-01-01 09:00:00'{10}
   prefix: ""

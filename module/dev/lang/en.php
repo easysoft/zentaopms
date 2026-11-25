@@ -239,13 +239,13 @@ $lang->dev->fieldDesc['task']['estimate']     = 'Estimated hours.';
 $lang->dev->fieldDesc['task']['consumed']     = 'Consumed hours.';
 $lang->dev->fieldDesc['task']['left']         = 'Left hours.';
 $lang->dev->fieldDesc['task']['deadline']     = 'Deadline.';
-$lang->dev->fieldDesc['task']['openedBy']     = 'Creator account, references zt_user.account.';
+$lang->dev->fieldDesc['task']['createdBy']     = 'Creator account, references zt_user.account.';
 $lang->dev->fieldDesc['task']['assignedTo']   = 'Current assignee account, references zt_user.account, comma separated for multi-user tasks.';
 $lang->dev->fieldDesc['task']['finishedBy']   = 'Account who finished the task, references zt_user.account.';
 $lang->dev->fieldDesc['task']['canceledBy']   = 'Account who canceled the task, references zt_user.account.';
 $lang->dev->fieldDesc['task']['closedBy']     = 'Account who closed the task, references zt_user.account.';
 $lang->dev->fieldDesc['task']['closedReason'] = 'Reason why the task was closed.';
-$lang->dev->fieldDesc['task']['lastEditedBy'] = 'Account who last edited the task, references zt_user.account.';
+$lang->dev->fieldDesc['task']['editedBy'] = 'Account who last edited the task, references zt_user.account.';
 $lang->dev->fieldDesc['task']['deleted']      = 'Soft delete flag, 0 not deleted, 1 deleted.';
 
 /* Bug。 */
@@ -270,11 +270,11 @@ $lang->dev->fieldDesc['bug']['type']          = 'Bug type, such as codeerror, co
 $lang->dev->fieldDesc['bug']['resolution']    = 'Resolution, such as fixed, willnotfix, duplicate, bydesign, notrepro, postponed.';
 $lang->dev->fieldDesc['bug']['openedBuild']   = 'Affected build IDs, references zt_build.id, comma separated for multiple builds.';
 $lang->dev->fieldDesc['bug']['resolvedBuild'] = 'Resolved build ID, references zt_build.id.';
-$lang->dev->fieldDesc['bug']['openedBy']      = 'Creator account, references zt_user.account.';
+$lang->dev->fieldDesc['bug']['createdBy']      = 'Creator account, references zt_user.account.';
 $lang->dev->fieldDesc['bug']['assignedTo']    = 'Current assignee account, references zt_user.account.';
 $lang->dev->fieldDesc['bug']['resolvedBy']    = 'Account who resolved the bug, references zt_user.account.';
 $lang->dev->fieldDesc['bug']['closedBy']      = 'Account who closed the bug, references zt_user.account.';
-$lang->dev->fieldDesc['bug']['lastEditedBy']  = 'Account who last edited the bug, references zt_user.account.';
+$lang->dev->fieldDesc['bug']['editedBy']  = 'Account who last edited the bug, references zt_user.account.';
 $lang->dev->fieldDesc['bug']['deleted']       = 'Soft delete flag, 0 not deleted, 1 deleted.';
 
 /* 需求。Story. */
@@ -295,13 +295,13 @@ $lang->dev->fieldDesc['story']['type']           = 'Story type: story, epic, req
 $lang->dev->fieldDesc['story']['category']       = 'Story category: feature, interface, performance, safe, experience, improve, other.';
 $lang->dev->fieldDesc['story']['pri']            = 'Priority, the smaller the number the higher the priority.';
 $lang->dev->fieldDesc['story']['estimate']       = 'Estimated hours.';
-$lang->dev->fieldDesc['story']['openedBy']       = 'Creator account, references zt_user.account.';
+$lang->dev->fieldDesc['story']['createdBy']       = 'Creator account, references zt_user.account.';
 $lang->dev->fieldDesc['story']['assignedTo']     = 'Current assignee account, references zt_user.account.';
 $lang->dev->fieldDesc['story']['changedBy']      = 'Account who last changed the story, references zt_user.account.';
 $lang->dev->fieldDesc['story']['closedBy']       = 'Account who closed the story, references zt_user.account.';
 $lang->dev->fieldDesc['story']['retractedBy']    = 'Account who retracted the story, references zt_user.account.';
 $lang->dev->fieldDesc['story']['submitedBy']     = 'Account who submitted the story for review, references zt_user.account.';
-$lang->dev->fieldDesc['story']['lastEditedBy']   = 'Account who last edited the story, references zt_user.account.';
+$lang->dev->fieldDesc['story']['editedBy']   = 'Account who last edited the story, references zt_user.account.';
 $lang->dev->fieldDesc['story']['deleted']        = 'Soft delete flag, 0 not deleted, 1 deleted.';
 
 /* 项目与项目集。Project and program. */
@@ -311,10 +311,10 @@ $lang->dev->fieldDesc['project']['type']         = 'Object type: project, progra
 $lang->dev->fieldDesc['project']['model']        = 'Project management model: scrum, waterfall, kanban and so on.';
 $lang->dev->fieldDesc['project']['status']       = 'Status: wait, doing, suspended, closed.';
 $lang->dev->fieldDesc['project']['acl']          = 'Access control: open, private, custom.';
-$lang->dev->fieldDesc['project']['openedBy']     = 'Creator account, references zt_user.account.';
+$lang->dev->fieldDesc['project']['createdBy']     = 'Creator account, references zt_user.account.';
 $lang->dev->fieldDesc['project']['closedBy']     = 'Account who closed the project, references zt_user.account.';
 $lang->dev->fieldDesc['project']['canceledBy']   = 'Account who canceled the project, references zt_user.account.';
-$lang->dev->fieldDesc['project']['lastEditedBy'] = 'Account who last edited the project, references zt_user.account.';
+$lang->dev->fieldDesc['project']['editedBy'] = 'Account who last edited the project, references zt_user.account.';
 $lang->dev->fieldDesc['project']['deleted']      = 'Soft delete flag, 0 not deleted, 1 deleted.';
 
 /* 产品。Product. */
@@ -364,11 +364,11 @@ $lang->dev->fieldDesc['case']['type']          = 'Case type: feature, performanc
 $lang->dev->fieldDesc['case']['stage']         = 'Applicable stage, such as unittest, feature, intergrate, system, smoke, bvt.';
 $lang->dev->fieldDesc['case']['status']        = 'Status: normal, blocked, investigate, wait, reviewing, pass, fail.';
 $lang->dev->fieldDesc['case']['pri']           = 'Priority, the smaller the number the higher the priority.';
-$lang->dev->fieldDesc['case']['openedBy']      = 'Creator account, references zt_user.account.';
+$lang->dev->fieldDesc['case']['createdBy']      = 'Creator account, references zt_user.account.';
 $lang->dev->fieldDesc['case']['scriptedBy']    = 'Account who wrote the automation script, references zt_user.account.';
 $lang->dev->fieldDesc['case']['lastRunner']    = 'Account who last ran the case, references zt_user.account.';
 $lang->dev->fieldDesc['case']['lastRunResult'] = 'Last run result: pass, fail, blocked.';
-$lang->dev->fieldDesc['case']['lastEditedBy']  = 'Account who last edited the case, references zt_user.account.';
+$lang->dev->fieldDesc['case']['editedBy']  = 'Account who last edited the case, references zt_user.account.';
 $lang->dev->fieldDesc['case']['deleted']       = 'Soft delete flag, 0 not deleted, 1 deleted.';
 
 /* 测试单。Test task. */
@@ -392,7 +392,7 @@ $lang->dev->fieldDesc['doc']['module']     = 'Catalog ID, references zt_module.i
 $lang->dev->fieldDesc['doc']['parent']     = 'Parent document ID, references zt_doc.id. 0 means top level.';
 $lang->dev->fieldDesc['doc']['type']       = 'Document type, such as text, markdown.';
 $lang->dev->fieldDesc['doc']['status']     = 'Status: normal, draft.';
-$lang->dev->fieldDesc['doc']['addedBy']    = 'Creator account, references zt_user.account.';
+$lang->dev->fieldDesc['doc']['createdBy']    = 'Creator account, references zt_user.account.';
 $lang->dev->fieldDesc['doc']['editedBy']   = 'Account who last edited the document, references zt_user.account.';
 $lang->dev->fieldDesc['doc']['assignedTo'] = 'Assignee account, references zt_user.account.';
 $lang->dev->fieldDesc['doc']['deleted']    = 'Soft delete flag, 0 not deleted, 1 deleted.';
@@ -420,7 +420,7 @@ $lang->dev->fieldDesc['file']['objectType'] = 'Type of the related object, value
 $lang->dev->fieldDesc['file']['objectID']   = 'ID of the related object, the target table is decided by objectType.';
 $lang->dev->fieldDesc['file']['pathname']   = 'Storage path and file name of the file.';
 $lang->dev->fieldDesc['file']['gid']        = 'File group, files uploaded in one request share the same gid.';
-$lang->dev->fieldDesc['file']['addedBy']    = 'Uploader account, references zt_user.account.';
+$lang->dev->fieldDesc['file']['createdBy']    = 'Uploader account, references zt_user.account.';
 $lang->dev->fieldDesc['file']['extra']      = 'Extra info of the file, such as image size.';
 $lang->dev->fieldDesc['file']['deleted']    = 'Soft delete flag, 0 not deleted, 1 deleted.';
 

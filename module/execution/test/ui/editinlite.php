@@ -48,7 +48,7 @@ $project->name->range('项目, 看板1, 看板2');
 $project->hasProduct->range('0');
 $project->begin->range('(-2M)-(-M):1D')->type('timestamp')->format('YY/MM/DD');
 $project->end->range('(+2M)-(+3M):1D')->type('timestamp')->format('YY/MM/DD');
-$project->openedBy->range('user1');
+$project->createdBy->range('user1');
 $project->acl->range('open');
 $project->status->range('wait');
 $project->vision->range('lite');

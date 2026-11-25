@@ -29,10 +29,10 @@ $table->title->range('现有场景1,现有场景2,现有场景3');
 $table->parent->range('0,1,2');
 $table->grade->range('1-3');
 $table->path->range(',1,,2,,1,2,');
-$table->openedBy->range('admin,user1');
-$table->openedDate->range('`2023-01-01 00:00:00`,`2023-02-01 00:00:00`,`2023-03-01 00:00:00`');
-$table->lastEditedBy->range('admin,user1');
-$table->lastEditedDate->range('`2023-01-01 00:00:00`,`2023-02-01 00:00:00`,`2023-03-01 00:00:00`');
+$table->createdBy->range('admin,user1');
+$table->createdDate->range('`2023-01-01 00:00:00`,`2023-02-01 00:00:00`,`2023-03-01 00:00:00`');
+$table->editedBy->range('admin,user1');
+$table->editedDate->range('`2023-01-01 00:00:00`,`2023-02-01 00:00:00`,`2023-03-01 00:00:00`');
 $table->deleted->range('0');
 $table->gen(3);
 

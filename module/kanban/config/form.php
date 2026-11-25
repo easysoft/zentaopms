@@ -16,14 +16,14 @@ $config->kanban->form->editSpace = $config->kanban->form->createSpace;
 $config->kanban->form->activateSpace['status']         = array('type' => 'string',   'required' => true,  'default' => 'active');
 $config->kanban->form->activateSpace['activatedBy']    = array('type' => 'string',   'required' => false, 'default' => '');
 $config->kanban->form->activateSpace['activatedDate']  = array('type' => 'datetime', 'required' => true,  'default' => $now);
-$config->kanban->form->activateSpace['lastEditedBy']   = array('type' => 'string',   'required' => false, 'default' => '');
-$config->kanban->form->activateSpace['lastEditedDate'] = array('type' => 'datetime', 'required' => true,  'default' => $now);
+$config->kanban->form->activateSpace['editedBy']   = array('type' => 'string',   'required' => false, 'default' => '');
+$config->kanban->form->activateSpace['editedDate'] = array('type' => 'datetime', 'required' => true,  'default' => $now);
 
 $config->kanban->form->closeSpace['status']         = array('type' => 'string',   'required' => true,  'default' => 'closed');
 $config->kanban->form->closeSpace['closedBy']       = array('type' => 'string',   'required' => false, 'default' => '');
 $config->kanban->form->closeSpace['closedDate']     = array('type' => 'datetime', 'required' => true,  'default' => $now);
-$config->kanban->form->closeSpace['lastEditedBy']   = array('type' => 'string',   'required' => false, 'default' => '');
-$config->kanban->form->closeSpace['lastEditedDate'] = array('type' => 'datetime', 'required' => true,  'default' => $now);
+$config->kanban->form->closeSpace['editedBy']   = array('type' => 'string',   'required' => false, 'default' => '');
+$config->kanban->form->closeSpace['editedDate'] = array('type' => 'datetime', 'required' => true,  'default' => $now);
 
 $config->kanban->form->create['name']              = array('type' => 'string',   'required' => true,  'default' => '');
 $config->kanban->form->create['showWIP']           = array('type' => 'string',   'required' => false, 'default' => '');
@@ -52,8 +52,8 @@ $config->kanban->form->edit['owner']          = array('type' => 'string',   'req
 $config->kanban->form->edit['team']           = array('type' => 'array',    'required' => false, 'default' => '', 'filter'  => 'join');
 $config->kanban->form->edit['desc']           = array('type' => 'string',   'required' => false, 'default' => '', 'control' => 'editor');
 $config->kanban->form->edit['whitelist']      = array('type' => 'array',    'required' => false, 'default' => '', 'filter'  => 'join');
-$config->kanban->form->edit['lastEditedBy']   = array('type' => 'string',   'required' => false, 'default' => '');
-$config->kanban->form->edit['lastEditedDate'] = array('type' => 'datetime', 'required' => false, 'default' => $now);
+$config->kanban->form->edit['editedBy']   = array('type' => 'string',   'required' => false, 'default' => '');
+$config->kanban->form->edit['editedDate'] = array('type' => 'datetime', 'required' => false, 'default' => $now);
 
 $config->kanban->form->setting['showWIP']           = array('type' => 'string',   'required' => false, 'default' => '');
 $config->kanban->form->setting['limitWIP']          = array('type' => 'int',      'required' => false, 'default' => 0);
@@ -69,19 +69,19 @@ $config->kanban->form->setting['backgroundPattern'] = array('type' => 'int',    
 $config->kanban->form->activate['status']         = array('type' => 'string',   'required' => true,  'default' => 'active');
 $config->kanban->form->activate['activatedBy']    = array('type' => 'string',   'required' => false, 'default' => '');
 $config->kanban->form->activate['activatedDate']  = array('type' => 'datetime', 'required' => true,  'default' => $now);
-$config->kanban->form->activate['lastEditedBy']   = array('type' => 'string',   'required' => false, 'default' => '');
-$config->kanban->form->activate['lastEditedDate'] = array('type' => 'datetime', 'required' => true,  'default' => $now);
+$config->kanban->form->activate['editedBy']   = array('type' => 'string',   'required' => false, 'default' => '');
+$config->kanban->form->activate['editedDate'] = array('type' => 'datetime', 'required' => true,  'default' => $now);
 
 $config->kanban->form->close['status']         = array('type' => 'string',   'required' => true,  'default' => 'closed');
 $config->kanban->form->close['closedBy']       = array('type' => 'string',   'required' => false, 'default' => '');
 $config->kanban->form->close['closedDate']     = array('type' => 'datetime', 'required' => true,  'default' => $now);
-$config->kanban->form->close['lastEditedBy']   = array('type' => 'string',   'required' => false, 'default' => '');
-$config->kanban->form->close['lastEditedDate'] = array('type' => 'datetime', 'required' => true,  'default' => $now);
+$config->kanban->form->close['editedBy']   = array('type' => 'string',   'required' => false, 'default' => '');
+$config->kanban->form->close['editedDate'] = array('type' => 'datetime', 'required' => true,  'default' => $now);
 
 $config->kanban->form->createLane['name']           = array('type' => 'string',   'required' => true,  'default' => '');
 $config->kanban->form->createLane['mode']           = array('type' => 'string',   'required' => true,  'default' => '');
 $config->kanban->form->createLane['otherLane']      = array('type' => 'int',      'required' => false, 'default' => '');
-$config->kanban->form->createLane['color']          = array('type' => 'string',   'required' => true,  'default' => '#e2e3e5');
+$config->kanban->form->createLane['color']          = array('type' => 'string',   'required' => true,  'default' => '#c9c9ca');
 $config->kanban->form->createLane['lastEditedTime'] = array('type' => 'datetime', 'required' => true,  'default' => $now);
 
 $config->kanban->form->createColumn['name']    = array('type' => 'string', 'required' => true,  'default' => '');
@@ -117,8 +117,8 @@ $config->kanban->form->editCard['assignedTo']     = array('type' => 'array',    
 $config->kanban->form->editCard['begin']          = array('type' => 'date',     'required' => false, 'default' => '');
 $config->kanban->form->editCard['end']            = array('type' => 'date',     'required' => false, 'default' => '');
 $config->kanban->form->editCard['desc']           = array('type' => 'string',   'required' => false, 'default' => '', 'control' => 'editor');
-$config->kanban->form->editCard['lastEditedBy']   = array('type' => 'string',   'required' => false, 'default' => '');
-$config->kanban->form->editCard['lastEditedDate'] = array('type' => 'datetime', 'required' => false, 'default' => $now);
+$config->kanban->form->editCard['editedBy']   = array('type' => 'string',   'required' => false, 'default' => '');
+$config->kanban->form->editCard['editedDate'] = array('type' => 'datetime', 'required' => false, 'default' => $now);
 $config->kanban->form->editCard['deleteFiles']    = array('type' => 'array',    'required' => false, 'default' => array());
 $config->kanban->form->editCard['renameFiles']    = array('type' => 'array',    'required' => false, 'default' => array());
 

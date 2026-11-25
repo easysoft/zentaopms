@@ -31,7 +31,7 @@ class screenTao extends screenModel
      */
     protected function processRadarData(string $sql, object $settings, array &$indicator, array &$seriesData)
     {
-        $results = $this->dao->query($sql)->fetchAll();
+        $results = $this->loadModel('bi')->queryWithDriver((string)$this->config->db->driver, $sql);
         $group   = $settings->group[0]->field;
 
         /* 通过配置获取指标。 */

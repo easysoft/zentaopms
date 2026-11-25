@@ -37,17 +37,17 @@ fields:
   range: wait{3}, planned{2}, projected{2}, developing{1}, developed{1}, testing{1}
 - field: mailto
   range: ''
-- field: openedBy
+- field: createdBy
   range: admin{5}, user1{3}, user2{2}
-- field: openedDate
+- field: createdDate
   range: '2023-01-01 00:00:00'
 - field: assignedTo
   range: admin{3}, user1{2}, user2{2}, ''{3}
 - field: assignedDate
   range: '2023-01-01 00:00:00'
-- field: lastEditedBy
+- field: editedBy
   range: admin{5}, user1{3}, user2{2}
-- field: lastEditedDate
+- field: editedDate
   range: '2023-01-01 00:00:00'
 - field: reviewedBy
   range: admin{3}, user1{2}, user2{2}, ''{3}

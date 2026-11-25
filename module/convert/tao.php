@@ -1353,8 +1353,8 @@ class convertTao extends convertModel
             $file->objectType = substr($objectType, 1);
             $file->objectID   = $objectID;
             $file->extra      = in_array($file->objectType, array('epic', 'requirement', 'story')) ? '1' : '';
-            $file->addedBy    = $this->getJiraAccount(isset($fileAttachment->author) ? $fileAttachment->author : '');
-            $file->addedDate  = !empty($fileAttachment->created) ? $this->formatDatetime(substr($fileAttachment->created, 0, 19)) : null;
+            $file->createdBy    = $this->getJiraAccount(isset($fileAttachment->author) ? $fileAttachment->author : '');
+            $file->createdDate  = !empty($fileAttachment->created) ? $this->formatDatetime(substr($fileAttachment->created, 0, 19)) : null;
             $this->dao->dbh($this->dbh)->insert(TABLE_FILE)->data($file)->exec();
 
             $fileID = $this->dao->dbh($this->dbh)->lastInsertID();
@@ -1456,8 +1456,8 @@ class convertTao extends convertModel
         $project->end           = date('Y-m-d', time() + 30 * 24 * 3600);
         $project->days          = helper::diffDate($project->end, $project->begin) + 1;
         $project->PM            = $this->getJiraAccount(isset($data->lead) ? $data->lead : '');
-        $project->openedBy      = $this->getJiraAccount(isset($data->lead) ? $data->lead : '');
-        $project->openedDate    = helper::now();
+        $project->createdBy      = $this->getJiraAccount(isset($data->lead) ? $data->lead : '');
+        $project->createdDate    = helper::now();
         $project->openedVersion = $this->config->version;
         $project->storyType     = 'story,epic,requirement';
 
@@ -1468,7 +1468,7 @@ class convertTao extends convertModel
 
         $this->dao->dbh($this->dbh)->update(TABLE_PROJECT)->set('`order`')->eq($projectID * 5)->set('path')->eq(",$projectID,")->where('id')->eq($projectID)->exec();
 
-        $this->createTeamMember($projectID, $project->openedBy, 'project');
+        $this->createTeamMember($projectID, $project->createdBy, 'project');
         /* 如果Jira项目有团队成员。 */
         if(!empty($projectRoleActor[$data->id]))
         {
@@ -1476,7 +1476,7 @@ class convertTao extends convertModel
             {
                 $account = $this->getJiraAccount($userID);
                 if(!$account) continue;
-                if($account == $project->openedBy) continue;
+                if($account == $project->createdBy) continue;
 
                 $this->createTeamMember($projectID, $account, 'project');
             }
@@ -1515,8 +1515,8 @@ class convertTao extends convertModel
         $execution->end           = $project->end;
         $execution->days          = helper::diffDate($execution->end, $execution->begin) + 1;
         $execution->PM            = $project->PM;
-        $execution->openedBy      = $project->openedBy;
-        $execution->openedDate    = helper::now();
+        $execution->createdBy      = $project->createdBy;
+        $execution->createdDate    = helper::now();
         $execution->openedVersion = $this->config->version;
 
         $this->dao->dbh($this->dbh)->insert(TABLE_PROJECT)->data($execution)->exec();
@@ -1525,7 +1525,7 @@ class convertTao extends convertModel
 
         $this->dao->dbh($this->dbh)->update(TABLE_PROJECT)->set('`order`')->eq($executionID * 5)->set('path')->eq(",{$project->id},$executionID,")->where('id')->eq($executionID)->exec();
 
-        $this->createTeamMember($executionID, $execution->openedBy, 'execution');
+        $this->createTeamMember($executionID, $execution->createdBy, 'execution');
 
         /* 如果Jira项目有团队成员。 */
         if(!empty($projectRoleActor[$jiraProjectID]))
@@ -1534,7 +1534,7 @@ class convertTao extends convertModel
             {
                 $account = $this->getJiraAccount($userID);
                 if(!$account) continue;
-                if($account == $execution->openedBy) continue;
+                if($account == $execution->createdBy) continue;
 
                 $this->createTeamMember($executionID, $account, 'execution');
             }
@@ -1583,8 +1583,8 @@ class convertTao extends convertModel
                 $execution->end           = !empty($sprint->endDate)   ? $this->formatDate(substr($sprint->endDate, 0, 10))   : date('Y-m-d', time() + 24 * 3600);
                 $execution->days          = helper::diffDate($execution->end, $execution->begin) + 1;
                 $execution->PM            = $project->PM;
-                $execution->openedBy      = $project->openedBy;
-                $execution->openedDate    = helper::now();
+                $execution->createdBy      = $project->createdBy;
+                $execution->createdDate    = helper::now();
                 $execution->openedVersion = $this->config->version;
 
                 $this->dao->dbh($this->dbh)->insert(TABLE_PROJECT)->data($execution)->exec();
@@ -1593,7 +1593,7 @@ class convertTao extends convertModel
 
                 $this->dao->dbh($this->dbh)->update(TABLE_PROJECT)->set('`order`')->eq($executionID * 5)->set('path')->eq(",{$project->id},$executionID,")->where('id')->eq($executionID)->exec();
 
-                $this->createTeamMember($executionID, $execution->openedBy, 'execution');
+                $this->createTeamMember($executionID, $execution->createdBy, 'execution');
 
                 if(!empty($projectRoleActor[$jiraProjectID]))
                 {
@@ -1601,7 +1601,7 @@ class convertTao extends convertModel
                     {
                         $account = $this->getJiraAccount($userID);
                         if(!$account) continue;
-                        if($account == $execution->openedBy) continue;
+                        if($account == $execution->createdBy) continue;
 
                         $this->createTeamMember($executionID, $account, 'execution');
                     }
@@ -1635,7 +1635,7 @@ class convertTao extends convertModel
         $product->type           = 'normal';
         $product->status         = 'normal';
         $product->acl            = 'open';
-        $product->createdBy      = $project->openedBy;
+        $product->createdBy      = $project->createdBy;
         $product->createdDate    = helper::now();
         $product->createdVersion = $this->config->version;
 
@@ -1781,8 +1781,8 @@ class convertTao extends convertModel
         $story->grade      = 1;
         $story->stage      = $this->convertStage($data->issuestatus, $data->issuetype, $relations);
         $story->status     = $this->convertStatus('story', $data->issuestatus, $data->issuetype, $relations);
-        $story->openedBy   = $this->getJiraAccount(isset($data->creator) ? $data->creator : '');
-        $story->openedDate = !empty($data->created) ? $this->formatDatetime(substr($data->created, 0, 19)) : null;
+        $story->createdBy   = $this->getJiraAccount(isset($data->creator) ? $data->creator : '');
+        $story->createdDate = !empty($data->created) ? $this->formatDatetime(substr($data->created, 0, 19)) : null;
         $story->assignedTo = $this->getJiraAccount(isset($data->assignee) ? $data->assignee : '');
 
         if($story->assignedTo) $story->assignedDate = helper::now();
@@ -1835,14 +1835,14 @@ class convertTao extends convertModel
                 }
             }
 
-            /* Create opened action from openedDate. */
+            /* Create opened action from createdDate. */
             $action = new stdclass();
             $action->product    = ",$productID,";
             $action->objectType = 'story';
             $action->objectID   = $storyID;
-            $action->actor      = $story->openedBy;
+            $action->actor      = $story->createdBy;
             $action->action     = 'opened';
-            $action->date       = $story->openedDate;
+            $action->date       = $story->createdDate;
             $this->dao->dbh($this->dbh)->insert(TABLE_ACTION)->data($action)->exec();
             $this->action->saveIndex($action->objectType, $action->objectID, $action->action);
 
@@ -1881,8 +1881,8 @@ class convertTao extends convertModel
         $task->pri        = $data->priority ? $data->priority : 3;
         $task->status     = $this->convertStatus('task', $data->issuestatus, $data->issuetype, $relations);
         $task->desc       = isset($data->description) ? $data->description : '';
-        $task->openedBy   = $this->getJiraAccount(isset($data->creator) ? $data->creator : '');
-        $task->openedDate = !empty($data->created) ? $this->formatDatetime(substr($data->created, 0, 19)) : null;
+        $task->createdBy   = $this->getJiraAccount(isset($data->creator) ? $data->creator : '');
+        $task->createdDate = !empty($data->created) ? $this->formatDatetime(substr($data->created, 0, 19)) : null;
         $task->assignedTo = $this->getJiraAccount(isset($data->assignee) ? $data->assignee : '');
         $task->deadline   = !empty($data->duedate) ? $this->formatDate(substr($data->duedate, 0, 10)) : null;
 
@@ -1901,16 +1901,16 @@ class convertTao extends convertModel
         $taskID = $this->dao->dbh($this->dbh)->lastInsertID();
         $this->dao->dbh($this->dbh)->update(TABLE_TASK)->set('path')->eq(",{$taskID},")->where('id')->eq($taskID)->exec();
 
-        /* Create opened action from openedDate. */
+        /* Create opened action from createdDate. */
         $action = new stdclass();
         $action->objectType = 'task';
         $action->objectID   = $taskID;
         $action->product    = ",0,";
         $action->project    = $projectID;
         $action->execution  = $executionID;
-        $action->actor      = $task->openedBy;
+        $action->actor      = $task->createdBy;
         $action->action     = 'opened';
-        $action->date       = $task->openedDate;
+        $action->date       = $task->createdDate;
         $this->dao->dbh($this->dbh)->insert(TABLE_ACTION)->data($action)->exec();
         $this->action->saveIndex($action->objectType, $action->objectID, $action->action);
 
@@ -1947,8 +1947,8 @@ class convertTao extends convertModel
         $bug->severity    = 3;
         $bug->status      = $this->convertStatus('bug', $data->issuestatus, $data->issuetype, $relations);
         $bug->steps       = isset($data->description) ? $data->description : '';
-        $bug->openedBy    = $this->getJiraAccount(isset($data->creator) ? $data->creator : '');
-        $bug->openedDate  = !empty($data->created) ? $this->formatDatetime(substr($data->created, 0, 19)) : null;
+        $bug->createdBy    = $this->getJiraAccount(isset($data->creator) ? $data->creator : '');
+        $bug->createdDate  = !empty($data->created) ? $this->formatDatetime(substr($data->created, 0, 19)) : null;
         $bug->openedBuild = 'trunk';
         $bug->assignedTo  = $bug->status == 'closed' ? 'closed' : $this->getJiraAccount(isset($data->assignee) ? $data->assignee : '');
         $bug->deadline    = !empty($data->duedate) ? $this->formatDate(substr($data->duedate, 0, 10)) : null;
@@ -1967,16 +1967,16 @@ class convertTao extends convertModel
         $this->dao->dbh($this->dbh)->insert(TABLE_BUG)->data($bug)->exec();
         $bugID = $this->dao->dbh($this->dbh)->lastInsertID();
 
-        /* Create opened action from openedDate. */
+        /* Create opened action from createdDate. */
         $action = new stdclass();
         $action->objectType = 'bug';
         $action->objectID   = $bugID;
         $action->product    = ",$productID,";
         $action->project    = $projectID ? $projectID : 0;
         $action->execution  = $executionID ? $executionID : 0;
-        $action->actor      = $bug->openedBy;
+        $action->actor      = $bug->createdBy;
         $action->action     = 'opened';
-        $action->date       = $bug->openedDate;
+        $action->date       = $bug->createdDate;
         $this->dao->dbh($this->dbh)->insert(TABLE_ACTION)->data($action)->exec();
         $this->action->saveIndex($action->objectType, $action->objectID, $action->action);
 
@@ -2023,23 +2023,23 @@ class convertTao extends convertModel
         $case->title      = $data->summary;
         $case->pri        = $data->priority ? $data->priority : 3;
         $case->status     = $this->convertStatus('testcase', $data->issuestatus, $data->issuetype, $relations);
-        $case->openedBy   = $this->getJiraAccount(isset($data->creator) ? $data->creator : '');
-        $case->openedDate = !empty($data->created) ? $this->formatDatetime(substr($data->created, 0, 19)) : null;
+        $case->createdBy   = $this->getJiraAccount(isset($data->creator) ? $data->creator : '');
+        $case->createdDate = !empty($data->created) ? $this->formatDatetime(substr($data->created, 0, 19)) : null;
 
         $case = $this->processBuildinFieldData('testcase', $data, $case, $relations, $customFields);
 
         $this->dao->dbh($this->dbh)->insert(TABLE_CASE)->data($case)->exec();
         $caseID = $this->dao->dbh($this->dbh)->lastInsertID();
 
-        /* Create opened action from openedDate. */
+        /* Create opened action from createdDate. */
         $action = new stdclass();
         $action->objectType = 'testcase';
         $action->objectID   = $caseID;
         $action->product    = ",$productID,";
         $action->execution  = $executionID ? $executionID : 0;
-        $action->actor      = $case->openedBy;
+        $action->actor      = $case->createdBy;
         $action->action     = 'opened';
-        $action->date       = $case->openedDate;
+        $action->date       = $case->createdDate;
         $this->dao->dbh($this->dbh)->insert(TABLE_ACTION)->data($action)->exec();
         $this->action->saveIndex($action->objectType, $action->objectID, $action->action);
 
@@ -2081,8 +2081,8 @@ class convertTao extends convertModel
         $feedback->pri         = $data->priority ? $data->priority : 3;
         $feedback->status      = $this->convertStatus('feedback', $data->issuestatus, $data->issuetype, $relations);
         $feedback->desc        = isset($data->description) ? $data->description : '';
-        $feedback->openedBy    = $this->getJiraAccount(isset($data->creator) ? $data->creator : '');
-        $feedback->openedDate  = !empty($data->created) ? $this->formatDatetime(substr($data->created, 0, 19)) : null;
+        $feedback->createdBy    = $this->getJiraAccount(isset($data->creator) ? $data->creator : '');
+        $feedback->createdDate  = !empty($data->created) ? $this->formatDatetime(substr($data->created, 0, 19)) : null;
         $feedback->assignedTo  = $feedback->status == 'closed' ? 'closed' : $this->getJiraAccount(isset($data->assignee) ? $data->assignee : '');
 
         if($feedback->assignedTo) $feedback->assignedDate = helper::now();
@@ -2099,14 +2099,14 @@ class convertTao extends convertModel
         $this->dao->dbh($this->dbh)->insert(TABLE_FEEDBACK)->data($feedback)->exec();
         $feedbackID = $this->dao->dbh($this->dbh)->lastInsertID();
 
-        /* Create opened action from openedDate. */
+        /* Create opened action from createdDate. */
         $action = new stdclass();
         $action->objectType = 'feedback';
         $action->objectID   = $feedbackID;
         $action->product    = ",$productID,";
-        $action->actor      = $feedback->openedBy;
+        $action->actor      = $feedback->createdBy;
         $action->action     = 'opened';
-        $action->date       = $feedback->openedDate;
+        $action->date       = $feedback->createdDate;
         $this->dao->dbh($this->dbh)->insert(TABLE_ACTION)->data($action)->exec();
         $this->action->saveIndex($action->objectType, $action->objectID, $action->action);
 
@@ -2140,8 +2140,8 @@ class convertTao extends convertModel
         $ticket->pri         = $data->priority ? $data->priority : 3;
         $ticket->status      = $this->convertStatus('ticket', $data->issuestatus, $data->issuetype, $relations, $relations);
         $ticket->desc        = isset($data->description) ? $data->description : '';
-        $ticket->openedBy    = $this->getJiraAccount(isset($data->creator) ? $data->creator : '');
-        $ticket->openedDate  = !empty($data->created) ? $this->formatDatetime(substr($data->created, 0, 19)) : null;
+        $ticket->createdBy    = $this->getJiraAccount(isset($data->creator) ? $data->creator : '');
+        $ticket->createdDate  = !empty($data->created) ? $this->formatDatetime(substr($data->created, 0, 19)) : null;
         $ticket->assignedTo  = $ticket->status == 'closed' ? 'closed' : $this->getJiraAccount(isset($data->assignee) ? $data->assignee : '');
         $ticket->openedBuild = 'trunk';
 
@@ -2159,14 +2159,14 @@ class convertTao extends convertModel
         $this->dao->dbh($this->dbh)->insert(TABLE_TICKET)->data($ticket)->exec();
         $ticketID = $this->dao->dbh($this->dbh)->lastInsertID();
 
-        /* Create opened action from openedDate. */
+        /* Create opened action from createdDate. */
         $action = new stdclass();
         $action->objectType = 'ticket';
         $action->objectID   = $ticketID;
         $action->product    = ",$productID,";
-        $action->actor      = $ticket->openedBy;
+        $action->actor      = $ticket->createdBy;
         $action->action     = 'opened';
-        $action->date       = $ticket->openedDate;
+        $action->date       = $ticket->createdDate;
         $this->dao->dbh($this->dbh)->insert(TABLE_ACTION)->data($action)->exec();
         $this->action->saveIndex($action->objectType, $action->objectID, $action->action);
 

@@ -40,7 +40,7 @@ fields:
   postfix: ""
   loop: 0
   format: ""
-- field: openedBy
+- field: createdBy
   note: 创建者
   range: admin{2},user1{2},user2{1}
   prefix: ""

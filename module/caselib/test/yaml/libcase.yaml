@@ -82,11 +82,11 @@ fields:
   - field: frequency
     note: "使用频率"
     range: 1-3
-  - field: openedBy
+  - field: createdBy
     note: "由谁创建"
     range: 1-100
     prefix: "test"
-  - field: openedDate
+  - field: createdDate
     note: "创建日期"
     range: "-:600"
     type: timestamp
@@ -99,10 +99,10 @@ fields:
     range: "-:300"
     type: timestamp
     format: "YYYY-MM-DD hh:mm:ss"
-  - field: lastEditedBy
+  - field: editedBy
     note: "最后修改者"
     range: admin
-  - field: lastEditedDate
+  - field: editedDate
     note: "修改日期"
     range: "-:300"
     type: timestamp

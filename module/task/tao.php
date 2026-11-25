@@ -52,8 +52,8 @@ class taskTao extends taskModel
         $actionID = 0;
         $newTask  = clone $task;
         $newTask->consumed      += $record->consumed;
-        $newTask->lastEditedBy   = $this->app->user->account;
-        $newTask->lastEditedDate = $now;
+        $newTask->editedBy   = $this->app->user->account;
+        $newTask->editedDate = $now;
         if(!$task->realStarted) $newTask->realStarted = $now;
 
         if($lastDate <= $record->date) $newTask->left = $record->left;
@@ -62,7 +62,7 @@ class taskTao extends taskModel
         if(!$newTask->left && $isFinishTask)
         {
             $newTask->status         = 'done';
-            $newTask->assignedTo     = $task->openedBy;
+            $newTask->assignedTo     = $task->createdBy;
             $newTask->assignedDate   = $now;
             $newTask->finishedBy     = $this->app->user->account;
             $newTask->finishedDate   = $now;
@@ -125,14 +125,14 @@ class taskTao extends taskModel
         $data->consumed       = $consumed;
         $data->left           = $left;
         $data->status         = $task->status;
-        $data->lastEditedBy   = $this->app->user->account;
-        $data->lastEditedDate = $now;
+        $data->editedBy   = $this->app->user->account;
+        $data->editedDate = $now;
         if(empty($left) && strpos('wait,doing,pause', $task->status) !== false)
         {
             $data->status       = 'done';
             $data->finishedBy   = $this->app->user->account;
             $data->finishedDate = $now;
-            $data->assignedTo   = $task->openedBy;
+            $data->assignedTo   = $task->createdBy;
         }
 
         return $data;
@@ -292,7 +292,7 @@ class taskTao extends taskModel
             elseif(strpos('wait,doing,pause', $oldTask->status) !== false)
             {
                 $currentTask->status       = 'done';
-                $currentTask->assignedTo   = $oldTask->openedBy;
+                $currentTask->assignedTo   = $oldTask->createdBy;
                 $currentTask->assignedDate = helper::now();
                 $currentTask->finishedBy   = $this->app->user->account;
                 $currentTask->finishedDate = zget($task, 'finishedDate', null);
@@ -498,10 +498,10 @@ class taskTao extends taskModel
         if($this->isNoStoryExecution($execution)) $task->story = 0;
 
         /* Set the datetime and operator when the task is modified. */
-        if(empty($task->lastEditedDate) || empty($task->lastEditedBy))
+        if(empty($task->editedDate) || empty($task->editedBy))
         {
-            $task->lastEditedBy   = $this->app->user->account;
-            $task->lastEditedDate = helper::now();
+            $task->editedBy   = $this->app->user->account;
+            $task->editedDate = helper::now();
         }
 
         if(isset($task->estimate)) $task->estimate = round((float)$task->estimate, 2);
@@ -633,7 +633,7 @@ class taskTao extends taskModel
             ->beginIF($type == 'assignedTo' && ($this->app->rawModule == 'my' || $this->app->rawModule == 'block'))->andWhere('t2.status', true)->ne('suspended')->orWhere('t4.status')->ne('suspended')->markRight(1)->fi()
             ->beginIF(!in_array($type, array('all', 'finishedBy', 'assignedTo', 'myInvolved')))->andWhere("t1.`$type`")->eq($account)->fi()
             ->beginIF($type == 'assignedTo')->andWhere("((t1.`assignedTo` = '{$account}') or (t1.mode = 'multi' and t5.`account` = '{$account}' and t1.status != 'closed' and t5.status != 'done') )")->fi()
-            ->beginIF($type == 'assignedTo' && $this->app->rawModule == 'my' && $this->app->rawMethod == 'work')->andWhere('t1.status')->notin('closed,cancel')->fi()
+            ->beginIF($type == 'assignedTo' && $this->app->rawModule == 'my' && ($this->app->rawMethod == 'work' || $this->app->rawMethod == 'ajaxgettodolist'))->andWhere('t1.status')->notin('closed,cancel')->fi()
             ->beginIF($type == 'myInvolved')
             ->andWhere("((t5.`account` = '{$account}') OR t1.`assignedTo` = '{$account}' OR t1.`finishedby` = '{$account}')")
             ->fi()
@@ -964,7 +964,7 @@ class taskTao extends taskModel
         {
             $now = helper::now();
             $data->status         = 'done';
-            $data->assignedTo     = $task->openedBy;
+            $data->assignedTo     = $task->createdBy;
             $data->assignedDate   = $now;
             $data->finishedBy     = $this->app->user->account;
             $data->finishedDate   = $now;
@@ -1041,7 +1041,7 @@ class taskTao extends taskModel
 
         if($status == 'done')
         {
-            $data->assignedTo   = $task->openedBy;
+            $data->assignedTo   = $task->createdBy;
             $data->assignedDate = $now;
             $data->finishedBy   = $account;
             $data->finishedDate = $now;
@@ -1051,7 +1051,7 @@ class taskTao extends taskModel
 
         if($status == 'cancel')
         {
-            $data->assignedTo   = $task->openedBy;
+            $data->assignedTo   = $task->createdBy;
             $data->assignedDate = $now;
             $data->finishedBy   = '';
             $data->finishedDate = null;
@@ -1072,7 +1072,7 @@ class taskTao extends taskModel
         {
             if($task->assignedTo == 'closed')
             {
-                $data->assignedTo   = !empty($childTask) ? $childTask->assignedTo : $task->openedBy;
+                $data->assignedTo   = !empty($childTask) ? $childTask->assignedTo : $task->createdBy;
                 $data->assignedDate = $now;
             }
             if($status == 'doing' && !empty($childTask->realStarted)) $data->realStarted = $childTask->realStarted;
@@ -1086,8 +1086,8 @@ class taskTao extends taskModel
             $data->closedReason = '';
         }
 
-        $data->lastEditedBy   = $account;
-        $data->lastEditedDate = $now;
+        $data->editedBy   = $account;
+        $data->editedDate = $now;
 
         $this->dao->update(TABLE_TASK)->data($data)->where('id')->eq($task->id)->exec();
     }
@@ -1120,7 +1120,7 @@ class taskTao extends taskModel
         $this->dao->update(TABLE_TASK)
             ->set('`estStarted`')->eq($postData->startDate)
             ->set('deadline')->eq($postData->endDate)
-            ->set('`lastEditedBy`')->eq($this->app->user->account)
+            ->set('`editedBy`')->eq($this->app->user->account)
             ->where('id')->eq($postData->id)
             ->exec();
 

@@ -44,7 +44,7 @@ $testcaseTable->title->range('Test Case{50}');
 $testcaseTable->type->range('feature{30}, performance{10}, config{10}');
 $testcaseTable->auto->range('unit{20}, func{15}, no{15}');
 $testcaseTable->status->range('normal{40}, blocked{5}, investigate{5}');
-$testcaseTable->openedBy->range('admin{30}, user1{10}, user2{10}');
+$testcaseTable->createdBy->range('admin{30}, user1{10}, user2{10}');
 $testcaseTable->deleted->range('0{45}, 1{5}');
 $testcaseTable->gen(50);
 

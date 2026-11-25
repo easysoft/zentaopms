@@ -22,14 +22,14 @@ class count_of_daily_created_bug_in_execution extends baseCalc
 {
     public $dataset = 'getExecutionBugs';
 
-    public $fieldList = array('t1.execution', 't1.`openedDate`');
+    public $fieldList = array('t1.execution', 't1.`createdDate`');
 
     public $result = array();
 
     public function calculate($row)
     {
-        if(!$this->validateDate($row->openedDate)) return false;
-        $this->incrementDateCount($row->execution, $row->openedDate);
+        if(!$this->validateDate($row->createdDate)) return false;
+        $this->incrementDateCount($row->execution, $row->createdDate);
     }
 
     public function getResult($options = array())

@@ -36,7 +36,7 @@ $project->RD->range('rd1,rd2,rd3,rd4,,,,,');
 $project->parent->range('0{7},1{2},2{1}');
 $project->path->range(',1,,1,2,,1,3,,1,2,3,,,,,1,8,,1,2,9,');
 $project->project->range('0{7},1{2},2{1}');
-$project->openedBy->range('user1,user2,user3,user4,user5,user6,user7,user8,user9,user10');
+$project->createdBy->range('user1,user2,user3,user4,user5,user6,user7,user8,user9,user10');
 $project->gen(10);
 
 $user = zenData('user');

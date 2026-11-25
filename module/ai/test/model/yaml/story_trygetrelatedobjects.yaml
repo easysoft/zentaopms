@@ -53,10 +53,10 @@ fields:
 - field: mailto
   note: 通知邮箱
   range: ''
-- field: openedBy
+- field: createdBy
   note: 创建者
   range: admin{20},user1{15},user2{10},user3{5}
-- field: openedDate
+- field: createdDate
   note: 创建时间
   range: '2023-01-01 00:00:00 - 2024-01-01 00:00:00'
   format: 'YYYY-MM-DD hh:mm:ss'

@@ -26,21 +26,21 @@ zenData('team')->gen(0);
 zenData('user')->gen(0);
 
 global $tester;
-$tester->dao->exec("INSERT INTO zt_release (id, product, name, notify, mailto, stories, bugs, build, project, status, deleted, createdBy, createdDate, shadow, branch, marker) VALUES 
+$tester->dao->exec("INSERT INTO zt_release (id, product, name, notify, mailto, stories, bugs, build, project, status, deleted, createdBy, createdDate, shadow, branch, marker) VALUES
 (1, 1, 'Release 1.0', 'PO,QD', 'user1@test.com,user2@test.com', '1,2,3', '1,2', '1,2', '1,2', 'normal', '0', 'admin', '2025-09-09 10:00:00', 0, '0', '0'),
 (2, 2, 'Release 1.1', '', '', '', '', '3', '3', 'normal', '0', 'admin', '2025-09-09 10:00:00', 0, '0', '0'),
 (3, 3, 'Release 1.2', 'CT', 'user3@test.com', '4,5', '3,4', '4,5', '4', 'normal', '0', 'admin', '2025-09-09 10:00:00', 0, '0', '0'),
 (4, 4, 'Release 1.3', 'SC,ET,PT', 'user4@test.com', '6,7,8', '5,6', '6,7,8', '5,6', 'normal', '0', 'admin', '2025-09-09 10:00:00', 0, '0', '0'),
 (10, 5, 'Release Deleted', 'PO,QD,CT,SC', 'user5@test.com', '1,2,3,4,5', '1,2,3,4,5,6', '1,2,3', '1,2,3', 'terminate', '1', 'admin', '2025-09-09 10:00:00', 0, '0', '1')");
 
-$tester->dao->exec("INSERT INTO zt_product (id, name, PO, QD, feedback) VALUES 
+$tester->dao->exec("INSERT INTO zt_product (id, name, PO, QD, feedback) VALUES
 (1, 'Product A', 'po1', 'qd1', 'fb1'),
 (2, 'Product B', 'po2', 'qd2', 'fb2'),
 (3, 'Product C', 'po3', 'qd3', 'fb3'),
 (4, 'Product D', 'po4', 'qd4', 'fb4'),
 (5, 'Product E', 'po5', 'qd5', 'fb5')");
 
-$tester->dao->exec("INSERT INTO zt_story (id, openedBy, notifyEmail, deleted) VALUES 
+$tester->dao->exec("INSERT INTO zt_story (id, createdBy, notifyEmail, deleted) VALUES
 (1, 'story1', 'story1@test.com', '0'),
 (2, 'story2', 'story2@test.com', '0'),
 (3, 'story3', 'story3@test.com', '0'),
@@ -50,7 +50,7 @@ $tester->dao->exec("INSERT INTO zt_story (id, openedBy, notifyEmail, deleted) VA
 (7, 'story7', '', '0'),
 (8, 'story8', '', '0')");
 
-$tester->dao->exec("INSERT INTO zt_build (id, execution, project, builds, deleted) VALUES 
+$tester->dao->exec("INSERT INTO zt_build (id, execution, project, builds, deleted) VALUES
 (1, 1, 1, '', '0'),
 (2, 1, 1, '1,2', '0'),
 (3, 2, 2, '', '0'),
@@ -60,14 +60,14 @@ $tester->dao->exec("INSERT INTO zt_build (id, execution, project, builds, delete
 (7, 4, 4, '', '0'),
 (8, 5, 5, '7,8', '0')");
 
-$tester->dao->exec("INSERT INTO zt_team (root, account, type) VALUES 
+$tester->dao->exec("INSERT INTO zt_team (root, account, type) VALUES
 (1, 'team1', 'execution'),
 (2, 'team2', 'execution'),
 (3, 'team3', 'execution'),
 (4, 'team4', 'project'),
 (5, 'team5', 'project')");
 
-$tester->dao->exec("INSERT INTO zt_user (account, realname) VALUES 
+$tester->dao->exec("INSERT INTO zt_user (account, realname) VALUES
 ('admin', 'Administrator'),
 ('po1', 'PO 1'),
 ('qd1', 'QD 1'),

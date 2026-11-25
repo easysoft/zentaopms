@@ -20,13 +20,13 @@ case:
     range: '[feature,performance,config,install]'
   - field: pri
     range: 1-4
-  - field: openedBy
+  - field: createdBy
     range: '[admin,user1,user2,tester]'
-  - field: openedDate
+  - field: createdDate
     range: '2024-01-01 00:00:00-2024-12-31 23:59:59'
-  - field: lastEditedBy
+  - field: editedBy
     range: '[admin,user1,user2,tester]'
-  - field: lastEditedDate
+  - field: editedDate
     range: '2024-01-01 00:00:00-2024-12-31 23:59:59'
 
 scene:
@@ -47,13 +47,13 @@ scene:
     range: '[,1,, ,1,2,, ,1,, ,4,]'
   - field: sort
     range: 1-5
-  - field: openedBy
+  - field: createdBy
     range: '[admin,user1,user2]'
-  - field: openedDate
+  - field: createdDate
     range: '2024-01-01 00:00:00-2024-12-31 23:59:59'
-  - field: lastEditedBy
+  - field: editedBy
     range: '[admin,user1,user2]'
-  - field: lastEditedDate
+  - field: editedDate
     range: '2024-01-01 00:00:00-2024-12-31 23:59:59'
   - field: deleted
     range: '0'

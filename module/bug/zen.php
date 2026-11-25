@@ -457,7 +457,7 @@ class bugZen extends bug
     {
         $users = $this->loadModel('user')->getPairs('nodeleted');
 
-        if(!empty($bug->openedBy) && isset($users[$bug->openedBy])) return $bug->openedBy;
+        if(!empty($bug->createdBy) && isset($users[$bug->createdBy])) return $bug->createdBy;
 
         list($moduleOwner) = $this->bug->getModuleOwner((int)$bug->module, (int)$bug->product);
         if($moduleOwner) return $moduleOwner;
@@ -702,7 +702,7 @@ class bugZen extends bug
      */
     protected function prepareEditExtras(form $formData, object $oldBug): object|false
     {
-        if(!empty($_POST['lastEditedDate']) and $oldBug->lastEditedDate != $this->post->lastEditedDate)
+        if(!empty($_POST['editedDate']) and $oldBug->editedDate != $this->post->editedDate)
         {
             dao::$errors[] = $this->lang->error->editedByOther;
             return false;
@@ -712,9 +712,9 @@ class bugZen extends bug
         $bug = $formData->add('id', $oldBug->id)
             ->setDefault('product', $oldBug->product)
             ->setDefault('deleteFiles', array())
-            ->setDefault('lastEditedBy', $this->app->user->account)
+            ->setDefault('editedBy', $this->app->user->account)
             ->setDefault('resolvedDate', $oldBug->resolvedDate)
-            ->add('lastEditedDate', $now)
+            ->add('editedDate', $now)
             ->join('openedBuild,mailto,relatedBug,os,browser', ',')
             ->setIF($formData->data->assignedTo  != $oldBug->assignedTo, 'assignedDate', $now)
             ->setIF($formData->data->resolvedBy  != '' && $formData->data->resolvedDate != '', 'resolvedDate', formatTime($formData->data->resolvedDate, 'Y-m-d H:i:s'))
@@ -728,7 +728,7 @@ class bugZen extends bug
             ->setIF($formData->data->closedBy    != '' || $formData->data->closedDate   != '', 'assignedDate', $now)
             ->setIF($formData->data->resolution  != '' || $formData->data->resolvedDate != '', 'status',       'resolved')
             ->setIF($formData->data->closedBy    != '' || $formData->data->closedDate   != '', 'status',       'closed')
-            ->setIF(($formData->data->resolution != '' || $formData->data->resolvedDate != '') && $formData->data->assignedTo == '', 'assignedTo', $oldBug->openedBy)
+            ->setIF(($formData->data->resolution != '' || $formData->data->resolvedDate != '') && $formData->data->assignedTo == '', 'assignedTo', $oldBug->createdBy)
             ->setIF(($formData->data->resolution != '' || $formData->data->resolvedDate != '') && $formData->data->assignedTo == '', 'assignedDate', $now)
             ->setIF($formData->data->resolution  == '' && $formData->data->resolvedDate == '', 'status', 'active')
             ->setIF($formData->data->resolution  != '' && $formData->data->resolution   != 'duplicate', 'duplicateBug', 0)
@@ -1328,7 +1328,7 @@ class bugZen extends bug
         $this->view->tasks          = $this->task->getExecutionTaskPairs($bug->execution);
         $this->view->testtasks      = $this->loadModel('testtask')->getPairs($bug->product, $bug->execution, $bug->testtask);
         $this->view->cases          = $cases;
-        $this->view->users          = $this->user->getPairs('noclosed', "$bug->assignedTo,$bug->resolvedBy,$bug->closedBy,$bug->openedBy");
+        $this->view->users          = $this->user->getPairs('noclosed', "$bug->assignedTo,$bug->resolvedBy,$bug->closedBy,$bug->createdBy");
         $this->view->actions        = $this->loadModel('action')->getList('bug', $bug->id);
         $this->view->contactList    = $this->loadModel('user')->getContactLists();
         $this->view->assignedToList = $assignedToList;
@@ -1390,8 +1390,8 @@ class bugZen extends bug
         /* Construct data. */
         foreach($bugs as $index => $bug)
         {
-            $bug->openedBy    = $this->app->user->account;
-            $bug->openedDate  = helper::now();
+            $bug->createdBy    = $this->app->user->account;
+            $bug->createdDate  = helper::now();
             $bug->product     = $productID;
             $bug->steps       = helper::textarea2Html((string)$bug->steps);
 
@@ -1624,7 +1624,7 @@ class bugZen extends bug
             /* If the bug without assignee is resolved, set assignee and assigned date. */
             if($bug->resolution != '' && $bug->assignedTo == '')
             {
-                $bug->assignedTo   = $oldBug->openedBy;
+                $bug->assignedTo   = $oldBug->createdBy;
                 $bug->assignedDate = $now;
             }
 
@@ -2008,8 +2008,8 @@ class bugZen extends bug
             {
                 if(in_array($file['extension'], $this->config->file->imageExtensions))
                 {
-                    $file['addedBy']    = $this->app->user->account;
-                    $file['addedDate']  = helper::now();
+                    $file['createdBy']    = $this->app->user->account;
+                    $file['createdDate']  = helper::now();
                     $this->loadModel('file')->saveFile($file, 'realpath');
 
                     $fileID = $this->dao->lastInsertID();
@@ -2214,8 +2214,8 @@ class bugZen extends bug
         {
             $bug->imageFile['objectType'] = 'bug';
             $bug->imageFile['objectID']   = $bug->id;
-            $bug->imageFile['addedBy']    = $this->app->user->account;
-            $bug->imageFile['addedDate']  = helper::now();
+            $bug->imageFile['createdBy']    = $this->app->user->account;
+            $bug->imageFile['createdDate']  = helper::now();
             $this->dao->insert(TABLE_FILE)->data($bug->imageFile, 'realpath')->exec();
 
             unset($bug->imageFile);

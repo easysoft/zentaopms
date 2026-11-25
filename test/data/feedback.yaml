@@ -103,14 +103,14 @@ fields:
   - field: faq
     note: "FAQ"
     range: "0"
-  - field: openedBy
+  - field: createdBy
     note: "反馈创建人"
     range: admin
     prefix: ""
     postfix: ""
     loop: 0
     format: ""
-  - field: openedDate
+  - field: createdDate
     range: "(-1M)-(+1w):-1D"
     type: timestamp
     format: "YYYY-MM-DD hh:mm:ss"

@@ -59,9 +59,9 @@ fields:
     range: 0
   - field: mailto
     range: ""
-  - field: openedBy
+  - field: createdBy
     range: admin{10},user1{5},user2{5}
-  - field: openedDate
+  - field: createdDate
     range: "2025-09-01 10:00:00{5},2025-09-15 14:30:00{5},2025-09-25 16:45:00{5},2024-08-01 09:00:00{5}"
     format: "YYYY-MM-DD hh:mm:ss"
   - field: openedBuild
@@ -109,7 +109,7 @@ fields:
     range: ""
   - field: testtask
     range: 0
-  - field: lastEditedBy
+  - field: editedBy
     range: ""
   - field: deleted
     range: 0

@@ -12,13 +12,13 @@ cid=19437
  - 第1条的title属性 @Wait feedback
  - 第1条的status属性 @wait
  - 第1条的product属性 @1
- - 第1条的openedBy属性 @admin
+ - 第1条的createdBy属性 @admin
 - 测试获取反馈2的信息
  - 第2条的id属性 @2
  - 第2条的title属性 @Not review feedback
  - 第2条的status属性 @noreview
  - 第2条的product属性 @1
- - 第2条的openedBy属性 @admin
+ - 第2条的createdBy属性 @admin
 - 测试反馈1的其他属性
  - 第1条的pri属性 @3
  - 第1条的public属性 @1
@@ -44,8 +44,8 @@ su('admin');
 $tutorialTest = new tutorialModelTest();
 
 // 4. 强制要求：必须包含至少5个测试步骤
-r($tutorialTest->getFeedbacksTest()) && p('1:id,title,status,product,openedBy') && e('1,Wait feedback,wait,1,admin'); // 测试获取反馈1的信息
-r($tutorialTest->getFeedbacksTest()) && p('2:id,title,status,product,openedBy') && e('2,Not review feedback,noreview,1,admin'); // 测试获取反馈2的信息
+r($tutorialTest->getFeedbacksTest()) && p('1:id,title,status,product,createdBy') && e('1,Wait feedback,wait,1,admin'); // 测试获取反馈1的信息
+r($tutorialTest->getFeedbacksTest()) && p('2:id,title,status,product,createdBy') && e('2,Not review feedback,noreview,1,admin'); // 测试获取反馈2的信息
 r($tutorialTest->getFeedbacksTest()) && p('1:pri,public,notify') && e('3,1,1'); // 测试反馈1的其他属性
 r($tutorialTest->getFeedbacksTest()) && p('2:pri,public,notify') && e('3,1,1'); // 测试反馈2的其他属性
 r($tutorialTest->getFeedbacksTest()) && p('1:deleted,dept') && e('0,0'); // 测试反馈1的状态属性

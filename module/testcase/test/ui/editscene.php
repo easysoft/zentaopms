@@ -43,7 +43,7 @@ $scene->id->range('1,2');
 $scene->module->range('1');
 $scene->title->range('场景1,场景2');
 $scene->sort->range('1,2');
-$scene->openedBy->range('admin');
+$scene->createdBy->range('admin');
 $scene->grade->range('1,1');
 $scene->path->range(',1,',',2,');
 $scene->gen(2);

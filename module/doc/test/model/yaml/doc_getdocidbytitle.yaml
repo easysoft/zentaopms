@@ -15,7 +15,7 @@ fields:
   range: normal
 - field: deleted
   range: 0
-- field: addedBy
+- field: createdBy
   range: admin
-- field: addedDate
+- field: createdDate
   range: "2024-01-01 00:00:00"

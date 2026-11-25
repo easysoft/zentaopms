@@ -53,17 +53,17 @@ fields:
   range: ''{18}, '#3da7f5{1}, #00da88{1}'
 - field: stage
   range: wait{5}, planned{5}, projected{5}, developing{3}, developed{2}
-- field: openedBy
+- field: createdBy
   range: admin{8}, user1{4}, user2{4}, user3{4}
-- field: openedDate
+- field: createdDate
   range: '2024-01-01 00:00:00{5}, 2024-02-01 00:00:00{5}, 2024-03-01 00:00:00{5}, 2024-04-01 00:00:00{5}'
 - field: assignedTo
   range: admin{5}, user1{5}, user2{5}, user3{5}
 - field: assignedDate
   range: '2024-01-02 00:00:00{5}, 2024-02-02 00:00:00{5}, 2024-03-02 00:00:00{5}, 2024-04-02 00:00:00{5}'
-- field: lastEditedBy
+- field: editedBy
   range: admin{8}, user1{4}, user2{4}, user3{4}
-- field: lastEditedDate
+- field: editedDate
   range: '2024-01-03 00:00:00{5}, 2024-02-03 00:00:00{5}, 2024-03-03 00:00:00{5}, 2024-04-03 00:00:00{5}'
 - field: reviewedBy
   range: ''{10}, admin{5}, user1{3}, user2{2}

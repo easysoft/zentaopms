@@ -44,7 +44,7 @@ $lang->admin->menuList->system['subMenu']['cron']        = array('link' => "{$la
 $lang->admin->menuList->system['subMenu']['syslog']      = array('link' => "{$lang->syslog->common}|syslog|browse|", 'subModule' => 'syslog');
 $lang->admin->menuList->system['subMenu']['timezone']    = array('link' => "{$lang->timezone}|custom|timezone|");
 $lang->admin->menuList->system['subMenu']['buildindex']  = array('link' => "{$lang->admin->buildIndex}|search|buildindex|");
-$lang->admin->menuList->system['subMenu']['database']    = array('link' => "{$lang->admin->database}|admin|" . ($config->db->driver == 'mysql' ? 'tableengine' : 'dbview') . "|", 'alias' => 'tableengine,charset,dbview,metriclib');
+$lang->admin->menuList->system['subMenu']['database']    = array('link' => "{$lang->admin->database}|admin|" . ($config->db->driver == 'mysql' ? 'tableengine' : 'dbview') . "|", 'alias' => 'tableengine,charset,dbview,metriclib,olap');
 if(in_array($config->db->driver, $config->mysqlDriverList)) $lang->admin->menuList->system['subMenu']['backup'] = array('link' => "{$lang->backup->common}|backup|index|");
 
 if($config->db->driver == 'mysql')
@@ -55,9 +55,11 @@ if($config->db->driver == 'mysql')
     $lang->admin->menuList->system['tabMenu']['menuOrder']['database']['10'] = 'charset';
 }
 $lang->admin->menuList->system['tabMenu']['database']['dbview']      = array('link' => "{$lang->admin->dbView}|admin|dbview|");
+$lang->admin->menuList->system['tabMenu']['database']['olap']        = array('link' => "{$lang->admin->olap->common}|admin|olap|");
 if(!in_array($config->edition, array('open', 'gitfox')) && $config->vision == 'rnd') $lang->admin->menuList->system['tabMenu']['database']['metriclib'] = array('link' => "{$lang->admin->metricLib->common}|admin|metriclib|");
 
 $lang->admin->menuList->system['tabMenu']['menuOrder']['database']['15'] = 'dbview';
+$lang->admin->menuList->system['tabMenu']['menuOrder']['database']['18'] = 'olap';
 if(!in_array($config->edition, array('open', 'gitfox')) && $config->vision == 'rnd') $lang->admin->menuList->system['tabMenu']['menuOrder']['database']['20'] = 'metriclib';
 
 $lang->admin->menuList->system['menuOrder']['5']  = 'mode';

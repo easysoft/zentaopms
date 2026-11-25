@@ -14,7 +14,7 @@ fields:
 - field: type
   note: 需求类型
   range: story{20}
-- field: openedBy
+- field: createdBy
   note: 创建人
   range: admin,user{11},admin,user{3},admin,user{3}
 - field: assignedTo

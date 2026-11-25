@@ -66,7 +66,7 @@ $lang->searchObjects['testsuite'] = '套件';
 $lang->search->objectType = '对象类型';
 $lang->search->objectID   = '对象编号';
 $lang->search->content    = '内容';
-$lang->search->addedDate  = '添加时间';
+$lang->search->createdDate  = '添加时间';
 
 $lang->search->index      = '全文检索';
 $lang->search->buildIndex = '重建索引';

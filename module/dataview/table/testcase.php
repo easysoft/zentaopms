@@ -34,8 +34,8 @@ $schema->fields['version']      = array('type' => 'number',    'name' => $this->
 $schema->fields['product']      = array('type' => 'object', 'name' => $this->lang->testcase->product, 'object' => 'product', 'show' => 'product.name');
 $schema->fields['story']        = array('type' => 'object', 'name' => $this->lang->testcase->story, 'object' => 'story', 'show' => 'story.title');
 $schema->fields['casemodule']   = array('type' => 'object', 'name' => $this->lang->testcase->module, 'object' => 'casemodule', 'show' => 'casemodule.name');
-$schema->fields['openedBy']     = array('type' => 'user',   'name' => $this->lang->testcase->openedBy);
-$schema->fields['openedDate']   = array('type' => 'date',   'name' => $this->lang->testcase->openedDate);
+$schema->fields['createdBy']     = array('type' => 'user',   'name' => $this->lang->testcase->createdBy);
+$schema->fields['createdDate']   = array('type' => 'date',   'name' => $this->lang->testcase->createdDate);
 
 $schema->objects = array();
 

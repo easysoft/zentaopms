@@ -23,9 +23,9 @@ fields:
   range: '2023-01-01'
 - field: end
   range: '2023-06-30'
-- field: openedBy
+- field: createdBy
   range: 'admin'
-- field: openedDate
+- field: createdDate
   range: '2023-01-01 00:00:00'
 - field: openedVersion
   range: '1.0.0'

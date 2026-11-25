@@ -30,10 +30,10 @@ fields:
 - field: assignedTo
   note: 指派人
   range: admin{4},user1{3},user2{3}
-- field: openedBy
+- field: createdBy
   note: 创建人
   range: admin
-- field: openedDate
+- field: createdDate
   note: 创建时间
   range: (-1W)-(+0W):1D
 - field: vision

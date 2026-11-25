@@ -32,7 +32,7 @@ $story->status->range('active');
 $story->stage->range('wait');
 $story->type->range('story');
 $story->version->range('1');
-$story->openedBy->range('admin');
+$story->createdBy->range('admin');
 $story->gen(5);
 
 $storySpec = zenData('storyspec');

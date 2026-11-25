@@ -44,7 +44,7 @@ $project->grade->range('1');
 $project->name->range('项目1, 项目2, 项目3');
 $project->begin->range('(-6M)-(-5M):1D')->type('timestamp')->format('YY/MM/DD');
 $project->end->range('(+5M)-(+6M):1D')->type('timestamp')->format('YY/MM/DD');
-$project->openedBy->range('admin, user1, user2');
+$project->createdBy->range('admin, user1, user2');
 $project->acl->range('open');
 $project->status->range('wait');
 $project->gen(3);

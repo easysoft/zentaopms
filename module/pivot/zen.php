@@ -204,6 +204,7 @@ class pivotZen extends pivot
         {
             $pivot = $this->pivot->getPivotSpec($pivotID, $version, true);
         }
+        $pivot  = olapSqlResolver::resolveObject($pivot, (string)($pivot->driver ?: $this->config->db->driver), (string)$this->config->db->prefix, $this->app->service('olap')->engine());
         $driver = $pivot->driver;
 
         $this->pivot->isVersionChange($pivot);

@@ -29,10 +29,10 @@ $table->name->range('功能测试套件1,接口测试套件1,性能测试套件1
 $table->desc->range('这是功能测试套件,这是接口测试套件,这是性能测试套件,这是安全测试套件,这是功能测试套件,这是接口测试套件,这是性能测试套件,这是安全测试套件,这是功能测试套件,这是接口测试套件');
 $table->type->range('public,private,public,private,private,public,private,public,private,public');
 $table->order->range('1-10');
-$table->addedBy->range('admin,user1,admin,user1,admin,admin,user2,admin,user3,admin');
-$table->addedDate->range('`2024-01-01 00:00:00`');
-$table->lastEditedBy->range('admin');
-$table->lastEditedDate->range('`2024-05-01 00:00:00`');
+$table->createdBy->range('admin,user1,admin,user1,admin,admin,user2,admin,user3,admin');
+$table->createdDate->range('`2024-01-01 00:00:00`');
+$table->editedBy->range('admin');
+$table->editedDate->range('`2024-05-01 00:00:00`');
 $table->deleted->range('0');
 $table->gen(10);
 

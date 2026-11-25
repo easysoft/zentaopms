@@ -514,7 +514,7 @@ class testreportZen extends testreport
         $bugInfo['bugHandleGroups'] = $handleGroups;
 
         $this->app->loadLang('bug');
-        $fields = array('severityGroups' => 'severityList', 'typeGroups' => 'typeList', 'statusGroups' => 'statusList', 'resolutionGroups' => 'resolutionList', 'openedByGroups' => 'openedBy', 'resolvedByGroups' => 'resolvedBy');
+        $fields = array('severityGroups' => 'severityList', 'typeGroups' => 'typeList', 'statusGroups' => 'statusList', 'resolutionGroups' => 'resolutionList', 'openedByGroups' => 'createdBy', 'resolvedByGroups' => 'resolvedBy');
         $users  = $this->loadModel('user')->getPairs('noclosed|noletter|nodeleted');
         foreach($fields as $variable => $fieldType)
         {
@@ -619,12 +619,12 @@ class testreportZen extends testreport
         {
             if(array_intersect(explode(',', $bug->openedBuild), $buildIdList))
             {
-                $openedDate = date('m-d', strtotime($bug->openedDate));
+                $createdDate = date('m-d', strtotime($bug->createdDate));
 
                 /* Set generated bugs. */
                 $foundBugs[$bug->id] = $bug;
                 $stageGroups[$bug->pri]['generated']    += 1;
-                $handleGroups['generated'][$openedDate] += 1;
+                $handleGroups['generated'][$createdDate] += 1;
 
                 /* Set legacy bugs. */
                 if($bug->status == 'active' || $bug->resolvedDate > "{$end} 23:59:59")
@@ -635,7 +635,7 @@ class testreportZen extends testreport
                     for($currentTimeStamp = $beginTimeStamp; $currentTimeStamp <= $endTimeStamp; $currentTimeStamp += 86400)
                     {
                         $dateTime = date('Y-m-d 23:59:59', $currentTimeStamp);
-                        if($bug->openedDate <= $dateTime && (helper::isZeroDate($bug->resolvedDate) || $bug->resolvedDate > $dateTime))
+                        if($bug->createdDate <= $dateTime && (helper::isZeroDate($bug->resolvedDate) || $bug->resolvedDate > $dateTime))
                         {
                             $date = date('m-d', $currentTimeStamp);
                             $handleGroups['legacy'][$date] += 1;
@@ -665,7 +665,7 @@ class testreportZen extends testreport
             $severityGroups[$bug->severity] = isset($severityGroups[$bug->severity]) ? $severityGroups[$bug->severity] + 1 : 1;
             $typeGroups[$bug->type]         = isset($typeGroups[$bug->type])         ? $typeGroups[$bug->type]         + 1 : 1;
             $statusGroups[$bug->status]     = isset($statusGroups[$bug->status])     ? $statusGroups[$bug->status]     + 1 : 1;
-            $openedByGroups[$bug->openedBy] = isset($openedByGroups[$bug->openedBy]) ? $openedByGroups[$bug->openedBy] + 1 : 1;
+            $openedByGroups[$bug->createdBy] = isset($openedByGroups[$bug->createdBy]) ? $openedByGroups[$bug->createdBy] + 1 : 1;
             $moduleGroups[$bug->module]     = isset($moduleGroups[$bug->module])     ? $moduleGroups[$bug->module]     + 1 : 1;
 
             if($bug->resolvedBy) $resolvedByGroups[$bug->resolvedBy] = isset($resolvedByGroups[$bug->resolvedBy]) ? $resolvedByGroups[$bug->resolvedBy] + 1 : 1;

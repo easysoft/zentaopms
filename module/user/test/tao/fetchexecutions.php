@@ -47,7 +47,7 @@ $projectTable->type->range('sprint,kanban,stage');
 $projectTable->name->range('1-18')->prefix('执行');
 $projectTable->multiple->range('0,1{4}');
 $projectTable->status->range('wait,doing,suspended,closed');
-$projectTable->openedBy->range('user1{2},admin{10},user1{6}');
+$projectTable->createdBy->range('user1{2},admin{10},user1{6}');
 $projectTable->vision->range('rnd{11},lite');
 $projectTable->deleted->range('0{4},1');
 $projectTable->gen(18);

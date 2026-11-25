@@ -32,10 +32,10 @@ fields:
 - field: estimate
   note: 预计工时
   range: 0-40:2
-- field: openedBy
+- field: createdBy
   note: 由谁创建
   range: "admin,user1,user2"
-- field: openedDate
+- field: createdDate
   note: 创建时间
   range: "2023-01-01 00:00:00-2023-12-31 23:59:59"
 - field: assignedTo

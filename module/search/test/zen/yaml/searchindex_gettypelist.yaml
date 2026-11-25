@@ -20,7 +20,7 @@ fields:
 - field: content
   note: 内容
   range: test content{30},测试内容{20}
-- field: addedDate
+- field: createdDate
   note: 添加时间
   range: '2023-01-01 00:00:00'
 - field: editedDate

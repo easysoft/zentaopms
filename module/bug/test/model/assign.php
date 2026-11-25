@@ -42,8 +42,8 @@ $bug1 = new stdclass();
 $bug1->id             = 1;
 $bug1->assignedTo     = 'user2';
 $bug1->assignedDate   = $now;
-$bug1->lastEditedBy   = 'admin';
-$bug1->lastEditedDate = $now;
+$bug1->editedBy   = 'admin';
+$bug1->editedDate = $now;
 $bug1->mailto         = 'user1,user3';
 $bug1->comment        = '';
 
@@ -51,8 +51,8 @@ $bug2 = new stdclass();
 $bug2->id             = 2;
 $bug2->assignedTo     = 'user2';
 $bug2->assignedDate   = $now;
-$bug2->lastEditedBy   = 'admin';
-$bug2->lastEditedDate = $now;
+$bug2->editedBy   = 'admin';
+$bug2->editedDate = $now;
 $bug2->mailto         = 'user2';
 $bug2->comment        = '';
 
@@ -60,8 +60,8 @@ $bug3 = new stdclass();
 $bug3->id             = 3;
 $bug3->assignedTo     = 'user2';
 $bug3->assignedDate   = $now;
-$bug3->lastEditedBy   = 'admin';
-$bug3->lastEditedDate = $now;
+$bug3->editedBy   = 'admin';
+$bug3->editedDate = $now;
 $bug3->mailto         = 'user3';
 $bug3->comment        = '';
 
@@ -69,8 +69,8 @@ $bug4 = new stdclass();
 $bug4->id             = 4;
 $bug4->assignedTo     = 'user1';
 $bug4->assignedDate   = $now;
-$bug4->lastEditedBy   = 'admin';
-$bug4->lastEditedDate = $now;
+$bug4->editedBy   = 'admin';
+$bug4->editedDate = $now;
 $bug4->mailto         = 'user1';
 $bug4->comment        = '';
 
@@ -78,8 +78,8 @@ $bug5 = new stdclass();
 $bug5->id             = 5;
 $bug5->assignedTo     = 'user1';
 $bug5->assignedDate   = $now;
-$bug5->lastEditedBy   = 'admin';
-$bug5->lastEditedDate = $now;
+$bug5->editedBy   = 'admin';
+$bug5->editedDate = $now;
 $bug5->mailto         = 'user2';
 $bug5->comment        = '';
 
@@ -87,8 +87,8 @@ $bug6 = new stdclass();
 $bug6->id             = 6;
 $bug6->assignedTo     = 'user1';
 $bug6->assignedDate   = $now;
-$bug6->lastEditedBy   = 'admin';
-$bug6->lastEditedDate = $now;
+$bug6->editedBy   = 'admin';
+$bug6->editedDate = $now;
 $bug6->mailto         = 'user3';
 $bug6->comment        = '';
 

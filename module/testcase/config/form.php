@@ -24,8 +24,8 @@ $config->testcase->form->create['stepType']       = array('required' => false, '
 $config->testcase->form->create['keywords']       = array('required' => false, 'type' => 'string', 'default' => '');
 $config->testcase->form->create['status']         = array('required' => false, 'type' => 'string', 'default' => 'normal');
 $config->testcase->form->create['version']        = array('required' => false, 'type' => 'int',    'default' => 1);
-$config->testcase->form->create['openedBy']       = array('required' => false, 'type' => 'string', 'default' => $account);
-$config->testcase->form->create['openedDate']     = array('required' => false, 'type' => 'date',   'default' => $now);
+$config->testcase->form->create['createdBy']       = array('required' => false, 'type' => 'string', 'default' => $account);
+$config->testcase->form->create['createdDate']     = array('required' => false, 'type' => 'date',   'default' => $now);
 $config->testcase->form->create['auto']           = array('required' => false, 'type' => 'string', 'default' => 'no');
 $config->testcase->form->create['script']         = array('required' => false, 'type' => 'string', 'default' => '');
 
@@ -94,8 +94,8 @@ $config->testcase->form->createScene['branch']     = array('required' => false, 
 $config->testcase->form->createScene['module']     = array('required' => false, 'type' => 'int',    'default' => 0);
 $config->testcase->form->createScene['parent']     = array('required' => false, 'type' => 'int',    'default' => 0);
 $config->testcase->form->createScene['title']      = array('required' => true,  'type' => 'string', 'filter' => 'trim');
-$config->testcase->form->createScene['openedBy']   = array('required' => false, 'type' => 'string', 'default' => $account);
-$config->testcase->form->createScene['openedDate'] = array('required' => false, 'type' => 'date',   'default' => $now);
+$config->testcase->form->createScene['createdBy']   = array('required' => false, 'type' => 'string', 'default' => $account);
+$config->testcase->form->createScene['createdDate'] = array('required' => false, 'type' => 'date',   'default' => $now);
 
 $config->testcase->form->editScene = array();
 $config->testcase->form->editScene['product']        = array('required' => false, 'type' => 'int',    'default' => 0);
@@ -103,8 +103,8 @@ $config->testcase->form->editScene['branch']         = array('required' => false
 $config->testcase->form->editScene['module']         = array('required' => false, 'type' => 'int',    'default' => 0);
 $config->testcase->form->editScene['parent']         = array('required' => false, 'type' => 'int',    'default' => 0);
 $config->testcase->form->editScene['title']          = array('required' => true,  'type' => 'string', 'filter' => 'trim');
-$config->testcase->form->editScene['lastEditedBy']   = array('required' => false, 'type' => 'string', 'default' => $account);
-$config->testcase->form->editScene['lastEditedDate'] = array('required' => false, 'type' => 'date',   'default' => $now);
+$config->testcase->form->editScene['editedBy']   = array('required' => false, 'type' => 'string', 'default' => $account);
+$config->testcase->form->editScene['editedDate'] = array('required' => false, 'type' => 'date',   'default' => $now);
 
 $config->testcase->form->review = array();
 $config->testcase->form->review['reviewedDate'] = array('required' => false, 'type' => 'date',   'default' => $now);

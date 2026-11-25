@@ -16,7 +16,7 @@ fields:
     range: active{5},reviewing{3},closed{2}
   - field: pri
     range: 1-4
-  - field: openedBy
+  - field: createdBy
     range: admin{5},user1{3},user2{2}
   - field: assignedTo
     range: admin{4},user1{3},user2{2},""

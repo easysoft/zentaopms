@@ -23,7 +23,7 @@ cid=17949
  - 属性id @5
  - 属性status @closed
  - 属性closedBy @admin
- - 属性lastEditedBy @admin
+ - 属性editedBy @admin
 
 */
 
@@ -93,4 +93,4 @@ r($projectzenTest->prepareClosedExtrasTest(1, $testPostData1)) && p('id,status')
 r($projectzenTest->prepareClosedExtrasTest(2, $testPostData2)) && p('id,status') && e('2,closed'); // 步骤2:带描述的项目关闭数据处理
 r($projectzenTest->prepareClosedExtrasTest(0, $testPostData3)) && p('id,status') && e('0,closed'); // 步骤3:项目ID为0的边界值处理
 r($projectzenTest->prepareClosedExtrasTest(9999, $testPostData4)) && p('id,status') && e('9999,closed'); // 步骤4:大数值项目ID处理
-r($projectzenTest->prepareClosedExtrasTest(5, $testPostData5)) && p('id,status,closedBy,lastEditedBy') && e('5,closed,admin,admin'); // 步骤5:验证所有必需字段设置完整
+r($projectzenTest->prepareClosedExtrasTest(5, $testPostData5)) && p('id,status,closedBy,editedBy') && e('5,closed,admin,admin'); // 步骤5:验证所有必需字段设置完整

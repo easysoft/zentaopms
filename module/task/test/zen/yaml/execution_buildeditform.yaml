@@ -15,8 +15,8 @@ fields:
   range: wait{2},doing{4},suspended{2},closed{2}
 - field: multiple
   range: 0{5},1{5}
-- field: openedBy
+- field: createdBy
   range: admin{5},user1{5}
-- field: openedDate
+- field: createdDate
   range: (-60D)-(0D):1D
   format: YYYY-MM-DD hh:mm:ss

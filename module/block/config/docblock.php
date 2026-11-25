@@ -11,15 +11,15 @@ $config->block->doc->dtable->fieldList['title']['link']  = array('module' => 'do
 $config->block->doc->dtable->fieldList['title']['type']  = 'title';
 $config->block->doc->dtable->fieldList['title']['sort']  = true;
 
-$config->block->doc->dtable->fieldList['addedBy']['name']  = 'addedBy';
-$config->block->doc->dtable->fieldList['addedBy']['title'] = $lang->doc->addedBy;
-$config->block->doc->dtable->fieldList['addedBy']['type']  = 'user';
-$config->block->doc->dtable->fieldList['addedBy']['sort']  = true;
+$config->block->doc->dtable->fieldList['createdBy']['name']  = 'createdBy';
+$config->block->doc->dtable->fieldList['createdBy']['title'] = $lang->doc->createdBy;
+$config->block->doc->dtable->fieldList['createdBy']['type']  = 'user';
+$config->block->doc->dtable->fieldList['createdBy']['sort']  = true;
 
-$config->block->doc->dtable->fieldList['addedDate']['name']  = 'addedDate';
-$config->block->doc->dtable->fieldList['addedDate']['title'] = $lang->doc->addedDate;
-$config->block->doc->dtable->fieldList['addedDate']['type']  = 'date';
-$config->block->doc->dtable->fieldList['addedDate']['sort']  = 'date';
+$config->block->doc->dtable->fieldList['createdDate']['name']  = 'createdDate';
+$config->block->doc->dtable->fieldList['createdDate']['title'] = $lang->doc->createdDate;
+$config->block->doc->dtable->fieldList['createdDate']['type']  = 'date';
+$config->block->doc->dtable->fieldList['createdDate']['sort']  = 'date';
 
 $config->block->doc->dtable->fieldList['editedDate']['name']  = 'editedDate';
 $config->block->doc->dtable->fieldList['editedDate']['title'] = $lang->doc->editedDate;

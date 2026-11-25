@@ -4,7 +4,7 @@ $app->loadLang('story');
 $isEn = $app->getClientLang() == 'en';
 $config->story->dtable = new stdclass();
 
-$config->story->dtable->defaultField = array('id', 'title', 'pri', 'plan', 'roadmap', 'status', 'openedBy', 'estimate', 'reviewedBy', 'stage', 'assignedTo', 'taskCount', 'actions');
+$config->story->dtable->defaultField = array('id', 'title', 'pri', 'plan', 'roadmap', 'status', 'createdBy', 'estimate', 'reviewedBy', 'stage', 'assignedTo', 'taskCount', 'actions');
 
 $config->story->dtable->fieldList['id']['name']     = 'id';
 $config->story->dtable->fieldList['id']['title']    = $lang->idAB;
@@ -115,18 +115,18 @@ $config->story->dtable->fieldList['status']['statusMap'] = $lang->story->statusL
 $config->story->dtable->fieldList['status']['show']      = true;
 $config->story->dtable->fieldList['status']['group']     = 4;
 
-$config->story->dtable->fieldList['openedBy']['name']     = 'openedBy';
-$config->story->dtable->fieldList['openedBy']['title']    = $lang->story->openedByAB;
-$config->story->dtable->fieldList['openedBy']['sortType'] = true;
-$config->story->dtable->fieldList['openedBy']['type']     = 'user';
-$config->story->dtable->fieldList['openedBy']['show']     = true;
-$config->story->dtable->fieldList['openedBy']['group']    = 5;
+$config->story->dtable->fieldList['createdBy']['name']     = 'createdBy';
+$config->story->dtable->fieldList['createdBy']['title']    = $lang->story->openedByAB;
+$config->story->dtable->fieldList['createdBy']['sortType'] = true;
+$config->story->dtable->fieldList['createdBy']['type']     = 'user';
+$config->story->dtable->fieldList['createdBy']['show']     = true;
+$config->story->dtable->fieldList['createdBy']['group']    = 5;
 
-$config->story->dtable->fieldList['openedDate']['name']     = 'openedDate';
-$config->story->dtable->fieldList['openedDate']['title']    = $lang->story->openedDate;
-$config->story->dtable->fieldList['openedDate']['sortType'] = true;
-$config->story->dtable->fieldList['openedDate']['type']     = 'date';
-$config->story->dtable->fieldList['openedDate']['group']    = 5;
+$config->story->dtable->fieldList['createdDate']['name']     = 'createdDate';
+$config->story->dtable->fieldList['createdDate']['title']    = $lang->story->createdDate;
+$config->story->dtable->fieldList['createdDate']['sortType'] = true;
+$config->story->dtable->fieldList['createdDate']['type']     = 'date';
+$config->story->dtable->fieldList['createdDate']['group']    = 5;
 
 $config->story->dtable->fieldList['estimate']['name']     = 'estimate';
 $config->story->dtable->fieldList['estimate']['title']    = $lang->story->estimateAB;
@@ -259,18 +259,18 @@ $config->story->dtable->fieldList['closedReason']['width']      = '90';
 $config->story->dtable->fieldList['closedReason']['group']      = 8;
 $config->story->dtable->fieldList['closedReason']['dataSource'] = array('lang' => 'reasonList');
 
-$config->story->dtable->fieldList['lastEditedBy']['name']     = 'lastEditedBy';
-$config->story->dtable->fieldList['lastEditedBy']['title']    = $lang->story->lastEditedBy;
-$config->story->dtable->fieldList['lastEditedBy']['sortType'] = true;
-$config->story->dtable->fieldList['lastEditedBy']['type']     = 'user';
-$config->story->dtable->fieldList['lastEditedBy']['group']    = 9;
+$config->story->dtable->fieldList['editedBy']['name']     = 'editedBy';
+$config->story->dtable->fieldList['editedBy']['title']    = $lang->story->editedBy;
+$config->story->dtable->fieldList['editedBy']['sortType'] = true;
+$config->story->dtable->fieldList['editedBy']['type']     = 'user';
+$config->story->dtable->fieldList['editedBy']['group']    = 9;
 
-$config->story->dtable->fieldList['lastEditedDate']['name']     = 'lastEditedDate';
-$config->story->dtable->fieldList['lastEditedDate']['title']    = $lang->story->lastEditedDate;
-$config->story->dtable->fieldList['lastEditedDate']['sortType'] = true;
-$config->story->dtable->fieldList['lastEditedDate']['type']     = 'date';
-$config->story->dtable->fieldList['lastEditedDate']['width']    = 120;
-$config->story->dtable->fieldList['lastEditedDate']['group']    = 9;
+$config->story->dtable->fieldList['editedDate']['name']     = 'editedDate';
+$config->story->dtable->fieldList['editedDate']['title']    = $lang->story->editedDate;
+$config->story->dtable->fieldList['editedDate']['sortType'] = true;
+$config->story->dtable->fieldList['editedDate']['type']     = 'date';
+$config->story->dtable->fieldList['editedDate']['width']    = 120;
+$config->story->dtable->fieldList['editedDate']['group']    = 9;
 
 $config->story->dtable->fieldList['keywords']['name']     = 'keywords';
 $config->story->dtable->fieldList['keywords']['title']    = $lang->story->keywords;

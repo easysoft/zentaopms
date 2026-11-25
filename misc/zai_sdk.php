@@ -3,14 +3,14 @@ declare(strict_types=1);
 /**
  * ZAI PHP SDK 双协议生成器。
  *
- * 从 1.3.8 与 1.4.0 OpenAPI 生成资源类、协议元数据和离线文档站：
+ * 从 1.3.8 与 2.0.0 OpenAPI 生成资源类、协议元数据和离线文档站：
  *   lib/zaisdk/zairesources13.class.php
- *   lib/zaisdk/zairesources14.class.php
+ *   lib/zaisdk/zairesources20.class.php
  *   lib/zaisdk/doc/{index,guide,api}.html
  *   lib/zaisdk/doc/assets/{style.css,app.js}
  *
  * 用法：
- *   php misc/zai_sdk.php [--profile=1.3|1.4|all] [--check] [--docs] [--quiet]
+ *   php misc/zai_sdk.php [--profile=1.3|2.0.0|all] [--check] [--docs] [--quiet]
  *
  * @package misc
  */
@@ -92,10 +92,10 @@ final class zaiSdkGenerator
     );
 
     /**
-     * 1.4 资源方法名取自参考前端 SDK 0.4.0，HTTP 方法取自对应 OpenAPI operation。
+     * 2.0 资源方法名取自参考前端 SDK 0.4.0，HTTP 方法取自对应 OpenAPI operation。
      * `send` / `stream` 共用同一个 operation，这是方法数比 HTTP 操作数多 3 的唯一原因。
      */
-    private const V14_ENDPOINTS = array(
+    private const V20_ENDPOINTS = array(
         'me.getQuota' => array('GET', '/me/quota'),
         'agents.list' => array('GET', '/agents'),
         'agents.create' => array('POST', '/agents'),
@@ -342,8 +342,8 @@ final class zaiSdkGenerator
         'models' => '模型',
     );
 
-    /** 1.4 接口中文标题（与参考前端 SDK 0.4.0 保持一致）。 */
-    private const V14_METHOD_TITLES = array(
+    /** 2.0 接口中文标题（与参考前端 SDK 0.4.0 保持一致）。 */
+    private const V20_METHOD_TITLES = array(
         'me.getQuota' => '查询当前用户额度',
         'agents.list' => '列出 Agent',
         'agents.create' => '创建 Agent',
@@ -559,9 +559,9 @@ final class zaiSdkGenerator
         {
             foreach($selected as $profile) $files[$this->resourcesFile($profile)] = $this->renderResources($profile);
         }
-        if($docsOnly || (in_array('1.3', $selected, true) && in_array('1.4', $selected, true)))
+        if($docsOnly || (in_array('1.3', $selected, true) && in_array('2.0', $selected, true)))
         {
-            if(!isset($this->profiles['1.3']) || !isset($this->profiles['1.4'])) return 2;
+            if(!isset($this->profiles['1.3']) || !isset($this->profiles['2.0'])) return 2;
             $files['lib/zaisdk/doc/assets/style.css'] = $this->renderCss();
             $files['lib/zaisdk/doc/assets/app.js']    = $this->renderJs();
             $files['lib/zaisdk/doc/index.html']       = $this->renderIndex();
@@ -611,7 +611,7 @@ final class zaiSdkGenerator
      */
     private function mappings(string $profile): array
     {
-        return $profile === '1.3' ? self::LEGACY_ENDPOINTS : self::V14_ENDPOINTS;
+        return $profile === '1.3' ? self::LEGACY_ENDPOINTS : self::V20_ENDPOINTS;
     }
 
     /**
@@ -621,7 +621,7 @@ final class zaiSdkGenerator
      */
     private function resourcesFile(string $profile): string
     {
-        return $profile === '1.3' ? 'lib/zaisdk/zairesources13.class.php' : 'lib/zaisdk/zairesources14.class.php';
+        return $profile === '1.3' ? 'lib/zaisdk/zairesources13.class.php' : 'lib/zaisdk/zairesources20.class.php';
     }
 
     /**
@@ -710,7 +710,7 @@ final class zaiSdkGenerator
             $bodySchema   = $kind === 'download' ? array() : $this->bodySchema($op);
             $pathParams   = $this->parametersFor($pathDef, $op, 'path');
             $queryParams  = $this->parametersFor($pathDef, $op, 'query');
-            if($profile === '1.4')
+            if($profile === '2.0')
             {
                 $wrapper = $this->responseWrapper($response, $spec);
                 if($wrapper !== '' && !isset($normalize[$http . ' ' . $path])) $normalize[$http . ' ' . $path] = $wrapper;
@@ -723,7 +723,7 @@ final class zaiSdkGenerator
                 'path'         => $path,
                 'kind'         => $kind,
                 'auth'         => $profile === '1.3' ? 'any' : $this->authPolicy($op),
-                'requireDone'  => !($profile === '1.4' && in_array($label, array('coding.events.stream', 'coding.agents.streamStatus'), true)),
+                'requireDone'  => !($profile === '2.0' && in_array($label, array('coding.events.stream', 'coding.agents.streamStatus'), true)),
                 'summary'      => trim((string)($op['summary'] ?? $name)),
                 'description'  => trim((string)($op['description'] ?? '')),
                 'pathParams'   => $pathParams,
@@ -735,7 +735,7 @@ final class zaiSdkGenerator
             $groups[$group] = true;
         }
 
-        if($profile === '1.4')
+        if($profile === '2.0')
         {
             foreach(array('chat', 'coding', 'settings') as $container) $groups[$container] = true;
         }
@@ -877,7 +877,7 @@ final class zaiSdkGenerator
     private function resourceClass(string $profile, string $group): string
     {
         if($profile === '1.3') return self::LEGACY_CLASSES[$group];
-        return 'zai14' . str_replace(' ', '', ucwords(str_replace('.', ' ', $group))) . 'Resource';
+        return 'zai20' . str_replace(' ', '', ucwords(str_replace('.', ' ', $group))) . 'Resource';
     }
 
     /**
@@ -889,7 +889,7 @@ final class zaiSdkGenerator
     {
         $state  = $this->profiles[$profile];
         $out    = "<?php\ndeclare(strict_types=1);\n";
-        $out   .= $this->generatedHeader($profile, ($profile === '1.3' ? '1.3.x' : '1.4.0') . ' 资源类');
+        $out   .= $this->generatedHeader($profile, ($profile === '1.3' ? '1.3.x' : '2.0.0') . ' 资源类');
 
         foreach($state['groups'] as $group => $meta)
         {
@@ -996,7 +996,7 @@ final class zaiSdkGenerator
     private function renderMapClass(string $profile): string
     {
         $state      = $this->profiles[$profile];
-        $className  = $profile === '1.3' ? 'zaiResources' : 'zaiResources14';
+        $className  = $profile === '1.3' ? 'zaiResources' : 'zaiResources20';
         $roots      = array();
         foreach($state['groups'] as $group => $meta)
         {
@@ -1114,19 +1114,19 @@ final class zaiSdkGenerator
      */
     private function renderIndex(): string
     {
-        $body  = $this->hero('禅道 ZAI PHP SDK', '同一门面支持 ZAI 1.3.x <code>/v8</code> 与 1.4.0 <code>/v1/zai</code>：1.3 保留 10 类资源 / 72 个方法，1.4 覆盖 29 类逻辑资源 / 166 个方法。');
+        $body  = $this->hero('禅道 ZAI PHP SDK', '同一门面支持 ZAI 1.3.x <code>/v8</code> 与 2.0.0 <code>/v1/zai</code>：1.3 保留 10 类资源 / 72 个方法，2.0 覆盖 29 类逻辑资源 / 166 个方法。');
         $body .= "<section id=\"quickstart\">\n<h2>快速开始</h2>\n";
         $body .= "<p>SDK 位于 <code>lib/zaisdk/</code>，随禅道和 KodeFlex 发布包一起提供，无需安装第三方依赖。</p>\n";
         $body .= "<h3>由禅道 ZAI 设置构造</h3>\n" . $this->code('php', <<<'PHP'
 $app->loadClass('zaisdk');
 
-// apiKey 非空选择 1.4 /v1/zai；apiKey 为空选择 1.3 /v8。
+// apiKey 非空选择 2.0 /v1/zai；apiKey 为空选择 1.3 /v8。
 $client = zaiSdk::fromSetting($setting, $userID);
 
 // 1.3
 $models = $client->models->list();
 
-// 1.4
+// 2.0
 $models = $client->settings->models->list();
 $turns  = $client->coding->turns->start($sessionID, array('input' => '继续完善这个应用'));
 PHP) . "\n";
@@ -1149,7 +1149,7 @@ PHP) . "\n";
         $body .= "</section>\n";
 
         $body .= "<section id=\"protocols\">\n<h2>双协议对照</h2>\n";
-        $body .= $this->table(array('项目', 'ZAI 1.3.x', 'ZAI 1.4.0'), array(
+        $body .= $this->table(array('项目', 'ZAI 1.3.x', 'ZAI 2.0.0'), array(
             array('选档条件', '<code>apiKey</code> 为空', '<code>apiKey</code> 非空'),
             array('根路径', '<code>/v8</code>', '<code>/v1/zai</code>'),
             array('覆盖范围', '10 类资源 / 71 个 HTTP 操作 / 72 个方法', '29 类逻辑资源 / 163 个 HTTP 操作 / 166 个方法'),
@@ -1179,7 +1179,7 @@ PHP) . "\n";
 // 1.3：双密钥本地签发
 $provider = zaiTokenProvider::fromCredentials($appID, $appKey, $userID, 1000, 60, $adminKey);
 
-// 1.4：API Key 签 ak-，首次普通请求读取 signing secret 后签 ek-
+// 2.0：API Key 签 ak-，首次普通请求读取 signing secret 后签 ek-
 $provider = zaiTokenProvider::fromApiKey($appID, $apiKey, $userID, function(): array {
     return $client->settings->signingSecret->get();
 });
@@ -1191,7 +1191,7 @@ PHP) . "\n";
         $body .= "<li><code>appAdminAuth</code> 仅接受 <code>ak-</code>；<code>externalUserAuth</code> 仅接受 <code>ek-</code>。</li>\n";
         $body .= "<li><code>bearerAuth</code> 或未声明权限时默认使用 <code>ek-</code>，可通过 <code>tokenType</code> / <code>admin</code> 请求选项切换。</li>\n";
         $body .= "<li>固定权限接口收到冲突令牌类型时，在发请求前抛 <code>invalid-input</code>。</li>\n";
-        $body .= "<li>1.4 普通令牌使用 <code>GET /v1/zai/signing_secret</code> 返回的 <code>signing_secret</code>；<code>invalidate()</code> 清令牌缓存，<code>invalidate(array('signingSecret' =&gt; true))</code> 同时清签名密钥缓存。</li>\n";
+        $body .= "<li>2.0 普通令牌使用 <code>GET /v1/zai/signing_secret</code> 返回的 <code>signing_secret</code>；<code>invalidate()</code> 清令牌缓存，<code>invalidate(array('signingSecret' =&gt; true))</code> 同时清签名密钥缓存。</li>\n";
         $body .= "</ul>\n</section>\n";
 
         $body .= "<section id=\"options\">\n<h2>客户端与请求配置</h2>\n";
@@ -1236,14 +1236,14 @@ PHP) . "\n";
 
         $body .= "<section id=\"files\">\n<h2>文件上传与下载</h2>\n";
         $body .= $this->code('php', <<<'PHP'
-// 1.3 / 1.4 普通会话文件
+// 1.3 / 2.0 普通会话文件
 $client->sessions->uploadFile($sessionID, array(
     'path'     => 'input/report.txt',
     'filename' => 'report.txt',
     'content'  => $text,
 ));
 
-// 1.4 Coding 附件使用 application/octet-stream
+// 2.0 Coding 附件使用 application/octet-stream
 $client->coding->sessions->uploadFile($codingSessionID, array('name' => 'report.txt'), array(
     'content' => $binary,
 ));
@@ -1278,7 +1278,7 @@ PHP) . "\n";
         $body .= "<section id=\"zentao\">\n<h2>禅道集成</h2>\n<ul>\n";
         $body .= '<li><code>zaiSdk::fromSetting($setting, $userID, $admin, $options)</code> 自动按 <code>apiKey</code> 选择协议并创建 Token Provider。</li>' . "\n";
         $body .= "<li>选档纯本地完成，构造客户端不会请求版本接口或模型列表。</li>\n";
-        $body .= "<li>1.4 模型保留 <code>model_id</code>，同时附加兼容字段 <code>id = model_id</code>，现有工作流模型下拉可直接使用。</li>\n";
+        $body .= "<li>2.0 模型保留 <code>model_id</code>，同时附加兼容字段 <code>id = model_id</code>，现有工作流模型下拉可直接使用。</li>\n";
         $body .= "<li>请求日志通过 <code>logger</code> 或 <code>logFile</code> 注入，请求头中的令牌只保留认证类型和前缀。</li>\n";
         $body .= "</ul>\n</section>\n";
         return $this->page('guide', '使用指南 · 禅道 ZAI PHP SDK', $body);
@@ -1291,13 +1291,13 @@ PHP) . "\n";
     private function renderApi(): string
     {
         $body = $this->hero('接口参考', '238 个 SDK 方法。每个接口包含调用签名、PHP 示例、路径/查询参数、请求体、返回结构与字段约束。');
-        $body .= '<p class="note">1.4 模型保留 <code>model_id</code> 并附加兼容字段 <code>id=model_id</code>。响应归一化按各协议自己的 OpenAPI 表处理。1.3 的 <code>all</code> 查询参数由服务端实现；1.4 不发送该参数。</p>';
-        foreach(array('1.3', '1.4') as $profile)
+        $body .= '<p class="note">2.0 模型保留 <code>model_id</code> 并附加兼容字段 <code>id=model_id</code>。响应归一化按各协议自己的 OpenAPI 表处理。1.3 的 <code>all</code> 查询参数由服务端实现；2.0 不发送该参数。</p>';
+        foreach(array('1.3', '2.0') as $profile)
         {
             $state = $this->profiles[$profile];
             $methodCount = 0;
             foreach($state['methods'] as $methods) $methodCount += count($methods);
-            $profileLabel = $profile === '1.3' ? 'ZAI 1.3.x' : 'ZAI 1.4.0';
+            $profileLabel = $profile === '1.3' ? 'ZAI 1.3.x' : 'ZAI 2.0.0';
             $body .= '<section class="profile" data-profile="' . $profile . '" id="profile-' . $profile . '">';
             $body .= '<div class="profile-heading"><h2>' . $profileLabel . ' · ' . $methodCount . ' 个方法</h2><p class="muted">' . $this->pageFooter($profile) . '</p></div>';
             $body .= '<section id="' . $this->anchor($profile . '-api-index') . '"><h3>资源索引</h3><ul class="resource-index">';
@@ -1348,7 +1348,7 @@ PHP) . "\n";
         {
             $out .= '<p class="note">1.3 的 <code>all</code> 查询参数支持 <code>"true"</code> / <code>"1"</code>；响应可能是裸数组，SDK 统一为 <code>{models:[...]}</code>。</p>' . "\n";
         }
-        if($meta['group'] === 'settings.models' && $meta['name'] === 'list' && $profile === '1.4')
+        if($meta['group'] === 'settings.models' && $meta['name'] === 'list' && $profile === '2.0')
         {
             $out .= '<p class="note">默认使用 <code>ek-</code> 查询应用可用目录；传 <code>array("tokenType" =&gt; "admin")</code> 查询应用自有管理目录。模型保留 <code>model_id</code> 并提供兼容字段 <code>id</code>。</p>' . "\n";
         }
@@ -1429,7 +1429,7 @@ PHP) . "\n";
     private function methodCopy(string $profile, array $meta): array
     {
         $label = $meta['group'] . '.' . $meta['name'];
-        $title = self::V14_METHOD_TITLES[$label] ?? '';
+        $title = self::V20_METHOD_TITLES[$label] ?? '';
 
         if($profile === '1.3')
         {
@@ -1449,7 +1449,7 @@ PHP) . "\n";
                 $aliasGroup = $meta['group'];
                 if($aliasGroup === 'workspaces') $aliasGroup = 'coding.workspaces';
                 if($aliasGroup === 'repositories') $aliasGroup = 'coding.repositories';
-                $title = self::V14_METHOD_TITLES[$aliasGroup . '.' . $meta['name']] ?? '';
+                $title = self::V20_METHOD_TITLES[$aliasGroup . '.' . $meta['name']] ?? '';
             }
         }
 
@@ -1766,14 +1766,14 @@ PHP) . "\n";
             $active = $file === $current ? ' class="active"' : '';
             $nav .= '<a href="' . $file . '.html"' . $active . '>' . $label . '</a>' . "\n";
         }
-        $footer = '本页由 <code>misc/zai_sdk.php</code> 生成 · 1.3：' . $this->pageFooter('1.3') . ' · 1.4：' . $this->pageFooter('1.4');
+        $footer = '本页由 <code>misc/zai_sdk.php</code> 生成 · 1.3：' . $this->pageFooter('1.3') . ' · 2.0：' . $this->pageFooter('2.0');
         return '<!doctype html>' . "\n<html lang=\"zh-cn\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n"
              . '<title>' . $this->escape($title) . '</title><meta name="color-scheme" content="light dark">'
              . '<script>/* 在样式表之前恢复主题，避免深色主题切换页面时闪浅色。 */(function(){try{var t=localStorage.getItem("zai-doc-theme");var d=document.documentElement;if(t==="dark"||t==="light")d.setAttribute("data-theme",t);d.style.backgroundColor=d.getAttribute("data-theme")==="dark"?"#0f1116":"#ffffff";}catch(e){}})();</script>'
              . '<link rel="stylesheet" href="assets/style.css"></head><body>'
-             . '<header class="topbar"><div class="brand"><a href="index.html">禅道 ZAI PHP SDK</a> <span class="ver">1.3 / 1.4</span></div>'
+             . '<header class="topbar"><div class="brand"><a href="index.html">禅道 ZAI PHP SDK</a> <span class="ver">1.3 / 2.0</span></div>'
              . '<nav class="pages">' . $nav . '</nav><div class="tools"><div class="search-box"><input id="search" type="search" placeholder="搜索资源、方法或字段…" autocomplete="off"><div id="search-results" class="search-results" hidden></div></div>'
-             . '<select id="profile" title="切换协议"><option value="all">全部协议</option><option value="1.3">ZAI 1.3.x</option><option value="1.4">ZAI 1.4.0</option></select>'
+             . '<select id="profile" title="切换协议"><option value="all">全部协议</option><option value="1.3">ZAI 1.3.x</option><option value="2.0">ZAI 2.0.0</option></select>'
              . '<button id="theme" type="button" title="切换主题">◐</button></div></header>'
              . '<div class="layout">' . $this->sidebar($current) . '<main id="content">' . $body . '</main></div>'
              . '<footer class="pagefooter">' . $footer . '</footer><script src="assets/app.js"></script></body></html>' . "\n";
@@ -1796,7 +1796,7 @@ PHP) . "\n";
             $out .= '<a href="' . $file . '.html"' . $active . '>' . $label . '</a>';
         }
         $out .= '</div>';
-        foreach(array('1.3' => 'ZAI 1.3.x', '1.4' => 'ZAI 1.4.0') as $profile => $label)
+        foreach(array('1.3' => 'ZAI 1.3.x', '2.0' => 'ZAI 2.0.0') as $profile => $label)
         {
             $out .= '<div class="group" data-profile="' . $profile . '"><div class="group-title">' . $label . '</div>';
             foreach($this->profiles[$profile]['methods'] as $group => $methods)
@@ -1868,7 +1868,7 @@ PHP) . "\n";
     private function renderJs(): string
     {
         $index = array();
-        foreach(array('1.3', '1.4') as $profile)
+        foreach(array('1.3', '2.0') as $profile)
         {
             foreach($this->profiles[$profile]['methods'] as $group => $methods)
             {
@@ -2339,19 +2339,24 @@ CSS;
     }
 }
 
-$options = array('profiles' => array('1.3', '1.4'), 'root' => null, 'check' => false, 'docs' => false, 'quiet' => false, 'openapi13' => null, 'openapi14' => null);
+$options = array('profiles' => array('1.3', '2.0'), 'root' => null, 'check' => false, 'docs' => false, 'quiet' => false, 'openapi13' => null, 'openapi20' => null);
 foreach(array_slice($argv, 1) as $arg)
 {
-    if(strpos($arg, '--profile=') === 0) $options['profiles'] = substr($arg, 10) === 'all' ? array('1.3', '1.4') : array(substr($arg, 10));
+    if(strpos($arg, '--profile=') === 0)
+    {
+        $profile = substr($arg, 10);
+        if(in_array($profile, array('2.0', '2.0.0'), true)) $profile = '2.0';
+        $options['profiles'] = $profile === 'all' ? array('1.3', '2.0') : array($profile);
+    }
     elseif(strpos($arg, '--root=') === 0) $options['root'] = substr($arg, 7);
     elseif(strpos($arg, '--openapi13=') === 0) $options['openapi13'] = substr($arg, 12);
-    elseif(strpos($arg, '--openapi14=') === 0) $options['openapi14'] = substr($arg, 12);
+    elseif(strpos($arg, '--openapi20=') === 0) $options['openapi20'] = substr($arg, 12);
     elseif($arg === '--check') $options['check'] = true;
     elseif($arg === '--docs') $options['docs'] = true;
     elseif($arg === '--quiet') $options['quiet'] = true;
     elseif($arg === '--help' || $arg === '-h')
     {
-        echo "用法：php misc/zai_sdk.php [--profile=1.3|1.4|all] [--check] [--docs] [--quiet]\n";
+        echo "用法：php misc/zai_sdk.php [--profile=1.3|2.0.0|all] [--check] [--docs] [--quiet]\n";
         exit(0);
     }
     else
@@ -2362,10 +2367,10 @@ foreach(array_slice($argv, 1) as $arg)
 }
 
 $root = $options['root'] ?: dirname(__DIR__);
-if($options['docs']) $options['profiles'] = array('1.3', '1.4');
+if($options['docs']) $options['profiles'] = array('1.3', '2.0');
 $specs = array(
     '1.3' => $options['openapi13'] ?: $root . '/misc/zai/1.3.8/openapi.json',
-    '1.4' => $options['openapi14'] ?: $root . '/misc/zai/1.4.0/openapi.json',
+    '2.0' => $options['openapi20'] ?: $root . '/misc/zai/2.0.0/openapi.json',
 );
 $generator = new zaiSdkGenerator($root, $specs, $options['quiet']);
 exit($generator->run($options['profiles'], $options['check'], $options['docs']));

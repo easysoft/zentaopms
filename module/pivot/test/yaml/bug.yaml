@@ -3,7 +3,7 @@ desc: "Bug表"
 author: automated export
 version: "1.0"
 fields:
-  - field: openedBy
+  - field: createdBy
     range: admin{10},user1{10}
   - field: status
     range: active{2},resolved{2}

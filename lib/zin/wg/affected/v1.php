@@ -140,7 +140,7 @@ class affected extends wg
             array('name' => 'title',    'title' => $lang->story->name, 'link' => createLink('{type}', 'view', 'storyID={id}'), 'type' => 'title', 'sortType' => false, 'nestedToggle' => true, 'data-toggle' => 'modal', 'data-size' => 'lg'),
             array('name' => 'pri',      'title' => $lang->priAB, 'type' => 'pri', 'sortType' => false),
             array('name' => 'status',   'title' => $lang->story->status, 'type' => 'status', 'sortType' => false),
-            array('name' => 'openedBy', 'title' => $lang->story->openedBy, 'type' => 'user', 'sortType' => false)
+            array('name' => 'createdBy', 'title' => $lang->story->createdBy, 'type' => 'user', 'sortType' => false)
         );
 
         return formGroup

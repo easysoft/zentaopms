@@ -36,8 +36,8 @@ $config->my->testcase->dtable->fieldList['stage']         = $config->testcase->d
 $config->my->testcase->dtable->fieldList['precondition']  = $config->testcase->dtable->fieldList['precondition'];
 $config->my->testcase->dtable->fieldList['story']         = $config->testcase->dtable->fieldList['story'];
 $config->my->testcase->dtable->fieldList['keywords']      = $config->testcase->dtable->fieldList['keywords'];
-$config->my->testcase->dtable->fieldList['openedBy']      = $config->testcase->dtable->fieldList['openedBy'];
-$config->my->testcase->dtable->fieldList['openedDate']    = $config->testcase->dtable->fieldList['openedDate'];
+$config->my->testcase->dtable->fieldList['createdBy']      = $config->testcase->dtable->fieldList['createdBy'];
+$config->my->testcase->dtable->fieldList['createdDate']    = $config->testcase->dtable->fieldList['createdDate'];
 $config->my->testcase->dtable->fieldList['reviewedBy']    = $config->testcase->dtable->fieldList['reviewedBy'];
 $config->my->testcase->dtable->fieldList['reviewedDate']  = $config->testcase->dtable->fieldList['reviewedDate'];
 $config->my->testcase->dtable->fieldList['lastRunner']    = $config->testcase->dtable->fieldList['lastRunner'];
@@ -52,8 +52,8 @@ if(!in_array($config->edition, array('open', 'gitfox')))
     unset($config->my->testcase->dtable->fieldList['relatedObject']['show']);
 }
 $config->my->testcase->dtable->fieldList['version']        = $config->testcase->dtable->fieldList['version'];
-$config->my->testcase->dtable->fieldList['lastEditedBy']   = $config->testcase->dtable->fieldList['lastEditedBy'];
-$config->my->testcase->dtable->fieldList['lastEditedDate'] = $config->testcase->dtable->fieldList['lastEditedDate'];
+$config->my->testcase->dtable->fieldList['editedBy']   = $config->testcase->dtable->fieldList['editedBy'];
+$config->my->testcase->dtable->fieldList['editedDate'] = $config->testcase->dtable->fieldList['editedDate'];
 $config->my->testcase->dtable->fieldList['actions']        = $config->testcase->dtable->fieldList['actions'];
 
 $config->my->testcase->dtable->fieldList['actions']['list']['edit']['data-toggle']   = 'modal';

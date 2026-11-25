@@ -814,8 +814,8 @@ class fileTaoTest extends baseTest
         // 设置文件信息
         $file['objectType'] = $objectType;
         $file['objectID']   = $objectID;
-        $file['addedBy']    = $this->objectModel->app->user->account;
-        $file['addedDate']  = $now;
+        $file['createdBy']    = $this->objectModel->app->user->account;
+        $file['createdDate']  = $now;
         $file['extra']      = $extra;
 
         // 移除tmpname，模拟真实的saveAFile方法行为

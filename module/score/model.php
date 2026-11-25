@@ -61,13 +61,13 @@ class scoreModel extends model
             case 'story':
                 if($method == 'close')
                 {
-                    $openedBy = $this->dao->findById($param)->from(TABLE_STORY)->fetch('openedBy');
+                    $createdBy = $this->dao->findById($param)->from(TABLE_STORY)->fetch('createdBy');
                     $object   = true;
-                    if(!empty($openedBy))
+                    if(!empty($createdBy))
                     {
                         $newRule          = $rule;
                         $newRule['score'] = $extended['createID'];
-                        $object = $this->saveScore($openedBy, $newRule, $module, $method, $desc, $time);
+                        $object = $this->saveScore($createdBy, $newRule, $module, $method, $desc, $time);
                         unset($newRule);
                     }
                 }
@@ -156,15 +156,15 @@ class scoreModel extends model
         if($method == 'createFormCase')
         {
             $desc     = $this->lang->score->modules['testcase'] . 'ID:' . $param;
-            $openedBy = $this->dao->findById($param)->from(TABLE_CASE)->fetch('openedBy');
-            if(!empty($openedBy)) $user = $openedBy;
+            $createdBy = $this->dao->findById($param)->from(TABLE_CASE)->fetch('createdBy');
+            if(!empty($createdBy)) $user = $createdBy;
         }
 
         if($method == 'saveTplModal') $desc = $this->lang->score->methods[$module][$method] . 'ID:' . $param;
 
         if($method == 'confirm')
         {
-            $user  = $param->openedBy;
+            $user  = $param->createdBy;
             $desc .= 'ID:' . $param->id;
             if(!empty($extended['severity'][$param->severity]))
             {

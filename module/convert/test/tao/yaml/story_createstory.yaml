@@ -36,7 +36,7 @@ fields:
   note: Product ID
   range: 1-5
   format: ""
-- field: openedBy
+- field: createdBy
   note: Created by user
   range: 'admin{3},user1{2},user2{1}'
   format: ""

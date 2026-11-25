@@ -26,8 +26,8 @@ $table->project->range('1{10}');
 $table->execution->range('1{10}');
 $table->status->range('doing{3}, done{2}, doing{2}, closed{2}, doing{1}');
 $table->assignedTo->range('admin{10}');
-$table->openedBy->range('admin{10}');
-$table->lastEditedBy->range('admin{10}');
+$table->createdBy->range('admin{10}');
+$table->editedBy->range('admin{10}');
 $table->deleted->range('0{10}');
 $table->gen(10);
 

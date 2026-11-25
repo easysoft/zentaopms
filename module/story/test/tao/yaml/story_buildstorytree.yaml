@@ -36,10 +36,10 @@ fields:
 - field: estimate
   note: 预估工时
   range: 0{5}, 1{5}, 2{5}, 4{3}, 8{2}
-- field: openedBy
+- field: createdBy
   note: 创建者
   range: admin{10}, user1{5}, user2{5}
-- field: openedDate
+- field: createdDate
   note: 创建时间
   range: 2024-01-01 00:00:00{5}, 2024-02-01 00:00:00{5}, 2024-03-01 00:00:00{10}
 - field: assignedTo

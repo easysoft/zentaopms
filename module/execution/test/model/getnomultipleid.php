@@ -10,7 +10,7 @@ $execution->parent->range('0,1,0,1,0,1,0');
 $execution->project->range('0{2},2,0,4,0,6');
 $execution->status->range('wait');
 $execution->multiple->range('1{2},0,1,0,1,0');
-$execution->openedBy->range('admin,user1');
+$execution->createdBy->range('admin,user1');
 $execution->begin->range('20220112 000000:0')->type('timestamp')->format('YY/MM/DD');
 $execution->end->range('20220212 000000:0')->type('timestamp')->format('YY/MM/DD');
 $execution->gen(7);

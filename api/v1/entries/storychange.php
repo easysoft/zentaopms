@@ -48,6 +48,6 @@ class storyChangeEntry extends entry
 
         $story = $this->loadModel('story')->getByID($storyID);
 
-        return $this->send(200, $this->format($story, 'openedDate:time,assignedDate:time,reviewedDate:time,lastEditedDate:time,closedDate:time'));
+        return $this->send(200, $this->format($story, 'createdDate:time,assignedDate:time,reviewedDate:time,editedDate:time,closedDate:time'));
     }
 }

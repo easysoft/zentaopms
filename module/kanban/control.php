@@ -90,8 +90,8 @@ class kanban extends control
         {
             $this->lang->kanban->name = $this->lang->kanbanspace->name;
             $space = form::data($this->config->kanban->form->editSpace)
-                ->setDefault('lastEditedBy', $this->app->user->account)
-                ->setDefault('lastEditedDate', helper::now())
+                ->setDefault('editedBy', $this->app->user->account)
+                ->setDefault('editedDate', helper::now())
                 ->get();
 
             $this->kanban->updateSpace($space, $spaceID);
@@ -132,7 +132,7 @@ class kanban extends control
                 ->add('closedBy', '')
                 ->add('closedDate', null)
                 ->add('activatedBy', $this->app->user->account)
-                ->add('lastEditedBy', $this->app->user->account)
+                ->add('editedBy', $this->app->user->account)
                 ->get();
 
             $this->kanban->activateSpace($spaceID, $space);
@@ -165,7 +165,7 @@ class kanban extends control
                 ->add('activatedBy', '')
                 ->add('activatedDate', null)
                 ->add('closedBy', $this->app->user->account)
-                ->add('lastEditedBy', $this->app->user->account)
+                ->add('editedBy', $this->app->user->account)
                 ->get();
 
             $this->kanban->closeSpace($spaceID, $space);
@@ -238,7 +238,7 @@ class kanban extends control
         if(!empty($_POST))
         {
             $kanban = form::data($this->config->kanban->form->edit)
-                ->setDefault('lastEditedBy', $this->app->user->account)
+                ->setDefault('editedBy', $this->app->user->account)
                 ->get();
             $this->kanban->update($kanbanID, $kanban);
 
@@ -312,7 +312,7 @@ class kanban extends control
                 ->setDefault('closedBy', '')
                 ->setDefault('closedDate', null)
                 ->setDefault('activatedBy', $this->app->user->account)
-                ->setDefault('lastEditedBy', $this->app->user->account)
+                ->setDefault('editedBy', $this->app->user->account)
                 ->get();
             $this->kanban->activate($kanbanID, $kanban);
 
@@ -344,7 +344,7 @@ class kanban extends control
                 ->setDefault('activatedBy', '')
                 ->setDefault('activatedDate', null)
                 ->setDefault('closedBy', $this->app->user->account)
-                ->setDefault('lastEditedBy', $this->app->user->account)
+                ->setDefault('editedBy', $this->app->user->account)
                 ->get();
             $this->kanban->close($kanbanID, $kanban);
 
@@ -936,7 +936,7 @@ class kanban extends control
         {
             $this->lang->kanban->name = $this->lang->kanbancard->name;
             $card = form::data($this->config->kanban->form->editCard)
-                ->setDefault('lastEditedBy', $this->app->user->account)
+                ->setDefault('editedBy', $this->app->user->account)
                 ->get();
             $this->kanban->updateCard($cardID, $card);
 

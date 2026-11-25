@@ -41,11 +41,11 @@ fields:
   note: 预估工时
   range: 0-100
 
-- field: openedBy
+- field: createdBy
   note: 创建者
   range: 'admin{10},user1{5},user2{3},user3{2}'
 
-- field: openedDate
+- field: createdDate
   note: 创建时间
   range: '(-1M)-(-1d)'
   format: 'YYYY-MM-DD hh:mm:ss'
