@@ -27,6 +27,8 @@ cid=17404
  - 第2条的name属性 @2
  - 第2条的isGroup属性 @~~
  - 第2条的label属性 @2
+- 不展示统计方式
+ - 第1条的label属性 @编号
 
 */
 include dirname(__FILE__, 5) . '/test/lib/init.php';
@@ -147,3 +149,10 @@ r($cols[0]) && p('1:name,isGroup,label') && e('id,~~,编号的计数(总计百�
 r($cols[1]) && p('0:name,isGroup,label') && e('0,~~,空');                      // 获取子列头
 r($cols[1]) && p('1:name,isGroup,label') && e('1,~~,1');                       // 获取子列头
 r($cols[1]) && p('2:name,isGroup,label') && e('2,~~,2');                       // 获取子列头
+
+$settings['showStat'] = 0;
+$settings['showMode'] = 'default';
+$cols = array(array($col));
+$cols = $tester->loadModel('pivot')->getTableHeader($columnRows, $settings, $productFields, $cols, $sql);
+
+r($cols[0]) && p('1:label') && e('编号'); // 不展示统计方式

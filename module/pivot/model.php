@@ -2213,6 +2213,7 @@ class pivotModel extends model
     public function getTableHeader($columnRows, $column, $fields, $cols, $sql, $langs = array(), $driver = 'mysql')
     {
         $stat       = zget($column, 'stat', '');
+        $showStat   = (int)zget($column, 'showStat', 1);
         $showMode   = zget($column, 'showMode', 'default');
         $monopolize = $showMode == 'default' ? '' : zget($column, 'monopolize', '');
         $showOrigin = (bool)zget($column, 'showOrigin', 0);
@@ -2235,8 +2236,11 @@ class pivotModel extends model
 
         if(!$showOrigin)
         {
-            $colLabel = str_replace('{$field}', $colLabel, $this->lang->pivot->colLabel);
-            $colLabel = str_replace('{$stat}', zget($this->lang->pivot->stepDesign->statList, $stat), $colLabel);
+            if($showStat)
+            {
+                $colLabel = str_replace('{$field}', $colLabel, $this->lang->pivot->colLabel);
+                $colLabel = str_replace('{$stat}', zget($this->lang->pivot->stepDesign->statList, $stat), $colLabel);
+            }
             if($showMode != 'default') $colLabel .= sprintf($this->lang->pivot->colShowMode, zget($this->lang->pivot->stepDesign->showModeList, $showMode));
         }
         $col->label = $colLabel;
