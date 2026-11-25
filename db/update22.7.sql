@@ -2339,7 +2339,10 @@ UPDATE `zt_queue`
 SET `uuid`           = UUID(),
     `channel`        = 'default',
     `handler`        = 'cron',
-    `payload`        = JSON_OBJECT('type', `type`, 'command', `command`),
+    `payload`        = CASE
+                           WHEN `payload` IS NULL THEN JSON_OBJECT('type', `type`, 'command', `command`)
+                           ELSE `payload`
+                       END,
     `attempts`       = CASE WHEN `status` = 'doing' THEN 1 ELSE 0 END,
     `status`         = CASE `status`
                            WHEN 'wait'  THEN 'queued'
@@ -2354,7 +2357,11 @@ SET `uuid`           = UUID(),
     `traceID`        = UUID(),
     `createdBy`      = 'system',
     `editedDate`     = COALESCE(`createdDate`, NOW())
-WHERE `uuid` = '' OR `uuid` IS NULL;
+WHERE `uuid` = '';
+
+UPDATE `zt_queue`
+SET `payload` = JSON_OBJECT('type', `type`, 'command', `command`)
+WHERE `payload` IS NULL;
 
 ALTER TABLE `zt_queue`
   DROP INDEX `uk_cron_pending`,
@@ -2363,14 +2370,12 @@ ALTER TABLE `zt_queue`
   DROP COLUMN `pending`,
   DROP COLUMN `execId`,
   DROP COLUMN `deleted`,
-  COMMENT = '持久化任务队列表';
-
-ALTER TABLE `zt_queue`
   ADD UNIQUE KEY `uuid` (`uuid`),
   ADD UNIQUE KEY `channel_idempotencyKey` (`channel`, `idempotencyKey`),
   ADD KEY `channel_status_availableDate` (`channel`, `status`, `availableDate`, `priority`, `id`),
   ADD KEY `status_leaseEnd` (`status`, `leaseEnd`, `id`),
-  ADD KEY `cron_id` (`cron`, `id`);
+  ADD KEY `cron_id` (`cron`, `id`),
+  COMMENT = '持久化任务队列表';
 
 INSERT INTO `zt_servernode` (`nodeID`, `nodeType`, `tokenHash`, `state`, `role`, `version`, `startedDate`, `editedDate`) VALUES
 ('__cron_mode__', 'control', '', 'stopped', '', '0', NOW(), NOW()),
