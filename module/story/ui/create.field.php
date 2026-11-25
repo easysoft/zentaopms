@@ -32,6 +32,20 @@ $fields->field('module')
     ->items(isset($createFields['module']['options']) ? $createFields['module']['options'] : array())
     ->value(isset($createFields['module']['default']) ? $createFields['module']['default'] : 0);
 
+/*
+  TODO【研发需求-创建表单-所属模块回填】
+  现状：多分支产品的研发需求用 twinsStory 提交 branches、modules、plans。普通产品若仍渲染该控件，会带上隐藏的 modules[0]，值为 0。
+  设计（伪代码）：
+    showTwins = 创建字段含 branch 且 type == story;          // 多分支产品的研发需求
+    if(showTwins)
+        渲染 twinsStory，默认模块取 module 字段的 default;
+    else
+        输出空的隐藏 twinsStory，不提交 modules[];
+  备注：
+    - control::create 先取 POST module，若存在 POST modules 则用 reset(modules) 写入 lastStoryModule。
+    - setModuleField 在 URL 未带模块时读取 lastStoryModule，并且该模块必须在当前产品的 optionMenu 中。
+    - 普通产品的所属模块仍由可见的 module 字段提交。form 配置对普通产品会去掉 branches、modules。
+*/
 $fields->field('twinsStory')
     ->label(sprintf($lang->product->branch, $lang->product->branchName[data('product.type') ?? 'branch']) . '&' . $lang->story->module)
     ->labelClass('hidden')
