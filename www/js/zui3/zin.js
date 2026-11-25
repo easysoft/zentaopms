@@ -79,6 +79,13 @@
 
     if(zui.Ajax && zui.Ajax.globalBeforeSends) zui.Ajax.globalBeforeSends.push(addRequestIDToAjax);
 
+    /*
+     * TODO【创建表单缓存来源-全局请求头注册】
+     * 改动：在 addRequestIDToAjax 之后注册 addSourceToAjax。
+     * 逻辑：requestContent 之外的模态等 ajax 请求也需要携带来源。
+     * 影响：所有 zui.Ajax 全局请求；无来源时函数直接返回。
+     */
+
     const fetchedErrorLogIDs = new Set();
 
     /**
@@ -667,6 +674,15 @@
         };
         if(options.modal) headers['X-Zui-Modal'] = 'true';
         if(isTutorial && top.getCurrentStepID) headers['X-ZIN-Tutorial'] = top.getCurrentStepID();
+
+        /*
+         * TODO【创建表单缓存来源-请求头】
+         * 改动：页面与局部刷新请求写入 X-ZIN-Source。
+         * 设计（伪代码）：
+         *   const source = options.source || window.formAutoSaveSource || '';
+         *   if(source) headers['X-ZIN-Source'] = source;
+         * 影响：仅 requestContent 发起的请求；其他 ajax 由 addSourceToAjax 补充。
+         */
         const requestMethod = (options.method || 'GET').toUpperCase();
         if(!options.cache && options.cache !== false) options.cache = !!(requestMethod === 'GET' && config.clientCache && !options.partial);
         if(options.cache === true) options.cache = url + (url.includes('?') ? '&zin=' : '?zin=') + encodeURIComponent(selectors.join(','));
@@ -1574,6 +1590,31 @@
         $.apps.goBack(target, url, historyState);
     }
 
+    // #region
+    // 入参：request 为 zui.Ajax 全局发送前钩子传入的请求对象
+    // 权限：无（前端内部函数）
+    // 参照：addRequestIDToAjax（同文件全局请求头补充写法）
+    // 处理流程（伪代码）：
+    //   request 或 headers 不存在则返回；
+    //   当前页面为 index 则返回；
+    //   创建页不读取自身 sourceKey，其他页面取 config.sourceKey；
+    //   source 取 window.formAutoSaveSource 或页面来源，为空则返回；
+    //   已存在 X-ZIN-Source 则返回；
+    //   按 Headers 对象与普通对象两种形态写入 X-ZIN-Source。
+    // 边界：跨域 iframe 读取 config 失败 -> 保持现状不写；来源为空 -> 不写。
+    // 前端：注册到 zui.Ajax.globalBeforeSends，补充模态等非 requestContent 请求。
+    // #endregion
+    /**
+     * 为全局 ajax 请求补充来源请求头。
+     * Add source header to global ajax requests.
+     *
+     * @param {Object} request
+     * @returns {void}
+     */
+    function addSourceToAjax(request)
+    {
+    }
+
     /**
      * Open url in app.
      * @param {string} url
@@ -1596,6 +1637,21 @@
             options = options || {};
             options.url = url;
         }
+
+        /*
+         * TODO【创建表单缓存来源-点击携带】
+         * 改动：确定本次打开的来源键并写入 options.source。
+         * 逻辑：优先使用当前创建页已注入的来源，其次是入口页面的来源；外层 index 不读取自身来源。
+         * 设计（伪代码）：
+         *   if(!options.source)
+         *   {
+         *       const currentConfig = window.config || config;
+         *       options.source = window.formAutoSaveSource
+         *           || (currentConfig.currentModule === 'index' ? '' : currentConfig.sourceKey)
+         *           || '';
+         *   }
+         * 影响：所有经 openUrl 打开的页面；避免直开创建页继承 index-app-0。
+         */
 
         if(typeof url === 'string' && url.includes('#'))
         {
@@ -1641,6 +1697,17 @@
                 }
                 if(load === 'modal')
                 {
+                    /*
+                     * TODO【创建表单缓存来源-模态请求携带】
+                     * 改动：存在 options.source 时，为模态请求追加 X-ZIN-Source。
+                     * 逻辑：保留原有 X-ZUI-Modal，避免影响模态识别。
+                     * 设计（伪代码）：
+                     *   options.request = $.extend({}, options.request, {
+                     *       headers: $.extend({'X-ZUI-Modal': 'true'}, options.request?.headers,
+                     *           {'X-ZIN-Source': options.source})
+                     *   });
+                     * 影响：仅 load === 'modal' 的打开方式。
+                     */
                     if(!options.target && event) options.target = $(event.target).closest('.modal').attr('id');
                     return loadModal(options);
                 }
@@ -1653,6 +1720,11 @@
 
         if(typeof options.back === 'string') return goBack(options.back, url);
 
+        /*
+         * TODO【创建表单缓存来源-选项传递】
+         * 改动：把 options 传给 openPage，使来源经父级 openApp 转交目标 iframe。
+         * 影响：仅 openUrl 的页面打开分支。
+         */
         return openPage(url, options.app);
     }
 
