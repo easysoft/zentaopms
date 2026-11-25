@@ -831,7 +831,7 @@ class cronModel extends model
 
             $token          = bin2hex(random_bytes(16));
             $attempts       = (int)$task->attempts + 1;
-            $effectiveLease = max(10, $leaseSeconds, (int)$task->timeoutSeconds + 60);
+            $effectiveLease = $this->taskLeaseSeconds($task, $leaseSeconds);
             $leaseEnd       = date(DT_DATETIME1, time() + $effectiveLease);
             $version        = (int)$task->version + 1;
 
@@ -879,6 +879,7 @@ class cronModel extends model
             $task->heartbeatTime   = $now;
             $task->attempts        = $attempts;
             $task->version         = $version;
+            $task->leaseSeconds    = $effectiveLease;
             return $task;
         }
         catch(Throwable $e)
@@ -887,6 +888,68 @@ class cronModel extends model
             dao::getError();
             return false;
         }
+    }
+
+    /**
+     * 选择任务租约。OLAP 同步依靠进度续租，不再使用两小时固定租约。
+     *
+     * @param  object $task
+     * @param  int    $leaseSeconds
+     * @access private
+     * @return int
+     */
+    private function taskLeaseSeconds(object $task, int $leaseSeconds): int
+    {
+        if($this->isOlapSyncTask($task))
+        {
+            return max(60, (int)($this->config->cron->olapTaskLeaseTime ?? 300));
+        }
+        return max(10, $leaseSeconds, (int)$task->timeoutSeconds + 60);
+    }
+
+    /**
+     * 判断队列任务是否为 OLAP 同步。
+     *
+     * @param  object $task
+     * @access private
+     * @return bool
+     */
+    private function isOlapSyncTask(object $task): bool
+    {
+        $payload = json_decode((string)($task->payload ?? ''), true);
+        $command = is_array($payload) ? (string)($payload['command'] ?? '') : '';
+        return str_contains($command, 'moduleName=bi') && str_contains($command, 'methodName=syncData');
+    }
+
+    /**
+     * 续期当前正在执行的队列任务。
+     *
+     * @param  object   $task
+     * @param  int|null $leaseSeconds
+     * @access public
+     * @return bool
+     */
+    public function heartbeatTask(object $task, ?int $leaseSeconds = null): bool
+    {
+        $leaseSeconds = max(60, $leaseSeconds ?? (int)($task->leaseSeconds ?? $this->config->cron->olapTaskLeaseTime));
+        $now   = date(DT_DATETIME1);
+        $end   = date(DT_DATETIME1, time() + $leaseSeconds);
+        $count = $this->dao->update(TABLE_QUEUE)
+            ->set('heartbeatTime')->eq($now)
+            ->set('leaseEnd')->eq($end)
+            ->set('editedDate')->eq($now)
+            ->where('id')->eq((int)$task->id)
+            ->andWhere('status')->eq('running')
+            ->andWhere('leaseToken')->eq((string)$task->leaseToken)
+            ->exec();
+        if($count === 1 && !dao::isError()) return true;
+
+        $row = $this->dao->select('status,leaseToken,leaseEnd')->from(TABLE_QUEUE)
+            ->where('id')->eq((int)$task->id)
+            ->andWhere('status')->eq('running')
+            ->andWhere('leaseToken')->eq((string)$task->leaseToken)
+            ->fetch();
+        return is_object($row) && !empty($row->leaseEnd) && (string)$row->leaseEnd >= $now;
     }
 
     /**
@@ -970,25 +1033,29 @@ class cronModel extends model
      */
     public function reapExpiredTasks(int $limit = 100): int
     {
-        $now  = date(DT_DATETIME1);
+        $now    = date(DT_DATETIME1);
+        $cutoff = date(DT_DATETIME1, time() - max(60, (int)($this->config->cron->olapTaskLeaseTime ?? 300)));
         $this->dao->clearCache();
         $rows = $this->dao->select('*')->from(TABLE_QUEUE)
             ->where('status')->eq('running')
-            ->andWhere('leaseEnd')->lt($now)
             ->orderBy('id')
-            ->limit(max(1, $limit))
+            ->limit(max(100, $limit * 10))
             ->fetchAll();
 
         $reaped = 0;
         foreach($rows as $task)
         {
             $fresh = $this->dao->select('*')->from(TABLE_QUEUE)->where('id')->eq($task->id)->fetch();
-            if(!$fresh || $fresh->status !== 'running' || empty($fresh->leaseEnd) || $fresh->leaseEnd >= $now) continue;
+            if(!$fresh || $fresh->status !== 'running') continue;
+            $leaseExpired     = empty($fresh->leaseEnd) || (string)$fresh->leaseEnd < $now;
+            $heartbeatExpired = $this->isOlapSyncTask($fresh) && (empty($fresh->heartbeatTime) || (string)$fresh->heartbeatTime < $cutoff);
+            if(!$leaseExpired && !$heartbeatExpired) continue;
 
             $retry = (int)$fresh->attempts < (int)$fresh->maxAttempts;
             $status = $retry ? 'retrying' : 'failed';
             $code   = $retry ? 'lease_lost' : 'attempts_exhausted';
-            $message = $retry ? 'worker lease expired' : 'worker lease expired and attempts exhausted';
+            $reason = $heartbeatExpired ? 'worker heartbeat expired' : 'worker lease expired';
+            $message = $retry ? $reason : $reason . ' and attempts exhausted';
             $update = $this->dao->update(TABLE_QUEUE)
                 ->set('status')->eq($status)
                 ->set('leaseOwner')->eq('')
@@ -1005,6 +1072,8 @@ class cronModel extends model
                 ->andWhere('version')->eq((int)$fresh->version)
                 ->andWhere('status')->eq('running')
                 ->andWhere('leaseToken')->eq($fresh->leaseToken);
+            if($heartbeatExpired) $update->andWhere('heartbeatTime')->lt($cutoff);
+            else $update->andWhere('leaseEnd')->lt($now);
             $affected = $update->exec();
             if($affected !== 1) continue;
 

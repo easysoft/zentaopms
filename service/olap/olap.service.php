@@ -22,6 +22,9 @@ class olapService
     private string $syncOwner = '';
     private string $retiredExcludedHash = '';
 
+    /* 本次同步运行绑定的数据集标识，发布与取消发布时携带。*/
+    private string $syncDatasetID = '';
+
     /**
      * @param object $app
      * @access public
@@ -156,33 +159,58 @@ class olapService
         }
         catch(Throwable $e)
         {
-            $this->lastError = $e->getMessage();
+            $this->setQueryError($e->getMessage(), $sql);
             return false;
         }
 
         if($maxRows <= 0) $maxRows = olapConfig::maxRows();
-        $response = $this->client()->post(
-            olapConfig::queryURL(),
-            array(
-                'schemaVersion' => 1,
-                'sql'           => $compiledSql,
-                'maxRows'       => max(1, $maxRows),
-                'offset'        => max(0, $offset),
-                'skipCount'     => $skipCount,
-            ),
-            30
+        $payload = array(
+            'schemaVersion' => 1,
+            'sql'           => $compiledSql,
+            'maxRows'       => max(1, $maxRows),
+            'offset'        => max(0, $offset),
+            'skipCount'     => $skipCount,
         );
+        if(!olapConfig::hostedBridge())
+        {
+            $datasetID = olapConfig::datasetID();
+            if($datasetID === '')
+            {
+                $this->setQueryError('olap_dataset_unbound: the OLAP dataset has not been initialized by a sync run', $sql);
+                return false;
+            }
+            $payload['datasetID'] = $datasetID;
+        }
+        $response = $this->client()->post(olapConfig::queryURL(), $payload, 30);
         if(!is_array($response) || !isset($response['columns'], $response['rows']) || !is_array($response['rows']))
         {
-            $this->lastError = $this->client()->lastError();
+            $message = $this->client()->lastError();
+            if(self::isDatasetError($message)) $this->repairRuntimeDataRoot();
+            $this->setQueryError($message === '' ? 'olap_query_invalid_response' : $message, $sql);
             return false;
         }
-        if((int)($response['schemaVersion'] ?? 0) !== 1) return false;
-        if((int)($response['compatibilityVersion'] ?? 0) !== olapCompiler::COMPATIBILITY_VERSION) return false;
-        if(!isset($response['generations']) || !is_array($response['generations'])) return false;
+        if((int)($response['schemaVersion'] ?? 0) !== 1)
+        {
+            $this->setQueryError('olap_query_schema_version_mismatch: expected 1, current ' . (int)($response['schemaVersion'] ?? 0), $sql);
+            return false;
+        }
+        if((int)($response['compatibilityVersion'] ?? 0) !== olapCompiler::COMPATIBILITY_VERSION)
+        {
+            $this->setQueryError(
+                'olap_query_compatibility_mismatch: expected ' . olapCompiler::COMPATIBILITY_VERSION .
+                ', current ' . (int)($response['compatibilityVersion'] ?? 0),
+                $sql
+            );
+            return false;
+        }
+        if(!isset($response['generations']) || !is_array($response['generations']))
+        {
+            $this->setQueryError('olap_query_generations_missing', $sql);
+            return false;
+        }
         if(!array_key_exists('total', $response))
         {
-            $this->lastError = 'olap_query_total_missing';
+            $this->setQueryError('olap_query_total_missing', $sql);
             return false;
         }
 
@@ -428,10 +456,15 @@ class olapService
     {
         $owner = $this->syncOwner();
         $this->runtimeReady = null;
+        $preflight = $this->verifyLocalDataset();
+        if($preflight !== '') return array('state' => array('status' => 'failed', 'error' => self::errorCode($preflight), 'message' => $preflight));
         if(!$this->syncLease()->acquire($owner)) return array('__global__' => array('status' => 'skipped', 'reason' => 'global_sync_locked'));
-        $this->syncService()->setProgressCallback($progress);
+        $heartbeat = $this->progressWithHeartbeat($progress, $owner);
+        $this->syncService()->setProgressCallback($heartbeat);
         try
         {
+            $bound = $this->bindDataset();
+            if($bound !== '') return array('state' => array('status' => 'failed', 'error' => self::errorCode($bound), 'message' => $bound));
             if(!$this->syncState()->ensureAll()) return array('state' => array('status' => 'failed', 'error' => 'olap_state_unavailable'));
             try
             {
@@ -447,16 +480,17 @@ class olapService
             foreach($tables as $table)
             {
                 $table = (string)$table;
-                if(is_callable($progress)) call_user_func($progress, $table, 'export', null);
+                call_user_func($heartbeat, $table, 'export', null);
                 $tableResult = $runner->runDue($owner, array($table), $force);
                 $result[$table] = $tableResult[$table] ?? array('status' => 'failed', 'error' => 'olap_sync_result_missing');
-                if(is_callable($progress)) call_user_func($progress, $table, 'done', $result[$table]);
+                call_user_func($heartbeat, $table, 'done', $result[$table]);
             }
             return $result;
         }
         finally
         {
             $this->syncService()->setProgressCallback(null);
+            $this->syncDatasetID = '';
             $this->syncLease()->release($owner);
         }
     }
@@ -485,10 +519,15 @@ class olapService
     {
         $owner = $this->syncOwner();
         $this->runtimeReady = null;
+        $preflight = $this->verifyLocalDataset();
+        if($preflight !== '') return array('state' => array('status' => 'failed', 'error' => self::errorCode($preflight), 'message' => $preflight));
         if(!$this->syncLease()->acquire($owner)) return array('__global__' => array('status' => 'skipped', 'reason' => 'global_sync_locked'));
-        $this->syncService()->setProgressCallback($progress);
+        $heartbeat = $this->progressWithHeartbeat($progress, $owner);
+        $this->syncService()->setProgressCallback($heartbeat);
         try
         {
+            $bound = $this->bindDataset();
+            if($bound !== '') return array('state' => array('status' => 'failed', 'error' => self::errorCode($bound), 'message' => $bound));
             if(!$this->syncState()->ensureAll()) return array('state' => array('status' => 'failed', 'error' => 'olap_state_unavailable'));
             try
             {
@@ -504,16 +543,17 @@ class olapService
             foreach($tables as $table)
             {
                 $table = (string)$table;
-                if(is_callable($progress)) call_user_func($progress, $table, 'export', null);
+                call_user_func($heartbeat, $table, 'export', null);
                 $tableResult = $runner->rebuild($owner, array($table));
                 $result[$table] = $tableResult[$table] ?? array('status' => 'failed', 'error' => 'olap_sync_result_missing');
-                if(is_callable($progress)) call_user_func($progress, $table, 'done', $result[$table]);
+                call_user_func($heartbeat, $table, 'done', $result[$table]);
             }
             return $result;
         }
         finally
         {
             $this->syncService()->setProgressCallback(null);
+            $this->syncDatasetID = '';
             $this->syncLease()->release($owner);
         }
     }
@@ -527,7 +567,8 @@ class olapService
      */
     public function publish(array $payload): ?array
     {
-        $result = $this->client()->post(olapConfig::publishURL(), $payload, 300);
+        if($this->syncDatasetID !== '') $payload['datasetID'] = $this->syncDatasetID;
+        $result = $this->client()->post(olapConfig::publishURL(), $payload, olapConfig::syncPublishTimeout());
         if($result === null) $this->lastError = $this->client()->lastError();
         return $result;
     }
@@ -541,11 +582,9 @@ class olapService
      */
     public function unpublish(string $table): ?array
     {
-        $result = $this->client()->post(
-            olapConfig::unpublishURL(),
-            array('schemaVersion' => 1, 'table' => $table),
-            30
-        );
+        $payload = array('schemaVersion' => 1, 'table' => $table);
+        if($this->syncDatasetID !== '') $payload['datasetID'] = $this->syncDatasetID;
+        $result = $this->client()->post(olapConfig::unpublishURL(), $payload, 30);
         if($result === null) $this->lastError = $this->client()->lastError();
         return $result;
     }
@@ -553,6 +592,25 @@ class olapService
     public function lastError(): string
     {
         return $this->lastError;
+    }
+
+    /**
+     * 记录查询失败原因，供后台诊断和排查使用。
+     *
+     * 大屏等用户界面不应直接展示该错误。日志中只记录 SQL 摘要，
+     * 不写入完整 SQL，避免把用户查询条件或敏感数据扩散到日志。
+     *
+     * @param  string $message
+     * @param  string $sql
+     * @access private
+     * @return void
+     */
+    private function setQueryError(string $message, string $sql): void
+    {
+        $this->lastError = $message;
+        $message = trim(preg_replace('/\s+/', ' ', $message));
+        if($message === '') $message = 'olap_query_failed';
+        error_log('[OLAP] ' . substr($message, 0, 2048) . ' sql=' . hash('sha256', $sql));
     }
 
     /**
@@ -629,8 +687,22 @@ class olapService
         try
         {
             $reset = $this->syncState()->resetAllForDataRootChange();
-            if(!$reset) $this->lastError = 'olap_sync_state_reset_failed';
-            return $reset;
+            if(!$reset)
+            {
+                $this->lastError = 'olap_sync_state_reset_failed';
+                return false;
+            }
+            if(!olapConfig::hostedBridge())
+            {
+                /* 新目录使用新的数据集标识；立即绑定失败时保留待绑定标记，由下一轮同步重试。 */
+                if(!$this->storeDatasetID(bin2hex(random_bytes(16)), true))
+                {
+                    $this->lastError = 'olap_dataset_store_failed';
+                    return false;
+                }
+                $this->bindDataset();
+            }
+            return true;
         }
         finally
         {
@@ -728,6 +800,144 @@ class olapService
         return $status;
     }
 
+    /**
+     * 在当前全局租约内绑定数据集标识。
+     *
+     * 首次同步或切换数据目录后，业务库中的标识处于待绑定状态，由租约持有者
+     * 写入 dataRoot/dataset.id。目录已有标识时以目录为准（例如切回旧目录），
+     * 后续的 generation 校验会按表重建不一致的数据。
+     *
+     * @access private
+     * @return string 错误信息，成功返回空字符串
+     */
+    private function bindDataset(): string
+    {
+        $this->syncDatasetID = '';
+        if(olapConfig::hostedBridge()) return '';
+
+        $id      = $this->storedDatasetID();
+        $pending = $this->settingValue('datasetPending') === '1';
+        if($id === '')
+        {
+            $id = bin2hex(random_bytes(16));
+            if(!$this->storeDatasetID($id, true)) return 'olap_dataset_store_failed';
+            $pending = true;
+        }
+
+        if($pending)
+        {
+            $result = $this->client()->post(olapConfig::datasetClaimURL(), array('schemaVersion' => 1, 'datasetID' => $id), 30);
+            $bound  = strtolower((string)($result['datasetID'] ?? ''));
+            if(!olapConfig::validDatasetID($bound)) return 'olap_dataset_claim_failed: ' . ($this->client()->lastError() ?: 'invalid response');
+            if(!$this->storeDatasetID($bound, false)) return 'olap_dataset_store_failed';
+            $id = $bound;
+        }
+
+        $this->syncDatasetID = $id;
+        return '';
+    }
+
+    /**
+     * 抢占全局租约前确认本节点挂载的是共享数据集，挂载错误的节点不参与写入。
+     *
+     * @access private
+     * @return string 错误信息，校验通过返回空字符串
+     */
+    private function verifyLocalDataset(): string
+    {
+        if(olapConfig::hostedBridge()) return '';
+        $expected = $this->storedDatasetID();
+        if($expected === '' || $this->settingValue('datasetPending') === '1') return '';
+
+        $status = $this->status();
+        if($status === null) return 'olap_runtime_unavailable: ' . $this->lastError;
+        if(!empty($status['datasetError'])) return 'olap_dataset_mismatch: ' . $status['datasetError'];
+        $actual = strtolower((string)($status['datasetID'] ?? ''));
+        if($actual === '') return 'olap_dataset_unbound: ' . (string)($status['dataRoot'] ?? olapConfig::dataRoot()) . ' has no dataset.id; check that this node mounts the shared OLAP data root';
+        if($actual !== $expected) return 'olap_dataset_mismatch: ' . (string)($status['dataRoot'] ?? olapConfig::dataRoot()) . " is dataset {$actual}, application expects {$expected}; check that this node mounts the shared OLAP data root";
+        return '';
+    }
+
+    /**
+     * 查询报告数据集不一致时，若本机 sidecar 仍指向旧数据目录则自动切换。
+     *
+     * 每个节点每 60 秒最多尝试一次，避免查询风暴放大成进程重启风暴。
+     *
+     * @access private
+     * @return void
+     */
+    private function repairRuntimeDataRoot(): void
+    {
+        $marker = rtrim((string)$this->app->getTmpRoot(), '/\\') . DIRECTORY_SEPARATOR . 'olap-runtime-repair';
+        $handle = @fopen($marker, 'c');
+        if($handle === false) return;
+        try
+        {
+            if(!flock($handle, LOCK_EX | LOCK_NB)) return;
+            clearstatcache(true, $marker);
+            $last = (int)@filemtime($marker);
+            if($last > 0 && time() - $last < 60 && filesize($marker) > 0) return;
+            ftruncate($handle, 0);
+            fwrite($handle, (string)time());
+            fflush($handle);
+
+            $status = $this->client()->get(olapConfig::statusURL(), 3);
+            $root   = is_array($status) ? (string)($status['dataRoot'] ?? '') : '';
+            if($root !== '' && olapConfig::sameLexicalPath($root, olapConfig::dataRoot(), (string)$this->app->getBasePath())) return;
+            $this->ensureRuntime();
+        }
+        catch(Throwable $e)
+        {
+            /* Repair is opportunistic; the query already reports the error. */
+        }
+        finally
+        {
+            flock($handle, LOCK_UN);
+            fclose($handle);
+        }
+    }
+
+    private function storedDatasetID(): string
+    {
+        $id = strtolower($this->settingValue('datasetID'));
+        return olapConfig::validDatasetID($id) ? $id : '';
+    }
+
+    private function storeDatasetID(string $id, bool $pending): bool
+    {
+        $setting = $this->app->loadTarget('setting');
+        if(!is_object($setting)) return false;
+        $saved = $setting->setItem('system.bi.olap.datasetID', $id) && $setting->setItem('system.bi.olap.datasetPending', $pending ? '1' : '0');
+        if(!$saved) return false;
+
+        if(!isset($this->app->config->bi)) $this->app->config->bi = new stdclass();
+        if(!isset($this->app->config->bi->olap)) $this->app->config->bi->olap = new stdclass();
+        $this->app->config->bi->olap->datasetID      = $id;
+        $this->app->config->bi->olap->datasetPending = $pending ? '1' : '0';
+        olapConfig::configure($this->app->config->bi->olap);
+        return true;
+    }
+
+    /**
+     * 强一致读取 OLAP 配置项，不经过配置缓存。
+     */
+    private function settingValue(string $key): string
+    {
+        $setting = $this->app->loadTarget('setting');
+        if(!is_object($setting)) return '';
+        return trim((string)$setting->getItem('owner=system&module=bi&section=olap&key=' . $key));
+    }
+
+    private static function isDatasetError(string $message): bool
+    {
+        return str_contains($message, 'olap_dataset_mismatch') || str_contains($message, 'olap_dataset_unbound');
+    }
+
+    private static function errorCode(string $message): string
+    {
+        return preg_match('/^([a-z0-9_]{1,64})(?::|$)/', $message, $matches) ? $matches[1] : 'olap_sync_failed';
+    }
+
     private function client(): olapClient
     {
         return $this->client ??= new olapClient();
@@ -735,7 +945,7 @@ class olapService
 
     private function syncState(): olapSyncState
     {
-        return $this->syncState ??= new olapSyncState($this->app->dao, 7200);
+        return $this->syncState ??= new olapSyncState($this->app->dao, olapConfig::syncLeaseSeconds());
     }
 
     private function syncService(): olapSyncService
@@ -761,12 +971,59 @@ class olapService
 
     private function syncRunner(): olapSyncRunner
     {
-        return new olapSyncRunner($this->app->dao, $this->syncState(), $this->syncService(), null, $this->app->config->db->prefix);
+        return new olapSyncRunner(
+            $this->app->dao,
+            $this->syncState(),
+            $this->syncService(),
+            null,
+            $this->app->config->db->prefix,
+            fn(string $table): bool => $this->heartbeatSync($table, $this->syncOwner())
+        );
     }
 
     private function syncLease(): olapSyncLease
     {
-        return $this->syncLease ??= new olapSyncLease($this->app->dao, 7200);
+        return $this->syncLease ??= new olapSyncLease($this->app->dao, olapConfig::syncLeaseSeconds());
+    }
+
+    /**
+     * 续期全局和当前表租约后转发进度。
+     *
+     * @param  callable|null $progress
+     * @param  string        $owner
+     * @access private
+     * @return callable
+     */
+    private function progressWithHeartbeat(?callable $progress, string $owner): callable
+    {
+        return function(string $table, string $phase, mixed $result) use ($progress, $owner): void
+        {
+            $this->heartbeatSync($table, $owner);
+            if(is_callable($progress)) call_user_func($progress, $table, $phase, $result);
+        };
+    }
+
+    /**
+     * 同步续期表、全局及队列租约。
+     *
+     * @param  string $table
+     * @param  string $owner
+     * @access private
+     * @return bool
+     */
+    private function heartbeatSync(string $table, string $owner): bool
+    {
+        $row = $this->syncState()->get($table);
+        if($row !== null && (string)($row->leaseOwner ?? '') === $owner)
+        {
+            if($this->syncState()->renew($row) === null) throw new RuntimeException('olap_sync_lease_lost');
+        }
+        if(!$this->syncLease()->renew($owner)) throw new RuntimeException('olap_global_sync_lease_lost');
+        if(!empty($GLOBALS['cronQueueHeartbeat']) && is_callable($GLOBALS['cronQueueHeartbeat']))
+        {
+            if(call_user_func($GLOBALS['cronQueueHeartbeat']) !== true) throw new RuntimeException('cron_queue_lease_lost');
+        }
+        return true;
     }
 
     private function syncOwner(): string

@@ -3,14 +3,6 @@
 class biModel extends model
 {
     /**
-     * OLAP 运行记录允许的最长无心跳时间，单位秒。
-     *
-     * running 记录超过该时间没有更新 editedDate，且全局同步租约已经释放时，
-     * 才会被判定为僵尸运行，避免阻塞后续 cron。
-     */
-    private const OLAP_RUN_STALE_SECONDS = 900;
-
-    /**
      * 当前请求内 DuckDB 列信息缓存。
      *
      * @var array
@@ -2870,18 +2862,32 @@ class biModel extends model
         $query = $this->dao->select('*')->from(TABLE_OLAPSYNCRUN)->where('status')->eq('queued');
         if($runID !== null && $runID !== '') $query->andWhere('runID')->eq($runID);
         $run = $query->orderBy('id')->limit(1)->fetch();
-        if(!$run) return array('result' => 'skipped', 'reason' => 'no_queued_run');
+        if(!$run)
+        {
+            if($runID !== null && $runID !== '')
+            {
+                $active = $this->dao->select('runID,status')->from(TABLE_OLAPSYNCRUN)
+                    ->where('runID')->eq($runID)
+                    ->andWhere('status')->in(array('queued', 'running'))
+                    ->fetch();
+                if($active) return array('result' => 'skipped', 'reason' => 'run_in_progress', 'runID' => (string)$active->runID);
+            }
+            return array('result' => 'skipped', 'reason' => 'no_queued_run');
+        }
 
+        $claimedVersion = (int)$run->version + 1;
         $affected = $this->dao->update(TABLE_OLAPSYNCRUN)
             ->set('status')->eq('running')
             ->set('startedDate')->eq($now)
             ->set('editedDate')->eq($now)
-            ->set('version')->eq((int)$run->version + 1)
+            ->set('version')->eq($claimedVersion)
             ->where('id')->eq((int)$run->id)
             ->andWhere('status')->eq('queued')
             ->andWhere('version')->eq((int)$run->version)
             ->exec();
         if((int)$affected !== 1) return array('result' => 'skipped', 'reason' => 'run_claimed');
+        $run->status  = 'running';
+        $run->version = $claimedVersion;
 
         $items = json_decode((string)$run->items, true);
         if(!is_array($items) || !$items) $items = array();
@@ -2922,7 +2928,10 @@ class biModel extends model
                     $items[$itemIndex]['phase']  = 'export';
                     $update->set('items')->eq(json_encode($items, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
                 }
-                $update->where('id')->eq((int)$run->id)->exec();
+                $update->where('id')->eq((int)$run->id)
+                    ->andWhere('status')->eq('running')
+                    ->andWhere('version')->eq((int)$run->version)
+                    ->exec();
                 return;
             }
 
@@ -2954,6 +2963,8 @@ class biModel extends model
                 ->set('items')->eq(json_encode($items, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES))
                 ->set('editedDate')->eq($now)
                 ->where('id')->eq((int)$run->id)
+                ->andWhere('status')->eq('running')
+                ->andWhere('version')->eq((int)$run->version)
                 ->exec();
         };
 
@@ -2983,6 +2994,8 @@ class biModel extends model
                 ->set('finishedDate')->eq($now)
                 ->set('editedDate')->eq($now)
                 ->where('id')->eq((int)$run->id)
+                ->andWhere('status')->eq('running')
+                ->andWhere('version')->eq((int)$run->version)
                 ->exec();
             return array('result' => 'failed', 'runID' => $run->runID, 'error' => $e->getMessage());
         }
@@ -3009,6 +3022,8 @@ class biModel extends model
                     ->set('editedDate')->eq($now)
                     ->set('version')->eq((int)$run->version + 2)
                     ->where('id')->eq((int)$run->id)
+                    ->andWhere('status')->eq('running')
+                    ->andWhere('version')->eq((int)$run->version)
                     ->exec();
                 return array('result' => 'failed', 'runID' => $run->runID, 'error' => 'global_sync_locked');
             }
@@ -3016,7 +3031,10 @@ class biModel extends model
                 ->set('status')->eq('queued')
                 ->set('currentPhase')->eq('waiting_global_lock')
                 ->set('editedDate')->eq($now)
+                ->set('version')->eq((int)$run->version + 1)
                 ->where('id')->eq((int)$run->id)
+                ->andWhere('status')->eq('running')
+                ->andWhere('version')->eq((int)$run->version)
                 ->exec();
             return array('result' => 'skipped', 'reason' => 'global_sync_locked');
         }
@@ -3062,6 +3080,8 @@ class biModel extends model
             ->set('items')->eq(json_encode($items, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES))
             ->set('version')->eq((int)$run->version + 2)
             ->where('id')->eq((int)$run->id)
+            ->andWhere('status')->eq('running')
+            ->andWhere('version')->eq((int)$run->version)
             ->exec();
         return array('result' => $status, 'runID' => $run->runID, 'tables' => count($tables), 'failed' => $failed, 'rows' => $rows);
     }
@@ -3075,9 +3095,9 @@ class biModel extends model
     private function failStaleOlapRuns(): void
     {
         $now = $this->olapDatabaseNow();
-        if($this->olapSyncLeaseActive($now)) return;
+        $cutoff = (new DateTimeImmutable($now, new DateTimeZone('UTC')))->modify('-' . olapConfig::syncRunStaleSeconds() . ' seconds')->format('Y-m-d H:i:s');
+        if($this->olapSyncLeaseActive($now, $cutoff)) return;
 
-        $cutoff = (new DateTimeImmutable($now, new DateTimeZone('UTC')))->modify('-' . self::OLAP_RUN_STALE_SECONDS . ' seconds')->format('Y-m-d H:i:s');
         $this->dao->update(TABLE_OLAPSYNCRUN)
             ->set('status')->eq('failed')
             ->set('currentPhase')->eq('stale')
@@ -3091,11 +3111,16 @@ class biModel extends model
             ->exec();
     }
 
-    private function olapSyncLeaseActive(string $now): bool
+    private function olapSyncLeaseActive(string $now, string $cutoff): bool
     {
         if(!defined('TABLE_SERVERNODE')) return false;
-        $row = $this->dao->select('tokenHash,leaderEnd')->from(TABLE_SERVERNODE)->where('nodeID')->eq('__olap_sync__')->fetch();
-        return is_object($row) && !empty($row->tokenHash) && !empty($row->leaderEnd) && (string)$row->leaderEnd >= $now;
+        $row = $this->dao->select('tokenHash,leaderEnd,heartbeatTime')->from(TABLE_SERVERNODE)->where('nodeID')->eq('__olap_sync__')->fetch();
+        return is_object($row)
+            && !empty($row->tokenHash)
+            && !empty($row->leaderEnd)
+            && !empty($row->heartbeatTime)
+            && (string)$row->leaderEnd >= $now
+            && (string)$row->heartbeatTime >= $cutoff;
     }
 
     private function olapDatabaseNow(): string

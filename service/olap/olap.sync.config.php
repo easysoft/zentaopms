@@ -169,6 +169,35 @@ class olapSyncConfig
     }
 
     /**
+     * 规范化人工同步选择。
+     *
+     * Multipart requests can deliver repeated array fields as a scalar, while
+     * the browser sends the full selection as a JSON string.
+     *
+     * @param  mixed $tables
+     * @access public
+     * @return array
+     */
+    public static function normalizeTables(mixed $tables): array
+    {
+        if(is_string($tables))
+        {
+            $decoded = json_decode($tables, true);
+            $tables  = is_array($decoded) ? $decoded : array($tables);
+        }
+        if(!is_array($tables)) return array();
+
+        $normalized = array();
+        foreach($tables as $table)
+        {
+            if(!is_string($table)) continue;
+            $table = trim($table);
+            if($table !== '') $normalized[] = $table;
+        }
+        return array_values(array_unique($normalized));
+    }
+
+    /**
      * 已退役或禁止同步的表。
      *
      * @access public

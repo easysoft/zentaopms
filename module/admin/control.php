@@ -207,12 +207,24 @@ class admin extends control
         session_write_close();
 
         $this->loadModel('bi');
-        $tables = $_POST['tables'] ?? array();
-        if(!is_array($tables) || !$tables) return $this->send(array('result' => 'fail', 'message' => $this->lang->admin->olap->selectTable));
+        $tables = olapSyncConfig::normalizeTables($_POST['tables'] ?? array());
+        if(!$tables) return $this->send(array('result' => 'fail', 'message' => $this->lang->admin->olap->selectTable));
 
         try
         {
             $runID = $this->bi->createOlapRun('manual', $tables);
+            if($this->respondOlapRebuildStarted($runID))
+            {
+                try
+                {
+                    $this->bi->processOlapRun($runID);
+                }
+                catch(Throwable $e)
+                {
+                    error_log('OLAP rebuild processing failed: ' . $e->getMessage());
+                }
+                return;
+            }
             $result = $this->bi->processOlapRun($runID);
         }
         catch(Throwable $e)
@@ -224,6 +236,32 @@ class admin extends control
             return $this->send(array('result' => 'fail', 'runID' => $runID, 'message' => $this->lang->admin->olap->rebuildFailed));
         }
         return $this->send(array('result' => 'success', 'runID' => $runID, 'result' => $result, 'message' => $this->lang->admin->olap->rebuildCompleted));
+    }
+
+    /**
+     * Respond before running a potentially long manual rebuild.
+     *
+     * @param  string $runID
+     * @access private
+     * @return bool
+     */
+    private function respondOlapRebuildStarted(string $runID): bool
+    {
+        if(PHP_SAPI === 'cli' || !function_exists('fastcgi_finish_request')) return false;
+
+        $response = array(
+            'result'  => 'success',
+            'runID'   => $runID,
+            'queued'  => true,
+            'message' => $this->lang->admin->olap->rebuildStarted,
+        );
+        $content = json_encode($response, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        if(!headers_sent()) header('Content-Type: application/json; charset=UTF-8');
+        echo $content;
+        if(ob_get_level() > 0) @ob_flush();
+        flush();
+        fastcgi_finish_request();
+        return true;
     }
 
     /**

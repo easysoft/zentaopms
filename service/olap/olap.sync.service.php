@@ -2,6 +2,8 @@
 /**
  * PHP DAO 业务数据导出与 staging 发布。
  */
+require_once __DIR__ . DIRECTORY_SEPARATOR . 'olap.database.guard.php';
+
 class olapSyncService
 {
     private const CHUNK_ROWS = 2000;
@@ -230,17 +232,19 @@ class olapSyncService
         if($this->dao === null) return $this->fail('olap_source_dao_unavailable');
         if($this->stagingRoot === '') return $this->fail('olap_staging_unavailable');
 
-        $connection   = property_exists($this->dao, 'dbh') ? $this->dao->dbh : null;
-        $buffered     = null;
-        $statement    = null;
+        $connection = property_exists($this->dao, 'dbh') ? $this->dao->dbh : null;
+        $buffered   = null;
+        $statement  = null;
+        $timeout    = null;
         try
         {
+            $timeout = olapDatabaseGuard::apply($this->dao);
             if($connection instanceof PDO && $connection->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql')
             {
                 try
                 {
                     $buffered = $connection->getAttribute(PDO::MYSQL_ATTR_USE_BUFFERED_QUERY);
-                    $connection->setAttribute(PDO::MYSQL_ATTR_USE_BUFFERED_QUERY, false);
+                    $connection->setAttribute(PDO::MYSQL_ATTR_USE_BUFFERED_QUERY, true);
                 }
                 catch(Throwable $e)
                 {
@@ -261,42 +265,97 @@ class olapSyncService
                 if($field === '_olap_key') continue;
                 $fields[] = '`' . $field . '`';
             }
-            $sql = 'SELECT ' . implode(',', $fields) . ' FROM `' . $this->physicalTable($table) . '`';
-            if($where !== null && $where !== '') $sql .= ' WHERE ' . $where;
             $orderColumns = !empty($spec['keyColumns']) ? $spec['keyColumns'] : array($spec['primaryKey']);
-            $orderBy      = array();
-            foreach($orderColumns as $field) $orderBy[] = '`' . $field . '`';
-            $sql .= ' ORDER BY ' . implode(',', $orderBy);
 
-            $statement = $this->dao->query($sql);
-            if($statement === false) return $this->fail('olap_query_failed');
-
-            $rows    = 0;
-            $maxID   = $watermarkID;
-            $chunk   = array();
-            $chunkNo = 1;
-            while($row = $statement->fetch(PDO::FETCH_ASSOC))
+            $rows          = 0;
+            $maxID         = $watermarkID;
+            $chunkNo       = 1;
+            $offset        = 0;
+            $cursorValues  = null;
+            $cursorColumns = array_values($orderColumns);
+            foreach($cursorColumns as $cursorColumn)
             {
-                foreach($columns as $name => $column)
+                if(!array_key_exists($cursorColumn, $columns))
                 {
-                    if($name === '_olap_key') continue;
-                    if($row[$name] === null) continue;
-                    if(is_bool($row[$name])) $row[$name] = $row[$name] ? 1 : 0;
-                    if(($column['type'] === 'DATE' || $column['type'] === 'TIMESTAMP') && ($row[$name] === '' || $this->isZeroDate((string)$row[$name]))) $row[$name] = null;
-                }
-                if(!empty($spec['syntheticKey'])) $row['_olap_key'] = $this->syntheticKey($row, $spec['keyColumns'] ?? array());
-                $chunk[] = $row;
-                $rows++;
-                if($isAppend) $maxID = max($maxID, (int)$row[$spec['primaryKey']]);
-                if(count($chunk) >= self::CHUNK_ROWS)
-                {
-                    if(!$this->writeChunk($stagingDir, $chunkNo++, $chunk)) return false;
-                    $chunk = array();
-                    if(is_callable($this->progress)) call_user_func($this->progress, $table, 'export', $rows);
+                    $cursorColumns = array();
+                    break;
                 }
             }
-            if(!$this->writeChunk($stagingDir, $chunkNo, $chunk)) return false;
-            if(is_callable($this->progress)) call_user_func($this->progress, $table, 'export', $rows);
+            while(true)
+            {
+                $pageWhere = $where;
+                if($cursorColumns && $cursorValues !== null)
+                {
+                    $cursorParts = array();
+                    foreach($cursorColumns as $index => $cursorColumn)
+                    {
+                        $part = array();
+                        for($before = 0; $before < $index; $before++)
+                        {
+                            $field  = $cursorColumns[$before];
+                            $value  = $connection instanceof PDO ? $connection->quote((string)$cursorValues[$field]) : "'" . str_replace("'", "''", (string)$cursorValues[$field]) . "'";
+                            $part[] = '`' . $field . '` = ' . $value;
+                        }
+                        $value  = $connection instanceof PDO ? $connection->quote((string)$cursorValues[$cursorColumn]) : "'" . str_replace("'", "''", (string)$cursorValues[$cursorColumn]) . "'";
+                        $part[] = '`' . $cursorColumn . '` > ' . $value;
+                        $cursorParts[] = '(' . implode(' AND ', $part) . ')';
+                    }
+                    $cursorWhere = '(' . implode(' OR ', $cursorParts) . ')';
+                    $pageWhere = $pageWhere === null || $pageWhere === '' ? $cursorWhere : '(' . $pageWhere . ') AND ' . $cursorWhere;
+                }
+
+                $sql = 'SELECT ' . implode(',', $fields) . ' FROM `' . $this->physicalTable($table) . '`';
+                if($pageWhere !== null && $pageWhere !== '') $sql .= ' WHERE ' . $pageWhere;
+                $orderBy = array();
+                foreach($orderColumns as $field) $orderBy[] = '`' . $field . '`';
+                $sql .= ' ORDER BY ' . implode(',', $orderBy);
+                $sql .= ' LIMIT ' . self::CHUNK_ROWS;
+                if(!$cursorColumns) $sql .= ' OFFSET ' . $offset;
+
+                $statement = $this->dao->query($sql);
+                if($statement === false) return $this->fail('olap_query_failed');
+
+                $chunk = array();
+                $lastCursor = null;
+                while($row = $statement->fetch(PDO::FETCH_ASSOC))
+                {
+                    foreach($columns as $name => $column)
+                    {
+                        if($name === '_olap_key') continue;
+                        if($row[$name] === null) continue;
+                        if(is_bool($row[$name])) $row[$name] = $row[$name] ? 1 : 0;
+                        if(($column['type'] === 'DATE' || $column['type'] === 'TIMESTAMP') && ($row[$name] === '' || $this->isZeroDate((string)$row[$name]))) $row[$name] = null;
+                    }
+                    if(!empty($spec['syntheticKey'])) $row['_olap_key'] = $this->syntheticKey($row, $spec['keyColumns'] ?? array());
+                    if($cursorColumns)
+                    {
+                        $lastCursor = array();
+                        foreach($cursorColumns as $cursorColumn) $lastCursor[$cursorColumn] = $row[$cursorColumn] ?? null;
+                    }
+                    $chunk[] = $row;
+                }
+                if(method_exists($statement, 'closeCursor')) $statement->closeCursor();
+                $statement = null;
+
+                $pageRows = count($chunk);
+                if($pageRows === 0)
+                {
+                    if($rows === 0 && !$this->writeChunk($stagingDir, $chunkNo, $chunk)) return false;
+                    break;
+                }
+                if(!$this->writeChunk($stagingDir, $chunkNo++, $chunk)) return false;
+
+                $rows += $pageRows;
+                if($isAppend)
+                {
+                    foreach($chunk as $row) $maxID = max($maxID, (int)$row[$spec['primaryKey']]);
+                }
+                if(is_callable($this->progress)) call_user_func($this->progress, $table, 'export', $rows);
+                if($pageRows < self::CHUNK_ROWS) break;
+
+                if($cursorColumns && $lastCursor !== null) $cursorValues = $lastCursor;
+                else $offset += $pageRows;
+            }
 
             $schema = array('version' => 1, 'table' => $table, 'primaryKey' => $spec['primaryKey'], 'columns' => array_values($columns));
             $result = $this->publishStaging($table, $mode, $bucket, $expectedGeneration, $isAppend ? $maxID : $watermarkID, $watermarkTime, $syncID, $schema);
@@ -319,6 +378,7 @@ class olapSyncService
             catch(Throwable $e)
             {
             }
+            olapDatabaseGuard::restore($this->dao, $timeout);
         }
     }
 
@@ -369,7 +429,12 @@ class olapSyncService
             'watermarkID'        => $watermarkID,
             'schema'             => $schema,
         );
-        if($watermarkTime !== null && $watermarkTime !== '') $payload['watermarkTime'] = (new DateTimeImmutable($watermarkTime, new DateTimeZone('UTC')))->format(DATE_ATOM);
+        if($watermarkTime !== null && $watermarkTime !== '')
+        {
+            /* 时间水位与业务字段同为应用时区，发给 Runtime 时换算为 UTC。 */
+            $local = new DateTimeImmutable($watermarkTime, new DateTimeZone(date_default_timezone_get()));
+            $payload['watermarkTime'] = $local->setTimezone(new DateTimeZone('UTC'))->format(DATE_ATOM);
+        }
 
         try
         {

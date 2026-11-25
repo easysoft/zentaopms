@@ -2,25 +2,40 @@
 /**
  * OLAP 同步运行器。
  */
+require_once __DIR__ . DIRECTORY_SEPARATOR . 'olap.database.guard.php';
+
 class olapSyncRunner
 {
     private ?object $dao;
     private olapSyncState $state;
     private olapSyncService $service;
     private $clock;
+    private $heartbeat;
     private string $tablePrefix;
 
     /* 当前表同步期间复用的数据库时间。*/
     private ?string $databaseNowCache = null;
 
-    public function __construct(?object $dao = null, ?olapSyncState $state = null, ?olapSyncService $service = null, ?callable $clock = null, ?string $tablePrefix = null)
+    /* 增量窗口使用的业务写入时钟。*/
+    private $businessClock;
+
+    /* 当前表同步期间复用的业务时间。*/
+    private ?string $businessNowCache = null;
+
+    /**
+     * @param callable|null $clock         数据库时钟，用于到期判断，跨节点一致。
+     * @param callable|null $businessClock 业务写入时钟，用于增量窗口，与业务表的 createdDate/editedDate/deletedDate 同时区。
+     */
+    public function __construct(?object $dao = null, ?olapSyncState $state = null, ?olapSyncService $service = null, ?callable $clock = null, ?string $tablePrefix = null, ?callable $heartbeat = null, ?callable $businessClock = null)
     {
         $this->dao = $dao;
         if(is_object($this->dao) && property_exists($this->dao, 'slaveDBH')) $this->dao->slaveDBH = false;
         $this->state       = $state ?? new olapSyncState($dao);
         $this->service     = $service ?? new olapSyncService($dao, null, null, $tablePrefix);
         $this->clock       = $clock ?? fn(): string => $this->databaseNow();
+        $this->heartbeat   = $heartbeat;
         $this->tablePrefix = $tablePrefix ?: 'zt_';
+        $this->businessClock = $businessClock;
     }
 
     /**
@@ -64,13 +79,14 @@ class olapSyncRunner
         {
             $table = (string)$table;
             $this->databaseNowCache = null;
+            $this->businessNowCache = null;
             $spec  = olapSyncConfig::resolved($table);
             if($spec === null) continue;
 
             $before        = $this->state->get($table);
             $modeChanged   = $before !== null && (string)($before->syncMode ?? '') !== (string)$spec['mode'];
             $schemaChanged = $before !== null && !empty($spec['schemaHash']) && (string)($before->schemaHash ?? '') !== (string)$spec['schemaHash'];
-            if($before === null || $modeChanged || $schemaChanged || $this->due($before, $spec)) $due[] = $table;
+            if($before === null || $modeChanged || $schemaChanged || $this->legacyState($before) || $this->due($before, $spec)) $due[] = $table;
         }
         return $due;
     }
@@ -102,15 +118,31 @@ class olapSyncRunner
 
     private function runTable(string $table, string $owner, bool $force, bool $rebuild, bool $recovering = false): array
     {
-        $this->databaseNowCache = null;
         if($this->dao === null) return array('status' => 'failed', 'error' => 'olap_source_dao_unavailable');
+        if($recovering) return $this->runTableGuarded($table, $owner, $force, $rebuild, $recovering);
+
+        $timeout = olapDatabaseGuard::apply($this->dao);
+        try
+        {
+            return $this->runTableGuarded($table, $owner, $force, $rebuild, $recovering);
+        }
+        finally
+        {
+            olapDatabaseGuard::restore($this->dao, $timeout);
+        }
+    }
+
+    private function runTableGuarded(string $table, string $owner, bool $force, bool $rebuild, bool $recovering): array
+    {
+        $this->databaseNowCache = null;
+        $this->businessNowCache = null;
         $spec = olapSyncConfig::resolved($table);
         if($spec === null) return array('status' => 'failed', 'error' => 'unknown_table');
 
         $before = $this->state->get($table);
         $modeChanged   = $before !== null && (string)($before->syncMode ?? '') !== (string)$spec['mode'];
         $schemaChanged = $before !== null && !empty($spec['schemaHash']) && (string)($before->schemaHash ?? '') !== (string)$spec['schemaHash'];
-        $schemaChanged = $schemaChanged || $modeChanged;
+        $schemaChanged = $schemaChanged || $modeChanged || $this->legacyState($before);
         if(!$force && !$modeChanged && !$schemaChanged && $before !== null && !$this->due($before, $spec)) return array('status' => 'skipped', 'reason' => 'not_due');
 
         $row = $this->state->acquire($table, $owner);
@@ -118,6 +150,7 @@ class olapSyncRunner
 
         try
         {
+            $this->heartbeatTable($table);
             if($modeChanged)
             {
                 if(!$this->service->unpublish($table)) throw new RuntimeException($this->service->lastError() ?: 'olap_unpublish_failed');
@@ -145,13 +178,13 @@ class olapSyncRunner
                 }
                 if($spec['mode'] === 'append')
                 {
-                    $safeTime = $this->databaseNow();
+                    $safeTime = $this->businessNow();
                     $maxID    = $this->maxID($table, $spec['primaryKey']);
                     $published = $this->service->publishFullSnapshot($table, (int)$row->activeGeneration, $this->batchID($table, 'reconcile', (int)$row->activeGeneration), $maxID, $safeTime);
                     if($published === false) throw new RuntimeException($this->service->lastError() ?: 'olap_publish_failed');
                     return $this->complete($row, $published, $maxID, $safeTime, $published['rowsExported'] ?? 0, true, $spec);
                 }
-                $safeTime = $this->databaseNow();
+                $safeTime = $this->businessNow();
                 $full     = true;
             }
 
@@ -164,7 +197,7 @@ class olapSyncRunner
                 case 'append':
                     return $this->runAppend($table, $spec, $row, $initial, $rebuild);
                 case 'rewrite':
-                    $safeTime = $safeTime ?? $this->databaseNow();
+                    $safeTime = $safeTime ?? $this->businessNow();
                     return $this->runRewrite($table, $spec, $row, $initial, $full ?? false, $safeTime);
             }
             throw new RuntimeException('unsupported_sync_mode');
@@ -221,7 +254,7 @@ class olapSyncRunner
     {
         if($initial || $forceFull || $this->fullReconcileDue($row, $spec))
         {
-            $safeTime = $this->databaseNow();
+            $safeTime = $this->businessNow();
             $maxID    = $this->maxID($table, $spec['primaryKey']);
             $published = $this->service->publishFullSnapshot($table, (int)$row->activeGeneration, $this->batchID($table, 'reconcile', (int)$row->activeGeneration), $maxID, $safeTime);
             if($published === false) throw new RuntimeException($this->service->lastError() ?: 'olap_publish_failed');
@@ -254,6 +287,7 @@ class olapSyncRunner
         {
             $windowStart = $this->windowStart((string)$row->watermarkTime, (int)$spec['overlapSeconds']);
             $this->collectBuckets(
+                $table,
                 olapSyncPlan::newRowsQuery($table, (int)$row->watermarkID, $this->physicalTable($table), $safeID),
                 (int)$spec['bucketSize'],
                 $buckets
@@ -261,6 +295,7 @@ class olapSyncRunner
             foreach(olapSyncPlan::changeWatermarks($table) as $watermark)
             {
                 $this->collectBuckets(
+                    $table,
                     olapSyncPlan::changedRowsQuery($table, $windowStart, $safeTime, $this->physicalTable($table), $watermark),
                     (int)$spec['bucketSize'],
                     $buckets
@@ -274,6 +309,7 @@ class olapSyncRunner
         foreach($buckets as $bucket)
         {
             $syncID = $this->batchID($table, $full ? 'reconcile' : 'rewrite', (int)$row->activeGeneration, $bucket);
+            $this->heartbeatTable($table);
             $published = $this->service->publishRewrite($table, $bucket, (int)$row->activeGeneration, $full ? $maxID : (int)$row->watermarkID, $full ? $safeTime : $row->watermarkTime, $syncID);
             if($published === false) throw new RuntimeException($this->service->lastError() ?: 'olap_publish_failed');
             $nextGeneration = (int)($published['manifest']['generation'] ?? 0);
@@ -291,6 +327,14 @@ class olapSyncRunner
         if($generation <= 0) throw new RuntimeException('olap_generation_invalid');
         if(!$this->state->success($row, $generation, $watermarkID, $watermarkTime, $full, $spec)) throw new RuntimeException('olap_sync_state_update_failed');
         return array('status' => 'success', 'generation' => $generation, 'watermarkID' => $watermarkID, 'rows' => $rows);
+    }
+
+    /**
+     * 旧版本状态行的 watermarkTime 按 UTC 语义写入，需要一次全量对账修正。
+     */
+    private function legacyState(?object $row): bool
+    {
+        return $row !== null && !empty($row->lastSuccessAt) && (int)($row->schemaVersion ?? 1) < olapSyncState::STATE_VERSION;
     }
 
     private function due(object $row, array $spec): bool
@@ -315,17 +359,60 @@ class olapSyncRunner
         return $this->databaseNowCache;
     }
 
+    /**
+     * 增量窗口的安全时间。
+     *
+     * 业务表的时间字段由 PHP 按应用时区写入，数据库会话时区可能不同，
+     * 因此窗口上界必须与写入同源：默认取数据库 UTC 时间换算到应用时区，
+     * 既保证跨节点一致，又与业务字段可比。
+     */
+    private function businessNow(): string
+    {
+        if($this->businessNowCache !== null) return $this->businessNowCache;
+        if(is_callable($this->businessClock))
+        {
+            $value = call_user_func($this->businessClock);
+            $this->businessNowCache = is_int($value) ? date('Y-m-d H:i:s', $value) : (string)$value;
+            return $this->businessNowCache;
+        }
+
+        $driver = 'mysql';
+        $connection = property_exists($this->dao, 'dbh') ? $this->dao->dbh : null;
+        if($connection instanceof PDO)
+        {
+            try
+            {
+                $driver = strtolower((string)$connection->getAttribute(PDO::ATTR_DRIVER_NAME));
+            }
+            catch(Throwable $e)
+            {
+            }
+        }
+        $sql = $driver === 'pgsql'
+            ? "SELECT to_char(now() AT TIME ZONE 'UTC', 'YYYY-MM-DD HH24:MI:SS') AS utc_time"
+            : 'SELECT UTC_TIMESTAMP() AS utc_time';
+        $statement = $this->dao->query($sql);
+        $row = $statement === false ? false : $statement->fetch(PDO::FETCH_ASSOC);
+        if(!is_array($row) || empty($row['utc_time'])) throw new RuntimeException('olap_database_time_failed');
+
+        $utc = new DateTimeImmutable((string)$row['utc_time'], new DateTimeZone('UTC'));
+        $this->businessNowCache = $utc->setTimezone(new DateTimeZone(date_default_timezone_get()))->format('Y-m-d H:i:s');
+        return $this->businessNowCache;
+    }
+
     private function maxID(string $table, string $primaryKey): int
     {
+        $this->heartbeatTable($table);
         $statement = $this->dao->query('SELECT MAX(`' . $primaryKey . '`) AS max_id FROM `' . $this->physicalTable($table) . '`');
         $row = $statement === false ? false : $statement->fetch(PDO::FETCH_ASSOC);
         if(!is_array($row)) throw new RuntimeException('olap_max_id_query_failed');
         return (int)($row['max_id'] ?? 0);
     }
 
-    private function collectBuckets(string $sql, int $bucketSize, array &$buckets): void
+    private function collectBuckets(string $table, string $sql, int $bucketSize, array &$buckets): void
     {
         if($bucketSize <= 0) throw new RuntimeException('olap_bucket_size_invalid');
+        $this->heartbeatTable($table);
 
         $connection = property_exists($this->dao, 'dbh') ? $this->dao->dbh : null;
         $buffered   = null;
@@ -337,7 +424,7 @@ class olapSyncRunner
                 try
                 {
                     $buffered = $connection->getAttribute(PDO::MYSQL_ATTR_USE_BUFFERED_QUERY);
-                    $connection->setAttribute(PDO::MYSQL_ATTR_USE_BUFFERED_QUERY, false);
+                    $connection->setAttribute(PDO::MYSQL_ATTR_USE_BUFFERED_QUERY, true);
                 }
                 catch(Throwable $e)
                 {
@@ -347,10 +434,12 @@ class olapSyncRunner
 
             $statement = $this->dao->query($sql);
             if($statement === false) throw new RuntimeException('olap_candidate_query_failed');
+            $fetched = 0;
             while($row = $statement->fetch(PDO::FETCH_ASSOC))
             {
                 $id = (int)reset($row);
                 if($id >= 0) $buckets[intdiv($id, $bucketSize)] = true;
+                if(++$fetched % 10000 === 0) $this->heartbeatTable($table);
             }
         }
         finally
@@ -364,6 +453,12 @@ class olapSyncRunner
             {
             }
         }
+    }
+
+    private function heartbeatTable(string $table): void
+    {
+        if(!is_callable($this->heartbeat)) return;
+        if(call_user_func($this->heartbeat, $table) === false) throw new RuntimeException('olap_sync_lease_lost');
     }
 
     private function windowStart(string $watermarkTime, int $seconds): string

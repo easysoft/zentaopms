@@ -1142,7 +1142,7 @@ class baseDAO
     private function prepareUpdateAuditFields(string $account, string $now): void
     {
         $sql       = $this->sqlobj->get();
-        $setEndPos = $this->method == 'update' ? stripos($sql, DAO::WHERE) : false;
+        $setEndPos = $this->method == 'update' ? strpos($sql, DAO::WHERE) : false;
         $setSQL    = $setEndPos === false ? $sql : substr($sql, 0, $setEndPos);
         $assignments = array();
 
