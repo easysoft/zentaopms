@@ -1766,42 +1766,25 @@ class storyZen extends story
             return $this->createLink($this->app->tab == 'project' && $object->type == 'project' ? 'projectstory' : 'execution', 'story', "objectID=$objectID");
         }
 
-        /*
-          TODO【研发需求-创建后跳转-保留列表模块】
-          现状：产品视图下，创建成功后有计划则进入计划详情。否则取新建需求所属产品：storyList 属于该产品时回到原列表；不属于时进入未关闭且 param 为 0。xhtml、带 objectID、非产品应用的分支保持原样。
-          设计（伪代码）：
-            if(viewType == xhtml) return story view;                         // 保持现有行为
-            if(objectID)
-            {
-                清除 storyModuleParam;
-                return 项目需求列表或执行需求列表;                           // 保持现有行为
-            }
-            if(tab == product)
-            {
-                if(planID > 0) return productplan view;
-                story = story->fetchByID(storyID);
-                storyProductID = story ? story.product : productID;          // control 已用 POST product 覆盖入参 productID
-                storyList = session.storyList;
-                if(storyList 属于 storyProductID)                            // 查询串 productID 或 product，或路径 browse-{产品ID}
-                {
-                    if(POST branches 多于 1 个) 将 storyList 中的 branch 改为 all;
-                    return storyList;                                        // 不改写 storyModule
-                }
-                return product browse，browseType=unclosed，param=0;         // 没有 storyList，或 storyList 属于其他产品
-            }
-            清除 storyModule;                                                // 保持现有行为：非产品应用
-            if(没有 storyList) return 默认 browse，param=0，orderBy=id_desc;
-            if(POST branches 多于 1 个) return 将 storyList 的 branch 改为 all;
-            return storyList;
-          备注：
-            - 没有 storyList 时不视为同一产品，进入新建需求所在产品的未关闭，param 为 0。
-            - 搜索、按分支浏览的 param 不是模块。原列表原样返回，不把 param 写入 cookie。
-            - 普通产品的模块来自表单 module。多分支研发需求的模块来自 modules[]，见创建表单 twinsStory 的 TODO。
-        */
         if($this->app->tab == 'product')
         {
             if($planID > 0) return $this->createLink('productplan', 'view', "planID=$planID");
-            $storyProductID = $this->story->fetchByID($storyID)->product;
+
+            $story = $this->story->fetchByID($storyID);
+            $storyProductID = $story ? (int)$story->product : $productID;
+
+            $storyList = (string)$this->session->storyList;
+            $sameProduct = $storyList && (preg_match('/(?:^|[?&])(?:productID|product)=' . $storyProductID . '(?:&|$)/', $storyList) || preg_match('/(?:^|\/)(?:product-)?browse-' . $storyProductID . '(?:-|\.)/', $storyList));
+            if($sameProduct)
+            {
+                if(!empty($_POST['branches']) && count($_POST['branches']) > 1)
+                {
+                    $storyList = preg_replace('/branch=(\d+|[A-Za-z]+)/', 'branch=all', $storyList);
+                    $storyList = preg_replace('/((?:\/|^)(?:product-)?browse-' . $storyProductID . '-)(?:[^-.\/?]+)/', '${1}all', $storyList);
+                }
+                return $storyList;
+            }
+
             return $this->createLink('product', 'browse', "productID=$storyProductID&branch=$branch&browseType=unclosed&param=0&storyType=$storyType");
         }
 
