@@ -327,6 +327,7 @@ $config->ajaxDependencies['mr.ajaxlinkobjects']                               = 
 $config->ajaxDependencies['mr.ajaxsynccompile']                               = ['mr.view', 'mr.browse'];
 $config->ajaxDependencies['mr.ajaxsyncmrs']                                   = ['mr.browsebyexecution', 'mr.browse'];
 $config->ajaxDependencies['my.ajaxswitchvision']                              = 'block.guideblock';
+$config->ajaxDependencies['my.ajaxgettodolist']                               = 'my.work';
 $config->ajaxDependencies['pipeline.ajaxeditpipeline']                        = ['pipeline.edit', 'pipeline.arrange'];
 $config->ajaxDependencies['pipeline.ajaxgetexecinfo']                         = 'pipeline.execview';
 $config->ajaxDependencies['pipeline.ajaxgetflowinfo']                         = ['pipeline.edit', 'pipeline.arrange', 'pipeline.execview', 'pipeline.arrange'];

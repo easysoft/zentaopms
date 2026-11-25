@@ -1985,10 +1985,10 @@ class userModel extends model
      */
     public function computeUserView(string $account = '', bool $force = false): object
     {
-        if(empty($account))
+        if(empty($account) || $account == 'guest')
         {
             $account = $this->session->user->account;
-            if(empty($account))
+            if(empty($account) || $account == 'guest')
             {
                 $userView = new stdclass();
                 $userView->products = $userView->programs = $userView->projects = $userView->sprints = '';
