@@ -16,12 +16,12 @@ class olapSyncCatalog
         'zt_docaction',
         'zt_history',
         'zt_log',
-        'zt_metriclib',
         'zt_errorlog',
         'zt_errorlogreq',
         'zt_ai_timerlog',
         'zt_queue',
         'zt_queueexec',
+        'zt_duckdbqueue',
         'zt_servernode',
         'zt_olapsync',
         'zt_olapsyncrun',
@@ -49,7 +49,6 @@ class olapSyncCatalog
     {
         $fieldsByTable  = $this->loadFields();
         $uniqueKeys     = $this->loadUniqueKeys();
-        $indexedColumns = $this->loadIndexedColumns();
         $workflowTables = $this->loadWorkflowTables();
         $tables         = array();
 
@@ -59,8 +58,7 @@ class olapSyncCatalog
             if($this->isExcluded($table) || empty($fields)) continue;
 
             $workflow = $workflowTables[$table] ?? null;
-            $indexed  = $indexedColumns === null ? null : ($indexedColumns[$physicalTable] ?? array());
-            $spec = $this->buildSpec($table, $fields, $workflow, $uniqueKeys[$physicalTable] ?? array(), $indexed);
+            $spec = $this->buildSpec($table, $fields, $workflow, $uniqueKeys[$physicalTable] ?? array());
             if(!$spec) continue;
             $tables[$table] = $spec;
         }
@@ -91,42 +89,16 @@ class olapSyncCatalog
         return self::$excludedTables;
     }
 
-    private function buildSpec(string $table, array $fields, ?object $workflow, array $uniqueKeys, ?array $indexedColumns): array
+    private function buildSpec(string $table, array $fields, ?object $workflow, array $uniqueKeys): array
     {
         $fieldNames = array_map('strtolower', array_keys($fields));
         $fieldMap   = array_fill_keys($fieldNames, true);
         $primaryKey = null;
         $keyColumns = array();
-        $idField      = null;
-        $idDefinition = null;
-        foreach($fields as $field => $definition)
+        if(isset($fieldMap['id']))
         {
-            if(strtolower($field) !== 'id') continue;
-            $idField      = $field;
-            $idDefinition = $definition;
-            break;
-        }
-        $idUnique = $idDefinition !== null && strtoupper((string)($idDefinition->key ?? '')) === 'PRI';
-        if(!$idUnique)
-        {
-            foreach($uniqueKeys as $columns)
-            {
-                if(count($columns) === 1 && strtolower((string)reset($columns)) === 'id')
-                {
-                    $idUnique = true;
-                    break;
-                }
-            }
-        }
-        $idIncremental = $idField !== null &&
-            $idUnique &&
-            strtolower((string)($idDefinition->null ?? 'yes')) === 'no' &&
-            preg_match('/^(?:tinyint|smallint|mediumint|int|integer|bigint|int2|int4|int8|serial|smallserial|bigserial)\b/i', (string)($idDefinition->type ?? '')) === 1;
-
-        if($idIncremental)
-        {
-            $primaryKey = $idField;
-            $keyColumns = array($idField);
+            $primaryKey = 'id';
+            $keyColumns = array('id');
         }
         else
         {
@@ -151,15 +123,12 @@ class olapSyncCatalog
 
         if($primaryKey === null) return array();
 
-        $timeWatermark    = isset($fieldMap['editeddate']) ? 'editedDate' : (isset($fieldMap['lastediteddate']) ? 'lastEditedDate' : '');
-        $createdWatermark = isset($fieldMap['createddate']) ? 'createdDate' : '';
-        $deletedWatermark = isset($fieldMap['deleteddate']) ? 'deletedDate' : '';
-        $primaryIsIncrementalId = strtolower((string)$primaryKey) === 'id' && $idIncremental;
-        if($primaryIsIncrementalId && $timeWatermark !== '')
+        $timeWatermark = isset($fieldMap['lastediteddate']) ? 'lastEditedDate' : (isset($fieldMap['editeddate']) ? 'editedDate' : '');
+        if($primaryKey === 'id' && $timeWatermark !== '')
         {
             $mode = 'rewrite';
         }
-        elseif($primaryIsIncrementalId)
+        elseif($primaryKey === 'id')
         {
             $mode = 'append';
         }
@@ -182,15 +151,7 @@ class olapSyncCatalog
             'syncInterval' => $workflow === null ? 3600 : 900,
         );
         if($mode === 'append' || $mode === 'rewrite') $spec['idWatermark'] = 'id';
-        if($mode === 'rewrite')
-        {
-            $spec['timeWatermark']    = $timeWatermark;
-            $changeWatermarks = array();
-            if($createdWatermark !== '' && ($indexedColumns === null || isset($indexedColumns[strtolower($createdWatermark)]))) $changeWatermarks[] = $createdWatermark;
-            $changeWatermarks[] = $timeWatermark;
-            if($deletedWatermark !== '' && ($indexedColumns === null || isset($indexedColumns[strtolower($deletedWatermark)]))) $changeWatermarks[] = $deletedWatermark;
-            $spec['changeWatermarks'] = array_values(array_unique($changeWatermarks));
-        }
+        if($mode === 'rewrite') $spec['timeWatermark'] = $timeWatermark;
         if(!empty($keyColumns)) $spec['keyColumns'] = array_values($keyColumns);
         if($primaryKey === '_olap_key') $spec['syntheticKey'] = true;
         if($excluded) $spec['excludedColumns'] = array_values(array_unique($excluded));
@@ -324,53 +285,6 @@ class olapSyncCatalog
         return $keys;
     }
 
-    /**
-     * 发现各表可作为增量水位首列的索引。
-     *
-     * @access private
-     * @return array|null null 表示驱动无法判断，调用方应按字段存在性保守处理。
-     */
-    private function loadIndexedColumns(): ?array
-    {
-        try
-        {
-            if(in_array($this->driver, array('mysql', 'oceanbase'), true))
-            {
-                if($this->database === '') return null;
-                $rows = $this->dao->query(
-                    'SELECT TABLE_NAME AS table_name, COLUMN_NAME AS column_name, SEQ_IN_INDEX AS seq_in_index ' .
-                    'FROM INFORMATION_SCHEMA.STATISTICS WHERE TABLE_SCHEMA = ' . $this->quote($this->database)
-                )->fetchAll(PDO::FETCH_ASSOC);
-            }
-            else
-            {
-                $rows = $this->dao->query(
-                    'SELECT c.relname AS table_name, a.attname AS column_name ' .
-                    'FROM pg_index i ' .
-                    'JOIN pg_class c ON c.oid = i.indrelid ' .
-                    'JOIN pg_namespace n ON n.oid = c.relnamespace ' .
-                    'JOIN pg_attribute a ON a.attrelid = c.oid AND a.attnum = i.indkey[0] ' .
-                    "WHERE n.nspname = " . $this->quote($this->schema) . " AND c.relkind = 'r'"
-                )->fetchAll(PDO::FETCH_ASSOC);
-            }
-        }
-        catch(Throwable $e)
-        {
-            return null;
-        }
-
-        $indexed = array();
-        foreach($rows as $row)
-        {
-            if(isset($row['seq_in_index']) && (int)$row['seq_in_index'] !== 1) continue;
-            $table  = (string)($row['table_name'] ?? '');
-            $column = strtolower((string)($row['column_name'] ?? ''));
-            if($table === '' || $column === '') continue;
-            $indexed[$table][$column] = true;
-        }
-        return $indexed;
-    }
-
     private function loadWorkflowTables(): array
     {
         if(!defined('TABLE_WORKFLOW')) return array();
@@ -411,8 +325,6 @@ class olapSyncCatalog
             'mode'        => $spec['mode'] ?? '',
             'primaryKey'  => $spec['primaryKey'] ?? '',
             'keyColumns'  => array_values($spec['keyColumns'] ?? array()),
-            'timeWatermark' => $spec['timeWatermark'] ?? '',
-            'changeWatermarks' => array_values($spec['changeWatermarks'] ?? array()),
             'synthetic'   => !empty($spec['syntheticKey']),
             'excluded'    => array_values($spec['excludedColumns'] ?? array()),
             'included'    => array_values($spec['includedColumns'] ?? array()),

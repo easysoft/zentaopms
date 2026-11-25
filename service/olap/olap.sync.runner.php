@@ -264,7 +264,7 @@ class olapSyncRunner
         $maxID = $this->maxID($table, $spec['primaryKey']);
         if($maxID <= (int)$row->watermarkID) return $this->complete($row, null, (int)$row->watermarkID, $row->watermarkTime, 0, false, $spec);
 
-        $published = $this->service->publishAppend($table, (int)$row->activeGeneration, (int)$row->watermarkID, $row->watermarkTime, $this->batchID($table, 'append', (int)$row->activeGeneration), $maxID);
+        $published = $this->service->publishAppend($table, (int)$row->activeGeneration, (int)$row->watermarkID, $row->watermarkTime, $this->batchID($table, 'append', (int)$row->activeGeneration));
         if($published === false) throw new RuntimeException($this->service->lastError() ?: 'olap_publish_failed');
         $nextWatermark = (int)($published['manifest']['watermarkID'] ?? $maxID);
         return $this->complete($row, $published, max((int)$row->watermarkID, $nextWatermark), $row->watermarkTime, $published['rowsExported'] ?? 0, false, $spec);
@@ -279,28 +279,27 @@ class olapSyncRunner
         $buckets = array();
         if($full)
         {
-            $maxID = $safeID;
+            $maxID = $this->maxID($table, $spec['primaryKey']);
             $lastBucket = $maxID > 0 ? intdiv($maxID, (int)$spec['bucketSize']) : 0;
             $buckets = range(0, $lastBucket);
         }
         else
         {
             $windowStart = $this->windowStart((string)$row->watermarkTime, (int)$spec['overlapSeconds']);
+            $newRowsQuery = olapSyncPlan::newRowsQuery($table, (int)$row->watermarkID, $this->physicalTable($table));
+            if($safeID > 0) $newRowsQuery .= ' AND `' . $spec['idWatermark'] . '` <= ' . $safeID;
             $this->collectBuckets(
                 $table,
-                olapSyncPlan::newRowsQuery($table, (int)$row->watermarkID, $this->physicalTable($table), $safeID),
+                $newRowsQuery,
                 (int)$spec['bucketSize'],
                 $buckets
             );
-            foreach(olapSyncPlan::changeWatermarks($table) as $watermark)
-            {
-                $this->collectBuckets(
-                    $table,
-                    olapSyncPlan::changedRowsQuery($table, $windowStart, $safeTime, $this->physicalTable($table), $watermark),
-                    (int)$spec['bucketSize'],
-                    $buckets
-                );
-            }
+            $this->collectBuckets(
+                $table,
+                olapSyncPlan::changedRowsQuery($table, $windowStart, $safeTime, $this->physicalTable($table)),
+                (int)$spec['bucketSize'],
+                $buckets
+            );
             $buckets = array_keys($buckets);
             sort($buckets);
             $maxID = max($maxID, $safeID);
@@ -489,6 +488,12 @@ class olapSyncRunner
     private function physicalTable(string $table): string
     {
         return str_starts_with($table, 'zt_') ? $this->tablePrefix . substr($table, 3) : $table;
+    }
+
+    private function quote(string $value): string
+    {
+        if(is_object($this->dao) && method_exists($this->dao, 'quote')) return $this->dao->quote($value);
+        return "'" . str_replace("'", "''", $value) . "'";
     }
 
     private function batchID(string $table, string $kind, int $generation, ?int $bucket = null): string
