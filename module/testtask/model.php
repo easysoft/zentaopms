@@ -383,7 +383,7 @@ class testtaskModel extends model
             ->andWhere('(t1.owner')->eq($account)
             ->orWhere("FIND_IN_SET('$account', t1.members)")
             ->markRight(1)
-            ->beginIF($this->app->rawMethod == 'work')->andWhere('t1.status')->ne('done')->fi()
+            ->beginIF($this->app->rawMethod == 'work' || $this->app->rawMethod == 'ajaxgettodolist')->andWhere('t1.status')->ne('done')->fi()
             ->beginIF($this->app->rawMethod == 'contribute')->andWhere('t1.status')->eq('done')->fi()
             ->beginIF($testtaskQuery)->andWhere($testtaskQuery)->fi()
             ->orderBy($orderBy)
