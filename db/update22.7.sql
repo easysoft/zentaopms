@@ -2342,7 +2342,6 @@ ALTER TABLE `zt_queue`
   DROP COLUMN `pending`,
   DROP COLUMN `execId`,
   DROP COLUMN `deleted`,
-  ADD UNIQUE KEY `uuid` (`uuid`),
   ADD UNIQUE KEY `channel_idempotencyKey` (`channel`, `idempotencyKey`),
   ADD KEY `channel_status_availableDate` (`channel`, `status`, `availableDate`, `priority`, `id`),
   ADD KEY `status_leaseEnd` (`status`, `leaseEnd`, `id`),
@@ -2369,6 +2368,9 @@ SET `q`.`uuid`           = UUID(),
     `q`.`traceID`        = UUID(),
     `q`.`createdBy`      = 'system',
     `q`.`editedDate`     = COALESCE(`q`.`createdDate`, NOW());
+
+ALTER TABLE `zt_queue` ADD UNIQUE KEY `uuid` (`uuid`);
+
 DROP TEMPORARY TABLE `tmp_queue_audit_legacy`;
 
 INSERT INTO `zt_servernode` (`nodeID`, `nodeType`, `tokenHash`, `state`, `role`, `version`, `startedDate`, `editedDate`) VALUES
