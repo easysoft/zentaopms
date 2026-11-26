@@ -349,39 +349,21 @@ class screenModel extends model
                 }
                 elseif($component->type != 'waterpolo' && !empty($component->option->dataset->dimensions) && count($component->option->dataset->dimensions) >= 2)
                 {
-                    $series = array();
-                    /*
-                     * TODO【大屏图表-多指标序列-构建】
-                     *
-                     * 现状：
-                     *   多指标图表按 dimensions 数量创建 series 时，仅复制默认序列。
-                     *   前端刷新时还会删除 option.series，后端只能拿到通用单序列模板，
-                     *   因而无法据此判断各指标的数据列和标签格式。
-                     *
-                     * 设计（伪代码）：
-                     *   $settings  = json_decode($chart->settings, true);
-                     *   $rateChart = yaxis 存在且所有 yaxis.field 均以 Rate 结尾;
-                     *
-                     *   $series = getChartSeries(
-                     *       $defaultSeries,
-                     *       $component->option->dataset->dimensions,
-                     *       $component->type,
-                     *       $rateChart
-                     *   );
-                     *
-                     *   // 保持原有分支：
-                     *   //   单指标、雷达图、水球图不进入多序列处理。
-                     *   //   自定义序列存在时优先保留其样式。
-                     *
-                     * 备注：
-                     *   - 不按 chartID=1042 写死，按 settings.yaxis 的指标语义判断。
-                     *   - encode 必须按图表方向区分：
-                     *       横向柱状图：x = 指标列，y = 分类列
-                     *       纵向柱状图/折线图：x = 分类列，y = 指标列
-                     *   - 修改 label 前必须深拷贝 label 对象，避免多个序列共享同一对象。
-                     */
-                    for($i = 1; $i < count($component->option->dataset->dimensions); $i ++) $series[] = $defaultSeries[0];
-                    $component->option->series = $series;
+                    $settings  = json_decode($chart->settings, true);
+                    $rateChart = isset($settings[0]['yaxis']);
+                    if($rateChart)
+                    {
+                        foreach($settings[0]['yaxis'] as $axis)
+                        {
+                            if(strtolower(substr((string)$axis['field'], -4)) !== 'rate')
+                            {
+                                $rateChart = false;
+                                break;
+                            }
+                        }
+                    }
+
+                    $component->option->series = $this->getChartSeries($defaultSeries, $component->option->dataset->dimensions, $component->type, $rateChart);
                 }
             }
         }
@@ -442,6 +424,35 @@ class screenModel extends model
      */
     protected function getChartSeries(array $defaultSeries, array $dimensions, string $type = '', bool $rateChart = false): array
     {
+        if(empty($defaultSeries)) return array();
+
+        $series      = array();
+        $seriesCount = count($defaultSeries);
+        $metricCount = count($dimensions) - 1;
+        for($index = 0; $index < $metricCount; $index ++)
+        {
+            $seriesItem = clone ($index < $seriesCount ? $defaultSeries[$index] : $defaultSeries[0]);
+
+            if(in_array($type, array('cluBarY', 'stackedBarY')))
+            {
+                $seriesItem->encode = (object)array('x' => $index + 1, 'y' => 0);
+            }
+            elseif(in_array($type, array('line', 'cluBarX', 'stackedBar', 'bar')))
+            {
+                $seriesItem->encode = (object)array('x' => 0, 'y' => $index + 1);
+            }
+
+            if(isset($seriesItem->label) && is_object($seriesItem->label)) $seriesItem->label = clone $seriesItem->label;
+            if($rateChart && (empty($seriesItem->label) || empty($seriesItem->label->formatter)))
+            {
+                if(empty($seriesItem->label)) $seriesItem->label = new stdclass();
+                $seriesItem->label->formatter = '{@[' . ($index + 1) . ']}%';
+            }
+
+            $series[] = $seriesItem;
+        }
+
+        return $series;
     }
 
     /**
