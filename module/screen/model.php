@@ -2420,7 +2420,8 @@ class screenModel extends model
         else
         {
             $setting = json_decode($chart->settings, true)[0];
-            $options = $this->bi->genWaterPolo(json_decode($chart->fields, true), $setting, $chart->sql, $filters, $chart->driver);
+            $sql     = $this->setFilterSQL($chart);
+            $options = $this->bi->genWaterPolo(json_decode($chart->fields, true), $setting, $sql, $filters, $chart->driver);
             $value = $options['series'][0]['data'][0];
         }
 
