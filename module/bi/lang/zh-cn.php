@@ -4,6 +4,12 @@ $lang->bi->errorIllegalFilter['field']    = '过滤条件的字段名不合法�
 $lang->bi->errorIllegalFilter['operator'] = '过滤条件的操作符不合法，请求已被拒绝。';
 $lang->bi->errorIllegalFilter['value']    = '过滤条件的值不合法，只允许数字或引号包裹的字符串，请求已被拒绝。';
 $lang->bi->errorIllegalSql                = 'SQL 语句包含危险语法（写文件/读文件），请求已被拒绝。';
+$lang->bi->olapTableSyncing               = '数据表正在同步到分析引擎，请稍后重试。';
+$lang->bi->olapCaptureBroken              = '分析数据采集链路异常，已切回业务数据库，请联系管理员。';
+$lang->bi->olapChangeBacklogTooLarge      = '分析数据变更积压过多，暂不允许自动同步新表，请联系管理员。';
+$lang->bi->olapTableDisabled              = '该数据表未启用分析同步。';
+$lang->bi->olapTableForbidden             = '该数据表禁止用于分析查询。';
+$lang->bi->olapTableMissing               = '业务数据库中不存在该数据表。';
 
 $lang->bi->acl = '访问控制';
 

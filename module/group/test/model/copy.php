@@ -27,12 +27,11 @@ cid=16696
 include dirname(__FILE__, 5) . '/test/lib/init.php';
 include dirname(__FILE__, 2) . '/lib/model.class.php';
 
+zenData('user')->loadYaml('user', false, 2)->gen(3);
+zenData('group')->loadYaml('group', false, 2)->gen(5);
+zenData('grouppriv')->loadYaml('grouppriv', false, 2)->gen(4);
+zenData('usergroup')->loadYaml('usergroup', false, 2)->gen(2);
 su('admin');
-
-zenData('user')->gen(100);
-zenData('group')->gen(5);
-zenData('grouppriv')->loadYaml('grouppriv')->gen(10);
-zenData('usergroup')->loadYaml('usergroup')->gen(10);
 
 $groupID = 2;
 

@@ -601,6 +601,31 @@ class screenModelTest extends baseTest
     }
 
     /**
+     * 测试按指标准备图表序列。
+     * Test preparing chart series by metrics.
+     *
+     * @param  array  $defaultSeries
+     * @param  array  $dimensions
+     * @param  string $type
+     * @param  bool   $rateChart
+     * @access public
+     * @return array
+     */
+    public function getChartSeriesTest(array $defaultSeries, array $dimensions, string $type = '', bool $rateChart = false): array
+    {
+        $errorLevel = error_reporting();
+        error_reporting($errorLevel & ~E_DEPRECATED);
+        try
+        {
+            return $this->invokeArgs('getChartSeries', [$defaultSeries, $dimensions, $type, $rateChart]);
+        }
+        finally
+        {
+            error_reporting($errorLevel);
+        }
+    }
+
+    /**
      * 测试genFilterCommponent。
      * Test genFilterComponent.
      *
