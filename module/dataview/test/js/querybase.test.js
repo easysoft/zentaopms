@@ -12,6 +12,7 @@ function loadQueryBase()
         classes: new Map(),
         props: new Map(),
         texts: new Map(),
+        timers: [],
         triggers: new Map(),
         values: new Map([['#sql', 'SELECT 1']])
     };
@@ -87,7 +88,8 @@ function loadQueryBase()
         drawTable: function(fields, rows) { state.drawn = {fields, rows}; },
         latin1ToBase64: function(sql) { return 'encoded:' + sql; },
         lang: {queryFailed: 'Language query failure'},
-        setTimeout: function() {},
+        setTimeout: function(callback, delay) { state.timers.push({callback, delay}); },
+        clearTimeout: function() {},
         window: {}
     });
     context.window = context;
@@ -125,6 +127,27 @@ test('renders server errors as text instead of HTML', function()
     fixture.callbacks.done[0]({result: 'fail', message: '<strong>unsafe</strong>'});
 
     assert.equal(fixture.state.texts.get('#queryPanel .error .query-error-message, td'), '<strong>unsafe</strong>');
+});
+
+test('retries an on-demand synchronization response', function()
+{
+    const fixture = loadQueryBase();
+    fixture.context.query();
+
+    fixture.callbacks.done[0]({
+        result: 'fail',
+        code: 'olap_table_syncing',
+        runID: 'olap-run-test',
+        retryAfter: 3,
+        message: 'Synchronizing'
+    });
+
+    assert.equal(fixture.state.texts.get('#queryPanel .error .query-error-message, td'), 'Synchronizing');
+    assert.equal(fixture.state.timers.length, 1);
+    assert.equal(fixture.state.timers[0].delay, 3000);
+
+    fixture.state.timers[0].callback();
+    assert.equal(fixture.state.ajaxOptions.data.sql, 'encoded:SELECT 1');
 });
 
 test('applies generated SQL through the same input and change events as user input', function()

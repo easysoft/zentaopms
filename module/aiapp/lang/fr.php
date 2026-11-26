@@ -118,6 +118,8 @@ $lang->aiapp->langData->codingStartFailed          = 'Impossible de démarrer la
 $lang->aiapp->langData->aiTeammateTasks    = 'Tâches de l\'employé numérique';
 
 $lang->aiapp->langData->searchTasks         = 'Rechercher les tâches de l\'employé numérique';
+$lang->aiapp->langData->noTasksTip          = 'Aucune tâche de l\'employé numérique';
+$lang->aiapp->langData->noSelectChatTip     = 'Veuillez sélectionner une tâche de l\'employé numérique';
 $lang->aiapp->langData->formFillTitle       = 'Remplissage du formulaire';
 $lang->aiapp->langData->formFillUserMessage = 'Veuillez remplir le formulaire en fonction des informations de la page actuelle';
 $lang->aiapp->langData->formPageContext     = 'Contexte de la page actuelle';

@@ -314,6 +314,7 @@ define('TABLE_QUEUEEXEC',     '`' . $config->db->prefix . 'queueexec`');
 define('TABLE_SERVERNODE',    '`' . $config->db->prefix . 'servernode`');
 define('TABLE_OLAPSYNC',      '`' . $config->db->prefix . 'olapsync`');
 define('TABLE_OLAPSYNCRUN',   '`' . $config->db->prefix . 'olapsyncrun`');
+define('TABLE_OLAPCHANGE',    '`' . $config->db->prefix . 'olapchange`');
 define('TABLE_BLOCK',         '`' . $config->db->prefix . 'block`');
 define('TABLE_DOCACTION',     '`' . $config->db->prefix . 'docaction`');
 define('TABLE_DOCCONTENT',    '`' . $config->db->prefix . 'doccontent`');

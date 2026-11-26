@@ -118,6 +118,8 @@ $lang->aiapp->langData->codingStartFailed          = 'Die Programmiersitzung kon
 $lang->aiapp->langData->aiTeammateTasks    = 'Digitale Mitarbeiter-Aufgaben';
 
 $lang->aiapp->langData->searchTasks         = 'Suche nach digitalen Mitarbeiter-Aufgaben';
+$lang->aiapp->langData->noTasksTip          = 'Keine digitalen Mitarbeiter-Aufgaben';
+$lang->aiapp->langData->noSelectChatTip     = 'Bitte wählen Sie eine digitale Mitarbeiter-Aufgabe';
 $lang->aiapp->langData->formFillTitle       = 'Formularausfüllung';
 $lang->aiapp->langData->formFillUserMessage = 'Bitte füllen Sie das Formular basierend auf den aktuellen Seiteninformationen aus';
 $lang->aiapp->langData->formPageContext     = 'Aktueller Seitenkontext';

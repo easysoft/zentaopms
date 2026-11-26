@@ -95,14 +95,45 @@ class MockScreenGenComponentDataTest
                 elseif($component->type != 'waterpolo')
                 {
                     // 处理其他图表类型
-                    $series = array();
-                    for($i = 1; $i < count($component->option->dataset->dimensions); $i ++) $series[] = $defaultSeries[0];
-                    $component->option->series = $series;
+                    $component->option->series = $this->getChartSeries($defaultSeries, $component->option->dataset->dimensions, $component->type);
                 }
             }
         }
 
         return $component;
+    }
+
+    /**
+     * 按图表指标数量准备序列配置。
+     *
+     * @param  array $defaultSeries
+     * @param  array $dimensions
+     * @param  string $type
+     * @return array
+     */
+    private function getChartSeries($defaultSeries, $dimensions, $type = '')
+    {
+        if(empty($defaultSeries)) return array();
+
+        $series      = array();
+        $seriesCount = count($defaultSeries);
+        $metricCount = count($dimensions) - 1;
+        for($index = 0; $index < $metricCount; $index ++)
+        {
+            $seriesItem = clone ($index < $seriesCount ? $defaultSeries[$index] : $defaultSeries[0]);
+            if(in_array($type, array('cluBarY', 'stackedBarY')))
+            {
+                $seriesItem->encode = (object)array('x' => $index + 1, 'y' => 0);
+            }
+            elseif(in_array($type, array('line', 'cluBarX', 'stackedBar', 'bar')))
+            {
+                $seriesItem->encode = (object)array('x' => 0, 'y' => $index + 1);
+            }
+            if(isset($seriesItem->label) && is_object($seriesItem->label)) $seriesItem->label = clone $seriesItem->label;
+            $series[] = $seriesItem;
+        }
+
+        return $series;
     }
 
     /**

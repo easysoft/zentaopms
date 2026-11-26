@@ -1,6 +1,15 @@
 window.olapStatusRequest   = null;
 window.olapStatusRequestID = 0;
 window.olapRunItemsSignature = null;
+window.olapHealthRequestAt = 0;
+window.olapStatusFailureShown = false;
+
+window.showOlapStatusFailure = function(message)
+{
+    if(olapStatusFailureShown) return;
+    olapStatusFailureShown = true;
+    zui.Messager.show({type: 'warning', content: message || olapStatusRefreshFailed, time: 5000});
+};
 
 window.olapRunStatusClass = function(status)
 {
@@ -73,7 +82,6 @@ window.renderOlapRunItems = function(items)
         var $row = $('<tr>').toggleClass('is-failed', status === 'failed');
         $row.append($('<td>').append($('<strong>').text(String(item.table || ''))));
         $row.append($('<td>').text(sourceType === 'workflow' ? olapWorkflowTable : olapBuiltinTable));
-        $row.append($('<td>').text(String(item.mode || '')));
         var $label = $('<span>')
             .addClass('label ' + olapRunStatusClass(status) + ' rounded-full')
             .text(olapRunStatusList[status] || status);
@@ -119,12 +127,26 @@ window.updateOlapRun = function(run)
 window.refreshOlapStatus = function()
 {
     if(!$('#olapRunSummary').length) return;
+    if(olapStatusRequest) return;
 
     var requestID = ++olapStatusRequestID;
-    if(olapStatusRequest && olapStatusRequest.abort) olapStatusRequest.abort();
-    olapStatusRequest = $.getJSON(olapStatusURL, function(response)
+    var refreshHealth = Date.now() - olapHealthRequestAt >= 30000;
+    if(refreshHealth) olapHealthRequestAt = Date.now();
+    var statusURL = olapStatusURL + (olapStatusURL.indexOf('?') >= 0 ? '&' : '?') + 'health=' + (refreshHealth ? '1' : '0') + '&_=' + Date.now();
+    olapStatusRequest = $.ajax(
     {
-        if(requestID !== olapStatusRequestID || !response || response.result !== 'success') return;
+        url: statusURL,
+        dataType: 'json',
+        timeout: 15000
+    }).done(function(response)
+    {
+        if(requestID !== olapStatusRequestID) return;
+        if(!response || response.result !== 'success')
+        {
+            showOlapStatusFailure(response && response.message);
+            return;
+        }
+        olapStatusFailureShown = false;
         var coverage = response.coverage || {};
         var coverageText = function(item)
         {
@@ -133,74 +155,153 @@ window.refreshOlapStatus = function()
         };
 
         updateOlapRun(response.run);
+        updateOlapSyncRows(response.tables);
+        if(response.summary) updateOlapHealth(response.summary);
         $('#olapChartCoverageValue').text(coverageText(coverage.chart));
         $('#olapPivotCoverageValue').text(coverageText(coverage.pivot));
         $('#olapDataviewCoverageValue').text(coverageText(coverage.dataview));
+    }).fail(function(xhr)
+    {
+        if(requestID !== olapStatusRequestID) return;
+        var message = xhr && xhr.responseJSON && xhr.responseJSON.message ? xhr.responseJSON.message : '';
+        showOlapStatusFailure(message);
     }).always(function()
     {
         if(requestID === olapStatusRequestID) olapStatusRequest = null;
     });
 };
 
-window.olapRebuildPending = false;
-
-window.olapRebuildCheckboxes = function()
+window.updateOlapSyncRows = function(tables)
 {
-    return $('#olapRebuildModal input[name="rebuildTables[]"]');
+    if(!tables) return;
+
+    $('#olapSyncStatusModal tbody tr[data-table]').each(function()
+    {
+        var $row = $(this);
+        var data = tables[$row.data('table')];
+        if(!data) return;
+
+        var active = data.enabledPolicy === 'core' || data.enabledPolicy === 'on_demand';
+        $row.find('[data-field="enabledPolicy"]').text(active ? olapSyncEnabled : olapSyncDisabled);
+        $row.find('[data-field="triggerState"]').text(olapTriggerStateList[data.triggerState] || data.triggerState || '');
+        $row.find('[data-field="status"]').text(olapRunStatusList[data.status] || data.status || '');
+        $row.find('[data-field="lastSuccess"]').text(data.lastSuccessAt || '');
+    });
 };
 
-window.setOlapRebuildPending = function(pending)
+window.olapSyncStatusPending = false;
+
+window.olapSyncStatusCheckboxes = function()
 {
-    window.olapRebuildPending = pending;
-    $('#olapRebuildSubmit').prop('disabled', pending).toggleClass('loading', pending);
-    $('#olapRebuildStatus').toggle(pending);
-    if(pending) $('#olapRebuildStatus').text(olapRebuilding);
+    return $('#olapSyncStatusModal input[name="syncTables[]"]');
 };
 
-window.openOlapRebuildModal = function()
+window.setOlapSyncStatusPending = function(pending, message)
 {
-    olapRebuildCheckboxes().prop('checked', false);
-    $('#olapSelectAllTables').prop('checked', false).prop('indeterminate', false);
-    setOlapRebuildPending(false);
-    zui.Modal.open({id: 'olapRebuildModal'});
+    window.olapSyncStatusPending = pending;
+    $('#olapSyncStatusSubmit').prop('disabled', pending).toggleClass('loading', pending);
+    $('#olapDisableSyncTriggers').prop('disabled', pending).toggleClass('loading', pending);
+    $('#olapRebuildSelected').prop('disabled', pending).toggleClass('loading', pending);
+    $('#olapSyncStatusMessage').toggle(pending);
+    if(pending) $('#olapSyncStatusMessage').text(message || olapSyncStatusSaving);
 };
 
-window.rebuildOlapTables = function()
+window.syncOlapSelectAllState = function()
 {
-    if(olapRebuildPending) return;
+    var $checkboxes = olapSyncStatusCheckboxes();
+    var total = $checkboxes.length;
+    var checked = $checkboxes.filter(':checked').length;
+    $('#olapSelectAllSyncTables').prop('checked', total > 0 && checked === total).prop('indeterminate', checked > 0 && checked < total);
+};
 
-    var $checkboxes = olapRebuildCheckboxes();
-    var tables = $checkboxes.filter(':checked').map(function(){return $(this).val();}).get();
-    if(!tables.length && $('#olapSelectAllTables').prop('checked')) tables = $checkboxes.map(function(){return $(this).val();}).get();
+window.openOlapSyncStatusModal = function()
+{
+    olapSyncStatusCheckboxes().prop('checked', false);
+    $('#olapSelectAllSyncTables').prop('checked', false).prop('indeterminate', false);
+    setOlapSyncStatusPending(false);
+    syncOlapSelectAllState();
+    zui.Modal.open({id: 'olapSyncStatusModal'});
+    refreshOlapStatus();
+};
+
+window.olapSelectedSyncTables = function()
+{
+    return olapSyncStatusCheckboxes().filter(':checked').map(function(){return $(this).val();}).get();
+};
+
+window.submitOlapSyncAction = function(options)
+{
+    if(olapSyncStatusPending) return;
+
+    var tables = olapSelectedSyncTables();
     if(!tables.length)
     {
         zui.Messager.show(olapSelectTable);
         return;
     }
 
-    setOlapRebuildPending(true);
+    setOlapSyncStatusPending(true, options.loading);
     $.ajax(
     {
-        url: olapRebuildURL,
+        url: options.url,
         type: 'POST',
         dataType: 'json',
-        data: {tables: JSON.stringify(tables)}
+        timeout: 15000,
+        data: options.data(tables)
     }).done(function(response)
     {
-        zui.Messager.show(response.message || (response.result === 'success' ? olapRebuildCompleted : olapRebuildRequestFailed));
-        if(response && response.result === 'success')
+        if(!response || response.result !== 'success')
         {
-            zui.Modal.hide('#olapRebuildModal');
-            refreshOlapStatus();
+            zui.Messager.show({type: 'danger', content: response && response.message || options.error, time: 3000});
+            return;
         }
+        zui.Modal.hide('#olapSyncStatusModal');
+        zui.Messager.show(response.message || options.success);
+        loadCurrentPage();
     }).fail(function(xhr)
     {
-        var message = olapRebuildRequestFailed;
+        var message = options.error;
         if(xhr.responseJSON && xhr.responseJSON.message) message = xhr.responseJSON.message;
         zui.Messager.show({type: 'danger', content: message, time: 3000});
     }).always(function()
     {
-        setOlapRebuildPending(false);
+        setOlapSyncStatusPending(false);
+    });
+};
+
+window.rebuildOlapSelectedTables = function()
+{
+    submitOlapSyncAction(
+    {
+        url: olapRebuildURL,
+        loading: olapRebuilding,
+        error: olapRebuildRequestFailed,
+        success: olapRebuildCompleted,
+        data: function(tables){return {tables: JSON.stringify(tables)};}
+    });
+};
+
+window.enableOlapSyncTriggers = function()
+{
+    submitOlapSyncAction(
+    {
+        url: olapSyncStatusURL,
+        loading: olapSyncStatusSaving,
+        error: olapSyncStatusSaveFailed,
+        success: olapSyncStatusSaved,
+        data: function(tables){return {enabledTables: JSON.stringify(tables)};}
+    });
+};
+
+window.disableOlapSyncTriggers = function()
+{
+    submitOlapSyncAction(
+    {
+        url: olapTriggerDisableURL,
+        loading: olapSyncStatusSaving,
+        error: olapSyncStatusSaveFailed,
+        success: olapSyncStatusSaved,
+        data: function(tables){return {tables: JSON.stringify(tables)};}
     });
 };
 
@@ -214,7 +315,7 @@ window.toggleOlapEngine = function()
 {
     var engine = $('input[name="engine"]:checked').val() || 'business';
     $('#olapRunSummary').toggleClass('hidden', engine !== 'duckdb');
-    $('.olap-rebuild-action').toggleClass('hidden', engine !== 'duckdb');
+    $('.olap-sync-status-action').toggleClass('hidden', engine !== 'duckdb');
     $('.olap-engine-business').toggleClass('hidden', engine !== 'business');
     $('.olap-engine-duckdb').toggleClass('hidden', engine !== 'duckdb');
     $('.olap-duckdb-setting').toggleClass('hidden', engine !== 'duckdb');
@@ -222,17 +323,16 @@ window.toggleOlapEngine = function()
 
 $(function()
 {
-    $('#olapSelectAllTables').on('change', function()
+    $('#olapSelectAllSyncTables').on('change', function()
     {
-        olapRebuildCheckboxes().prop('checked', this.checked);
+        olapSyncStatusCheckboxes().prop('checked', this.checked);
         $(this).prop('indeterminate', false);
     });
-    olapRebuildCheckboxes().on('change', function()
+    olapSyncStatusCheckboxes().on('change', function()
     {
-        var total = olapRebuildCheckboxes().length;
-        var checked = olapRebuildCheckboxes().filter(':checked').length;
-        $('#olapSelectAllTables').prop('checked', total > 0 && checked === total).prop('indeterminate', checked > 0 && checked < total);
+        syncOlapSelectAllState();
     });
+    syncOlapSelectAllState();
     toggleOlapEngine();
     refreshOlapStatus();
     window.setInterval(refreshOlapStatus, 3000);
