@@ -2,6 +2,14 @@ window.olapStatusRequest   = null;
 window.olapStatusRequestID = 0;
 window.olapRunItemsSignature = null;
 window.olapHealthRequestAt = 0;
+window.olapStatusFailureShown = false;
+
+window.showOlapStatusFailure = function(message)
+{
+    if(olapStatusFailureShown) return;
+    olapStatusFailureShown = true;
+    zui.Messager.show({type: 'warning', content: message || olapStatusRefreshFailed, time: 5000});
+};
 
 window.olapRunStatusClass = function(status)
 {
@@ -132,7 +140,13 @@ window.refreshOlapStatus = function()
         timeout: 15000
     }).done(function(response)
     {
-        if(requestID !== olapStatusRequestID || !response || response.result !== 'success') return;
+        if(requestID !== olapStatusRequestID) return;
+        if(!response || response.result !== 'success')
+        {
+            showOlapStatusFailure(response && response.message);
+            return;
+        }
+        olapStatusFailureShown = false;
         var coverage = response.coverage || {};
         var coverageText = function(item)
         {
@@ -146,6 +160,11 @@ window.refreshOlapStatus = function()
         $('#olapChartCoverageValue').text(coverageText(coverage.chart));
         $('#olapPivotCoverageValue').text(coverageText(coverage.pivot));
         $('#olapDataviewCoverageValue').text(coverageText(coverage.dataview));
+    }).fail(function(xhr)
+    {
+        if(requestID !== olapStatusRequestID) return;
+        var message = xhr && xhr.responseJSON && xhr.responseJSON.message ? xhr.responseJSON.message : '';
+        showOlapStatusFailure(message);
     }).always(function()
     {
         if(requestID === olapStatusRequestID) olapStatusRequest = null;
@@ -210,7 +229,7 @@ window.olapSelectedSyncTables = function()
     return olapSyncStatusCheckboxes().filter(':checked').map(function(){return $(this).val();}).get();
 };
 
-window.rebuildOlapSelectedTables = function()
+window.submitOlapSyncAction = function(options)
 {
     if(olapSyncStatusPending) return;
 
@@ -221,109 +240,68 @@ window.rebuildOlapSelectedTables = function()
         return;
     }
 
-    setOlapSyncStatusPending(true, olapRebuilding);
+    setOlapSyncStatusPending(true, options.loading);
     $.ajax(
     {
-        url: olapRebuildURL,
+        url: options.url,
         type: 'POST',
         dataType: 'json',
-        data: {tables: JSON.stringify(tables)}
+        timeout: 15000,
+        data: options.data(tables)
     }).done(function(response)
     {
         if(!response || response.result !== 'success')
         {
-            zui.Messager.show({type: 'danger', content: response && response.message || olapRebuildRequestFailed, time: 3000});
+            zui.Messager.show({type: 'danger', content: response && response.message || options.error, time: 3000});
             return;
         }
         zui.Modal.hide('#olapSyncStatusModal');
-        zui.Messager.show(response.message || olapRebuildCompleted);
+        zui.Messager.show(response.message || options.success);
         loadCurrentPage();
     }).fail(function(xhr)
     {
-        var message = olapRebuildRequestFailed;
+        var message = options.error;
         if(xhr.responseJSON && xhr.responseJSON.message) message = xhr.responseJSON.message;
         zui.Messager.show({type: 'danger', content: message, time: 3000});
     }).always(function()
     {
         setOlapSyncStatusPending(false);
+    });
+};
+
+window.rebuildOlapSelectedTables = function()
+{
+    submitOlapSyncAction(
+    {
+        url: olapRebuildURL,
+        loading: olapRebuilding,
+        error: olapRebuildRequestFailed,
+        success: olapRebuildCompleted,
+        data: function(tables){return {tables: JSON.stringify(tables)};}
     });
 };
 
 window.enableOlapSyncTriggers = function()
 {
-    if(olapSyncStatusPending) return;
-
-    var tables = olapSelectedSyncTables();
-    if(!tables.length)
-    {
-        zui.Messager.show(olapSelectTable);
-        return;
-    }
-
-    setOlapSyncStatusPending(true, olapSyncStatusSaving);
-    $.ajax(
+    submitOlapSyncAction(
     {
         url: olapSyncStatusURL,
-        type: 'POST',
-        dataType: 'json',
-        data: {enabledTables: JSON.stringify(tables)}
-    }).done(function(response)
-    {
-        if(!response || response.result !== 'success')
-        {
-            zui.Messager.show({type: 'danger', content: response && response.message || olapSyncStatusSaveFailed, time: 3000});
-            return;
-        }
-        zui.Modal.hide('#olapSyncStatusModal');
-        zui.Messager.show(response.message || olapSyncStatusSaved);
-        loadCurrentPage();
-    }).fail(function(xhr)
-    {
-        var message = olapSyncStatusSaveFailed;
-        if(xhr.responseJSON && xhr.responseJSON.message) message = xhr.responseJSON.message;
-        zui.Messager.show({type: 'danger', content: message, time: 3000});
-    }).always(function()
-    {
-        setOlapSyncStatusPending(false);
+        loading: olapSyncStatusSaving,
+        error: olapSyncStatusSaveFailed,
+        success: olapSyncStatusSaved,
+        data: function(tables){return {enabledTables: JSON.stringify(tables)};}
     });
 };
 
 window.disableOlapSyncTriggers = function()
 {
-    if(olapSyncStatusPending) return;
-
-    var tables = olapSelectedSyncTables();
-    if(!tables.length)
-    {
-        zui.Messager.show(olapSelectTable);
-        return;
-    }
-
-    setOlapSyncStatusPending(true, olapSyncStatusSaving);
-    $.ajax(
+    submitOlapSyncAction(
     {
         url: olapTriggerDisableURL,
-        type: 'POST',
-        dataType: 'json',
-        data: {tables: JSON.stringify(tables)}
-    }).done(function(response)
-    {
-        if(!response || response.result !== 'success')
-        {
-            zui.Messager.show({type: 'danger', content: response && response.message || olapSyncStatusSaveFailed, time: 3000});
-            return;
-        }
-        zui.Modal.hide('#olapSyncStatusModal');
-        zui.Messager.show(response.message || olapSyncStatusSaved);
-        loadCurrentPage();
-    }).fail(function(xhr)
-    {
-        var message = olapSyncStatusSaveFailed;
-        if(xhr.responseJSON && xhr.responseJSON.message) message = xhr.responseJSON.message;
-        zui.Messager.show({type: 'danger', content: message, time: 3000});
-    }).always(function()
-    {
-        setOlapSyncStatusPending(false);
+        loading: olapSyncStatusSaving,
+        error: olapSyncStatusSaveFailed,
+        success: olapSyncStatusSaved,
+        data: function(tables){return {tables: JSON.stringify(tables)};}
     });
 };
 

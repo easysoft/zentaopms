@@ -11,7 +11,7 @@
  * @version     $Id$
  * @link        http://www.zentao.net
  */
-error_reporting(E_ALL ^ E_NOTICE ^ E_STRICT);
+error_reporting(E_ALL & ~E_NOTICE & ~2048); // PHP 8 folds E_STRICT into E_ALL; the numeric bit keeps the old CLI noise filtering.
 define('IN_SHELL', true);
 
 /* Judge the args. */
@@ -26,9 +26,9 @@ if($argc < 2 or $argc > 3) die('Usage: ' . basename(__FILE__) . " <request>\n");
  * 2. An internal cron command:
  *    php bin/ztcli 'moduleName=bi&methodName=syncData'
  *
- * The internal format has no URL host or path. It is converted to the normal
- * router parameters m/f, with /index.php and localhost used only for CLI
- * compatibility. This keeps cron execution from reading missing URL keys.
+ * The internal format has no URL host or path. It is converted to the normal router parameters m/f,
+ * with /index.php and localhost used only for CLI compatibility.
+ * Internal commands are routed through GET even when the web request mode is PATH_INFO.
  */
 $rawRequest = trim($argv[1]);
 $request    = parse_url($rawRequest);
@@ -69,6 +69,7 @@ if(!empty($argv[2]) && $argv[2] == 'pathinfo')
     $config->requestType = 'PATH_INFO';
     $config->requestFix  = '-';
 }
+if($isInternalCommand) $config->requestType = 'GET';
 
 /* Set the PATH_INFO variable. */
 if($config->requestType == 'PATH_INFO')

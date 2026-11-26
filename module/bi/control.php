@@ -37,8 +37,8 @@ class bi extends control
         $phase = (string)($engineState->get()['phase'] ?? 'idle_business');
         if(in_array($phase, array('enabling', 'disabling', 'cleanup_pending'), true))
         {
-            $result = $this->bi->processOlapRun($runID !== '' ? $runID : null);
-            if($runID === '' && ($result['result'] ?? '') === 'skipped' && ($result['reason'] ?? '') === 'no_queued_run')
+            $result = $this->bi->processOlapRun();
+            if(($result['result'] ?? '') === 'skipped' && ($result['reason'] ?? '') === 'no_queued_run')
             {
                 $runID = $this->bi->createOlapRun($phase === 'enabling' ? 'enable' : 'disable', olapSyncConfig::coreTables());
                 $result = $this->bi->processOlapRun($runID);
@@ -56,6 +56,7 @@ class bi extends control
         {
             $cleanup = array('__reconcile__' => array('result' => 'failed', 'message' => $e->getMessage()));
         }
+        $this->bi->logOlapCleanupFailures($cleanup);
         if($olap->engine() !== 'duckdb')
         {
             echo json_encode(array('result' => 'skipped', 'reason' => 'analysis_engine_business', 'triggerCleanup' => $cleanup));

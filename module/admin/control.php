@@ -112,8 +112,13 @@ class admin extends control
                     $engineState->fail('olap_enable_queue_failed', $e->getMessage());
                     return $this->send(array('result' => 'fail', 'message' => $this->lang->admin->olap->enableQueueFailed));
                 }
+                if(!$this->dispatchOlapTaskInBackground($runID))
+                {
+                    $this->bi->failOlapRun($runID, 'olap_worker_start_failed', 'OLAP background worker could not be started.');
+                    $engineState->fail('olap_worker_start_failed', 'OLAP background worker could not be started.');
+                    return $this->send(array('result' => 'fail', 'message' => $this->lang->admin->olap->enableWorkerStartFailed, 'runID' => $runID, 'queued' => true));
+                }
                 $message = $dataRootChanged ? $this->lang->admin->olap->dataRootChangedQueued : $this->lang->admin->olap->enableQueued;
-                $this->dispatchOlapTaskInBackground($runID);
                 return $this->send(array('result' => 'success', 'message' => $message, 'runID' => $runID, 'load' => true));
             }
             if($engine === 'business' && $previousEngine === 'duckdb')
@@ -129,7 +134,12 @@ class admin extends control
                     $engineState->save(array_merge($engineState->get(), array('phase' => 'cleanup_pending', 'lastErrorCode' => 'olap_disable_queue_failed', 'lastError' => $e->getMessage())));
                     return $this->send(array('result' => 'fail', 'message' => $this->lang->admin->olap->disableQueueFailed));
                 }
-                $this->dispatchOlapTaskInBackground($runID);
+                if(!$this->dispatchOlapTaskInBackground($runID))
+                {
+                    $this->bi->failOlapRun($runID, 'olap_worker_start_failed', 'OLAP background worker could not be started.');
+                    $engineState->save(array_merge($engineState->get(), array('phase' => 'cleanup_pending', 'lastErrorCode' => 'olap_worker_start_failed', 'lastError' => 'OLAP background worker could not be started.')));
+                    return $this->send(array('result' => 'fail', 'message' => $this->lang->admin->olap->disableWorkerStartFailed, 'runID' => $runID, 'queued' => true));
+                }
                 return $this->send(array('result' => 'success', 'message' => $this->lang->admin->olap->disableQueued, 'runID' => $runID, 'load' => true));
             }
             if($dataRootChanged)
@@ -179,7 +189,6 @@ class admin extends control
         $this->view->binary      = $binary;
         $this->view->duckdbCoverage = $this->bi->getOlapDuckDBCoverage();
         $this->view->candidateTables = $candidateTables;
-        $this->view->tableStatistics = $tableStatistics;
         $this->view->olapSummary = $this->app->service('olap')->statusSummary($states);
         $this->view->latestRun   = $this->bi->getLatestOlapRun();
         $lastError             = $runtimeResult['error'] ?? $this->app->service('olap')->lastError();
@@ -365,7 +374,11 @@ class admin extends control
             {
                 $this->loadModel('bi');
                 $runID = $this->bi->createOlapRun('on_demand', array_values(array_unique($runTables)));
-                $this->dispatchOlapTaskInBackground($runID);
+                if(!$this->dispatchOlapTaskInBackground($runID))
+                {
+                    $this->bi->failOlapRun($runID, 'olap_worker_start_failed', 'OLAP background worker could not be started.');
+                    return $this->send(array('result' => 'fail', 'message' => $this->lang->admin->olap->workerStartFailed, 'runID' => $runID, 'queued' => true, 'changed' => $changed, 'failed' => array_keys($failed)));
+                }
             }
             catch(Throwable $e)
             {
@@ -424,7 +437,11 @@ class admin extends control
             {
                 $this->loadModel('bi');
                 $runID = $this->bi->createOlapRun('trigger_disable', array_values(array_unique($runTables)));
-                $this->dispatchOlapTaskInBackground($runID);
+                if(!$this->dispatchOlapTaskInBackground($runID))
+                {
+                    $this->bi->failOlapRun($runID, 'olap_worker_start_failed', 'OLAP background worker could not be started.');
+                    return $this->send(array('result' => 'fail', 'message' => $this->lang->admin->olap->workerStartFailed, 'runID' => $runID, 'queued' => true, 'changed' => $changed, 'failed' => array_keys($failed)));
+                }
             }
             catch(Throwable $e)
             {
@@ -451,26 +468,37 @@ class admin extends control
         if(!$state->requestTrigger($table)) return $this->send(array('result' => 'fail', 'message' => $this->lang->admin->olap->retryTriggerFailed));
         $engineState = new olapEngineState($this->dao);
         $current = $engineState->get();
+        $runID = '';
+        $transitionRetry = false;
         try
         {
             $this->loadModel('bi');
             if(in_array((string)($current['phase'] ?? ''), array('enabling_failed', 'capture_broken', 'cleanup_pending'), true))
             {
+                $transitionRetry = true;
                 $engineState->beginEnabling();
                 $tables = olapSyncConfig::coreTables();
                 if(!in_array($table, $tables, true)) $tables[] = $table;
-                $this->bi->createOlapRun('enable', $tables);
+                $runID = $this->bi->createOlapRun('enable', $tables);
             }
             else
             {
-                $this->bi->createOlapRun('on_demand', array($table));
+                $runID = $this->bi->createOlapRun('on_demand', array($table));
+            }
+            if(!$this->dispatchOlapTaskInBackground($runID))
+            {
+                $this->bi->failOlapRun($runID, 'olap_worker_start_failed', 'OLAP background worker could not be started.');
+                if($transitionRetry) $engineState->fail('olap_worker_start_failed', 'OLAP background worker could not be started.');
+                return $this->send(array('result' => 'fail', 'message' => $this->lang->admin->olap->workerStartFailed, 'runID' => $runID, 'queued' => true));
             }
         }
         catch(Throwable $e)
         {
+            if($runID !== '') $this->bi->failOlapRun($runID, 'olap_trigger_retry_failed', $e->getMessage());
+            if($transitionRetry) $engineState->fail('olap_trigger_retry_failed', $e->getMessage());
             return $this->send(array('result' => 'fail', 'message' => $this->lang->admin->olap->retryTriggerFailed));
         }
-        return $this->send(array('result' => 'success', 'message' => $this->lang->admin->olap->retryTriggerQueued, 'load' => true));
+        return $this->send(array('result' => 'success', 'message' => $this->lang->admin->olap->retryTriggerQueued, 'runID' => $runID, 'load' => true));
     }
 
     /**
@@ -497,7 +525,7 @@ class admin extends control
         $logDir = $basePath . 'tmp' . DIRECTORY_SEPARATOR . 'log';
         if(!is_dir($logDir) && !mkdir($logDir, 0770, true) && !is_dir($logDir)) $logDir = $basePath . 'tmp';
         $logFile = $logDir . DIRECTORY_SEPARATOR . 'olap-sync-worker.log';
-        $request = $basePath . 'index.php?m=bi&f=syncData&runID=' . rawurlencode($runID);
+        $request = 'moduleName=bi&methodName=syncData&runID=' . rawurlencode($runID);
         if(PHP_OS_FAMILY === 'Windows')
         {
             $command = 'start "" /B ' . escapeshellarg($php) . ' ' . escapeshellarg($cli) . ' ' . escapeshellarg($request) . ' >> ' . escapeshellarg($logFile) . ' 2>&1';

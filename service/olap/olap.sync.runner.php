@@ -71,11 +71,13 @@ class olapSyncRunner
      */
     public function dueTables(?array $tables = null): array
     {
-        $tables = $tables ?: array_keys(olapSyncConfig::all()['tables']);
-        $due    = array();
+        $cohortMode = $tables === null;
+        $tables     = array_values(array_unique(array_map('strval', $tables ?: array_keys(olapSyncConfig::all()['tables']))));
+        $due        = array();
+        $coreTables = array();
+        $coreDue    = false;
         foreach($tables as $table)
         {
-            $table = (string)$table;
             $this->databaseNowCache = null;
             $spec  = olapSyncConfig::resolved($table);
             if($spec === null) continue;
@@ -86,9 +88,19 @@ class olapSyncRunner
             $policyPending = self::isPolicyPending($before);
             $triggerPending = $before !== null && in_array((string)($before->triggerState ?? 'absent'), array('requested', 'error', 'removing'), true);
             if(($spec['enabledPolicy'] ?? 'core') === 'on_demand' && $before !== null && empty($before->lastSuccessAt) && (string)($before->status ?? 'idle') === 'idle' && !$triggerPending) continue;
-            if($before === null || $schemaChanged || $policyPending || $this->legacyState($before) || $this->due($before, $spec)) $due[] = $table;
+            $isCore = ($spec['enabledPolicy'] ?? 'core') === 'core';
+            if($cohortMode && $isCore) $coreTables[] = $table;
+            if($before === null || $schemaChanged || $policyPending || $this->legacyState($before) || $this->due($before, $spec))
+            {
+                $due[$table] = true;
+                if($cohortMode && $isCore) $coreDue = true;
+            }
         }
-        return $due;
+        if($cohortMode && $coreDue)
+        {
+            foreach($coreTables as $table) $due[$table] = true;
+        }
+        return array_values(array_filter($tables, static fn(string $table): bool => isset($due[$table])));
     }
 
     /**

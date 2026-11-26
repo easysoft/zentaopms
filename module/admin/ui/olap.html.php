@@ -15,6 +15,7 @@ jsVar('olapRebuildCompleted', $lang->admin->olap->rebuildCompleted);
 jsVar('olapSyncStatusSaving', $lang->admin->olap->syncStatusSaving);
 jsVar('olapSyncStatusSaveFailed', $lang->admin->olap->syncStatusSaveFailed);
 jsVar('olapSyncStatusSaved', $lang->admin->olap->syncStatusSaved);
+jsVar('olapStatusRefreshFailed', $lang->admin->olap->statusRefreshFailed);
 jsVar('olapRunStatusList', $lang->admin->olap->runStatusList);
 jsVar('olapTriggerTypeList', $lang->admin->olap->triggerTypeList);
 jsVar('olapRunNoError', $lang->admin->olap->noError);
@@ -36,8 +37,13 @@ window.retryOlapTrigger = function(table)
         dataType: 'json',
         success: function(response)
         {
-            if(response.result === 'success') return window.location.reload();
+            if(response.result === 'success') return loadCurrentPage();
             zui.Messager.danger(response.message || '');
+        },
+        error: function(xhr)
+        {
+            var message = xhr && xhr.responseJSON && xhr.responseJSON.message;
+            zui.Messager.danger(message || olapSyncStatusSaveFailed);
         }
     });
 };
@@ -46,7 +52,8 @@ window.updateOlapHealth = function(summary)
 {
     if(!summary) return;
     var issues = summary.issues || [];
-    var $issues = $('#olapHealthIssues').empty().toggleClass('hidden', issues.length === 0);
+    var $issues = $('#olapHealthIssueList').empty();
+    $('#olapHealthIssues').toggleClass('hidden', issues.length === 0);
     $.each(issues, function(index, issue)
     {
         $issues.append($('<div>').text((issue.severity === 'error' ? '[Error] ' : '[Warning] ') + (issue.message || issue.code || '')));
@@ -170,16 +177,19 @@ div
 (
     setID('olapHealthIssues'),
     setClass('olap-health-issues' . (empty($healthIssues) ? ' hidden' : '')),
-    !empty($healthIssues) ? h::div($lang->admin->olap->healthIssues) : null,
-    ...array_map(
-        static fn(array $issue): object => h::div(
-            (($issue['severity'] ?? '') === 'error' ? '[Error] ' : '[Warning] ') . (string)($issue['message'] ?? $issue['code'] ?? '')
+    h::div(setClass('font-bold mb-1'), $lang->admin->olap->healthIssues),
+    h::div
+    (
+        setID('olapHealthIssueList'),
+        ...array_map(
+            static fn(array $issue): object => h::div(
+                (($issue['severity'] ?? '') === 'error' ? '[Error] ' : '[Warning] ') . (string)($issue['message'] ?? $issue['code'] ?? '')
+            ),
+            $healthIssues
         ),
-        $healthIssues
     )
 );
 
-$tableStatistics = (array)($tableStatistics ?? array());
 $formatRowCount = static function(int $rows): string
 {
     if($rows >= 1000000000) return round($rows / 1000000000, 1) . 'B';

@@ -2855,6 +2855,99 @@ class biModel extends model
     }
 
     /**
+     * 标记尚未被工作进程领取的 OLAP 任务为失败。
+     *
+     * @param  string $runID
+     * @param  string $errorCode
+     * @param  string $errorMessage
+     * @access public
+     * @return bool
+     */
+    public function failOlapRun(string $runID, string $errorCode, string $errorMessage = ''): bool
+    {
+        if($runID === '') return false;
+
+        $run = $this->dao->select('id,items,version')->from(TABLE_OLAPSYNCRUN)
+            ->where('runID')->eq($runID)
+            ->andWhere('status')->eq('queued')
+            ->fetch();
+        if(!$run) return false;
+
+        $items = json_decode((string)($run->items ?? ''), true);
+        if(!is_array($items)) $items = array();
+        foreach($items as $index => $item)
+        {
+            if(!in_array((string)($item['status'] ?? ''), array('queued', 'running'), true)) continue;
+            $items[$index]['status']       = 'failed';
+            $items[$index]['phase']        = 'done';
+            $items[$index]['errorCode']    = $errorCode;
+            $items[$index]['errorMessage'] = substr($errorMessage, 0, 1000);
+        }
+
+        $now      = helper::now();
+        $affected = $this->dao->update(TABLE_OLAPSYNCRUN)
+            ->set('status')->eq('failed')
+            ->set('currentPhase')->eq('finished')
+            ->set('failedTables')->eq(count($items))
+            ->set('errorCode')->eq($errorCode)
+            ->set('errorMessage')->eq(substr($errorMessage, 0, 1000))
+            ->set('items')->eq(json_encode($items, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES))
+            ->set('finishedDate')->eq($now)
+            ->set('editedDate')->eq($now)
+            ->set('version')->eq((int)$run->version + 1)
+            ->where('id')->eq((int)$run->id)
+            ->andWhere('status')->eq('queued')
+            ->andWhere('version')->eq((int)$run->version)
+            ->exec();
+        return (int)$affected === 1 && !dao::isError();
+    }
+
+    /**
+     * 记录触发器对账失败，避免 DuckDB 模式静默忽略清理异常。
+     *
+     * @param  array $cleanup
+     * @access public
+     * @return bool
+     */
+    public function logOlapCleanupFailures(array $cleanup): bool
+    {
+        $failedTables = array();
+        $details      = array();
+        $hasGlobal    = false;
+        foreach($cleanup as $table => $item)
+        {
+            $item = is_array($item) ? $item : array();
+            if(!in_array((string)$table, array('__global__', '__reconcile__'), true) && ($item['result'] ?? 'success') === 'success') continue;
+            $hasGlobal = $hasGlobal || in_array((string)$table, array('__global__', '__reconcile__'), true);
+            $failedTables[] = (string)$table;
+            $details[] = (string)$table . ': ' . trim((string)($item['error'] ?? $item['code'] ?? '') . ' ' . (string)($item['message'] ?? ''));
+        }
+        if(!$failedTables) return true;
+
+        try
+        {
+            return $this->app->service('log')->send(
+                'BI trigger reconciliation failed for ' . count($failedTables) . ' target(s).',
+                array(
+                    'topic'  => 'bi_sync',
+                    'level'  => $hasGlobal ? 'error' : 'warning',
+                    'fields' => array(
+                        'result'          => 'failed',
+                        'failedTables'    => count($failedTables),
+                        'failedTableList' => implode(',', $failedTables),
+                        'errorMessage'    => implode('; ', $details),
+                    ),
+                )
+            );
+        }
+        catch(Throwable $e)
+        {
+            error_log('BI trigger reconciliation log failed: ' . $e->getMessage());
+            return false;
+        }
+    }
+
+    /**
      * 数据目录切换后终止旧运行并排队一次全量重建。
      *
      * @access public

@@ -272,6 +272,7 @@ class olapService
      */
     public function createSyncRun(string $triggerType, array $tables = array()): string
     {
+        if($triggerType === 'enable' && !$this->syncState()->ensureAll()) throw new RuntimeException('olap_state_unavailable');
         return $this->syncRunState()->create($triggerType, $tables);
     }
 

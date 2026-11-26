@@ -268,38 +268,6 @@ CREATE TABLE IF NOT EXISTS `zt_olapsync` (
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
 CREATE UNIQUE INDEX `sourceTable` ON `zt_olapsync`(`sourceTable`);
-INSERT INTO `zt_olapsync` (`sourceTable`,`sourceType`,`enabledPolicy`,`schemaVersion`,`status`,`editedDate`)
-SELECT `seed`.`sourceTable`, 'builtin', 'core', 4, 'idle', NOW()
-FROM (
-  SELECT 'zt_action' AS `sourceTable`
-  UNION ALL SELECT 'zt_bug'
-  UNION ALL SELECT 'zt_build'
-  UNION ALL SELECT 'zt_case'
-  UNION ALL SELECT 'zt_casestep'
-  UNION ALL SELECT 'zt_compile'
-  UNION ALL SELECT 'zt_config'
-  UNION ALL SELECT 'zt_dept'
-  UNION ALL SELECT 'zt_doc'
-  UNION ALL SELECT 'zt_effort'
-  UNION ALL SELECT 'zt_module'
-  UNION ALL SELECT 'zt_product'
-  UNION ALL SELECT 'zt_productplan'
-  UNION ALL SELECT 'zt_project'
-  UNION ALL SELECT 'zt_projectproduct'
-  UNION ALL SELECT 'zt_projectstory'
-  UNION ALL SELECT 'zt_release'
-  UNION ALL SELECT 'zt_story'
-  UNION ALL SELECT 'zt_task'
-  UNION ALL SELECT 'zt_team'
-  UNION ALL SELECT 'zt_testresult'
-  UNION ALL SELECT 'zt_testrun'
-  UNION ALL SELECT 'zt_testsuite'
-  UNION ALL SELECT 'zt_testtask'
-  UNION ALL SELECT 'zt_todo'
-  UNION ALL SELECT 'zt_user'
-) AS `seed`
-LEFT JOIN `zt_olapsync` AS `existing` ON `existing`.`sourceTable` = `seed`.`sourceTable`
-WHERE `existing`.`id` IS NULL;
 CREATE TABLE IF NOT EXISTS `zt_olapchange` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '自增主键',
   `captureEpoch` bigint unsigned NOT NULL DEFAULT 0 COMMENT '捕获周期',
