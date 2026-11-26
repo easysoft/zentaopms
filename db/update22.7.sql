@@ -18,7 +18,7 @@ REPLACE INTO `zt_lang` (`lang`, `module`, `section`, `key`, `value`, `system`, `
 ('fr', 'custom', 'relationList', '3', '{"relation":"Repetition","relativeRelation":"Repetition"}', '0', 'all'),
 ('zh-tw', 'custom', 'relationList', '3', '{"relation":"重複","relativeRelation":"重複"}', '0', 'all');
 
-ALTER TABLE `zt_relation` ADD COLUMN `system` tinyint unsigned DEFAULT NULL COMMENT '是否为系统自动创建的关联关系' AFTER `BVersion`;
+ALTER TABLE `zt_relation` ADD COLUMN `system` tinyint unsigned DEFAULT NULL COMMENT '是否为系统自动创建的重复关联关系' AFTER `BVersion`;
 
 REPLACE INTO `zt_relation` (`product`, `AType`, `AID`, `relation`, `BType`, `BID`, `system`) SELECT 0, `type`, `id`, '3', `type`, `duplicateStory`, 1 FROM `zt_story` WHERE `deleted` = 0 AND `status` = 'closed' AND `closedReason` = 'duplicate' AND `duplicateStory` > 0;
 
@@ -123,28 +123,28 @@ DELETE FROM `zt_grouppriv` WHERE `module` = 'ci' AND `method` = 'checkCompileSta
 ALTER TABLE `zt_queue` MODIFY COLUMN `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '队列任务ID，自增主键';
 ALTER TABLE `zt_queue` MODIFY COLUMN `cron` int unsigned NOT NULL DEFAULT 0 COMMENT '关联的定时任务ID，0表示非定时任务';
 ALTER TABLE `zt_queue` MODIFY COLUMN `startedDate` datetime DEFAULT NULL COMMENT '首次开始执行时间';
-ALTER TABLE `zt_queue` ADD COLUMN `uuid` char(36) NULL COMMENT '队列任务全局唯一标识';
-ALTER TABLE `zt_queue` ADD COLUMN `channel` varchar(64) NOT NULL DEFAULT '' COMMENT '任务所属队列通道';
-ALTER TABLE `zt_queue` ADD COLUMN `handler` varchar(128) NOT NULL DEFAULT '' COMMENT '任务处理器标识';
-ALTER TABLE `zt_queue` ADD COLUMN `payload` text NULL COMMENT '任务载荷，JSON格式，包含任务类型和命令';
-ALTER TABLE `zt_queue` ADD COLUMN `priority` smallint NOT NULL DEFAULT 0 COMMENT '任务优先级，数值越大越优先';
-ALTER TABLE `zt_queue` ADD COLUMN `attempts` int NOT NULL DEFAULT 0 COMMENT '当前已领取执行次数';
-ALTER TABLE `zt_queue` ADD COLUMN `maxAttempts` int NOT NULL DEFAULT 3 COMMENT '最大允许执行次数';
-ALTER TABLE `zt_queue` ADD COLUMN `availableDate` datetime NULL COMMENT '任务最早可被领取的时间';
-ALTER TABLE `zt_queue` ADD COLUMN `leaseOwner` varchar(128) NULL COMMENT '当前执行租约的持有者标识';
-ALTER TABLE `zt_queue` ADD COLUMN `leaseToken` char(36) NULL COMMENT '当前执行租约令牌';
-ALTER TABLE `zt_queue` ADD COLUMN `leaseEnd` datetime NULL COMMENT '当前执行租约的到期时间';
-ALTER TABLE `zt_queue` ADD COLUMN `heartbeatTime` datetime NULL COMMENT '当前执行租约的心跳时间';
-ALTER TABLE `zt_queue` ADD COLUMN `timeoutSeconds` int NOT NULL DEFAULT 60 COMMENT '单次执行超时时间，单位秒';
-ALTER TABLE `zt_queue` ADD COLUMN `idempotencyKey` varchar(191) NULL COMMENT '幂等键，用于防止同一计划任务重复入队';
-ALTER TABLE `zt_queue` ADD COLUMN `traceID` varchar(64) NULL COMMENT '链路追踪ID';
-ALTER TABLE `zt_queue` ADD COLUMN `cancelRequested` tinyint NOT NULL DEFAULT 0 COMMENT '是否请求取消，0否1是';
-ALTER TABLE `zt_queue` ADD COLUMN `lastErrorCode` varchar(64) NULL COMMENT '最近一次失败的错误码';
-ALTER TABLE `zt_queue` ADD COLUMN `lastError` text NULL COMMENT '最近一次失败的错误信息';
-ALTER TABLE `zt_queue` ADD COLUMN `createdBy` varchar(64) NOT NULL DEFAULT '' COMMENT '任务创建者';
-ALTER TABLE `zt_queue` ADD COLUMN `finishedDate` datetime NULL COMMENT '任务最终结束时间';
-ALTER TABLE `zt_queue` ADD COLUMN `editedDate` datetime NULL COMMENT '任务最后更新时间';
-ALTER TABLE `zt_queue` ADD COLUMN `version` int NOT NULL DEFAULT 1 COMMENT '乐观锁版本号，用于并发领取和结果写入';
+ALTER TABLE `zt_queue` ADD COLUMN `uuid` char(36) NULL COMMENT '队列任务全局唯一标识' AFTER `id`;
+ALTER TABLE `zt_queue` ADD COLUMN `channel` varchar(64) NOT NULL DEFAULT '' COMMENT '任务所属队列通道' AFTER `uuid`;
+ALTER TABLE `zt_queue` ADD COLUMN `handler` varchar(128) NOT NULL DEFAULT '' COMMENT '任务处理器标识' AFTER `cron`;
+ALTER TABLE `zt_queue` ADD COLUMN `payload` text NULL COMMENT '任务载荷，JSON格式，包含任务类型和命令' AFTER `handler`;
+ALTER TABLE `zt_queue` ADD COLUMN `priority` smallint NOT NULL DEFAULT 0 COMMENT '任务优先级，数值越大越优先' AFTER `status`;
+ALTER TABLE `zt_queue` ADD COLUMN `attempts` int NOT NULL DEFAULT 0 COMMENT '当前已领取执行次数' AFTER `priority`;
+ALTER TABLE `zt_queue` ADD COLUMN `maxAttempts` int NOT NULL DEFAULT 3 COMMENT '最大允许执行次数' AFTER `attempts`;
+ALTER TABLE `zt_queue` ADD COLUMN `availableDate` datetime NULL COMMENT '任务最早可被领取的时间' AFTER `maxAttempts`;
+ALTER TABLE `zt_queue` ADD COLUMN `leaseOwner` varchar(128) NULL COMMENT '当前执行租约的持有者标识' AFTER `availableDate`;
+ALTER TABLE `zt_queue` ADD COLUMN `leaseToken` char(36) NULL COMMENT '当前执行租约令牌' AFTER `leaseOwner`;
+ALTER TABLE `zt_queue` ADD COLUMN `leaseEnd` datetime NULL COMMENT '当前执行租约的到期时间' AFTER `leaseToken`;
+ALTER TABLE `zt_queue` ADD COLUMN `heartbeatTime` datetime NULL COMMENT '当前执行租约的心跳时间' AFTER `leaseEnd`;
+ALTER TABLE `zt_queue` ADD COLUMN `timeoutSeconds` int NOT NULL DEFAULT 60 COMMENT '单次执行超时时间，单位秒' AFTER `heartbeatTime`;
+ALTER TABLE `zt_queue` ADD COLUMN `idempotencyKey` varchar(191) NULL COMMENT '幂等键，用于防止同一计划任务重复入队' AFTER `timeoutSeconds`;
+ALTER TABLE `zt_queue` ADD COLUMN `traceID` varchar(64) NULL COMMENT '链路追踪ID' AFTER `idempotencyKey`;
+ALTER TABLE `zt_queue` ADD COLUMN `cancelRequested` tinyint NOT NULL DEFAULT 0 COMMENT '是否请求取消，0否1是' AFTER `traceID`;
+ALTER TABLE `zt_queue` ADD COLUMN `lastErrorCode` varchar(64) NULL COMMENT '最近一次失败的错误码' AFTER `cancelRequested`;
+ALTER TABLE `zt_queue` ADD COLUMN `lastError` text NULL COMMENT '最近一次失败的错误信息' AFTER `lastErrorCode`;
+ALTER TABLE `zt_queue` ADD COLUMN `createdBy` varchar(64) NOT NULL DEFAULT '' COMMENT '任务创建者' AFTER `lastError`;
+ALTER TABLE `zt_queue` ADD COLUMN `finishedDate` datetime NULL COMMENT '任务最终结束时间' AFTER `startedDate`;
+ALTER TABLE `zt_queue` ADD COLUMN `editedDate` datetime NULL COMMENT '任务最后更新时间' AFTER `finishedDate`;
+ALTER TABLE `zt_queue` ADD COLUMN `version` int NOT NULL DEFAULT 1 COMMENT '乐观锁版本号，用于并发领取和结果写入' AFTER `editedDate`;
 
 UPDATE `zt_queue`
 SET `uuid`           = UUID(),
@@ -181,6 +181,8 @@ ALTER TABLE `zt_queue` MODIFY COLUMN `status` varchar(16) NOT NULL DEFAULT 'queu
 ALTER TABLE `zt_queue` MODIFY COLUMN `createdDate` datetime NOT NULL COMMENT '任务创建时间';
 ALTER TABLE `zt_queue` MODIFY COLUMN `editedDate` datetime NOT NULL COMMENT '任务最后更新时间';
 ALTER TABLE `zt_queue` DROP INDEX `uk_cron_pending`;
+ALTER TABLE `zt_queue` DROP INDEX `status_createdDate`;
+ALTER TABLE `zt_queue` DROP INDEX `cron_createdDate`;
 ALTER TABLE `zt_queue` DROP COLUMN `type`;
 ALTER TABLE `zt_queue` DROP COLUMN `command`;
 ALTER TABLE `zt_queue` DROP COLUMN `pending`;
@@ -247,6 +249,10 @@ CREATE TABLE IF NOT EXISTS `zt_olapsync` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '自增主键',
   `sourceTable` varchar(64) NOT NULL DEFAULT '' COMMENT '同步逻辑表名',
   `sourceType` varchar(16) NOT NULL DEFAULT 'builtin' COMMENT '来源类型：builtin|workflow',
+  `enabledPolicy` varchar(16) NOT NULL DEFAULT 'disabled' COMMENT '启用策略：core|on_demand|disabled|forbidden',
+  `capturePolicy` varchar(16) NOT NULL DEFAULT 'none' COMMENT '变更捕获策略：none|update_delete|all',
+  `triggerState` varchar(16) NOT NULL DEFAULT 'absent' COMMENT '触发器状态：absent|requested|installed|removing|error',
+  `triggerNames` text DEFAULT NULL COMMENT '触发器及函数名称 JSON',
   `syncMode` varchar(16) NOT NULL DEFAULT 'snapshot' COMMENT '同步模式：snapshot|append|rewrite',
   `schemaVersion` int NOT NULL DEFAULT 1 COMMENT '同步结构版本',
   `schemaHash` char(64) NOT NULL DEFAULT '' COMMENT '来源表结构哈希',
@@ -266,35 +272,25 @@ CREATE TABLE IF NOT EXISTS `zt_olapsync` (
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
 CREATE UNIQUE INDEX `sourceTable` ON `zt_olapsync`(`sourceTable`);
-DELETE FROM `zt_olapsync` WHERE `sourceTable` IN (
-  'zt_actionproduct',
-  'zt_actionrecent',
-  'zt_docaction',
-  'zt_history',
-  'zt_log',
-  'zt_errorlog',
-  'zt_errorlogreq',
-  'zt_ai_timerlog',
-  'zt_queue',
-  'zt_queueexec',
-  'zt_duckdbqueue',
-  'zt_servernode',
-  'zt_olapsync',
-  'zt_olapsyncrun',
-  'zt_bisync',
-  'zt_bisyncitem'
-);
+CREATE TABLE IF NOT EXISTS `zt_olapchange` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '自增主键',
+  `captureEpoch` bigint unsigned NOT NULL DEFAULT 0 COMMENT '捕获周期',
+  `sourceTable` varchar(64) NOT NULL DEFAULT '' COMMENT '同步逻辑表名',
+  `sourceID` bigint unsigned NOT NULL DEFAULT 0 COMMENT '业务行主键',
+  `operation` char(1) NOT NULL DEFAULT '' COMMENT '操作：I新增，U更新，D删除',
+  `status` tinyint unsigned NOT NULL DEFAULT 0 COMMENT '处理状态：0待处理，1处理中，2完成',
+  `leaseOwner` varchar(128) DEFAULT NULL COMMENT '处理租约持有者',
+  `leaseEnd` datetime DEFAULT NULL COMMENT '处理租约到期时间',
+  `createdAt` datetime NOT NULL COMMENT '记录创建时间',
+  `version` int NOT NULL DEFAULT 1 COMMENT '乐观锁版本号',
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB COMMENT='OLAP更新删除变更队列';
+CREATE INDEX `capture_status_source_id` ON `zt_olapchange`(`captureEpoch`, `status`, `sourceTable`, `id`);
+
 DROP TABLE IF EXISTS `zt_log`;
 DROP TABLE IF EXISTS `zt_errorlog`;
 DROP TABLE IF EXISTS `zt_errorlogreq`;
-CREATE INDEX `lastEditedDate` ON `zt_bug`(`lastEditedDate`);
-CREATE INDEX `lastEditedDate` ON `zt_case`(`lastEditedDate`);
-CREATE INDEX `lastEditedDate` ON `zt_project`(`lastEditedDate`);
-CREATE INDEX `lastEditedDate` ON `zt_story`(`lastEditedDate`);
-CREATE INDEX `lastEditedDate` ON `zt_task`(`lastEditedDate`);
-CREATE INDEX `editedDate`     ON `zt_doc`(`editedDate`);
-ALTER TABLE `zt_testrun` ADD COLUMN `lastEditedDate` datetime DEFAULT NULL AFTER `order`;
-CREATE INDEX `lastEditedDate` ON `zt_testrun`(`lastEditedDate`);
+DROP TABLE IF EXISTS `zt_duckdbqueue`;
 
 CREATE TABLE IF NOT EXISTS `zt_olapsyncrun` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '自增主键',
@@ -331,7 +327,9 @@ DELETE FROM `zt_grouppriv` WHERE `module` = 'bi' AND `method` = 'processOlapQueu
 REPLACE INTO `zt_grouppriv` (`group`, `module`, `method`) VALUES
 (1, 'admin', 'olap'),
 (1, 'admin', 'ajaxOlapStatus'),
-(1, 'admin', 'ajaxOlapRebuild');
+(1, 'admin', 'ajaxOlapRebuild'),
+(1, 'admin', 'ajaxOlapTablePolicy'),
+(1, 'admin', 'ajaxOlapTriggerRetry');
 
 ALTER TABLE `zt_chart` ADD COLUMN `duckdbSql` mediumtext NULL AFTER `sql`;
 ALTER TABLE `zt_pivotspec` ADD COLUMN `duckdbSql` mediumtext NULL AFTER `sql`;

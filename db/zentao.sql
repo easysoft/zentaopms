@@ -871,7 +871,6 @@ CREATE INDEX `product`      ON `zt_doc`(`product`);
 CREATE INDEX `execution`    ON `zt_doc`(`execution`);
 CREATE INDEX `lib`          ON `zt_doc`(`lib`);
 CREATE INDEX `templateType` ON `zt_doc`(`templateType`);
-CREATE INDEX `editedDate`   ON `zt_doc`(`editedDate`);
 
 -- DROP TABLE IF EXISTS `zt_docaction`;
 CREATE TABLE IF NOT EXISTS `zt_docaction` (
@@ -1770,6 +1769,10 @@ CREATE TABLE IF NOT EXISTS `zt_olapsync` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '自增主键',
   `sourceTable` varchar(64) NOT NULL DEFAULT '' COMMENT '同步逻辑表名',
   `sourceType` varchar(16) NOT NULL DEFAULT 'builtin' COMMENT '来源类型：builtin|workflow',
+  `enabledPolicy` varchar(16) NOT NULL DEFAULT 'disabled' COMMENT '启用策略：core|on_demand|disabled|forbidden',
+  `capturePolicy` varchar(16) NOT NULL DEFAULT 'none' COMMENT '变更捕获策略：none|update_delete|all',
+  `triggerState` varchar(16) NOT NULL DEFAULT 'absent' COMMENT '触发器状态：absent|requested|installed|removing|error',
+  `triggerNames` text DEFAULT NULL COMMENT '触发器及函数名称 JSON',
   `syncMode` varchar(16) NOT NULL DEFAULT 'snapshot' COMMENT '同步模式：snapshot|append|rewrite',
   `schemaVersion` int NOT NULL DEFAULT 1 COMMENT '同步结构版本',
   `schemaHash` char(64) NOT NULL DEFAULT '' COMMENT '来源表结构哈希',
@@ -1816,6 +1819,22 @@ CREATE TABLE IF NOT EXISTS `zt_olapsyncrun` (
 ) ENGINE=InnoDB;
 CREATE UNIQUE INDEX `runID`       ON `zt_olapsyncrun`(`runID`);
 CREATE INDEX `status_createdDate` ON `zt_olapsyncrun`(`status`, `createdDate`);
+
+-- DROP TABLE IF EXISTS `zt_olapchange`;
+CREATE TABLE IF NOT EXISTS `zt_olapchange` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '自增主键',
+  `captureEpoch` bigint unsigned NOT NULL DEFAULT 0 COMMENT '捕获周期',
+  `sourceTable` varchar(64) NOT NULL DEFAULT '' COMMENT '同步逻辑表名',
+  `sourceID` bigint unsigned NOT NULL DEFAULT 0 COMMENT '业务行主键',
+  `operation` char(1) NOT NULL DEFAULT '' COMMENT '操作：I新增，U更新，D删除',
+  `status` tinyint unsigned NOT NULL DEFAULT 0 COMMENT '处理状态：0待处理，1处理中，2完成',
+  `leaseOwner` varchar(128) DEFAULT NULL COMMENT '处理租约持有者',
+  `leaseEnd` datetime DEFAULT NULL COMMENT '处理租约到期时间',
+  `createdAt` datetime NOT NULL COMMENT '记录创建时间',
+  `version` int NOT NULL DEFAULT 1 COMMENT '乐观锁版本号',
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB COMMENT='OLAP更新删除变更队列';
+CREATE INDEX `capture_status_source_id` ON `zt_olapchange`(`captureEpoch`, `status`, `sourceTable`, `id`);
 
 -- DROP TABLE IF EXISTS `zt_relation`;
 CREATE TABLE IF NOT EXISTS `zt_relation` (
@@ -2394,11 +2413,9 @@ CREATE TABLE IF NOT EXISTS `zt_testrun` (
   `lastRunResult` varchar(30) NOT NULL DEFAULT '',
   `status` varchar(30) NOT NULL DEFAULT '',
   `order` int unsigned NOT NULL DEFAULT 0 COMMENT '顺序',
-  `lastEditedDate` datetime DEFAULT NULL,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
 CREATE UNIQUE INDEX `task`    ON `zt_testrun`(`task`,`case`);
-CREATE INDEX `lastEditedDate` ON `zt_testrun`(`lastEditedDate`);
 
 -- DROP TABLE IF EXISTS `zt_testsuite`;
 CREATE TABLE IF NOT EXISTS `zt_testsuite` (
@@ -16603,9 +16620,9 @@ CREATE INDEX `idx_repo` ON `ops_review_flow` (`repo`);
 CREATE TABLE IF NOT EXISTS `ops_runner` (
   `id` int unsigned NOT NULL AUTO_INCREMENT COMMENT 'ID',
   `name` varchar(200) NOT NULL DEFAULT '' COMMENT 'Runner名称',
+  `code` varchar(20) NOT NULL DEFAULT 'gitfox' COMMENT '执行器代号：gitfox、ztf、zencode',
   `desc` varchar(500) NOT NULL DEFAULT '' COMMENT 'Runner描述',
   `version` varchar(50) NOT NULL DEFAULT '' COMMENT 'Runner版本',
-  `code` varchar(20) NOT NULL DEFAULT 'gitfox' COMMENT '执行器代号：gitfox、ztf、zencode',
   `hostname` varchar(255) NOT NULL DEFAULT '' COMMENT '主机名',
   `ip` varchar(45) NOT NULL DEFAULT '' COMMENT 'IP地址',
   `os` varchar(50) NOT NULL DEFAULT '' COMMENT '操作系统',
