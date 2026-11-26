@@ -6,8 +6,8 @@ window.closeModal = function(e)
 }
 
 /**
- * 没有运行时变量的流水线在弹窗中打开时自动提交执行表单。
- * Auto submit the exec form when the pipeline has no runtime variables.
+ * 打开无运行时变量的执行页面时自动提交执行表单。
+ * Auto submit the exec form when opening the exec page of a pipeline with no runtime variables.
  */
 $(function()
 {
