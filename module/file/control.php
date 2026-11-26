@@ -612,6 +612,16 @@ class file extends control
             }
             if($file)
             {
+                if(!$this->file->checkPriv($file))
+                {
+                    if($this->app->apiVersion == 'v2')
+                    {
+                        http_response_code(403);
+                        return $this->sendError($this->lang->file->accessDenied);
+                    }
+                    return $this->send(array('result' => 'fail', 'message' => $this->lang->file->accessDenied));
+                }
+
                 if($this->viewType === 'json')
                 {
                     $this->send(array('result' => 'success', 'file' => array('id' => $file->id, 'title' => $file->title, 'extension' => $file->extension, 'size' => $file->size, 'gid' => $file->gid, 'addedBy' => $file->addedBy, 'addedDate' => $file->addedDate, 'objectType' => $file->objectType, 'objectID' => $file->objectID)));
@@ -629,6 +639,15 @@ class file extends control
         if(!empty($title)) $title = urldecode(base64_decode($title));
         $file = $this->file->query($objectType, $objectID, $title, $extra);
         if(empty($file)) return $this->send(array('result' => 'fail', 'message' => $this->lang->file->fileNotFound, 'load' => helper::createLink('my', 'index'), 'closeModal' => true));
+        if(!$this->file->checkPriv($file))
+        {
+            if($this->app->apiVersion == 'v2')
+            {
+                http_response_code(403);
+                return $this->sendError($this->lang->file->accessDenied);
+            }
+            return $this->send(array('result' => 'fail', 'message' => $this->lang->file->accessDenied));
+        }
 
         if($this->viewType === 'json')
         {

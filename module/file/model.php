@@ -740,9 +740,14 @@ class fileModel extends model
      */
     public function checkPriv(object $file): bool
     {
-        if(!$file->objectType || !$file->objectID) return true;
         if(!$this->loadModel('user')->isLogon()) return true;
-        if($file->extra == 'editor') return true;
+
+        /* Unsaved editor files belong to the account that uploaded them. */
+        if(!$file->objectType || !$file->objectID)
+        {
+            if($file->extra == 'editor') return !empty($file->addedBy) && $file->addedBy == $this->app->user->account;
+            return true;
+        }
 
         $objectType = $file->objectType;
         $objectID   = $file->objectID;
@@ -774,6 +779,7 @@ class fileModel extends model
         if($objectType == 'doc')
         {
             $doc = $this->dao->findById($objectID)->from(TABLE_DOC)->fetch();
+            if(empty($doc)) return false;
             return $this->loadModel('doc')->checkPrivDoc($doc);
         }
 
