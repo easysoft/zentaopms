@@ -975,29 +975,43 @@ class biModel extends model
             $xLabels = array_unique($xLabels);
         }
 
-        /*
-         * TODO【大屏-月度横轴-按时间排序】
-         * 现状：大屏折线图、柱状图、雷达图调用本方法后，按 $yStats 的键顺序生成类目。只排 $xLabels 不会改变画面顺序。年度排行在循环内已 arsort，不能被月份排序覆盖。
-         * 设计（伪代码）：
-         *   $groupField = strtolower($group);
-         *   遍历 $xLabels，全部转成字符串后打三个标记，任一标签不符合则标记为 false：
-         *     $isYearMonth  全部匹配 YYYY-M 或 YYYY-M-D
-         *     $isMonth      全部匹配 N月
-         *     $isNumeric    全部是数字
-         *   $sorted = false;
-         *   if($date 非空 || $isYearMonth || $isMonth) sort($xLabels, SORT_NATURAL); $sorted = true;  // 日期、N月
-         *   elseif($isNumeric && 字段名包含 month)     sort($xLabels, SORT_NUMERIC); $sorted = true;  // 纯数字月份
-         *   else                                       // 保持现有行为：排行榜和其他分类轴不排序
-         *   if($sorted)
-         *   {
-         *       按 $xLabels 的新顺序重建每个 $yStats：存在的键才拷贝，数值不变。
-         *   }
-         * 备注：
-         *   - 排序规则与 chart::getMultiData() 一致；这里多一步重排，是因为大屏按统计结果的键顺序出图。
-         *   - 重排只用 array_key_exists，数字键 11 和字符串 "11" 在 PHP 里是同一个键。
-         *   - 某条序列缺少的月份不补 0，补 0 仍由大屏画图时处理。
-         *   - $sort 为 true 的年度排行字段名不含 month，标签也不是日期，走 else，保持 arsort 后的顺序。
-         */
+        $groupField  = strtolower((string)$group);
+        $isYearMonth = $isMonth = $isNumeric = !empty($xLabels);
+        foreach($xLabels as $xLabel)
+        {
+            $xLabel = (string)$xLabel;
+            if(!preg_match('/^\d{4}-\d{1,2}(-\d{1,2})?$/', $xLabel)) $isYearMonth = false;
+            if(!preg_match('/^\d{1,2}月$/u', $xLabel))               $isMonth     = false;
+            if(!is_numeric($xLabel))                                 $isNumeric   = false;
+        }
+
+        $sorted = false;
+        if(!empty($date) || $isYearMonth || $isMonth)
+        {
+            sort($xLabels, SORT_NATURAL);
+            $sorted = true;
+        }
+        elseif($isNumeric && strpos($groupField, 'month') !== false)
+        {
+            sort($xLabels, SORT_NUMERIC);
+            $sorted = true;
+        }
+
+        if($sorted)
+        {
+            $orderedStats = array();
+            foreach($yStats as $stat)
+            {
+                $ordered = array();
+                foreach($xLabels as $label)
+                {
+                    if(array_key_exists($label, $stat)) $ordered[$label] = $stat[$label];
+                }
+                $orderedStats[] = $ordered;
+            }
+            $yStats = $orderedStats;
+        }
+
         return array($group, $metrics, $aggs, $xLabels, $yStats);
     }
 

@@ -573,24 +573,18 @@ class chartModel extends model
             $xLabels = array_unique($xLabels);
         }
 
-        /*
-         * TODO【图表-月度横轴-按时间排序】
-         * 现状：横轴标签来自 GROUP BY 的键，$yStats 以标签为键保存数值。月份没有 ORDER BY，数字月份会按入库顺序显示成 11、2、12。折线图和柱状图按 $xLabels 取值，只排标签即可，不必重排 $yStats。
-         * 设计（伪代码）：
-         *   $groupField = strtolower($group);
-         *   遍历 $xLabels，全部转成字符串后打三个标记，任一标签不符合则标记为 false：
-         *     $isYearMonth  全部匹配 YYYY-M 或 YYYY-M-D
-         *     $isMonth      全部匹配 N月
-         *     $isNumeric    全部是数字
-         *   if($date 非空 || $isYearMonth || $isMonth) sort($xLabels, SORT_NATURAL);   // 按年/月/周/日分组，或标签本身是日期、N月
-         *   elseif($isNumeric && 字段名包含 month)     sort($xLabels, SORT_NUMERIC);   // 纯数字月份，如 11、2、12
-         *   else                                       // 保持现有行为：产品名、优先级等不排序
-         * 备注：
-         *   - $date 来自横轴 group，经 dateConvert 得到 YEAR/MONTH/YEARWEEK/DATE；group 为 value 或空时 $date 为空。
-         *   - SORT_NATURAL 把数字当数字比，2月 在 10月 前，2025-2 在 2025-10 前。
-         *   - 纯数字分支必须看字段名含 month，避免把 1、2、3 这类优先级轴排掉。
-         *   - 大屏不走本方法，同步逻辑在 bi::getMultiData()，并且要重排 $yStats 的键顺序。
-         */
+        $groupField  = strtolower($group);
+        $isYearMonth = $isMonth = $isNumeric = !empty($xLabels);
+        foreach($xLabels as $xLabel)
+        {
+            $xLabel = (string)$xLabel;
+            if(!preg_match('/^\d{4}-\d{1,2}(-\d{1,2})?$/', $xLabel)) $isYearMonth = false;
+            if(!preg_match('/^\d{1,2}月$/u', $xLabel))               $isMonth     = false;
+            if(!is_numeric($xLabel))                                 $isNumeric   = false;
+        }
+
+        if(!empty($date) || $isYearMonth || $isMonth) sort($xLabels, SORT_NATURAL);
+        if($isNumeric && strpos($groupField, 'month') !== false) sort($xLabels, SORT_NUMERIC);
 
         return array($group, $metrics, $aggs, $xLabels, $yStats);
     }
