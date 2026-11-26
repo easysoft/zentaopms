@@ -92,10 +92,10 @@ fields:
 - field: order
   range: 0{5},1-10
   note: 排序
-- field: createdBy
+- field: openedBy
   range: admin{5},user1{3},user2{2}
   note: 创建者
-- field: createdDate
+- field: openedDate
   range: '(w){5},(+1d){3},(+2d){2}'
   note: 创建时间
 - field: reviewedBy
@@ -104,10 +104,10 @@ fields:
 - field: reviewedDate
   range: '0000-00-00{5},(w){3},(+1d){2}'
   note: 评审时间
-- field: editedBy
+- field: lastEditedBy
   range: admin{4},user1{3},user2{3}
   note: 最后编辑者
-- field: editedDate
+- field: lastEditedDate
   range: '(w){5},(+1d){3},(+2d){2}'
   note: 最后编辑时间
 - field: version

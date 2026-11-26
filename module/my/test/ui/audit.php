@@ -30,7 +30,7 @@ $story->version->range('1');
 $story->title->range('业需01,业需02,业需03,业需04,用需01,用需02,用需03,用需04,用需05,研需01,研需02');
 $story->type->range('epic{4},requirement{5},story{2}');
 $story->status->range('reviewing');
-$story->createdBy->range('admin');
+$story->openedBy->range('admin');
 $story->assignedTo->range('admin');
 $story->reviewedBy->range('{11}');
 $story->deleted->range('0');

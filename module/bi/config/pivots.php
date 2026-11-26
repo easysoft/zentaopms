@@ -244,7 +244,7 @@ select
     round(coalesce(t10.casestorys / t6.exfixedstorys, 0), 3) as casecoveragerate,
     coalesce(t7.bug, 0) as bugs,
     coalesce(t7.effbugs, 0) as effectivebugs,
-    coalesce(t7.pri12bugs, 0) as pri12bugs,
+    coalesce(t7.severity12bugs, 0) as severity12bugs,
     round(coalesce(t7.bug / t6.exfixedstorysmate, 0), 3) as bugdensity,
     coalesce(t7.fixedbugs, 0) as fixedbugs,
     round(coalesce(t7.fixedbugs / t7.bug, 0), 3) as fixedbugsrate
@@ -269,7 +269,7 @@ from zt_product as t1
             count(id) as bug,
             sum(case when resolution in ('fixed', 'postponed') or status = 'active' then 1 else 0 end) as effbugs,
             sum(case when resolution = 'fixed' then 1 else 0 end) as fixedbugs,
-            sum(case when severity IN (1, 2) then 1 else 0 end) as pri12bugs
+            sum(case when severity IN (1, 2) then 1 else 0 end) as severity12bugs
         from zt_bug
         where deleted = '0'
         group by product
@@ -306,14 +306,14 @@ EOT,
             array('field' => 'exfixedstorys', 'stat' => 'sum', 'slice' => 'noSlice', 'showMode' => 'default', 'monopolize' => '0', 'showTotal' => 'noShow'),
             array('field' => 'exfixedstorysmate', 'stat' => 'sum', 'slice' => 'noSlice', 'showMode' => 'default', 'monopolize' => '0', 'showTotal' => 'noShow'),
             array('field' => 'storycases', 'stat' => 'sum', 'slice' => 'noSlice', 'showMode' => 'default', 'monopolize' => '0', 'showTotal' => 'noShow'),
-            array('field' => 'casedensity', 'stat' => 'sum', 'slice' => 'noSlice', 'showMode' => 'default', 'monopolize' => '0', 'showTotal' => 'noShow'),
-            array('field' => 'casecoveragerate', 'stat' => 'sum', 'slice' => 'noSlice', 'showMode' => 'default', 'monopolize' => '0', 'showTotal' => 'noShow'),
+            array('field' => 'casedensity', 'stat' => 'sum', 'showStat' => 0, 'slice' => 'noSlice', 'showMode' => 'default', 'monopolize' => '0', 'showTotal' => 'noShow'),
+            array('field' => 'casecoveragerate', 'stat' => 'sum', 'showStat' => 0, 'slice' => 'noSlice', 'showMode' => 'default', 'monopolize' => '0', 'showTotal' => 'noShow'),
             array('field' => 'bugs', 'stat' => 'sum', 'slice' => 'noSlice', 'showMode' => 'default', 'monopolize' => '0', 'showTotal' => 'noShow'),
             array('field' => 'effectivebugs', 'stat' => 'sum', 'slice' => 'noSlice', 'showMode' => 'default', 'monopolize' => '0', 'showTotal' => 'noShow'),
-            array('field' => 'pri12bugs', 'stat' => 'sum', 'slice' => 'noSlice', 'showMode' => 'default', 'monopolize' => '0', 'showTotal' => 'noShow'),
-            array('field' => 'bugdensity', 'stat' => 'sum', 'slice' => 'noSlice', 'showMode' => 'default', 'monopolize' => '0', 'showTotal' => 'noShow'),
+            array('field' => 'severity12bugs', 'stat' => 'sum', 'slice' => 'noSlice', 'showMode' => 'default', 'monopolize' => '0', 'showTotal' => 'noShow'),
+            array('field' => 'bugdensity', 'stat' => 'sum', 'showStat' => 0, 'slice' => 'noSlice', 'showMode' => 'default', 'monopolize' => '0', 'showTotal' => 'noShow'),
             array('field' => 'fixedbugs', 'stat' => 'sum', 'slice' => 'noSlice', 'showMode' => 'default', 'monopolize' => '0', 'showTotal' => 'noShow'),
-            array('field' => 'fixedbugsrate', 'stat' => 'sum', 'slice' => 'noSlice', 'showMode' => 'default', 'monopolize' => '0', 'showTotal' => 'noShow')
+            array('field' => 'fixedbugsrate', 'stat' => 'sum', 'showStat' => 0, 'slice' => 'noSlice', 'showMode' => 'default', 'monopolize' => '0', 'showTotal' => 'noShow')
         ),
         'columnTotal' => 'noShow',
         'group1'      => 'topprogram',
@@ -333,7 +333,7 @@ EOT,
         'casecoveragerate'  => array('object' => 'story', 'field' => 'casecoveragerate', 'type' => 'number'),
         'bugs'              => array('object' => 'story', 'field' => 'bugs', 'type' => 'string'),
         'effectivebugs'     => array('object' => 'story', 'field' => 'effectviebugs', 'type' => 'number'),
-        'pri12bugs'         => array('object' => 'story', 'field' => 'pri12bugs', 'type' => 'number'),
+        'severity12bugs'    => array('object' => 'story', 'field' => 'severity12bugs', 'type' => 'number'),
         'bugdensity'        => array('object' => 'story', 'field' => 'bugdensity', 'type' => 'number'),
         'fixedbugs'         => array('object' => 'story', 'field' => 'fixedbugs', 'type' => 'number'),
         'fixedbugsrate'     => array('object' => 'story', 'field' => 'fixedbugsrate', 'type' => 'number')
@@ -350,7 +350,7 @@ EOT,
         'casecoveragerate'  => array('zh-cn' => '用例覆盖率', 'zh-tw' => '用例覆盖率', 'en' => 'casecoveragerate'),
         'bugs'              => array('zh-cn' => 'Bug数', 'zh-tw' => 'Bug数', 'en' => 'bugs'),
         'effectivebugs'     => array('zh-cn' => '有效Bug数', 'zh-tw' => '有效Bug数', 'en' => 'effectviebugs'),
-        'pri12bugs'         => array('zh-cn' => '优先级为1，2的Bug数', 'zh-tw' => '优先级为1，2的Bug数', 'en' => 'pri12bugs'),
+        'severity12bugs'    => array('zh-cn' => '严重程度为1，2的Bug数', 'zh-tw' => '严重程度为1，2的Bug数', 'en' => 'severity12bugs'),
         'bugdensity'        => array('zh-cn' => 'Bug密度', 'zh-tw' => 'Bug密度', 'en' => 'bugdensity'),
         'fixedbugs'         => array('zh-cn' => '修复Bug数', 'zh-tw' => '修复Bug数', 'en' => 'fixedbugs'),
         'fixedbugsrate'     => array('zh-cn' => 'Bug修复率', 'zh-tw' => 'Bug修复率', 'en' => 'fixedbugsrate')
@@ -1632,7 +1632,7 @@ select
     t1.name as executionname,
     t1.id as execution,
     t2.id as bugID,
-    t2.`createdBy`
+    t2.`openedBy`
 from zt_project as t1
 left join zt_bug as t2 on t1.id=t2.execution
 left join zt_project as t3 on t3.id=t1.project
@@ -1649,7 +1649,7 @@ EOT,
         'summary'     => 'use',
         'columns'     => array
         (
-            array('field' => 'createdBy', 'slice' => 'createdBy', 'stat' => 'count', 'showTotal' => 'sum', 'showMode' => 'default', 'monopolize' => 0, 'showOrigin' => 0)
+            array('field' => 'openedBy', 'slice' => 'openedBy', 'stat' => 'count', 'showTotal' => 'sum', 'showMode' => 'default', 'monopolize' => 0, 'showOrigin' => 0)
         ),
         'columnTotal' => 'sum',
         'group1'      => 'projectname',
@@ -1670,7 +1670,7 @@ EOT,
         'executionname' => array('object' => 'project', 'field' => 'name', 'type' => 'string'),
         'execution'     => array('object' => 'project', 'field' => 'name', 'type' => 'string'),
         'bugID'         => array('object' => 'bug', 'field' => '', 'type' => 'number'),
-        'createdBy'      => array('object' => 'project', 'field' => 'createdBy', 'type' => 'user')
+        'openedBy'      => array('object' => 'project', 'field' => 'openedBy', 'type' => 'user')
     ),
     'langs'     => array
     (
@@ -1680,7 +1680,7 @@ EOT,
         'executionname' => array('zh-cn' => '执行名称', 'zh-tw' => '', 'en' => '', 'de' => '', 'fr' => ''),
         'execution'     => array('zh-cn' => '执行ID', 'zh-tw' => '', 'en' => '', 'de' => '', 'fr' => ''),
         'bugID'         => array('zh-cn' => 'bugID', 'zh-tw' => '', 'en' => '', 'de' => '', 'fr' => ''),
-        'createdBy'      => array('zh-cn' => '创建者', 'zh-tw' => '', 'en' => '', 'de' => '', 'fr' => '')
+        'openedBy'      => array('zh-cn' => '创建者', 'zh-tw' => '', 'en' => '', 'de' => '', 'fr' => '')
     ),
     'vars'      => array
     (
@@ -1694,14 +1694,14 @@ EOT,
     (
         array
         (
-            'field'     => 'createdBy',
+            'field'     => 'openedBy',
             'object'    => 'bug',
             'whereSql'  => "left join zt_project as t2 on t2.id=t1.execution  left join zt_project as t3 on t3.id=t2.project  where t1.deleted='0' and t2.deleted='0'",
             'condition' => array
             (
                 array('drillObject' => 'zt_project', 'drillAlias' => 't2', 'drillField' => 'name', 'queryField' => 'executionname'),
                 array('drillObject' => 'zt_project', 'drillAlias' => 't3', 'drillField' => 'name', 'queryField' => 'projectname'),
-                array('drillObject' => 'zt_bug', 'drillAlias' => 't1', 'drillField' => 'createdBy', 'queryField' => 'createdBy')
+                array('drillObject' => 'zt_bug', 'drillAlias' => 't1', 'drillField' => 'openedBy', 'queryField' => 'openedBy')
             )
         )
     ),

@@ -13,7 +13,7 @@ fields:
   range: system{3}, private{2}
 - field: desc
   range: 这是测试用例库{5}
-- field: createdBy
+- field: addedBy
   range: admin{5}
-- field: createdDate
+- field: addedDate
   range: "2024-01-01 00:00:00"{5}

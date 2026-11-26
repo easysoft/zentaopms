@@ -32,7 +32,7 @@ $project->grade->range('1');
 $project->name->range('项目, 执行');
 $project->begin->range('(-2M)-(-M):1D')->type('timestamp')->format('YY/MM/DD');
 $project->end->range('(+2M)-(+3M):1D')->type('timestamp')->format('YY/MM/DD');
-$project->createdBy->range('user1');
+$project->openedBy->range('user1');
 $project->acl->range('open');
 $project->status->range('wait');
 $project->gen(2);

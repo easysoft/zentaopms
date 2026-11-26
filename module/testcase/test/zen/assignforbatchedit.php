@@ -38,8 +38,8 @@ $table->type->range('feature{10},performance{5},config{3},install{2}');
 $table->pri->range('1-4');
 $table->status->range('normal{15},blocked{3},investigate{2}');
 $table->stage->range('unittest{5},feature{5},intergrate{5},system{3},smoke{2}');
-$table->createdBy->range('admin{10},user1{5},tester{5}');
-$table->createdDate->range('`2024-01-01 10:00:00`');
+$table->openedBy->range('admin{10},user1{5},tester{5}');
+$table->openedDate->range('`2024-01-01 10:00:00`');
 $table->deleted->range('0{18},1{2}');
 $table->gen(20);
 

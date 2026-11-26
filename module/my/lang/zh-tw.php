@@ -86,7 +86,7 @@ $lang->my->auditField->product    = '所屬產品';
 $lang->my->auditField->reviewer   = '審批人';
 $lang->my->auditField->opinion    = '審批意見';
 $lang->my->auditField->result     = '評審結果';
-$lang->my->auditField->createdBy   = '提交人';
+$lang->my->auditField->openedBy   = '提交人';
 $lang->my->auditField->time       = '提交時間';
 $lang->my->auditField->reviewTime = '評審時間';
 

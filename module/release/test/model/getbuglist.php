@@ -26,7 +26,7 @@ $bug->product->range('1-5');
 $bug->title->range('Bug1,Bug2,Bug3,Bug4,Bug5,Bug6,Bug7,Bug8,Bug9,Bug10,Bug11,Bug12,Bug13,Bug14,Bug15,Bug16,Bug17,Bug18,Bug19,Bug20');
 $bug->severity->range('1-4');
 $bug->status->range('active{5},resolved{5},closed{5},active{5}');
-$bug->createdBy->range('admin,user1,user2');
+$bug->openedBy->range('admin,user1,user2');
 $bug->deleted->range('0');
 $bug->gen(20);
 

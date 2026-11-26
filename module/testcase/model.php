@@ -230,7 +230,7 @@ class testcaseModel extends model
         }
 
         /* Set related variables. */
-        $toBugs       = $this->dao->select('id, title, severity, `createdDate`, status')->from(TABLE_BUG)->where('`case`')->eq($caseID)->fetchAll();
+        $toBugs       = $this->dao->select('id, title, severity, `openedDate`, status')->from(TABLE_BUG)->where('`case`')->eq($caseID)->fetchAll();
         $case->toBugs         = array();
         $case->fromBugData    = array();
         $case->linkCaseTitles = array();
@@ -242,7 +242,7 @@ class testcaseModel extends model
             $case->storyStatus        = $story->status;
             $case->latestStoryVersion = $story->version;
         }
-        if($case->fromBug) $case->fromBugData = $this->dao->findById($case->fromBug)->from(TABLE_BUG)->fields('id, title, severity, `createdDate`, status')->fetch();
+        if($case->fromBug) $case->fromBugData = $this->dao->findById($case->fromBug)->from(TABLE_BUG)->fields('id, title, severity, `openedDate`, status')->fetch();
         if($case->linkCase || $case->fromCaseID) $case->linkCaseTitles = $this->dao->select('id,title')->from(TABLE_CASE)->where('id')->in($case->linkCase)->orWhere('id')->eq($case->fromCaseID)->fetchPairs();
 
         $case->currentVersion = $version ? $version : $case->version;
@@ -273,7 +273,7 @@ class testcaseModel extends model
      */
     public function getToAndCcList(object $case): bool|array
     {
-        $toList = trim($case->createdBy . ',' . $case->reviewedBy, ',');
+        $toList = trim($case->openedBy . ',' . $case->reviewedBy, ',');
         $toList = implode(',', array_unique(array_filter(explode(',', $toList))));
         if(empty($toList)) return false;
 
@@ -421,7 +421,7 @@ class testcaseModel extends model
      */
     public function getByAssignedTo(string $account, string $auto = 'no', string $orderBy = 'id_desc', ?object $pager = null): array
     {
-        $cases = $this->dao->select('t1.id AS run, t1.task, t1.case, t1.version, t1.`assignedTo`, t1.`lastRunner`, t1.`lastRunDate`, t1.`lastRunResult`, t1.status AS `lastRunStatus`, t2.id AS id, t2.project, t2.pri, t2.title, t2.type, t2.`createdBy`, t2.`createdDate`, t2.color, t2.product, t2.lib, t2.branch, t2.module, t2.status, t2.auto, t2.stage, t2.story, t2.`storyVersion`, t2.scene, t2.precondition, t2.keywords, t2.`reviewedBy`, t2.`reviewedDate`, t2.`editedBy`, t2.`editedDate`, t3.name AS `taskName`')->from(TABLE_TESTRUN)->alias('t1')
+        $cases = $this->dao->select('t1.id AS run, t1.task, t1.case, t1.version, t1.`assignedTo`, t1.`lastRunner`, t1.`lastRunDate`, t1.`lastRunResult`, t1.status AS `lastRunStatus`, t2.id AS id, t2.project, t2.pri, t2.title, t2.type, t2.`openedBy`, t2.`openedDate`, t2.color, t2.product, t2.lib, t2.branch, t2.module, t2.status, t2.auto, t2.stage, t2.story, t2.`storyVersion`, t2.scene, t2.precondition, t2.keywords, t2.`reviewedBy`, t2.`reviewedDate`, t2.`lastEditedBy`, t2.`lastEditedDate`, t3.name AS `taskName`')->from(TABLE_TESTRUN)->alias('t1')
             ->leftJoin(TABLE_CASE)->alias('t2')->on('t1.case = t2.id')
             ->leftJoin(TABLE_TESTTASK)->alias('t3')->on('t1.task = t3.id')
             ->where('t1.`assignedTo`')->eq($account)
@@ -439,7 +439,7 @@ class testcaseModel extends model
 
     /**
      * 根据创建者获取用例。
-     * Get cases by createdBy
+     * Get cases by openedBy
      *
      * @param  string $account
      * @param  string $auto    no|unit|skip
@@ -450,7 +450,7 @@ class testcaseModel extends model
      */
     public function getByOpenedBy(string $account, string $auto = 'no', string $orderBy = 'id_desc', ?object $pager = null): array
     {
-        return $this->dao->findByOpenedBy($account)->from(TABLE_CASE)
+        return $this->dao->findByCreatedBy($account)->from(TABLE_CASE)
             ->andWhere('deleted')->eq('0')
             ->beginIF($auto != 'skip')->andWhere('product')->ne(0)->fi()
             ->beginIF($auto != 'skip' && $auto != 'unit')->andWhere('auto')->ne('unit')->fi()
@@ -750,8 +750,8 @@ class testcaseModel extends model
         $case = new stdClass();
         $case->reviewedBy     = $this->app->user->account;
         $case->reviewedDate   = substr($now, 0, 10);
-        $case->editedBy   = $this->app->user->account;
-        $case->editedDate = $now;
+        $case->lastEditedBy   = $this->app->user->account;
+        $case->lastEditedDate = $now;
         if($result == 'pass') $case->status = 'normal';
 
         $this->dao->update(TABLE_CASE)->data($case)->autoCheck()->where('id')->in(array_keys($oldCases))->exec();
@@ -899,8 +899,8 @@ class testcaseModel extends model
 
         $case = new stdclass();
         $case->branch         = $branchID;
-        $case->editedBy   = $this->app->user->account;
-        $case->editedDate = helper::now();
+        $case->lastEditedBy   = $this->app->user->account;
+        $case->lastEditedDate = helper::now();
 
         $this->dao->update(TABLE_CASE)->data($case)->where('id')->in(array_keys($oldCases))->exec();
         if(dao::isError()) return false;
@@ -938,8 +938,8 @@ class testcaseModel extends model
 
         $scene = new stdclass();
         $scene->branch         = $branchID;
-        $scene->editedBy   = $this->app->user->account;
-        $scene->editedDate = helper::now();
+        $scene->lastEditedBy   = $this->app->user->account;
+        $scene->lastEditedDate = helper::now();
 
         $this->dao->update(TABLE_SCENE)->data($scene)->where('id')->in(array_keys($oldScenes))->exec();
         if(dao::isError()) return false;
@@ -1000,8 +1000,8 @@ class testcaseModel extends model
 
         $case = new stdclass();
         $case->module         = $moduleID;
-        $case->editedBy   = $this->app->user->account;
-        $case->editedDate = helper::now();
+        $case->lastEditedBy   = $this->app->user->account;
+        $case->lastEditedDate = helper::now();
 
         $this->dao->update(TABLE_CASE)->data($case)->where('id')->in(array_keys($oldCases))->exec();
         if(dao::isError()) return false;
@@ -1039,8 +1039,8 @@ class testcaseModel extends model
 
         $scene = new stdclass();
         $scene->module         = $moduleID;
-        $scene->editedBy   = $this->app->user->account;
-        $scene->editedDate = helper::now();
+        $scene->lastEditedBy   = $this->app->user->account;
+        $scene->lastEditedDate = helper::now();
 
         $this->dao->update(TABLE_SCENE)->data($scene)->where('id')->in(array_keys($oldScenes))->exec();
         if(dao::isError()) return false;
@@ -1080,8 +1080,8 @@ class testcaseModel extends model
 
         $case = new stdClass();
         $case->type           = $type;
-        $case->editedBy   = $this->app->user->account;
-        $case->editedDate = helper::now();
+        $case->lastEditedBy   = $this->app->user->account;
+        $case->lastEditedDate = helper::now();
 
         $this->dao->update(TABLE_CASE)->data($case)->autoCheck()->where('id')->in(array_keys($oldCases))->exec();
         if(dao::isError()) return false;
@@ -1843,8 +1843,8 @@ class testcaseModel extends model
 
         $case = new stdclass();
         $case->scene          = $sceneID;
-        $case->editedBy   = $this->app->user->account;
-        $case->editedDate = helper::now();
+        $case->lastEditedBy   = $this->app->user->account;
+        $case->lastEditedDate = helper::now();
 
         $this->dao->update(TABLE_CASE)->data($case)->where('id')->in(array_keys($oldCases))->exec();
         if(dao::isError()) return false;
@@ -3122,7 +3122,7 @@ class testcaseModel extends model
         {
             $this->dao->update(TABLE_TESTRUN)
                 ->set('`caseVersion`')->eq($version)
-                ->set('editedDate')->eq(helper::now())
+                ->set('lastEditedDate')->eq(helper::now())
                 ->where('id')->in($testtaskCases)
                 ->exec();
         }

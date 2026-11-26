@@ -381,8 +381,8 @@ div
             (
                 item
                 (
-                    set::name($lang->story->createdBy),
-                    zget($users, $story->createdBy) . $lang->at . $story->createdDate
+                    set::name($lang->story->openedBy),
+                    zget($users, $story->openedBy) . $lang->at . $story->openedDate
                 ),
                 item
                 (
@@ -413,8 +413,8 @@ div
                 ),
                 item
                 (
-                    set::name($lang->story->editedBy),
-                    $story->editedBy ? zget($users, $story->editedBy) . $lang->at . $story->editedDate : $lang->noData
+                    set::name($lang->story->lastEditedBy),
+                    $story->lastEditedBy ? zget($users, $story->lastEditedBy) . $lang->at . $story->lastEditedDate : $lang->noData
                 )
             )
         )

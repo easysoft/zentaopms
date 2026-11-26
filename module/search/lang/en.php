@@ -66,7 +66,7 @@ $lang->searchObjects['testsuite'] = 'Test Suite';
 $lang->search->objectType = 'Item Type';
 $lang->search->objectID   = 'Item ID';
 $lang->search->content    = 'Content';
-$lang->search->createdDate  = 'Added on';
+$lang->search->addedDate  = 'Added on';
 
 $lang->search->index      = 'Full-Text Search';
 $lang->search->buildIndex = 'Rebuild Index';

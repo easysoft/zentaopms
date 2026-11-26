@@ -24,10 +24,10 @@ fields:
 - field: status
   note: 项目状态
   range: wait{2},doing{3},closed{1}
-- field: createdBy
+- field: openedBy
   note: 创建者
   range: admin{6}
-- field: createdDate
+- field: openedDate
   note: 创建日期
   range: 2023-01-01{6}
 - field: deleted

@@ -29,9 +29,9 @@ fields:
   range: '2024-01-01'
 - field: realEnd
   range: '2024-03-31'
-- field: createdBy
+- field: openedBy
   range: admin,user1,user2
-- field: createdDate
+- field: openedDate
   range: '2024-01-01 09:00:00'
 - field: closedBy
   range: ''

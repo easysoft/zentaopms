@@ -798,8 +798,8 @@ class ppmModel extends model
             $object->id          = $story->id;
             $object->title       = $story->title;
             $object->status      = $this->lang->story->statusList[$story->status];
-            $object->createdBy   = $story->createdBy;
-            $object->createdDate = $story->createdDate;
+            $object->createdBy   = $story->openedBy;
+            $object->createdDate = $story->openedDate;
             $object->assignedTo  = $story->assignedTo;
             $object->hasViewPriv = common::hasPriv('story', 'view');
 
@@ -814,15 +814,15 @@ class ppmModel extends model
             $object->id          = $task->id;
             $object->title       = $task->name;
             $object->status      = $this->lang->task->statusList[$task->status];
-            $object->createdBy   = $task->createdBy;
-            $object->createdDate = $task->createdDate;
+            $object->createdBy   = $task->openedBy;
+            $object->createdDate = $task->openedDate;
             $object->assignedTo  = $task->assignedTo;
             $object->hasViewPriv = common::hasPriv('task', 'view');
 
             $objectList[] = $object;
         }
 
-        $bugs = empty($relationList['bug']) ? array() : $this->loadModel('bug')->getByIdList(array_keys($relationList['bug']), '`id`, `title`, `status`, `createdBy`, `createdDate`, `assignedTo`', 'id_desc');
+        $bugs = empty($relationList['bug']) ? array() : $this->loadModel('bug')->getByIdList(array_keys($relationList['bug']), '`id`, `title`, `status`, `openedBy`, `openedDate`, `assignedTo`', 'id_desc');
         foreach($bugs as $bug)
         {
             $object = new stdClass();
@@ -830,8 +830,8 @@ class ppmModel extends model
             $object->id          = $bug->id;
             $object->title       = $bug->title;
             $object->status      = $this->lang->bug->statusList[$bug->status];
-            $object->createdBy   = $bug->createdBy;
-            $object->createdDate = $bug->createdDate;
+            $object->createdBy   = $bug->openedBy;
+            $object->createdDate = $bug->openedDate;
             $object->assignedTo  = $bug->assignedTo;
             $object->hasViewPriv = common::hasPriv('bug', 'view');
 

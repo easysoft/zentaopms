@@ -43,7 +43,7 @@ $storyTable->status->range('closed,closed,closed,closed,closed,closed,closed,clo
 $storyTable->deleted->range('0');
 $storyTable->title->range('需求标题1,需求标题2,需求标题3,需求标题4,需求标题5,需求标题6,需求标题7,需求标题8,需求标题9,需求标题10,需求标题11,需求标题12,需求标题13,需求标题14,需求标题15,需求标题16,需求标题17,需求标题18,需求标题19,需求标题20');
 $storyTable->vision->range('rnd');
-$storyTable->createdDate->range('`2024-01-01`{10},`2024-02-01`{10}');
+$storyTable->openedDate->range('`2024-01-01`{10},`2024-02-01`{10}');
 $storyTable->closedDate->range('`2024-01-01`{5},`2024-01-02`{5}');
 $storyTable->gen(20);
 

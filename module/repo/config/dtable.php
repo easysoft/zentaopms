@@ -9,7 +9,7 @@ $config->repo->dtable->fieldList['id']['type']  = 'id';
 
 $config->repo->dtable->fieldList['name']['name']  = 'name';
 $config->repo->dtable->fieldList['name']['title'] = $lang->repo->name;
-$config->repo->dtable->fieldList['name']['type']  = 'title';
+$config->repo->dtable->fieldList['name']['type']  = 'shortTitle';
 $config->repo->dtable->fieldList['name']['hint']  = '{desc}';
 
 $config->repo->dtable->fieldList['space']['name']     = 'spaceID';
@@ -36,6 +36,12 @@ $config->repo->dtable->fieldList['acl']['sortType'] = false;
 $config->repo->dtable->fieldList['acl']['width']    = '136';
 $config->repo->dtable->fieldList['acl']['hint']     = true;
 $config->repo->dtable->fieldList['acl']['map']      = $lang->repo->showAclList;
+
+$config->repo->dtable->fieldList['desc']['name']     = 'desc';
+$config->repo->dtable->fieldList['desc']['title']    = $lang->repo->desc;
+$config->repo->dtable->fieldList['desc']['type']     = 'desc';
+$config->repo->dtable->fieldList['desc']['sortType'] = false;
+$config->repo->dtable->fieldList['desc']['hint']     = true;
 
 $config->repo->dtable->fieldList['path']['name']  = 'codePath';
 $config->repo->dtable->fieldList['path']['title'] = $lang->repo->path;
@@ -357,11 +363,11 @@ $config->repo->reviewDtable->fieldList['type']['map']  += $lang->bug->typeList;
 
 $config->repo->reviewDtable->fieldList['status']['map'] = $lang->bug->statusList;
 
-$config->repo->reviewDtable->fieldList['createdBy']['type'] = 'user';
+$config->repo->reviewDtable->fieldList['openedBy']['type'] = 'user';
 
 $config->repo->reviewDtable->fieldList['assignedTo']['type'] = 'user';
 
-$config->repo->reviewDtable->fieldList['createdDate']['type'] = 'datetime';
+$config->repo->reviewDtable->fieldList['openedDate']['type'] = 'datetime';
 
 $config->repo->dtable->tag = new stdclass();
 $config->repo->dtable->tag->fieldList['name']['title']    = $lang->repo->tag;
@@ -372,7 +378,7 @@ $config->repo->dtable->tag->fieldList['name']['width']    = 250;
 $config->repo->dtable->tag->fieldList['name']['order']    = 10;
 $config->repo->dtable->tag->fieldList['name']['group']    = 1;
 
-$config->repo->dtable->tag->fieldList['createdDate']['title']      = $lang->repo->createdDate;
+$config->repo->dtable->tag->fieldList['createdDate']['title']      = $lang->repo->openedDate;
 $config->repo->dtable->tag->fieldList['createdDate']['type']       = 'datetime';
 $config->repo->dtable->tag->fieldList['createdDate']['formatDate'] = 'YYYY-MM-dd hh:mm';
 $config->repo->dtable->tag->fieldList['createdDate']['order']      = 30;

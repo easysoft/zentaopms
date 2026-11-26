@@ -14,7 +14,7 @@ $project->model->range('[],scrum,waterfall,kanban');
 $project->parent->range('0');
 $project->path->range('`,1,`, `,1,2,`, `,1,3,`, `,1,4,`');
 $project->status->range('doing');
-$project->createdBy->range('admin,user1');
+$project->openedBy->range('admin,user1');
 $project->begin->range('(-3M)-(+M):1D')->type('timestamp')->format('YY/MM/DD');
 $project->end->range('(+5w)-(+2M):1D')->type('timestamp')->format('YY/MM/DD');
 $project->gen(4);

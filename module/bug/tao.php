@@ -45,8 +45,8 @@ class bugTao extends bugModel
         if($browseType == 'bysearch')    return $this->getBySearch('bug', $productIdList, $branch, $projectID, 0, $queryID, '', $orderBy, $pager);
         if($browseType == 'needconfirm') return $this->getNeedConfirmList($productIdList, $projectID, $executionIdList, $branch, $moduleIdList, $orderBy, $pager);
 
-        $editedDate = '';
-        if($browseType == 'longlifebugs') $editedDate = date(DT_DATE1, time() - $this->config->bug->longlife * 24 * 3600);
+        $lastEditedDate = '';
+        if($browseType == 'longlifebugs') $lastEditedDate = date(DT_DATE1, time() - $this->config->bug->longlife * 24 * 3600);
 
         $bugIdListAssignedByMe = array();
         if($browseType == 'assignedbyme') $bugIdListAssignedByMe = $this->dao->select('`objectID`')->from(TABLE_ACTION)->where('`objectType`')->eq('bug')->andWhere('action')->eq('assigned')->andWhere('actor')->eq($this->app->user->account)->fetchPairs();
@@ -62,7 +62,7 @@ class bugTao extends bugModel
             ->beginIF(!$this->app->user->admin)->andWhere('project')->in('0,' . $this->app->user->view->projects)->fi()
 
             ->beginIF($browseType == 'assigntome')->andWhere('`assignedTo`')->eq($this->app->user->account)->fi()
-            ->beginIF($browseType == 'openedbyme')->andWhere('`createdBy`')->eq($this->app->user->account)->fi()
+            ->beginIF($browseType == 'openedbyme')->andWhere('`openedBy`')->eq($this->app->user->account)->fi()
             ->beginIF($browseType == 'resolvedbyme')->andWhere('`resolvedBy`')->eq($this->app->user->account)->fi()
             ->beginIF($browseType == 'assigntonull')->andWhere('`assignedTo`')->eq('')->fi()
             ->beginIF($browseType == 'unconfirmed')->andWhere('confirmed')->eq(0)->fi()
@@ -75,8 +75,8 @@ class bugTao extends bugModel
             ->beginIF($browseType == 'feedback')->andWhere('feedback')->ne('0')->fi()
 
             ->beginIF($browseType == 'longlifebugs')
-            ->andWhere('`editedDate`')->lt($editedDate)
-            ->andWhere('`createdDate`')->lt($editedDate)
+            ->andWhere('`lastEditedDate`')->lt($lastEditedDate)
+            ->andWhere('`openedDate`')->lt($lastEditedDate)
             ->andWhere('status')->ne('closed')
             ->fi()
 

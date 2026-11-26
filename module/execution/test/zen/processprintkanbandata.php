@@ -48,7 +48,7 @@ $execution->name->range('项目集1,项目1,迭代1,迭代2,迭代3,看板1,看�
 $execution->type->range('program,project,sprint{3},kanban{5}');
 $execution->parent->range('0,1,2{8}');
 $execution->status->range('wait{3},doing{7}');
-$execution->createdBy->range('admin,user1');
+$execution->openedBy->range('admin,user1');
 $execution->begin->range('20220112 000000:0')->type('timestamp')->format('YY/MM/DD');
 $execution->end->range('20220212 000000:0')->type('timestamp')->format('YY/MM/DD');
 $execution->gen(10);

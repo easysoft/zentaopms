@@ -3929,8 +3929,8 @@ class kanbanModel extends model
     public function updateRegion(int $regionID): bool
     {
         $region = new stdclass();
-        $region->editedBy   = $this->app->user->account;
-        $region->editedDate = helper::now();
+        $region->lastEditedBy   = $this->app->user->account;
+        $region->lastEditedDate = helper::now();
         $region->name           = trim($this->post->name);
 
         $oldRegion = $this->getRegionById($regionID);

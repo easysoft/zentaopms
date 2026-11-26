@@ -59,7 +59,7 @@ class scoreModelTest extends baseTest
             {
                 $param = new stdclass();
                 $param->id       = $objectID;
-                $param->createdBy = 'admin';
+                $param->openedBy = 'admin';
                 $param->severity = 1;
             }
         }
@@ -131,7 +131,7 @@ class scoreModelTest extends baseTest
             {
                 $object = new stdclass();
                 $object->id       = $param;
-                $object->createdBy = 'admin';
+                $object->openedBy = 'admin';
                 $object->severity = 1;
             }
         }

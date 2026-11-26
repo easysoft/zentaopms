@@ -29,7 +29,7 @@ fields:
   range: 'admin{3},user1{2},user2{2},user3{2},[]{1}'
   note: 项目经理
 
-- field: createdBy
+- field: openedBy
   range: 'admin{2},user1{2},user2{2},user3{2},user4{2}'
   note: 创建者
 

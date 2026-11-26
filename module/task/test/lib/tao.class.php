@@ -88,13 +88,13 @@ class taskTaoTest extends baseTest
         if(!$task->assignedDate)   $task->assignedDate = '';
         if(!$task->closedDate)     $task->closedDate = '';
         if(!$task->canceledDate)   $task->canceledDate = '';
-        if(!$task->editedDate) $task->editedDate = '';
+        if(!$task->lastEditedDate) $task->lastEditedDate = '';
 
         $task->finishedDate   = abs($now - strtotime($task->finishedDate));
         $task->assignedDate   = abs($now - strtotime($task->assignedDate));
         $task->closedDate     = abs($now - strtotime($task->closedDate));
         $task->canceledDate   = abs($now - strtotime($task->canceledDate));
-        $task->editedDate = abs($now - strtotime($task->editedDate));
+        $task->lastEditedDate = abs($now - strtotime($task->lastEditedDate));
 
         return $task;
     }

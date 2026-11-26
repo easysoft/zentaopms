@@ -348,14 +348,14 @@ fields:
   postfix: ""
   loop: 0
   format: ""
-- field: createdBy
+- field: openedBy
   note: 创建者
   range: admin{2},user1{1},user2{1},user3{1}
   prefix: ""
   postfix: ""
   loop: 0
   format: ""
-- field: createdDate
+- field: openedDate
   note: 创建日期
   range: "2023-12-01 10:00:00{1},2023-12-15 14:30:00{1},2024-01-01 09:00:00{1},2024-01-15 16:00:00{1},2024-02-01 11:30:00{1}"
   prefix: ""
@@ -369,14 +369,14 @@ fields:
   postfix: ""
   loop: 0
   format: ""
-- field: editedBy
+- field: lastEditedBy
   note: 最后编辑者
   range: admin{2},user1{1},user2{1},user3{1}
   prefix: ""
   postfix: ""
   loop: 0
   format: ""
-- field: editedDate
+- field: lastEditedDate
   note: 最后编辑日期
   range: "2024-01-15 10:00:00{1},2024-02-15 14:30:00{1},2024-03-15 09:00:00{1},2024-04-15 16:00:00{1},2024-05-15 11:30:00{1}"
   prefix: ""

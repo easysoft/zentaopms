@@ -90,8 +90,8 @@ class file extends control
                 /* Compress image for jpg and bmp. */
                 $file = $this->file->compressImage($file);
 
-                $file['createdBy']    = $this->app->user->account;
-                $file['createdDate']  = helper::today();
+                $file['addedBy']    = $this->app->user->account;
+                $file['addedDate']  = helper::today();
                 $file['objectType'] = $objectType;
                 $file['objectID']   = $objectID;
                 $file['extra']      = $extra;
@@ -614,7 +614,7 @@ class file extends control
             {
                 if($this->viewType === 'json')
                 {
-                    $this->send(array('result' => 'success', 'file' => array('id' => $file->id, 'title' => $file->title, 'extension' => $file->extension, 'size' => $file->size, 'gid' => $file->gid, 'createdBy' => $file->createdBy, 'createdDate' => $file->createdDate, 'objectType' => $file->objectType, 'objectID' => $file->objectID)));
+                    $this->send(array('result' => 'success', 'file' => array('id' => $file->id, 'title' => $file->title, 'extension' => $file->extension, 'size' => $file->size, 'gid' => $file->gid, 'addedBy' => $file->addedBy, 'addedDate' => $file->addedDate, 'objectType' => $file->objectType, 'objectID' => $file->objectID)));
                     return;
                 }
 
@@ -632,7 +632,7 @@ class file extends control
 
         if($this->viewType === 'json')
         {
-            echo json_encode(array('result' => 'success', 'data' => array('id' => $file->id, 'title' => $file->title, 'extension' => $file->extension, 'size' => $file->size, 'realPath' => $file->realPath, 'gid' => $file->gid, 'createdBy' => $file->createdBy, 'createdDate' => $file->createdDate, 'objectType' => $file->objectType, 'objectID' => $file->objectID)));
+            echo json_encode(array('result' => 'success', 'data' => array('id' => $file->id, 'title' => $file->title, 'extension' => $file->extension, 'size' => $file->size, 'realPath' => $file->realPath, 'gid' => $file->gid, 'addedBy' => $file->addedBy, 'addedDate' => $file->addedDate, 'objectType' => $file->objectType, 'objectID' => $file->objectID)));
             return;
         }
 

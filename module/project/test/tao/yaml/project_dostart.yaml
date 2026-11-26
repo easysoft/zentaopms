@@ -66,19 +66,19 @@ fields:
   note: 预算
   range: [0{5},10000{2},50000{2},100000{1}]
   format: ""
-- field: createdBy
+- field: openedBy
   note: 创建者
   range: [admin,user1,user2{8}]
   format: ""
-- field: createdDate
+- field: openedDate
   note: 创建日期
   range: 2024-01-01 00:00:00-2024-12-31 23:59:59
   format: YYYY-MM-DD hh:mm:ss
-- field: editedBy
+- field: lastEditedBy
   note: 最后编辑者
   range: [admin{5},user1{3},user2{2}]
   format: ""
-- field: editedDate
+- field: lastEditedDate
   note: 最后编辑日期
   range: 2024-01-01 00:00:00-2024-12-31 23:59:59
   format: YYYY-MM-DD hh:mm:ss

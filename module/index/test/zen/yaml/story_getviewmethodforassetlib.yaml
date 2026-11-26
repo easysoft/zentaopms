@@ -49,9 +49,9 @@ fields:
   range: 0
 - field: fromVersion
   range: 1
-- field: createdBy
+- field: openedBy
   range: admin
-- field: createdDate
+- field: openedDate
   range: '2023-01-01 10:00:00'
 - field: assignedTo
   range: ''
@@ -59,9 +59,9 @@ fields:
   range: '0000-00-00 00:00:00'
 - field: approvedDate
   range: '0000-00-00'
-- field: editedBy
+- field: lastEditedBy
   range: ''
-- field: editedDate
+- field: lastEditedDate
   range: '0000-00-00 00:00:00'
 - field: changedBy
   range: ''

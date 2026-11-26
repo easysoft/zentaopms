@@ -831,11 +831,11 @@ class upgradeTao extends upgradeModel
         $project->realEnd        = zget($sprint, 'realEnd', '');
         $project->PM             = $sprint->PM;
         $project->auth           = 'extend';
-        $project->createdBy       = $account;
-        $project->createdDate     = $now;
+        $project->openedBy       = $account;
+        $project->openedDate     = $now;
         $project->openedVersion  = $this->config->version;
-        $project->editedBy   = $account;
-        $project->editedDate = $now;
+        $project->lastEditedBy   = $account;
+        $project->lastEditedDate = $now;
         $project->grade          = 2;
         $project->acl            = $sprint->acl == 'open' ? 'open' : 'private';
         $project->storyType      = 'story';
@@ -845,8 +845,8 @@ class upgradeTao extends upgradeModel
             $project->multiple   = '0';
             $project->code       = $sprint->code;
             $project->team       = $sprint->team;
-            $project->createdBy   = $sprint->createdBy;
-            $project->createdDate = $sprint->createdDate;
+            $project->openedBy   = $sprint->openedBy;
+            $project->openedDate = $sprint->openedDate;
         }
 
         if(helper::isZeroDate($project->realBegan)) unset($project->realBegan);

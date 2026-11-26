@@ -19,7 +19,7 @@ include dirname(__FILE__, 2) . '/lib/model.class.php';
 $timestamp = time();
 $docTable = zenData('doc')->loadYaml('doc');
 $docTable->editingDate->range("`{\"admin\": $timestamp}`, `{\"user1\": $timestamp}`");
-$docTable->createdBy->range('user1{2},admin');
+$docTable->addedBy->range('user1{2},admin');
 $docTable->gen(3);
 
 zenData('user')->gen(5);

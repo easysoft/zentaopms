@@ -64,8 +64,8 @@ class testcaseZenTest extends baseTest
             $case->id = $caseID;
             $case->status = $status;
             $case->reviewedDate = substr($now, 0, 10);
-            $case->editedBy = 'admin';
-            $case->editedDate = $now;
+            $case->lastEditedBy = 'admin';
+            $case->lastEditedDate = $now;
 
             if(isset($_POST['reviewedBy']) && is_array($_POST['reviewedBy']))
             {
@@ -329,7 +329,7 @@ class testcaseZenTest extends baseTest
 
     /**
      * 测试根据创建者获取用例。
-     * Test get cases by createdBy.
+     * Test get cases by openedBy.
      *
      * @param  string $account
      * @param  string $auto
@@ -607,7 +607,7 @@ class testcaseZenTest extends baseTest
         $case->expects        = array('这是用例预期结果1');
         $case->stepType       = array('step');
         $case->comment        = '';
-        $case->editedDate = $oldCase->editedDate;
+        $case->lastEditedDate = $oldCase->lastEditedDate;
         $case->product        = $oldCase->product;
         $case->branch         = $oldCase->branch;
         $case->module         = $oldCase->module;
@@ -920,7 +920,7 @@ class testcaseZenTest extends baseTest
         $case->title          = $oldCase->title;
         $case->color          = $oldCase->color;
         $case->precondition   = $oldCase->precondition;
-        $case->editedDate = $oldCase->editedDate;
+        $case->lastEditedDate = $oldCase->lastEditedDate;
         $case->product        = $objectType == 'product' ? $objectID : $oldCase->product;
         $case->module         = $oldCase->module;
         $case->story          = $objectType == 'story' ? $objectID : $oldCase->story;
@@ -931,7 +931,7 @@ class testcaseZenTest extends baseTest
         $case->keywords       = $oldCase->keywords;
         $case->version        = $oldCase->version + 1;
         $case->linkCase       = $oldCase->linkCase;
-        $case->editedBy   = $oldCase->editedBy;
+        $case->lastEditedBy   = $oldCase->lastEditedBy;
         $case->branch         = $oldCase->branch;
 
         $this->objectModel->updateCase2Project($oldCase, $case);
@@ -1239,7 +1239,7 @@ class testcaseZenTest extends baseTest
         $case->stepType       = array('step');
         $case->expects        = array('这是用例预期结果1');
         $case->comment        = '';
-        $case->editedDate = $oldCase->editedDate;
+        $case->lastEditedDate = $oldCase->lastEditedDate;
         $case->product        = $oldCase->product;
         $case->module         = $oldCase->module;
         $case->story          = $oldCase->story;
@@ -1297,8 +1297,8 @@ class testcaseZenTest extends baseTest
             $libCaseID = 0;
             if(empty($libCases[$caseID]))
             {
-                $libCase->createdBy   = $tester->app->user->account;
-                $libCase->createdDate = helper::now();
+                $libCase->openedBy   = $tester->app->user->account;
+                $libCase->openedDate = helper::now();
             }
             else
             {
@@ -1306,8 +1306,8 @@ class testcaseZenTest extends baseTest
                 $libCaseID   = $libCaseList[0];
 
                 $libCase->id             = $libCaseID;
-                $libCase->editedBy   = $tester->app->user->account;
-                $libCase->editedDate = helper::now();
+                $libCase->lastEditedBy   = $tester->app->user->account;
+                $libCase->lastEditedDate = helper::now();
                 $libCase->version        = (int)$libCases[$case->id][$libCaseID]->version + 1;
             }
 
@@ -3566,8 +3566,8 @@ class testcaseZenTest extends baseTest
                 $testcase->product = $productID;
                 $testcase->project = 0;
                 $testcase->execution = 0;
-                $testcase->createdBy = $account;
-                $testcase->createdDate = $now;
+                $testcase->openedBy = $account;
+                $testcase->openedDate = $now;
                 $testcase->status = 'normal';
                 $testcase->version = 1;
                 $testcase->storyVersion = 0;
@@ -3652,16 +3652,16 @@ class testcaseZenTest extends baseTest
 
         if(!isset($libCases[$case->id]))
         {
-            $libCase->createdBy   = $tester->app->user->account;
-            $libCase->createdDate = helper::now();
+            $libCase->openedBy   = $tester->app->user->account;
+            $libCase->openedDate = helper::now();
         }
         else
         {
             $libCaseList = array_keys($libCases[$case->id]);
             $libCaseID   = $libCaseList[0];
             $libCase->id             = $libCaseID;
-            $libCase->editedBy   = $tester->app->user->account;
-            $libCase->editedDate = helper::now();
+            $libCase->lastEditedBy   = $tester->app->user->account;
+            $libCase->lastEditedDate = helper::now();
             $libCase->version        = (int)$libCases[$case->id][$libCaseID]->version + 1;
         }
 
@@ -3994,8 +3994,8 @@ class testcaseZenTest extends baseTest
                 'type' => '',
                 'pri' => '',
                 'keywords' => '',
-                'createdBy' => '',
-                'editedBy' => ''
+                'openedBy' => '',
+                'lastEditedBy' => ''
             );
         }
 

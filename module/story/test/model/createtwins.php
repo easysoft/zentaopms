@@ -67,8 +67,8 @@ $data1->keywords    = '';
 $data1->type        = 'story';
 $data1->status      = 'active';
 $data1->version     = 1;
-$data1->createdBy    = 'admin';
-$data1->createdDate  = date('Y-m-d H:i:s');
+$data1->openedBy    = 'admin';
+$data1->openedDate  = date('Y-m-d H:i:s');
 $data1->mailto      = '';
 $data1->reviewer[]  = 'admin';
 

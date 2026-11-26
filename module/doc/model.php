@@ -37,7 +37,7 @@ class docModel extends model
         $action = strtolower($action);
 
         if(!empty($doc->frozen) && in_array($action, array('edit', 'delete'))) return false;
-        if($action == 'movedoc') return $doc->createdBy == $app->user->account;
+        if($action == 'movedoc') return $doc->addedBy == $app->user->account;
         return true;
     }
 
@@ -458,8 +458,8 @@ class docModel extends model
         {
             $libCreatedBy = $this->dao->select('*')->from(TABLE_ACTION)->where('`objectType`')->eq('doclib')->andWhere('`objectID`')->eq($libID)->andWhere('action')->eq('created')->fetch('actor');
 
-            $createdBy = $this->dao->findById($oldLib->project)->from(TABLE_PROJECT)->fetch('createdBy');
-            if($lib->acl == 'private' && $lib->acl == 'custom') $lib->users .= ',' . $libCreatedBy ? $libCreatedBy : $createdBy;
+            $openedBy = $this->dao->findById($oldLib->project)->from(TABLE_PROJECT)->fetch('openedBy');
+            if($lib->acl == 'private' && $lib->acl == 'custom') $lib->users .= ',' . $libCreatedBy ? $libCreatedBy : $openedBy;
         }
         if($oldLib->acl != $lib->acl && $lib->acl == 'open') $lib->users = '';
 
@@ -604,7 +604,7 @@ class docModel extends model
             ->andWhere('t1.`templateType`')->eq('')
             ->andWhere('t1.vision')->in($this->config->vision)
             ->beginIF($this->config->doc->notArticleType)->andWhere('t1.type')->notIN($this->config->doc->notArticleType)->fi()
-            ->andWhere('t1.`createdBy`', 1)->eq($this->app->user->account)
+            ->andWhere('t1.`addedBy`', 1)->eq($this->app->user->account)
             ->orWhere('t1.id')->in(array_keys($docIDList))
             ->markRight(1)
             ->orderBy($sort)
@@ -680,11 +680,11 @@ class docModel extends model
             ->where('t2.type')->eq('docTemplate')
             ->andWhere('t1.`builtIn`')->eq('0')
             ->andWhere('t1.vision')->eq($this->config->vision)
-            ->beginIF(!$this->app->user->admin)->andWhere("(t1.`status` = 'normal' or (t1.`status` = 'draft' and t1.`createdBy`='{$this->app->user->account}'))")->fi()
+            ->beginIF(!$this->app->user->admin)->andWhere("(t1.`status` = 'normal' or (t1.`status` = 'draft' and t1.`addedBy`='{$this->app->user->account}'))")->fi()
             ->beginIF($libID)->andWhere('t1.lib')->eq($libID)->fi()
             ->beginIF($type == 'draft')->andWhere('t1.status')->eq('draft')->fi()
             ->beginIF($type == 'released')->andWhere('t1.status')->eq('normal')->fi()
-            ->beginIF($type == 'createdByMe')->andWhere('t1.`createdBy`')->eq($this->app->user->account)->fi()
+            ->beginIF($type == 'createdByMe')->andWhere('t1.`addedBy`')->eq($this->app->user->account)->fi()
             ->beginIF($searchName)->andWhere('t1.title')->like("%{$searchName}%")->fi()
             ->orderBy($orderBy)
             ->page($pager)
@@ -747,8 +747,8 @@ class docModel extends model
             ->andWhere('vision')->eq($this->config->vision)
             ->andWhere('`templateType`')->eq('')
             ->andWhere('id')->in($docIdList)
-            ->beginIF($browseType == 'all')->andWhere("(status = 'normal' or (status = 'draft' and `createdBy`='{$this->app->user->account}'))")->fi()
-            ->beginIF($browseType == 'draft')->andWhere('status')->eq('draft')->andWhere('`createdBy`')->eq($this->app->user->account)->fi()
+            ->beginIF($browseType == 'all')->andWhere("(status = 'normal' or (status = 'draft' and `addedBy`='{$this->app->user->account}'))")->fi()
+            ->beginIF($browseType == 'draft')->andWhere('status')->eq('draft')->andWhere('`addedBy`')->eq($this->app->user->account)->fi()
             ->orderBy($orderBy)
             ->page($pager)
             ->fetchAll('id',false);
@@ -790,7 +790,7 @@ class docModel extends model
             ->andWhere('t1.vision')->eq($this->config->vision)
             ->beginIF(!$queryTemplate)->andWhere('t1.`templateType`')->eq('')->andWhere('t2.type')->eq('doc')->fi()
             ->beginIF($queryTemplate)->andWhere('t1.`templateType`')->ne('')->andWhere('t1.`builtIn`')->eq('0')->andWhere('t2.type')->eq('docTemplate')->fi()
-            ->andWhere("(t1.status = 'normal' or (t1.status = 'draft' and t1.`createdBy`='{$this->app->user->account}'))")
+            ->andWhere("(t1.status = 'normal' or (t1.status = 'draft' and t1.`addedBy`='{$this->app->user->account}'))")
             ->andWhere("(t2.deleted = '0' or t1.parent != '0')")
             ->beginIF(!empty($excludeID))->andWhere("NOT FIND_IN_SET('{$excludeID}', t1.`path`)")->andWhere('t1.id')->ne($excludeID)->fi()
             ->orderBy('t1.`order` asc, t1.id asc')
@@ -802,7 +802,7 @@ class docModel extends model
             ->andWhere('t1.vision')->eq($this->config->vision)
             ->beginIF(!$queryTemplate)->andWhere('t1.`templateType`')->eq('')->fi()
             ->beginIF($queryTemplate)->andWhere('t1.`templateType`')->ne('')->andWhere('`builtIn`')->eq('0')->fi()
-            ->andWhere("(t1.status = 'normal' or (t1.status = 'draft' and t1.`createdBy`='{$this->app->user->account}'))")
+            ->andWhere("(t1.status = 'normal' or (t1.status = 'draft' and t1.`addedBy`='{$this->app->user->account}'))")
             ->andWhere('t1.module')->in(array('0', ''))
             ->beginIF(!empty($excludeID))->andWhere("NOT FIND_IN_SET('{$excludeID}', t1.`path`)")->andWhere('t1.id')->ne($excludeID)->fi()
             ->orderBy('`order` asc, id_asc')
@@ -930,7 +930,7 @@ class docModel extends model
             ->andWhere('t1.vision')->eq($this->config->vision)
             ->beginIF(!$queryTemplate)->andWhere('t1.`templateType`')->eq('')->fi()
             ->beginIF($queryTemplate)->andWhere('t1.`templateType`')->ne('')->andWhere('t1.`builtIn`')->eq('0')->fi()
-            ->andWhere("(t1.status = 'normal' or (t1.status = 'draft' and t1.`createdBy`='{$this->app->user->account}'))");
+            ->andWhere("(t1.status = 'normal' or (t1.status = 'draft' and t1.`addedBy`='{$this->app->user->account}'))");
 
         if($hasModule)
         {
@@ -946,7 +946,7 @@ class docModel extends model
         $query->beginIF(!empty($excludeID))->andWhere("NOT FIND_IN_SET('{$excludeID}', t1.`path`)")->andWhere('t1.id')->ne($excludeID)->fi()
               ->beginIF($filterType === 'draft')->andWhere('t1.status')->eq('draft')->fi()
               ->beginIF($filterType === 'collect')->andWhere('t4.actor')->eq($this->app->user->account)->fi()
-              ->beginIF($filterType === 'createdByMe')->andWhere('t1.`createdBy`')->eq($this->app->user->account)->fi()
+              ->beginIF($filterType === 'createdByMe')->andWhere('t1.`addedBy`')->eq($this->app->user->account)->fi()
               ->beginIF($filterType === 'editedByMe')->andWhere('t1.`editedBy`')->eq($this->app->user->account)->fi()
               ->beginIF(!empty($searchCond))->andWhere('(' . implode(' OR ', $searchCond) . ')')->fi();
 
@@ -1004,8 +1004,8 @@ class docModel extends model
             ->andWhere('vision')->eq($this->config->vision)
             ->andWhere('`templateType`')->eq('')
             ->andWhere('id')->in($docIdList)
-            ->beginIF($filterType === 'draft')->andWhere('status')->eq('draft')->andWhere('`createdBy`')->eq($this->app->user->account)->fi()
-            ->beginIF($filterType === 'createdByMe')->andWhere('`createdBy`')->eq($this->app->user->account)->fi()
+            ->beginIF($filterType === 'draft')->andWhere('status')->eq('draft')->andWhere('`addedBy`')->eq($this->app->user->account)->fi()
+            ->beginIF($filterType === 'createdByMe')->andWhere('`addedBy`')->eq($this->app->user->account)->fi()
             ->beginIF($filterType === 'editedByMe')->andWhere('`editedBy`')->eq($this->app->user->account)->fi()
             ->beginIF(!empty($searchCond))->andWhere('(' . implode(' OR ', $searchCond) . ')')->fi()
             ->fetch('cnt');
@@ -1060,7 +1060,7 @@ class docModel extends model
         $doc->editable = false;
 
         $isOpen = $doc->acl == 'open';
-        $isAuthorOrAdmin = $doc->createdBy == $currentAccount || ($this->app->user->admin && $spaceType !== 'mine');
+        $isAuthorOrAdmin = $doc->addedBy == $currentAccount || ($this->app->user->admin && $spaceType !== 'mine');
         $isInReadUsers = strpos(",$doc->readUsers,", ",$currentAccount,") !== false;
         $isInEditUsers = strpos(",$doc->users,", ",$currentAccount,") !== false;
         if($isOpen || $isAuthorOrAdmin || $isInReadUsers || $isInEditUsers)
@@ -1128,7 +1128,7 @@ class docModel extends model
             $doc->editable   = false;
 
             $isOpen          = $doc->acl == 'open';
-            $isAuthorOrAdmin = $doc->acl == 'private' && ($doc->createdBy == $currentAccount || ($this->app->user->admin));
+            $isAuthorOrAdmin = $doc->acl == 'private' && ($doc->addedBy == $currentAccount || ($this->app->user->admin));
             $isInReadUsers   = strpos(",$doc->readUsers,", ",$currentAccount,") !== false;
             $isInEditUsers   = strpos(",$doc->users,", ",$currentAccount,") !== false;
             if($isOpen || $isAuthorOrAdmin || $isInReadUsers || $isInEditUsers)
@@ -1183,12 +1183,12 @@ class docModel extends model
      */
     private function appendDocFilters(object $dao, string $browseType, string $queryString, string $filterType, array $hasPrivDocIdList, string $filterDocs, string $appendDocs, string $orderBy): object
     {
-        $dao->beginIF(in_array($browseType, array('all', 'bysearch')))->andWhere("(t1.status = 'normal' or (t1.status = 'draft' and t1.`createdBy`='{$this->app->user->account}'))")->fi()
-            ->beginIF($browseType == 'draft')->andWhere('t1.status')->eq('draft')->andWhere('t1.`createdBy`')->eq($this->app->user->account)->fi()
+        $dao->beginIF(in_array($browseType, array('all', 'bysearch')))->andWhere("(t1.status = 'normal' or (t1.status = 'draft' and t1.`addedBy`='{$this->app->user->account}'))")->fi()
+            ->beginIF($browseType == 'draft')->andWhere('t1.status')->eq('draft')->andWhere('t1.`addedBy`')->eq($this->app->user->account)->fi()
             ->beginIF($browseType == 'bysearch')->andWhere($queryString)->fi()
             ->beginIF($browseType == 'bykeyword')->andWhere('t1.status')->eq('normal')->fi()
             ->beginIF($browseType == 'bykeyword' && $queryString)->andWhere('t1.title')->like("%$queryString%")->fi()
-            ->beginIF($filterType == 'createdByMe')->andWhere('t1.`createdBy`')->eq($this->app->user->account)->fi()
+            ->beginIF($filterType == 'createdByMe')->andWhere('t1.`addedBy`')->eq($this->app->user->account)->fi()
             ->beginIF($filterType == 'editedByMe')->andWhere('t1.`editedBy`')->eq($this->app->user->account)->fi()
             ->beginIF(!empty($hasPrivDocIdList))->andWhere('t1.id')->in($hasPrivDocIdList)->fi()
             ->beginIF($filterDocs)->andWhere('t1.id')->notIN($filterDocs)->fi()
@@ -1238,7 +1238,7 @@ class docModel extends model
                 ->andWhere('t1.`templateType`')->eq('')
                 ->andWhere('t1.vision')->eq($this->config->vision)
                 ->andWhere('t1.type')->in($this->config->doc->docTypes)
-                ->beginIF($type == 'createdby')->andWhere('t1.`createdBy`')->eq($this->app->user->account)->fi()
+                ->beginIF($type == 'createdby')->andWhere('t1.`addedBy`')->eq($this->app->user->account)->fi()
                 ->beginIF(!common::hasPriv('doc', 'productSpace'))->andWhere('t2.type')->ne('product')->fi()
                 ->beginIF(!common::hasPriv('doc', 'projectSpace'))->andWhere('t2.type')->notIN('project,execution')->fi()
                 ->beginIF(!common::hasPriv('doc', 'teamSpace'))->andWhere('t2.type')->ne('custom')->fi();
@@ -1366,7 +1366,7 @@ class docModel extends model
             }
         }
 
-        $docs = $this->dao->select("`id`,`createdBy`,`type`,`lib`,`acl`,`users`,`readUsers`,`groups`,`readGroups`,`status`,`path`,`deleted`")->from(TABLE_DOC)
+        $docs = $this->dao->select("`id`,`addedBy`,`type`,`lib`,`acl`,`users`,`readUsers`,`groups`,`readGroups`,`status`,`path`,`deleted`")->from(TABLE_DOC)
             ->where('vision')->eq($this->config->vision)
             ->andWhere('`templateType`')->eq('')
             ->beginIF(!empty($modules))->andWhere('module')->in($modules)->fi()
@@ -1412,8 +1412,8 @@ class docModel extends model
                 ->andWhere('`objectID`')->eq($docID)
                 ->andWhere('action')->eq('releaseddoc')
                 ->fetch();
-            $doc->releasedBy   = $releaseInfo ? $releaseInfo->actor : $doc->createdBy;
-            $doc->releasedDate = $releaseInfo ? $releaseInfo->date : $doc->createdDate;
+            $doc->releasedBy   = $releaseInfo ? $releaseInfo->actor : $doc->addedBy;
+            $doc->releasedDate = $releaseInfo ? $releaseInfo->date : $doc->addedDate;
         }
 
         return $this->processDoc($doc, (int)$version, $setImgSize);
@@ -1433,7 +1433,7 @@ class docModel extends model
         $docContent = $this->dao->select('*')->from(TABLE_DOCCONTENT)->where('doc')->eq($docID)->andWhere('version')->eq($version)->fetch();
         if($docContent)
         {
-            $docContent->createdDate  = empty($docContent->createdDate)  ? null : $docContent->createdDate;
+            $docContent->addedDate  = empty($docContent->addedDate)  ? null : $docContent->addedDate;
             $docContent->editedDate = empty($docContent->editedDate) ? null : $docContent->editedDate;
             $docContent->title      = htmlspecialchars_decode($docContent->title);
             return $docContent;
@@ -1715,8 +1715,8 @@ class docModel extends model
         $space->parent    = $parent;
         $space->name      = $this->lang->doctemplate->$code;
         $space->acl       = 'open';
-        $space->createdBy   = 'system';
-        $space->createdDate = helper::now();
+        $space->addedBy   = 'system';
+        $space->addedDate = helper::now();
 
         return $space;
     }
@@ -1740,14 +1740,14 @@ class docModel extends model
             ->andWhere('vision')->eq($this->config->vision)
             ->beginIF($type == 'all')->andWhere('type')->in('mine,custom')->fi()
             ->beginIF($type != 'all')->andWhere('type')->eq($type)->fi()
-            ->beginIF($type == 'mine')->andWhere('`createdBy`')->eq($this->app->user->account)->fi()
+            ->beginIF($type == 'mine')->andWhere('`addedBy`')->eq($this->app->user->account)->fi()
             ->orderBy('type_desc')
             ->fetchAll('', false);
 
         $pairs = array();
         foreach($objectLibs as $key => $lib)
         {
-            if($lib->type === 'mine' && $lib->createdBy != $this->app->user->account)
+            if($lib->type === 'mine' && $lib->addedBy != $this->app->user->account)
             {
                 unset($objectLibs[$key]);
                 continue;
@@ -1821,7 +1821,7 @@ class docModel extends model
                 ->andWhere('parent')->eq(0)
                 ->andWhere('vision')->eq($this->config->vision)
                 ->andWhere('type', true)->eq('custom')
-                ->orWhere('(type')->eq('mine')->andWhere('`createdBy`')->eq($this->app->user->account)
+                ->orWhere('(type')->eq('mine')->andWhere('`addedBy`')->eq($this->app->user->account)
                 ->markRight(2)
                 ->orderBy('type_desc')
                 ->fetchAll('', false);
@@ -2050,10 +2050,10 @@ class docModel extends model
         $docContent->digest      = '';
         $docContent->version     = $isDraft ? 0 : 1;
         $docContent->fromVersion = 0;
-        $docContent->createdBy     = $this->app->user->account;
-        $docContent->createdDate   = helper::now();
-        $docContent->editedBy    = $docContent->createdBy;
-        $docContent->editedDate  = $docContent->createdDate;
+        $docContent->addedBy     = $this->app->user->account;
+        $docContent->addedDate   = helper::now();
+        $docContent->editedBy    = $docContent->addedBy;
+        $docContent->editedDate  = $docContent->addedDate;
         unset($doc->contentType);
         unset($doc->rawContent);
 
@@ -2137,8 +2137,8 @@ class docModel extends model
         if(empty($docContent->id))
         {
             $docContent->doc         = $docID;
-            $docContent->createdBy     = $docContent->editedBy;
-            $docContent->createdDate   = $docContent->editedDate;
+            $docContent->addedBy     = $docContent->editedBy;
+            $docContent->addedDate   = $docContent->editedDate;
             $docContent->files       = (!empty($docData->files) && is_string($docData->files)) ? (',' . $docData->files) : implode(',', $files);
             $docContent->fromVersion = isset($docData->fromVersion) ? $docData->fromVersion : max(0, ($version - 1));
 
@@ -2414,13 +2414,13 @@ class docModel extends model
         $hasPrivLibs[$object->id] = true;
 
         /* Only the creator can access the document library under my space. */
-        if($object->type == 'mine' && $object->createdBy == $this->app->user->account) return true;
+        if($object->type == 'mine' && $object->addedBy == $this->app->user->account) return true;
         if($this->app->user->admin && $object->type != 'mine') return true;
         if($object->acl == 'open') return true;
 
         /* When view a document, check whether current user has permission to access the document library. */
         $account = ',' . $this->app->user->account . ',';
-        if(isset($object->createdBy) && $object->createdBy == $this->app->user->account) return true;
+        if(isset($object->addedBy) && $object->addedBy == $this->app->user->account) return true;
         if(isset($object->users) && strpos(",{$object->users},", $account) !== false) return true;
 
         if(!empty($object->groups))
@@ -2514,7 +2514,7 @@ class docModel extends model
     public function batchCheckPrivDoc(array $docs): array
     {
         $libIdList = array_column($docs, 'lib');
-        $libs      = $this->dao->select('id,type,product,project,execution,`createdBy`,acl,users,`groups`')->from(TABLE_DOCLIB)->where('id')->in($libIdList)->fetchAll('id');
+        $libs      = $this->dao->select('id,type,product,project,execution,`addedBy`,acl,users,`groups`')->from(TABLE_DOCLIB)->where('id')->in($libIdList)->fetchAll('id');
 
         $hasPrivDocs = array();
         foreach($docs as $doc)
@@ -2544,7 +2544,7 @@ class docModel extends model
         if((isset($doc->assetLibType) && $doc->assetLibType) || $doc->type == 'article') return true;
 
         /* My document are accessible only to the creator. */
-        if($doc->status == 'draft' && $doc->createdBy != $this->app->user->account) return false;
+        if($doc->status == 'draft' && $doc->addedBy != $this->app->user->account) return false;
         if($doc->status == 'normal' && $this->app->user->admin) return true;
 
         if(empty($doc->templateType))
@@ -2561,7 +2561,7 @@ class docModel extends model
 
         /* Whitelist users can access private document. */
         $account = $this->app->user->account;
-        if(isset($doc->createdBy) && $doc->createdBy == $account) return true;
+        if(isset($doc->addedBy) && $doc->addedBy == $account) return true;
         if(strpos(",{$doc->users},", ",{$account},") !== false || strpos(",{$doc->readUsers},", ",{$account},") !== false) return true;
 
         if($doc->groups || $doc->readGroups)
@@ -2666,7 +2666,7 @@ class docModel extends model
             $map[$spaceID] = array_values($libs);
         }
 
-        $docs = $this->dao->select("`id`,`createdBy`,`type`,`lib`,`acl`,`users`,`readUsers`,`groups`,`readGroups`,`status`,`path`,`deleted`")->from(TABLE_DOC)
+        $docs = $this->dao->select("`id`,`addedBy`,`type`,`lib`,`acl`,`users`,`readUsers`,`groups`,`readGroups`,`status`,`path`,`deleted`")->from(TABLE_DOC)
             ->where('lib')->in($libIDList)
             ->andWhere('`builtIn`')->eq('0')
             ->andWhere('type')->ne('chapter')
@@ -2902,7 +2902,7 @@ class docModel extends model
             ->groupBy('root')
             ->fetchPairs();
 
-        $docs = $this->dao->select("`id`,`createdBy`,`type`,`lib`,`acl`,`users`,`readUsers`,`groups`,`readGroups`,`status`,`path`,`deleted`")->from(TABLE_DOC)
+        $docs = $this->dao->select("`id`,`addedBy`,`type`,`lib`,`acl`,`users`,`readUsers`,`groups`,`readGroups`,`status`,`path`,`deleted`")->from(TABLE_DOC)
             ->where('lib')->in($idList)
             ->andWhere('type')->ne('chapter')
             ->andWhere('deleted')->eq('0')
@@ -3404,7 +3404,7 @@ class docModel extends model
             ->fetch('count');
 
         $myStatistic = $this->dao->select("COUNT(1) AS `myDocs`, SUM(views) as `docViews`, SUM(collects) as `docCollects`")->from(TABLE_DOC)
-            ->where('`createdBy`')->eq($this->app->user->account)
+            ->where('`addedBy`')->eq($this->app->user->account)
             ->andWhere('type')->in($this->config->doc->docTypes)
             ->andWhere('`templateType`')->eq('')
             ->andWhere('deleted')->eq(0)
@@ -3631,7 +3631,7 @@ class docModel extends model
             ->andWhere('vision')->eq($this->config->vision)
             ->beginIF($this->config->doc->notArticleType)->andWhere('type')->notIN($this->config->doc->notArticleType)->fi()
             ->beginIF(!empty($docIdList))->andWhere('id')->in($docIdList)->fi()
-            ->andWhere("(status = 'normal' or (status = 'draft' and `createdBy`='{$this->app->user->account}'))")
+            ->andWhere("(status = 'normal' or (status = 'draft' and `addedBy`='{$this->app->user->account}'))")
             ->orderBy($orderBy)
             ->page($pager)
             ->fetchAll('id', false);
@@ -3882,7 +3882,7 @@ class docModel extends model
         $item->main       = zget($lib, 'main', 0);
         $item->objectType = $type;
         $item->objectID   = $objectID;
-        $item->createdBy    = $lib->createdBy;
+        $item->addedBy    = $lib->addedBy;
         $item->active     = $lib->id == $libID && $browseType != 'bysearch' ? 1 : 0;
         $item->children   = $this->getModuleTree($lib->id, $moduleID, $lib->type == 'api' ? 'api' : 'doc', 0, $releaseModule, $docID);
 
@@ -3895,7 +3895,7 @@ class docModel extends model
             $docIDList = $this->getPrivDocs(array($lib->id));
             $docs      = $this->dao->select('*, title as name')->from(TABLE_DOC)
                 ->where('id')->in($docIDList)
-                ->andWhere("(status = 'normal' or (status = 'draft' && `createdBy`='{$this->app->user->account}'))")
+                ->andWhere("(status = 'normal' or (status = 'draft' && `addedBy`='{$this->app->user->account}'))")
                 ->andWhere('deleted')->eq(0)
                 ->andWhere('module')->eq(0)
                 ->fetchAll('id', false);
@@ -4277,7 +4277,7 @@ class docModel extends model
             {
                 if($type == 'mine' || $type == 'createdby')
                 {
-                    unset($this->config->doc->search['fields']['createdBy'], $this->config->doc->search['params']['createdBy']);
+                    unset($this->config->doc->search['fields']['addedBy'], $this->config->doc->search['params']['addedBy']);
                     if($type == 'mine') unset($this->config->doc->search['fields']['editedBy'], $this->config->doc->search['params']['editedBy']);
                 }
                 unset($this->config->doc->search['fields']['execution'], $this->config->doc->search['params']['execution']);
@@ -4468,7 +4468,7 @@ class docModel extends model
         if(is_numeric($spaceID))
         {
             $data->type = $spaceType;
-            if($spaceType == 'mine') $data->createdBy = $this->app->user->account;
+            if($spaceType == 'mine') $data->addedBy = $this->app->user->account;
 
             /* 先清空所有标志性字段，如果是项目空间、执行空间、产品空间，则直接改对应字段，否则就是我的空间和团队空间 */
             if($lib->product)   $data->product   = 0;
@@ -4567,7 +4567,7 @@ class docModel extends model
             ->andWhere('`templateType`')->eq('')
             ->andWhere('deleted')->eq(0)
             ->andWhere('lib')->eq($lib->id)
-            ->andWhere('`createdBy`')->ne($this->app->user->account)
+            ->andWhere('`addedBy`')->ne($this->app->user->account)
             ->fetch('id');
 
         return !empty($docID);
@@ -4705,8 +4705,8 @@ class docModel extends model
         $scope = new stdClass();
         $scope->type      = 'template';
         $scope->main      = '1';
-        $scope->createdBy   = 'system';
-        $scope->createdDate = helper::now();
+        $scope->addedBy   = 'system';
+        $scope->addedDate = helper::now();
         foreach($this->lang->docTemplate->builtInScopes as $vision => $scopeList)
         {
             $scopeMaps = array();
@@ -4881,7 +4881,7 @@ class docModel extends model
      */
     public function getHotTemplates($scopeID = 0, $limit = 0)
     {
-        return $this->dao->select('t1.*, CASE WHEN t1.`createdDate` > t1.`editedDate` THEN t1.`createdDate` ELSE t1.`editedDate` END as `hotDate`')->from(TABLE_DOC)->alias('t1')
+        return $this->dao->select('t1.*, CASE WHEN t1.`addedDate` > t1.`editedDate` THEN t1.`addedDate` ELSE t1.`editedDate` END as `hotDate`')->from(TABLE_DOC)->alias('t1')
             ->leftJoin(TABLE_MODULE)->alias('t2')->on('t1.module = t2.id')
             ->where('t2.type')->eq('docTemplate')
             ->andWhere('t1.`builtIn`')->eq('0')
@@ -5240,8 +5240,8 @@ class docModel extends model
             $scope->type      = 'template';
             $scope->main      = '0';
             $scope->vision    = $this->config->vision;
-            $scope->createdBy   = $this->app->user->account;
-            $scope->createdDate = helper::now();
+            $scope->addedBy   = $this->app->user->account;
+            $scope->addedDate = helper::now();
             $this->dao->insert(TABLE_DOCLIB)->data($scope)->exec();
         }
     }
@@ -5296,7 +5296,7 @@ class docModel extends model
             {
                 unset($content->id);
                 $content->doc        = $newTemplateID;
-                $content->createdDate  = helper::isZeroDate($content->createdDate) ? null : $content->createdDate;
+                $content->addedDate  = helper::isZeroDate($content->addedDate) ? null : $content->addedDate;
                 $content->editedDate = helper::isZeroDate($content->editedDate) ? null : $content->editedDate;
                 $this->dao->insert(TABLE_DOCCONTENT)->data($content)->exec();
             }
@@ -5356,15 +5356,15 @@ class docModel extends model
         $builtInTemplate = new stdClass();
         $builtInTemplate->lib       = $projectScopeID;
         $builtInTemplate->type      = 'text';
-        $builtInTemplate->createdBy   = 'system';
-        $builtInTemplate->createdDate = helper::now();
+        $builtInTemplate->addedBy   = 'system';
+        $builtInTemplate->addedDate = helper::now();
         $builtInTemplate->builtIn   = '1';
 
         $templateContent = new stdClass();
         $templateContent->type      = 'doc';
         $templateContent->version   = 1;
-        $templateContent->createdBy   = 'system';
-        $templateContent->createdDate = helper::now();
+        $templateContent->addedBy   = 'system';
+        $templateContent->addedDate = helper::now();
 
         $this->loadModel('upgrade');
         $this->app->loadLang('baseline');
@@ -5525,8 +5525,8 @@ class docModel extends model
         $newDoc->readGroups = $targetData->readGroups ?? '';
         $newDoc->readUsers  = $targetData->readUsers ?? '';
         $newDoc->vision     = $originalDoc->vision;
-        $newDoc->createdBy    = $this->app->user->account;
-        $newDoc->createdDate  = helper::now();
+        $newDoc->addedBy    = $this->app->user->account;
+        $newDoc->addedDate  = helper::now();
         $newDoc->editedBy   = '';
         $newDoc->editedDate = null;
         $newDoc->frozen     = '';
@@ -5549,8 +5549,8 @@ class docModel extends model
         $newContent->files      = $originalContent->files;
         $newContent->type       = $originalContent->type;
         $newContent->version    = 1;
-        $newContent->createdBy    = $this->app->user->account;
-        $newContent->createdDate  = helper::now();
+        $newContent->addedBy    = $this->app->user->account;
+        $newContent->addedDate  = helper::now();
         $newContent->editedBy   = '';
         $newContent->editedDate = null;
 
@@ -5573,7 +5573,7 @@ class docModel extends model
      */
     public function copyDocFiles(int $newDocID, string $docType, object $originalContent): bool
     {
-        $createdBy = $this->app->user->account;
+        $addedBy = $this->app->user->account;
         $now     = helper::now();
 
         if($docType == 'text')
@@ -5605,8 +5605,8 @@ class docModel extends model
                 unset($file->id, $file->downloads);
                 $file->objectID  = $newDocID;
                 $file->gid       = base64_encode(random_bytes(32));
-                $file->createdBy   = $createdBy;
-                $file->createdDate = $now;
+                $file->addedBy   = $addedBy;
+                $file->addedDate = $now;
 
                 $this->dao->insert(TABLE_FILE)->data($file)->exec();
 
@@ -5638,8 +5638,8 @@ class docModel extends model
             {
                 unset($file->id, $file->downloads);
                 $file->objectID  = $newDocID;
-                $file->createdBy   = $createdBy;
-                $file->createdDate = $now;
+                $file->addedBy   = $addedBy;
+                $file->addedDate = $now;
 
                 $this->dao->insert(TABLE_FILE)->data($file)->exec();
                 $newFileIds[] = $this->dao->lastInsertID();

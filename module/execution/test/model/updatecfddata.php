@@ -27,7 +27,7 @@ $execution->name->range('项目集1,项目1,看板1,看板2,看板3');
 $execution->type->range('program,project,kanban{3}');
 $execution->parent->range('0,1,2{3}');
 $execution->status->range('wait{3},closed,doing');
-$execution->createdBy->range('admin,user1');
+$execution->openedBy->range('admin,user1');
 $execution->begin->range('20220112 000000:0')->type('timestamp')->format('YY/MM/DD');
 $execution->end->range('20220212 000000:0')->type('timestamp')->format('YY/MM/DD');
 $execution->gen(5);

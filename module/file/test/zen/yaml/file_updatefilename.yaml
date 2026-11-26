@@ -33,11 +33,11 @@ fields:
   note: 对象ID
   range: 1-5
   
-- field: createdBy
+- field: addedBy
   note: 添加者
   range: 'admin,user1,user2,user3,user4'
   
-- field: createdDate
+- field: addedDate
   note: 添加时间  
   range: '2023-09-08 12:34:56'
   

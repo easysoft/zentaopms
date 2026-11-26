@@ -31,9 +31,9 @@ fields:
 - field: stage
   note: 需求阶段
   range: wait
-- field: createdBy
+- field: openedBy
   note: 创建者
   range: admin,user1,user2
-- field: createdDate
+- field: openedDate
   note: 创建时间
   range: 2024-01-01 10:00:00

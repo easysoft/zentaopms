@@ -25,7 +25,7 @@ $ticketCols['product']    = array('name' => 'product', 'title' => zget($lang->ti
 $ticketCols['pri']        = array('name' => 'pri', 'title' => zget($lang->ticket, 'priAB'), 'type' => 'pri', 'sortType' => false, 'priList' => zget($lang->ticket, 'priList', array()));
 $ticketCols['status']     = array('name' => 'status', 'title' => zget($lang->ticket, 'status'), 'type' => 'status', 'sortType' => false, 'statusMap' => zget($lang->ticket, 'statusList', array()));
 $ticketCols['type']       = array('name' => 'type', 'title' => zget($lang->ticket, 'type'), 'type' => 'category', 'sortType' => false, 'map' => zget($lang->ticket, 'typeList', array()));
-$ticketCols['createdDate'] = array('name' => 'createdDate', 'title' => zget($lang->ticket, 'createdDate'), 'type' => 'date', 'sortType' => false);
+$ticketCols['openedDate'] = array('name' => 'openedDate', 'title' => zget($lang->ticket, 'createdDate'), 'type' => 'date', 'sortType' => false);
 $ticketCols['assignedTo'] = array('name' => 'assignedTo', 'title' => zget($lang->ticket, 'assignedTo'), 'type' => 'user', 'sortType' => false);
 
 if(common::hasPriv('ticket', 'view'))

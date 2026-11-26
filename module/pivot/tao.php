@@ -260,13 +260,13 @@ class pivotTao extends pivotModel
      */
     protected function getBugGroup(string $begin, string $end, int $product, int $execution): array
     {
-        return $this->dao->select("IF(resolution = '', 'unResolved', resolution) AS resolution, `createdBy`, status")->from(TABLE_BUG)
+        return $this->dao->select("IF(resolution = '', 'unResolved', resolution) AS resolution, `openedBy`, status")->from(TABLE_BUG)
             ->where('deleted')->eq('0')
-            ->andWhere('`createdDate`')->ge($begin)
-            ->andWhere('`createdDate`')->le($end)
+            ->andWhere('`openedDate`')->ge($begin)
+            ->andWhere('`openedDate`')->le($end)
             ->beginIF($product)->andWhere('product')->eq($product)->fi()
             ->beginIF($execution)->andWhere('execution')->eq($execution)->fi()
-            ->fetchGroup('createdBy');
+            ->fetchGroup('openedBy');
     }
 
     /**

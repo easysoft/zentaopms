@@ -26,7 +26,7 @@ $users = array(
     (object)array('id' => 4, 'account' => 'user3', 'realname' => '用户3', 'gender' => 'm', 'role' => 'dev'),
 );
 
-$createdDate  = '2023-01-01 00:00:00';
+$openedDate  = '2023-01-01 00:00:00';
 $lastRunDate = '2023-06-01 00:00:00';
 
 $testcases = array(
@@ -38,8 +38,8 @@ $testcases = array(
         'stage'         => 'unittest',
         'pri'           => 1,
         'status'        => 'normal',
-        'createdBy'      => $users[0]->account,
-        'createdDate'    => $createdDate,
+        'openedBy'      => $users[0]->account,
+        'openedDate'    => $openedDate,
         'assignedTo'    => $users[1]->account,
         'lastRunner'    => $users[0]->realname,
         'lastRunDate'   => $lastRunDate,
@@ -53,8 +53,8 @@ $testcases = array(
         'stage'         => 'unittest',
         'pri'           => 2,
         'status'        => 'normal',
-        'createdBy'      => $users[1]->account,
-        'createdDate'    => $createdDate,
+        'openedBy'      => $users[1]->account,
+        'openedDate'    => $openedDate,
         'assignedTo'    => $users[2]->account,
         'lastRunner'    => $users[1]->realname,
         'lastRunDate'   => $lastRunDate,
@@ -68,8 +68,8 @@ $testcases = array(
         'stage'         => 'unittest',
         'pri'           => 3,
         'status'        => 'blocked',
-        'createdBy'      => $users[2]->account,
-        'createdDate'    => $createdDate,
+        'openedBy'      => $users[2]->account,
+        'openedDate'    => $openedDate,
         'assignedTo'    => $users[3]->account,
         'lastRunner'    => $users[2]->realname,
         'lastRunDate'   => $lastRunDate,
@@ -83,8 +83,8 @@ $testcases = array(
         'stage'         => 'unittest',
         'pri'           => 4,
         'status'        => 'investigate',
-        'createdBy'      => $users[3]->account,
-        'createdDate'    => $createdDate,
+        'openedBy'      => $users[3]->account,
+        'openedDate'    => $openedDate,
         'assignedTo'    => $users[0]->account,
         'lastRunner'    => $users[3]->realname,
         'lastRunDate'   => $lastRunDate,
@@ -111,7 +111,7 @@ $case->type->range('feature');
 $case->stage->range('unittest');
 $case->pri->range(implode(',', array_column($testcases, 'pri')));
 $case->status->range(implode(',', array_column($testcases, 'status')));
-$case->createdBy->range(implode(',', array_column($testcases, 'createdBy')));
+$case->openedBy->range(implode(',', array_column($testcases, 'openedBy')));
 $case->lastRunner->range(implode(',', array_column($testcases, 'lastRunner')));
 $case->lastRunResult->range(implode(',', array_column($testcases, 'lastRunResult')));
 $case->gen(4);

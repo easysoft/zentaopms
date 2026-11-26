@@ -781,7 +781,7 @@ class searchTao extends searchModel
         $objects       = $this->dao->select('*')->from($table)->where('id')->in(array_keys($objectIdList))->fetchAll('id');
         foreach($objects as $objectID => $object)
         {
-            if($objectType == 'feedback' && $object->createdBy == $this->app->user->account) continue;
+            if($objectType == 'feedback' && $object->openedBy == $this->app->user->account) continue;
             if(isset($grantProducts[$object->product])) continue;
 
             if(isset($objectIdList[$objectID]))
@@ -920,7 +920,7 @@ class searchTao extends searchModel
                 if($parentType == 'feedback')
                 {
                     $grantProducts = $this->loadModel('feedback')->getGrantProducts();
-                    $feedbacks = $this->dao->select('id, product, createdBy')->from($parentTable)
+                    $feedbacks = $this->dao->select('id, product, openedBy')->from($parentTable)
                         ->where('id')->in(array_keys($parentIds))->fetchAll('id');
                     foreach($parentIds as $fbID => $fileID)
                     {
@@ -931,7 +931,7 @@ class searchTao extends searchModel
                             continue;
                         }
                         $fb = $feedbacks[$fbID];
-                        if($fb->createdBy != $this->app->user->account && !isset($grantProducts[$fb->product]))
+                        if($fb->openedBy != $this->app->user->account && !isset($grantProducts[$fb->product]))
                         {
                             $recordID = $objectIdList[$fileID];
                             unset($results[$recordID]);
@@ -1465,7 +1465,7 @@ class searchTao extends searchModel
         }
         if(empty($fileIds)) return array();
 
-        return $this->dao->select('id, objectType, objectID, title, extension, createdBy')
+        return $this->dao->select('id, objectType, objectID, title, extension, addedBy')
             ->from(TABLE_FILE)->where('id')->in($fileIds)->fetchAll('id');
     }
 
@@ -1740,7 +1740,7 @@ class searchTao extends searchModel
             {
                 foreach($actions[$id] as $action)
                 {
-                    if($action->action == 'opened') $data->{$field->createdDate} = $action->date;
+                    if($action->action == 'opened') $data->{$field->addedDate} = $action->date;
                     $data->{$field->editedDate} = $action->date;
                     if(!empty($action->comment)) $data->comment .= $action->comment . "\n";
                 }

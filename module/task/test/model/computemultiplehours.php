@@ -9,7 +9,7 @@ $task->name->range('1-5')->prefix('任务');
 $task->mode->range('multi');
 $task->status->range('wait,doing,done,pause,cancel,closed');
 $task->assignedTo->range('admin,user1');
-$task->createdBy->range('admin,user2,user1');
+$task->openedBy->range('admin,user2,user1');
 $task->estimate->range('0');
 $task->consumed->range('0');
 $task->left->range('0');

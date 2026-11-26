@@ -50,8 +50,8 @@ $fieldSettings5 = array('type' => array('type' => 'options', 'object' => 'bug', 
 r($pivotTest->getFilterOptionUrlTest($filter5, '', $fieldSettings5)) && p('data:saveAs') && e('bugType');
 
 // 测试步骤6: 测试字段类型为 object
-$filter6 = array('field' => 'createdBy', 'from' => 'result', 'default' => 'admin');
-$fieldSettings6 = array('createdBy' => array('type' => 'object', 'object' => 'user', 'field' => 'account'));
+$filter6 = array('field' => 'openedBy', 'from' => 'result', 'default' => 'admin');
+$fieldSettings6 = array('openedBy' => array('type' => 'object', 'object' => 'user', 'field' => 'account'));
 r($pivotTest->getFilterOptionUrlTest($filter6, '', $fieldSettings6)) && p('data:field') && e('account');
 
 // 测试步骤7: 测试默认值为数组,验证method

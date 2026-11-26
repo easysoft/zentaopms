@@ -56,11 +56,11 @@ $config->my->execution->dtable->fieldList['assignedToMeTasks']['group']    = '2'
 $config->my->execution->dtable->fieldList['assignedToMeTasks']['sortType'] = false;
 $config->my->execution->dtable->fieldList['assignedToMeTasks']['show']     = true;
 
-$config->my->execution->dtable->fieldList['createdDate']['name']   = 'createdDate';
-$config->my->execution->dtable->fieldList['createdDate']['title']  = $lang->execution->createdDate;
-$config->my->execution->dtable->fieldList['createdDate']['type']   = 'date';
-$config->my->execution->dtable->fieldList['createdDate']['group']  = '3';
-$config->my->execution->dtable->fieldList['createdDate']['show']   = false;
+$config->my->execution->dtable->fieldList['openedDate']['name']   = 'openedDate';
+$config->my->execution->dtable->fieldList['openedDate']['title']  = $lang->execution->openedDate;
+$config->my->execution->dtable->fieldList['openedDate']['type']   = 'date';
+$config->my->execution->dtable->fieldList['openedDate']['group']  = '3';
+$config->my->execution->dtable->fieldList['openedDate']['show']   = false;
 
 $config->my->execution->dtable->fieldList['begin']['name']  = 'begin';
 $config->my->execution->dtable->fieldList['begin']['title'] = $lang->execution->begin;

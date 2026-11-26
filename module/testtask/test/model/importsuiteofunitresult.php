@@ -28,10 +28,10 @@ $table->name->range('TestSuite1,TestSuite2,TestSuite3');
 $table->desc->range('Description1,Description2,');
 $table->type->range('unit');
 $table->order->range('0');
-$table->createdBy->range('admin');
-$table->createdDate->range('`2023-01-01 00:00:00`');
-$table->editedBy->range('');
-$table->editedDate->range('`0000-00-00 00:00:00`');
+$table->addedBy->range('admin');
+$table->addedDate->range('`2023-01-01 00:00:00`');
+$table->lastEditedBy->range('');
+$table->lastEditedDate->range('`0000-00-00 00:00:00`');
 $table->deleted->range('0');
 $table->gen(3);
 
@@ -42,8 +42,8 @@ su('admin');
 $testtaskTest = new testtaskModelTest();
 
 // 5. 🔴 强制要求：必须包含至少5个测试步骤
-r($testtaskTest->importSuiteOfUnitResultTest((object)array('project' => 1, 'product' => 1, 'name' => 'UnitTestSuite1', 'desc' => 'Unit test suite description', 'type' => 'unit', 'order' => 1, 'createdBy' => 'admin', 'createdDate' => helper::now(), 'editedBy' => '', 'editedDate' => null, 'deleted' => '0'))) && p() && e('4'); // 步骤1：正常情况
-r($testtaskTest->importSuiteOfUnitResultTest((object)array('project' => 2, 'product' => 2, 'name' => 'CompleteTestSuite', 'desc' => 'Complete suite with all fields', 'type' => 'unit', 'order' => 5, 'createdBy' => 'admin', 'createdDate' => helper::now(), 'editedBy' => 'admin', 'editedDate' => helper::now(), 'deleted' => '0'))) && p() && e('5'); // 步骤2：完整信息
-r($testtaskTest->importSuiteOfUnitResultTest((object)array('project' => 0, 'product' => 1, 'name' => 'EmptyDescSuite', 'desc' => '', 'type' => 'unit', 'order' => 0, 'createdBy' => 'admin', 'createdDate' => helper::now(), 'editedBy' => '', 'editedDate' => null, 'deleted' => '0'))) && p() && e('6'); // 步骤3：空描述
-r($testtaskTest->importSuiteOfUnitResultTest((object)array('project' => 0, 'product' => 1, 'name' => 'MinimalSuite', 'desc' => 'Minimal info', 'type' => 'unit', 'order' => 0, 'createdBy' => 'admin', 'createdDate' => helper::now(), 'editedBy' => '', 'editedDate' => null, 'deleted' => '0'))) && p() && e('7'); // 步骤4：最小信息
-r($testtaskTest->importSuiteOfUnitResultTest((object)array('project' => 1, 'product' => 1, 'name' => 'VerificationSuite', 'desc' => 'For verification test', 'type' => 'unit', 'order' => 10, 'createdBy' => 'admin', 'createdDate' => helper::now(), 'editedBy' => '', 'editedDate' => null, 'deleted' => '0'))) && p() && e('8'); // 步骤5：验证完整性
+r($testtaskTest->importSuiteOfUnitResultTest((object)array('project' => 1, 'product' => 1, 'name' => 'UnitTestSuite1', 'desc' => 'Unit test suite description', 'type' => 'unit', 'order' => 1, 'addedBy' => 'admin', 'addedDate' => helper::now(), 'lastEditedBy' => '', 'lastEditedDate' => null, 'deleted' => '0'))) && p() && e('4'); // 步骤1：正常情况
+r($testtaskTest->importSuiteOfUnitResultTest((object)array('project' => 2, 'product' => 2, 'name' => 'CompleteTestSuite', 'desc' => 'Complete suite with all fields', 'type' => 'unit', 'order' => 5, 'addedBy' => 'admin', 'addedDate' => helper::now(), 'lastEditedBy' => 'admin', 'lastEditedDate' => helper::now(), 'deleted' => '0'))) && p() && e('5'); // 步骤2：完整信息
+r($testtaskTest->importSuiteOfUnitResultTest((object)array('project' => 0, 'product' => 1, 'name' => 'EmptyDescSuite', 'desc' => '', 'type' => 'unit', 'order' => 0, 'addedBy' => 'admin', 'addedDate' => helper::now(), 'lastEditedBy' => '', 'lastEditedDate' => null, 'deleted' => '0'))) && p() && e('6'); // 步骤3：空描述
+r($testtaskTest->importSuiteOfUnitResultTest((object)array('project' => 0, 'product' => 1, 'name' => 'MinimalSuite', 'desc' => 'Minimal info', 'type' => 'unit', 'order' => 0, 'addedBy' => 'admin', 'addedDate' => helper::now(), 'lastEditedBy' => '', 'lastEditedDate' => null, 'deleted' => '0'))) && p() && e('7'); // 步骤4：最小信息
+r($testtaskTest->importSuiteOfUnitResultTest((object)array('project' => 1, 'product' => 1, 'name' => 'VerificationSuite', 'desc' => 'For verification test', 'type' => 'unit', 'order' => 10, 'addedBy' => 'admin', 'addedDate' => helper::now(), 'lastEditedBy' => '', 'lastEditedDate' => null, 'deleted' => '0'))) && p() && e('8'); // 步骤5：验证完整性

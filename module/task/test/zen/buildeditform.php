@@ -42,7 +42,7 @@ $taskTable->execution->range('1-3');
 $taskTable->name->range('测试任务1,测试任务2,测试任务3,测试任务4,测试任务5');
 $taskTable->status->range('wait{2},doing{3},done{3},pause{1},cancel{1}');
 $taskTable->assignedTo->range('admin{3},user1{3},user2{2},closed{2}');
-$taskTable->createdBy->range('admin{5},user1{5}');
+$taskTable->openedBy->range('admin{5},user1{5}');
 $taskTable->gen(10);
 
 // 3. 用户登录（选择合适角色）

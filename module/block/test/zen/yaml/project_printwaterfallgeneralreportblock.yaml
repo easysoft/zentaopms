@@ -43,11 +43,11 @@ fields:
   range: open{5},private{5}
   note: 访问控制权限
 
-- field: createdBy
+- field: openedBy
   range: admin{10}
   note: 创建者
 
-- field: createdDate
+- field: openedDate
   range: 2024-01-01-2024-03-01:15D
   note: 创建时间
 

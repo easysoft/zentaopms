@@ -382,13 +382,13 @@ $lang->block->ticketCount   = 'Tickets';
 
 $lang->block->typeList = new stdclass();
 $lang->block->typeList->task['assignedTo'] = 'Assigned to Me';
-$lang->block->typeList->task['createdBy']   = 'Created by Me';
+$lang->block->typeList->task['openedBy']   = 'Created by Me';
 $lang->block->typeList->task['finishedBy'] = 'Completed by Me';
 $lang->block->typeList->task['closedBy']   = 'Closed by Me';
 $lang->block->typeList->task['canceledBy'] = 'Canceled by Me';
 
 $lang->block->typeList->bug['assignedTo'] = 'Assigned to Me';
-$lang->block->typeList->bug['createdBy']   = 'Created by Me';
+$lang->block->typeList->bug['openedBy']   = 'Created by Me';
 $lang->block->typeList->bug['resolvedBy'] = 'Resolved by Me';
 $lang->block->typeList->bug['closedBy']   = 'Closed by Me';
 
@@ -397,7 +397,7 @@ $lang->block->typeList->case['openedbyme'] = 'Created by Me';
 
 $lang->block->typeList->story['assignedTo'] = 'Assigned to Me';
 $lang->block->typeList->story['reviewBy']   = 'My Pending Review';
-$lang->block->typeList->story['createdBy']   = 'Created by Me';
+$lang->block->typeList->story['openedBy']   = 'Created by Me';
 $lang->block->typeList->story['reviewedBy'] = 'Reviewed by Me';
 $lang->block->typeList->story['closedBy']   = 'Closed by Me' ;
 

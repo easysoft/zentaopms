@@ -23,8 +23,8 @@ $config->task->exportFields = '
     name, desc, parent,
     type, pri,estStarted, realStarted, deadline, status,estimate, consumed, left,
     keywords,mailto, progress, mode,
-    createdBy, createdDate, assignedTo, assignedDate,
+    openedBy, openedDate, assignedTo, assignedDate,
     finishedBy, finishedDate, canceledBy, canceledDate,
     closedBy, closedDate, closedReason,
-    editedBy, editedDate, activatedDate, files
+    lastEditedBy, lastEditedDate, activatedDate, files
     ';

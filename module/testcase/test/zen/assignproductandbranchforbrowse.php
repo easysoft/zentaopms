@@ -67,8 +67,8 @@ $projectTable->id->range('1-3');
 $projectTable->name->range('项目A,项目B,项目C');
 $projectTable->type->range('project');
 $projectTable->status->range('doing');
-$projectTable->createdBy->range('admin');
-$projectTable->createdDate->range('`2024-01-01 10:00:00`');
+$projectTable->openedBy->range('admin');
+$projectTable->openedDate->range('`2024-01-01 10:00:00`');
 $projectTable->deleted->range('0');
 $projectTable->gen(3);
 

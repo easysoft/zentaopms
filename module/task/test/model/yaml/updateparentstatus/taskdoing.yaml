@@ -19,7 +19,7 @@ fields:
   range: 1
 - field: project
   range: 1
-- field: createdBy
+- field: openedBy
   range: "user2"
 - field: closedReason
   range: "{21},done,{100}"

@@ -10,7 +10,7 @@ class storyPage extends page
             'userPicker'    => '//div[contains(@class, "picker-select-single")]',
             // 顶部子导航（AssignedTo/OpenedBy/ReviewedBy/ClosedBy）
             'assignedTo'    => "//*[@id='mainContent']/div/menu/li[1]",
-            'createdBy'      => "//*[@id='mainContent']/div/menu/li[2]",
+            'openedBy'      => "//*[@id='mainContent']/div/menu/li[2]",
             'reviewedBy'    => "//*[@id='mainContent']/div/menu/li[3]",
             'closedBy'      => "//*[@id='mainContent']/div/menu/li[4]",
             // 列选择器（与 dtable 的 data-col 对齐）
@@ -20,7 +20,7 @@ class storyPage extends page
             'status'        => "//div[@data-col='status' and @data-row!='HEADER']",
             'productTitle'  => "//div[@data-col='productTitle' and @data-row!='HEADER']",
             'planTitle'     => "//div[@data-col='planTitle' and @data-row!='HEADER']",
-            'openedByName'  => "//div[@data-col='createdBy' and @data-row!='HEADER']",
+            'openedByName'  => "//div[@data-col='openedBy' and @data-row!='HEADER']",
             'estimate'      => "//div[@data-col='estimate' and @data-row!='HEADER']",
             'stage'         => "//div[@data-col='stage' and @data-row!='HEADER']",
             // 分页控件（table id 按模块约定）

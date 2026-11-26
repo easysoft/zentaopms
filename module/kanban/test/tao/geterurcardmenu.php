@@ -31,7 +31,7 @@ $story->status->range('active{5},draft{2},closed{1},reviewing{1},changing{1}');
 $story->stage->range('wait{3},projected{2},developing{3},testing{2}');
 $story->pri->range('1-4');
 $story->estimate->range('1-10');
-$story->createdBy->range('admin,user1,user2,user3');
+$story->openedBy->range('admin,user1,user2,user3');
 $story->assignedTo->range('admin,user1,user2,user3,closed');
 $story->version->range('1');
 $story->deleted->range('0');

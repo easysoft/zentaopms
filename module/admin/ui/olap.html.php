@@ -6,14 +6,23 @@ namespace zin;
 jsVar('olapStatusURL', inlink('ajaxOlapStatus'));
 jsVar('olapRebuildURL', inlink('ajaxOlapRebuild'));
 jsVar('olapSelectTable', $lang->admin->olap->selectTable);
+jsVar('olapRebuilding', $lang->admin->olap->rebuilding);
+jsVar('olapRebuildRequestFailed', $lang->admin->olap->rebuildRequestFailed);
 jsVar('olapRebuildCompleted', $lang->admin->olap->rebuildCompleted);
 jsVar('olapRunStatusList', $lang->admin->olap->runStatusList);
+jsVar('olapTriggerTypeList', $lang->admin->olap->triggerTypeList);
 jsVar('olapRunNoError', $lang->admin->olap->noError);
+jsVar('olapNoRun', $lang->admin->olap->noRun);
+jsVar('olapBuiltinTable', $lang->admin->olap->builtinTable);
+jsVar('olapWorkflowTable', $lang->admin->olap->workflowTable);
 
 h::css(<<<'CSS'
 .olap-sql-coverage {display: flex; align-items: center; flex-wrap: wrap; gap: 4px 20px; min-height: 32px; color: var(--color-gray-500, #697586); font-size: 13px; line-height: 20px;}
 .olap-sql-coverage-item {display: inline-flex; align-items: baseline; gap: 4px; white-space: nowrap;}
 .olap-sql-coverage-value {font-weight: 600; color: var(--color-gray-900, #1f2937); font-variant-numeric: tabular-nums; line-height: 20px;}
+.olap-rebuild-modal-body {overflow: hidden;}
+.olap-rebuild-table-wrap {max-height: calc(100vh - 14rem); overflow: auto;}
+.olap-rebuild-table-wrap thead th {position: sticky; top: -1px; z-index: 2; background: var(--table-head-bg); box-shadow: 0 -1px 0 var(--table-head-bg);}
 .olap-run-modal .modal-content {overflow: hidden; border-radius: 14px;}
 .olap-run-modal .modal-header {padding-bottom: 8px;}
 .olap-run-modal .modal-content {height: 100%;}
@@ -44,8 +53,9 @@ $duckdbStatus   = $duckdbReady ? $lang->admin->olap->ready : $lang->admin->olap-
 $duckdbClass    = $duckdbReady ? 'success-pale' : 'warning-pale';
 $businessName   = "{$lang->admin->olap->businessDatabase} ({$database})";
 $runtimeMessage = $lastError ?: (empty($binary['running']) ? $lang->admin->olap->notRunning : '');
+$hasOlapRun     = !empty($latestRun);
 $runStatus      = (string)($latestRun->status ?? '');
-$runStatusText  = zget($lang->admin->olap->runStatusList, $runStatus, $runStatus);
+$runStatusText  = $hasOlapRun ? zget($lang->admin->olap->runStatusList, $runStatus, $runStatus) : $lang->admin->olap->noRun;
 $runStatusClass = zget(array('queued' => 'warning-pale', 'running' => 'primary-pale', 'success' => 'success-pale', 'failed' => 'danger-pale'), $runStatus, 'gray-pale');
 $runItems       = array();
 if($latestRun && !empty($latestRun->items))
@@ -62,10 +72,38 @@ if($runStartedAt !== '')
     $durationEnd   = $runFinishedAt !== '' ? strtotime($runFinishedAt) : time();
     if($durationStart !== false && $durationEnd !== false) $runDurationSeconds = max(0, $durationEnd - $durationStart);
 }
-$runDurationText = sprintf('%02d:%02d:%02d', intdiv($runDurationSeconds, 3600), intdiv($runDurationSeconds % 3600, 60), $runDurationSeconds % 60);
+$runDurationText = $runStartedAt === '' ? '-' : sprintf('%02d:%02d:%02d', intdiv($runDurationSeconds, 3600), intdiv($runDurationSeconds % 3600, 60), $runDurationSeconds % 60);
 $runTriggerType  = $latestRun ? (string)($latestRun->triggerType ?? '') : '';
 $triggerTypeText = zget($lang->admin->olap->triggerTypeList, $runTriggerType, $runTriggerType);
 $runID           = $latestRun ? (string)($latestRun->runID ?? '') : '';
+$runErrorMessage = $latestRun ? trim((string)($latestRun->errorMessage ?? '')) : '';
+$runProgressText = $latestRun ? (int)($latestRun->completedTables ?? 0) . '/' . (int)($latestRun->totalTables ?? 0) : '-';
+$runFailedTables = $latestRun ? (int)($latestRun->failedTables ?? 0) : 0;
+$runProcessedRows = $latestRun ? (int)($latestRun->processedRows ?? 0) : 0;
+
+$runRows = array();
+foreach($runItems as $item)
+{
+    $itemStatus     = (string)($item['status'] ?? 'queued');
+    $itemSource     = (string)($item['sourceType'] ?? 'builtin');
+    $itemError      = trim((string)($item['errorMessage'] ?? ''));
+    $itemStatusText = zget($lang->admin->olap->runStatusList, $itemStatus, $itemStatus);
+    if($itemError === '') $itemError = (string)($item['errorCode'] ?? '');
+    $runRows[] = h::tr
+    (
+        setClass($itemStatus === 'failed' ? 'is-failed' : ''),
+        h::td(strong((string)($item['table'] ?? ''))),
+        h::td($itemSource === 'workflow' ? $lang->admin->olap->workflowTable : $lang->admin->olap->builtinTable),
+        h::td((string)($item['mode'] ?? '')),
+        h::td(label(setClass('label ' . zget(array('queued' => 'warning-pale', 'running' => 'primary-pale', 'success' => 'success-pale', 'failed' => 'danger-pale'), $itemStatus, 'gray-pale') . ' rounded-full'), $itemStatusText)),
+        h::td
+        (
+            setClass(($itemError === '' ? 'text-muted' : 'text-danger') . ' text-ellipsis'),
+            set::title($itemError === '' ? '-' : $itemError),
+            $itemError === '' ? '-' : $itemError
+        )
+    );
+}
 
 if($runtimeMessage)
 {
@@ -215,19 +253,14 @@ formPanel
         div
         (
             setClass('flex items-center'),
-            $latestRun
-                ? fragment
-                (
-                    span(setClass('text-gray mr-2'), $lang->admin->olap->latestRun),
-                    label(setID('olapRunStatusLabel'), setClass("label {$runStatusClass} rounded-full"), $runStatusText),
-                    a
-                    (
-                        setClass('ml-4 text-primary cursor-pointer'),
-                        on::click('openOlapRunModal()'),
-                        $lang->admin->olap->viewRunResult
-                    )
-                )
-                : span(setClass('text-gray'), $lang->admin->olap->noRun)
+            span(setClass('text-gray mr-2'), $lang->admin->olap->latestRun),
+            label(setID('olapRunStatusLabel'), setClass("label {$runStatusClass} rounded-full"), $runStatusText),
+            a
+            (
+                setClass('ml-4 text-primary cursor-pointer'),
+                on::click('openOlapRunModal()'),
+                $lang->admin->olap->viewRunResult
+            )
         )
     )
 );
@@ -237,148 +270,142 @@ modal
     setID('olapRebuildModal'),
     set::title($lang->admin->olap->rebuildTitle),
     set::size('lg'),
-    set::bodyClass('overflow-x-auto'),
-    h::table
+    set::bodyClass('olap-rebuild-modal-body'),
+    div
     (
-        setClass('table w-full table-hover'),
-        h::thead
+        setID('olapRebuildStatus'),
+        setClass('alert info-pale mb-3'),
+        setStyle(array('display' => 'none'))
+    ),
+    div
+    (
+        setClass('olap-rebuild-table-wrap'),
+        h::table
         (
-            h::tr
+            setClass('table w-full table-hover'),
+            h::thead
             (
-                h::th(checkbox(setID('olapSelectAllTables'), $lang->selectAll)),
-                h::th($lang->admin->olap->table),
-                h::th($lang->admin->olap->sourceType),
-                h::th($lang->admin->olap->mode),
-                h::th($lang->admin->olap->status),
-                h::th($lang->admin->olap->lastSuccess),
-                h::th($lang->admin->olap->lastError)
-            )
-        ),
-        h::tbody($rebuildRows)
+                h::tr
+                (
+                    h::th(checkbox(setID('olapSelectAllTables'), $lang->selectAll)),
+                    h::th($lang->admin->olap->table),
+                    h::th($lang->admin->olap->sourceType),
+                    h::th($lang->admin->olap->mode),
+                    h::th($lang->admin->olap->status),
+                    h::th($lang->admin->olap->lastSuccess),
+                    h::th($lang->admin->olap->lastError)
+                )
+            ),
+            h::tbody($rebuildRows)
+        )
     ),
     to::footer
     (
         btn(set('data-dismiss', 'modal'), $lang->cancel),
-        btn(setClass('primary'), on::click('rebuildOlapTables()'), $lang->admin->olap->rebuild)
+        btn(setID('olapRebuildSubmit'), setClass('primary'), on::click('rebuildOlapTables()'), $lang->admin->olap->rebuild)
     )
 );
 
-if($latestRun)
-{
-    $runRows = array();
-    foreach($runItems as $item)
-    {
-        $itemStatus = (string)($item['status'] ?? 'queued');
-        $itemSource = (string)($item['sourceType'] ?? 'builtin');
-        $itemError  = trim((string)($item['errorMessage'] ?? ''));
-        if($itemError === '') $itemError = (string)($item['errorCode'] ?? '');
-        $runRows[] = h::tr
-        (
-            setClass($itemStatus === 'failed' ? 'is-failed' : ''),
-            h::td(strong((string)($item['table'] ?? ''))),
-            h::td($itemSource === 'workflow' ? $lang->admin->olap->workflowTable : $lang->admin->olap->builtinTable),
-            h::td((string)($item['mode'] ?? '')),
-            h::td(label(setClass('label ' . zget(array('queued' => 'warning-pale', 'running' => 'primary-pale', 'success' => 'success-pale', 'failed' => 'danger-pale'), $itemStatus, 'gray-pale') . ' rounded-full'), zget($lang->admin->olap->runStatusList, $itemStatus, $itemStatus))),
-            h::td
-            (
-                setClass(($itemError === '' ? 'text-muted' : 'text-danger') . ' text-ellipsis'),
-                set::title($itemError === '' ? '-' : $itemError),
-                $itemError === '' ? '-' : $itemError
-            )
-        );
-    }
-
-    modal
+modal
+(
+    setID('olapLastRunModal'),
+    setClass('olap-run-modal'),
+    set::title($lang->admin->olap->runResult),
+    set::size('lg'),
+    set::bodyClass('olap-run-modal-body'),
+    div
     (
-        setID('olapLastRunModal'),
-        setClass('olap-run-modal'),
-        set::title($lang->admin->olap->runResult),
-        set::size('lg'),
-        set::bodyClass('olap-run-modal-body'),
+        setClass('olap-run-shell'),
         div
         (
-            setClass('olap-run-shell'),
+            setClass('olap-run-id'),
+            span($lang->admin->olap->runID . '：'),
+            span(setID('olapRunModalID'), setClass('olap-run-id-value'), $runID === '' ? '-' : $runID)
+        ),
+        div
+        (
+            setClass('olap-run-summary'),
+            label(setID('olapRunModalStatus'), setClass("label {$runStatusClass} rounded-full"), $runStatusText),
+            span
+            (
+                setClass('olap-run-summary-item'),
+                span($lang->admin->olap->executionTime),
+                strong(setID('olapRunExecutionTime'), setClass('olap-run-summary-value'), $runStartedAt ?: '-')
+            ),
+            span
+            (
+                setClass('olap-run-summary-item'),
+                span($lang->admin->olap->duration),
+                strong(setID('olapRunDuration'), setClass('olap-run-summary-value'), $runDurationText)
+            ),
+            span
+            (
+                setClass('olap-run-summary-item'),
+                span($lang->admin->olap->progress),
+                strong(setID('olapRunProgress'), setClass('olap-run-summary-value'), $runProgressText)
+            ),
+            span
+            (
+                setClass('olap-run-summary-item'),
+                span($lang->admin->olap->failedTables),
+                strong(setID('olapRunFailedTables'), setClass('olap-run-summary-value text-danger'), $runFailedTables)
+            ),
+            span
+            (
+                setClass('olap-run-summary-item'),
+                span($lang->admin->olap->processedRows),
+                strong(setID('olapRunRows'), setClass('olap-run-summary-value'), $runProcessedRows)
+            ),
+            span
+            (
+                setClass('olap-run-summary-item'),
+                span($lang->admin->olap->triggerType),
+                strong(setID('olapRunTriggerType'), setClass('olap-run-summary-value'), $triggerTypeText ?: '-')
+            )
+        ),
+        div
+        (
+            setID('olapRunErrorBox'),
+            setClass('olap-run-error alert danger-pale'),
+            $runErrorMessage === '' ? setStyle(array('display' => 'none')) : null,
+            icon('exclamation-sign', setClass('mr-2')),
+            span(setID('olapRunError'), $runErrorMessage === '' ? $lang->admin->olap->noError : $runErrorMessage)
+        ),
+        div
+        (
+            setID('olapRunEmpty'),
+            setClass('olap-run-empty text-gray'),
+            empty($runRows) ? setStyle(array('display' => '')) : setStyle(array('display' => 'none')),
+            $lang->admin->olap->noRun
+        ),
+        div
+        (
+            setID('olapRunTableSection'),
+            setClass('olap-run-section'),
+            empty($runRows) ? setStyle(array('display' => 'none')) : null,
+            h4(setClass('olap-run-section-title'), $lang->admin->olap->tableResults),
             div
             (
-                setClass('olap-run-id'),
-                span($lang->admin->olap->runID . '：'),
-                span(setClass('olap-run-id-value'), $runID === '' ? '-' : $runID)
-            ),
-            div
-            (
-                setClass('olap-run-summary'),
-                label(setID('olapRunModalStatus'), setClass("label {$runStatusClass} rounded-full"), $runStatusText),
-                span
+                setClass('olap-run-table-wrap'),
+                h::table
                 (
-                    setClass('olap-run-summary-item'),
-                    span($lang->admin->olap->executionTime),
-                    strong(setClass('olap-run-summary-value'), $runStartedAt ?: '-')
-                ),
-                span
-                (
-                    setClass('olap-run-summary-item'),
-                    span($lang->admin->olap->duration),
-                    strong(setClass('olap-run-summary-value'), $runDurationText)
-                ),
-                span
-                (
-                    setClass('olap-run-summary-item'),
-                    span($lang->admin->olap->progress),
-                    strong(setID('olapRunProgress'), setClass('olap-run-summary-value'), "{$latestRun->completedTables}/{$latestRun->totalTables}")
-                ),
-                span
-                (
-                    setClass('olap-run-summary-item'),
-                    span($lang->admin->olap->failedTables),
-                    strong(setID('olapRunFailedTables'), setClass('olap-run-summary-value text-danger'), (int)$latestRun->failedTables)
-                ),
-                span
-                (
-                    setClass('olap-run-summary-item'),
-                    span($lang->admin->olap->processedRows),
-                    strong(setID('olapRunRows'), setClass('olap-run-summary-value'), (int)$latestRun->processedRows)
-                ),
-                span
-                (
-                    setClass('olap-run-summary-item'),
-                    span($lang->admin->olap->triggerType),
-                    strong(setClass('olap-run-summary-value'), $triggerTypeText ?: '-')
-                )
-            ),
-            div
-            (
-                setID('olapRunErrorBox'),
-                setClass('olap-run-error alert danger-pale' . (empty($latestRun->errorMessage) ? ' hidden' : '')),
-                icon('exclamation-sign', setClass('mr-2')),
-                span(setID('olapRunError'), empty($latestRun->errorMessage) ? $lang->admin->olap->noError : $latestRun->errorMessage)
-            ),
-            !empty($runRows) ? div
-            (
-                setClass('olap-run-section'),
-                h4(setClass('olap-run-section-title'), $lang->admin->olap->tableResults),
-                div
-                (
-                    setClass('olap-run-table-wrap'),
-                    h::table
+                    setClass('table table-fixed condensed bordered mb-0'),
+                    h::thead
                     (
-                        setClass('table table-fixed condensed bordered mb-0'),
-                        h::thead
+                        h::tr
                         (
-                            h::tr
-                            (
-                                h::th(setClass('c-object'), $lang->admin->olap->table),
-                                h::th(setClass('c-type'), $lang->admin->olap->sourceType),
-                                h::th(setClass('c-type'), $lang->admin->olap->mode),
-                                h::th(setClass('c-status'), $lang->admin->olap->status),
-                                h::th(setClass('w-2/5'), $lang->admin->olap->lastError)
-                            )
-                        ),
-                        h::tbody($runRows)
-                    )
+                            h::th(setClass('c-object'), $lang->admin->olap->table),
+                            h::th(setClass('c-type'), $lang->admin->olap->sourceType),
+                            h::th(setClass('c-type'), $lang->admin->olap->mode),
+                            h::th(setClass('c-status'), $lang->admin->olap->status),
+                            h::th(setClass('w-2/5'), $lang->admin->olap->lastError)
+                        )
+                    ),
+                    h::tbody(setID('olapRunTableBody'), $runRows)
                 )
-            ) : null
+            )
         )
-    );
-}
+    )
+);
 
 render();

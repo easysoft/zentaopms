@@ -381,13 +381,13 @@ $lang->block->ticketCount   = '工单数';
 
 $lang->block->typeList = new stdclass();
 $lang->block->typeList->task['assignedTo'] = '指派给我';
-$lang->block->typeList->task['createdBy']   = '由我创建';
+$lang->block->typeList->task['openedBy']   = '由我创建';
 $lang->block->typeList->task['finishedBy'] = '由我完成';
 $lang->block->typeList->task['closedBy']   = '由我关闭';
 $lang->block->typeList->task['canceledBy'] = '由我取消';
 
 $lang->block->typeList->bug['assignedTo'] = '指派给我';
-$lang->block->typeList->bug['createdBy']   = '由我创建';
+$lang->block->typeList->bug['openedBy']   = '由我创建';
 $lang->block->typeList->bug['resolvedBy'] = '由我解决';
 $lang->block->typeList->bug['closedBy']   = '由我关闭';
 
@@ -396,7 +396,7 @@ $lang->block->typeList->case['openedbyme'] = '由我创建';
 
 $lang->block->typeList->story['assignedTo'] = '指派给我';
 $lang->block->typeList->story['reviewBy']   = '待我评审';
-$lang->block->typeList->story['createdBy']   = '由我创建';
+$lang->block->typeList->story['openedBy']   = '由我创建';
 $lang->block->typeList->story['reviewedBy'] = '我评审过';
 $lang->block->typeList->story['closedBy']   = '由我关闭';
 

@@ -428,7 +428,7 @@ class api extends control
     {
         if(!empty($_POST))
         {
-            $formData = form::data($this->config->api->form->createRelease)->add('lib', $libID)->add('createdBy', $this->app->user->account)->add('createdDate', helper::now())->get();
+            $formData = form::data($this->config->api->form->createRelease)->add('lib', $libID)->add('addedBy', $this->app->user->account)->add('addedDate', helper::now())->get();
 
             /* Check version is exist. */
             if(!empty($formData->version) && $this->api->getRelease($libID, 'byVersion', $formData->version)) return $this->sendError($this->lang->api->noUniqueVersion);
@@ -500,7 +500,7 @@ class api extends control
         if(!empty($_POST))
         {
             $this->lang->api->name = $this->lang->api->structName;
-            $formData = form::data($this->config->api->form->createStruct)->add('lib', $libID)->add('version', 1)->add('createdBy', $this->app->user->account)->add('createdDate', helper::now())->get();
+            $formData = form::data($this->config->api->form->createStruct)->add('lib', $libID)->add('version', 1)->add('addedBy', $this->app->user->account)->add('addedDate', helper::now())->get();
 
             $this->api->createStruct($formData);
             if(dao::isError()) return $this->sendError(dao::getError());
@@ -604,7 +604,7 @@ class api extends control
             $libType = $this->post->libType;
             if($libType == 'project') $fields['project']['required'] = true;
             if($libType == 'product') $fields['product']['required'] = true;
-            $formData = form::data($fields)->add('createdBy', $this->app->user->account)->add('createdDate', helper::now())->get();
+            $formData = form::data($fields)->add('addedBy', $this->app->user->account)->add('addedDate', helper::now())->get();
             $formData->product   = $formData->libType == 'product' && !empty($formData->product)   ? $formData->product   : 0;
             $formData->project   = $formData->libType == 'project' && !empty($formData->project)   ? $formData->project   : 0;
             $formData->execution = $formData->libType == 'project' && !empty($formData->execution) ? $formData->execution : 0;
@@ -714,8 +714,8 @@ class api extends control
             $formData = form::data($this->config->api->form->create)
                 ->add('product', 0)
                 ->add('version', 1)
-                ->add('createdBy', $this->app->user->account)
-                ->add('createdDate', helper::now())
+                ->add('addedBy', $this->app->user->account)
+                ->add('addedDate', helper::now())
                 ->add('editedDate', helper::now())
                 ->get();
 

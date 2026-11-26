@@ -29,9 +29,9 @@ fields:
 - field: deleted
   range: '0'
   note: 删除状态
-- field: createdBy
+- field: openedBy
   range: admin,user1,user2,tester1,tester2
   note: 创建人
-- field: createdDate
+- field: openedDate
   range: 2024-01-01 00:00:00-2024-12-31 23:59:59
   note: 创建时间

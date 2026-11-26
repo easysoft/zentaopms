@@ -36,7 +36,7 @@ $story->title->range('激活研发需求1,激活研发需求2,激活用户需求
 $story->type->range('story{2},requirement{2},epic{2}');
 $story->stage->range('wait');
 $story->status->range('active');
-$story->createdBy->range('admin');
+$story->openedBy->range('admin');
 $story->version->range('1');
 $story->assignedTo->range('[]');
 $story->reviewedBy->range('[]');

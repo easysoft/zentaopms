@@ -34,7 +34,7 @@ function buildDoc($id, $title, $keywords = '', $content = '')
     $doc->content    = $content;
     $doc->path       = ',' . $id . ',';
     $doc->acl        = 'open';
-    $doc->createdBy    = 'admin';
+    $doc->addedBy    = 'admin';
     $doc->users      = '';
     $doc->readUsers  = '';
     $doc->groups     = '';

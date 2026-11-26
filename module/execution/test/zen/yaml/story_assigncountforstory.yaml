@@ -29,10 +29,10 @@ fields:
 - field: pri
   note: Priority
   range: 1{2},2{3},3{3},4{2}
-- field: createdBy
+- field: openedBy
   note: Opened by
   range: admin{5},user1{3},user2{2}
-- field: createdDate
+- field: openedDate
   note: Open date
   range: '2024-01-01 00:00:00','2024-02-01 00:00:00','2024-03-01 00:00:00'
 - field: estimate

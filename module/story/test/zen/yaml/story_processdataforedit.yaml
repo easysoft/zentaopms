@@ -129,11 +129,11 @@ fields:
   note: 来源版本
   range: 1{90}, 2-5{10}
 
-- field: createdBy
+- field: openedBy
   note: 创建人
   range: admin{30}, user1{25}, user2{25}, user3{20}
 
-- field: createdDate
+- field: openedDate
   note: 创建时间
   range: '2024-01-01 00:00:00'{20}, '2024-02-01 00:00:00'{30}, '2024-03-01 00:00:00'{50}
 
@@ -149,11 +149,11 @@ fields:
   note: 批准日期
   range: '0000-00-00'{50}, '2024-01-20'{25}, '2024-02-20'{25}
 
-- field: editedBy
+- field: lastEditedBy
   note: 最后编辑人
   range: admin{40}, user1{30}, user2{30}
 
-- field: editedDate
+- field: lastEditedDate
   note: 最后编辑时间
   range: '2024-01-10 00:00:00'{30}, '2024-02-10 00:00:00'{30}, '2024-03-10 00:00:00'{40}
 

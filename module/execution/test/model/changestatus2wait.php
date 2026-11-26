@@ -39,7 +39,7 @@ $execution->project->range('0,1{9}');
 $execution->parent->range('0,1,2,2,3,1,6,1,1,1');
 $execution->path->range("`,1,`,`,1,2,`,`,1,2,3,`,`,1,2,4,`,`,1,2,3,5,`,`,1,6,`,`,1,6,7,`,`,1,8,`,`,1,9,`,`,1,10,`");
 $execution->status->range('doing,doing,doing,doing,doing,suspended,suspended,doing,wait,doing');
-$execution->createdBy->range('admin{10}');
+$execution->openedBy->range('admin{10}');
 $execution->vision->range('rnd{10}');
 $execution->model->range('scrum{10}');
 $execution->grade->range('1,2{9}');

@@ -34,7 +34,7 @@ $table->type->range('mine{3},custom{3},product{2},project{2}');
 $table->vision->range('rnd');
 $table->parent->range('0');
 $table->name->range('我的文档库1,我的文档库2,我的文档库3,自定义库1,自定义库2,自定义库3,产品库1,产品库2,项目库1,项目库2');
-$table->createdBy->range('admin{5},user1{3},user2{2}');
+$table->addedBy->range('admin{5},user1{3},user2{2}');
 $table->deleted->range('0');
 $table->gen(10);
 

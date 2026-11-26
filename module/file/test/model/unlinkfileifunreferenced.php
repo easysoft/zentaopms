@@ -34,8 +34,8 @@ for($fileID = 1; $fileID <= 3; $fileID++)
         'objectType' => 'bug',
         'objectID'   => 1,
         'gid'        => '',
-        'createdBy'    => 'admin',
-        'createdDate'  => '2023-01-01 10:00:00',
+        'addedBy'    => 'admin',
+        'addedDate'  => '2023-01-01 10:00:00',
         'downloads'  => 0,
         'extra'      => '',
         'deleted'    => '0'

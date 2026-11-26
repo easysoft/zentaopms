@@ -35,9 +35,9 @@ fields:
     range: wait
   - field: version
     range: '1{5},2{5},3{5},1,2,3,1,2'
-  - field: createdBy
+  - field: openedBy
     range: admin
-  - field: createdDate
+  - field: openedDate
     range: '`(-7d)-(-1d)`'
     format: timestamp
   - field: assignedTo
@@ -45,9 +45,9 @@ fields:
   - field: assignedDate
     range: '`(-7d)-(-1d)`'
     format: timestamp
-  - field: editedBy
+  - field: lastEditedBy
     range: 'admin,user1,user2'
-  - field: editedDate
+  - field: lastEditedDate
     range: '`(-3d)-(-1d)`'
     format: timestamp
   - field: reviewedBy

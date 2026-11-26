@@ -23,7 +23,7 @@ $case->id->range('1-15');
 $case->project->range('1-3');
 $case->product->range('1-3');
 $case->title->range('测试用例`1-15`');
-$case->createdBy->range('admin{6},user1{5},user2{4}');
+$case->openedBy->range('admin{6},user1{5},user2{4}');
 $case->deleted->range('0');
 $case->gen(15);
 

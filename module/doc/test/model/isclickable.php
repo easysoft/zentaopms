@@ -26,13 +26,13 @@ $docTest = new docModelTest();
 
 // 创建测试用的文档对象
 $currentUserDoc = new stdClass();
-$currentUserDoc->createdBy = 'admin';
+$currentUserDoc->addedBy = 'admin';
 
 $otherUserDoc = new stdClass();
-$otherUserDoc->createdBy = 'user';
+$otherUserDoc->addedBy = 'user';
 
 $emptyDoc = new stdClass();
-$emptyDoc->createdBy = '';
+$emptyDoc->addedBy = '';
 
 r($docTest->isClickableTest($currentUserDoc, 'movedoc')) && p() && e('1');       // 步骤1：当前用户文档，movedoc操作
 r($docTest->isClickableTest($otherUserDoc, 'movedoc')) && p() && e('0');        // 步骤2：其他用户文档，movedoc操作

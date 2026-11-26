@@ -142,7 +142,7 @@ $lang->user->todo      = 'Todos';
 $lang->user->story     = 'Story';
 $lang->user->dynamic   = 'Verlauf';
 
-$lang->user->createdBy    = 'Geöffnet';
+$lang->user->openedBy    = 'Geöffnet';
 $lang->user->assignedTo  = 'Zugeordnet';
 $lang->user->finishedBy  = 'Abgeschlossen';
 $lang->user->involved    = 'Involved by %s';

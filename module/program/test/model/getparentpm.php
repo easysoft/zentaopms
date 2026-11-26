@@ -27,7 +27,7 @@ $program->path->range('1-5,`1,6`,`2,7`,`3,8`,`4,9`,`5,10`')->prefix(',')->postfi
 $program->grade->range('1{5},2{5}');
 $program->parent->range('0{5},1-5');
 $program->status->range('wait,doing,suspended,closed');
-$program->createdBy->range('admin,test1');
+$program->openedBy->range('admin,test1');
 $program->PM->range('admin,test1');
 $program->acl->range('private');
 $program->begin->range('20220112 000000:0')->type('timestamp')->format('YYYY-MM-DD');

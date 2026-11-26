@@ -59,7 +59,7 @@ $bug->openedBuild = 'trunk';
 $bug->story       = 0;
 $bug->storyTitle  = '';
 $bug->testtask    = 0;
-$bug->createdBy    = 'admin';
+$bug->openedBy    = 'admin';
 $bug->resolvedBy  = '';
 $bug->closedBy    = '';
 

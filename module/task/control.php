@@ -781,7 +781,7 @@ class task extends control
         }
 
         $task         = $this->view->task;
-        $task->nextBy = $task->createdBy;
+        $task->nextBy = $task->openedBy;
 
         if(!empty($task->team))
         {
@@ -1227,6 +1227,25 @@ class task extends control
         $items = array();
         foreach($tasks as $taskID => $taskName) $items[] = array('text' => $taskName, 'value' => $taskID, 'keys' => $taskName);
         return print(json_encode($items));
+    }
+
+    /**
+     * AJAX：获取执行的父任务候选列表。
+     * AJAX: return parent task options of an execution.
+     *
+     * @param  int    $executionID
+     * @param  int    $taskID
+     * @access public
+     * @return string
+     */
+    public function ajaxGetParentTasks(int $executionID, int $taskID = 0)
+    {
+        if(!$executionID) return print(json_encode(array()));
+        if(!$this->execution->checkPriv($executionID)) return $this->send(array('result' => 'fail', 'message' => $this->lang->error->accessDenied));
+
+        $taskPairs = $this->task->getParentTaskPairs($executionID, '', $taskID);
+
+        return print(json_encode($this->task->addTaskLabel($taskPairs)));
     }
 
     /**

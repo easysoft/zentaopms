@@ -113,8 +113,8 @@ class xuanxuanIm extends imModel
         $file->size        = $size;
         $file->objectType  = 'chat';
         $file->objectID    = $chat->id;
-        $file->createdBy     = !empty($user->account) ? $user->account : '';
-        $file->createdDate   = date(DT_DATETIME1, $time);
+        $file->addedBy     = !empty($user->account) ? $user->account : '';
+        $file->addedDate   = date(DT_DATETIME1, $time);
 
         $this->dao->insert(TABLE_FILE)->data($file)->exec();
 

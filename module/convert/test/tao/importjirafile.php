@@ -32,7 +32,7 @@ $fileTable->extension->range('txt{3},pdf{3},jpg{3}');
 $fileTable->size->range('1024-10240');
 $fileTable->objectType->range('story{5},task{3},bug{2}');
 $fileTable->objectID->range('1-10');
-$fileTable->createdBy->range('admin{5},user1{3},user2{2}');
+$fileTable->addedBy->range('admin{5},user1{3},user2{2}');
 $fileTable->gen(0);
 
 su('admin');

@@ -17,7 +17,7 @@ fields:
 - field: assignedTo
   note: 指派给
   range: admin
-- field: createdBy
+- field: openedBy
   note: 创建人
   range: admin
 - field: deleted

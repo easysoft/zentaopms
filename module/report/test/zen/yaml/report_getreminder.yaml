@@ -29,11 +29,11 @@ fields:
   note: 指派给
   range: user1{25}, user2{25}, user3{25}, admin{25}
 
-- field: createdBy
+- field: openedBy
   note: 创建者
   range: user1{25}, user2{25}, user3{25}, admin{25}
 
-- field: createdDate
+- field: openedDate
   note: 创建时间
   range: "2024-01-01 00:00:00" - "2024-12-31 23:59:59"
   format: YYYY-MM-DD hh:mm:ss

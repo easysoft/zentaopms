@@ -165,8 +165,8 @@ class executionTao extends executionModel
             $executions[$executionID]->team           = zget($row, 'team', $oldExecution->team);
             $executions[$executionID]->lifetime       = zget($row, 'lifetime', $oldExecution->lifetime);
             $executions[$executionID]->days           = zget($row, 'days', $oldExecution->days);
-            $executions[$executionID]->editedBy   = $this->app->user->account;
-            $executions[$executionID]->editedDate = helper::now();
+            $executions[$executionID]->lastEditedBy   = $this->app->user->account;
+            $executions[$executionID]->lastEditedDate = helper::now();
 
             if(isset($row->desc))      $executions[$executionID]->desc      = htmlspecialchars_decode($row->desc);
             if(isset($row->code))      $executions[$executionID]->code      = $executionCode;
@@ -662,7 +662,7 @@ class executionTao extends executionModel
         {
             if($story->parent != $parentID && ($parentID || (!$parentID && isset($stories[$story->parent])))) continue;
 
-            $avatarAccount = empty($story->assignedTo) ? zget($story, 'createdBy', '') : $story->assignedTo;
+            $avatarAccount = empty($story->assignedTo) ? zget($story, 'openedBy', '') : $story->assignedTo;
             $userAvatar    = zget($avatarPairs, $avatarAccount);
             $userAvatar    = $userAvatar && $avatarAccount != 'closed' ? "<img src='{$userAvatar}'/>" : strtoupper(mb_substr($avatarAccount, 0, 1, 'utf-8'));
 
@@ -674,7 +674,7 @@ class executionTao extends executionModel
             $storyItem->pri           = $story->pri;
             $storyItem->storyId       = $story->id;
             $storyItem->grade         = $story->grade;
-            $storyItem->createdBy      = zget($users, $story->createdBy);
+            $storyItem->openedBy      = zget($users, $story->openedBy);
             $storyItem->assignedTo    = zget($users, $story->assignedTo);
             $storyItem->url           = helper::createLink('execution', 'storyView', "storyID=$story->id&execution=$executionID");
             $storyItem->taskCreateUrl = helper::createLink('task', 'batchCreate', "executionID={$executionID}&story={$story->id}");
@@ -771,7 +771,7 @@ class executionTao extends executionModel
         $removedAccounts = array();
         foreach(array_keys($team) as $account)
         {
-            if(in_array($account, $members) || $account == $oldExecution->createdBy) continue;
+            if(in_array($account, $members) || $account == $oldExecution->openedBy) continue;
             $removedAccounts[] = $account;
         }
         $this->dao->delete()->from(TABLE_TEAM)
@@ -779,7 +779,7 @@ class executionTao extends executionModel
             ->andWhere('type')->eq('execution')
             ->andWhere('account')->in(array_keys($team))
             ->andWhere('account')->notin(array_values($members))
-            ->andWhere('account')->ne($oldExecution->createdBy)
+            ->andWhere('account')->ne($oldExecution->openedBy)
             ->exec();
         if(isset($execution->project) and $execution->project) $this->addProjectMembers((int)$execution->project, $teamMembers);
 
@@ -821,7 +821,7 @@ class executionTao extends executionModel
         $taskItems = array();
         foreach($tasks as $task)
         {
-            $avatarAccount = empty($task->assignedTo) ? zget($task, 'createdBy', '') : $task->assignedTo;
+            $avatarAccount = empty($task->assignedTo) ? zget($task, 'openedBy', '') : $task->assignedTo;
             $userAvatar    = zget($avatarPairs, $avatarAccount);
             $userAvatar    = $userAvatar && $avatarAccount != 'closed' ? "<img src='{$userAvatar}' />" : strtoupper(mb_substr($avatarAccount, 0, 1, 'utf-8'));
 
@@ -840,7 +840,7 @@ class executionTao extends executionModel
             $taskItem->estimate      = $task->estimate;
             $taskItem->consumed      = $task->consumed;
             $taskItem->left          = $task->left;
-            $taskItem->createdBy      = zget($users, $task->createdBy);
+            $taskItem->openedBy      = zget($users, $task->openedBy);
             $taskItem->assignedTo    = zget($users, $task->assignedTo);
             $taskItem->url           = helper::createLink('task', 'view', "task=$task->id");
             $taskItem->storyChanged  = $story && $story->status == 'active' && $story->version > $story->taskVersion;
@@ -869,7 +869,7 @@ class executionTao extends executionModel
         $execution = $this->fetchByID($executionID);
         if(empty($execution)) return;
 
-        array_push($postMembers, $execution->PO, $execution->QD, $execution->PM, $execution->RD, $execution->createdBy);
+        array_push($postMembers, $execution->PO, $execution->QD, $execution->PM, $execution->RD, $execution->openedBy);
         $members     = array_filter(array_unique($postMembers));
         $roles       = $this->loadModel('user')->getUserRoles(array_values($members));
         $today       = helper::today();
@@ -921,8 +921,8 @@ class executionTao extends executionModel
         $lib->type      = 'execution';
         $lib->main      = '1';
         $lib->acl       = 'default';
-        $lib->createdBy   = $this->app->user->account;
-        $lib->createdDate = helper::now();
+        $lib->addedBy   = $this->app->user->account;
+        $lib->addedDate = helper::now();
         $this->dao->insert(TABLE_DOCLIB)->data($lib)->exec();
 
         if(dao::isError()) return false;

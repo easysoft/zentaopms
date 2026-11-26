@@ -26,8 +26,8 @@ $caselib->name->range('用例库1');
 $caselib->desc->range('用例库的描述');
 $caselib->type->range('library');
 $caselib->order->range('0');
-$caselib->createdBy->range('admin');
-$caselib->createdDate->range('(+5w)-(+6w):1D')->type('timestamp')->format('YY/MM/DD');
+$caselib->addedBy->range('admin');
+$caselib->addedDate->range('(+5w)-(+6w):1D')->type('timestamp')->format('YY/MM/DD');
 $caselib->deleted->range('0');
 $caselib->gen(1);
 

@@ -29,10 +29,10 @@ fields:
 - field: assignedTo
   note: Assigned to
   range: user1{6},user2{4},admin{5}
-- field: createdBy
+- field: openedBy
   note: Opened by
   range: admin{8},user1{4},user2{3}
-- field: createdDate
+- field: openedDate
   note: Open date
   range: '2024-01-01 00:00:00','2024-02-01 00:00:00','2024-03-01 00:00:00'
 - field: estimate

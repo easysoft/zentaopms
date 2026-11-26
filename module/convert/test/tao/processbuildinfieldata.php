@@ -66,12 +66,12 @@ $relations = array(
     'zentaoFieldbug' => array(
         'summary' => 'title',
         'priority' => 'severity',
-        'reporter' => 'createdBy',
+        'reporter' => 'openedBy',
         'assignee' => 'assignedTo'
     )
 );
 
-r($convertTest->processBuildinFieldDataTest($module, $data, $object, $relations)) && p('title,severity,createdBy,assignedTo') && e('Bug title,1,tester,developer');
+r($convertTest->processBuildinFieldDataTest($module, $data, $object, $relations)) && p('title,severity,openedBy,assignedTo') && e('Bug title,1,tester,developer');
 
 // 测试步骤4：测试不存在的字段
 $module = 'story';

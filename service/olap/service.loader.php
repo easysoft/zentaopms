@@ -6,18 +6,19 @@ class olapServiceLoader
 {
     private static bool $registered = false;
     private static array $classes = array(
-        'olapConfig'   => 'olap.config.php',
-        'olapClient'   => 'olap.client.php',
-        'olapCompiler' => 'olap.compiler.php',
-        'olapSqlResolver' => 'olap.sql.resolver.php',
-        'olapSyncCatalog' => 'olap.sync.catalog.php',
-        'olapSyncConfig' => 'olap.sync.config.php',
-        'olapSyncPlan' => 'olap.sync.plan.php',
-        'olapSyncState' => 'olap.sync.state.php',
-        'olapSyncLease' => 'olap.sync.lease.php',
-        'olapSyncService' => 'olap.sync.service.php',
-        'olapSyncRunner' => 'olap.sync.runner.php',
-        'olapService'  => 'olap.service.php',
+        'olapConfig'        => 'olap.config.php',
+        'olapClient'        => 'olap.client.php',
+        'olapDatabaseGuard' => 'olap.database.guard.php',
+        'olapCompiler'      => 'olap.compiler.php',
+        'olapSqlResolver'   => 'olap.sql.resolver.php',
+        'olapSyncCatalog'   => 'olap.sync.catalog.php',
+        'olapSyncConfig'    => 'olap.sync.config.php',
+        'olapSyncPlan'      => 'olap.sync.plan.php',
+        'olapSyncState'     => 'olap.sync.state.php',
+        'olapSyncLease'     => 'olap.sync.lease.php',
+        'olapSyncService'   => 'olap.sync.service.php',
+        'olapSyncRunner'    => 'olap.sync.runner.php',
+        'olapService'       => 'olap.service.php',
     );
 
     public static function register(): void

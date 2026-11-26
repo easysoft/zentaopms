@@ -104,18 +104,18 @@ $config->my->epic->dtable->fieldList['status']['statusMap'] = $lang->story->stat
 $config->my->epic->dtable->fieldList['status']['show']      = true;
 $config->my->epic->dtable->fieldList['status']['group']     = 4;
 
-$config->my->epic->dtable->fieldList['createdBy']['name']     = 'createdBy';
-$config->my->epic->dtable->fieldList['createdBy']['title']    = $lang->story->openedByAB;
-$config->my->epic->dtable->fieldList['createdBy']['sortType'] = true;
-$config->my->epic->dtable->fieldList['createdBy']['type']     = 'user';
-$config->my->epic->dtable->fieldList['createdBy']['show']     = true;
-$config->my->epic->dtable->fieldList['createdBy']['group']    = 5;
+$config->my->epic->dtable->fieldList['openedBy']['name']     = 'openedBy';
+$config->my->epic->dtable->fieldList['openedBy']['title']    = $lang->story->openedByAB;
+$config->my->epic->dtable->fieldList['openedBy']['sortType'] = true;
+$config->my->epic->dtable->fieldList['openedBy']['type']     = 'user';
+$config->my->epic->dtable->fieldList['openedBy']['show']     = true;
+$config->my->epic->dtable->fieldList['openedBy']['group']    = 5;
 
-$config->my->epic->dtable->fieldList['createdDate']['name']     = 'createdDate';
-$config->my->epic->dtable->fieldList['createdDate']['title']    = $lang->story->createdDate;
-$config->my->epic->dtable->fieldList['createdDate']['sortType'] = true;
-$config->my->epic->dtable->fieldList['createdDate']['type']     = 'date';
-$config->my->epic->dtable->fieldList['createdDate']['group']    = 5;
+$config->my->epic->dtable->fieldList['openedDate']['name']     = 'openedDate';
+$config->my->epic->dtable->fieldList['openedDate']['title']    = $lang->story->openedDate;
+$config->my->epic->dtable->fieldList['openedDate']['sortType'] = true;
+$config->my->epic->dtable->fieldList['openedDate']['type']     = 'date';
+$config->my->epic->dtable->fieldList['openedDate']['group']    = 5;
 
 $config->my->epic->dtable->fieldList['estimate']['name']     = 'estimate';
 $config->my->epic->dtable->fieldList['estimate']['title']    = $lang->story->estimateAB;
@@ -200,18 +200,18 @@ $config->my->epic->dtable->fieldList['closedReason']['type']     = 'category';
 $config->my->epic->dtable->fieldList['closedReason']['map']      = $lang->story->reasonList;
 $config->my->epic->dtable->fieldList['closedReason']['group']    = 8;
 
-$config->my->epic->dtable->fieldList['editedBy']['name']     = 'editedBy';
-$config->my->epic->dtable->fieldList['editedBy']['title']    = $lang->story->editedBy;
-$config->my->epic->dtable->fieldList['editedBy']['sortType'] = true;
-$config->my->epic->dtable->fieldList['editedBy']['type']     = 'user';
-$config->my->epic->dtable->fieldList['editedBy']['group']    = 9;
+$config->my->epic->dtable->fieldList['lastEditedBy']['name']     = 'lastEditedBy';
+$config->my->epic->dtable->fieldList['lastEditedBy']['title']    = $lang->story->lastEditedBy;
+$config->my->epic->dtable->fieldList['lastEditedBy']['sortType'] = true;
+$config->my->epic->dtable->fieldList['lastEditedBy']['type']     = 'user';
+$config->my->epic->dtable->fieldList['lastEditedBy']['group']    = 9;
 
-$config->my->epic->dtable->fieldList['editedDate']['name']     = 'editedDate';
-$config->my->epic->dtable->fieldList['editedDate']['title']    = $lang->story->editedDate;
-$config->my->epic->dtable->fieldList['editedDate']['sortType'] = true;
-$config->my->epic->dtable->fieldList['editedDate']['type']     = 'date';
-$config->my->epic->dtable->fieldList['editedDate']['width']    = '120';
-$config->my->epic->dtable->fieldList['editedDate']['group']    = 9;
+$config->my->epic->dtable->fieldList['lastEditedDate']['name']     = 'lastEditedDate';
+$config->my->epic->dtable->fieldList['lastEditedDate']['title']    = $lang->story->lastEditedDate;
+$config->my->epic->dtable->fieldList['lastEditedDate']['sortType'] = true;
+$config->my->epic->dtable->fieldList['lastEditedDate']['type']     = 'date';
+$config->my->epic->dtable->fieldList['lastEditedDate']['width']    = '120';
+$config->my->epic->dtable->fieldList['lastEditedDate']['group']    = 9;
 
 $config->my->epic->dtable->fieldList['keywords']['name']     = 'keywords';
 $config->my->epic->dtable->fieldList['keywords']['title']    = $lang->story->keywords;

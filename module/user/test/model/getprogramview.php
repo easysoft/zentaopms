@@ -50,7 +50,7 @@ for($i = 1; $i <= 8; $i++)
     $program->type = 'program';
     $program->acl = ($i <= 3) ? 'open' : (($i <= 5) ? 'private' : 'program');
     $program->PM = ($i <= 3) ? 'admin' : (($i <= 5) ? 'user1' : 'user2');
-    $program->createdBy = ($i <= 2) ? 'admin' : (($i <= 4) ? 'user1' : 'user3');
+    $program->openedBy = ($i <= 2) ? 'admin' : (($i <= 4) ? 'user1' : 'user3');
     $program->parent = 0;
     $program->path = ",$i,";
     $allPrograms[$i] = $program;

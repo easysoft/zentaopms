@@ -22,7 +22,7 @@ $task->name->range('并行任务,串行任务1,串行任务2,普通任务');
 $task->mode->range('multi,linear{2},[]');
 $task->status->range('done,doing,done,wait');
 $task->assignedTo->range('admin');
-$task->createdBy->range('dev01');
+$task->openedBy->range('dev01');
 $task->gen(4);
 
 $taskTeam = zenData('taskteam');

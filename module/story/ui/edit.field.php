@@ -306,13 +306,13 @@ $fields->field('mailto')
     ->group($lang->story->legendBasicInfo)
     ->control(array('control' => 'mailto', 'items' => !empty($fieldData['mailto']['options']) ? $fieldData['mailto']['options'] : array(), 'value' => !empty($fieldData['mailto']['default']) ? $fieldData['mailto']['default'] : ''));
 
-$fields->field('createdBy')
+$fields->field('openedBy')
     ->position('basic')
     ->group($lang->story->legendLifeTime)
     ->disabled(true)
     ->control('picker')
     ->items(data('users'))
-    ->value(data('story.createdBy'));
+    ->value(data('story.openedBy'));
 
 $fields->field('assignedTo')
     ->position('basic')

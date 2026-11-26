@@ -22,19 +22,19 @@ class count_of_monthly_created_bug_in_project extends baseCalc
 {
     public $dataset = 'getProjectBugs';
 
-    public $fieldList = array('t1.project', 't1.`createdDate`');
+    public $fieldList = array('t1.project', 't1.`openedDate`');
 
     public $result = array();
 
     public function calculate($row)
     {
         $project    = $row->project;
-        $createdDate = $row->createdDate;
+        $openedDate = $row->openedDate;
 
-        $year = $this->getYear($createdDate);
+        $year = $this->getYear($openedDate);
         if(!$year) return false;
 
-        $month = substr($createdDate, 5, 2);
+        $month = substr($openedDate, 5, 2);
 
         if(!isset($this->result[$project])) $this->result[$project] = array();
         if(!isset($this->result[$project][$year])) $this->result[$project][$year] = array();

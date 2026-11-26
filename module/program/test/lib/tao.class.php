@@ -403,8 +403,8 @@ class programTaoTest extends baseTest
         $program->status         = 'close';
         $program->closedDate     = $now;
         $program->closedBy       = 'admin';
-        $program->editedDate = $now;
-        $program->editedBy   = 'admin';
+        $program->lastEditedDate = $now;
+        $program->lastEditedBy   = 'admin';
         foreach($postData as $field => $value) $program->{$field} = $value;
 
         $changes = $this->program->close($program, $oldProgram);
@@ -429,8 +429,8 @@ class programTaoTest extends baseTest
 
         $program = new stdclass();
         $program->status         = 'doing';
-        $program->editedDate = $now;
-        $program->editedBy   = 'admin';
+        $program->lastEditedDate = $now;
+        $program->lastEditedBy   = 'admin';
         $program->realEnd         = null;
         foreach($postData as $field => $value) $program->{$field} = $value;
 
@@ -620,8 +620,8 @@ class programTaoTest extends baseTest
         $postDataObj->status = 'suspended';
         $postDataObj->comment = isset($postData['comment']) ? $postData['comment'] : '';
         $postDataObj->uid = isset($postData['uid']) ? $postData['uid'] : '';
-        $postDataObj->editedBy = 'admin';
-        $postDataObj->editedDate = helper::now();
+        $postDataObj->lastEditedBy = 'admin';
+        $postDataObj->lastEditedDate = helper::now();
 
         foreach($postData as $field => $value) $postDataObj->{$field} = $value;
 
@@ -864,8 +864,8 @@ class programTaoTest extends baseTest
 
         // 模拟方法的实际逻辑
         $result = $postData->add('status', 'doing')
-            ->add('editedBy', $app->user->account)
-            ->add('editedDate', helper::now())
+            ->add('lastEditedBy', $app->user->account)
+            ->add('lastEditedDate', helper::now())
             ->get();
 
         if(dao::isError()) return dao::getError();
@@ -902,8 +902,8 @@ class programTaoTest extends baseTest
         }
 
         $program = form::data($fields)
-            ->setDefault('createdBy', $app->user->account)
-            ->setDefault('createdDate', helper::now())
+            ->setDefault('openedBy', $app->user->account)
+            ->setDefault('openedDate', helper::now())
             ->setDefault('code', '')
             ->setIF(isset($tester->post->longTime) && $tester->post->longTime, 'end', LONG_TIME)
             ->setIF(isset($tester->post->acl) && $tester->post->acl == 'open', 'whitelist', '')

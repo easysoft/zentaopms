@@ -32,8 +32,8 @@ class reportTao extends reportModel
             ->fetchGroup('product', 'id');
         $createdStoryStats = $this->dao->select("product,sum(if((type = 'requirement'), 1, 0)) as requirement, sum(if((type = 'story'), 1, 0)) as story, sum(if((type = 'epic'), 1, 0)) as epic")->from(TABLE_STORY)
             ->where('deleted')->eq(0)
-            ->andWhere('LEFT(`createdDate`, 4)')->eq($year)
-            ->beginIF($accounts)->andWhere('`createdBy`')->in($accounts)->fi()
+            ->andWhere('LEFT(`openedDate`, 4)')->eq($year)
+            ->beginIF($accounts)->andWhere('`openedBy`')->in($accounts)->fi()
             ->groupBy('product')
             ->fetchAll('product');
         $closedStoryStats = $this->dao->select("product,sum(if((status = 'closed'), 1, 0)) as closed")->from(TABLE_STORY)
@@ -102,7 +102,7 @@ class reportTao extends reportModel
             ->orWhere('LEFT(`end`, 4)')->eq($year)
             ->markRight(1)
             ->beginIF($accounts)
-            ->andWhere('`createdBy`', true)->in($accounts)
+            ->andWhere('`openedBy`', true)->in($accounts)
             ->orWhere('PO')->in($accounts)
             ->orWhere('PM')->in($accounts)
             ->orWhere('QD')->in($accounts)

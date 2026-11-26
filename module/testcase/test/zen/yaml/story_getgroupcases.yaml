@@ -21,16 +21,16 @@ fields:
   range: 1{1},2{2},3{2}
 - field: estimate
   range: 1{1},2{2},3{1},5{1}
-- field: createdBy
+- field: openedBy
   range: admin{3},pm{2}
-- field: createdDate
+- field: openedDate
   range: (-30d)-(-7d)
   format: "YYYY-MM-DD hh:mm:ss"
 - field: assignedTo
   range: dev1{2},dev2{2},[]{1}
-- field: editedBy
+- field: lastEditedBy
   range: admin{4},[]{1}
-- field: editedDate
+- field: lastEditedDate
   range: (-7d)-(0d)
   format: "YYYY-MM-DD hh:mm:ss"
 - field: version

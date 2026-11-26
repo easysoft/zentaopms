@@ -36,7 +36,7 @@ $projectTable = zenData('project');
 $projectTable->type->range('project');
 $projectTable->name->range('1-18')->prefix('项目');
 $projectTable->status->range('wait,doing,suspended,closed');
-$projectTable->createdBy->range('user1{2},admin{10},user1{6}');
+$projectTable->openedBy->range('user1{2},admin{10},user1{6}');
 $projectTable->vision->range('rnd{11},lite');
 $projectTable->deleted->range('0{4},1');
 $projectTable->gen(18);

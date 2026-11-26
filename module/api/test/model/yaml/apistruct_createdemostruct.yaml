@@ -36,11 +36,11 @@ fields:
   note: 属性定义（JSON格式）
   range: '{"fields":[]},{"properties":{}},{"items":{}}'
   format: ""
-- field: createdBy
+- field: addedBy
   note: 创建者
   range: 'admin,user,test'
   format: ""
-- field: createdDate
+- field: addedDate
   note: 创建时间
   range: '2024-01-01 00:00:00-2024-12-31 23:59:59'
   format: "YYYY-MM-DD hh:mm:ss"

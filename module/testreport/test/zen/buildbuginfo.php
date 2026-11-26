@@ -25,7 +25,7 @@ $bug->id->range('1-10');
 $bug->severity->range('1-4');
 $bug->type->range('codeerror{3},interface{2},config{2},install{1},security{1},performance{1}');
 $bug->status->range('active{4},resolved{3},closed{3}');
-$bug->createdBy->range('admin{4},user1{3},user2{3}');
+$bug->openedBy->range('admin{4},user1{3},user2{3}');
 $bug->resolvedBy->range('admin{2},developer1{2},[]{6}');
 $bug->resolution->range('fixed{3},postponed{1},[]{6}');
 $bug->module->range('1-3');

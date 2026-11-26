@@ -824,7 +824,7 @@ class testreportTest
             $bugInfo['bugHandleGroups'] = $handleGroups;
 
             /* 模拟各种bug分组数据 */
-            $fields = array('severityGroups' => 'severityList', 'typeGroups' => 'typeList', 'statusGroups' => 'statusList', 'resolutionGroups' => 'resolutionList', 'openedByGroups' => 'createdBy', 'resolvedByGroups' => 'resolvedBy');
+            $fields = array('severityGroups' => 'severityList', 'typeGroups' => 'typeList', 'statusGroups' => 'statusList', 'resolutionGroups' => 'resolutionList', 'openedByGroups' => 'openedBy', 'resolvedByGroups' => 'resolvedBy');
             $users = array('admin' => 'Administrator', 'user1' => 'User1', 'user2' => 'User2', 'developer1' => 'Developer1');
 
             foreach($fields as $variable => $fieldType)
@@ -1000,7 +1000,7 @@ class testreportTest
                 $severityGroups[$bug->severity] = isset($severityGroups[$bug->severity]) ? $severityGroups[$bug->severity] + 1 : 1;
                 $typeGroups[$bug->type] = isset($typeGroups[$bug->type]) ? $typeGroups[$bug->type] + 1 : 1;
                 $statusGroups[$bug->status] = isset($statusGroups[$bug->status]) ? $statusGroups[$bug->status] + 1 : 1;
-                $openedByGroups[$bug->createdBy] = isset($openedByGroups[$bug->createdBy]) ? $openedByGroups[$bug->createdBy] + 1 : 1;
+                $openedByGroups[$bug->openedBy] = isset($openedByGroups[$bug->openedBy]) ? $openedByGroups[$bug->openedBy] + 1 : 1;
                 $moduleGroups[$bug->module] = isset($moduleGroups[$bug->module]) ? $moduleGroups[$bug->module] + 1 : 1;
 
                 if($bug->resolvedBy) $resolvedByGroups[$bug->resolvedBy] = isset($resolvedByGroups[$bug->resolvedBy]) ? $resolvedByGroups[$bug->resolvedBy] + 1 : 1;

@@ -22,18 +22,18 @@ fields:
   - field: sort
     note: "排序"
     range: 1-117
-  - field: createdBy
+  - field: openedBy
     note: "由谁创建"
     range: admin
-  - field: createdDate
+  - field: openedDate
     note: "创建日期"
     range: "-:600"
     type: timestamp
     format: "YYYY-MM-DD hh:mm:ss"
-  - field: editedBy
+  - field: lastEditedBy
     note: "最后修改者"
     range: admin
-  - field: editedDate
+  - field: lastEditedDate
     note: "修改日期"
     range: "-:300"
     type: timestamp

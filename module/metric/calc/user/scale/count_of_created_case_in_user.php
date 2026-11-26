@@ -30,20 +30,20 @@ class count_of_created_case_in_user extends baseCalc
 
     public function calculate($row)
     {
-        if(!isset($this->result[$row->createdBy])) $this->result[$row->createdBy] = array();
-        $this->result[$row->createdBy][$row->id] = $row->id;
+        if(!isset($this->result[$row->openedBy])) $this->result[$row->openedBy] = array();
+        $this->result[$row->openedBy][$row->id] = $row->id;
     }
 
     public function getResult($options = array())
     {
-        foreach($this->result as $createdBy => $cases)
+        foreach($this->result as $openedBy => $cases)
         {
             if(!is_array($cases))
             {
-                unset($this->result[$createdBy]);
+                unset($this->result[$openedBy]);
                 continue;
             }
-            $this->result[$createdBy] = count($cases);
+            $this->result[$openedBy] = count($cases);
         }
 
         $records = $this->getRecords(array('user', 'value'));

@@ -69,9 +69,9 @@ fields:
       type: timestamp
       format: "YYYY-MM-DD"
       prefix: "\t"
-    - field: editedBy
+    - field: lastEditedBy
       range: ""
-    - field: editedDate
+    - field: lastEditedDate
       range: ""
     - field: closedBy
       range: ""

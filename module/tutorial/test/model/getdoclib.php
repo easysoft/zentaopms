@@ -14,7 +14,7 @@ cid=19424
 - 步骤2：验证文档库ID属性属性id @2
 - 步骤3：验证文档库名称属性属性name @Test Doc Lib
 - 步骤4：验证文档库类型属性属性type @custom
-- 步骤5：验证文档库创建者属性属性createdBy @admin
+- 步骤5：验证文档库创建者属性属性addedBy @admin
 
 */
 
@@ -33,4 +33,4 @@ r($tutorialTest->getDocLibTest()) && p('id,name,type') && e('2,Test Doc Lib,cust
 r($tutorialTest->getDocLibTest()) && p('id') && e('2'); // 步骤2：验证文档库ID属性
 r($tutorialTest->getDocLibTest()) && p('name') && e('Test Doc Lib'); // 步骤3：验证文档库名称属性
 r($tutorialTest->getDocLibTest()) && p('type') && e('custom'); // 步骤4：验证文档库类型属性
-r($tutorialTest->getDocLibTest()) && p('createdBy') && e('admin'); // 步骤5：验证文档库创建者属性
+r($tutorialTest->getDocLibTest()) && p('addedBy') && e('admin'); // 步骤5：验证文档库创建者属性

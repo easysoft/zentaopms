@@ -825,8 +825,8 @@ class storyModelTest extends baseTest
         $task->pri          = 3;
         $task->status       = 'wait';
         $task->vision       = 'rnd';
-        $task->createdBy     = 'admin';
-        $task->createdDate   = date('Y-m-d H:i:s');
+        $task->openedBy     = 'admin';
+        $task->openedDate   = date('Y-m-d H:i:s');
         $task->version      = 1;
         $task->project      = 11;
         $task->execution    = 12;
@@ -2177,7 +2177,7 @@ class storyModelTest extends baseTest
         $fields['spec'] = array('type' => 'string', 'control' => 'editor', 'required' => false, 'default' => '', 'name' => 'spec', 'title' => '需求描述');
         $fields['verify'] = array('type' => 'string', 'control' => 'editor', 'required' => false, 'default' => '', 'name' => 'verify', 'title' => '验收标准');
         $fields['status'] = array('type' => 'string', 'control' => 'hidden', 'required' => false, 'default' => '', 'name' => 'status', 'title' => '状态');
-        $fields['editedDate'] = array('type' => 'string', 'control' => 'hidden', 'required' => false, 'default' => '', 'name' => 'editedDate', 'title' => '最后编辑');
+        $fields['lastEditedDate'] = array('type' => 'string', 'control' => 'hidden', 'required' => false, 'default' => '', 'name' => 'lastEditedDate', 'title' => '最后编辑');
 
         // 模拟设置默认值
         $fields['title']['default'] = "软件需求{$storyID}";
@@ -2280,8 +2280,8 @@ class storyModelTest extends baseTest
         // 模拟构建story数据
         $storyData = new stdClass();
         $storyData->id = $storyID;
-        $storyData->editedBy = $app->user->account;
-        $storyData->editedDate = helper::now();
+        $storyData->lastEditedBy = $app->user->account;
+        $storyData->lastEditedDate = helper::now();
         $storyData->reviewedBy = $oldStory->reviewedBy . ',' . $app->user->account;
         $storyData->reviewedDate = isset($postData['reviewedDate']) ? $postData['reviewedDate'] : '';
 
@@ -2332,8 +2332,8 @@ class storyModelTest extends baseTest
             $processedStory->assignedTo = isset($story['assignedTo']) ? $story['assignedTo'] : $oldStory->assignedTo;
             $processedStory->stage = isset($story['stage']) ? $story['stage'] : $oldStory->stage;
             $processedStory->status = isset($story['status']) ? $story['status'] : $oldStory->status;
-            $processedStory->editedBy = 'admin';
-            $processedStory->editedDate = $now;
+            $processedStory->lastEditedBy = 'admin';
+            $processedStory->lastEditedDate = $now;
 
             // 处理指派人变更
             if(isset($story['assignedTo']) && $oldStory->assignedTo != $story['assignedTo'])

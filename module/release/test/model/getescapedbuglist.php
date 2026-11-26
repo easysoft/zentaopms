@@ -10,7 +10,7 @@ cid=18029
 - 步骤1：未发布状态返回空 @0
 - 步骤2：无关联版本返回空 @0
 - 步骤3：已发布且仅命中发布后关联的 Bug @1
-- 步骤4：createdDate 早于发布日不命中 @1
+- 步骤4：openedDate 早于发布日不命中 @1
 - 步骤5：影响版本不匹配不命中 @1
 - 步骤6：产品不一致不命中 @1
 - 步骤7：已删除 Bug 不命中 @1
@@ -33,7 +33,7 @@ $tester->dao->exec("INSERT INTO " . TABLE_RELEASE . " (id, name, product, status
     (4, 'Terminate release', 1, 'terminate', '5', 0, '2024-01-01', 0),
     (5, 'Shadow release', 1, 'normal', '5', 10, '2024-01-01', 0),
     (6, 'Fail release', 1, 'fail', '5', 0, '2024-01-01', 0)");
-$tester->dao->exec("INSERT INTO " . TABLE_BUG . " (id, product, title, openedBuild, createdDate, deleted, status, severity, pri) VALUES
+$tester->dao->exec("INSERT INTO " . TABLE_BUG . " (id, product, title, openedBuild, openedDate, deleted, status, severity, pri) VALUES
     (1, 1, 'Escaped bug', '5', '2024-06-01 10:00:00', 0, 'active', 1, 1),
     (2, 1, 'Before release', '5', '2023-06-01 10:00:00', 0, 'active', 1, 1),
     (3, 1, 'Wrong build', '6', '2024-06-01 10:00:00', 0, 'active', 1, 1),
@@ -56,7 +56,7 @@ $publishedRelease = $tester->dao->select('*')->from(TABLE_RELEASE)->where('id')-
 $escapedBugIds    = explode(',', $releaseTest->getEscapedBugListTest($publishedRelease));
 
 r($releaseTest->getEscapedBugListTest($publishedRelease)) && p() && e('1'); // 步骤3：已发布且仅命中发布后关联的 Bug
-r(!in_array('2', $escapedBugIds, true)) && p() && e('1'); // 步骤4：createdDate 早于发布日不命中
+r(!in_array('2', $escapedBugIds, true)) && p() && e('1'); // 步骤4：openedDate 早于发布日不命中
 r(!in_array('3', $escapedBugIds, true)) && p() && e('1'); // 步骤5：影响版本不匹配不命中
 r(!in_array('4', $escapedBugIds, true)) && p() && e('1'); // 步骤6：产品不一致不命中
 r(!in_array('5', $escapedBugIds, true)) && p() && e('1'); // 步骤7：已删除 Bug 不命中

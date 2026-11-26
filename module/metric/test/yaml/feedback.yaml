@@ -11,7 +11,7 @@ fields:
   range: noreview{1},wait{1},clarify{1},replied{1},commenting{1},closed{1}
 - field: assignedTo
   range: admin,user{5},test{4},dev{10},pm{8},po{2},closed{10},[]{10}
-- field: createdDate
+- field: openedDate
   range: "20100101 000000-20210101 230000:10D"
   type: timestamp
   format: YYYY-MM-DD hh:mm:ss

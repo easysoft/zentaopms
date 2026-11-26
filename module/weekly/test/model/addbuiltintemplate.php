@@ -14,7 +14,7 @@ cid=19716
  - 属性builtIn @1
  - 属性templateType @reportTemplate
  - 属性cycle @week
- - 属性createdBy @system
+ - 属性addedBy @system
 
 */
 include dirname(__FILE__, 5) . '/test/lib/init.php';
@@ -30,4 +30,4 @@ zenData('user')->gen(5);
 su('admin');
 
 $weeklyTester = new weeklyModelTest();
-r($weeklyTester->addBuiltinTemplateTest()) && p('title,type,status,acl,builtIn,templateType,cycle,createdBy') && e('项目周报模板,text,normal,open,1,reportTemplate,week,system'); // 测试添加内置模板
+r($weeklyTester->addBuiltinTemplateTest()) && p('title,type,status,acl,builtIn,templateType,cycle,addedBy') && e('项目周报模板,text,normal,open,1,reportTemplate,week,system'); // 测试添加内置模板

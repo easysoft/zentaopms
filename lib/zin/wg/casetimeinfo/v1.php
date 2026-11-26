@@ -33,10 +33,10 @@ class caseTimeInfo extends wg
         $users = $this->prop('users', data('users'));
 
         $items = array();
-        $items[$lang->testcase->createdBy]      = zget($users, $case->createdBy) . $lang->at . $case->createdDate;
+        $items[$lang->testcase->openedBy]      = zget($users, $case->openedBy) . $lang->at . $case->openedDate;
         $items[$lang->testcase->reviewedBy]    = $this->getReviewedBy($users, $case);
         $items[$lang->testcase->reviewedDate]  = !empty($case->reviewedBy)   ? $case->reviewedDate : '';
-        $items[$lang->testcase->lblLastEdited] = !empty($case->editedBy) ? zget($users, $case->editedBy) . $lang->at . $case->editedDate : '';
+        $items[$lang->testcase->lblLastEdited] = !empty($case->lastEditedBy) ? zget($users, $case->lastEditedBy) . $lang->at . $case->lastEditedDate : '';
 
         return $items;
     }

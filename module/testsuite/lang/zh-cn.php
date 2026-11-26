@@ -36,11 +36,11 @@ $lang->testsuite->type           = '类型';
 $lang->testsuite->desc           = '描述';
 $lang->testsuite->mailto         = '抄送给';
 $lang->testsuite->author         = '访问权限';
-$lang->testsuite->createdBy        = '创建者';
-$lang->testsuite->createdDate      = '创建日期';
+$lang->testsuite->addedBy        = '创建者';
+$lang->testsuite->addedDate      = '创建日期';
 $lang->testsuite->addedTime      = '创建时间';
-$lang->testsuite->editedBy   = '最后编辑人';
-$lang->testsuite->editedDate = '最后编辑时间';
+$lang->testsuite->lastEditedBy   = '最后编辑人';
+$lang->testsuite->lastEditedDate = '最后编辑时间';
 
 $lang->testsuite->legendDesc      = '描述';
 $lang->testsuite->legendBasicInfo = '基本信息';

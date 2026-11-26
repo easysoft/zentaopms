@@ -22,13 +22,13 @@ class count_of_annual_created_project extends baseCalc
 {
     public $dataset = 'getAllProjects';
 
-    public $fieldList = array('t1.`createdDate`');
+    public $fieldList = array('t1.`openedDate`');
 
     public $result = array();
 
     public function calculate($row)
     {
-        $year = $this->getYear($row->createdDate);
+        $year = $this->getYear($row->openedDate);
         if(!$year) return false;
 
         if(!isset($this->result[$year])) $this->result[$year] = 0;

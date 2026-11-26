@@ -123,12 +123,12 @@ fields:
   range: ''
   type: string
 
-- field: createdBy
+- field: openedBy
   note: 创建者
   range: admin
   type: string
 
-- field: createdDate
+- field: openedDate
   note: 创建时间
   range: '2024-01-01 00:00:00{5},2024-01-02 00:00:00{3},2024-01-03 00:00:00{2}'
   type: datetime
@@ -143,12 +143,12 @@ fields:
   range: '2024-01-01 08:00:00{5},2024-01-02 08:00:00{3},2024-01-03 08:00:00{2}'
   type: datetime
 
-- field: editedBy
+- field: lastEditedBy
   note: 最后编辑者
   range: admin
   type: string
 
-- field: editedDate
+- field: lastEditedDate
   note: 最后编辑时间
   range: '2024-01-01 12:00:00{5},2024-01-02 12:00:00{3},2024-01-03 12:00:00{2}'
   type: datetime

@@ -15,7 +15,7 @@ $execution->status->range('wait{4},suspended,closed,doing');
 $execution->model->range('[]{4},waterfall{2}');
 $execution->path->range('[]{4},`,5,`,`,5,6,`');
 $execution->parent->range('0{2},1,0,1,5');
-$execution->createdBy->range('admin,user1');
+$execution->openedBy->range('admin,user1');
 $execution->begin->range('20220112 000000:0')->type('timestamp')->format('YY/MM/DD');
 $execution->end->range('20220212 000000:0')->type('timestamp')->format('YY/MM/DD');
 $execution->gen(6);

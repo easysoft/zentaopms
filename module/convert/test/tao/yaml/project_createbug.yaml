@@ -14,9 +14,9 @@ fields:
   range: 2023-01-01-2023-06-30
 - field: end
   range: 2023-07-01-2023-12-31
-- field: createdBy
+- field: openedBy
   range: admin{3},user1{1},user2{1}
-- field: createdDate
+- field: openedDate
   range: 2023-01-01 00:00:00-2023-06-30 23:59:59
 - field: acl
   range: open{3},private{1},custom{1}

@@ -14,9 +14,9 @@ $config->my->noFlowAuditModules = array('story', 'requirement', 'epic', 'testcas
 
 $config->mobile = new stdclass();
 $config->mobile->todoBar  = array('today', 'yesterday', 'thisWeek', 'lastWeek', 'all');
-$config->mobile->taskBar  = array('assignedTo', 'createdBy');
-$config->mobile->bugBar   = array('assignedTo', 'createdBy', 'resolvedBy');
-$config->mobile->storyBar = array('assignedTo', 'createdBy', 'reviewedBy');
+$config->mobile->taskBar  = array('assignedTo', 'openedBy');
+$config->mobile->bugBar   = array('assignedTo', 'openedBy', 'resolvedBy');
+$config->mobile->storyBar = array('assignedTo', 'openedBy', 'reviewedBy');
 
 $config->my->notFlowModules = array();
 
@@ -25,8 +25,8 @@ $config->my->openedDateField['productplan']   = 'createdDate';
 $config->my->openedDateField['release']       = 'createdDate';
 $config->my->openedDateField['build']         = 'createdDate';
 $config->my->openedDateField['testtask']      = 'createdDate';
-$config->my->openedDateField['testsuite']     = 'createdDate';
-$config->my->openedDateField['caselib']       = 'createdDate';
+$config->my->openedDateField['testsuite']     = 'addedDate';
+$config->my->openedDateField['caselib']       = 'addedDate';
 $config->my->openedDateField['baseline']      = 'createdDate';
 $config->my->openedDateField['projectchange'] = 'createdDate';
 

@@ -30,11 +30,11 @@ fields:
   note: Bug状态
   range: active{5},resolved{3},closed{2}
   format: ""
-- field: createdBy
+- field: openedBy
   note: 创建者
   range: admin{3},user1{3},user2{4}
   format: ""
-- field: createdDate
+- field: openedDate
   note: 创建时间
   range: (M)-(D)
   format: YYYY-MM-DD hh:mm:ss

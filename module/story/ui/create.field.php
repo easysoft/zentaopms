@@ -32,22 +32,29 @@ $fields->field('module')
     ->items(isset($createFields['module']['options']) ? $createFields['module']['options'] : array())
     ->value(isset($createFields['module']['default']) ? $createFields['module']['default'] : 0);
 
-$fields->field('twinsStory')
-    ->label(sprintf($lang->product->branch, $lang->product->branchName[data('product.type') ?? 'branch']) . '&' . $lang->story->module)
-    ->labelClass('hidden')
-    ->width('full')
-    ->hidden(!isset($createFields['branch']) || $type != 'story')
-    ->control(array
-    (
-        'type'          => 'twinsstory',
-        'productType'   => data('product.type'),
-        'branchItems'   => isset($createFields['branch']['options']) ? $createFields['branch']['options'] : array(),
-        'defaultBranch' => isset($createFields['branch']['default']) ? $createFields['branch']['default'] : 0,
-        'moduleItems'   => isset($createFields['module']['options']) ? $createFields['module']['options'] : array(),
-        'defaultModule' => isset($createFields['module']['default']) ? $createFields['module']['default'] : 0,
-        'planItems'     => isset($createFields['plan']['options']) ? $createFields['plan']['options'] : array(),
-        'defaultPlan'   => isset($createFields['plan']['default']) ? $createFields['plan']['default'] : 0,
-    ));
+$showTwins = isset($createFields['branch']) && $type == 'story';
+if($showTwins)
+{
+    $fields->field('twinsStory')
+        ->label(sprintf($lang->product->branch, $lang->product->branchName[data('product.type') ?? 'branch']) . '&' . $lang->story->module)
+        ->labelClass('hidden')
+        ->width('full')
+        ->control(array
+        (
+            'type'          => 'twinsstory',
+            'productType'   => data('product.type'),
+            'branchItems'   => isset($createFields['branch']['options']) ? $createFields['branch']['options'] : array(),
+            'defaultBranch' => isset($createFields['branch']['default']) ? $createFields['branch']['default'] : 0,
+            'moduleItems'   => isset($createFields['module']['options']) ? $createFields['module']['options'] : array(),
+            'defaultModule' => isset($createFields['module']['default']) ? $createFields['module']['default'] : 0,
+            'planItems'     => isset($createFields['plan']['options']) ? $createFields['plan']['options'] : array(),
+            'defaultPlan'   => isset($createFields['plan']['default']) ? $createFields['plan']['default'] : 0,
+        ));
+}
+else
+{
+    $fields->field('twinsStory')->control('hidden')->value('');
+}
 
 $fields->field('parent')
     ->id('parentBox')

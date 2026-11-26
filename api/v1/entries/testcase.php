@@ -44,7 +44,7 @@ class testcaseEntry extends entry
             }
         }
 
-        return $this->send(200, $this->format($case, 'createdBy:user,createdDate:time,editedBy:user,editedDate:time,lastRunDate:time,scriptedDate:date,reviewedBy:user,reviewedDate:date,steps:array,deleted:bool'));
+        return $this->send(200, $this->format($case, 'openedBy:user,openedDate:time,lastEditedBy:user,lastEditedDate:time,lastRunDate:time,scriptedDate:date,reviewedBy:user,reviewedDate:date,steps:array,deleted:bool'));
     }
 
     /**
@@ -93,7 +93,7 @@ class testcaseEntry extends entry
 
         $this->getData();
         $case = $this->testcase->getByID($caseID);
-        return $this->send(200, $this->format($case, 'createdBy:user,createdDate:time,editedBy:user,editedDate:time,lastRunDate:time,scriptedDate:date,reviewedBy:user,reviewedDate:date,steps:array,deleted:bool'));
+        return $this->send(200, $this->format($case, 'openedBy:user,openedDate:time,lastEditedBy:user,lastEditedDate:time,lastRunDate:time,scriptedDate:date,reviewedBy:user,reviewedDate:date,steps:array,deleted:bool'));
     }
 
     /**

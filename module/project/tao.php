@@ -379,9 +379,9 @@ class projectTao extends projectModel
             }
 
             $authorizedUsers[$project->PM]       = $project->PM;
-            $authorizedUsers[$project->createdBy] = $project->createdBy;
+            $authorizedUsers[$project->openedBy] = $project->openedBy;
             $authorizedUsers[$program->PM]       = $program->PM;
-            $authorizedUsers[$program->createdBy] = $program->createdBy;
+            $authorizedUsers[$program->openedBy] = $program->openedBy;
         }
 
         $lib = new stdclass();
@@ -392,8 +392,8 @@ class projectTao extends projectModel
         $lib->acl       = 'default';
         $lib->users     = ',' . implode(',', array_filter($authorizedUsers)) . ',';
         $lib->vision    = zget($project, 'vision', 'rnd');
-        $lib->createdBy   = $this->app->user->account;
-        $lib->createdDate = helper::now();
+        $lib->addedBy   = $this->app->user->account;
+        $lib->addedDate = helper::now();
         $this->dao->insert(TABLE_DOCLIB)->data($lib)->exec();
 
         return !dao::isError();
@@ -490,8 +490,8 @@ class projectTao extends projectModel
         $lib->type      = 'product';
         $lib->main      = '1';
         $lib->acl       = 'default';
-        $lib->createdBy   = $this->app->user->account;
-        $lib->createdDate = helper::now();
+        $lib->addedBy   = $this->app->user->account;
+        $lib->addedDate = helper::now();
         $this->dao->insert(TABLE_DOCLIB)->data($lib)->exec();
 
         return !dao::isError();
@@ -641,8 +641,8 @@ class projectTao extends projectModel
             $projects[$projectID]->end            = $project->end == $this->lang->project->longTime ? LONG_TIME : $project->end;
             $projects[$projectID]->acl            = $project->acl;
             $projects[$projectID]->days           = $project->days;
-            $projects[$projectID]->editedBy   = $this->app->user->account;
-            $projects[$projectID]->editedDate = helper::now();
+            $projects[$projectID]->lastEditedBy   = $this->app->user->account;
+            $projects[$projectID]->lastEditedDate = helper::now();
 
             if(isset($project->parent)) $projects[$projectID]->parent = $project->parent;
             if(isset($project->code))   $projects[$projectID]->code   = $project->code;
@@ -830,7 +830,7 @@ class projectTao extends projectModel
             ->fi()
             ->beginIF($this->cookie->involved || $involved)
             ->andWhere('t2.type')->eq('project')
-            ->andWhere('t1.`createdBy`', true)->eq($this->app->user->account)
+            ->andWhere('t1.`openedBy`', true)->eq($this->app->user->account)
             ->orWhere('t1.`PM`')->eq($this->app->user->account)
             ->orWhere('t2.account')->eq($this->app->user->account)
             ->orWhere('(t3.user')->eq($this->app->user->account)
@@ -871,7 +871,7 @@ class projectTao extends projectModel
             ->beginIF($status == 'unclosed')->andWhere('status')->ne('closed')->fi()
             ->beginIF($status && !in_array($status, array('all', 'undone', 'unclosed', 'involved')))->andWhere('status')->eq($status)->fi()
             ->beginIF($status == 'involved')
-            ->andWhere('`createdBy`', true)->eq($this->app->user->account)
+            ->andWhere('`openedBy`', true)->eq($this->app->user->account)
             ->orWhere('PM')->eq($this->app->user->account)
             ->orWhere("CONCAT(',', whitelist, ',')")->like("%,{$this->app->user->account},%")
             ->markRight(1)
@@ -948,18 +948,18 @@ class projectTao extends projectModel
      * Delete Members.
      *
      * @param  int       $projectID
-     * @param  string    $createdBy
+     * @param  string    $openedBy
      * @param  array     $deleteMembers
      * @access protected
      * @return bool
      */
-    protected function deleteMembers(int $projectID, string $createdBy, array $deleteMembers): bool
+    protected function deleteMembers(int $projectID, string $openedBy, array $deleteMembers): bool
     {
         $this->dao->delete()->from(TABLE_TEAM)
             ->where('root')->eq($projectID)
             ->andWhere('type')->eq('project')
             ->andWhere('account')->in($deleteMembers)
-            ->andWhere('account')->ne($createdBy)
+            ->andWhere('account')->ne($openedBy)
             ->exec();
 
         return !dao::isError();
@@ -1023,8 +1023,8 @@ class projectTao extends projectModel
         $postData->realEnd        = null;
         $postData->closedBy       = '';
         $postData->closedDate     = null;
-        $postData->editedBy   = $project->editedBy;
-        $postData->editedDate = $project->editedDate;
+        $postData->lastEditedBy   = $project->lastEditedBy;
+        $postData->lastEditedDate = $project->lastEditedDate;
         if($action == 'start')   $postData->realBegan     = $project->realBegan;
         if($action == 'suspend') $postData->suspendedDate = $project->suspendedDate;
         if($action == 'close')
@@ -1219,8 +1219,8 @@ class projectTao extends projectModel
         $report->project      = $projectID;
         $report->reportModule = 'milestone';
         $report->templateType = 'projectReport';
-        $report->createdBy      = 'system';
-        $report->createdDate    = helper::now();
+        $report->addedBy      = 'system';
+        $report->addedDate    = helper::now();
         $this->dao->insert(TABLE_DOC)->data($report)->exec();
 
         return !dao::isError();

@@ -47,14 +47,14 @@ fields:
   postfix: ""
   loop: 0
   format: ""
-- field: createdBy
+- field: openedBy
   note: 创建者
   range: admin{10},user1{5},user2{5}
   prefix: ""
   postfix: ""
   loop: 0
   format: ""
-- field: createdDate
+- field: openedDate
   note: 创建时间
   range: '2024-01-01 00:00:00{5},2024-02-01 00:00:00{5},2024-03-01 00:00:00{10}'
   type: timestamp

@@ -22,7 +22,7 @@ $projectTable = zenData('project');
 $projectTable->id->range('1-5');
 $projectTable->name->range('项目1,项目2,项目3,项目4,项目5');
 $projectTable->type->range('project{5}');
-$projectTable->createdBy->range('admin,user1,user2,admin,user3');
+$projectTable->openedBy->range('admin,user1,user2,admin,user3');
 $projectTable->PM->range('user1,admin,user3,user2,admin');
 $projectTable->whitelist->range('admin,user1,user2,user3,admin');
 $projectTable->deleted->range('0{5}');
@@ -60,7 +60,7 @@ $stmt = $tester->dao->select('*')->from(TABLE_PROJECT)->alias('t1');
 $stmt = $projectTest->objectModel->leftJoinInvolvedTable($stmt);
 $result = $projectTest->appendInvolvedConditionTest($stmt);
 $sql = $result->get();
-r(strpos($sql, "t1.`createdBy`") !== false) && p() && e('1'); // 测试步骤4：测试当前用户为项目创建者的条件
+r(strpos($sql, "t1.`openedBy`") !== false) && p() && e('1'); // 测试步骤4：测试当前用户为项目创建者的条件
 
 $stmt = $tester->dao->select('*')->from(TABLE_PROJECT)->alias('t1');
 $stmt = $projectTest->objectModel->leftJoinInvolvedTable($stmt);

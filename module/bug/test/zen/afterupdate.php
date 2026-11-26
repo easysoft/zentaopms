@@ -30,7 +30,7 @@ $bug->resolvedBy->range('[]{5},admin{3},user1{2}');
 $bug->relatedBug->range('[]{10}');
 $bug->feedback->range('0{10}');
 $bug->title->range('bug{10}');
-$bug->createdBy->range('admin{10}');
+$bug->openedBy->range('admin{10}');
 $bug->deleted->range('0{10}');
 $bug->gen(10);
 

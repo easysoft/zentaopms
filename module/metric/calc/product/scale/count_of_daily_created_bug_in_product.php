@@ -22,16 +22,16 @@ class count_of_daily_created_bug_in_product extends baseCalc
 {
     public $dataset = 'getBugs';
 
-    public $fieldList = array('t1.product', 't1.`createdDate`');
+    public $fieldList = array('t1.product', 't1.`openedDate`');
 
     public $result = array();
 
     public function calculate($row)
     {
-        $year = $this->getYear($row->createdDate);
+        $year = $this->getYear($row->openedDate);
         if(!$year) return false;
 
-        $date = substr($row->createdDate, 0, 10);
+        $date = substr($row->openedDate, 0, 10);
         list($year, $month, $day) = explode('-', $date);
 
         if(!isset($this->result[$row->product]))                      $this->result[$row->product] = array();

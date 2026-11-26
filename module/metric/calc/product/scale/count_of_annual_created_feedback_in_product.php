@@ -22,16 +22,16 @@ class count_of_annual_created_feedback_in_product extends baseCalc
 {
     public $dataset = 'getFeedbacks';
 
-    public $fieldList = array('t1.product', 't1.`createdDate`');
+    public $fieldList = array('t1.product', 't1.`openedDate`');
 
     public $result = array();
 
     public function calculate($data)
     {
         $product    = $data->product;
-        $createdDate = $data->createdDate;
+        $openedDate = $data->openedDate;
 
-        $year = $this->getYear($createdDate);
+        $year = $this->getYear($openedDate);
         if(!$year) return false;
 
         if(!isset($this->result[$product])) $this->result[$product] = array();

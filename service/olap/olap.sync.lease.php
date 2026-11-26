@@ -10,7 +10,7 @@ class olapSyncLease
     private ?object $dao;
     private int $leaseSeconds;
 
-    public function __construct(?object $dao, int $leaseSeconds = 7200)
+    public function __construct(?object $dao, int $leaseSeconds = 300)
     {
         $this->dao          = $dao;
         $this->leaseSeconds = max(60, $leaseSeconds);
@@ -48,6 +48,34 @@ class olapSyncLease
             ->andWhere('version')->eq((string)$row->version)
             ->exec();
         return (int)$affected === 1;
+    }
+
+    /**
+     * 续期当前节点持有的全局同步租约。
+     *
+     * @param  string $owner
+     * @access public
+     * @return bool
+     */
+    public function renew(string $owner): bool
+    {
+        if($this->dao === null || !defined('TABLE_SERVERNODE')) return false;
+
+        $ownerHash = hash('sha256', 'olap:' . $owner);
+        $now       = $this->databaseNow();
+        $leaseEnd  = $this->addSeconds($now, $this->leaseSeconds);
+        $affected  = $this->dao->update(TABLE_SERVERNODE)
+            ->set('heartbeatTime')->eq($now)
+            ->set('leaderEnd')->eq($leaseEnd)
+            ->set('editedDate')->eq($now)
+            ->where('nodeID')->eq(self::NODE_ID)
+            ->andWhere('tokenHash')->eq($ownerHash)
+            ->andWhere('state')->eq('active')
+            ->exec();
+        if((int)$affected === 1) return true;
+
+        $row = $this->dao->select('tokenHash,state,leaderEnd')->from(TABLE_SERVERNODE)->where('nodeID')->eq(self::NODE_ID)->fetch();
+        return is_object($row) && (string)$row->tokenHash === $ownerHash && (string)$row->state === 'active' && !empty($row->leaderEnd) && (string)$row->leaderEnd >= $now;
     }
 
     /**

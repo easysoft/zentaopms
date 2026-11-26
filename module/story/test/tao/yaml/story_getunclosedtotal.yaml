@@ -32,11 +32,11 @@ fields:
   note: 需求标题
   range: 需求标题{20}
   format: ""
-- field: createdBy
+- field: openedBy
   note: 创建人
   range: admin{15},user{5}
   format: ""
-- field: createdDate
+- field: openedDate
   note: 创建时间
   range: (-1D)-0
   format: YYYY-MM-DD hh:mm:ss

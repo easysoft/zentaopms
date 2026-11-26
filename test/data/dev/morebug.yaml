@@ -62,9 +62,9 @@ fields:
     range: 0
   - field: mailto
     range: admin{100},[]{200}
-  - field: createdBy
+  - field: openedBy
     range: admin
-  - field: createdDate
+  - field: openedDate
     range: "(-1M)-(+1w):60"
     type: timestamp
     format: "YYYY-MM-DD hh:mm:ss"
@@ -123,9 +123,9 @@ fields:
     range:
   - field: testtask
     range: 1-10,0{5}
-  - field: editedBy
+  - field: lastEditedBy
     range:
-  - field: editedDate
+  - field: lastEditedDate
     range:
   - field: deleted
     range: 0

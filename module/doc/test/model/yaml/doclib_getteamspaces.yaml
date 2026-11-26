@@ -43,10 +43,10 @@ fields:
 - field: main
   note: 是否主库
   range: 0{13},1{2}
-- field: createdBy
+- field: addedBy
   note: 创建者
   range: admin{10},user1{3},user2{2}
-- field: createdDate
+- field: addedDate
   note: 创建时间
   range: 2023-01-01 10:00:00-2023-12-31 23:59:59:10D
   format: YYYY-MM-DD hh:mm:ss

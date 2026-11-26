@@ -90,10 +90,10 @@ fields:
 - field: order
   note: 排序
   range: 1-5
-- field: createdBy
+- field: openedBy
   note: 创建者
   range: 'admin{3},user1{2}'
-- field: createdDate
+- field: openedDate
   note: 创建时间
   range: '2024-01-01 10:00:00'
 - field: reviewedBy
@@ -102,10 +102,10 @@ fields:
 - field: reviewedDate
   note: 评审日期
   range: '0000-00-00'
-- field: editedBy
+- field: lastEditedBy
   note: 最后编辑者
   range: 'admin'
-- field: editedDate
+- field: lastEditedDate
   note: 最后编辑时间
   range: '2024-01-01 10:00:00'
 - field: version

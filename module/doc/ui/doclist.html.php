@@ -15,7 +15,7 @@ if($type == 'custom') $config->doc->dtable->fieldList['actions']['menu'] = array
 foreach($config->doc->dtable->fieldList as $colName => $col)
 {
     if($canExport && $colName == 'id') $col['type'] = 'checkID';
-    if(!in_array($colName, array('id', 'title', 'createdBy', 'createdDate', 'editedBy', 'editedDate', 'actions'))) continue;
+    if(!in_array($colName, array('id', 'title', 'addedBy', 'addedDate', 'editedBy', 'editedDate', 'actions'))) continue;
 
     $cols[$colName] = $col;
 }

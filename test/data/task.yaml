@@ -160,14 +160,14 @@ fields:
     postfix: ""
     loop: 0
     format: ""
-  - field: createdBy
+  - field: openedBy
     note: "由谁创建"
     range: admin
     prefix: ""
     postfix: ""
     loop: 0
     format: ""
-  - field: createdDate
+  - field: openedDate
     note: "创建日期"
     range: "(M)-(w)"
     type: timestamp
@@ -238,7 +238,7 @@ fields:
     postfix: ""
     loop: 0
     format: ""
-  - field: editedBy
+  - field: lastEditedBy
     note: "最后修改者"
     range: ""
     prefix: ""

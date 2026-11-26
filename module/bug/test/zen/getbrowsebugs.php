@@ -33,7 +33,7 @@ $bug->branch->range('0');
 $bug->module->range('0{5},10{5},20{5}');
 $bug->title->range('Bug标题1,Bug标题2,Bug标题3')->prefix('Bug');
 $bug->status->range('active{6},resolved{6},closed{3}');
-$bug->createdBy->range('admin');
+$bug->openedBy->range('admin');
 $bug->assignedTo->range('admin');
 $bug->gen(15);
 

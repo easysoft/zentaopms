@@ -1260,7 +1260,7 @@ class bug extends control
 
                 /* 获取 bug 的指派给人员。 */
                 /* Get bug assignedTo. */
-                $assignedTo = $oldBug->createdBy;
+                $assignedTo = $oldBug->openedBy;
                 if(!isset($users[$assignedTo]))
                 {
                     $assignedTo = '';

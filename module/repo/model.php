@@ -2604,14 +2604,14 @@ class repoModel extends model
         $newTask->left           = $params['left'];
         $newTask->consumed       = $params['consumed'] + $task->consumed;
         $newTask->realStarted    = $now;
-        $newTask->editedBy   = $this->app->user->account;
-        $newTask->editedDate = $now;
+        $newTask->lastEditedBy   = $this->app->user->account;
+        $newTask->lastEditedDate = $now;
         if($newTask->left == 0 && empty($task->team))
         {
             $newTask->status       = 'done';
             $newTask->finishedBy   = $this->app->user->account;
             $newTask->finishedDate = $now;
-            $newTask->assignedTo   = $task->createdBy;
+            $newTask->assignedTo   = $task->openedBy;
         }
 
         $this->loadModel('task');
@@ -2657,13 +2657,13 @@ class repoModel extends model
         $newTask->status         = 'done';
         $newTask->left           = zget($params, 'left', 0);
         $newTask->consumed       = $params['consumed'] + $task->consumed;
-        $newTask->assignedTo     = $task->createdBy;
+        $newTask->assignedTo     = $task->openedBy;
         $newTask->realStarted    = $task->realStarted ? $task->realStarted : $now;
         $newTask->finishedDate   = $now;
-        $newTask->editedDate = $now;
+        $newTask->lastEditedDate = $now;
         $newTask->assignedDate   = $now;
         $newTask->finishedBy     = $this->app->user->account;
-        $newTask->editedBy   = $this->app->user->account;
+        $newTask->lastEditedBy   = $this->app->user->account;
 
         $this->loadModel('task');
         if(empty($task->team))
@@ -2797,7 +2797,7 @@ class repoModel extends model
                     $this->post->set('resolution', 'fixed');
 
                     $newBug = form::data($this->config->bug->form->resolve)
-                        ->setDefault('assignedTo', $bug->createdBy)
+                        ->setDefault('assignedTo', $bug->openedBy)
                         ->add('id',        $bug->id)
                         ->add('execution', $bug->execution)
                         ->get();
@@ -3193,7 +3193,7 @@ class repoModel extends model
         $reviews = array();
         $bugs    = $this->dao->select('t1.*, t2.realname')->from(TABLE_BUG)->alias('t1')
             ->leftJoin(TABLE_USER)->alias('t2')
-            ->on('t1.`createdBy` = t2.account')
+            ->on('t1.`openedBy` = t2.account')
             ->where('t1.repo')->eq($repoID)
             ->beginIF($entry)->andWhere('t1.entry')->eq($entry)->fi()
             ->beginIF($revision)->andWhere('t1.v2')->eq($revision)->fi()
@@ -3279,7 +3279,7 @@ class repoModel extends model
             ->fi()
             ->beginIF(!$this->app->user->admin)->andWhere('t1.product')->in($this->app->user->view->products)->fi()
             ->beginIF($browseType == 'assigntome')->andWhere('t1.`assignedTo`')->eq($this->app->user->account)->fi()
-            ->beginIF($browseType == 'openedbyme')->andWhere('t1.`createdBy`')->eq($this->app->user->account)->fi()
+            ->beginIF($browseType == 'openedbyme')->andWhere('t1.`openedBy`')->eq($this->app->user->account)->fi()
             ->beginIF($browseType == 'resolvedbyme')->andWhere('t1.`resolvedBy`')->eq($this->app->user->account)->fi()
             ->beginIF($browseType == 'assigntonull')->andWhere('t1.`assignedTo`')->eq('')->fi()
             ->beginIF($browseType == 'unresolved')->andWhere('t1.`resolvedBy`')->eq('')->fi()
@@ -3321,7 +3321,7 @@ class repoModel extends model
             'result'     => 'success',
             'id'         => $bugID,
             'realname'   => $this->app->user->realname,
-            'createdDate' => substr($bug->createdDate, 5, 11),
+            'openedDate' => substr($bug->openedDate, 5, 11),
             'edit'       => true,
             'delete'     => true,
             'lines'      => $bug->lines,

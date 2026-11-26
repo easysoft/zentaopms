@@ -1632,7 +1632,7 @@ class story extends control
     {
         $story        = $this->story->getById($storyID);
         $storyType    = $storyType != $story->type ? $story->type : $storyType;
-        $selectFields = array('id', 'pri', 'title', 'plan', 'createdBy', 'assignedTo', 'estimate', 'status');
+        $selectFields = array('id', 'pri', 'title', 'plan', 'openedBy', 'assignedTo', 'estimate', 'status');
 
         $this->view->relation  = $this->story->getStoryRelation($storyID, $storyType, $selectFields);
         $this->view->users     = $this->user->getPairs('noletter');
@@ -2330,7 +2330,7 @@ class story extends control
 
             if(count($reviewers) == 1)
             {
-                $selectUser = $isChanged ? $story->changedBy : $story->createdBy;
+                $selectUser = $isChanged ? $story->changedBy : $story->openedBy;
             }
             else
             {
@@ -2344,12 +2344,12 @@ class story extends control
                     }
                     else
                     {
-                        $selectUser = $isChanged ? $story->changedBy : $story->createdBy;
+                        $selectUser = $isChanged ? $story->changedBy : $story->openedBy;
                     }
                 }
             }
 
-            if($isSuperReviewer !== false) $selectUser = $isChanged ? $story->changedBy : $story->createdBy;
+            if($isSuperReviewer !== false) $selectUser = $isChanged ? $story->changedBy : $story->openedBy;
 
             return print(html::select('assignedTo', $users, $selectUser, "class='from-control picker-select'"));
         }

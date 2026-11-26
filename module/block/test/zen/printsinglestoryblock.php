@@ -8,7 +8,7 @@ timeout=0
 cid=15302
 
 - 测试步骤1:测试正常显示指派给我的需求类型assignedTo,限制5条属性storiesCount @5
-- 测试步骤2:测试显示由我创建的需求类型createdBy,限制3条属性storiesCount @3
+- 测试步骤2:测试显示由我创建的需求类型openedBy,限制3条属性storiesCount @3
 - 测试步骤3:测试显示我评审的需求类型reviewedBy,限制10条属性storiesCount @10
 - 测试步骤4:测试显示需求类型closedBy,限制8条属性storiesCount @8
 - 测试步骤5:测试显示需求数量限制为0时应该显示所有需求属性storiesCount @15
@@ -56,10 +56,10 @@ $story->status->range('active{60},draft{20},closed{20}');
 $story->stage->range('wait{30},planned{30},developing{40}');
 $story->pri->range('1-4');
 $story->assignedTo->range('admin{15},user1{20},user2{20},user3{20},[]25');
-$story->createdBy->range('admin{30},user1{20},user2{20},user3{30}');
+$story->openedBy->range('admin{30},user1{20},user2{20},user3{30}');
 $story->reviewedBy->range('admin{20},user1{20},user2{20},user3{20},[]20');
 $story->closedBy->range('admin{15},user1{20},user2{20},user3{20},[]25');
-$story->createdDate->range('`2024-01-01 00:00:00`,`2024-02-01 00:00:00`,`2024-03-01 00:00:00`')->type('timestamp')->format('YYYY-MM-DD hh:mm:ss');
+$story->openedDate->range('`2024-01-01 00:00:00`,`2024-02-01 00:00:00`,`2024-03-01 00:00:00`')->type('timestamp')->format('YYYY-MM-DD hh:mm:ss');
 $story->deleted->range('0');
 $story->version->range('1-3');
 $story->gen(100);
@@ -77,7 +77,7 @@ $block1->params->orderBy = 'id_desc';
 
 $block2 = new stdClass();
 $block2->params = new stdClass();
-$block2->params->type = 'createdBy';
+$block2->params->type = 'openedBy';
 $block2->params->count = 3;
 $block2->params->orderBy = 'id_desc';
 
@@ -100,7 +100,7 @@ $block5->params->count = 0;
 $block5->params->orderBy = 'id_desc';
 
 r($blockTest->printSingleStoryBlockTest($block1)) && p('storiesCount') && e('5'); // 测试步骤1:测试正常显示指派给我的需求类型assignedTo,限制5条
-r($blockTest->printSingleStoryBlockTest($block2)) && p('storiesCount') && e('3'); // 测试步骤2:测试显示由我创建的需求类型createdBy,限制3条
+r($blockTest->printSingleStoryBlockTest($block2)) && p('storiesCount') && e('3'); // 测试步骤2:测试显示由我创建的需求类型openedBy,限制3条
 r($blockTest->printSingleStoryBlockTest($block3)) && p('storiesCount') && e('10'); // 测试步骤3:测试显示我评审的需求类型reviewedBy,限制10条
 r($blockTest->printSingleStoryBlockTest($block4)) && p('storiesCount') && e('8'); // 测试步骤4:测试显示需求类型closedBy,限制8条
 r($blockTest->printSingleStoryBlockTest($block5)) && p('storiesCount') && e('15'); // 测试步骤5:测试显示需求数量限制为0时应该显示所有需求

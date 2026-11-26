@@ -94,10 +94,10 @@ fields:
 - field: mailto
   note: 抄送给
   range: '[]'
-- field: createdBy
+- field: openedBy
   note: 由谁创建
   range: admin{5},user1{3},user2{2}
-- field: createdDate
+- field: openedDate
   note: 创建日期
   range: (-7D)-(-1D)
   type: timestamp
@@ -173,10 +173,10 @@ fields:
 - field: testtask
   note: 测试单
   range: 0
-- field: editedBy
+- field: lastEditedBy
   note: 最后编辑者
   range: '[]{8},admin{2}'
-- field: editedDate
+- field: lastEditedDate
   note: 最后编辑日期
   range: '0000-00-00 00:00:00{8},2024-11-25 14:30:00{2}'
 - field: deleted
