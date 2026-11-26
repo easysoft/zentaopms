@@ -1559,7 +1559,7 @@ class storyModel extends model
         if(empty($oldStory)) return;
 
         /* Update story title and version and status. */
-        $twinsIdList = $storyID . ($oldStory->twins ? ",{$oldStory->twins}" : '');
+        $twinsIdList = $storyID . ($oldStory->twins ? ',' . trim($oldStory->twins, ',') : '');
         $titleList   = $this->dao->select('story,title')->from(TABLE_STORYSPEC)->where('story')->in($twinsIdList)->andWHere('version')->eq($oldStory->version - 1)->fetchAll('story');
 
         foreach(explode(',', $twinsIdList) as $twinID)
