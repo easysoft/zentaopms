@@ -712,7 +712,7 @@ class blockZen extends block
         }
         elseif($block->params->type == 'openedbyme')
         {
-            $cases = $this->dao->findByCreatedBy($this->app->user->account)->from(TABLE_CASE)
+            $cases = $this->dao->findByOpenedBy($this->app->user->account)->from(TABLE_CASE)
                 ->andWhere('deleted')->eq(0)
                 ->beginIF($projectID)->andWhere('project')->eq($projectID)->fi()
                 ->orderBy($block->params->orderBy)
