@@ -465,6 +465,7 @@ CREATE TABLE `ops_review_flow` (
 CREATE TABLE `ops_runner` (
   `id` int unsigned NOT NULL AUTO_INCREMENT COMMENT 'ID',
   `name` varchar(200) NOT NULL DEFAULT '' COMMENT 'Runner名称',
+  `code` varchar(20) NOT NULL DEFAULT 'gitfox' COMMENT '执行器代号：gitfox、ztf、zencode',
   `desc` varchar(500) NOT NULL DEFAULT '' COMMENT 'Runner描述',
   `version` varchar(50) NOT NULL DEFAULT '' COMMENT 'Runner版本',
   `hostname` varchar(255) NOT NULL DEFAULT '' COMMENT '主机名',
@@ -512,12 +513,13 @@ CREATE TABLE `ops_scan_issues` (
   `newCode` text COMMENT '建议代码片段',
   `repoID` int unsigned NOT NULL DEFAULT '0' COMMENT '仓库ID',
   `repoBranch` varchar(255) NOT NULL DEFAULT '' COMMENT '仓库分支',
+  `commit` varchar(64) NOT NULL DEFAULT '' COMMENT '提交SHA值',
   `createdByTaskID` int unsigned NOT NULL DEFAULT '0' COMMENT '创建该问题的任务ID',
   `updatedByTaskID` int unsigned NOT NULL DEFAULT '0' COMMENT '最后更新该问题的任务ID',
   `status` varchar(20) NOT NULL DEFAULT 'wait' COMMENT '问题状态（wait/todo/solving/solved/closed/ignore）',
   `scanMethod` varchar(20) NOT NULL DEFAULT '' COMMENT '扫描方法（check/smell/ai）',
-  `category` varchar(30) NOT NULL DEFAULT 'other' COMMENT '问题类别（critical,high,medium,low）',
-  `severity` varchar(30) NOT NULL DEFAULT '' COMMENT '严重程度（bug,security,performance,maintainability,test,style,documentation,other）',
+  `category` varchar(30) NOT NULL DEFAULT 'other' COMMENT '问题类别（bug,security,performance,maintainability,test,style,documentation,other）',
+  `severity` varchar(30) NOT NULL DEFAULT '' COMMENT '严重程度（critical,high,medium,low）',
   `payload` text COMMENT '扩展数据（JSON）',
   `createdBy` varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
   `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
@@ -838,6 +840,8 @@ CREATE TABLE `ops_stage_executions` (
   `finished` datetime DEFAULT NULL COMMENT '阶段结束执行时间',
   `duration` int unsigned NOT NULL DEFAULT '0' COMMENT '执行时长(s)',
   `status` varchar(50) NOT NULL DEFAULT '' COMMENT '阶段执行状态',
+  `approvalStatus` varchar(30) NOT NULL DEFAULT '' COMMENT '审批状态：""=未发起，inProgress=审批中，approved=通过，rejected=拒绝，canceled=已取消',
+  `approvalConfig` varchar(500) NOT NULL DEFAULT '' COMMENT '审批配置',
   `errorType` varchar(50) NOT NULL DEFAULT '' COMMENT '失败类型',
   `errorCode` int unsigned NOT NULL DEFAULT '0' COMMENT '阶段执行退出码（0=成功，非0=失败）',
   `errorLog` text COMMENT '阶段执行错误信息（无错误则为空字符串）',
@@ -935,6 +939,25 @@ CREATE TABLE `ops_webhooks` (
   `deleted` tinyint unsigned NOT NULL DEFAULT '0' COMMENT '是否删除',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB COMMENT='Web钩子配置表：存储Web钩子的基本信息、触发规则、认证方式、执行状态等';
+CREATE TABLE `ops_variable` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT COMMENT 'ID',
+  `spaceID` int unsigned NOT NULL DEFAULT '0' COMMENT '空间ID',
+  `repoID` int unsigned NOT NULL DEFAULT '0' COMMENT '仓库ID',
+  `name` varchar(50) NOT NULL DEFAULT '' COMMENT '名称',
+  `key` varchar(50) NOT NULL DEFAULT '' COMMENT '变量键',
+  `value` text COMMENT '变量值',
+  `scope` varchar(30) NOT NULL DEFAULT 'system' COMMENT '变量作用域',
+  `type` varchar(30) NOT NULL DEFAULT 'plain' COMMENT 'plain（明文）|cipher(密文)',
+  `desc` varchar(500) NOT NULL DEFAULT '' COMMENT '详情',
+  `createdBy` varchar(30) NOT NULL DEFAULT '' COMMENT '由谁创建',
+  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
+  `editedBy` varchar(30) NOT NULL DEFAULT '' COMMENT '由谁编辑',
+  `editedDate` datetime DEFAULT NULL COMMENT '编辑时间',
+  `deleted` tinyint unsigned NOT NULL DEFAULT '0' COMMENT '是否删除',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_spaceID_repoID_name` (`spaceID`,`repoID`,`name`),
+  UNIQUE KEY `uk_key` (`key`)
+) ENGINE=InnoDB COMMENT='凭证表';
 CREATE TABLE `zt_acl` (
   `id` int unsigned NOT NULL AUTO_INCREMENT,
   `account` varchar(30) NOT NULL DEFAULT '',
@@ -4141,6 +4164,10 @@ CREATE TABLE `zt_olapsync` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '自增主键',
   `sourceTable` varchar(64) NOT NULL DEFAULT '' COMMENT '同步逻辑表名',
   `sourceType` varchar(16) NOT NULL DEFAULT 'builtin' COMMENT '来源类型：builtin|workflow',
+  `enabledPolicy` varchar(16) NOT NULL DEFAULT 'disabled' COMMENT '启用策略：core|on_demand|disabled|forbidden',
+  `capturePolicy` varchar(16) NOT NULL DEFAULT 'none' COMMENT '变更捕获策略：none|update_delete|all',
+  `triggerState` varchar(16) NOT NULL DEFAULT 'absent' COMMENT '触发器状态：absent|requested|installed|removing|error',
+  `triggerNames` text DEFAULT NULL COMMENT '触发器及函数名称 JSON',
   `syncMode` varchar(16) NOT NULL DEFAULT 'snapshot' COMMENT '同步模式：snapshot|append|rewrite',
   `schemaVersion` int NOT NULL DEFAULT 1 COMMENT '同步结构版本',
   `schemaHash` char(64) NOT NULL DEFAULT '' COMMENT '来源表结构哈希',
@@ -4160,12 +4187,6 @@ CREATE TABLE `zt_olapsync` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `sourceTable` (`sourceTable`)
 ) ENGINE=InnoDB;
-CREATE INDEX `lastEditedDate` ON `zt_bug`(`lastEditedDate`);
-CREATE INDEX `lastEditedDate` ON `zt_case`(`lastEditedDate`);
-CREATE INDEX `lastEditedDate` ON `zt_project`(`lastEditedDate`);
-CREATE INDEX `lastEditedDate` ON `zt_story`(`lastEditedDate`);
-CREATE INDEX `lastEditedDate` ON `zt_task`(`lastEditedDate`);
-CREATE INDEX `editedDate`     ON `zt_doc`(`editedDate`);
 CREATE TABLE `zt_olapsyncrun` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '自增主键',
   `runID` char(36) NOT NULL DEFAULT '' COMMENT '同步运行唯一标识',
@@ -4191,6 +4212,20 @@ CREATE TABLE `zt_olapsyncrun` (
   UNIQUE KEY `runID` (`runID`),
   KEY `status_createdDate` (`status`,`createdDate`)
 ) ENGINE=InnoDB;
+CREATE TABLE `zt_olapchange` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '自增主键',
+  `captureEpoch` bigint unsigned NOT NULL DEFAULT '0' COMMENT '捕获周期',
+  `sourceTable` varchar(64) NOT NULL DEFAULT '' COMMENT '同步逻辑表名',
+  `sourceID` bigint unsigned NOT NULL DEFAULT '0' COMMENT '业务行主键',
+  `operation` char(1) NOT NULL DEFAULT '' COMMENT '操作：I新增，U更新，D删除',
+  `status` tinyint unsigned NOT NULL DEFAULT '0' COMMENT '处理状态：0待处理，1处理中，2完成',
+  `leaseOwner` varchar(128) DEFAULT NULL COMMENT '处理租约持有者',
+  `leaseEnd` datetime DEFAULT NULL COMMENT '处理租约到期时间',
+  `createdAt` datetime NOT NULL COMMENT '记录创建时间',
+  `version` int NOT NULL DEFAULT '1' COMMENT '乐观锁版本号',
+  PRIMARY KEY (`id`),
+  KEY `capture_status_source_id` (`captureEpoch`,`status`,`sourceTable`,`id`)
+) ENGINE=InnoDB COMMENT='OLAP更新删除变更队列';
 CREATE TABLE `zt_relation` (
   `id` int unsigned NOT NULL AUTO_INCREMENT,
   `project` int unsigned NOT NULL DEFAULT '0',
@@ -5075,10 +5110,9 @@ CREATE TABLE `zt_testrun` (
   `lastRunDate` datetime DEFAULT NULL,
   `lastRunResult` varchar(30) NOT NULL DEFAULT '',
   `status` varchar(30) NOT NULL DEFAULT '',
-  `lastEditedDate` datetime DEFAULT NULL,
+  `order` int unsigned NOT NULL DEFAULT '0' COMMENT '顺序',
   PRIMARY KEY (`id`),
-  UNIQUE KEY `task` (`task`,`case`),
-  KEY `lastEditedDate` (`lastEditedDate`)
+  UNIQUE KEY `task` (`task`,`case`)
 ) ENGINE=InnoDB;
 CREATE TABLE `zt_testsuite` (
   `id` int unsigned NOT NULL AUTO_INCREMENT,
@@ -5155,6 +5189,7 @@ CREATE TABLE `zt_ticket` (
   `estimate` decimal(10,2) unsigned NOT NULL DEFAULT '0.00',
   `left` decimal(10,2) unsigned NOT NULL DEFAULT '0.00',
   `status` varchar(30) NOT NULL DEFAULT '',
+  `subStatus` varchar(30) NOT NULL DEFAULT '',
   `openedBy` varchar(30) NOT NULL DEFAULT '',
   `openedDate` datetime DEFAULT NULL,
   `activatedCount` int unsigned NOT NULL DEFAULT '0',
@@ -5174,7 +5209,6 @@ CREATE TABLE `zt_ticket` (
   `repeatTicket` int unsigned NOT NULL DEFAULT '0',
   `mailto` varchar(255) NOT NULL DEFAULT '',
   `deleted` tinyint unsigned NOT NULL DEFAULT '0',
-  `subStatus` varchar(30) NOT NULL DEFAULT '',
   PRIMARY KEY (`id`),
   KEY `product` (`product`),
   KEY `feedback` (`feedback`)
