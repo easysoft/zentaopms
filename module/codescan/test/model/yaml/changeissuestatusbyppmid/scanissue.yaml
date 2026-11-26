@@ -1,0 +1,76 @@
+---
+title: 扫描问题表数据配置 - changeIssueStatusByPPMID方法测试
+desc: 为测试 codescanModel::changeIssueStatusByPPMID() 方法提供独立的扫描问题数据
+author: Codex
+version: 1.0
+
+fields:
+- field: id
+  note: 问题ID
+  range: 1-6
+- field: issueKey
+  note: 问题唯一标识
+  range: 'ppm-issue-1,ppm-issue-2,ppm-issue-3,ppm-issue-4,ppm-issue-5,ppm-issue-6'
+- field: ppmID
+  note: 合并请求ID
+  range: '101,101,102,103,104,105'
+- field: title
+  note: 问题标题
+  range: '待解决问题,已解决问题,待关闭问题,待忽略问题,已删除问题,人工忽略问题'
+- field: content
+  note: 问题详情
+  range: '待解决问题详情,已解决问题详情,待关闭问题详情,待忽略问题详情,已删除问题详情,人工忽略问题详情'
+- field: path
+  note: 文件路径
+  range: '/src/a.php,/src/b.php,/src/c.php,/src/d.php,/src/e.php,/src/f.php'
+- field: startLine
+  note: 起始行
+  range: '10,20,30,40,50,60'
+- field: endLine
+  note: 结束行
+  range: '10,20,30,40,50,60'
+- field: repoID
+  note: 仓库ID
+  range: '24'
+- field: repoBranch
+  note: 仓库分支
+  range: 'main'
+- field: status
+  note: 问题状态
+  range: 'wait,solved,wait,wait,wait,wait'
+- field: scanMethod
+  note: 扫描方式
+  range: 'check,manual,check,manual,check,check'
+- field: category
+  note: 问题类别
+  range: 'other'
+- field: severity
+  note: 严重程度
+  range: 'bug'
+- field: createdBy
+  note: 创建人
+  range: 'admin'
+- field: createdDate
+  note: 创建时间
+  range: '[2026-07-01 00:00:00]'
+- field: editedBy
+  note: 编辑人
+  range: '[]'
+- field: editedDate
+  note: 编辑时间
+  range: '[2000-01-01 00:00:00]'
+- field: resolution
+  note: 解决方案
+  range: '[]'
+- field: resolvedDate
+  note: 解决时间
+  range: '[2000-01-01 00:00:00]'
+- field: closedDate
+  note: 关闭时间
+  range: '[2000-01-01 00:00:00]'
+- field: ignoredDate
+  note: 忽略时间
+  range: '0'
+- field: deleted
+  note: 是否删除
+  range: '0,0,0,0,1,0'
