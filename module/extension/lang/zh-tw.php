@@ -119,3 +119,4 @@ $lang->extension->errorIncompatible            = '該插件與您的禪道版本
 $lang->extension->errorUninstallDepends        = '插件“%s”依賴該插件，不能卸載';
 $lang->extension->errorExtracted               = '包檔案 %s 解壓縮失敗，可能不是一個有效的zip檔案。錯誤信息如下：<br />%s';
 $lang->extension->errorFileNotEmpty            = '上傳檔案不能為空';
+$lang->extension->errorInvalidCode             = '插件代號無效。插件代號只能包含字母、數字、下劃線或中劃線，且長度不能超過30個字元。';

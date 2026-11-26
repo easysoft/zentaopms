@@ -8,7 +8,7 @@ timeout=0
 cid=16481
 
 - 执行func模块的invokeArgs方法，参数是$zenInstance, array 属性result @ok
-- 执行func模块的invokeArgs方法，参数是$zenInstance, array 属性result @ok
+- 执行func模块的invokeArgs方法，参数是$zenInstance, array 属性result @fail
 - 执行func模块的invokeArgs方法，参数是$zenInstance, array 属性result @ok
 - 执行func模块的invokeArgs方法，参数是$zenInstance, array 属性result @fail
 - 执行func模块的invokeArgs方法，参数是$zenInstance, array 属性result @fail
@@ -44,7 +44,7 @@ file_put_contents($normalExtDir . '/uniquefile.php', '<?php // unique content');
 r($func->invokeArgs($zenInstance, array($normalExt))) && p('result') && e('ok');
 
 // 测试步骤2：空插件名称参数
-r($func->invokeArgs($zenInstance, array(''))) && p('result') && e('ok');
+r($func->invokeArgs($zenInstance, array(''))) && p('result') && e('fail');
 
 // 测试步骤3：不存在的插件目录
 r($func->invokeArgs($zenInstance, array('nonexistentextension'))) && p('result') && e('ok');
