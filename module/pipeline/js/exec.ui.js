@@ -20,6 +20,7 @@ $(function()
         if(!$form.length || !$form.zui('ajaxForm'))
         {
             if(++tries < 40) return setTimeout(autoSubmit, 50);
+            if(window.console) console.warn('pipeline exec form is not ready, auto submit skipped.');
             return;
         }
         $form.trigger('submit');
