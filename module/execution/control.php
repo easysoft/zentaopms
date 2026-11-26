@@ -1196,6 +1196,8 @@ class execution extends control
      */
     public function edit(int $executionID, string $action = 'edit', string $extra = '', string $newPlans = '', string $confirm = 'no')
     {
+        if(!$this->loadModel('common')->checkPrivByObject('execution', $executionID)) return $this->execution->accessDenied();
+
         /* Update linked plans if confirmed and new plans added. */
         $this->executionZen->updateLinkedPlans($executionID, $newPlans, $confirm);
 

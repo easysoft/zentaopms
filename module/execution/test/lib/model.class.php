@@ -358,6 +358,19 @@ class executionModelTest extends baseTest
     }
 
     /**
+     * 测试批量更新多条执行。
+     * Test batch updating multiple executions.
+     *
+     * @param  array $data
+     * @access public
+     * @return array|false
+     */
+    public function batchUpdateDataTest(array $data): array|false
+    {
+        return $this->instance->batchUpdate($data);
+    }
+
+    /**
      * function batchChangeStatus test by execution
      *
      * @param  array   $executionIdList
@@ -1420,6 +1433,20 @@ class executionModelTest extends baseTest
 
         if(dao::isError()) return dao::getError();
         return $this->instance->dao->select('parent,path')->from(TABLE_EXECUTION)->where('id')->eq($executionID)->fetch();
+    }
+
+    /**
+     * 测试检查执行所属项目变更权限。
+     * Test check execution project change privilege.
+     *
+     * @param  object $oldExecution
+     * @param  object $execution
+     * @access public
+     * @return bool
+     */
+    public function checkProjectChangePrivTest(object $oldExecution, object $execution): bool
+    {
+        return $this->invokeArgs('checkProjectChangePriv', [$oldExecution, $execution]);
     }
 
     /**
@@ -2734,6 +2761,28 @@ class executionModelTest extends baseTest
 
         global $lang;
         return $lang->execution->menu;
+    }
+
+    /**
+     * Test set menu access control.
+     *
+     * @param  int    $executionID
+     * @access public
+     * @return string
+     */
+    public function setMenuAccessTest(int $executionID): string
+    {
+        try
+        {
+            $this->instance->setMenu($executionID);
+        }
+        catch(EndResponseException $exception)
+        {
+            $result = json_decode($exception->getContent(), true);
+            return zget($result, 'result', 'invalid');
+        }
+
+        return 'allowed';
     }
 
     /**
