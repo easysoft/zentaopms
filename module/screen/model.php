@@ -350,6 +350,36 @@ class screenModel extends model
                 elseif($component->type != 'waterpolo' && !empty($component->option->dataset->dimensions) && count($component->option->dataset->dimensions) >= 2)
                 {
                     $series = array();
+                    /*
+                     * TODO【大屏图表-多指标序列-构建】
+                     *
+                     * 现状：
+                     *   多指标图表按 dimensions 数量创建 series 时，仅复制默认序列。
+                     *   前端刷新时还会删除 option.series，后端只能拿到通用单序列模板，
+                     *   因而无法据此判断各指标的数据列和标签格式。
+                     *
+                     * 设计（伪代码）：
+                     *   $settings  = json_decode($chart->settings, true);
+                     *   $rateChart = yaxis 存在且所有 yaxis.field 均以 Rate 结尾;
+                     *
+                     *   $series = getChartSeries(
+                     *       $defaultSeries,
+                     *       $component->option->dataset->dimensions,
+                     *       $component->type,
+                     *       $rateChart
+                     *   );
+                     *
+                     *   // 保持原有分支：
+                     *   //   单指标、雷达图、水球图不进入多序列处理。
+                     *   //   自定义序列存在时优先保留其样式。
+                     *
+                     * 备注：
+                     *   - 不按 chartID=1042 写死，按 settings.yaxis 的指标语义判断。
+                     *   - encode 必须按图表方向区分：
+                     *       横向柱状图：x = 指标列，y = 分类列
+                     *       纵向柱状图/折线图：x = 分类列，y = 指标列
+                     *   - 修改 label 前必须深拷贝 label 对象，避免多个序列共享同一对象。
+                     */
                     for($i = 1; $i < count($component->option->dataset->dimensions); $i ++) $series[] = $defaultSeries[0];
                     $component->option->series = $series;
                 }
@@ -357,6 +387,61 @@ class screenModel extends model
         }
 
         return $component;
+    }
+
+    #region
+    # 入参：
+    #   array  $defaultSeries  当前组件已有的序列模板，来自组件配置或默认图表配置
+    #   array  $dimensions     dataset 维度，[分类字段, 指标1, 指标2, ...]
+    #   string $type           图表类型，如 cluBarY、cluBarX、line
+    #   bool   $rateChart      是否所有指标均为比率指标
+    #
+    # 权限：无，内部方法，仅由已通过权限校验的 genComponentData 调用
+    #
+    # 参照：screenModel::prepareChartDataset、BarCrossrange 组件现有数据结构
+    #
+    # 处理流程（伪代码）：
+    #   if 默认序列为空 -> 返回空数组
+    #
+    #   for 每个指标列:
+    #       优先使用对应下标的序列模板
+    #       模板不足时回退到第一个模板
+    #       深拷贝序列对象和 label 对象
+    #
+    #       横向柱状图:
+    #           encode = {x: 指标列下标, y: 0}
+    #       纵向柱状图/折线图:
+    #           encode = {x: 0, y: 指标列下标}
+    #
+    #       if rateChart 且原 label 没有 formatter:
+    #           label.formatter = "{@[指标列下标]}%"
+    #
+    #       追加到结果序列
+    #
+    #   return 结果序列
+    #
+    # 边界：
+    #   - dimensions 少于 2 -> 返回空数组
+    #   - 默认序列为空 -> 返回空数组
+    #   - 默认序列少于指标数 -> 后续指标复用第一个模板
+    #   - 已有自定义 formatter -> 保持原样
+    #   - 指标名不是 Rate 语义 -> 不自动追加百分号
+    #
+    # 前端：无直接交互，结果由 ajaxGetChart 返回给 ECharts 组件
+    #endregion
+    /**
+     * 按图表指标数量准备序列配置。
+     * Prepare series configurations for chart metrics.
+     *
+     * @param  array $defaultSeries
+     * @param  array $dimensions
+     * @param  string $type
+     * @param  bool $rateChart
+     * @access protected
+     * @return array
+     */
+    protected function getChartSeries(array $defaultSeries, array $dimensions, string $type = '', bool $rateChart = false): array
+    {
     }
 
     /**
