@@ -17,10 +17,40 @@ define('IN_SHELL', true);
 /* Judge the args. */
 if($argc < 2 or $argc > 3) die('Usage: ' . basename(__FILE__) . " <request>\n");
 
-/* Parse the request into params. */
-$request = parse_url(trim($argv[1]));
-$_SERVER['HTTP_HOST']   = $request['host'];
-$_SERVER['SCRIPT_NAME'] = $request['path'];
+/*
+ * Parse the request into params.
+ *
+ * $argv[1] supports two request formats:
+ * 1. A full URL:
+ *    php bin/ztcli 'http://localhost/index.php?m=bi&f=syncData'
+ * 2. An internal cron command:
+ *    php bin/ztcli 'moduleName=bi&methodName=syncData'
+ *
+ * The internal format has no URL host or path. It is converted to the normal
+ * router parameters m/f, with /index.php and localhost used only for CLI
+ * compatibility. This keeps cron execution from reading missing URL keys.
+ */
+$rawRequest = trim($argv[1]);
+$request    = parse_url($rawRequest);
+if(!is_array($request)) $request = array();
+
+$isInternalCommand = !str_contains($rawRequest, '://') && str_contains($rawRequest, 'moduleName=');
+if($isInternalCommand)
+{
+    parse_str($rawRequest, $internalParams);
+    if(isset($internalParams['moduleName']) && isset($internalParams['methodName']))
+    {
+        $internalParams['m'] = $internalParams['moduleName'];
+        $internalParams['f'] = $internalParams['methodName'];
+        unset($internalParams['moduleName'], $internalParams['methodName']);
+        $request['path']  = '/index.php';
+        $request['query'] = http_build_query($internalParams);
+    }
+}
+
+$_SERVER['HTTP_HOST']      = (string)($request['host'] ?? 'localhost');
+$_SERVER['SCRIPT_NAME']    = (string)($request['path'] ?? '/index.php');
+$_SERVER['HTTP_USER_AGENT'] = 'Zentao CLI';
 
 /* Load the framework. */
 chdir(dirname(dirname(__FILE__)));
@@ -68,7 +98,7 @@ if($config->requestType == 'PATH_INFO')
 }
 else
 {
-    parse_str($request['query'], $_GET);
+    parse_str((string)($request['query'] ?? ''), $_GET);
     $_SERVER['SCRIPT_NAME'] = $request['path'];
     $_SERVER['REQUEST_URI'] = isset($request['query']) ? $request['query'] : '';
 }

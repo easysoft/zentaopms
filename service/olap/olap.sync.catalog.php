@@ -19,12 +19,18 @@ class olapSyncCatalog
         'zt_errorlog',
         'zt_errorlogreq',
         'zt_ai_timerlog',
+        'zt_metriclib',
+        'zt_ai_timerqueue',
+        'zt_ai_vectorqueue',
         'zt_queue',
         'zt_queueexec',
+        'zt_measqueue',
+        'zt_rulequeue',
         'zt_duckdbqueue',
         'zt_servernode',
         'zt_olapsync',
         'zt_olapsyncrun',
+        'zt_olapchange',
         'zt_bisync',
         'zt_bisyncitem',
     );
@@ -48,7 +54,6 @@ class olapSyncCatalog
     public function discover(): array
     {
         $fieldsByTable  = $this->loadFields();
-        $uniqueKeys     = $this->loadUniqueKeys();
         $workflowTables = $this->loadWorkflowTables();
         $tables         = array();
 
@@ -58,7 +63,7 @@ class olapSyncCatalog
             if($this->isExcluded($table) || empty($fields)) continue;
 
             $workflow = $workflowTables[$table] ?? null;
-            $spec = $this->buildSpec($table, $fields, $workflow, $uniqueKeys[$physicalTable] ?? array());
+            $spec = $this->buildSpec($table, $fields, $workflow);
             if(!$spec) continue;
             $tables[$table] = $spec;
         }
@@ -73,11 +78,70 @@ class olapSyncCatalog
                 $tables[$table]['schemaHash'] = $this->schemaHash($table, $fieldsByTable[$this->physicalTable($table)] ?? array(), $tables[$table]);
                 continue;
             }
-            if(empty($baseSpec['optional'])) continue;
+            continue;
+        }
 
-            $tables[$table] = $baseSpec;
-            $tables[$table]['sourceType'] = 'builtin';
-            $tables[$table]['schemaHash'] = $this->schemaHash($table, array(), $tables[$table]);
+        ksort($tables);
+        return $tables;
+    }
+
+    /**
+     * 发现当前实际启用的来源表。
+     *
+     * 核心表由代码白名单提供，其他表只有在 zt_olapsync 中配置为
+     * core/on_demand 后才进入同步目录。
+     *
+     * @access public
+     * @return array
+     */
+    public function discoverConfigured(): array
+    {
+        $fieldsByTable  = $this->loadFields();
+        $workflowTables = $this->loadWorkflowTables();
+        $configured     = $this->loadConfiguredPolicies();
+        $tables         = array();
+
+        foreach($this->baseTables as $table => $baseSpec)
+        {
+            if($this->isExcluded($table)) continue;
+
+            $physical = $this->physicalTable($table);
+            $fields   = $fieldsByTable[$physical] ?? array();
+            if(empty($fields))
+            {
+                if(!empty($baseSpec['optional'])) continue;
+                $spec = $baseSpec;
+                $spec['schemaHash'] = $this->schemaHash($table, array(), $spec);
+            }
+            else
+            {
+                $spec = $this->buildSpec($table, $fields, $workflowTables[$table] ?? null);
+                $spec = array_merge($spec, $baseSpec);
+                $spec['schemaHash'] = $this->schemaHash($table, $fields, $spec);
+            }
+            $policy = $configured[$table]['enabledPolicy'] ?? ($baseSpec['enabledPolicy'] ?? 'core');
+            if(in_array($policy, array('disabled', 'forbidden'), true)) continue;
+            $spec['enabledPolicy'] = $policy;
+            $spec['sourceType']    = $configured[$table]['sourceType'] ?? ($spec['sourceType'] ?? 'builtin');
+            if(!empty($fields)) $spec['schemaHash'] = $this->schemaHash($table, $fields, $spec);
+            $tables[$table] = $spec;
+        }
+
+        foreach($configured as $table => $config)
+        {
+            if(isset($tables[$table]) || $this->isExcluded($table)) continue;
+            if(!in_array($config['enabledPolicy'], array('core', 'on_demand'), true)) continue;
+
+            $physical = $this->physicalTable($table);
+            $fields   = $fieldsByTable[$physical] ?? array();
+            if(empty($fields)) continue;
+
+            $spec = $this->buildSpec($table, $fields, $workflowTables[$table] ?? null);
+            if(!$spec) continue;
+            $spec['enabledPolicy'] = $config['enabledPolicy'];
+            $spec['sourceType']    = $config['sourceType'] ?: ($spec['sourceType'] ?? 'builtin');
+            $spec['schemaHash']    = $this->schemaHash($table, $fields, $spec);
+            $tables[$table] = $spec;
         }
 
         ksort($tables);
@@ -89,53 +153,70 @@ class olapSyncCatalog
         return self::$excludedTables;
     }
 
-    private function buildSpec(string $table, array $fields, ?object $workflow, array $uniqueKeys): array
+    /**
+     * 获取来源表行数和大小估算。
+     *
+     * @access public
+     * @return array
+     */
+    public function tableStatistics(): array
+    {
+        try
+        {
+            if(in_array($this->driver, array('mysql', 'oceanbase'), true))
+            {
+                if($this->database === '') return array();
+                $rows = $this->dao->query(
+                    'SELECT TABLE_NAME AS table_name, TABLE_ROWS AS row_count, DATA_LENGTH + INDEX_LENGTH AS size_bytes ' .
+                    "FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_SCHEMA = " . $this->quote($this->database) . " AND TABLE_TYPE = 'BASE TABLE'"
+                )->fetchAll(PDO::FETCH_ASSOC);
+            }
+            elseif(in_array($this->driver, array('postgres', 'pgsql', 'highgo', 'kingbase', 'gauss'), true))
+            {
+                $rows = $this->dao->query(
+                    'SELECT c.relname AS table_name, GREATEST(c.reltuples, 0)::bigint AS row_count, ' .
+                    'pg_total_relation_size(c.oid) AS size_bytes FROM pg_class c ' .
+                    'JOIN pg_namespace n ON n.oid = c.relnamespace ' .
+                    'WHERE n.nspname = ' . $this->quote($this->schema) . " AND c.relkind = 'r'"
+                )->fetchAll(PDO::FETCH_ASSOC);
+            }
+            elseif($this->driver === 'dm')
+            {
+                $rows = $this->dao->query(
+                    'SELECT TABLE_NAME AS table_name, NUM_ROWS AS row_count, BYTES AS size_bytes FROM USER_TABLES'
+                )->fetchAll(PDO::FETCH_ASSOC);
+            }
+            else
+            {
+                return array();
+            }
+        }
+        catch(Throwable $e)
+        {
+            return array();
+        }
+
+        $statistics = array();
+        foreach($rows as $row)
+        {
+            $table = $this->logicalTable((string)($row['table_name'] ?? ''));
+            if(!str_starts_with($table, 'zt_') || $this->isExcluded($table)) continue;
+            $statistics[$table] = array(
+                'rows'  => max(0, (int)($row['row_count'] ?? 0)),
+                'bytes' => max(0, (int)($row['size_bytes'] ?? 0)),
+            );
+        }
+        ksort($statistics);
+        return $statistics;
+    }
+
+    private function buildSpec(string $table, array $fields, ?object $workflow): array
     {
         $fieldNames = array_map('strtolower', array_keys($fields));
         $fieldMap   = array_fill_keys($fieldNames, true);
-        $primaryKey = null;
-        $keyColumns = array();
-        if(isset($fieldMap['id']))
-        {
-            $primaryKey = 'id';
-            $keyColumns = array('id');
-        }
-        else
-        {
-            $primary = array();
-            foreach($fields as $field => $definition)
-            {
-                if(strtoupper((string)($definition->key ?? '')) === 'PRI') $primary[] = $field;
-            }
-            if(!$primary) $primary = reset($uniqueKeys) ?: array();
-            $primary = array_values(array_filter($primary, static fn(string $field): bool => isset($fields[$field])));
-            if(count($primary) === 1)
-            {
-                $primaryKey = $primary[0];
-                $keyColumns = $primary;
-            }
-            elseif(count($primary) > 1)
-            {
-                $primaryKey = '_olap_key';
-                $keyColumns = $primary;
-            }
-        }
-
-        if($primaryKey === null) return array();
-
-        $timeWatermark = isset($fieldMap['lastediteddate']) ? 'lastEditedDate' : (isset($fieldMap['editeddate']) ? 'editedDate' : '');
-        if($primaryKey === 'id' && $timeWatermark !== '')
-        {
-            $mode = 'rewrite';
-        }
-        elseif($primaryKey === 'id')
-        {
-            $mode = 'append';
-        }
-        else
-        {
-            $mode = 'snapshot';
-        }
+        $idType     = isset($fields['id']) ? strtolower((string)($fields['id']->type ?? '')) : '';
+        $idNumeric  = preg_match('/^(?:(?:tiny|small|medium|big)?int(?:eger)?|(?:big)?serial[248]?|int[248])(?:\b|\()/', $idType) === 1;
+        if(!isset($fieldMap['id']) || !$idNumeric) return array();
 
         $excluded = array();
         foreach(array_keys($fields) as $field)
@@ -144,16 +225,13 @@ class olapSyncCatalog
         }
 
         $spec = array(
-            'mode'       => $mode,
-            'primaryKey' => $primaryKey,
+            'primaryKey' => 'id',
+            'idWatermark' => 'id',
+            'keyColumns' => array('id'),
             'dynamic'    => true,
             'sourceType' => $workflow === null ? 'builtin' : 'workflow',
             'syncInterval' => $workflow === null ? 3600 : 900,
         );
-        if($mode === 'append' || $mode === 'rewrite') $spec['idWatermark'] = 'id';
-        if($mode === 'rewrite') $spec['timeWatermark'] = $timeWatermark;
-        if(!empty($keyColumns)) $spec['keyColumns'] = array_values($keyColumns);
-        if($primaryKey === '_olap_key') $spec['syntheticKey'] = true;
         if($excluded) $spec['excludedColumns'] = array_values(array_unique($excluded));
         if($workflow !== null)
         {
@@ -182,6 +260,42 @@ class olapSyncCatalog
             $tables[$table] = $this->dao->descTable($table);
         }
         return $tables;
+    }
+
+    /**
+     * 读取表级启用策略。
+     *
+     * @access private
+     * @return array
+     */
+    private function loadConfiguredPolicies(): array
+    {
+        try
+        {
+            $table       = $this->sqlIdentifier($this->tablePrefix . 'olapsync');
+            $sourceTable = $this->sqlIdentifier('sourceTable');
+            $sourceType  = $this->sqlIdentifier('sourceType');
+            $policy      = $this->sqlIdentifier('enabledPolicy');
+            $rows        = $this->dao->query(
+                "SELECT {$sourceTable},{$sourceType},{$policy} FROM {$table}"
+            )->fetchAll(PDO::FETCH_ASSOC);
+        }
+        catch(Throwable $e)
+        {
+            return array();
+        }
+
+        $config = array();
+        foreach($rows as $row)
+        {
+            $table = strtolower((string)($row['sourceTable'] ?? ''));
+            if($table === '') continue;
+            $config[$table] = array(
+                'sourceType'    => (string)($row['sourceType'] ?? 'builtin'),
+                'enabledPolicy' => (string)($row['enabledPolicy'] ?? 'disabled'),
+            );
+        }
+        return $config;
     }
 
     private function loadMySQLFields(): array
@@ -231,69 +345,17 @@ class olapSyncCatalog
         return $fields;
     }
 
-    private function loadUniqueKeys(): array
-    {
-        try
-        {
-            if(in_array($this->driver, array('mysql', 'oceanbase'), true))
-            {
-                if($this->database === '') return array();
-                $rows = $this->dao->query(
-                    'SELECT TABLE_NAME AS table_name, INDEX_NAME AS index_name, COLUMN_NAME AS column_name ' .
-                    'FROM INFORMATION_SCHEMA.STATISTICS WHERE TABLE_SCHEMA = ' . $this->quote($this->database) .
-                    ' AND NON_UNIQUE = 0 ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX'
-                )->fetchAll(PDO::FETCH_ASSOC);
-            }
-            else
-            {
-                $rows = $this->dao->query(
-                    'SELECT tc.table_name AS table_name, tc.constraint_name AS index_name, kcu.column_name AS column_name ' .
-                    'FROM INFORMATION_SCHEMA.TABLE_CONSTRAINTS tc ' .
-                    'JOIN INFORMATION_SCHEMA.KEY_COLUMN_USAGE kcu ' .
-                    'ON tc.constraint_name = kcu.constraint_name AND tc.constraint_schema = kcu.constraint_schema AND tc.table_schema = kcu.table_schema ' .
-                    "WHERE tc.table_schema = " . $this->quote($this->schema) .
-                    " AND tc.constraint_type IN ('PRIMARY KEY','UNIQUE') " .
-                    'ORDER BY tc.table_name, tc.constraint_name, kcu.ordinal_position'
-                )->fetchAll(PDO::FETCH_ASSOC);
-            }
-        }
-        catch(Throwable $e)
-        {
-            return array();
-        }
-
-        $indexes = array();
-        foreach($rows as $row)
-        {
-            $table = (string)($row['table_name'] ?? '');
-            $index = (string)($row['index_name'] ?? '');
-            $field = (string)($row['column_name'] ?? '');
-            if($table === '' || $index === '' || $field === '') continue;
-            $indexes[$table][$index][] = $field;
-        }
-
-        $keys = array();
-        foreach($indexes as $table => $tableIndexes)
-        {
-            if(isset($tableIndexes['PRIMARY']))
-            {
-                $keys[$table]['PRIMARY'] = $tableIndexes['PRIMARY'];
-                continue;
-            }
-            foreach($tableIndexes as $fields) $keys[$table][] = $fields;
-        }
-        return $keys;
-    }
-
     private function loadWorkflowTables(): array
     {
         if(!defined('TABLE_WORKFLOW')) return array();
 
         try
         {
+            $table       = $this->sqlIdentifier($this->tablePrefix . 'workflow');
+            $tableColumn = $this->sqlIdentifier('table');
             $rows = $this->dao->query(
-                'SELECT id,module,`table`,name,type,status FROM ' . TABLE_WORKFLOW .
-                " WHERE buildin = 0 AND `table` <> '' AND type IN ('flow','table')"
+                "SELECT id,module,{$tableColumn},name,type,status FROM {$table}" .
+                " WHERE buildin = 0 AND {$tableColumn} <> '' AND type IN ('flow','table')"
             )->fetchAll(PDO::FETCH_OBJ);
         }
         catch(Throwable $e)
@@ -322,10 +384,8 @@ class olapSyncCatalog
         return hash('sha256', json_encode(array(
             'table'       => $table,
             'fields'      => $schema,
-            'mode'        => $spec['mode'] ?? '',
             'primaryKey'  => $spec['primaryKey'] ?? '',
             'keyColumns'  => array_values($spec['keyColumns'] ?? array()),
-            'synthetic'   => !empty($spec['syntheticKey']),
             'excluded'    => array_values($spec['excludedColumns'] ?? array()),
             'included'    => array_values($spec['includedColumns'] ?? array()),
             'where'       => $spec['where'] ?? '',
@@ -358,5 +418,11 @@ class olapSyncCatalog
     {
         if(method_exists($this->dao, 'quote')) return $this->dao->quote($value);
         return "'" . str_replace("'", "''", $value) . "'";
+    }
+
+    private function sqlIdentifier(string $identifier): string
+    {
+        if(in_array($this->driver, array('mysql', 'oceanbase'), true)) return '`' . str_replace('`', '``', $identifier) . '`';
+        return '"' . str_replace('"', '""', $identifier) . '"';
     }
 }

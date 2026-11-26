@@ -46,6 +46,7 @@ $commonLang   = array('zh-cn', 'zh-tw', 'en', 'fr', 'de');
       js::import($jsRoot . 'all.js');
       if(!in_array($clientLang, $commonLang)) js::import($jsRoot . 'zui/lang.' . $clientLang . '.min.js');
   }
+  js::import($jsRoot . 'olap-sync-retry.js');
   if($this->app->getViewType() == 'xhtml') css::import($defaultTheme . 'x.style.css');
 
   if($this->app->isServing() && commonModel::isTutorialMode())

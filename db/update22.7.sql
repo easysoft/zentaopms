@@ -250,14 +250,11 @@ CREATE TABLE IF NOT EXISTS `zt_olapsync` (
   `sourceTable` varchar(64) NOT NULL DEFAULT '' COMMENT '同步逻辑表名',
   `sourceType` varchar(16) NOT NULL DEFAULT 'builtin' COMMENT '来源类型：builtin|workflow',
   `enabledPolicy` varchar(16) NOT NULL DEFAULT 'disabled' COMMENT '启用策略：core|on_demand|disabled|forbidden',
-  `capturePolicy` varchar(16) NOT NULL DEFAULT 'none' COMMENT '变更捕获策略：none|update_delete|all',
   `triggerState` varchar(16) NOT NULL DEFAULT 'absent' COMMENT '触发器状态：absent|requested|installed|removing|error',
   `triggerNames` text DEFAULT NULL COMMENT '触发器及函数名称 JSON',
-  `syncMode` varchar(16) NOT NULL DEFAULT 'snapshot' COMMENT '同步模式：snapshot|append|rewrite',
   `schemaVersion` int NOT NULL DEFAULT 1 COMMENT '同步结构版本',
   `schemaHash` char(64) NOT NULL DEFAULT '' COMMENT '来源表结构哈希',
   `watermarkID` bigint unsigned NOT NULL DEFAULT 0 COMMENT '增量同步 ID 水位',
-  `watermarkTime` datetime DEFAULT NULL COMMENT '增量同步时间水位',
   `activeGeneration` bigint unsigned NOT NULL DEFAULT 0 COMMENT '当前已发布 Manifest 版本',
   `status` varchar(16) NOT NULL DEFAULT 'idle' COMMENT '同步状态：idle|queued|running|ready|failed',
   `leaseOwner` varchar(128) DEFAULT NULL COMMENT '当前同步租约持有者',
@@ -266,26 +263,53 @@ CREATE TABLE IF NOT EXISTS `zt_olapsync` (
   `lastError` text DEFAULT NULL COMMENT '最近失败错误信息',
   `lastSuccessAt` datetime DEFAULT NULL COMMENT '最近成功同步时间',
   `lastFullAt` datetime DEFAULT NULL COMMENT '最近全量同步时间',
-  `createdDate` datetime NOT NULL COMMENT '创建时间',
   `editedDate` datetime NOT NULL COMMENT '更新时间',
   `version` int NOT NULL DEFAULT 1 COMMENT '乐观锁版本号',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
 CREATE UNIQUE INDEX `sourceTable` ON `zt_olapsync`(`sourceTable`);
+INSERT INTO `zt_olapsync` (`sourceTable`,`sourceType`,`enabledPolicy`,`schemaVersion`,`status`,`editedDate`)
+SELECT `seed`.`sourceTable`, 'builtin', 'core', 4, 'idle', NOW()
+FROM (
+  SELECT 'zt_action' AS `sourceTable`
+  UNION ALL SELECT 'zt_bug'
+  UNION ALL SELECT 'zt_build'
+  UNION ALL SELECT 'zt_case'
+  UNION ALL SELECT 'zt_casestep'
+  UNION ALL SELECT 'zt_compile'
+  UNION ALL SELECT 'zt_config'
+  UNION ALL SELECT 'zt_dept'
+  UNION ALL SELECT 'zt_doc'
+  UNION ALL SELECT 'zt_effort'
+  UNION ALL SELECT 'zt_module'
+  UNION ALL SELECT 'zt_product'
+  UNION ALL SELECT 'zt_productplan'
+  UNION ALL SELECT 'zt_project'
+  UNION ALL SELECT 'zt_projectproduct'
+  UNION ALL SELECT 'zt_projectstory'
+  UNION ALL SELECT 'zt_release'
+  UNION ALL SELECT 'zt_story'
+  UNION ALL SELECT 'zt_task'
+  UNION ALL SELECT 'zt_team'
+  UNION ALL SELECT 'zt_testresult'
+  UNION ALL SELECT 'zt_testrun'
+  UNION ALL SELECT 'zt_testsuite'
+  UNION ALL SELECT 'zt_testtask'
+  UNION ALL SELECT 'zt_todo'
+  UNION ALL SELECT 'zt_user'
+) AS `seed`
+LEFT JOIN `zt_olapsync` AS `existing` ON `existing`.`sourceTable` = `seed`.`sourceTable`
+WHERE `existing`.`id` IS NULL;
 CREATE TABLE IF NOT EXISTS `zt_olapchange` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '自增主键',
   `captureEpoch` bigint unsigned NOT NULL DEFAULT 0 COMMENT '捕获周期',
   `sourceTable` varchar(64) NOT NULL DEFAULT '' COMMENT '同步逻辑表名',
   `sourceID` bigint unsigned NOT NULL DEFAULT 0 COMMENT '业务行主键',
-  `operation` char(1) NOT NULL DEFAULT '' COMMENT '操作：I新增，U更新，D删除',
-  `status` tinyint unsigned NOT NULL DEFAULT 0 COMMENT '处理状态：0待处理，1处理中，2完成',
-  `leaseOwner` varchar(128) DEFAULT NULL COMMENT '处理租约持有者',
-  `leaseEnd` datetime DEFAULT NULL COMMENT '处理租约到期时间',
+  `operation` char(1) NOT NULL DEFAULT '' COMMENT '操作：U更新，D删除',
   `createdAt` datetime NOT NULL COMMENT '记录创建时间',
-  `version` int NOT NULL DEFAULT 1 COMMENT '乐观锁版本号',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB COMMENT='OLAP更新删除变更队列';
-CREATE INDEX `capture_status_source_id` ON `zt_olapchange`(`captureEpoch`, `status`, `sourceTable`, `id`);
+CREATE INDEX `capture_source_id` ON `zt_olapchange`(`captureEpoch`, `sourceTable`, `id`);
 
 DROP TABLE IF EXISTS `zt_log`;
 DROP TABLE IF EXISTS `zt_errorlog`;
