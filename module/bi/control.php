@@ -18,17 +18,57 @@ class bi extends control
      * @access public
      * @return void
      */
-    public function syncData()
+    public function syncData(string $runID = '')
     {
         set_time_limit(0);
         ignore_user_abort(true);
         session_write_close();
 
         $olap = $this->app->service('olap');
+        if($runID !== '')
+        {
+            $result = $this->bi->processOlapRun($runID);
+            echo json_encode($result, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+            if(($result['result'] ?? '') === 'failed') throw new RuntimeException('bi_olap_task_failed');
+            return;
+        }
+
+        $engineState = new olapEngineState($this->dao);
+        $phase = (string)($engineState->get()['phase'] ?? 'idle_business');
+        if(in_array($phase, array('enabling', 'disabling', 'cleanup_pending'), true))
+        {
+            $result = $this->bi->processOlapRun();
+            if(($result['result'] ?? '') === 'skipped' && ($result['reason'] ?? '') === 'no_queued_run')
+            {
+                $runID = $this->bi->createOlapRun($phase === 'enabling' ? 'enable' : 'disable', olapSyncConfig::coreTables());
+                $result = $this->bi->processOlapRun($runID);
+            }
+            echo json_encode($result, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+            if(($result['result'] ?? '') === 'failed') throw new RuntimeException('bi_olap_transition_failed');
+            return;
+        }
+
+        try
+        {
+            $cleanup = $olap->reconcileCaptureTriggers($phase === 'idle_business');
+        }
+        catch(Throwable $e)
+        {
+            $cleanup = array('__reconcile__' => array('result' => 'failed', 'message' => $e->getMessage()));
+        }
+        $this->bi->logOlapCleanupFailures($cleanup);
         if($olap->engine() !== 'duckdb')
         {
-            echo json_encode(array('result' => 'skipped', 'reason' => 'analysis_engine_business'));
+            echo json_encode(array('result' => 'skipped', 'reason' => 'analysis_engine_business', 'triggerCleanup' => $cleanup));
             return;
+        }
+
+        $verified = $olap->verifyCaptureTriggers();
+        foreach($verified as $table => $item)
+        {
+            if(!empty($item['valid'])) continue;
+            echo json_encode(array('result' => 'failed', 'error' => 'olap_trigger_missing', 'table' => $table), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+            throw new RuntimeException('bi_olap_trigger_missing');
         }
 
         $dueTables = $olap->dueTables();

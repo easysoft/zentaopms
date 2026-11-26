@@ -2,17 +2,13 @@
 /**
  * OLAP 数据同步表规格。
  *
- * mode:
- * - snapshot: 每轮生成完整快照。
- * - append:   只读取新增记录。
- * - rewrite:  按稳定 bucket 重写受影响数据。
+ * 所有同步表统一使用触发器捕获 UPDATE/DELETE，新增数据按自增 ID 增量读取。
  */
 class olapSyncConfig
 {
     private static ?array $config = null;
     private static ?olapSyncCatalog $catalog = null;
     private static ?int $syncIntervalSeconds = null;
-
     /**
      * 配置动态表目录。
      *
@@ -39,6 +35,11 @@ class olapSyncConfig
         self::$config  = null;
     }
 
+    public static function clearCache(): void
+    {
+        self::$config = null;
+    }
+
     /**
      * 获取全部配置。
      *
@@ -63,7 +64,7 @@ class olapSyncConfig
             );
             self::$config = self::baseConfig();
         }
-        if(self::$catalog !== null) self::$config['tables'] = self::$catalog->discover();
+        if(self::$catalog !== null) self::$config['tables'] = self::$catalog->discoverConfigured();
         if(self::$syncIntervalSeconds !== null)
         {
             self::$config['defaults']['syncInterval'] = self::$syncIntervalSeconds;
@@ -80,61 +81,51 @@ class olapSyncConfig
      */
     private static function baseConfig(): array
     {
+        $tables = array(
+            'zt_action'         => array('primaryKey' => 'id', 'idWatermark' => 'id'),
+            'zt_bug'            => array('primaryKey' => 'id', 'idWatermark' => 'id', 'excludedColumns' => array('mailto', 'notifyEmail')),
+            'zt_task'           => array('primaryKey' => 'id', 'idWatermark' => 'id', 'excludedColumns' => array('mailto')),
+            'zt_story'          => array('primaryKey' => 'id', 'idWatermark' => 'id'),
+            'zt_project'        => array('primaryKey' => 'id', 'idWatermark' => 'id', 'excludedColumns' => array('whitelist')),
+            'zt_case'           => array('primaryKey' => 'id', 'idWatermark' => 'id'),
+            'zt_product'        => array('primaryKey' => 'id', 'idWatermark' => 'id'),
+            'zt_user'           => array('primaryKey' => 'id', 'idWatermark' => 'id', 'excludedColumns' => array('password', 'resetToken', 'resetExpired', 'token', 'secret')),
+            'zt_dept'           => array('primaryKey' => 'id', 'idWatermark' => 'id'),
+            'zt_effort'         => array('primaryKey' => 'id', 'idWatermark' => 'id'),
+            'zt_todo'           => array('primaryKey' => 'id', 'idWatermark' => 'id'),
+            'zt_testtask'       => array('primaryKey' => 'id', 'idWatermark' => 'id', 'excludedColumns' => array('mailto', 'report')),
+            'zt_testresult'     => array('primaryKey' => 'id', 'idWatermark' => 'id'),
+            'zt_build'          => array('primaryKey' => 'id', 'idWatermark' => 'id', 'excludedColumns' => array('scmPath', 'filePath')),
+            'zt_casestep'       => array('primaryKey' => 'id', 'idWatermark' => 'id'),
+            'zt_compile'        => array(
+                'primaryKey'      => 'id',
+                'idWatermark'     => 'id',
+                'optional'        => true,
+                'excludedColumns' => array('logs'),
+            ),
+            'zt_config'         => array('primaryKey' => 'id', 'idWatermark' => 'id', 'includedColumns' => array('id', 'owner', 'module', 'section', 'key', 'value'), 'where' => "`owner` = 'system' AND `key` IN ('installedDate', 'version')"),
+            'zt_doc'            => array('primaryKey' => 'id', 'idWatermark' => 'id', 'excludedColumns' => array('draft', 'editingDate', 'editedList', 'groups', 'users', 'readGroups', 'readUsers', 'mailto')),
+            'zt_module'         => array('primaryKey' => 'id', 'idWatermark' => 'id'),
+            'zt_productplan'    => array('primaryKey' => 'id', 'idWatermark' => 'id'),
+            'zt_projectproduct' => array('primaryKey' => 'id', 'idWatermark' => 'id'),
+            'zt_projectstory'   => array('primaryKey' => 'id', 'idWatermark' => 'id'),
+            'zt_release'        => array('primaryKey' => 'id', 'idWatermark' => 'id', 'excludedColumns' => array('mailto')),
+            'zt_team'           => array('primaryKey' => 'id', 'idWatermark' => 'id'),
+            'zt_testrun'        => array('primaryKey' => 'id', 'idWatermark' => 'id'),
+            'zt_testsuite'      => array('primaryKey' => 'id', 'idWatermark' => 'id'),
+        );
+        foreach($tables as $table => $spec)
+        {
+            $tables[$table]['enabledPolicy'] = 'core';
+        }
+
         return array(
             'defaults' => array(
-                'overlapSeconds'        => 600,
                 'bucketSize'            => 100000,
                 'syncInterval'          => 900,
                 'fullReconcileInterval' => 86400,
             ),
-            'tables' => array(
-                'zt_bug'            => array('mode' => 'rewrite', 'primaryKey' => 'id', 'idWatermark' => 'id', 'timeWatermark' => 'lastEditedDate', 'excludedColumns' => array('mailto', 'notifyEmail'), 'bucketSize' => 100000),
-                'zt_task'           => array('mode' => 'rewrite', 'primaryKey' => 'id', 'idWatermark' => 'id', 'timeWatermark' => 'lastEditedDate', 'excludedColumns' => array('mailto'), 'bucketSize' => 100000),
-                'zt_story'          => array('mode' => 'rewrite', 'primaryKey' => 'id', 'idWatermark' => 'id', 'timeWatermark' => 'lastEditedDate', 'bucketSize' => 100000),
-                'zt_project'        => array('mode' => 'rewrite', 'primaryKey' => 'id', 'idWatermark' => 'id', 'timeWatermark' => 'lastEditedDate', 'excludedColumns' => array('whitelist'), 'bucketSize' => 100000),
-                'zt_case'           => array('mode' => 'rewrite', 'primaryKey' => 'id', 'idWatermark' => 'id', 'timeWatermark' => 'lastEditedDate', 'bucketSize' => 100000),
-                'zt_product'        => array('mode' => 'snapshot', 'primaryKey' => 'id'),
-                'zt_user'           => array('mode' => 'snapshot', 'primaryKey' => 'id', 'excludedColumns' => array('password', 'resetToken', 'resetExpired', 'token', 'secret')),
-                'zt_dept'           => array('mode' => 'snapshot', 'primaryKey' => 'id'),
-                'zt_effort'         => array('mode' => 'snapshot', 'primaryKey' => 'id'),
-                'zt_todo'           => array('mode' => 'snapshot', 'primaryKey' => 'id'),
-                'zt_testtask'       => array('mode' => 'snapshot', 'primaryKey' => 'id', 'excludedColumns' => array('mailto', 'report')),
-                'zt_testresult'     => array('mode' => 'snapshot', 'primaryKey' => 'id'),
-                'zt_build'          => array('mode' => 'snapshot', 'primaryKey' => 'id', 'excludedColumns' => array('scmPath', 'filePath')),
-                'zt_casestep'       => array('mode' => 'snapshot', 'primaryKey' => 'id'),
-                'zt_compile'        => array(
-                    'mode'            => 'snapshot',
-                    'primaryKey'      => 'id',
-                    'optional'        => true,
-                    'excludedColumns' => array('logs'),
-                    'emptyColumns'    => array(
-                        'id'          => 'BIGINT',
-                        'name'        => 'VARCHAR',
-                        'job'         => 'BIGINT',
-                        'queue'       => 'BIGINT',
-                        'status'      => 'VARCHAR',
-                        'branch'      => 'VARCHAR',
-                        'atTime'      => 'VARCHAR',
-                        'testtask'    => 'BIGINT',
-                        'tag'         => 'VARCHAR',
-                        'times'       => 'BIGINT',
-                        'createdBy'   => 'VARCHAR',
-                        'createdDate' => 'TIMESTAMP',
-                        'updateDate'  => 'TIMESTAMP',
-                        'deleted'     => 'BIGINT',
-                    ),
-                ),
-                'zt_config'         => array('mode' => 'snapshot', 'primaryKey' => 'id', 'includedColumns' => array('id', 'owner', 'module', 'section', 'key', 'value'), 'where' => "`owner` = 'system' AND `key` IN ('installedDate', 'version')"),
-                'zt_doc'            => array('mode' => 'rewrite', 'primaryKey' => 'id', 'idWatermark' => 'id', 'timeWatermark' => 'editedDate', 'excludedColumns' => array('draft', 'editingDate', 'editedList', 'groups', 'users', 'readGroups', 'readUsers', 'mailto'), 'bucketSize' => 100000),
-                'zt_module'         => array('mode' => 'snapshot', 'primaryKey' => 'id'),
-                'zt_productplan'    => array('mode' => 'snapshot', 'primaryKey' => 'id'),
-                'zt_projectproduct' => array('mode' => 'snapshot', 'primaryKey' => 'id'),
-                'zt_projectstory'   => array('mode' => 'snapshot', 'primaryKey' => 'id'),
-                'zt_release'        => array('mode' => 'snapshot', 'primaryKey' => 'id', 'excludedColumns' => array('mailto')),
-                'zt_team'           => array('mode' => 'snapshot', 'primaryKey' => 'id'),
-                'zt_testrun'        => array('mode' => 'rewrite', 'primaryKey' => 'id', 'idWatermark' => 'id', 'timeWatermark' => 'lastEditedDate', 'bucketSize' => 100000),
-                'zt_testsuite'      => array('mode' => 'snapshot', 'primaryKey' => 'id'),
-            ),
+            'tables' => $tables,
         );
     }
 
@@ -191,6 +182,46 @@ class olapSyncConfig
             if($table !== '') $normalized[] = $table;
         }
         return array_values(array_unique($normalized));
+    }
+
+    /**
+     * 获取后台可配置的候选表。
+     *
+     * @access public
+     * @return array
+     */
+    public static function candidates(): array
+    {
+        if(self::$catalog === null) return self::baseConfig()['tables'];
+        return self::$catalog->discover();
+    }
+
+    /**
+     * 获取来源表行数和大小估算。
+     *
+     * @access public
+     * @return array
+     */
+    public static function tableStatistics(): array
+    {
+        if(self::$catalog === null) return array();
+        return self::$catalog->tableStatistics();
+    }
+
+    /**
+     * 获取内置核心表。
+     *
+     * @access public
+     * @return array
+     */
+    public static function coreTables(): array
+    {
+        $tables = array();
+        foreach(self::all()['tables'] as $table => $spec)
+        {
+            if(($spec['enabledPolicy'] ?? 'core') === 'core') $tables[] = $table;
+        }
+        return $tables;
     }
 
     /**

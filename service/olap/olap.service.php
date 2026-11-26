@@ -15,10 +15,16 @@ class olapService
     private ?olapClient $client = null;
     private ?olapSyncService $syncService = null;
     private ?olapSyncState $syncState = null;
+    private ?olapChangeReader $changeReader = null;
+    private ?olapQueryGate $queryGate = null;
+    private ?olapSyncRunState $syncRunState = null;
+    private ?olapEngineState $engineState = null;
+    private ?olapTriggerProvisioner $triggerProvisioner = null;
     private ?olapSyncLease $syncLease = null;
     private ?bool $runtimeReady = null;
     private array $customViewSqlCache = array();
     private string $lastError = '';
+    private ?array $lastQueryGate = null;
     private string $syncOwner = '';
     private string $retiredExcludedHash = '';
 
@@ -124,18 +130,371 @@ class olapService
      * @access public
      * @return bool
      */
-    public function allReady(): bool
+    public function allReady(bool $requireCaughtUp = false): bool
     {
-        if($this->runtimeReady !== null) return $this->runtimeReady;
+        if($this->runtimeReady !== null && !$requireCaughtUp) return $this->runtimeReady;
         try
         {
             $this->runtimeReady = $this->syncState()->allReady();
+            if($this->runtimeReady && $requireCaughtUp && $this->changeReader()->backlog($this->engineState()->captureEpoch()) > 0) $this->runtimeReady = false;
         }
         catch(Throwable $e)
         {
             $this->runtimeReady = false;
         }
         return $this->runtimeReady;
+    }
+
+    /**
+     * 删除当前配置表的全部触发器。
+     *
+     * @access public
+     * @return array
+     */
+    public function removeCaptureTriggers(?array $tables = null): array
+    {
+        $owner = $this->syncOwner();
+        if(!$this->syncLease()->acquire($owner)) return array('__global__' => array('result' => 'failed', 'status' => 'failed', 'error' => 'olap_sync_in_progress'));
+
+        $selected = $tables === null ? null : array_fill_keys(array_map('strval', $tables), true);
+        $result = array();
+        try
+        {
+            foreach($this->syncState()->all() as $table => $row)
+            {
+                if($selected !== null && !isset($selected[$table])) continue;
+                $triggerState = (string)($row->triggerState ?? 'absent');
+                if($selected === null)
+                {
+                    $activeTable = in_array((string)($row->enabledPolicy ?? 'disabled'), array('core', 'on_demand'), true);
+                    if(!$activeTable && !in_array($triggerState, array('installed', 'removing', 'error'), true)) continue;
+                }
+
+                $spec = $this->captureSpec($table) ?? array();
+                $result[$table] = $this->triggerProvisioner()->remove($table, $spec);
+                $activeTable = in_array((string)($row->enabledPolicy ?? 'disabled'), array('core', 'on_demand'), true);
+                if(!$activeTable && ($result[$table]['result'] ?? 'success') === 'success')
+                {
+                    $this->syncState()->setPolicy($table, (string)($row->enabledPolicy ?? 'disabled'));
+                }
+            }
+            $failed = false;
+            foreach($result as $item) if(($item['result'] ?? 'success') !== 'success') $failed = true;
+            if($selected === null && !$failed)
+            {
+                try
+                {
+                    $purged = $this->changeReader()->purgeAll();
+                }
+                catch(Throwable $e)
+                {
+                    $purged = false;
+                }
+                if(!$purged)
+                {
+                    $result['__global__'] = array(
+                        'result'  => 'failed',
+                        'status'  => 'failed',
+                        'error'   => 'olap_change_purge_failed',
+                        'message' => 'Failed to purge the completed capture epoch.',
+                    );
+                }
+            }
+            return $result;
+        }
+        finally
+        {
+            $this->syncLease()->release($owner);
+        }
+    }
+
+    /**
+     * 按当前启用状态对账待删除或遗留触发器。
+     *
+     * @param  bool $removeAll
+     * @access public
+     * @return array
+     */
+    public function reconcileCaptureTriggers(bool $removeAll = false): array
+    {
+        $tables = array();
+        foreach($this->syncState()->all() as $table => $row)
+        {
+            $triggerState = (string)($row->triggerState ?? 'absent');
+            $activeTable = in_array((string)($row->enabledPolicy ?? 'disabled'), array('core', 'on_demand'), true);
+            if(!$activeTable && $triggerState === 'absent')
+            {
+                if((string)($row->status ?? 'idle') !== 'disabled') $this->syncState()->setPolicy($table, (string)($row->enabledPolicy ?? 'disabled'));
+                continue;
+            }
+            if($triggerState === 'absent') continue;
+            if($removeAll || !$activeTable || $triggerState === 'removing') $tables[] = $table;
+        }
+        $result = $tables ? $this->removeCaptureTriggers($tables) : array();
+        if(!$removeAll || isset($result['__global__'])) return $result;
+
+        foreach($result as $item)
+        {
+            if(($item['result'] ?? 'success') !== 'success') return $result;
+        }
+        try
+        {
+            $purged = $this->changeReader()->purgeAll();
+        }
+        catch(Throwable $e)
+        {
+            $purged = false;
+        }
+        if(!$purged) return array('__global__' => array('result' => 'failed', 'status' => 'failed', 'error' => 'olap_change_purge_failed'));
+        return $result;
+    }
+
+    /**
+     * 获取表触发器的 DBA 授权建议。
+     *
+     * @param  string $table
+     * @access public
+     * @return array
+     */
+    public function triggerPermissionGuidance(string $table): array
+    {
+        $trigger = olapTriggerFactory::fromApp($this->app);
+        return $trigger->permissionGuidance($trigger->physicalTable($table));
+    }
+
+    /**
+     * 创建或复用一条同步运行。
+     *
+     * @param  string $triggerType
+     * @param  array  $tables
+     * @access public
+     * @return string
+     */
+    public function createSyncRun(string $triggerType, array $tables = array()): string
+    {
+        if($triggerType === 'enable' && !$this->syncState()->ensureAll()) throw new RuntimeException('olap_state_unavailable');
+        return $this->syncRunState()->create($triggerType, $tables);
+    }
+
+    /**
+     * 获取分析引擎运行健康摘要。
+     *
+     * @param  array|null $states
+     * @access public
+     * @return array
+     */
+    public function statusSummary(?array $states = null): array
+    {
+        $state = $this->engineState()->get();
+        $rows  = $states ?? $this->syncState()->all();
+        $coreTables = array_filter(olapSyncConfig::all()['tables'], static fn(array $spec): bool => (string)($spec['enabledPolicy'] ?? 'core') === 'core');
+        $core  = array_fill_keys(array_keys($coreTables), true);
+        $summary = array(
+            'activeEngine'    => (string)($state['activeEngine'] ?? 'business'),
+            'desiredEngine'   => (string)($state['desiredEngine'] ?? 'business'),
+            'phase'           => (string)($state['phase'] ?? 'idle_business'),
+            'captureEpoch'    => (int)($state['captureEpoch'] ?? 0),
+            'coreTotal'       => count($core),
+            'coreReady'       => 0,
+            'onDemandTotal'   => 0,
+            'onDemandSyncing' => 0,
+            'onDemandQueued'  => 0,
+            'onDemandFailed'  => 0,
+            'triggers'        => 0,
+            'changePending'   => 0,
+            'changeOldest'    => '',
+        );
+        foreach($rows as $table => $row)
+        {
+            $policy = (string)($row->enabledPolicy ?? 'disabled');
+            $status = (string)($row->status ?? 'idle');
+            if(isset($core[$table]))
+            {
+                $spec = olapSyncConfig::resolved($table);
+                $ready = $spec !== null
+                    && $status === 'ready'
+                    && (int)($row->activeGeneration ?? 0) > 0
+                    && !empty($row->lastSuccessAt)
+                    && (string)($row->triggerState ?? 'absent') === 'installed';
+                if($ready) $summary['coreReady']++;
+            }
+            if($policy === 'on_demand')
+            {
+                $summary['onDemandTotal']++;
+                if(in_array($status, array('queued', 'running'), true)) $summary['onDemandSyncing']++;
+                if($status === 'queued') $summary['onDemandQueued']++;
+                if($status === 'failed') $summary['onDemandFailed']++;
+            }
+            if((string)($row->triggerState ?? 'absent') === 'installed') $summary['triggers']++;
+        }
+        try
+        {
+            $changes = $this->changeReader()->stats($summary['captureEpoch']);
+        }
+        catch(Throwable $e)
+        {
+            $changes = array('pending' => 0, 'oldest' => '');
+        }
+        $summary['changePending']    = (int)$changes['pending'];
+        $summary['changeOldest']     = (string)$changes['oldest'];
+        $summary['changeLimit']      = olapConfig::changeBacklogLimit();
+        $summary['changeBacklogHigh'] = $summary['changePending'] >= $summary['changeLimit'];
+        $summary['issues'] = $this->healthIssues($state, $rows, $summary);
+        $summary['healthOk'] = empty($summary['issues']);
+        return $summary;
+    }
+
+    private function healthIssues(array $state, array $rows, array $summary): array
+    {
+        $issues = array();
+        $activeEngine = (string)($state['activeEngine'] ?? '');
+        $desiredEngine = (string)($state['desiredEngine'] ?? '');
+        $phase = (string)($state['phase'] ?? '');
+        if(!in_array($activeEngine, array('business', 'duckdb'), true) || !in_array($desiredEngine, array('business', 'duckdb'), true))
+        {
+            $issues[] = array('code' => 'olap_engine_state_invalid', 'severity' => 'error', 'message' => 'The active or desired analysis engine state is invalid.');
+        }
+        if(!in_array($phase, array('idle_business', 'enabling', 'active_duckdb', 'disabling', 'cleanup_pending', 'enabling_failed', 'capture_broken'), true))
+        {
+            $issues[] = array('code' => 'olap_engine_phase_invalid', 'severity' => 'error', 'message' => 'The analysis engine transition phase is invalid.');
+        }
+
+        $required = array(
+            'olapsync' => array('id', 'sourceTable', 'enabledPolicy', 'triggerState', 'triggerNames', 'status', 'activeGeneration'),
+            'olapsyncrun' => array('id', 'runID', 'triggerType', 'status', 'items'),
+            'olapchange' => array('id', 'captureEpoch', 'sourceTable', 'sourceID', 'operation', 'createdAt'),
+        );
+        $prefix = (string)($this->app->config->db->prefix ?? 'zt_');
+        try
+        {
+            $tables = array();
+            foreach($this->app->dao->showTables() as $row)
+            {
+                $values = (array)$row;
+                $tables[strtolower((string)reset($values))] = true;
+            }
+            foreach($required as $suffix => $columns)
+            {
+                $physical = $prefix . $suffix;
+                if(!isset($tables[strtolower($physical)]))
+                {
+                    $issues[] = array('code' => 'olap_control_table_missing', 'severity' => 'error', 'message' => 'Missing control table: ' . $physical);
+                    continue;
+                }
+                $description = $this->app->dao->descTable($physical);
+                $fields = array_change_key_case((array)$description, CASE_LOWER);
+                $missing = array();
+                foreach($columns as $column)
+                {
+                    if(!isset($fields[strtolower($column)])) $missing[] = $column;
+                }
+                if($missing)
+                {
+                    $issues[] = array(
+                        'code'    => 'olap_control_table_incomplete',
+                        'severity' => 'error',
+                        'message' => 'Missing columns in ' . $physical . ': ' . implode(', ', $missing),
+                    );
+                }
+                $idDefinition = null;
+                foreach((array)$description as $field => $definition)
+                {
+                    if(strtolower((string)$field) !== 'id') continue;
+                    $idDefinition = $definition;
+                    break;
+                }
+                $hasKeyMetadata = is_object($idDefinition)
+                    ? property_exists($idDefinition, 'key')
+                    : (is_array($idDefinition) && array_key_exists('key', $idDefinition));
+                $idKey = is_object($idDefinition) ? (string)($idDefinition->key ?? '') : (string)($idDefinition['key'] ?? '');
+                if($hasKeyMetadata && strtoupper($idKey) !== 'PRI')
+                {
+                    $issues[] = array(
+                        'code'     => 'olap_control_table_primary_key_invalid',
+                        'severity' => 'error',
+                        'message'  => 'Primary key id is missing or invalid in ' . $physical . '.',
+                    );
+                }
+            }
+        }
+        catch(Throwable $e)
+        {
+            $issues[] = array('code' => 'olap_control_table_check_failed', 'severity' => 'error', 'message' => $e->getMessage());
+        }
+
+        if(!empty($summary['changeBacklogHigh']))
+        {
+            $issues[] = array('code' => 'olap_change_backlog_too_large', 'severity' => 'warning', 'message' => 'The analytics change backlog has reached its configured limit.');
+        }
+        if($activeEngine === 'duckdb' && $phase === 'active_duckdb' && (int)$summary['coreReady'] < (int)$summary['coreTotal'])
+        {
+            $issues[] = array('code' => 'olap_core_tables_not_ready', 'severity' => 'error', 'message' => 'DuckDB is active but not all core tables are ready.');
+        }
+        if($activeEngine === 'business' && $phase !== 'disabling')
+        {
+            foreach($rows as $table => $row)
+            {
+                if(!in_array((string)($row->triggerState ?? 'absent'), array('installed', 'removing', 'error'), true)) continue;
+                $issues[] = array('code' => 'olap_trigger_cleanup_pending', 'severity' => 'warning', 'table' => $table, 'message' => 'A business-mode trigger remains for ' . $table . '.');
+            }
+        }
+        if($activeEngine === 'duckdb' && $phase === 'active_duckdb')
+        {
+            foreach($rows as $table => $row)
+            {
+                if((string)($row->triggerState ?? 'absent') !== 'installed') continue;
+                $spec = olapSyncConfig::resolved($table);
+                if($spec === null) continue;
+                $verified = $this->triggerProvisioner()->verify($table, $spec);
+                $registry = json_decode((string)($row->triggerNames ?? ''), true);
+                $registryMismatch = !is_array($registry) || (int)($registry['epoch'] ?? 0) !== (int)$summary['captureEpoch'];
+                if(!empty($verified['valid']) && !$registryMismatch) continue;
+                $issues[] = array(
+                    'code'     => $registryMismatch ? 'olap_trigger_schema_mismatch' : (string)($verified['error'] ?? 'olap_trigger_missing'),
+                    'severity' => 'error',
+                    'table'    => $table,
+                    'message'  => 'Trigger verification failed for ' . $table . '.',
+                );
+            }
+        }
+        return $issues;
+    }
+
+    /**
+     * 校验当前启用表的触发器完整性。
+     *
+     * @access public
+     * @return array
+     */
+    public function verifyCaptureTriggers(): array
+    {
+        $result = array();
+        foreach($this->syncState()->all() as $table => $row)
+        {
+            if(!in_array((string)($row->enabledPolicy ?? 'disabled'), array('core', 'on_demand'), true)) continue;
+            if(in_array((string)($row->status ?? 'idle'), array('queued', 'provisioning'), true)) continue;
+            if((string)($row->triggerState ?? 'absent') === 'requested') continue;
+            $spec = olapSyncConfig::resolved($table);
+            if($spec === null) continue;
+            $verified = $this->triggerProvisioner()->verify($table, $spec);
+            $registry = json_decode((string)($row->triggerNames ?? ''), true);
+            $registryMismatch = !is_array($registry)
+                || (int)($registry['epoch'] ?? 0) !== $this->engineState()->captureEpoch();
+            if($registryMismatch)
+            {
+                $verified['valid']   = false;
+                $verified['error']   = 'olap_trigger_schema_mismatch';
+                $verified['missing'] = array_merge($verified['missing'] ?? array(), array('metadata'));
+            }
+            $result[$table] = $verified;
+            if(empty($verified['valid']))
+            {
+                $errorCode = (string)($verified['error'] ?? 'olap_trigger_missing');
+                $this->syncState()->triggerState($table, 'error', null, $errorCode, 'Expected trigger is missing.');
+                $this->engineState()->captureBroken($errorCode, 'Missing trigger for ' . $table);
+            }
+        }
+        return $result;
     }
 
     /**
@@ -151,6 +510,11 @@ class olapService
     public function query(string $sql, int $maxRows = 10000, int $offset = 0, bool $skipCount = false): array|false
     {
         $this->lastError = '';
+        $gate = $this->ensureQueryReady($sql);
+        if(empty($gate['ready']))
+        {
+            return false;
+        }
         try
         {
             $tableMap = array();
@@ -595,6 +959,63 @@ class olapService
     }
 
     /**
+     * 获取最近一次查询门禁结果。
+     *
+     * @access public
+     * @return array|null
+     */
+    public function lastQueryGate(): ?array
+    {
+        return $this->lastQueryGate;
+    }
+
+    /**
+     * 检查 SQL 依赖表是否可查询，必要时登记按需同步。
+     *
+     * @param  string $sql
+     * @access public
+     * @return array
+     */
+    public function ensureQueryReady(string $sql): array
+    {
+        $this->lastQueryGate = null;
+        if(!olapConfig::enabled() || !isset($this->app->dao) || !defined('TABLE_OLAPSYNC')) return array('ready' => true);
+
+        try
+        {
+            $gate = $this->queryGate()->ensure($sql);
+            if(empty($gate['ready']))
+            {
+                $this->lastQueryGate = $gate;
+                $code = (string)($gate['code'] ?? 'olap_table_syncing');
+                if($code === 'olap_capture_broken') $this->engineState()->captureBroken($code, json_encode($gate, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+                if($code === 'olap_table_syncing') $this->markSynchronizingResponse($gate);
+                $this->setQueryError($code . ': ' . json_encode($gate, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), $sql);
+            }
+            return $gate;
+        }
+        catch(Throwable $e)
+        {
+            $this->setQueryError('olap_query_gate_failed: ' . $e->getMessage(), $sql);
+            return array('ready' => false, 'code' => 'olap_query_gate_failed', 'message' => $e->getMessage());
+        }
+    }
+
+    private function markSynchronizingResponse(array $gate): void
+    {
+        if(PHP_SAPI === 'cli' || headers_sent() || strtolower((string)($this->app->moduleName ?? '')) === 'dataview') return;
+
+        $tables = json_encode($gate['tables'] ?? array(), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        http_response_code(409);
+        header('Retry-After: ' . max(1, (int)($gate['retryAfter'] ?? 15)));
+        header('X-OLAP-Sync-Code: olap_table_syncing');
+        header('X-OLAP-Sync-Message: Analysis data is synchronizing.');
+        header('X-OLAP-Sync-Run-ID: ' . (string)($gate['runID'] ?? ''));
+        header('X-OLAP-Sync-Retry-After: ' . max(1, (int)($gate['retryAfter'] ?? 15)));
+        header('X-OLAP-Sync-Tables: ' . rawurlencode((string)$tables));
+    }
+
+    /**
      * 记录查询失败原因，供后台诊断和排查使用。
      *
      * 大屏等用户界面不应直接展示该错误。日志中只记录 SQL 摘要，
@@ -977,8 +1398,55 @@ class olapService
             $this->syncService(),
             null,
             $this->app->config->db->prefix,
-            fn(string $table): bool => $this->heartbeatSync($table, $this->syncOwner())
+            fn(string $table): bool => $this->heartbeatSync($table, $this->syncOwner()),
+            $this->changeReader(),
+            $this->engineState(),
+            $this->triggerProvisioner()
         );
+    }
+
+    private function engineState(): olapEngineState
+    {
+        return $this->engineState ??= new olapEngineState($this->app->dao);
+    }
+
+    private function triggerProvisioner(): olapTriggerProvisioner
+    {
+        return $this->triggerProvisioner ??= new olapTriggerProvisioner(
+            $this->app->dao,
+            olapTriggerFactory::fromApp($this->app)
+        );
+    }
+
+    private function captureSpec(string $table): ?array
+    {
+        return olapSyncConfig::resolved($table) ?? olapSyncConfig::candidates()[$table] ?? null;
+    }
+
+    private function changeReader(): olapChangeReader
+    {
+        return $this->changeReader ??= new olapChangeReader(
+            $this->app->dao,
+            (string)$this->app->config->db->prefix,
+            $this->engineState()
+        );
+    }
+
+    private function queryGate(): olapQueryGate
+    {
+        return $this->queryGate ??= new olapQueryGate(
+            $this->app->dao,
+            $this->syncState(),
+            (string)$this->app->config->db->prefix,
+            $this->syncRunState(),
+            fn(): int => $this->changeReader()->backlog($this->engineState()->captureEpoch())
+        );
+    }
+
+    private function syncRunState(): olapSyncRunState
+    {
+        $account = (string)($this->app->user->account ?? '');
+        return $this->syncRunState ??= new olapSyncRunState($this->app->dao, null, $account);
     }
 
     private function syncLease(): olapSyncLease

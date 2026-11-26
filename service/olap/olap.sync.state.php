@@ -5,12 +5,11 @@
 class olapSyncState
 {
     /**
-     * 同步状态版本。2 表示 watermarkTime 使用应用时区（与业务字段同源）；
-     * 低于该版本的状态行在下一轮执行一次全量以修正旧水位。
+     * 同步状态版本。4 表示所有同步表统一使用触发器增量同步。
      */
-    public const STATE_VERSION = 2;
+    public const STATE_VERSION = 4;
 
-    private const STATE_COLUMNS = 'id,sourceTable,sourceType,syncMode,schemaVersion,schemaHash,watermarkID,watermarkTime,activeGeneration,status,leaseOwner,leaseEnd,lastErrorCode,lastError,lastSuccessAt,lastFullAt,createdDate,editedDate,version';
+    private const STATE_COLUMNS = 'id,sourceTable,sourceType,enabledPolicy,triggerState,triggerNames,schemaVersion,schemaHash,watermarkID,activeGeneration,status,leaseOwner,leaseEnd,lastErrorCode,lastError,lastSuccessAt,lastFullAt,editedDate,version';
 
     private ?object $dao;
     private int $leaseSeconds;
@@ -59,12 +58,13 @@ class olapSyncState
             $this->dao->insert(TABLE_OLAPSYNC)->data((object)array(
                 'sourceTable'     => $table,
                 'sourceType'      => $spec['sourceType'] ?? 'builtin',
-                'syncMode'        => $spec['mode'],
+                'enabledPolicy'   => $spec['enabledPolicy'] ?? 'core',
+                'triggerState'    => 'absent',
+                'triggerNames'    => null,
                 'schemaVersion'   => self::STATE_VERSION,
                 'schemaHash'      => $spec['schemaHash'] ?? '',
                 'watermarkID'     => 0,
-                'watermarkTime'   => null,
-                'activeGeneration'=> 0,
+                'activeGeneration' => 0,
                 'status'          => 'idle',
                 'leaseOwner'      => null,
                 'leaseEnd'        => null,
@@ -72,7 +72,6 @@ class olapSyncState
                 'lastError'       => null,
                 'lastSuccessAt'   => null,
                 'lastFullAt'      => null,
-                'createdDate'     => $now,
                 'editedDate'      => $now,
                 'version'         => 1,
             ))->exec();
@@ -94,7 +93,9 @@ class olapSyncState
     public function get(string $table): ?object
     {
         if($this->dao === null || !defined('TABLE_OLAPSYNC')) return null;
-        $row = $this->dao->select(self::STATE_COLUMNS)->from(TABLE_OLAPSYNC)->where('sourceTable')->eq($table)->fetch();
+        $sql       = $this->dao->select(self::STATE_COLUMNS)->from(TABLE_OLAPSYNC)->where('sourceTable')->eq($table)->get();
+        $statement = $this->dao->query($sql);
+        $row       = $statement ? $statement->fetch() : false;
         return is_object($row) ? $row : null;
     }
 
@@ -107,7 +108,148 @@ class olapSyncState
     public function all(): array
     {
         if($this->dao === null || !defined('TABLE_OLAPSYNC')) return array();
-        return $this->dao->select(self::STATE_COLUMNS)->from(TABLE_OLAPSYNC)->fetchAll('sourceTable');
+        $sql       = $this->dao->select(self::STATE_COLUMNS)->from(TABLE_OLAPSYNC)->get();
+        $statement = $this->dao->query($sql);
+        $rows      = $statement ? $statement->fetchAll() : array();
+        $states    = array();
+        foreach($rows as $row) $states[(string)$row->sourceTable] = $row;
+        return $states;
+    }
+
+    /**
+     * 获取当前启用的表。
+     *
+     * @access public
+     * @return array
+     */
+    public function enabled(): array
+    {
+        return array_filter($this->all(), static function(object $row): bool
+        {
+            return in_array((string)($row->enabledPolicy ?? 'disabled'), array('core', 'on_demand'), true);
+        });
+    }
+
+    /**
+     * 更新表级同步策略。
+     *
+     * @param  string $table
+     * @param  string $enabledPolicy
+     * @access public
+     * @return bool
+     */
+    public function setPolicy(string $table, string $enabledPolicy): bool
+    {
+        if($this->dao === null || !defined('TABLE_OLAPSYNC')) return false;
+        $spec = olapSyncConfig::get($table) ?? olapSyncConfig::candidates()[$table] ?? null;
+        if($spec === null) return false;
+        if(($spec['primaryKey'] ?? '') !== 'id' || ($spec['idWatermark'] ?? '') !== 'id') return false;
+
+        if(!$this->ensure($table, array_merge($spec, array('enabledPolicy' => $enabledPolicy)))) return false;
+
+        $current         = $this->get($table);
+        $triggerState    = self::nextPolicyTriggerState((string)($current->triggerState ?? 'absent'), $enabledPolicy);
+        $policyChanged   = (string)($current->enabledPolicy ?? 'disabled') !== $enabledPolicy;
+        $activePolicy    = in_array($enabledPolicy, array('core', 'on_demand'), true);
+        $status          = self::nextPolicyStatus($current, $activePolicy, $policyChanged);
+        $now             = $this->now();
+
+        $this->dao->update(TABLE_OLAPSYNC)
+            ->set('enabledPolicy')->eq($enabledPolicy)
+            ->set('triggerState')->eq($triggerState)
+            ->set('status')->eq($status)
+            ->set('editedDate')->eq($now)
+            ->set('version = version + 1')
+            ->where('sourceTable')->eq($table)
+            ->exec();
+        olapSyncConfig::clearCache();
+        return !dao::isError();
+    }
+
+    /**
+     * 计算策略变化后的触发器状态。
+     *
+     * @param  string $currentState
+     * @param  string $enabledPolicy
+     * @access public
+     * @return string
+     */
+    public static function nextPolicyTriggerState(string $currentState, string $enabledPolicy): string
+    {
+        $active = in_array($enabledPolicy, array('core', 'on_demand'), true);
+        if(!$active) return in_array($currentState, array('installed', 'removing', 'error'), true) ? 'removing' : 'absent';
+        return in_array($currentState, array('installed', 'requested'), true) ? $currentState : 'requested';
+    }
+
+    /**
+     * 计算策略变化后的同步状态。
+     *
+     * @param  object|null $current
+     * @param  bool        $activePolicy
+     * @param  bool        $policyChanged
+     * @access public
+     * @return string
+     */
+    public static function nextPolicyStatus(?object $current, bool $activePolicy, bool $policyChanged): string
+    {
+        if(!$activePolicy) return 'disabled';
+        $wasActive = $current !== null && in_array((string)($current->enabledPolicy ?? 'disabled'), array('core', 'on_demand'), true);
+        $currentStatus = (string)($current->status ?? 'idle');
+        if(!$wasActive || $policyChanged || $currentStatus === 'disabled') return 'idle';
+        return $currentStatus;
+    }
+
+    /**
+     * 请求 Provisioner 安装触发器。
+     *
+     * @param  string $table
+     * @access public
+     * @return bool
+     */
+    public function requestTrigger(string $table): bool
+    {
+        if($this->dao === null || !defined('TABLE_OLAPSYNC')) return false;
+        $current = $this->get($table);
+        if($current === null) return false;
+        if(!in_array((string)($current->enabledPolicy ?? 'disabled'), array('core', 'on_demand'), true)) return false;
+        $now = $this->now();
+        $this->dao->update(TABLE_OLAPSYNC)
+            ->set('triggerState')->eq('requested')
+            ->set('status')->eq('queued')
+            ->set('lastErrorCode')->eq(null)
+            ->set('lastError')->eq(null)
+            ->set('editedDate')->eq($now)
+            ->set('version = version + 1')
+            ->where('sourceTable')->eq($table)
+            ->exec();
+        return !dao::isError();
+    }
+
+    /**
+     * 更新触发器状态。
+     *
+     * @param  string      $table
+     * @param  string      $state
+     * @param  string|null $triggerNames
+     * @param  string|null $errorCode
+     * @param  string|null $error
+     * @access public
+     * @return bool
+     */
+    public function triggerState(string $table, string $state, ?string $triggerNames = null, ?string $errorCode = null, ?string $error = null): bool
+    {
+        if($this->dao === null || !defined('TABLE_OLAPSYNC')) return false;
+        $now = $this->now();
+        $update = $this->dao->update(TABLE_OLAPSYNC)
+            ->set('triggerState')->eq($state)
+            ->set('triggerNames')->eq($triggerNames)
+            ->set('lastErrorCode')->eq($errorCode)
+            ->set('lastError')->eq($error)
+            ->set('editedDate')->eq($now)
+            ->set('version = version + 1')
+            ->where('sourceTable')->eq($table)
+            ->exec();
+        return !dao::isError();
     }
 
     /**
@@ -210,7 +352,6 @@ class olapSyncState
         $this->dao->update(TABLE_OLAPSYNC)
             ->set('activeGeneration')->eq(0)
             ->set('watermarkID')->eq(0)
-            ->set('watermarkTime')->eq(null)
             ->set('status')->eq('queued')
             ->set('leaseOwner')->eq(null)
             ->set('leaseEnd')->eq(null)
@@ -220,7 +361,7 @@ class olapSyncState
             ->set('lastFullAt')->eq(null)
             ->set('editedDate')->eq($now)
             ->set('version = version + 1')
-            ->where('id')->gt(0)
+            ->where('enabledPolicy')->in(array('core', 'on_demand'))
             ->exec();
         if(dao::isError()) return false;
 
@@ -228,7 +369,6 @@ class olapSyncState
         {
             $this->dao->update(TABLE_OLAPSYNC)
                 ->set('sourceType')->eq($spec['sourceType'] ?? 'builtin')
-                ->set('syncMode')->eq($spec['mode'])
                 ->set('schemaVersion')->eq(self::STATE_VERSION)
                 ->set('schemaHash')->eq($spec['schemaHash'] ?? '')
                 ->where('sourceTable')->eq($table)
@@ -236,32 +376,6 @@ class olapSyncState
             if(dao::isError()) return false;
         }
         return true;
-    }
-
-    /**
-     * 模式切换并删除旧 Manifest 后，重置生产版本与水位。
-     *
-     * @param  object $row
-     * @access public
-     * @return object|null
-     */
-    public function resetForModeChange(object $row): ?object
-    {
-        if($this->dao === null) return null;
-        $now      = $this->now();
-        $leaseEnd = $this->addSeconds($now, $this->leaseSeconds);
-        $affected = $this->dao->update(TABLE_OLAPSYNC)
-            ->set('activeGeneration')->eq(0)
-            ->set('watermarkID')->eq(0)
-            ->set('watermarkTime')->eq(null)
-            ->set('leaseEnd')->eq($leaseEnd)
-            ->set('editedDate')->eq($now)
-            ->set('version')->eq((int)$row->version + 1)
-            ->where('id')->eq((int)$row->id)
-            ->andWhere('version')->eq((int)$row->version)
-            ->andWhere('leaseOwner')->eq((string)($row->leaseOwner ?? ''))
-            ->exec();
-        return (int)$affected === 1 ? $this->get((string)$row->sourceTable) : null;
     }
 
     /**
@@ -279,7 +393,6 @@ class olapSyncState
         $affected = $this->dao->update(TABLE_OLAPSYNC)
             ->set('activeGeneration')->eq(0)
             ->set('watermarkID')->eq(0)
-            ->set('watermarkTime')->eq(null)
             ->set('status')->eq('running')
             ->set('leaseEnd')->eq($leaseEnd)
             ->set('lastErrorCode')->eq(null)
@@ -299,20 +412,17 @@ class olapSyncState
      * @param  object      $row
      * @param  int         $generation
      * @param  int         $watermarkID
-     * @param  string|null $watermarkTime
      * @param  bool        $markFull
      * @access public
      * @return bool
      */
-    public function success(object $row, int $generation, int $watermarkID, ?string $watermarkTime, bool $markFull = false, ?array $spec = null): bool
+    public function success(object $row, int $generation, int $watermarkID, bool $markFull = false, ?array $spec = null): bool
     {
         if($this->dao === null) return false;
         $now      = $this->now();
         $affected = $this->dao->update(TABLE_OLAPSYNC)
             ->set('activeGeneration')->eq($generation)
             ->set('watermarkID')->eq($watermarkID)
-            ->set('watermarkTime')->eq($watermarkTime)
-            ->set('syncMode')->eq($spec['mode'] ?? ($row->syncMode ?? 'snapshot'))
             ->set('sourceType')->eq($spec['sourceType'] ?? ($row->sourceType ?? 'builtin'))
             ->set('schemaHash')->eq($spec['schemaHash'] ?? ($row->schemaHash ?? ''))
             ->set('schemaVersion')->eq(self::STATE_VERSION)
@@ -375,8 +485,9 @@ class olapSyncState
         {
             $row  = $states[$table] ?? null;
             $spec = olapSyncConfig::resolved($table);
+            if(($spec['enabledPolicy'] ?? 'core') !== 'core') continue;
             if($row === null || $spec === null || empty($row->lastSuccessAt) || (int)$row->activeGeneration < 1) return false;
-            if((string)($row->status ?? '') !== 'ready' || (string)($row->syncMode ?? '') !== (string)$spec['mode']) return false;
+            if((string)($row->status ?? '') !== 'ready' || (string)($row->triggerState ?? 'absent') !== 'installed') return false;
         }
         return true;
     }

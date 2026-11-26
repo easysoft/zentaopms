@@ -4,6 +4,12 @@ $lang->bi->errorIllegalFilter['field']    = 'The filter field is invalid, the re
 $lang->bi->errorIllegalFilter['operator'] = 'The filter operator is invalid, the request has been denied.';
 $lang->bi->errorIllegalFilter['value']    = 'The filter value is invalid, only a number or a quoted string is allowed.';
 $lang->bi->errorIllegalSql                = 'The sql contains dangerous syntax, the request has been denied.';
+$lang->bi->olapTableSyncing               = 'The tables are being synchronized to the analysis engine. Please try again shortly.';
+$lang->bi->olapCaptureBroken              = 'Change capture is unavailable. Queries have been switched back to the business database. Contact the administrator.';
+$lang->bi->olapChangeBacklogTooLarge      = 'The analytics change backlog is too large, so new tables cannot be synchronized automatically. Contact the administrator.';
+$lang->bi->olapTableDisabled              = 'This table is not enabled for analytics synchronization.';
+$lang->bi->olapTableForbidden             = 'This table is not allowed in analytics queries.';
+$lang->bi->olapTableMissing               = 'The table does not exist in the business database.';
 
 $lang->bi->acl = 'Access Control';
 

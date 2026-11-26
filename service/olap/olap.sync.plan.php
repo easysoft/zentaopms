@@ -15,18 +15,10 @@ class olapSyncPlan
     public static function candidateQueries(string $table, ?string $physicalTable = null): ?array
     {
         $spec = self::spec($table);
-        if($spec['mode'] === 'snapshot') return null;
-
         $primaryKey  = self::identifier($spec['idWatermark']);
         $quotedTable = self::identifier($physicalTable ?? $table);
         $newRows     = "SELECT `{$primaryKey}` FROM `{$quotedTable}` WHERE `{$primaryKey}` > :watermarkID";
-        if($spec['mode'] === 'append') return array('newRows' => $newRows, 'changedRows' => '');
-
-        $timeWatermark = self::identifier($spec['timeWatermark']);
-        return array(
-            'newRows'     => $newRows,
-            'changedRows' => "SELECT `{$primaryKey}` FROM `{$quotedTable}` WHERE `{$timeWatermark}` >= :windowStart AND `{$timeWatermark}` < :safeTime",
-        );
+        return array('newRows' => $newRows);
     }
 
     /**
@@ -38,32 +30,13 @@ class olapSyncPlan
      * @access public
      * @return string
      */
-    public static function newRowsQuery(string $table, int $watermarkID, ?string $physicalTable = null): string
+    public static function newRowsQuery(string $table, int $watermarkID, ?string $physicalTable = null, ?int $maxID = null): string
     {
         $queries = self::candidateQueries($table, $physicalTable);
         if($queries === null) throw new InvalidArgumentException("OLAP table {$table} does not use incremental sync");
-        return str_replace(':watermarkID', (string)$watermarkID, $queries['newRows']);
-    }
-
-    /**
-     * 生成变化时间窗口查询。
-     *
-     * @param  string      $table
-     * @param  string      $windowStart
-     * @param  string      $safeTime
-     * @param  string|null $physicalTable
-     * @access public
-     * @return string
-     */
-    public static function changedRowsQuery(string $table, string $windowStart, string $safeTime, ?string $physicalTable = null): string
-    {
-        $queries = self::candidateQueries($table, $physicalTable);
-        if($queries === null || $queries['changedRows'] === '') throw new InvalidArgumentException("OLAP table {$table} does not track changed rows");
-        return str_replace(
-            array(':windowStart', ':safeTime'),
-            array("'" . self::datetimeLiteral($windowStart) . "'", "'" . self::datetimeLiteral($safeTime) . "'"),
-            $queries['changedRows']
-        );
+        $sql = str_replace(':watermarkID', (string)$watermarkID, $queries['newRows']);
+        if($maxID !== null && $maxID > 0) $sql .= ' AND `id` <= ' . $maxID;
+        return $sql;
     }
 
     /**
@@ -77,7 +50,6 @@ class olapSyncPlan
     public static function bucketOf(string $table, int $id): int
     {
         $spec = self::spec($table);
-        if($spec['mode'] !== 'rewrite') throw new InvalidArgumentException("OLAP table {$table} does not use rewrite mode");
         return intdiv($id, (int)$spec['bucketSize']);
     }
 
@@ -108,7 +80,7 @@ class olapSyncPlan
     public static function bucketRange(string $table, int $bucket): array
     {
         $spec = self::spec($table);
-        if($bucket < 0 || $spec['mode'] !== 'rewrite') throw new InvalidArgumentException('invalid OLAP bucket');
+        if($bucket < 0) throw new InvalidArgumentException('invalid OLAP bucket');
         $size = (int)$spec['bucketSize'];
         return array('start' => $bucket * $size, 'end' => ($bucket + 1) * $size);
     }
@@ -126,9 +98,4 @@ class olapSyncPlan
         return $identifier;
     }
 
-    private static function datetimeLiteral(string $value): string
-    {
-        if(!preg_match('/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/', $value)) throw new InvalidArgumentException('invalid OLAP watermark time');
-        return $value;
-    }
 }
