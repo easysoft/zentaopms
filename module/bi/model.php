@@ -986,7 +986,18 @@ class biModel extends model
         }
 
         $sorted = false;
-        if(!empty($date) || $isYearMonth || $isMonth)
+        if($date == 'YEARWEEK')
+        {
+            $weekKey = function($label)
+            {
+                preg_match_all('/\d+/', (string)$label, $matches);
+                list($first, $second) = array_pad($matches[0], 2, 0);
+                return strlen($first) == 4 ? array((int)$first, (int)$second) : array((int)$second, (int)$first);
+            };
+            usort($xLabels, function($a, $b) use ($weekKey) { return $weekKey($a) <=> $weekKey($b); });
+            $sorted = true;
+        }
+        elseif(!empty($date) || $isYearMonth || $isMonth)
         {
             sort($xLabels, SORT_NATURAL);
             $sorted = true;
