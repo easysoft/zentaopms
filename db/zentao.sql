@@ -1790,12 +1790,6 @@ CREATE TABLE IF NOT EXISTS `zt_olapsync` (
 ) ENGINE=InnoDB;
 CREATE UNIQUE INDEX `sourceTable` ON `zt_olapsync`(`sourceTable`);
 
-CREATE INDEX `lastEditedDate` ON `zt_bug`(`lastEditedDate`);
-CREATE INDEX `lastEditedDate` ON `zt_case`(`lastEditedDate`);
-CREATE INDEX `lastEditedDate` ON `zt_project`(`lastEditedDate`);
-CREATE INDEX `lastEditedDate` ON `zt_story`(`lastEditedDate`);
-CREATE INDEX `lastEditedDate` ON `zt_task`(`lastEditedDate`);
-
 -- DROP TABLE IF EXISTS `zt_olapsyncrun`;
 CREATE TABLE IF NOT EXISTS `zt_olapsyncrun` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '自增主键',
