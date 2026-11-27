@@ -61,10 +61,10 @@ class admin extends control
         {
             $engine   = strtolower(trim((string)($_POST['engine'] ?? '')));
             if($engine === '') $engine = !empty($_POST['enabled']) ? 'duckdb' : 'business';
-            $port     = (int)($_POST['port'] ?? 8083);
+            $port     = (int)($_POST['port'] ?? 8049);
             $dataRoot = trim((string)($_POST['dataRoot'] ?? ''));
             $syncInterval = (int)($_POST['syncInterval'] ?? 15);
-            $oldPort  = (int)($this->config->bi->olap->port ?? 8083);
+            $oldPort  = (int)($this->config->bi->olap->port ?? 8049);
             $oldRoot  = (string)($this->config->bi->olap->dataRoot ?? $this->admin->getOlapDefaultDataRoot());
             $dataRootChanged = !olapConfig::sameLexicalPath($oldRoot, $dataRoot, (string)$this->app->getBasePath());
             if(!in_array($engine, array('business', 'duckdb'), true)) return $this->send(array('result' => 'fail', 'message' => $this->lang->admin->olap->invalidEngine));
