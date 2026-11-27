@@ -1179,6 +1179,13 @@ class baseHelper
 
         $key = trim(strtolower($key));
 
+        /* 定时任务一个进程会多次执行请求，不能输出header，以免出现 headers already sent by ... */
+        if(!empty($app->inCronTask))
+        {
+            if($key == 'location') helper::end();
+            return;
+        }
+
         if(isset($app->worker))
         {
             $app->worker->response->setHeader($key, $value);
