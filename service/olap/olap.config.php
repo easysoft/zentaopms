@@ -79,7 +79,7 @@ class olapConfig
             if($port > 0 && $port <= 65535) return $port;
         }
         $port = (int)getenv('ZENTAO_OLAP_PORT');
-        return $port > 0 && $port <= 65535 ? $port : 8083;
+        return $port > 0 && $port <= 65535 ? $port : 8049;
     }
 
     public static function dataRoot(): string
