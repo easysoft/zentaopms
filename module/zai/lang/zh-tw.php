@@ -9,6 +9,11 @@ $lang->zai->apiKey     = 'API Key';
 $lang->zai->addSetting = '添加 ZAI 設定';
 
 $lang->zai->testConnection           = '測試連接';
+$lang->zai->serverConnection         = '禪道伺服器連線至ZAI';
+$lang->zai->serverConnectionSuccess  = '已連線至 ZAI，版本 %s。';
+$lang->zai->serverConnectionFailed   = '禪道伺服器無法連線至 ZAI 伺服器以讀取版本。請確認禪道伺服器也能存取 ZAI 伺服器。';
+$lang->zai->checkNoResult            = '無法取得檢測結果，請再試一次。';
+$lang->zai->invalidServerAddress     = '請輸入有效的主機和連接埠，連接埠可留空。';
 $lang->zai->configurationUnavailable = 'ZAI 設定不可用。';
 $lang->zai->illegalZentaoUser        = '非法禪道用戶！';
 $lang->zai->onlyPostRequest          = '此操作只支持 POST 請求。';

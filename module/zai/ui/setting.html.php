@@ -47,6 +47,9 @@ if($readonly)
 }
 else
 {
+    jsVar('zaiServerConnection', $lang->zai->serverConnection);
+    jsVar('zaiCheckNoResult', $lang->zai->checkNoResult);
+
     $actions[] = 'submit';
     $actions[] = setting()->text($lang->cancel)->url('zai', 'setting')->toArray();
     $actions[] = setting()->text($lang->zai->testConnection)->id('testConnectionBtn')->onClick('startTestConnection()')->toArray();

@@ -16,6 +16,7 @@ if(!empty($responses))
 {
     $response = array_shift($responses);
     file_put_contents($responseFile, json_encode($responses));
+    if(!empty($response['location'])) header('Location: ' . $response['location']);
     http_response_code($response['status']);
     echo json_encode($response['data']);
 }
