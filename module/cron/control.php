@@ -476,39 +476,6 @@ class cron extends control
                 if(isset($taskEditions["{$moduleName}-{$methodName}"]) && !in_array($this->config->edition, $taskEditions["{$moduleName}-{$methodName}"])) $canExec = false;
                 if(!$canExec) return array('result' => 'failed', 'code' => 'edition_mismatch', 'message' => 'cron is not available in this edition');
 
-                /* 执行前先确认目标控制器方法存在，避免无效任务进入框架异常重试流程。 */
-                $currentModuleName  = $this->app->getModuleName();
-                $currentMethodName  = $this->app->getMethodName();
-                $currentControlFile = $this->app->getControlFile();
-                $currentPWD         = getcwd();
-                try
-                {
-                    $this->app->setModuleName($moduleName);
-                    $this->app->setMethodName($methodName);
-                    try
-                    {
-                        $this->app->setControlFile();
-                    }
-                    catch(EndResponseException $e)
-                    {
-                        return array('result' => 'failed', 'code' => 'method_not_found', 'message' => "cron method {$moduleName}->{$methodName} does not exist");
-                    }
-                    $this->app->importControlFile();
-
-                    $controlClass = class_exists("my{$moduleName}") ? "my{$moduleName}" : $moduleName;
-                    if(!class_exists($controlClass) || !method_exists($controlClass, $methodName))
-                    {
-                        return array('result' => 'failed', 'code' => 'method_not_found', 'message' => "cron method {$moduleName}->{$methodName} does not exist");
-                    }
-                }
-                finally
-                {
-                    $this->app->moduleName  = $currentModuleName;
-                    $this->app->methodName  = $currentMethodName;
-                    $this->app->controlFile = $currentControlFile;
-                    if($currentPWD !== false) chdir($currentPWD);
-                }
-
                 $output = $this->fetch($moduleName, $methodName, $params);
                 return array('result' => 'success', 'code' => '', 'message' => is_string($output) ? substr($output, 0, 2048) : '');
             }
