@@ -1092,6 +1092,18 @@ $config->bi->builtin->charts[] = array
     'dimension' => '1',
     'type'      => 'card',
     'group'     => '52',
+    /*
+     * TODO【BI-宏观数据任务个数-对齐度量项】
+     * 现状：统计未删除、非 research、非模板任务，不检查所属执行和项目。
+     * 设计（伪代码）：
+     *   任务未删除
+     *   且所属执行未删除，类型为 sprint/stage/kanban
+     *   且所属项目未删除
+     *   且任务 vision 包含 rnd 或为空            // 与 count_of_task / getTasks 一致
+     *   不需要再额外排除 research 和模板任务
+     * 备注：
+     *   - 执行或项目已删除的任务不再计入。
+     */
     'sql'       => <<<EOT
 SELECT id FROM zt_task WHERE deleted='0' AND type != 'research' AND `isTpl` = '0'
 EOT
