@@ -977,6 +977,18 @@ $config->bi->builtin->charts[] = array
     'dimension' => '1',
     'type'      => 'card',
     'group'     => '48',
+    /*
+     * TODO【BI-宏观数据计划个数-对齐度量项】
+     * 现状：只统计未删除计划，不检查所属产品是否删除，也不检查产品 vision。
+     * 设计（伪代码）：
+     *   计划未删除
+     *   且所属产品未删除
+     *   且产品 vision 包含 rnd 或为空          // 与 count_of_productplan / getAllPlans 一致
+     *   影子产品保留                            // getAllPlans 不过滤 shadow
+     * 备注：
+     *   - 仍统计全部存量，不按年度拆分。
+     *   - vision 写死 rnd，与度量数据集默认界面一致。
+     */
     'sql'       => <<<EOT
 SELECT id FROM zt_productplan WHERE deleted='0'
 EOT
@@ -1000,6 +1012,17 @@ $config->bi->builtin->charts[] = array
     'dimension' => '1',
     'type'      => 'card',
     'group'     => '49',
+    /*
+     * TODO【BI-宏观数据执行个数-对齐度量项】
+     * 现状：统计未删除、multiple=1 的迭代/阶段/看板，并额外排除 market 和模板执行，不检查所属项目。
+     * 设计（伪代码）：
+     *   执行未删除，类型为 sprint/stage/kanban，multiple=1
+     *   且所属项目未删除，项目类型为 project     // 与 count_of_execution / getExecutions 一致
+     *   且执行 vision 包含 rnd 或为空
+     *   不再判断 market、isTpl
+     * 备注：
+     *   - 所属项目被删除的执行不再计入。
+     */
     'sql'       => <<<EOT
 SELECT id FROM zt_project WHERE type IN ('sprint','stage','kanban') AND deleted='0' AND multiple = '1' AND market = 0 AND `isTpl` = '0'
 EOT
@@ -1069,6 +1092,18 @@ $config->bi->builtin->charts[] = array
     'dimension' => '1',
     'type'      => 'card',
     'group'     => '52',
+    /*
+     * TODO【BI-宏观数据任务个数-对齐度量项】
+     * 现状：统计未删除、非 research、非模板任务，不检查所属执行和项目。
+     * 设计（伪代码）：
+     *   任务未删除
+     *   且所属执行未删除，类型为 sprint/stage/kanban
+     *   且所属项目未删除
+     *   且任务 vision 包含 rnd 或为空            // 与 count_of_task / getTasks 一致
+     *   不需要再额外排除 research 和模板任务
+     * 备注：
+     *   - 执行或项目已删除的任务不再计入。
+     */
     'sql'       => <<<EOT
 SELECT id FROM zt_task WHERE deleted='0' AND type != 'research' AND `isTpl` = '0'
 EOT
