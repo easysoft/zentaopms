@@ -1,35 +1,29 @@
 
-let showConfirmExecution = true;
-
 /**
- * Load module, stories and members.
+ * 加载执行的模块、需求、成员和父任务。
+ * Load modules, stories, members and parent tasks of the execution.
  *
- * @param  int    $executionID
  * @access public
  * @return void
  */
-window.loadAll = function()
+window.loadAll = (function(confirmedID)
 {
-    if(showConfirmExecution)
+    return function()
     {
-        const executionID = $('[name=execution]').val();
+        const executionID = $('[name=execution]').zui('picker').$.state.value;
+        if(String(executionID) === String(confirmedID)) return;
+
         zui.Modal.confirm(confirmChangeExecution).then((res) => {
-            if(res)
-            {
-                loadModuleMenu(executionID);
-                loadExecutionStories(executionID);
-                loadExecutionMembers(executionID);
-                loadExecutionParentTasks(executionID);
-            }
-            else
-            {
-                $('[name=execution]').zui('picker').$.setValue(oldExecutionID);
-                showConfirmExecution = false;
-            }
+            if(!res) return $('[name=execution]').zui('picker').$.setValue(confirmedID);
+
+            confirmedID = executionID;
+            loadModuleMenu(executionID);
+            loadExecutionStories(executionID);
+            loadExecutionMembers(executionID);
+            loadExecutionParentTasks(executionID);
         });
-    }
-    showConfirmExecution = true;
-}
+    };
+})(oldExecutionID);
 
 /**
  * Load module of the execution.
