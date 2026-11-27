@@ -451,7 +451,9 @@ class cron extends control
             if($result) $GLOBALS['cronQueueLastProgress'] = time();
             return $result;
         };
-        $stopWatchdog = $isOlapSyncTask ? $this->startOlapTaskWatchdog() : null;
+        $stopWatchdog     = $isOlapSyncTask ? $this->startOlapTaskWatchdog() : null;
+        $previousCronTask = $this->app->inCronTask;
+        $this->app->inCronTask = true;
         try
         {
             if($type === 'zentao')
@@ -510,6 +512,7 @@ class cron extends control
             else $GLOBALS['cronQueueHeartbeat'] = $previousHeartbeat;
             if($stopWatchdog !== null) $stopWatchdog();
             unset($GLOBALS['cronQueueLastProgress']);
+            $this->app->inCronTask = $previousCronTask;
         }
 
         return array('result' => 'failed', 'code' => 'unsupported_type', 'message' => 'cron type is not supported');

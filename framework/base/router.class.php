@@ -448,6 +448,15 @@ class baseRouter
     public $requestID = '';
 
     /**
+     * 当前是否正在执行 Cron 队列任务。
+     * Whether the current request is executing a cron queue task.
+     *
+     * @var bool
+     * @access public
+     */
+    public $inCronTask = false;
+
+    /**
      * 当前请求的 JSONL 日志服务。
      *
      * @var logService|null
