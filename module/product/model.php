@@ -374,6 +374,8 @@ class productModel extends model
      */
     public function create(object $product, string $lineName = ''): int|false
     {
+        /* TODO：创建产品前调用 fetchLineByName() 检查已删除的同名产品线，避免后续创建产品线失败时残留未正确关联产品线的产品数据。 */
+
         /* Insert product and get the product ID. */
         $this->lang->error->unique = $this->lang->error->repeat;
         $this->dao->insert(TABLE_PRODUCT)->data($product)->autoCheck()
