@@ -740,8 +740,6 @@ class fileModel extends model
      */
     public function checkPriv(object $file): bool
     {
-        if(!$this->loadModel('user')->isLogon()) return true;
-
         /* Unsaved editor files belong to the account that uploaded them. */
         if(!$file->objectType || !$file->objectID)
         {
