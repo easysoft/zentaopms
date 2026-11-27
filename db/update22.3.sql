@@ -41,7 +41,7 @@ CREATE TABLE IF NOT EXISTS `ops_artifact_blobs` (
   `deleted` tinyint unsigned NOT NULL DEFAULT 0 COMMENT '是否删除',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB COMMENT='制品文件对象表';
-CREATE UNIQUE INDEX `uk_ref_storageID` ON `ops_artifact_blobs` (`ref`, `storageID`);
+CREATE UNIQUE INDEX `uk_ref_storageID` ON `ops_artifact_blobs` (`ref`(190), `storageID`);
 CREATE INDEX `idx_assetID_deleted` ON `ops_artifact_blobs` (`assetID`, `deleted`);
 CREATE INDEX `idx_deleted` ON `ops_artifact_blobs` (`deleted`);
 
