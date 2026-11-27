@@ -1,35 +1,39 @@
 
-let showConfirmExecution = true;
-
 /**
- * Load module, stories and members.
+ * Create the execution change handler.
  *
- * @param  int    $executionID
+ * @param  int    $confirmedID
  * @access public
- * @return void
+ * @return function
  */
-window.loadAll = function()
+const createLoadAll = function(confirmedID)
 {
-    if(showConfirmExecution)
+    const loadExecutionData = function(executionID)
     {
-        const executionID = $('[name=execution]').val();
+        confirmedID = executionID;
+        loadModuleMenu(executionID);
+        loadExecutionStories(executionID);
+        loadExecutionMembers(executionID);
+        loadExecutionParentTasks(executionID);
+    };
+
+    const rollbackExecution = function()
+    {
+        $('[name=execution]').zui('picker').$.setValue(confirmedID);
+    };
+
+    return function()
+    {
+        const executionID = $('[name=execution]').zui('picker').$.state.value;
+        if(String(executionID) === String(confirmedID)) return;
+
         zui.Modal.confirm(confirmChangeExecution).then((res) => {
-            if(res)
-            {
-                loadModuleMenu(executionID);
-                loadExecutionStories(executionID);
-                loadExecutionMembers(executionID);
-                loadExecutionParentTasks(executionID);
-            }
-            else
-            {
-                $('[name=execution]').zui('picker').$.setValue(oldExecutionID);
-                showConfirmExecution = false;
-            }
+            if(!res) return rollbackExecution();
+            return loadExecutionData(executionID);
         });
-    }
-    showConfirmExecution = true;
-}
+    };
+};
+window.loadAll = createLoadAll(oldExecutionID);
 
 /**
  * Load module of the execution.
