@@ -877,7 +877,8 @@ class fileModel extends model
 
         $fh   = fopen($csvFile, "r");
         $data = array();
-        while(($row = fgetcsv($fh, 0, ",", "\"", "\\")) !== false) $data[] = $row;
+        /* Disable backslash escaping so content containing escaped quotes is preserved. */
+        while(($row = fgetcsv($fh, 0, ",", "\"", "")) !== false) $data[] = $row;
         fclose($fh);
 
         return $data;
