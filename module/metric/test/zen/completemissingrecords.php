@@ -12,6 +12,7 @@ cid=17185
 - 执行metricZenTest模块的completeMissingRecordsZenTest方法，参数是$records, $metric 第0条的value属性 @0
 - 执行metricZenTest模块的completeMissingRecordsZenTest方法，参数是$records, $metric 第0条的value属性 @0
 - 执行metricZenTest模块的completeMissingRecordsZenTest方法，参数是$records, $metric 第0条的value属性 @0
+- 执行metricZenTest模块的completeMissingRecordsZenTest方法，参数是$records, $metric  @7
 
 */
 
@@ -88,3 +89,21 @@ $metric->dateType = 'day';
 $records = array();
 
 r($metricZenTest->completeMissingRecordsZenTest($records, $metric)) && p('0:value') && e('0');
+
+// 测试步骤6：无日期系统度量保留近7天的每条记录
+$metric = new stdClass();
+$metric->id = 6;
+$metric->code = 'nodate_metric';
+$metric->scope = 'system';
+$metric->dateType = 'nodate';
+
+$records = array();
+for($day = 0; $day < 7; $day ++)
+{
+    $record = new stdClass();
+    $record->value = $day;
+    $record->date = date('Y-m-d H:i:s', strtotime("-{$day} days"));
+    $records[] = $record;
+}
+
+r(count($metricZenTest->completeMissingRecordsZenTest($records, $metric))) && p() && e('7');
