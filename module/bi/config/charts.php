@@ -1012,6 +1012,17 @@ $config->bi->builtin->charts[] = array
     'dimension' => '1',
     'type'      => 'card',
     'group'     => '49',
+    /*
+     * TODO【BI-宏观数据执行个数-对齐度量项】
+     * 现状：统计未删除、multiple=1 的迭代/阶段/看板，并额外排除 market 和模板执行，不检查所属项目。
+     * 设计（伪代码）：
+     *   执行未删除，类型为 sprint/stage/kanban，multiple=1
+     *   且所属项目未删除，项目类型为 project     // 与 count_of_execution / getExecutions 一致
+     *   且执行 vision 包含 rnd 或为空
+     *   不再判断 market、isTpl
+     * 备注：
+     *   - 所属项目被删除的执行不再计入。
+     */
     'sql'       => <<<EOT
 SELECT id FROM zt_project WHERE type IN ('sprint','stage','kanban') AND deleted='0' AND multiple = '1' AND market = 0 AND `isTpl` = '0'
 EOT
