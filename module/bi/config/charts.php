@@ -977,6 +977,18 @@ $config->bi->builtin->charts[] = array
     'dimension' => '1',
     'type'      => 'card',
     'group'     => '48',
+    /*
+     * TODO【BI-宏观数据计划个数-对齐度量项】
+     * 现状：只统计未删除计划，不检查所属产品是否删除，也不检查产品 vision。
+     * 设计（伪代码）：
+     *   计划未删除
+     *   且所属产品未删除
+     *   且产品 vision 包含 rnd 或为空          // 与 count_of_productplan / getAllPlans 一致
+     *   影子产品保留                            // getAllPlans 不过滤 shadow
+     * 备注：
+     *   - 仍统计全部存量，不按年度拆分。
+     *   - vision 写死 rnd，与度量数据集默认界面一致。
+     */
     'sql'       => <<<EOT
 SELECT id FROM zt_productplan WHERE deleted='0'
 EOT
