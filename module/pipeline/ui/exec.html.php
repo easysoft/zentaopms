@@ -9,6 +9,9 @@ declare(strict_types=1);
  * @link        https://www.zentao.net
  */
 namespace zin;
+
+jsVar('window.pipelineNoVars', $noVars);
+
 $varList = array();
 
 if(!empty($variables))
@@ -44,6 +47,7 @@ if(!empty($variables))
 formPanel
 (
     set::title($lang->pipeline->execTitle),
+    set::formID('pipelineExecForm'),
     on::click('.cancel', 'closeModal'),
     set::actions(array('submit', array('type' => 'cancel', 'text' => $lang->cancel))),
     set::submitBtnText($lang->pipeline->okBtn),
