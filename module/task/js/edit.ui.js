@@ -1,39 +1,29 @@
 
 /**
- * Create the execution change handler.
+ * 加载执行的模块、需求、成员和父任务。
+ * Load modules, stories, members and parent tasks of the execution.
  *
- * @param  int    $confirmedID
  * @access public
- * @return function
+ * @return void
  */
-const createLoadAll = function(confirmedID)
+window.loadAll = (function(confirmedID)
 {
-    const loadExecutionData = function(executionID)
-    {
-        confirmedID = executionID;
-        loadModuleMenu(executionID);
-        loadExecutionStories(executionID);
-        loadExecutionMembers(executionID);
-        loadExecutionParentTasks(executionID);
-    };
-
-    const rollbackExecution = function()
-    {
-        $('[name=execution]').zui('picker').$.setValue(confirmedID);
-    };
-
     return function()
     {
         const executionID = $('[name=execution]').zui('picker').$.state.value;
         if(String(executionID) === String(confirmedID)) return;
 
         zui.Modal.confirm(confirmChangeExecution).then((res) => {
-            if(!res) return rollbackExecution();
-            return loadExecutionData(executionID);
+            if(!res) return $('[name=execution]').zui('picker').$.setValue(confirmedID);
+
+            confirmedID = executionID;
+            loadModuleMenu(executionID);
+            loadExecutionStories(executionID);
+            loadExecutionMembers(executionID);
+            loadExecutionParentTasks(executionID);
         });
     };
-};
-window.loadAll = createLoadAll(oldExecutionID);
+})(oldExecutionID);
 
 /**
  * Load module of the execution.
