@@ -2,6 +2,10 @@
 $lang->syslog->common                 = 'Logs';
 $lang->syslog->browse                 = 'Browse Logs';
 $lang->syslog->browseAbbr             = 'Browse';
+$lang->syslog->setting                = 'Settings';
+$lang->syslog->saveDays               = 'Log Retention Days';
+$lang->syslog->saveDaysRange          = 'Log retention days must be a positive integer.';
+$lang->syslog->saveDaysInfo           = 'Log files older than the retention period are removed automatically. Saving this setting runs cleanup immediately; scheduled tasks continue cleanup afterward.';
 $lang->syslog->view                   = 'View Log';
 $lang->syslog->viewAbbr               = 'View';
 $lang->syslog->notFound               = 'The log was not found.';

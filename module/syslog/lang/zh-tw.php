@@ -2,6 +2,10 @@
 $lang->syslog->common                 = '日誌';
 $lang->syslog->browse                 = '瀏覽日誌';
 $lang->syslog->browseAbbr             = '瀏覽';
+$lang->syslog->setting                = '設定';
+$lang->syslog->saveDays               = '日誌儲存天數';
+$lang->syslog->saveDaysRange          = '日誌儲存天數必須是大於 0 的整數。';
+$lang->syslog->saveDaysInfo           = '超過儲存天數的日誌檔案會被自動清理。儲存設定後會立即清理一次，後續由計劃任務持續清理。';
 $lang->syslog->view                   = '查看日誌';
 $lang->syslog->viewAbbr               = '詳情';
 $lang->syslog->notFound               = '沒有找到對應的日誌。';

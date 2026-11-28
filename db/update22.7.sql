@@ -83,6 +83,7 @@ DELETE FROM `zt_cron` WHERE `command` = 'moduleName=admin&methodName=deleteLog';
 DELETE FROM `zt_cron` WHERE `command` = 'moduleName=errorlog&methodName=deleteLog';
 INSERT INTO `zt_cron` (`m`, `h`, `dom`, `mon`, `dow`, `command`, `remark`, `type`, `buildin`, `status`, `lastTime`, `timeout`) VALUES
 ('*/5', '*', '*', '*', '*', 'moduleName=syslog&methodName=deleteExpired', '删除过期日志', 'zentao', 1, 'normal', NULL, 300);
+UPDATE `zt_grouppriv` SET `module` = 'syslog' WHERE `module` = 'errorlog';
 
 ALTER TABLE `zt_workflowfield` ADD `optionColors` text DEFAULT NULL AFTER `options`;
 ALTER TABLE `zt_workflowaction` ADD `icon` varchar(30) NOT NULL DEFAULT '' AFTER `name`;

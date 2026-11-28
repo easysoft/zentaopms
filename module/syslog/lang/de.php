@@ -2,6 +2,10 @@
 $lang->syslog->common                 = 'Protokoll';
 $lang->syslog->browse                 = 'Protokolle durchsuchen';
 $lang->syslog->browseAbbr             = 'Durchsuchen';
+$lang->syslog->setting                = 'Einstellungen';
+$lang->syslog->saveDays               = 'Aufbewahrungstage für Protokolle';
+$lang->syslog->saveDaysRange          = 'Die Aufbewahrungstage müssen eine positive ganze Zahl sein.';
+$lang->syslog->saveDaysInfo           = 'Ältere Protokolldateien werden automatisch gelöscht. Beim Speichern wird sofort bereinigt; geplante Aufgaben bereinigen danach weiter.';
 $lang->syslog->view                   = 'Protokoll anzeigen';
 $lang->syslog->viewAbbr               = 'Anzeigen';
 $lang->syslog->notFound               = 'Kein entsprechendes Protokoll gefunden.';

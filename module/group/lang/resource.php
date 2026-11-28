@@ -2059,8 +2059,9 @@ $lang->admin->methodOrder[50] = 'dbview';
 
 /* System log. */
 $lang->resource->syslog = new stdclass();
-$lang->resource->syslog->browse = 'browseAbbr';
-$lang->resource->syslog->view   = 'viewAbbr';
+$lang->resource->syslog->browse  = 'browseAbbr';
+$lang->resource->syslog->setting = 'setting';
+$lang->resource->syslog->view    = 'viewAbbr';
 
 /* Cache. */
 $lang->resource->cache = new stdclass();

@@ -2879,8 +2879,9 @@ $config->group->package->syslog = new stdclass();
 $config->group->package->syslog->order  = 6;
 $config->group->package->syslog->subset = 'systemsetting';
 $config->group->package->syslog->privs  = array();
-$config->group->package->syslog->privs['syslog-browse'] = array('edition' => 'open,biz,max,ipd', 'vision' => 'rnd', 'order' => 5,  'depend' => array('admin-index'), 'recommend' => array());
-$config->group->package->syslog->privs['syslog-view']   = array('edition' => 'open,biz,max,ipd', 'vision' => 'rnd', 'order' => 10, 'depend' => array('syslog-browse'), 'recommend' => array());
+$config->group->package->syslog->privs['syslog-browse']  = array('edition' => 'open,biz,max,ipd', 'vision' => 'rnd', 'order' => 5,  'depend' => array('admin-index'), 'recommend' => array());
+$config->group->package->syslog->privs['syslog-view']    = array('edition' => 'open,biz,max,ipd', 'vision' => 'rnd', 'order' => 10, 'depend' => array('syslog-browse'), 'recommend' => array());
+$config->group->package->syslog->privs['syslog-setting'] = array('edition' => 'open,biz,max,ipd', 'vision' => 'rnd', 'order' => 15, 'depend' => array('syslog-browse'), 'recommend' => array());
 
 $config->group->package->browseCodeIssue = new stdclass();
 $config->group->package->browseCodeIssue->order  = 2600;
