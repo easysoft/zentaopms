@@ -3396,7 +3396,8 @@ LEFT JOIN (
   FROM zt_effort
   WHERE deleted = '0'
   GROUP BY `year`, `month`
-) AS t3 ON t1.`year` = t3.`year` AND t1.`month` = t3.`month`;
+) AS t3 ON t1.`year` = t3.`year` AND t1.`month` = t3.`month`
+ORDER BY `year`, t1.month LIMIT 999999;
 EOT
 ,
     'settings'  => array
