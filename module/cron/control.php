@@ -20,8 +20,9 @@ class cron extends control
      */
     public function index()
     {
-        $this->view->title = $this->lang->cron->common;
-        $this->view->crons = $this->cron->getCrons();
+        $this->view->title         = $this->lang->cron->common;
+        $this->view->crons         = $this->cron->getCrons();
+        $this->view->executionMode = $this->resolveExecutionMode();
         $this->display();
     }
 
@@ -196,13 +197,76 @@ class cron extends control
         set_time_limit(0);
         session_write_close();
 
+        $executionMode = $this->resolveExecutionMode();
+        if($restart && $executionMode === 'daemon')
+        {
+            $this->cron->restartCron(0, true);
+            $restartResult = $this->app->service('olap')->restartDaemonQueue();
+            if(isset($restartResult['error']))
+            {
+                return $this->send(array(
+                    'result'  => 'fail',
+                    'message' => sprintf($this->lang->cron->notice->restartDaemonFail, $restartResult['error']),
+                ));
+            }
+            return $this->sendSuccess(array('message' => $this->lang->cron->notice->restartDaemonSuccess, 'load' => true));
+        }
+
         if($restart) $this->cron->restartCron(0);
-        $this->detachWebRunner();
+        $this->detachWebRunner($restart ? array('message' => $this->lang->cron->notice->restartWebSuccess, 'load' => true) : array());
         $this->runQueueLoop('web', 'all');
     }
 
     /**
-     * CLI queue runner. Start one scheduler, one consumer, or both roles.
+     * 获取页面展示和重启分支使用的执行模式。
+     *
+     * 兼容旧 worker 仍将模式记录为 web、但进程实际由 zentao-daemon 管理的情况。
+     *
+     * @access protected
+     * @return string
+     */
+    protected function resolveExecutionMode(): string
+    {
+        $executionMode = $this->cron->getExecutionMode();
+        if(in_array($executionMode, array('daemon', 'runtime'), true)) return $executionMode;
+
+        $runtime = $this->app->service('olap')->binaryStatus();
+        if(!empty($runtime['queue']['running']) && !empty($runtime['queue']['healthy'])) return 'daemon';
+
+        return $executionMode;
+    }
+
+    /**
+     * Deprecated RoadRunner scheduler entry.
+     *
+     * @deprecated Use zentao-daemon or bin/php/cron-runner.php.
+     * @access public
+     * @return void
+     */
+    public function rrSchedule()
+    {
+        if(PHP_SAPI !== 'cli') return;
+        fwrite(STDERR, "RoadRunner cron runner is deprecated; migrate to zentao-daemon.\n");
+        $this->runQueueLoop('roadrunner', 'scheduler');
+    }
+
+    /**
+     * Deprecated RoadRunner consumer entry.
+     *
+     * @deprecated Use zentao-daemon or bin/php/cron-runner.php.
+     * @access public
+     * @return void
+     */
+    public function rrConsume()
+    {
+        if(PHP_SAPI !== 'cli') return;
+        fwrite(STDERR, "RoadRunner cron runner is deprecated; migrate to zentao-daemon.\n");
+        $this->runQueueLoop('roadrunner', 'consumer');
+    }
+
+    /**
+     * CLI queue runner used by zentao-daemon. Start one scheduler, one consumer,
+     * or both roles.
      *
      * @param  string $roles all|scheduler|consumer
      * @param  int    $sleepSeconds
@@ -212,36 +276,7 @@ class cron extends control
     public function runQueue(string $roles = 'all', int $sleepSeconds = 5)
     {
         if(PHP_SAPI !== 'cli') return;
-        $this->runQueueLoop('cli', $roles, $sleepSeconds);
-    }
-
-    /**
-     * RoadRunner scheduler entry.
-     *
-     * The current release retains RoadRunner as a supported deployment mode.
-     * One scheduler process scans cron rules and reaps expired queue tasks.
-     *
-     * @access public
-     * @return void
-     */
-    public function rrSchedule()
-    {
-        if(PHP_SAPI !== 'cli') return;
-        $this->runQueueLoop('roadrunner', 'scheduler');
-    }
-
-    /**
-     * RoadRunner consumer entry.
-     *
-     * Consumer processes only claim and execute durable queue tasks.
-     *
-     * @access public
-     * @return void
-     */
-    public function rrConsume()
-    {
-        if(PHP_SAPI !== 'cli') return;
-        $this->runQueueLoop('roadrunner', 'consumer');
+        $this->runQueueLoop('daemon', $roles, $sleepSeconds);
     }
 
     /**
@@ -264,6 +299,7 @@ class cron extends control
         session_write_close();
 
         $owner = $this->createRunnerOwner($mode);
+        $executionMode = in_array($mode, array('daemon', 'roadrunner'), true) ? 'daemon' : 'web';
         $webDeadline = $this->getWebRunDeadline($mode);
         $this->loadModel('common');
         $this->common->setCompany();
@@ -281,7 +317,7 @@ class cron extends control
                     continue;
                 }
 
-                if(!$this->cron->acquireExecutionMode('web', $owner, (int)$this->config->cron->leaseTime))
+                if(!$this->cron->acquireExecutionMode($executionMode, $owner, (int)$this->config->cron->leaseTime))
                 {
                     if($mode === 'web') break;
                     sleep($sleepSeconds);
@@ -318,15 +354,16 @@ class cron extends control
     /**
      * Detach the long-running web fallback from the HTTP client.
      *
+     * @param  array  $data
      * @access protected
      * @return void
      */
-    protected function detachWebRunner(): void
+    protected function detachWebRunner(array $data = array()): void
     {
         if(PHP_SAPI === 'cli') return;
 
         if(!headers_sent()) header('Content-Type: application/json; charset=UTF-8');
-        echo json_encode(array('result' => 'success', 'message' => 'cron runner started'));
+        echo json_encode(array_merge(array('result' => 'success', 'message' => 'cron runner started'), $data));
         if(function_exists('fastcgi_finish_request')) fastcgi_finish_request();
     }
 

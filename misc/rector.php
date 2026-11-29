@@ -18,7 +18,6 @@ $cacheDir = $cacheDir ?: '/tmp/rector_cached_files';
 return static function (RectorConfig $rectorConfig) use ($version, $cacheDir): void {
     $skipFiles = array(
         'test/*',
-        'framework/zand',
         '*/export2xlsx.php',
     );
     if($version == '81') $skipFiles[] = 'lib/requests/*';

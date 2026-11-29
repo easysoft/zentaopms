@@ -375,7 +375,7 @@ class helper extends baseHelper
      */
     public static function isAPCuEnabled(): bool
     {
-        return extension_loaded('apcu') && ini_get('apc.enabled') == '1';
+        return extension_loaded('apcu') && function_exists('apcu_enabled') && apcu_enabled();
     }
 
     /**

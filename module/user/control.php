@@ -834,7 +834,7 @@ class user extends control
         helper::setcookie('tab', '', time() - 3600);
         helper::setcookie('logout', '1', 0);
 
-        $_SESSION = array();    // Clear session in roadrunner.
+        $_SESSION = array();    // Clear session before rebuilding identity.
         session_destroy();
 
         if($this->app->getViewType() == 'json') return $this->send(array('status' => 'success'));

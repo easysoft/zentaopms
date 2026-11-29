@@ -10,6 +10,10 @@ declare(strict_types=1);
  */
 namespace zin;
 
+$executionModeNotice = isset($lang->cron->notice->executionMode) ? $lang->cron->notice->executionMode : array();
+$notice = $executionModeNotice[$executionMode] ?? $executionModeNotice['stopped'] ?? '';
+if($notice === '' && isset($lang->cron->notice->help)) $notice = $lang->cron->notice->help;
+
 foreach($crons as $cron)
 {
     $actions = array();
@@ -45,7 +49,7 @@ panel
             set::bordered(true),
             set::cols($config->cron->dtable->fieldList),
             set::data(array_values($crons)),
-            set::footer(array('html' => $lang->cron->notice->help, 'className' => 'text-secondary'))
+            set::footer(array('html' => $notice, 'className' => 'text-secondary'))
         )
     ) : div
     (

@@ -214,14 +214,15 @@ class admin extends control
         if(isset($messages[$error])) return $messages[$error];
 
         $errorText = strtolower($error);
-        if(str_contains($errorText, 'olap_binary_missing')) return $this->lang->admin->olap->binaryMissing;
+        if(str_contains($errorText, 'daemon_binary_missing')) return $this->lang->admin->olap->binaryMissing;
         $startFailed = str_contains($errorText, 'connect control socket')
-            || str_contains($errorText, 'olap manager did not start')
-            || str_contains($errorText, 'olap_command_spawn_failed');
+            || str_contains($errorText, 'zentao-daemon manager did not start')
+            || str_contains($errorText, 'daemon_command_spawn_failed');
         if($startFailed)
         {
             return $this->lang->admin->olap->runtimeStartFailed;
         }
+        if(str_contains($errorText, 'durable queue')) return $this->lang->admin->olap->queueNotRunning;
         return $error;
     }
 
