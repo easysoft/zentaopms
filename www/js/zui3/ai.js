@@ -1249,13 +1249,13 @@ function registerZentaoAIPlugin(lang)
 
             const pageWindow = $.apps.getLastApp().iframe.contentWindow;
             const page$      = pageWindow.$;
-            const editor     = page$("[z-use-editor]").zui();
+            const editor     = page$ ? page$("[z-use-editor]").zui() : null;
             return !!editor;
         },
         data: async () => {
             const pageWindow = $.apps.getLastApp().iframe.contentWindow;
             const page$      = pageWindow.$;
-            const editor     = page$("[z-use-editor]").zui();
+            const editor     = page$ ? page$("[z-use-editor]").zui() : null;
             const html       = await editor.getHtml();
             const text       = $(html).text();
             return {prompt: ["当前文档内容：", text].join('\n\n')};
