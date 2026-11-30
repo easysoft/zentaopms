@@ -32,10 +32,10 @@ $lang->entry->url         = '请求地址';
 $lang->entry->calledTime  = '调用时间';
 $lang->entry->deleted     = '已删除';
 
-$lang->entry->tokenPrefix  = 'Token前缀';
+$lang->entry->prefix       = 'Token前缀';
 $lang->entry->status       = '状态';
-$lang->entry->expiresAt    = '过期时间';
-$lang->entry->lastUsedAt   = '最近使用';
+$lang->entry->expiresDate  = '过期时间';
+$lang->entry->lastUsedDate = '最近使用';
 $lang->entry->neverExpires = '永不过期';
 $lang->entry->revoke       = '撤销';
 

@@ -70,24 +70,24 @@ $config->entry->apiToken->dtable->fieldList['account']['title']    = $lang->entr
 $config->entry->apiToken->dtable->fieldList['account']['type']     = 'user';
 $config->entry->apiToken->dtable->fieldList['account']['sortType'] = true;
 
-$config->entry->apiToken->dtable->fieldList['tokenPrefix']['name']     = 'tokenPrefix';
-$config->entry->apiToken->dtable->fieldList['tokenPrefix']['title']    = $lang->entry->tokenPrefix;
-$config->entry->apiToken->dtable->fieldList['tokenPrefix']['type']     = 'text';
-$config->entry->apiToken->dtable->fieldList['tokenPrefix']['sortType'] = true;
+$config->entry->apiToken->dtable->fieldList['prefix']['name']     = 'prefix';
+$config->entry->apiToken->dtable->fieldList['prefix']['title']    = $lang->entry->prefix;
+$config->entry->apiToken->dtable->fieldList['prefix']['type']     = 'text';
+$config->entry->apiToken->dtable->fieldList['prefix']['sortType'] = true;
 
 $config->entry->apiToken->dtable->fieldList['status']['title']    = $lang->entry->status;
 $config->entry->apiToken->dtable->fieldList['status']['type']     = 'html';
 $config->entry->apiToken->dtable->fieldList['status']['sortType'] = false;
 
-$config->entry->apiToken->dtable->fieldList['expiresAt']['name']     = 'expiresAt';
-$config->entry->apiToken->dtable->fieldList['expiresAt']['title']    = $lang->entry->expiresAt;
-$config->entry->apiToken->dtable->fieldList['expiresAt']['type']     = 'text';
-$config->entry->apiToken->dtable->fieldList['expiresAt']['sortType'] = true;
+$config->entry->apiToken->dtable->fieldList['expiresDate']['name']     = 'expiresDate';
+$config->entry->apiToken->dtable->fieldList['expiresDate']['title']    = $lang->entry->expiresDate;
+$config->entry->apiToken->dtable->fieldList['expiresDate']['type']     = 'text';
+$config->entry->apiToken->dtable->fieldList['expiresDate']['sortType'] = true;
 
-$config->entry->apiToken->dtable->fieldList['lastUsedAt']['name']     = 'lastUsedAt';
-$config->entry->apiToken->dtable->fieldList['lastUsedAt']['title']    = $lang->entry->lastUsedAt;
-$config->entry->apiToken->dtable->fieldList['lastUsedAt']['type']     = 'text';
-$config->entry->apiToken->dtable->fieldList['lastUsedAt']['sortType'] = true;
+$config->entry->apiToken->dtable->fieldList['lastUsedDate']['name']     = 'lastUsedDate';
+$config->entry->apiToken->dtable->fieldList['lastUsedDate']['title']    = $lang->entry->lastUsedDate;
+$config->entry->apiToken->dtable->fieldList['lastUsedDate']['type']     = 'text';
+$config->entry->apiToken->dtable->fieldList['lastUsedDate']['sortType'] = true;
 
 $config->entry->apiToken->dtable->fieldList['createdBy']['name']     = 'createdBy';
 $config->entry->apiToken->dtable->fieldList['createdBy']['title']    = $lang->entry->createdBy;
