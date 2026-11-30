@@ -309,6 +309,30 @@ class cronModelTest extends baseTest
     }
 
     /**
+     * Test executionModeGroup method.
+     *
+     * @param  string $mode
+     * @access public
+     * @return string
+     */
+    public function executionModeGroupTest(string $mode): string
+    {
+        return $this->invokeArgs('executionModeGroup', array($mode));
+    }
+
+    /**
+     * Test executionModePriority method.
+     *
+     * @param  string $mode
+     * @access public
+     * @return int
+     */
+    public function executionModePriorityTest(string $mode): int
+    {
+        return $this->invokeArgs('executionModePriority', array($mode));
+    }
+
+    /**
      * Acquire consumer lease test.
      *
      * @param  string $owner
