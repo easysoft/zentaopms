@@ -1548,7 +1548,7 @@ class userModel extends model
      */
     public function uploadAvatar(): array
     {
-        $uploadResult = $this->loadModel('file')->saveUpload('avatar');
+        $uploadResult = $this->loadModel('file')->saveUpload('avatar', (int)$this->app->user->id);
         if(!$uploadResult) return array('result' => 'fail', 'message' => $this->lang->fail);
 
         $fileIdList = array_keys($uploadResult);

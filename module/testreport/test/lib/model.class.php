@@ -82,6 +82,21 @@ class testreportModelTest extends baseTest
     }
 
     /**
+     * 测试检查测试报告权限。
+     * Test check report privilege.
+     *
+     * @param  int  $reportID
+     * @param  bool $allowDeleted
+     * @access public
+     * @return bool
+     */
+    public function checkPrivTest(int $reportID, bool $allowDeleted = false): bool
+    {
+        $report = $this->instance->getById($reportID);
+        return $report && $this->instance->checkPriv($report, $allowDeleted);
+    }
+
+    /**
      * 测试获取测试报告列表。
      * Test get report list.
      *

@@ -734,61 +734,230 @@ class fileModel extends model
     /**
      * Check file priv.
      *
-     * @param  object  $file
+     * @param  object $file
+     * @param  bool   $allowDeleted
      * @access public
      * @return bool
      */
-    public function checkPriv(object $file): bool
+    public function checkPriv(object $file, bool $allowDeleted = false): bool
     {
-        /* Unsaved editor files belong to the account that uploaded them. */
+        /* 未落库的附件仅归属上传者。Unsaved files belong to the account that uploaded them. */
         if(!$file->objectType || !$file->objectID)
         {
-            if($file->extra == 'editor') return !empty($file->addedBy) && $file->addedBy == $this->app->user->account;
-            return true;
+            return !empty($file->addedBy) && $file->addedBy == $this->app->user->account;
         }
 
-        $objectType = $file->objectType;
-        $objectID   = $file->objectID;
-        $table      = zget($this->config->objectTables, $objectType, '');
+        if($file->objectType == 'comment') return $this->checkCommentPriv($file, $allowDeleted);
 
-        if(!$table) return true;
+        return $this->checkObjectPriv($file->objectType, (int)$file->objectID, $allowDeleted);
+    }
+
+    /**
+     * 检查当前用户是否可以访问评论附件。
+     * Check whether the current user can access a comment attachment.
+     *
+     * @param  object $file
+     * @param  bool   $allowDeleted
+     * @access private
+     * @return bool
+     */
+    private function checkCommentPriv(object $file, bool $allowDeleted = false): bool
+    {
+        $action = $this->dao->select('objectType,objectID,action')->from(TABLE_ACTION)
+            ->where('id')->eq((int)$file->objectID)
+            ->fetch();
+        if(empty($action) || empty($action->objectType) || empty($action->objectID) || $action->action != 'commented') return false;
+
+        $extra = (string)$file->extra;
+        if($extra !== "{$action->objectType}-{$action->objectID}") return false;
+
+        return $this->checkObjectPriv($action->objectType, (int)$action->objectID, $allowDeleted);
+    }
+
+    /**
+     * 检查当前用户是否可以访问测试报告附件。
+     * Check whether the current user can access a test report attachment.
+     *
+     * @param  int  $reportID
+     * @param  bool $allowDeleted
+     * @access private
+     * @return bool
+     */
+    private function checkTestreportPriv(int $reportID, bool $allowDeleted = false): bool
+    {
+        $report = $this->dao->select('product,project,execution,deleted')->from(TABLE_TESTREPORT)
+            ->where('id')->eq($reportID)
+            ->fetch();
+        if(empty($report) || (!$allowDeleted && !empty($report->deleted))) return false;
+        $report->id = $reportID;
+
+        return $this->loadModel('testreport')->checkPriv($report, $allowDeleted);
+    }
+
+    /**
+     * 检查当前用户是否可以访问附件所属对象。
+     * Check whether the current user can access an attachment's object.
+     *
+     * @param  string $objectType
+     * @param  int    $objectID
+     * @param  bool   $allowDeleted
+     * @access private
+     * @return bool
+     */
+    private function checkObjectPriv(string $objectType, int $objectID, bool $allowDeleted = false): bool
+    {
+        if(empty($objectType) || empty($objectID)) return false;
+        if($objectType == 'comment') return false;
+        if($objectType == 'avatar') return !empty($this->app->user->id) && $objectID === (int)$this->app->user->id;
+        if($objectType == 'testreport') return $this->checkTestreportPriv($objectID, $allowDeleted);
+
+        /* 产品计划附件沿用历史的 plan 类型。Files created by product plans use the legacy "plan" type. */
+        if($objectType == 'plan') $objectType = 'productplan';
+        if($objectType == 'case') $objectType = 'testcase';
+
+        $table = zget($this->config->objectTables, $objectType, '');
+        if(!$table) return false;
+
+        $object = $this->dao->select('*')->from($table)->where('id')->eq($objectID)->fetch();
+        if(empty($object) || (!$allowDeleted && !empty($object->deleted))) return false;
+
+        if($objectType == 'product' || $objectType == 'project' || $objectType == 'execution' || $objectType == 'program')
+        {
+            return $this->loadModel($objectType)->checkPriv($objectID);
+        }
+
+        if($objectType == 'todo')
+        {
+            $account = $this->app->user->account;
+            if(!empty($object->private)) return $object->account == $account;
+            if(!empty($this->app->user->admin)) return true;
+            return $object->account == $account || $object->assignedTo == $account || common::hasPriv('my', 'team');
+        }
+
+        if($objectType == 'stepResult')
+        {
+            return !empty($object->case) && $this->checkObjectPriv('testcase', (int)$object->case);
+        }
+
+        if($objectType == 'productplan') return $this->loadModel('product')->checkPriv((int)$object->product);
+        if($objectType == 'bug') return $this->loadModel('bug')->checkPriv($object, $allowDeleted);
+        if($objectType == 'testsuite' || $objectType == 'caselib')
+        {
+            if(!empty($object->product)) return $this->loadModel('product')->checkPriv((int)$object->product);
+            return !empty($object->project) && $this->loadModel('project')->checkPriv((int)$object->project);
+        }
+
+        if($objectType == 'kanban') return $this->loadModel('kanban')->checkPriv($objectID);
+        if($objectType == 'kanbancard')
+        {
+            $kanbanID = $this->dao->select('kanban')->from(TABLE_KANBANCARD)->where('id')->eq($objectID)->fetch('kanban');
+            return !empty($kanbanID) && $this->loadModel('kanban')->checkPriv((int)$kanbanID);
+        }
+        if($objectType == 'kanbanspace') return $this->checkAclObjectPriv($object);
+
+        if($objectType == 'repo') return $this->loadModel('repo')->checkPriv($object);
+        if($objectType == 'pipeline' || $objectType == 'reporeviewflow')
+        {
+            return !empty($object->repo) && $this->checkObjectPriv('repo', (int)$object->repo);
+        }
 
         $groupName = zget($this->config->file->objectGroup, $objectType, '');
         if(!empty($groupName))
         {
-            $groupID = $this->dao->findByID($objectID)->from($table)->fetch($groupName);
-            if($objectType == 'testcase' && $groupID == 0) return true;
+            $groupID = $object->$groupName;
+            if($objectType == 'testcase' && $groupID == 0)
+            {
+                if(!empty($object->lib)) return $this->checkCaseLibPriv((int)$object->lib);
+                return false;
+            }
             return $this->loadModel($groupName)->checkPriv((int)$groupID);
         }
 
         if($objectType == 'build')
         {
-            $build = $this->dao->select('project,execution')->from(TABLE_BUILD)->where('id')->eq($objectID)->fetch();
-            if($build->execution) return $this->loadModel('execution')->checkPriv($build->execution);
-            return $this->loadModel('project')->checkPriv($build->project);
+            if($object->execution) return $this->loadModel('execution')->checkPriv((int)$object->execution);
+            return $this->loadModel('project')->checkPriv((int)$object->project);
         }
 
         if($objectType == 'release')
         {
-            $release = $this->dao->select('project,product')->from(TABLE_RELEASE)->where('id')->eq($objectID)->fetch();
-            return $this->loadModel('product')->checkPriv($release->product);
+            return $this->loadModel('product')->checkPriv((int)$object->product);
         }
 
         if($objectType == 'doc')
         {
-            $doc = $this->dao->findById($objectID)->from(TABLE_DOC)->fetch();
-            if(empty($doc)) return false;
-            return $this->loadModel('doc')->checkPrivDoc($doc);
+            return $this->loadModel('doc')->checkPrivDoc($object);
         }
 
         if($objectType == 'feedback')
         {
-            $productID     = $this->dao->findById($objectID)->from(TABLE_FEEDBACK)->fetch('product');
             $grantProducts = $this->loadModel('feedback')->getGrantProducts();
-            return in_array($productID, array_keys($grantProducts));
+            return in_array($object->product, array_keys($grantProducts));
         }
 
-        return true;
+        if($objectType == 'charter')
+        {
+            $productIDList = array_filter(explode(',', (string)$object->product));
+            if(empty($productIDList)) return false;
+            foreach($productIDList as $productID)
+            {
+                if(!$this->loadModel('product')->checkPriv((int)$productID)) return false;
+            }
+            return true;
+        }
+
+        /* 对象没有专用授权分支时，仅在存在唯一明确归属关系时放行。
+         * Use a single explicit relation when the object has no dedicated handler. */
+        $groupIDList = array();
+        foreach(array('product', 'project', 'execution', 'program') as $groupName)
+        {
+            if(isset($object->$groupName) && ctype_digit((string)$object->$groupName) && !empty($object->$groupName)) $groupIDList[$groupName] = (int)$object->$groupName;
+        }
+        if(count($groupIDList) == 1)
+        {
+            $groupName = key($groupIDList);
+            return $this->loadModel($groupName)->checkPriv($groupIDList[$groupName]);
+        }
+
+        /* 扩展对象仍需具备自身的查看权限；无法确认 ACL 时默认拒绝。
+         * Extension objects still need their own view capability; no ACL means fail closed. */
+        return common::hasPriv($objectType, 'view', $object);
+    }
+
+    /**
+     * 检查基于 ACL 的对象，例如看板空间。
+     * Check ACL based objects such as kanban spaces.
+     *
+     * @param  object $object
+     * @access private
+     * @return bool
+     */
+    private function checkAclObjectPriv(object $object): bool
+    {
+        if(!empty($this->app->user->admin) || $object->acl == 'open' || (!empty($object->type) && $object->type == 'public')) return true;
+
+        $account = $this->app->user->account;
+        if(isset($object->owner) && $object->owner == $account) return true;
+        if(isset($object->team) && in_array($account, explode(',', (string)$object->team))) return true;
+        if(isset($object->whitelist) && in_array($account, explode(',', (string)$object->whitelist))) return true;
+        return false;
+    }
+
+    /**
+     * 检查当前用户是否可以查看用例库中的用例。
+     * Check whether the current user can view cases in a case library.
+     *
+     * @param  int  $libID
+     * @access private
+     * @return bool
+     */
+    private function checkCaseLibPriv(int $libID): bool
+    {
+        $caseLib = $this->dao->select('id,type,deleted')->from(TABLE_TESTSUITE)->where('id')->eq($libID)->fetch();
+        if(empty($caseLib) || !empty($caseLib->deleted)) return false;
+        if($caseLib->type != 'library') return $this->checkObjectPriv('testsuite', $libID);
+
+        return common::hasPriv('caselib', 'viewCase');
     }
 
 	/**

@@ -81,6 +81,28 @@ class testreportModel extends model
     }
 
     /**
+     * 检查当前用户是否可以访问测试报告。
+     * Check whether the current user can access a test report.
+     *
+     * @param  object $report
+     * @param  bool   $allowDeleted
+     * @access public
+     * @return bool
+     */
+    public function checkPriv(object $report, bool $allowDeleted = false): bool
+    {
+        if(empty($report->id) || (!$allowDeleted && !empty($report->deleted))) return false;
+        if($this->app->user->admin) return true;
+
+        /* 测试报告同时关联产品、项目和执行，任一上下文可访问即可查看。
+         * A test report can be viewed through any accessible product, project or execution context. */
+        if(!empty($report->product) && $this->loadModel('product')->checkPriv((int)$report->product)) return true;
+        if(!empty($report->project) && $this->loadModel('project')->checkPriv((int)$report->project)) return true;
+        if(!empty($report->execution) && $this->loadModel('execution')->checkPriv((int)$report->execution)) return true;
+        return false;
+    }
+
+    /**
      * 获取报告列表。
      * Get report list.
      *
