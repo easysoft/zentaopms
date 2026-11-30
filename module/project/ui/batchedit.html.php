@@ -44,11 +44,13 @@ $items[] = array
 );
 $items[] = array
 (
-    'name'    => 'parent',
-    'label'   => $lang->project->program,
-    'control' => 'picker',
-    'items'   => $programs,
-    'width'   => '136px'
+    'name'         => 'parent',
+    'label'        => $lang->project->program,
+    'control'      => 'picker',
+    'items'        => $programs,
+    'ditto'        => true,
+    'defaultDitto' => 'off',
+    'width'        => '136px'
 );
 $items[] = array
 (

@@ -1113,6 +1113,14 @@ $config->bi->builtin->charts[] = array
     'dimension' => '1',
     'type'      => 'card',
     'group'     => '53',
+    /*
+     * TODO【BI-宏观数据Bug个数-对齐度量项】
+     * 现状：只统计未删除 Bug，不检查所属产品。
+     * 设计（伪代码）：
+     *   Bug 未删除
+     *   且所属产品未删除
+     *   且产品 vision 包含 rnd 或为空            // 与 count_of_bug / getAllBugs 一致，vision 加在产品上
+     */
     'sql'       => <<<EOT
 SELECT id FROM zt_bug WHERE deleted='0'
 EOT
@@ -1136,6 +1144,16 @@ $config->bi->builtin->charts[] = array
     'dimension' => '1',
     'type'      => 'card',
     'group'     => '54',
+    /*
+     * TODO【BI-宏观数据文档个数-对齐度量项】
+     * 现状：只统计未删除文档，不检查 vision。
+     * 设计（伪代码）：
+     *   文档未删除
+     *   且文档 vision 包含 rnd 或为空            // 与 count_of_doc / getDocs 一致
+     *   不排除章节
+     * 备注：
+     *   - 度量项本身不排除章节，这里也不排除。
+     */
     'sql'       => <<<EOT
 SELECT id FROM zt_doc WHERE deleted='0'
 EOT
@@ -2465,6 +2483,17 @@ $config->bi->builtin->charts[] = array
     'dimension' => '1',
     'type'      => 'card',
     'group'     => '56',
+    /*
+     * TODO【BI-年度新增用户数-对齐度量项】
+     * 现状：按用户创建动态的年份计数。同一用户多条 created 动态会重复，没有创建动态的用户不会进入。
+     * 设计（伪代码）：
+     *   未删除用户按 zt_user.join 的年份计数，每个用户只计一次   // 与 count_of_annual_created_user / getUsers 一致
+     *   join 为空或年份为 0000 的用户不计
+     *   年份轴仍取自动作表
+     *   该年没有用户时不产生行                                // 卡片 count 空结果为 0，占位行会被算成 1
+     * 备注：
+     *   - 卡片聚合是 count(结果行数)，不能为了显示 0 补一行空账号。
+     */
     'sql'       => <<<EOT
 SELECT
     t1.`year`,
@@ -3389,7 +3418,8 @@ LEFT JOIN (
   FROM zt_effort
   WHERE deleted = '0'
   GROUP BY `year`, `month`
-) AS t3 ON t1.`year` = t3.`year` AND t1.`month` = t3.`month`;
+) AS t3 ON t1.`year` = t3.`year` AND t1.`month` = t3.`month`
+ORDER BY `year`, t1.month LIMIT 999999;
 EOT
 ,
     'settings'  => array
