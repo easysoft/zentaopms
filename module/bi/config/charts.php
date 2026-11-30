@@ -8027,6 +8027,23 @@ $config->bi->builtin->charts[] = array
     'dimension' => '1',
     'type'      => 'table',
     'group'     => '63',
+    /*
+     * TODO【BI-月度交付需求数-对齐度量项】
+     * 现状：交付数来自关联发布动态和关闭原因为已完成的并集，月份分别取动态时间和 closedDate。当月没有新增需求的产品不会出现。
+     * 设计（伪代码）：
+     *   新增研发需求数保持现有统计                         // 保持现有行为
+     *   交付需求数改为：
+     *     type=story、非父需求、需求未删除
+     *     产品未删除且非影子
+     *     需求 vision 包含 rnd 或为空                    // 与 count_of_monthly_delivered_story_in_product / getDevStories 一致
+     *     阶段为已发布但发布日期无效时整条不计            // 与度量项 calculate 的提前返回一致
+     *     关闭原因为已完成时按 closedDate 的年月
+     *     仅已发布时按 releasedDate 的年月
+     *     两者都满足时只计入关闭月份
+     *   产品行在当月新增或交付任一不为空时列出
+     * 备注：
+     *   - 不再使用 linked2release 动态时间。
+     */
     'sql'       => <<<EOT
 SELECT * FROM
 (
