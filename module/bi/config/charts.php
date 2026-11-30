@@ -1005,19 +1005,16 @@ $config->bi->builtin->charts[] = array
     'dimension' => '1',
     'type'      => 'card',
     'group'     => '49',
-    /*
-     * TODO【BI-宏观数据执行个数-对齐度量项】
-     * 现状：统计未删除、multiple=1 的迭代/阶段/看板，并额外排除 market 和模板执行，不检查所属项目。
-     * 设计（伪代码）：
-     *   执行未删除，类型为 sprint/stage/kanban，multiple=1
-     *   且所属项目未删除，项目类型为 project     // 与 count_of_execution / getExecutions 一致
-     *   且执行 vision 包含 rnd 或为空
-     *   不再判断 market、isTpl
-     * 备注：
-     *   - 所属项目被删除的执行不再计入。
-     */
     'sql'       => <<<EOT
-SELECT id FROM zt_project WHERE type IN ('sprint','stage','kanban') AND deleted='0' AND multiple = '1' AND market = 0 AND `isTpl` = '0'
+SELECT t1.id
+FROM zt_project AS t1
+LEFT JOIN zt_project AS t2 ON t1.project = t2.id
+WHERE t1.deleted = '0'
+    AND t2.deleted = '0'
+    AND t1.type IN ('sprint', 'stage', 'kanban')
+    AND t1.multiple = '1'
+    AND t2.type = 'project'
+    AND (t1.vision LIKE '%rnd%' OR t1.vision IS NULL)
 EOT
 ,
     'settings'  => array
@@ -1085,20 +1082,16 @@ $config->bi->builtin->charts[] = array
     'dimension' => '1',
     'type'      => 'card',
     'group'     => '52',
-    /*
-     * TODO【BI-宏观数据任务个数-对齐度量项】
-     * 现状：统计未删除、非 research、非模板任务，不检查所属执行和项目。
-     * 设计（伪代码）：
-     *   任务未删除
-     *   且所属执行未删除，类型为 sprint/stage/kanban
-     *   且所属项目未删除
-     *   且任务 vision 包含 rnd 或为空            // 与 count_of_task / getTasks 一致
-     *   不需要再额外排除 research 和模板任务
-     * 备注：
-     *   - 执行或项目已删除的任务不再计入。
-     */
     'sql'       => <<<EOT
-SELECT id FROM zt_task WHERE deleted='0' AND type != 'research' AND `isTpl` = '0'
+SELECT t1.id
+FROM zt_task AS t1
+LEFT JOIN zt_project AS t2 ON t1.execution = t2.id
+LEFT JOIN zt_project AS t3 ON t2.project = t3.id
+WHERE t1.deleted = '0'
+    AND t2.deleted = '0'
+    AND t3.deleted = '0'
+    AND t2.type IN ('sprint', 'stage', 'kanban')
+    AND (t1.vision LIKE '%rnd%' OR t1.vision IS NULL)
 EOT
 ,
     'settings'  => array
