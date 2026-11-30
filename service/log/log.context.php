@@ -43,6 +43,51 @@ class logContext
     }
     public function nodeID(): string { return $this->nodeID; }
 
+    /**
+     * 获取日志保留天数。
+     * Get the unified log retention days. The common database setting takes
+     * precedence; the legacy admin log setting is used only as a fallback.
+     */
+    public function retentionDays(): int
+    {
+        if($this->app === null || !isset($this->app->config) || !is_object($this->app->config)) return 0;
+
+        $config = $this->app->config;
+        $retentionDays = $this->databaseRetentionDays($config);
+        if($retentionDays > 0) return $retentionDays;
+        if(isset($config->logRetentionDays)) return max(0, (int)$config->logRetentionDays);
+        if(isset($config->framework->logDays)) return max(0, (int)$config->framework->logDays);
+        return 0;
+    }
+
+    /**
+     * 从数据库配置中读取保留天数。
+     * Read retention days from the database config snapshot.
+     */
+    private function databaseRetentionDays(object $config): int
+    {
+        if(isset($config->systemDB->common))
+        {
+            foreach((array)$config->systemDB->common as $item)
+            {
+                if($item->key !== 'logRetentionDays') continue;
+                $days = (int)$item->value;
+                if($days > 0) return $days;
+            }
+        }
+
+        if(isset($config->systemDB->admin))
+        {
+            foreach((array)$config->systemDB->admin as $item)
+            {
+                if($item->section !== 'log' || $item->key !== 'saveDays') continue;
+                $days = (int)$item->value;
+                if($days > 0) return $days;
+            }
+        }
+        return 0;
+    }
+
     private function refresh(): void
     {
         if($this->app === null) return;

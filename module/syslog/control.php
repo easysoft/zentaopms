@@ -120,6 +120,41 @@ class syslog extends control
     }
 
     /**
+     * 设置日志保存天数并立即清理过期日志。
+     * Set log retention days and clean expired logs.
+     *
+     * @access public
+     * @return void
+     */
+    public function setting()
+    {
+        if($_POST)
+        {
+            $days = form::data()->get()->days;
+            if(!validater::checkInt($days, 1))
+            {
+                return $this->send(array('result' => 'fail', 'message' => array('days' => $this->lang->syslog->saveDaysRange)));
+            }
+
+            $days = (int)$days;
+            if(!$this->loadModel('setting')->setItem('system.common.logRetentionDays', (string)$days) || dao::isError())
+            {
+                return $this->send(array('result' => 'fail', 'message' => dao::getError()));
+            }
+
+            $this->config->logRetentionDays = $days;
+            $log = $this->app->service('log');
+            $log->setRetentionDays($days);
+            $log->prune();
+            return $this->send(array('result' => 'success', 'message' => $this->lang->saveSuccess, 'load' => true, 'closeModal' => true));
+        }
+
+        $this->view->title    = $this->lang->syslog->setting;
+        $this->view->saveDays = $this->app->service('log')->retentionDays();
+        $this->display();
+    }
+
+    /**
      * 查看单条日志详情。
      * View a log entry.
      *

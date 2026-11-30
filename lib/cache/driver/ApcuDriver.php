@@ -62,6 +62,7 @@ class ApcuDriver implements CacheInterface
 
     public function get($key, $default = null)
     {
+        if(!$this->enabled()) return $default;
         $value = apcu_fetch($key, $success);
 
         return $success === false ? $default : $value;
@@ -69,6 +70,7 @@ class ApcuDriver implements CacheInterface
 
     public function set($key, $value, $ttl = null)
     {
+        if(!$this->enabled()) return false;
         $ttl = (int)($ttl ?: $this->defaultLifetime);
 
         return apcu_store($key, $value, $ttl);
@@ -76,11 +78,13 @@ class ApcuDriver implements CacheInterface
 
     public function delete($key)
     {
+        if(!$this->enabled()) return false;
         return apcu_delete($key);
     }
 
     public function clear()
     {
+        if(!$this->enabled()) return true;
         if($this->scope == 'private') return apcu_clear_cache();
 
         $keys      = [];
@@ -97,6 +101,7 @@ class ApcuDriver implements CacheInterface
 
     public function getMultiple($keys, $default = null)
     {
+        if(!$this->enabled()) return [];
         $values = apcu_fetch($keys);
         if($values === false) return [];
 
@@ -105,6 +110,7 @@ class ApcuDriver implements CacheInterface
 
     public function setMultiple($values, $ttl = null)
     {
+        if(!$this->enabled()) return false;
         $ttl = (int)($ttl ?: $this->defaultLifetime);
 
         $result = apcu_store($values, $ttl);
@@ -114,6 +120,7 @@ class ApcuDriver implements CacheInterface
 
     public function deleteMultiple($keys)
     {
+        if(!$this->enabled()) return false;
         $result = apcu_delete($keys);
 
         return count($result) === count($keys) ? false : true;
@@ -121,6 +128,7 @@ class ApcuDriver implements CacheInterface
 
     public function has($key)
     {
+        if(!$this->enabled()) return false;
         return (bool) apcu_exists($key);
     }
 
@@ -133,6 +141,7 @@ class ApcuDriver implements CacheInterface
      */
     public function memory($type)
     {
+        if(!$this->enabled()) return '';
         $info = apcu_sma_info(true);
 
         if($type == 'total') return \helper::formatKB($info['seg_size']);
@@ -140,5 +149,17 @@ class ApcuDriver implements CacheInterface
         if($type == 'used')  return \helper::formatKB($info['seg_size'] - $info['avail_mem']);
         if($type == 'rate')  return round(($info['seg_size'] - $info['avail_mem']) / $info['seg_size'] * 100, 2);
         return '';
+    }
+
+    /**
+     * 检查当前 SAPI 是否真正启用了 APCu。
+     * Check whether APCu is enabled for the current SAPI.
+     *
+     * @access private
+     * @return bool
+     */
+    private function enabled(): bool
+    {
+        return function_exists('apcu_enabled') && apcu_enabled();
     }
 }

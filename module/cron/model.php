@@ -141,6 +141,22 @@ class cronModel extends model
     }
 
     /**
+     * 获取当前定时任务执行模式。
+     * Get active cron execution mode.
+     *
+     * @access public
+     * @return string
+     */
+    public function getExecutionMode(): string
+    {
+        $now  = date(DT_DATETIME1);
+        $node = $this->dao->select('role,state,leaderEnd')->from(TABLE_SERVERNODE)->where('nodeID')->eq('__cron_mode__')->fetch();
+        if(!$node || $node->state !== 'active' || empty($node->leaderEnd) || $node->leaderEnd <= $now) return '';
+
+        return $this->executionModeGroup((string)$node->role);
+    }
+
+    /**
      * 检查定时任务是否还在工作。
      * Runnable cron.
      *
@@ -265,12 +281,14 @@ class cronModel extends model
      * 重启cron，更新scheduler的execId。
      * Restart cron.
      *
+     * @param  int    $execId
+     * @param  bool   $keepMode
      * @access public
-     * @return void
+     * @return bool
      */
-    public function restartCron($execId)
+    public function restartCron($execId, bool $keepMode = false): bool
     {
-        if($this->executionModeActive('runtime')) return;
+        if($this->executionModeActive('runtime')) return false;
 
         $now = date(DT_DATETIME1);
         $this->dao->update(TABLE_SERVERNODE)
@@ -283,20 +301,24 @@ class cronModel extends model
             ->set('editedDate')->eq($now)
             ->where('nodeID')->eq('__runtime_scheduler__')
             ->exec();
-        $this->dao->update(TABLE_SERVERNODE)
-            ->set('tokenHash')->eq('')
-            ->set('heartbeatTime')->eq(null)
-            ->set('state')->eq('stopped')
-            ->set('role')->eq('')
-            ->set('leaderEnd')->eq(null)
-            ->set('version')->eq('0')
-            ->set('editedDate')->eq($now)
-            ->where('nodeID')->eq('__cron_mode__')
-            ->exec();
+        if(!$keepMode)
+        {
+            $this->dao->update(TABLE_SERVERNODE)
+                ->set('tokenHash')->eq('')
+                ->set('heartbeatTime')->eq(null)
+                ->set('state')->eq('stopped')
+                ->set('role')->eq('')
+                ->set('leaderEnd')->eq(null)
+                ->set('version')->eq('0')
+                ->set('editedDate')->eq($now)
+                ->where('nodeID')->eq('__cron_mode__')
+                ->exec();
+        }
         $this->dao->delete()->from(TABLE_SERVERNODE)->where('nodeID')->like('consumer:%')->exec();
         $this->pruneQueueHistory((int)$this->config->cron->historyRetentionDays, (int)$this->config->cron->historyPruneBatch);
 
         $this->logCron(date('G:i:s') . " restart\n\n");
+        return !dao::isError();
     }
 
     /**
@@ -373,10 +395,10 @@ class cronModel extends model
     /**
      * Acquire or renew the global cron execution mode.
      *
-     * Current PHP-FPM/CLI runners use web mode. Runtime uses the higher
-     * priority runtime mode and can therefore take over from the fallback.
+     * Runtime has the highest priority, daemon/RoadRunner comes next, and
+     * request-scoped Web fallback has the lowest priority.
      *
-     * @param  string $mode web|runtime
+     * @param  string $mode web|daemon|roadrunner|runtime
      * @param  string $owner
      * @param  int    $leaseSeconds
      * @access public
@@ -384,7 +406,10 @@ class cronModel extends model
      */
     public function acquireExecutionMode(string $mode, string $owner, int $leaseSeconds = 90): bool
     {
-        if(!in_array($mode, array('web', 'runtime'), true) || $owner === '') return false;
+        if(!in_array($mode, array('web', 'daemon', 'roadrunner', 'runtime'), true) || $owner === '') return false;
+        $modeGroup = $this->executionModeGroup($mode);
+        $priority  = $this->executionModePriority($modeGroup);
+        if($priority <= 0) return false;
 
         $now       = date(DT_DATETIME1);
         $leaseEnd  = date(DT_DATETIME1, time() + max(10, $leaseSeconds));
@@ -416,8 +441,9 @@ class cronModel extends model
                     return true;
                 }
 
-                $active = $node->state === 'active' && !empty($node->leaderEnd) && $node->leaderEnd > $now;
-                if($active && $node->role === 'runtime' && $mode === 'web')
+                $active      = $node->state === 'active' && !empty($node->leaderEnd) && $node->leaderEnd > $now;
+                $activeGroup = $this->executionModeGroup((string)$node->role);
+                if($active && $this->executionModePriority($activeGroup) > $priority)
                 {
                     $this->dao->rollback();
                     return false;
@@ -429,7 +455,7 @@ class cronModel extends model
                     ->set('tokenHash')->eq($ownerHash)
                     ->set('heartbeatTime')->eq($now)
                     ->set('state')->eq('active')
-                    ->set('role')->eq($mode)
+                    ->set('role')->eq($modeGroup)
                     ->set('leaderEnd')->eq($leaseEnd)
                     ->set('editedDate')->eq($now)
                     ->set('version')->eq((string)(max(0, (int)$oldVersion) + 1))
@@ -466,9 +492,35 @@ class cronModel extends model
      */
     public function executionModeActive(string $mode): bool
     {
-        $now  = date(DT_DATETIME1);
-        $node = $this->dao->select('role,state,leaderEnd')->from(TABLE_SERVERNODE)->where('nodeID')->eq('__cron_mode__')->fetch();
-        return $node && $node->role === $mode && $node->state === 'active' && !empty($node->leaderEnd) && $node->leaderEnd > $now;
+        $now       = date(DT_DATETIME1);
+        $modeGroup = $this->executionModeGroup($mode);
+        $node      = $this->dao->select('role,state,leaderEnd')->from(TABLE_SERVERNODE)->where('nodeID')->eq('__cron_mode__')->fetch();
+        return $node && $this->executionModeGroup((string)$node->role) === $modeGroup && $node->state === 'active' && !empty($node->leaderEnd) && $node->leaderEnd > $now;
+    }
+
+    /**
+     * Normalize execution-mode aliases.
+     *
+     * @param  string $mode
+     * @access protected
+     * @return string
+     */
+    protected function executionModeGroup(string $mode): string
+    {
+        return $mode === 'roadrunner' ? 'daemon' : $mode;
+    }
+
+    /**
+     * Return execution-mode priority. Higher values can take over lower ones.
+     *
+     * @param  string $mode
+     * @access protected
+     * @return int
+     */
+    protected function executionModePriority(string $mode): int
+    {
+        $priorities = array('web' => 1, 'daemon' => 2, 'runtime' => 3);
+        return $priorities[$mode] ?? 0;
     }
 
     /**

@@ -83,6 +83,15 @@ toolbar
         set::rootClass('mr-4'),
         on::change('changeLogDedupe')
     ) : null,
+    common::hasPriv('syslog', 'setting') ? btn
+    (
+        setClass('primary'),
+        set::icon('cog'),
+        set::url(helper::createLink('syslog', 'setting')),
+        set('data-toggle', 'modal'),
+        set('data-size', 'sm'),
+        $lang->syslog->setting
+    ) : null,
     btn
     (
         set::icon('refresh'),

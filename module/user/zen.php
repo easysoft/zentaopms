@@ -95,15 +95,29 @@ class userZen extends user
      * @access public
      * @return object
      */
-    public function getUserForJSON(object $user): object
+    public function getUserForJSON(object $user, string $token = ''): object
     {
         unset($user->password);
         unset($user->deleted);
 
-        $user->token   = session_id(); // App client will use session id as token.
+        $user->token   = $token !== '' ? $token : session_id();
         $user->company = $this->app->company->name;
 
         return $user;
+    }
+
+    /**
+     * 为 API 登录签发长期 Token。
+     *
+     * @param  object $user
+     * @access protected
+     * @return string
+     */
+    protected function issueApiToken(object $user): string
+    {
+        if(!helper::isApiRequest()) return '';
+        $token = $this->app->service('apitoken')->issue($user->account, $user->account);
+        return is_string($token) ? $token : '';
     }
 
     /**
@@ -208,7 +222,12 @@ class userZen extends user
 
         /* 以 json 格式返回用户数据。*/
         /* Return user data in json format. */
-        if($viewType == 'json') return array('status' => 'success', 'token' => session_id(), 'user' => $this->getUserForJSON($user));
+        if($viewType == 'json')
+        {
+            $apiToken = $this->issueApiToken($user);
+            if(helper::isApiRequest() && $apiToken === '') return array('status' => 'fail', 'message' => 'Failed to issue API token.');
+            return array('status' => 'success', 'token' => $apiToken !== '' ? $apiToken : session_id(), 'user' => $this->getUserForJSON($user, $apiToken));
+        }
 
         /* 来源网址不满足条件时跳转到首页。*/
         /* Jump to home page if the referer does not meet the conditions. */
@@ -384,7 +403,12 @@ class userZen extends user
 
         /* 以 json 格式返回用户数据。*/
         /* Return user data in json format. */
-        if($viewType == 'json') return array('status' => 'success', 'token' => session_id(), 'user' => $this->getUserForJSON($this->app->user));
+        if($viewType == 'json')
+        {
+            $apiToken = $this->issueApiToken($this->app->user);
+            if(helper::isApiRequest() && $apiToken === '') return array('status' => 'fail', 'message' => 'Failed to issue API token.');
+            return array('status' => 'success', 'token' => $apiToken !== '' ? $apiToken : session_id(), 'user' => $this->getUserForJSON($this->app->user, $apiToken));
+        }
 
         /* 来源网址不满足条件时跳转到首页。*/
         /* Jump to home page if the referer does not meet the conditions. */

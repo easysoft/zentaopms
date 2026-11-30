@@ -517,6 +517,10 @@ $lang->resourceManage->common = '资源';
 $lang->admin->module      = '功能配置';
 $lang->admin->system      = '系统';
 $lang->admin->entry       = '接入禅道';
+
+$lang->admin->entryApp      = '应用';
+$lang->admin->entryApiToken = 'API凭证';
+
 $lang->admin->data        = '数据';
 $lang->admin->cron        = '定时';
 $lang->admin->buildIndex  = '重建索引';

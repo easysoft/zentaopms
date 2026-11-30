@@ -1495,6 +1495,21 @@ CREATE TABLE `zt_apistruct_spec` (
   `addedDate` datetime DEFAULT NULL,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
+CREATE TABLE `zt_apitoken` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '主键',
+  `account` varchar(30) NOT NULL DEFAULT '' COMMENT 'Token所属用户账号',
+  `prefix` varchar(11) NOT NULL DEFAULT '' COMMENT 'Token安全前缀，仅用于识别',
+  `hash` char(64) NOT NULL DEFAULT '' COMMENT 'Token SHA-256摘要',
+  `expiresDate` datetime DEFAULT NULL COMMENT '过期时间，NULL表示不自动过期',
+  `revokedDate` datetime DEFAULT NULL COMMENT '撤销时间',
+  `lastUsedDate` datetime DEFAULT NULL COMMENT '最近使用时间',
+  `createdBy` varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
+  `createdDate` datetime NOT NULL COMMENT '创建时间',
+  `version` int unsigned NOT NULL DEFAULT 1 COMMENT '记录版本',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `apitoken_hash` (`hash`),
+  KEY `apitoken_account_revokedDate` (`account`,`revokedDate`)
+) ENGINE=InnoDB COMMENT='长期API Token';
 CREATE TABLE `zt_approval` (
   `id` int unsigned NOT NULL AUTO_INCREMENT,
   `flow` int unsigned NOT NULL DEFAULT '0',

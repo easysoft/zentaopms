@@ -123,6 +123,21 @@ class cronModelTest extends baseTest
     }
 
     /**
+     * Get active execution mode test.
+     *
+     * @access public
+     * @return string
+     */
+    public function getExecutionModeTest()
+    {
+        $mode = $this->instance->getExecutionMode();
+
+        if(dao::isError()) return dao::getError();
+
+        return $mode;
+    }
+
+    /**
      * Runnable cron test.
      *
      * @access public
@@ -238,12 +253,13 @@ class cronModelTest extends baseTest
      * Restart cron test.
      *
      * @param  mixed $execId
+     * @param  bool  $keepMode
      * @access public
      * @return array
      */
-    public function restartCronTest($execId)
+    public function restartCronTest($execId, bool $keepMode = false)
     {
-        $this->instance->restartCron($execId);
+        $this->instance->restartCron($execId, $keepMode);
 
         if(dao::isError()) return dao::getError();
 

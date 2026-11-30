@@ -33,6 +33,22 @@ foreach($items as $item)
     );
 }
 
+$traceBlock = !empty($log->trace) ? div
+(
+    setClass('flex gap-2'),
+    div(setClass('w-28 flex-none text-muted'), $lang->syslog->trace),
+    div
+    (
+        setClass('flex-auto'),
+        div
+        (
+            setClass('font-mono text-sm whitespace-pre overflow-auto rounded border bg-gray-50 p-3'),
+            setStyle(array('max-height' => '60vh')),
+            $log->trace
+        )
+    )
+) : null;
+
 modalHeader(set::title($lang->syslog->view));
 div
 (
@@ -54,21 +70,7 @@ div
             div(setClass('w-28 flex-none text-muted'), $lang->syslog->message),
             div(setClass('flex-auto break-all whitespace-pre-wrap'), $log->message ?? '')
         ),
-        div
-        (
-            setClass('flex gap-2'),
-            div(setClass('w-28 flex-none text-muted'), $lang->syslog->trace),
-            div
-            (
-                setClass('flex-auto'),
-                div
-                (
-                    setClass('font-mono text-sm whitespace-pre overflow-auto rounded border bg-gray-50 p-3'),
-                    setStyle(array('max-height' => '60vh')),
-                    $log->trace ?? ''
-                )
-            )
-        )
+        $traceBlock
     )
 );
 

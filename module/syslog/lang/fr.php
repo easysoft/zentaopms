@@ -2,6 +2,10 @@
 $lang->syslog->common                 = 'Journal';
 $lang->syslog->browse                 = 'Parcourir les journaux';
 $lang->syslog->browseAbbr             = 'Parcourir';
+$lang->syslog->setting                = 'Paramètres';
+$lang->syslog->saveDays               = 'Durée de conservation des journaux';
+$lang->syslog->saveDaysRange          = 'La durée de conservation doit être un entier positif.';
+$lang->syslog->saveDaysInfo           = 'Les fichiers de journal dépassant la durée de conservation sont supprimés automatiquement. L’enregistrement lance un nettoyage immédiat, puis les tâches planifiées poursuivent le nettoyage.';
 $lang->syslog->view                   = 'Afficher le journal';
 $lang->syslog->viewAbbr               = 'Voir';
 $lang->syslog->notFound               = 'Aucun journal correspondant trouvé.';
