@@ -386,6 +386,10 @@ class file extends control
      */
     public function edit(int $fileID)
     {
+        $file = $this->file->getById($fileID);
+        if(empty($file)) return $this->send(array('result' => 'fail', 'code' => 404, 'message' => $this->lang->file->fileNotFound));
+        if(!$this->file->checkPriv($file)) return $this->send(array('result' => 'fail', 'message' => $this->lang->file->accessDenied));
+
         if($_POST)
         {
             $result = $this->fileZen->updateFileName($fileID);
@@ -400,7 +404,6 @@ class file extends control
 
         if($this->app->clientDevice == 'mobile')
         {
-            $file = $this->file->getById($fileID);
             if(strrpos($file->title, '.') !== false)
             {
                 /* Fix the file name exe.exe */
