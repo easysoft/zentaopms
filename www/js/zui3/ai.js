@@ -1249,13 +1249,13 @@ function registerZentaoAIPlugin(lang)
 
             const pageWindow = $.apps.getLastApp().iframe.contentWindow;
             const page$      = pageWindow.$;
-            const editor     = page$("[z-use-editor]").zui();
+            const editor     = page$ ? page$("[z-use-editor]").zui() : null;
             return !!editor;
         },
         data: async () => {
             const pageWindow = $.apps.getLastApp().iframe.contentWindow;
             const page$      = pageWindow.$;
-            const editor     = page$("[z-use-editor]").zui();
+            const editor     = page$ ? page$("[z-use-editor]").zui() : null;
             const html       = await editor.getHtml();
             const text       = $(html).text();
             return {prompt: ["当前文档内容：", text].join('\n\n')};
@@ -1470,7 +1470,7 @@ $(() =>
                 return typeof result === 'object' && result.result !== 'fail';
             }) : undefined,
             fetchMySkills: async () => {
-                const result = await zui.fetchData($.createLink('ai', 'ajaxGetMySkills'));
+                const result = await zui.fetchData($.createLink('ai', 'ajaxGetMySkills', 'status=active'));
                 const skills = (result.skills || []).map(skill => ({id: skill.skillID, description: skill.desc, name: skill.name}));
                 return skills;
             }
