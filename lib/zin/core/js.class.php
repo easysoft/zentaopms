@@ -116,10 +116,7 @@ class js implements \JsonSerializable, iDirective
     public function call(string $func, mixed ...$args): self
     {
         $argCodes = array();
-        foreach($args as $arg)
-        {
-            $argCodes[] = ($arg instanceof js) ? $arg->toJS() : static::value($arg);
-        }
+        foreach($args as $arg) $argCodes[] = static::value($arg);
 
         return $this->appendLine($func . '(' . implode(',', $argCodes) . ')');
     }
@@ -297,9 +294,9 @@ class js implements \JsonSerializable, iDirective
     public function appendLine(string ...$codes): self
     {
         $line = trim(implode(' ', $codes));
-        if(empty($line)) return $this;
+        if(empty($line) && $line !== '0') return $this;
 
-        if(!str_ends_with(';', $line)) $line .= ';';
+        if(!str_ends_with($line, ';')) $line .= ';';
         $this->jsLines[] = $line;
         return $this;
     }
@@ -343,7 +340,7 @@ class js implements \JsonSerializable, iDirective
     {
         foreach($codes as $code)
         {
-            if(empty($code)) continue;
+            if(empty($code) && $code !== '0') continue;
             $this->jsLines[] = $code;
         }
         return $this;
@@ -398,9 +395,7 @@ class js implements \JsonSerializable, iDirective
     #[\ReturnTypeWillChange]
     public function jsonSerialize(): mixed
     {
-        $js = trim($this->toJS());
-        if(str_ends_with(';', $js)) $js = substr($js, 0, -1);
-        return js::raw($js);
+        return js::raw(self::value($this));
     }
 
     public static function raw(string ...$codes)
@@ -440,7 +435,14 @@ class js implements \JsonSerializable, iDirective
      */
     public static function value(mixed $data): string
     {
-        if($data instanceof js) return $data->toJS();
+        if($data instanceof js)
+        {
+            /* Preserve trailing newlines that terminate JavaScript line comments. */
+            $js   = $data->toJS();
+            $code = rtrim($js);
+            return str_ends_with($code, ';') ? substr_replace($js, '', strlen($code) - 1, 1) : $js;
+        }
+
         $js = \zin\utils\jsonEncode($data, JSON_UNESCAPED_UNICODE);
         if(empty($js) && (is_array($data) || is_object($data))) return '[]';
 
