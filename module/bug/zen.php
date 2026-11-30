@@ -749,7 +749,18 @@ class bugZen extends bug
             }
         }
 
-        $bug = $this->loadModel('file')->processImgURL($bug, $this->config->bug->editor->edit['id'], $bug->uid);
+        $editorFields = $this->config->bug->editor->edit['id'];
+        if(isset($this->config->bug->submittedEditorFields))
+        {
+            $editorFields = explode(',', $editorFields);
+            foreach($editorFields as $editorField)
+            {
+                if(!in_array($editorField, $this->config->bug->submittedEditorFields)) unset($bug->$editorField);
+            }
+            $editorFields = $this->config->bug->submittedEditorFields;
+        }
+
+        $bug = $this->loadModel('file')->processImgURL($bug, $editorFields, $bug->uid);
 
         return $bug;
     }
