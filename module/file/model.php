@@ -878,7 +878,8 @@ class fileModel extends model
         $fh   = fopen($csvFile, "r");
         $data = array();
         /* Disable backslash escaping so content containing escaped quotes is preserved. */
-        while(($row = fgetcsv($fh, 0, ",", "\"", "")) !== false) $data[] = $row;
+        $escape = PHP_VERSION_ID >= 70400 ? '' : "\0";
+        while(($row = fgetcsv($fh, 0, ",", "\"", $escape)) !== false) $data[] = $row;
         fclose($fh);
 
         return $data;
