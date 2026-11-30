@@ -8027,106 +8027,94 @@ $config->bi->builtin->charts[] = array
     'dimension' => '1',
     'type'      => 'table',
     'group'     => '63',
-    /*
-     * TODO【BI-月度交付需求数-对齐度量项】
-     * 现状：交付数来自关联发布动态和关闭原因为已完成的并集，月份分别取动态时间和 closedDate。当月没有新增需求的产品不会出现。
-     * 设计（伪代码）：
-     *   新增研发需求数保持现有统计                         // 保持现有行为
-     *   交付需求数改为：
-     *     type=story、非父需求、需求未删除
-     *     产品未删除且非影子
-     *     需求 vision 包含 rnd 或为空                    // 与 count_of_monthly_delivered_story_in_product / getDevStories 一致
-     *     阶段为已发布但发布日期无效时整条不计            // 与度量项 calculate 的提前返回一致
-     *     关闭原因为已完成时按 closedDate 的年月
-     *     仅已发布时按 releasedDate 的年月
-     *     两者都满足时只计入关闭月份
-     *   产品行在当月新增或交付任一不为空时列出
-     * 备注：
-     *   - 不再使用 linked2release 动态时间。
-     */
     'sql'       => <<<EOT
 SELECT * FROM
 (
-SELECT
-    t1.id,
-    t1.name,
-    t3.year,
-    t3.month,
-    IFNULL(t1.count, 0) AS `createdStories`,
-    IFNULL(t2.count, 0) AS `deliveredStories`
-FROM
+    SELECT
+        productKeys.id,
+        productKeys.name,
+        productKeys.`year`,
+        productKeys.`month`,
+        IFNULL(createdStories.count, 0) AS `createdStories`,
+        IFNULL(deliveredStories.count, 0) AS `deliveredStories`
+    FROM
     (
-    select distinct year(date) as `year`, month(date) as month
-    from zt_action
-    )
-    as t3 left join
+        SELECT id, name, `year`, `month` FROM
+        (
+            SELECT
+                t2.id,
+                t2.`name`,
+                YEAR(t1.`openedDate`) AS `year`,
+                MONTH(t1.`openedDate`) AS `month`
+            FROM zt_story AS t1
+            LEFT JOIN zt_product AS t2 ON t1.product = t2.id
+            WHERE t2.deleted = '0'
+                AND t1.deleted = '0'
+                AND t1.type = 'story'
+            GROUP BY t2.id, t2.`name`, `year`, `month`
+        ) AS createdKeys
+        UNION
+        SELECT id, name, `year`, `month` FROM
+        (
+            SELECT
+                t2.id,
+                t2.`name`,
+                CASE WHEN t1.closedReason = 'done' THEN YEAR(t1.closedDate) ELSE YEAR(t1.releasedDate) END AS `year`,
+                CASE WHEN t1.closedReason = 'done' THEN MONTH(t1.closedDate) ELSE MONTH(t1.releasedDate) END AS `month`
+            FROM zt_story AS t1
+            LEFT JOIN zt_product AS t2 ON t1.product = t2.id
+            WHERE t1.deleted = '0'
+                AND t1.type = 'story'
+                AND t1.isParent = '0'
+                AND (t1.vision LIKE '%rnd%' OR t1.vision IS NULL)
+                AND t2.deleted = '0'
+                AND t2.shadow = '0'
+                AND (t1.stage != 'released' OR (t1.releasedDate IS NOT NULL AND t1.releasedDate > '0000-00-00 00:00:00'))
+                AND (
+                    (t1.closedReason = 'done' AND t1.closedDate IS NOT NULL AND t1.closedDate > '0000-00-00 00:00:00')
+                    OR (t1.stage = 'released' AND t1.closedReason != 'done' AND t1.releasedDate IS NOT NULL AND t1.releasedDate > '0000-00-00 00:00:00')
+                )
+            GROUP BY t2.id, t2.`name`, `year`, `month`
+        ) AS deliveredKeys
+    ) AS productKeys
+    LEFT JOIN
     (
-SELECT
-    t2.id,
-    t2.`name`,
-    YEAR ( t1.`openedDate` ) AS YEAR,
-    MONTH ( t1.`openedDate` ) AS MONTH,
-    COUNT( t1.id ) AS count
-FROM
-    zt_story AS t1
-    LEFT JOIN zt_product AS t2 ON t1.product = t2.id
-WHERE
-    t2.deleted = '0'
-    AND t1.deleted = '0'
-    AND t1.type = 'story'
-GROUP BY
-    t2.id,
-    t2.name,
-    YEAR,
-MONTH
-    ) AS t1 on t3.year = t1.year and t3.month = t1.month
-    LEFT JOIN (
-SELECT
-    t1.id,
-    t1.`name`,
-    t1.`YEAR`,
-    t1.`MONTH`,
-    COUNT( distinct t1.story ) AS count
-FROM
+        SELECT
+            t2.id,
+            t2.`name`,
+            YEAR(t1.`openedDate`) AS `year`,
+            MONTH(t1.`openedDate`) AS `month`,
+            COUNT(t1.id) AS count
+        FROM zt_story AS t1
+        LEFT JOIN zt_product AS t2 ON t1.product = t2.id
+        WHERE t2.deleted = '0'
+            AND t1.deleted = '0'
+            AND t1.type = 'story'
+        GROUP BY t2.id, t2.`name`, `year`, `month`
+    ) AS createdStories ON createdStories.id = productKeys.id AND createdStories.`year` = productKeys.`year` AND createdStories.`month` = productKeys.`month`
+    LEFT JOIN
     (
-SELECT
-    t2.id,
-    t2.`name`,
-    YEAR ( t3.date ) AS YEAR,
-    MONTH ( t3.date ) AS MONTH,
-    t1.id AS story
-FROM
-    zt_story AS t1
-    LEFT JOIN zt_product AS t2 ON t1.product = t2.id
-    LEFT JOIN ( SELECT `objectID`, MAX( date ) AS date FROM zt_action WHERE `objectType` = 'story' AND action = 'linked2release' GROUP BY `objectID` ) AS t3 ON t1.id = t3.`objectID`
-WHERE
-    t1.deleted = '0'
-    AND t2.deleted = '0'
-    AND EXISTS ( SELECT 1 FROM zt_action WHERE `objectID` = t1.id AND `objectType` = 'story' AND action = 'linked2release' )
-UNION
-SELECT
-    t2.id,
-    t2.`name`,
-    YEAR ( t1.`closedDate` ) AS YEAR,
-    MONTH ( t1.`closedDate` ) AS MONTH,
-    t1.id AS story
-FROM
-    zt_story AS t1
-    LEFT JOIN zt_product AS t2 ON t1.product = t2.id
-WHERE
-    t1.deleted = '0'
-    AND t2.deleted = '0'
-    AND t1.status = 'closed'
-    AND t1.`closedReason` = 'done'
-    ) AS t1
-GROUP BY
-    t1.id,
-    t1.name,
-    t1.`YEAR`,
-    t1.`MONTH` order by id asc
-    ) AS t2 ON t1.id = t2.id
-    AND t3.`YEAR` = t2.`YEAR`
-    AND t3.`MONTH` = t2.`MONTH`
+        SELECT
+            t2.id,
+            t2.`name`,
+            CASE WHEN t1.closedReason = 'done' THEN YEAR(t1.closedDate) ELSE YEAR(t1.releasedDate) END AS `year`,
+            CASE WHEN t1.closedReason = 'done' THEN MONTH(t1.closedDate) ELSE MONTH(t1.releasedDate) END AS `month`,
+            COUNT(t1.id) AS count
+        FROM zt_story AS t1
+        LEFT JOIN zt_product AS t2 ON t1.product = t2.id
+        WHERE t1.deleted = '0'
+            AND t1.type = 'story'
+            AND t1.isParent = '0'
+            AND (t1.vision LIKE '%rnd%' OR t1.vision IS NULL)
+            AND t2.deleted = '0'
+            AND t2.shadow = '0'
+            AND (t1.stage != 'released' OR (t1.releasedDate IS NOT NULL AND t1.releasedDate > '0000-00-00 00:00:00'))
+            AND (
+                (t1.closedReason = 'done' AND t1.closedDate IS NOT NULL AND t1.closedDate > '0000-00-00 00:00:00')
+                OR (t1.stage = 'released' AND t1.closedReason != 'done' AND t1.releasedDate IS NOT NULL AND t1.releasedDate > '0000-00-00 00:00:00')
+            )
+        GROUP BY t2.id, t2.`name`, `year`, `month`
+    ) AS deliveredStories ON deliveredStories.id = productKeys.id AND deliveredStories.`year` = productKeys.`year` AND deliveredStories.`month` = productKeys.`month`
 ) AS t
 WHERE t.name IS NOT NULL
 EOT
