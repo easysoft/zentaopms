@@ -3131,28 +3131,11 @@ $config->bi->builtin->charts[] = array
     'dimension' => '1',
     'type'      => 'line',
     'group'     => '39',
-    /*
-     * TODO【BI-任务年度趋势图-完成任务数口径对齐】
-     * 现状：closedTask 的 t3 子查询按 status='closed'、closedDate 的年/月统计，未限制 closedReason；
-     *       卡片 1071「完成任务数」按 status='closed' + closedReason='done'、finishedDate 归年。
-     *       因此趋势图会把取消关闭的任务算作完成，且完成/关闭跨年时年度归属不同，月度合计与卡片不一致。
-     * 设计（伪代码）：
-     *   t3 子查询（仅改完成任务数这一路）：
-     *     SELECT YEAR(finishedDate) AS year, MONTH(finishedDate) AS month, COUNT(1) AS task
-     *     FROM zt_task
-     *     WHERE deleted = '0' AND status = 'closed' AND closedReason = 'done' AND isTpl = '0'
-     *     GROUP BY year, month
-     *   t1（月份骨架）、t2（新增任务数）、ORDER BY、fields 和 langs 保持不变。 // 保持现有行为
-     * 备注：
-     *   - 对齐卡片 1071 的 SQL（module/bi/config/charts.php:2686-2705）。
-     *   - 需求/Bug 趋势图已带完成条件（charts.php:3032、3089），本次只改任务趋势图的 closedTask。
-     *   - 内置图表升级时由 upgradeBIData() 写回 zt_chart；已有实例需升级或手动同步 1079 的 sql。
-     */
     'sql'       => <<<EOT
 SELECT `YEARMONTH`, t1.year, CONCAT(t1.month, '月') AS `month`, IFNULL(t2.task, 0) AS `newTask`, IFNULL(t3.task, 0) AS `closedTask`
 FROM (SELECT DISTINCT DATE_FORMAT(date, '%Y-%m') `YEARMONTH`, Year(date) AS `year`, MONTH(date) AS `month` FROM zt_action) AS t1
 LEFT JOIN (SELECT YEAR(`openedDate`) AS `year`, MONTH(`openedDate`) AS `month`, COUNT(1) AS task FROM zt_task WHERE deleted = '0' AND `isTpl` = '0' GROUP BY `year`, `month`) AS t2 ON t1.year = t2.year AND t1.month = t2.month
-LEFT JOIN (SELECT YEAR(`closedDate`) AS `year`, MONTH(`closedDate`) AS `month`, COUNT(1) AS task FROM zt_task WHERE deleted = '0' AND status = 'closed' AND `isTpl` = '0' GROUP BY `year`, `month`) AS t3 ON t1.year = t3.year AND t1.month = t3.month
+LEFT JOIN (SELECT YEAR(`finishedDate`) AS `year`, MONTH(`finishedDate`) AS `month`, COUNT(1) AS task FROM zt_task WHERE deleted = '0' AND status = 'closed' AND `closedReason` = 'done' AND `isTpl` = '0' GROUP BY `year`, `month`) AS t3 ON t1.year = t3.year AND t1.month = t3.month
 ORDER BY `year`, t1.month LIMIT 999999
 EOT
 ,
