@@ -4146,11 +4146,13 @@ EOF;
     //   $id = 0;
     //   if(!empty($params)) 取 reset($params)，为数字且大于 0 时赋给 $id;
     //   if($id === 0) $id = $this->getPageSourceId($module);
-    //   return strtolower("{$module}-{$method}-{$id}");
+    //   $vision = $this->config->vision;
+    //   return strtolower("{$vision}-{$module}-{$method}-{$id}");
     // 边界：参数为空 -> 走页面对象解析；首参为 0 或非数字 -> 走页面对象解析；
     //       页面对象不存在 -> 0；模块或方法含大写 -> 统一转小写。
     // 前端：无（结果由 pagebase 写入 window.config.sourceKey）。
-    // 说明：空实现返回空串，避免被误判为有效来源；实现阶段按伪代码补全返回值。
+    // 说明：工作界面取 config->vision，与页面左下角 #visionSwitcher 的当前值一致；
+    //       同一模块、方法、ID 在不同工作界面下生成不同来源键。
     // #endregion
     /**
      * 计算当前页面的来源键。
@@ -4173,7 +4175,8 @@ EOF;
 
         if($id === 0) $id = $this->getPageSourceId($module);
 
-        return strtolower("{$module}-{$method}-{$id}");
+        $vision = strtolower((string)$this->config->vision);
+        return strtolower("{$vision}-{$module}-{$method}-{$id}");
     }
 
     // #region
