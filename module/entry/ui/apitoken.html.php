@@ -34,16 +34,16 @@ foreach($tokens as $token)
 {
     $tokenStatus = (string)$token->status;
     $statusText  = zget($lang->entry->apiTokenStatusList, $tokenStatus, $tokenStatus);
-    $expiresAt   = (string)$token->expiresAt;
-    $lastUsedAt  = (string)$token->lastUsedAt;
+    $expiresDate  = (string)$token->expiresDate;
+    $lastUsedDate = (string)$token->lastUsedDate;
 
-    $token->account     = (string)$token->account;
-    $token->tokenPrefix = (string)$token->tokenPrefix;
-    $token->status      = '<span class="label rounded-full size-sm ' . zget($statusClass, $tokenStatus, 'gray-pale') . '">' . htmlspecialchars($statusText) . '</span>';
-    $token->expiresAt   = $expiresAt === '' || helper::isZeroDate($expiresAt) ? $lang->entry->neverExpires : $expiresAt;
-    $token->lastUsedAt  = $lastUsedAt === '' || helper::isZeroDate($lastUsedAt) ? '-' : $lastUsedAt;
-    $token->createdBy   = (string)$token->createdBy;
-    $token->createdDate = (string)$token->createdDate;
+    $token->account      = (string)$token->account;
+    $token->prefix       = (string)$token->prefix;
+    $token->status       = '<span class="label rounded-full size-sm ' . zget($statusClass, $tokenStatus, 'gray-pale') . '">' . htmlspecialchars($statusText) . '</span>';
+    $token->expiresDate  = $expiresDate === '' || helper::isZeroDate($expiresDate) ? $lang->entry->neverExpires : $expiresDate;
+    $token->lastUsedDate = $lastUsedDate === '' || helper::isZeroDate($lastUsedDate) ? '-' : $lastUsedDate;
+    $token->createdBy    = (string)$token->createdBy;
+    $token->createdDate  = (string)$token->createdDate;
 
     $token->actions = '-';
     if($tokenStatus === 'active' && $canRevoke)

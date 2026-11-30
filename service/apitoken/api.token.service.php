@@ -70,11 +70,11 @@ class apiTokenService
      *
      * @param  string      $account
      * @param  string      $createdBy
-     * @param  string|null $expiresAt
+     * @param  string|null $expiresDate
      * @access public
      * @return string|false
      */
-    public function issue(string $account, string $createdBy = 'system', ?string $expiresAt = null)
+    public function issue(string $account, string $createdBy = 'system', ?string $expiresDate = null)
     {
         if(!$this->available())
         {
@@ -88,7 +88,7 @@ class apiTokenService
             $this->lastError = 'token_account_required';
             return false;
         }
-        if($expiresAt !== null && $expiresAt !== '' && strtotime($expiresAt) === false)
+        if($expiresDate !== null && $expiresDate !== '' && strtotime($expiresDate) === false)
         {
             $this->lastError = 'token_expiry_invalid';
             return false;
@@ -107,11 +107,11 @@ class apiTokenService
         $now  = date(self::DATETIME_FORMAT);
         $data = new stdclass();
         $data->account     = $account;
-        $data->tokenPrefix = substr($token, 0, 11);
-        $data->tokenHash   = self::hashToken($token);
-        $data->expiresAt   = $expiresAt !== null && $expiresAt !== '' ? $expiresAt : null;
-        $data->revokedAt   = null;
-        $data->lastUsedAt  = null;
+        $data->prefix = substr($token, 0, 11);
+        $data->hash   = self::hashToken($token);
+        $data->expiresDate   = $expiresDate !== null && $expiresDate !== '' ? $expiresDate : null;
+        $data->revokedDate   = null;
+        $data->lastUsedDate  = null;
         $data->createdBy   = trim($createdBy) !== '' ? mb_substr(trim($createdBy), 0, 30) : 'system';
         $data->createdDate = $now;
         $data->version     = 1;
@@ -163,12 +163,12 @@ class apiTokenService
                 $this->lastError = 'token_not_found';
                 return null;
             }
-            if(!$this->isEmptyDate($tokenRow->revokedAt ?? null))
+            if(!$this->isEmptyDate($tokenRow->revokedDate ?? null))
             {
                 $this->lastError = 'token_revoked';
                 return null;
             }
-            if(!$this->isEmptyDate($tokenRow->expiresAt ?? null) && strtotime((string)$tokenRow->expiresAt) <= time())
+            if(!$this->isEmptyDate($tokenRow->expiresDate ?? null) && strtotime((string)$tokenRow->expiresDate) <= time())
             {
                 $this->lastError = 'token_expired';
                 return null;
@@ -276,9 +276,9 @@ class apiTokenService
      */
     protected function findTokenByHash(string $tokenHash): ?object
     {
-        $row = $this->dao->select('id,account,tokenPrefix,tokenHash,expiresAt,revokedAt,lastUsedAt,createdBy,createdDate,version')
+        $row = $this->dao->select('id,account,prefix,hash,expiresDate,revokedDate,lastUsedDate,createdBy,createdDate,version')
             ->from(TABLE_APITOKEN)
-            ->where('tokenHash')->eq($tokenHash)
+            ->where('hash')->eq($tokenHash)
             ->fetch();
         return $row ?: null;
     }
@@ -305,8 +305,8 @@ class apiTokenService
      */
     protected function touch(object $tokenRow): void
     {
-        $lastUsedAt = (string)($tokenRow->lastUsedAt ?? '');
-        if(!$this->isEmptyDate($lastUsedAt) && strtotime($lastUsedAt) > time() - self::TOUCH_INTERVAL) return;
+        $lastUsedDate = (string)($tokenRow->lastUsedDate ?? '');
+        if(!$this->isEmptyDate($lastUsedDate) && strtotime($lastUsedDate) > time() - self::TOUCH_INTERVAL) return;
         try
         {
             $this->updateTokenLastUsed((int)$tokenRow->id, date(self::DATETIME_FORMAT));
@@ -321,26 +321,26 @@ class apiTokenService
      * 更新最近使用时间。
      *
      * @param  int    $tokenID
-     * @param  string $lastUsedAt
+     * @param  string $lastUsedDate
      * @access protected
      * @return void
      */
-    protected function updateTokenLastUsed(int $tokenID, string $lastUsedAt): void
+    protected function updateTokenLastUsed(int $tokenID, string $lastUsedDate): void
     {
-        $this->dao->update(TABLE_APITOKEN)->set('lastUsedAt')->eq($lastUsedAt)->where('id')->eq($tokenID)->exec();
+        $this->dao->update(TABLE_APITOKEN)->set('lastUsedDate')->eq($lastUsedDate)->where('id')->eq($tokenID)->exec();
     }
 
     /**
      * 更新撤销时间。
      *
      * @param  int    $tokenID
-     * @param  string $revokedAt
+     * @param  string $revokedDate
      * @access protected
      * @return void
      */
-    protected function revokeTokenRecord(int $tokenID, string $revokedAt): void
+    protected function revokeTokenRecord(int $tokenID, string $revokedDate): void
     {
-        $this->dao->update(TABLE_APITOKEN)->set('revokedAt')->eq($revokedAt)->where('id')->eq($tokenID)->exec();
+        $this->dao->update(TABLE_APITOKEN)->set('revokedDate')->eq($revokedDate)->where('id')->eq($tokenID)->exec();
     }
 
     /**

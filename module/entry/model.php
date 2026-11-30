@@ -79,25 +79,25 @@ class entryModel extends model
      */
     public function getApiTokenList(string $browseType = 'all', string $orderBy = 'id_desc', string $searchQuery = '', ?object $pager = null): array
     {
-        $orderFields = array('id', 'account', 'tokenPrefix', 'expiresAt', 'lastUsedAt', 'createdBy', 'createdDate');
+        $orderFields = array('id', 'account', 'prefix', 'expiresDate', 'lastUsedDate', 'createdBy', 'createdDate');
         list($orderField, $orderDirection) = array_pad(explode('_', $orderBy, 2), 2, 'desc');
         if(!in_array($orderField, $orderFields)) $orderField = 'id';
         $orderDirection = strtolower($orderDirection) === 'asc' ? 'asc' : 'desc';
 
-        $query = $this->dao->select('id,account,tokenPrefix,expiresAt,revokedAt,lastUsedAt,createdBy,createdDate')->from(TABLE_APITOKEN)->where('1=1');
+        $query = $this->dao->select('id,account,prefix,expiresDate,revokedDate,lastUsedDate,createdBy,createdDate')->from(TABLE_APITOKEN)->where('1=1');
         if($browseType === 'active')
         {
             $now = date(DT_DATETIME1);
-            $query->andWhere("`revokedAt` IS NULL AND (`expiresAt` IS NULL OR `expiresAt` > '{$now}')");
+            $query->andWhere("`revokedDate` IS NULL AND (`expiresDate` IS NULL OR `expiresDate` > '{$now}')");
         }
         elseif($browseType === 'expired')
         {
             $now = date(DT_DATETIME1);
-            $query->andWhere("`revokedAt` IS NULL AND `expiresAt` IS NOT NULL AND `expiresAt` <= '{$now}'");
+            $query->andWhere("`revokedDate` IS NULL AND `expiresDate` IS NOT NULL AND `expiresDate` <= '{$now}'");
         }
         elseif($browseType === 'revoked')
         {
-            $query->andWhere('`revokedAt` IS NOT NULL');
+            $query->andWhere('`revokedDate` IS NOT NULL');
         }
         if($searchQuery !== '') $query->andWhere($searchQuery);
 
@@ -173,7 +173,7 @@ class entryModel extends model
     {
         if($tokenID < 1) return false;
 
-        $token = $this->dao->select('id,account,tokenPrefix,expiresAt,revokedAt,lastUsedAt,createdBy,createdDate')
+        $token = $this->dao->select('id,account,prefix,expiresDate,revokedDate,lastUsedDate,createdBy,createdDate')
             ->from(TABLE_APITOKEN)
             ->where('id')->eq($tokenID)
             ->fetch();
@@ -208,11 +208,11 @@ class entryModel extends model
      */
     protected function prepareApiToken(object $token): object
     {
-        $revokedAt   = (string)($token->revokedAt ?? '');
-        $expiresAt   = (string)($token->expiresAt ?? '');
-        $expiresTime = $expiresAt !== '' && !helper::isZeroDate($expiresAt) ? strtotime($expiresAt) : false;
+        $revokedDate = (string)($token->revokedDate ?? '');
+        $expiresDate = (string)($token->expiresDate ?? '');
+        $expiresTime = $expiresDate !== '' && !helper::isZeroDate($expiresDate) ? strtotime($expiresDate) : false;
 
-        if($revokedAt !== '' && !helper::isZeroDate($revokedAt))
+        if($revokedDate !== '' && !helper::isZeroDate($revokedDate))
         {
             $token->status = 'revoked';
         }

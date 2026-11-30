@@ -32,10 +32,10 @@ $lang->entry->url         = '請求地址';
 $lang->entry->calledTime  = '調用時間';
 $lang->entry->deleted     = '已刪除';
 
-$lang->entry->tokenPrefix  = 'Token前綴';
+$lang->entry->prefix       = 'Token前綴';
 $lang->entry->status       = '狀態';
-$lang->entry->expiresAt    = '過期時間';
-$lang->entry->lastUsedAt   = '最近使用';
+$lang->entry->expiresDate  = '過期時間';
+$lang->entry->lastUsedDate = '最近使用';
 $lang->entry->neverExpires = '永不過期';
 $lang->entry->revoke       = '撤銷';
 

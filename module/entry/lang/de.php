@@ -32,10 +32,10 @@ $lang->entry->url         = 'Request URL';
 $lang->entry->calledTime  = 'Called Time';
 $lang->entry->deleted     = 'Deleted';
 
-$lang->entry->tokenPrefix  = 'Token-Präfix';
+$lang->entry->prefix       = 'Token-Präfix';
 $lang->entry->status       = 'Status';
-$lang->entry->expiresAt    = 'Läuft ab am';
-$lang->entry->lastUsedAt   = 'Zuletzt verwendet';
+$lang->entry->expiresDate  = 'Läuft ab am';
+$lang->entry->lastUsedDate = 'Zuletzt verwendet';
 $lang->entry->neverExpires = 'Läuft nicht ab';
 $lang->entry->revoke       = 'Widerrufen';
 
