@@ -83,13 +83,7 @@ class storiesEntry extends entry
         $this->setPost('grade', $this->request('grade', ''));
 
         /* 获取评审相关参数 */
-        /* TODO
-         *
-         * bug#77573 RESTful v1接口创建需求报错
-         * reviewer的默认值应该是空数组，不应该是空字符串。
-         *
-         */
-        $reviewer    = $this->request('reviewer');
+        $reviewer    = $this->request('reviewer', array());
         $status      = $this->request('status', 'active'); // 创建时默认状态为 'active'
         $forceReview = $this->loadModel('story')->checkForceReview($this->request('type', 'story'));
         if($forceReview)
