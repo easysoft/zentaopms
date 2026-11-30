@@ -10,7 +10,10 @@ declare(strict_types=1);
  */
 namespace zin;
 
-$config->personnel->whitelist->actionList['unbindWhitelist']['url']  = array('module' => $module, 'method' => 'unbindWhitelist', 'params' => 'userID={id}');
+$unbindModule = $module == 'personnel' ? 'program' : $module;
+$unbindWhitelistURL = array('module' => $unbindModule, 'method' => 'unbindWhitelist', 'params' => 'userID={id}');
+$config->personnel->whitelist->actionList['unbindWhitelist']['url'] = $unbindWhitelistURL;
+$config->personnel->whitelist->dtable->fieldList['actions']['list']['unbindWhitelist']['url'] = $unbindWhitelistURL;
 
 $config->personnel->whitelist->dtable->fieldList['dept']['map'] = $depts;
 

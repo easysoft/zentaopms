@@ -126,7 +126,6 @@ $config->logonMethods[] = 'my.changepassword';
 $config->logonMethods[] = 'my.preference';
 $config->logonMethods[] = 'my.profile';
 $config->logonMethods[] = 'my.settutorialconfig';
-$config->logonMethods[] = 'personnel.unbindwhitelist';
 $config->logonMethods[] = 'pi.ajaxgetdropmenu';
 $config->logonMethods[] = 'product.ajaxgetdropmenu';
 $config->logonMethods[] = 'project.createguide';
