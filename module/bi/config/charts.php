@@ -1141,18 +1141,11 @@ $config->bi->builtin->charts[] = array
     'dimension' => '1',
     'type'      => 'card',
     'group'     => '54',
-    /*
-     * TODO【BI-宏观数据文档个数-对齐度量项】
-     * 现状：只统计未删除文档，不检查 vision。
-     * 设计（伪代码）：
-     *   文档未删除
-     *   且文档 vision 包含 rnd 或为空            // 与 count_of_doc / getDocs 一致
-     *   不排除章节
-     * 备注：
-     *   - 度量项本身不排除章节，这里也不排除。
-     */
     'sql'       => <<<EOT
-SELECT id FROM zt_doc WHERE deleted='0'
+SELECT id
+FROM zt_doc
+WHERE deleted = '0'
+    AND (vision LIKE '%rnd%' OR vision IS NULL)
 EOT
 ,
     'settings'  => array
@@ -2480,17 +2473,6 @@ $config->bi->builtin->charts[] = array
     'dimension' => '1',
     'type'      => 'card',
     'group'     => '56',
-    /*
-     * TODO【BI-年度新增用户数-对齐度量项】
-     * 现状：按用户创建动态的年份计数。同一用户多条 created 动态会重复，没有创建动态的用户不会进入。
-     * 设计（伪代码）：
-     *   未删除用户按 zt_user.join 的年份计数，每个用户只计一次   // 与 count_of_annual_created_user / getUsers 一致
-     *   join 为空或年份为 0000 的用户不计
-     *   年份轴仍取自动作表
-     *   该年没有用户时不产生行                                // 卡片 count 空结果为 0，占位行会被算成 1
-     * 备注：
-     *   - 卡片聚合是 count(结果行数)，不能为了显示 0 补一行空账号。
-     */
     'sql'       => <<<EOT
 SELECT
     t1.`year`,
@@ -2499,18 +2481,13 @@ SELECT
 FROM
     ( SELECT DISTINCT YEAR ( `date` ) AS `year` FROM zt_action ) AS t1
     LEFT JOIN (
-    SELECT
-        account, realname,
-        YEAR ( t112.`date` ) AS `year`
-    FROM
-        zt_user AS t111
-        LEFT JOIN zt_action t112 ON t111.id = t112.`objectID`
-        AND t112.`objectType` = 'user'
-    WHERE
-        t111.deleted = '0'
-        AND t112.action = 'created'
+        SELECT account, realname, YEAR ( `join` ) AS `year`
+        FROM zt_user
+        WHERE deleted = '0'
+            AND `join` IS NOT NULL
+            AND `join` > '0000-00-00'
     ) AS t2 ON t1.`year` = t2.`year`
- WHERE t2.account IS NOT NULL
+WHERE t2.account IS NOT NULL
 EOT
 ,
     'settings'  => array
