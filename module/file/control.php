@@ -77,6 +77,18 @@ class file extends control
         if(!isset($file[0]) or strpos(",{$this->config->file->allowed},", ",{$file[0]['extension']},") === false) return $this->send(array('result' => 'fail', 'message' => $this->lang->file->errorFileFormat));
 
         $file = $file[0];
+        if($objectType || $objectID)
+        {
+            $objectTable  = zget($this->config->objectTables, $objectType, '');
+            $targetObject = $objectTable ? $this->dao->findById($objectID)->from($objectTable)->fetch() : false;
+            $targetFile   = new stdclass();
+            $targetFile->objectType = $objectType;
+            $targetFile->objectID   = $objectID;
+            $targetFile->extra      = $extra;
+            $targetFile->addedBy    = $this->app->user->account;
+            if(empty($targetObject) || !$this->file->checkPriv($targetFile)) return $this->send(array('result' => 'fail', 'message' => $this->lang->file->accessDenied));
+        }
+
         if($file)
         {
             if($file['size'] == 0)
