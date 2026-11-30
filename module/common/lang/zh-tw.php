@@ -320,6 +320,10 @@ $lang->devops->os           = '系统版本';
 
 $lang->admin->system     = '系統';
 $lang->admin->entry      = '應用';
+
+$lang->admin->entryApp      = '應用';
+$lang->admin->entryApiToken = 'API憑證';
+
 $lang->admin->data       = '數據';
 $lang->admin->cron       = '定時';
 $lang->admin->buildIndex = '重建索引';

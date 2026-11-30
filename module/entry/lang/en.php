@@ -6,6 +6,9 @@ $lang->entry->webhook = 'Webhook';
 $lang->entry->log     = 'Effort';
 $lang->entry->setting = 'Settings';
 
+$lang->entry->apiToken     = 'API Credentials';
+$lang->entry->apiTokenList = 'API Credential List';
+
 $lang->entry->browse    = 'View Application';
 $lang->entry->create    = 'Add Application';
 $lang->entry->edit      = 'Edit Application';
@@ -29,9 +32,31 @@ $lang->entry->url         = 'Request URL';
 $lang->entry->calledTime  = 'Call Time';
 $lang->entry->deleted     = 'Deleted';
 
-$lang->entry->confirmDelete = 'Are you sure you want to delete this application?';
-$lang->entry->help          = 'Help';
-$lang->entry->notify        = 'Notification';
+$lang->entry->tokenPrefix  = 'Token Prefix';
+$lang->entry->status       = 'Status';
+$lang->entry->expiresAt    = 'Expires At';
+$lang->entry->lastUsedAt   = 'Last Used';
+$lang->entry->neverExpires = 'Never expires';
+$lang->entry->revoke       = 'Revoke';
+
+$lang->entry->confirmDelete      = 'Are you sure you want to delete this application?';
+$lang->entry->confirmRevoke      = 'Are you sure you want to revoke this API credential? Clients using it will no longer be able to access the API.';
+$lang->entry->revokeSuccess      = 'API credential revoked.';
+$lang->entry->revokeFailed       = 'Failed to revoke the API credential.';
+$lang->entry->tokenNotFound      = 'API credential not found.';
+$lang->entry->tokenNotRevocable  = 'This API credential is no longer active and cannot be revoked.';
+$lang->entry->apiTokenNotice     = 'Issued via /tokens or /user/login. Only digests are stored.';
+$lang->entry->apiTokenEmpty      = 'No API credentials found.';
+$lang->entry->apiTokenStatusList = array
+(
+    'active'  => 'Active',
+    'expired' => 'Expired',
+    'revoked' => 'Revoked',
+);
+
+$lang->entry->featureBar['apiToken'] = array('all' => $lang->all) + $lang->entry->apiTokenStatusList;
+$lang->entry->help                   = 'Help';
+$lang->entry->notify                 = 'Notification';
 
 $lang->entry->helpLink   = 'https://www.zentao.net/book/zentaopmshelp/integration-287.html';
 $lang->entry->notifyLink = 'https://www.zentao.net/book/zentaopmshelp/301.html';

@@ -5,6 +5,8 @@ $config->entry->create->requiredFields = 'name,code,account,key';
 $config->entry->edit = new stdclass();
 $config->entry->edit->requiredFields = 'name,code,account,key';
 
+$config->entry->queryModule['apiToken'] = 'entryApiToken';
+
 $config->entry->errcode['PARAM_CODE_MISSING']    = 401;
 $config->entry->errcode['PARAM_TOKEN_MISSING']   = 401;
 $config->entry->errcode['SESSION_CODE_MISSING']  = 401;

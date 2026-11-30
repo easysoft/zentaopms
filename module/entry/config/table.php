@@ -57,6 +57,54 @@ $config->entry->dtable->fieldList['actions']['type']  = 'actions';
 $config->entry->dtable->fieldList['actions']['list']  = $config->entry->actionList;
 $config->entry->dtable->fieldList['actions']['menu']  = array_keys($config->entry->actionList);
 
+$config->entry->apiToken = new stdclass();
+$config->entry->apiToken->dtable = new stdclass();
+$config->entry->apiToken->dtable->fieldList['id']['name']        = 'id';
+$config->entry->apiToken->dtable->fieldList['id']['title']       = $lang->idAB;
+$config->entry->apiToken->dtable->fieldList['id']['type']        = 'id';
+$config->entry->apiToken->dtable->fieldList['id']['sortType']    = true;
+$config->entry->apiToken->dtable->fieldList['id']['fixed']       = 'left';
+
+$config->entry->apiToken->dtable->fieldList['account']['name']     = 'account';
+$config->entry->apiToken->dtable->fieldList['account']['title']    = $lang->entry->account;
+$config->entry->apiToken->dtable->fieldList['account']['type']     = 'user';
+$config->entry->apiToken->dtable->fieldList['account']['sortType'] = true;
+
+$config->entry->apiToken->dtable->fieldList['tokenPrefix']['name']     = 'tokenPrefix';
+$config->entry->apiToken->dtable->fieldList['tokenPrefix']['title']    = $lang->entry->tokenPrefix;
+$config->entry->apiToken->dtable->fieldList['tokenPrefix']['type']     = 'text';
+$config->entry->apiToken->dtable->fieldList['tokenPrefix']['sortType'] = true;
+
+$config->entry->apiToken->dtable->fieldList['status']['title']    = $lang->entry->status;
+$config->entry->apiToken->dtable->fieldList['status']['type']     = 'html';
+$config->entry->apiToken->dtable->fieldList['status']['sortType'] = false;
+
+$config->entry->apiToken->dtable->fieldList['expiresAt']['name']     = 'expiresAt';
+$config->entry->apiToken->dtable->fieldList['expiresAt']['title']    = $lang->entry->expiresAt;
+$config->entry->apiToken->dtable->fieldList['expiresAt']['type']     = 'text';
+$config->entry->apiToken->dtable->fieldList['expiresAt']['sortType'] = true;
+
+$config->entry->apiToken->dtable->fieldList['lastUsedAt']['name']     = 'lastUsedAt';
+$config->entry->apiToken->dtable->fieldList['lastUsedAt']['title']    = $lang->entry->lastUsedAt;
+$config->entry->apiToken->dtable->fieldList['lastUsedAt']['type']     = 'text';
+$config->entry->apiToken->dtable->fieldList['lastUsedAt']['sortType'] = true;
+
+$config->entry->apiToken->dtable->fieldList['createdBy']['name']     = 'createdBy';
+$config->entry->apiToken->dtable->fieldList['createdBy']['title']    = $lang->entry->createdBy;
+$config->entry->apiToken->dtable->fieldList['createdBy']['type']     = 'user';
+$config->entry->apiToken->dtable->fieldList['createdBy']['sortType'] = true;
+
+$config->entry->apiToken->dtable->fieldList['createdDate']['name']     = 'createdDate';
+$config->entry->apiToken->dtable->fieldList['createdDate']['title']    = $lang->entry->createdDate;
+$config->entry->apiToken->dtable->fieldList['createdDate']['type']     = 'text';
+$config->entry->apiToken->dtable->fieldList['createdDate']['sortType'] = true;
+
+$config->entry->apiToken->dtable->fieldList['actions']['title']    = $lang->actions;
+$config->entry->apiToken->dtable->fieldList['actions']['type']     = 'html';
+$config->entry->apiToken->dtable->fieldList['actions']['sortType'] = false;
+$config->entry->apiToken->dtable->fieldList['actions']['width']    = '100px';
+$config->entry->apiToken->dtable->fieldList['actions']['fixed']    = 'right';
+
 $config->entry->log = new stdclass();
 $config->entry->log->dtable = new stdclass();
 $config->entry->log->dtable->fieldList['id']['name']     = 'id';

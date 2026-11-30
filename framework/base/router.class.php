@@ -473,6 +473,14 @@ class baseRouter
     protected $olapServiceInstance = null;
 
     /**
+     * 当前请求的长期 API Token 服务实例。
+     *
+     * @var apiTokenService|null
+     * @access protected
+     */
+    protected $apiTokenServiceInstance = null;
+
+    /**
      * 是否正在保存错误日志，防止递归记录。
      * Whether is saving error log, prevent recursion.
      *
@@ -565,6 +573,8 @@ class baseRouter
         logServiceLoader::register();
         require_once $this->basePath . 'service/olap/service.loader.php';
         olapServiceLoader::register();
+        require_once $this->basePath . 'service/apitoken/service.loader.php';
+        apiTokenServiceLoader::register();
         $this->loadMainConfig();
 
         $this->loadClass('front',  $static = true);
@@ -1282,11 +1292,40 @@ class baseRouter
     {
         if(defined('SESSION_STARTED')) return;
 
-        /* API session use tmp/apisession directory. */
-        $apiMode = $this->apiVersion && !isset($_GET[$this->config->sessionVar]);
+        $requestApiToken = $this->getRequestApiToken();
+        $isLongApiToken  = str_starts_with($requestApiToken, 'at_');
+        $apiMode         = $this->apiVersion && !isset($_GET[$this->config->sessionVar]);
+        $isSessionToken  = str_starts_with($requestApiToken, 'ss_');
+        $isRejectedToken = $apiMode && $requestApiToken !== '' && !$isLongApiToken && !$isSessionToken;
 
-        /* If token has ss_, auth by session, not token. */
-        $useToken = $apiMode && (!isset($_SERVER['HTTP_TOKEN']) || substr($_SERVER['HTTP_TOKEN'], 0, 3) !== 'ss_');
+        /* 非 at_ / ss_ 的历史 API Token 不再兼容 apisession。 */
+        if($isRejectedToken)
+        {
+            $_SESSION        = array();
+            $this->sessionID = '';
+            define('SESSION_STARTED', true);
+            return;
+        }
+
+        /* 长期 API Token 使用数据库认证和请求级用户上下文，不启动 PHP Session。 */
+        if($isLongApiToken)
+        {
+            $authentication = $this->service('apitoken')->authenticate($requestApiToken);
+
+            $_SESSION = array();
+            if($authentication && isset($authentication->user))
+            {
+                $_SESSION['user']       = $authentication->user;
+                $_SESSION['authSource'] = 'api_token';
+            }
+
+            $this->sessionID = '';
+            define('SESSION_STARTED', true);
+            return;
+        }
+
+        /* API login and ss_ session tokens keep the existing Session behavior. */
+        $useToken = $apiMode && !$isSessionToken;
 
         if(ini_get('session.save_handler') == 'files' || $useToken)
         {
@@ -1317,9 +1356,9 @@ class baseRouter
 
         $this->sessionID = isset($ztSessionHandler) ? $ztSessionHandler->getSessionID() : session_id();
 
-        if(isset($_SERVER['HTTP_TOKEN'])) // If request header has token, use it as session for authentication.
+        if($requestApiToken !== '') // If request header has token, use it as session for authentication.
         {
-            $tokenSession = $_SERVER['HTTP_TOKEN'];
+            $tokenSession = $requestApiToken;
             if(substr($tokenSession, 0, 3) === 'ss_') $tokenSession = substr($tokenSession, 3);
 
             helper::restartSession($tokenSession);
@@ -1331,6 +1370,23 @@ class baseRouter
         }
 
         define('SESSION_STARTED', true);
+    }
+
+    /**
+     * 读取请求头中的 API Token。
+     * Get API token.
+     *
+     * @access public
+     * @return string
+     */
+    public function getRequestApiToken(): string
+    {
+        $token = isset($_SERVER['HTTP_TOKEN']) && is_string($_SERVER['HTTP_TOKEN']) ? trim($_SERVER['HTTP_TOKEN']) : '';
+        if($token !== '') return $token;
+
+        $authorization = $_SERVER['HTTP_AUTHORIZATION'] ?? $_SERVER['REDIRECT_HTTP_AUTHORIZATION'] ?? '';
+        if(!is_string($authorization) || stripos($authorization, 'Bearer ') !== 0) return '';
+        return trim(substr($authorization, 7));
     }
 
     /**
@@ -2861,6 +2917,7 @@ class baseRouter
     {
         if(strtolower($name) === 'log')  return $this->logService();
         if(strtolower($name) === 'olap') return $this->olapService();
+        if(strtolower($name) === 'apitoken') return $this->apiTokenService();
         throw new RuntimeException("Unknown service: {$name}");
     }
 
@@ -2892,6 +2949,21 @@ class baseRouter
             $this->olapServiceInstance = new olapService($this);
         }
         return $this->olapServiceInstance;
+    }
+
+    /**
+     * 获取当前请求的长期 API Token 服务。
+     *
+     * @access public
+     * @return apiTokenService
+     */
+    public function apiTokenService(): apiTokenService
+    {
+        if(!$this->apiTokenServiceInstance instanceof apiTokenService)
+        {
+            $this->apiTokenServiceInstance = new apiTokenService($this->dao);
+        }
+        return $this->apiTokenServiceInstance;
     }
 
     /**

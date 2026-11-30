@@ -6,6 +6,9 @@ $lang->entry->webhook = 'Webhook';
 $lang->entry->log     = 'Log';
 $lang->entry->setting = 'Einstellungen';
 
+$lang->entry->apiToken     = 'API-Zugangsdaten';
+$lang->entry->apiTokenList = 'API-Zugangsdaten';
+
 $lang->entry->browse    = 'Durchsuchen';
 $lang->entry->create    = 'Erstellen';
 $lang->entry->edit      = 'Bearbeiten';
@@ -29,9 +32,31 @@ $lang->entry->url         = 'Request URL';
 $lang->entry->calledTime  = 'Called Time';
 $lang->entry->deleted     = 'Deleted';
 
-$lang->entry->confirmDelete = 'Möchten Sie diesen Eintrag löschen?';
-$lang->entry->help          = 'Hilfe';
-$lang->entry->notify        = 'Notification';
+$lang->entry->tokenPrefix  = 'Token-Präfix';
+$lang->entry->status       = 'Status';
+$lang->entry->expiresAt    = 'Läuft ab am';
+$lang->entry->lastUsedAt   = 'Zuletzt verwendet';
+$lang->entry->neverExpires = 'Läuft nicht ab';
+$lang->entry->revoke       = 'Widerrufen';
+
+$lang->entry->confirmDelete      = 'Möchten Sie diesen Eintrag löschen?';
+$lang->entry->confirmRevoke      = 'Möchten Sie diese API-Zugangsdaten widerrufen? Clients können danach nicht mehr auf die API zugreifen.';
+$lang->entry->revokeSuccess      = 'API-Zugangsdaten wurden widerrufen.';
+$lang->entry->revokeFailed       = 'API-Zugangsdaten konnten nicht widerrufen werden.';
+$lang->entry->tokenNotFound      = 'API-Zugangsdaten nicht gefunden.';
+$lang->entry->tokenNotRevocable  = 'Diese API-Zugangsdaten sind nicht mehr aktiv und können nicht widerrufen werden.';
+$lang->entry->apiTokenNotice     = 'API-Zugangsdaten werden über APIv1 /tokens oder APIv2 /user/login ausgegeben. Es wird nur der Digest gespeichert; der Klartext wird nie angezeigt.';
+$lang->entry->apiTokenEmpty      = 'Keine API-Zugangsdaten gefunden.';
+$lang->entry->apiTokenStatusList = array
+(
+    'active'  => 'Aktiv',
+    'expired' => 'Abgelaufen',
+    'revoked' => 'Widerrufen',
+);
+
+$lang->entry->featureBar['apiToken'] = array('all' => $lang->all) + $lang->entry->apiTokenStatusList;
+$lang->entry->help                   = 'Hilfe';
+$lang->entry->notify                 = 'Notification';
 
 $lang->entry->helpLink   = 'https://www.zentao.pm/book/zentaomanual/scrum-tool-open-source-integrate-third-party-application-221.html';
 $lang->entry->notifyLink = 'https://www.zentao.net/book/zentaopmshelp/301.html';

@@ -367,18 +367,6 @@ class helper extends baseHelper
     }
 
     /**
-     * 检查是否启用APCu。
-     * Check if APCu is enabled.
-     *
-     * @access public
-     * @return bool
-     */
-    public static function isAPCuEnabled(): bool
-    {
-        return extension_loaded('apcu') && function_exists('apcu_enabled') && apcu_enabled();
-    }
-
-    /**
      * 检查条件是否成立。
      *
      * @param  mixed  $value1
