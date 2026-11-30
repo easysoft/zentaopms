@@ -318,17 +318,6 @@ class productTao extends productModel
         return implode(',', $append);
     }
 
-    #region
-    # 入参：programID（项目集 ID）、lineName（产品线名称）
-    # 现状：创建产品和创建产品线都需要按项目集及名称查询已有产品线，查询条件必须保持一致。
-    #
-    # 处理流程（伪代码）：
-    #   校验项目集 ID 和产品线名称；
-    #   根据系统模式计算产品线 root，并转义产品线名称；
-    #   查询同 root、同名称的产品线，按 deleted、id 排序，优先返回未删除记录；
-    #   没有匹配记录时返回 false。
-    #
-    #endregion
     /**
      * 按项目集和名称查询产品线。
      * Fetch a product line by program and name.
@@ -340,6 +329,15 @@ class productTao extends productModel
      */
     protected function fetchLineByName(int $programID, string $lineName)
     {
+        if($programID < 0 || empty($lineName)) return false;
+
+        $lineRoot = in_array($this->config->systemMode, array('ALM', 'PLM')) && helper::hasFeature('program') ? $programID : 0;
+        return $this->dao->select('id, deleted')->from(TABLE_MODULE)
+            ->where('type')->eq('line')
+            ->andWhere('root')->eq($lineRoot)
+            ->andWhere('name')->eq(htmlSpecialString($lineName))
+            ->orderBy('deleted,id')
+            ->fetch();
     }
 
     /**
@@ -356,16 +354,24 @@ class productTao extends productModel
         if($programID < 0) return false;
         if(empty($lineName)) return false;
 
+        /* 区分未删除和已删除的同名记录，避免误复用已删除的产品线。 */
+        $existedLine = $this->fetchLineByName($programID, $lineName);
+        if($existedLine)
+        {
+            if($existedLine->deleted)
+            {
+                dao::$errors['lineName'] = sprintf($this->lang->product->nameIsDuplicated, htmlSpecialString($lineName));
+                return false;
+            }
+            return (int)$existedLine->id;
+        }
+
         $line = new stdClass();
         $line->type   = 'line';
         $line->parent = 0;
         $line->grade  = 1;
         $line->name   = htmlSpecialString($lineName);
         $line->root   = in_array($this->config->systemMode, array('ALM', 'PLM')) && helper::hasFeature('program') ? $programID : 0;
-
-        /* TODO：创建产品线前调用 fetchLineByName() 区分未删除和已删除的同名记录，避免误复用已删除的产品线。 */
-        $existedLineID = (int)$this->dao->select('id')->from(TABLE_MODULE)->where('type')->eq('line')->andWhere('root')->eq($line->root)->andWhere('name')->eq($line->name)->fetch('id');
-        if($existedLineID) return $existedLineID;
 
         $this->dao->insert(TABLE_MODULE)->data($line)->exec();
         if(dao::isError()) return false;

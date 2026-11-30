@@ -374,7 +374,16 @@ class productModel extends model
      */
     public function create(object $product, string $lineName = ''): int|false
     {
-        /* TODO：创建产品前调用 fetchLineByName() 检查已删除的同名产品线，避免后续创建产品线失败时残留未正确关联产品线的产品数据。 */
+        if(!empty($lineName))
+        {
+            /* 创建产品前检查已删除的同名产品线，避免创建产品线失败后残留未正确关联产品线的产品数据。 */
+            $existedLine = $this->productTao->fetchLineByName((int)zget($product, 'program', 0), $lineName);
+            if(!empty($existedLine) && $existedLine->deleted)
+            {
+                dao::$errors['lineName'] = sprintf($this->lang->product->nameIsDuplicated, htmlSpecialString($lineName));
+                return false;
+            }
+        }
 
         /* Insert product and get the product ID. */
         $this->lang->error->unique = $this->lang->error->repeat;
