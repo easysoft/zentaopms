@@ -58,10 +58,10 @@ class zaiTestAPIServer
         return $setting;
     }
 
-    public function respond($data, int $status = 200): void
+    public function respond($data, int $status = 200, string $location = ''): void
     {
         $responses = json_decode(file_get_contents($this->responseFile), true) ?: array();
-        $responses[] = array('status' => $status, 'data' => $data);
+        $responses[] = array('status' => $status, 'data' => $data, 'location' => $location);
         file_put_contents($this->responseFile, json_encode($responses), LOCK_EX);
     }
 

@@ -19,6 +19,14 @@ class zai extends control
      */
     public function setting($mode = 'view')
     {
+        if($mode === 'check')
+        {
+            if($_SERVER['REQUEST_METHOD'] !== 'POST') return $this->send(array('result' => 'fail', 'message' => $this->lang->zai->onlyPostRequest));
+
+            $setting = (object)array('host' => $_POST['host'] ?? '', 'port' => $_POST['port'] ?? '');
+            return $this->send($this->zai->checkConnection($setting));
+        }
+
         if(!empty($_POST))
         {
             $setting = new stdClass();

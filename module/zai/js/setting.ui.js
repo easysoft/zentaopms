@@ -3,14 +3,14 @@ window.startTestConnection = async () =>
     $('#zaiSettingForm').addClass('is-checking').addClass('is-checked').find('.form-actions .btn').attr('disabled', 'disabled');
     try
     {
-        await $.getLib('md5.js', {root: config.webRoot + 'js/'});
-
         const formHelper = zui.formHelper('#zaiSettingForm');
         const host       = formHelper.getFieldVal('host');
         const port       = formHelper.getFieldVal('port');
         const appID      = formHelper.getFieldVal('appID');
         const apiKey     = formHelper.getFieldVal('apiKey');
         const userID     = config.account;
+
+        await $.getLib('md5.js', {root: config.webRoot + 'js/'});
 
         const createToken = token => () =>
         {
@@ -59,6 +59,24 @@ window.startTestConnection = async () =>
                 return tokenPromise.finally(() => {tokenPromise = undefined;});
             } : '',
             adminToken: apiKey ? createToken(apiKey) : '',
+            customDoctor: async (_store, addDetail) =>
+            {
+                const detail = {type: 'zentaoServer', name: zaiServerConnection, pass: false, message: zaiCheckNoResult};
+                try
+                {
+                    const result = await $.post($.createLink('zai', 'setting', 'mode=check'), {host, port: port ?? ''}, 'json');
+                    if(['success', 'fail'].includes(result?.result) && typeof result.message === 'string' && result.message.trim())
+                    {
+                        detail.pass    = result.result === 'success';
+                        detail.message = result.message;
+                    }
+                }
+                catch(error)
+                {
+                    detail.error = error;
+                }
+                addDetail(detail);
+            },
         };
         const store  = new zui.ZAIStore(storeConf);
         const doctor = $('#zaiDoctor').zui();
@@ -68,5 +86,8 @@ window.startTestConnection = async () =>
     {
         zui.Modal.showError({error: error});
     }
-    $('#zaiSettingForm').removeClass('is-checking').find('.form-actions .btn').attr('disabled', null);
+    finally
+    {
+        $('#zaiSettingForm').removeClass('is-checking').find('.form-actions .btn').attr('disabled', null);
+    }
 };

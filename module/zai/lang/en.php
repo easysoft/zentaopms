@@ -9,6 +9,11 @@ $lang->zai->apiKey     = 'API Key';
 $lang->zai->addSetting = 'Add ZAI Setting';
 
 $lang->zai->testConnection           = 'Test Connection';
+$lang->zai->serverConnection         = 'ZenTao server connection to ZAI';
+$lang->zai->serverConnectionSuccess  = 'Connected to ZAI version %s.';
+$lang->zai->serverConnectionFailed   = 'The ZenTao server could not connect to the ZAI server to read its version. Make sure the ZenTao server can also reach the ZAI server.';
+$lang->zai->checkNoResult            = 'Could not retrieve the test result. Please try again.';
+$lang->zai->invalidServerAddress     = 'Enter a valid host and port. The port is optional.';
 $lang->zai->configurationUnavailable = 'ZAI configuration unavailable.';
 $lang->zai->illegalZentaoUser        = 'Illegal Zentao user!';
 $lang->zai->onlyPostRequest          = 'This operation only supports POST requests.';
