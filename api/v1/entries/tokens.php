@@ -47,7 +47,9 @@ class tokensEntry extends baseEntry
         if($user)
         {
             $this->user->login($user, $addAction);
-            return $this->send(201, array('token' => session_id()));
+            $token = $this->app->service('apitoken')->issue($user->account, $user->account);
+            if($token === false) return $this->sendError(500, 'Failed to issue API token.');
+            return $this->send(201, array('token' => $token));
         }
 
         $fails = $this->user->failPlus($account);

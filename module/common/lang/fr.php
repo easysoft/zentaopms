@@ -517,6 +517,10 @@ $lang->resourceManage->common = 'Resources';
 $lang->admin->module      = 'Module';
 $lang->admin->system      = 'System';
 $lang->admin->entry       = 'Access ZenTao';
+
+$lang->admin->entryApp      = 'Entry';
+$lang->admin->entryApiToken = 'API Credentials';
+
 $lang->admin->data        = 'Data';
 $lang->admin->cron        = 'Cron';
 $lang->admin->buildIndex  = 'Full Text Search';

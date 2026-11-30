@@ -20,7 +20,10 @@ cid=166178
 - 过期租约可被回收 @1
 - Web 模式可以取得执行租约 @1
 - Web 模式可以看到自己处于活动状态 @1
+- Daemon 模式可以接管 Web 执行租约 @1
+- Daemon 活动时 Web 模式被拒绝 @1
 - Runtime 接管后 Web 模式被拒绝 @1
+- Runtime 接管后 Daemon 模式被拒绝 @1
 - Runtime 活动时 Web 重启不会清空模式租约 @active
 
 */
@@ -71,8 +74,12 @@ r($cron->reapExpiredTasksTest()) && p() && e('1');
 
 r($cron->acquireExecutionModeTest('web', 'test:web-runner')) && p() && e('1');
 r($cron->executionModeActiveTest('web')) && p() && e('1');
+r($cron->acquireExecutionModeTest('daemon', 'test:daemon-runner')) && p() && e('1');
+r($cron->executionModeActiveTest('daemon')) && p() && e('1');
+r(!$cron->acquireExecutionModeTest('web', 'test:web-runner')) && p() && e('1');
 
 $tester->dbh->exec("UPDATE zt_servernode SET role = 'runtime', state = 'active', leaderEnd = DATE_ADD(NOW(), INTERVAL 1 MINUTE), tokenHash = SHA2('runtime:1', 256), version = '9' WHERE nodeID = '__cron_mode__'");
 r(!$cron->acquireExecutionModeTest('web', 'test:web-runner')) && p() && e('1');
+r(!$cron->acquireExecutionModeTest('daemon', 'test:daemon-runner')) && p() && e('1');
 $restartResult = $cron->restartCronTest(0);
 r($restartResult['modeState']) && p() && e('active');

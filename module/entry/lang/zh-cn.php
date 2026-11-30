@@ -6,6 +6,9 @@ $lang->entry->webhook = 'Webhook';
 $lang->entry->log     = '日志';
 $lang->entry->setting = '设置';
 
+$lang->entry->apiToken     = 'API凭证';
+$lang->entry->apiTokenList = 'API凭证列表';
+
 $lang->entry->browse    = '浏览应用';
 $lang->entry->create    = '添加应用';
 $lang->entry->edit      = '编辑应用';
@@ -29,9 +32,31 @@ $lang->entry->url         = '请求地址';
 $lang->entry->calledTime  = '调用时间';
 $lang->entry->deleted     = '已删除';
 
-$lang->entry->confirmDelete = '您确认要删除该应用吗？';
-$lang->entry->help          = '使用说明';
-$lang->entry->notify        = '消息通知';
+$lang->entry->tokenPrefix  = 'Token前缀';
+$lang->entry->status       = '状态';
+$lang->entry->expiresAt    = '过期时间';
+$lang->entry->lastUsedAt   = '最近使用';
+$lang->entry->neverExpires = '永不过期';
+$lang->entry->revoke       = '撤销';
+
+$lang->entry->confirmDelete      = '您确认要删除该应用吗？';
+$lang->entry->confirmRevoke      = '您确认要撤销该API凭证吗？撤销后使用该凭证的客户端将无法继续访问。';
+$lang->entry->revokeSuccess      = 'API凭证已撤销。';
+$lang->entry->revokeFailed       = 'API凭证撤销失败。';
+$lang->entry->tokenNotFound      = 'API凭证不存在。';
+$lang->entry->tokenNotRevocable  = '该API凭证已经失效，无法撤销。';
+$lang->entry->apiTokenNotice     = 'API凭证由 APIv1 /tokens 或 APIv2 /user/login 签发。系统只保存凭证摘要，不展示凭证明文。';
+$lang->entry->apiTokenEmpty      = '暂无API凭证。';
+$lang->entry->apiTokenStatusList = array
+(
+    'active'  => '有效',
+    'expired' => '已过期',
+    'revoked' => '已撤销',
+);
+
+$lang->entry->featureBar['apiToken'] = array('all' => $lang->all) + $lang->entry->apiTokenStatusList;
+$lang->entry->help                   = '使用说明';
+$lang->entry->notify                 = '消息通知';
 
 $lang->entry->helpLink   = 'https://www.zentao.net/book/zentaopmshelp/integration-287.html';
 $lang->entry->notifyLink = 'https://www.zentao.net/book/zentaopmshelp/301.html';

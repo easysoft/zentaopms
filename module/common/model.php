@@ -302,6 +302,14 @@ class commonModel extends model
         if($this->session->user)
         {
             $this->app->user = $this->session->user;
+            if($this->session->authSource === 'api_token')
+            {
+                $user         = $this->app->user;
+                $user->groups = $this->loadModel('user')->getGroups($user->account);
+                $user->admin  = strpos($this->app->company->admins, ",{$user->account},") !== false;
+                $this->session->set('user', $user);
+                $this->app->user = $this->session->user;
+            }
         }
         elseif($this->app->company->guest || (PHP_SAPI == 'cli' && (!isset($_SERVER['RR_MODE']) || $_SERVER['RR_MODE'] == 'jobs')))
         {

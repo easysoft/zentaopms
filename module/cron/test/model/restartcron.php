@@ -12,6 +12,7 @@ cid=15886
 - 重启后执行模式被释放 @stopped
 - 消费者租约被释放 @0
 - 保留节点仍存在 @2
+- 保留执行模式时 daemon 状态不被释放 @active
 
 */
 include dirname(__FILE__, 5) . '/test/lib/init.php';
@@ -34,3 +35,7 @@ r($result['consumerCount']) && p() && e('0');
 
 $resultCount = (int)$tester->dbh->query("SELECT COUNT(1) FROM zt_servernode WHERE nodeID IN ('__cron_mode__', '__runtime_scheduler__')")->fetchColumn();
 r($resultCount) && p() && e('2');
+
+$tester->dbh->exec("UPDATE zt_servernode SET role = 'daemon', state = 'active', leaderEnd = DATE_ADD(NOW(), INTERVAL 1 MINUTE) WHERE nodeID = '__cron_mode__'");
+$result = $cronTest->restartCronTest(0, true);
+r($result['modeState']) && p() && e('active');

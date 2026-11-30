@@ -237,6 +237,18 @@ class baseHelper
     }
 
     /**
+     * 检查是否启用APCu。
+     * Check if APCu is enabled.
+     *
+     * @access public
+     * @return bool
+     */
+    public static function isAPCuEnabled(): bool
+    {
+        return extension_loaded('apcu') && function_exists('apcu_enabled') && apcu_enabled();
+    }
+
+    /**
      * 使用helper::import()来引入文件，不要直接使用include或者require.
      * Using helper::import() to import a file, instead of include or require.
      *

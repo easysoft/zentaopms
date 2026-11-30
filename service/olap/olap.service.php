@@ -1,6 +1,6 @@
 <?php
 /**
- * 独立 OLAP sidecar 服务门面。
+ * 分析引擎与 zentao-daemon 后台服务门面。
  */
 class olapService
 {
@@ -1048,7 +1048,7 @@ class olapService
     }
 
     /**
-     * 确保本机 manager 和 sidecar 使用当前配置运行。
+     * 确保本机 zentao-daemon 的 OLAP 与队列服务使用当前配置运行。
      *
      * @param  int|null    $port
      * @param  string|null $dataRoot
@@ -1066,17 +1066,64 @@ class olapService
         }
 
         $this->restartManagerIfBinaryChanged();
+        $appRoot = rtrim((string)$this->app->getBasePath(), '/\\');
+        $runner  = $appRoot . DIRECTORY_SEPARATOR . 'bin' . DIRECTORY_SEPARATOR . 'php' . DIRECTORY_SEPARATOR . 'cron-runner.php';
+        $phpCLI  = $this->phpCLI();
+        $cronEnabled  = !isset($this->app->config->global->cron) || !empty($this->app->config->global->cron);
+        $queueEnabled = $cronEnabled && is_file($runner) && $phpCLI !== '';
+        $this->app->loadConfig('cron');
+        $queueWorkers = max(1, (int)($this->app->config->cron->maxConsumer ?? 4));
+        $queueSleep   = max(1, (int)($this->app->config->cron->runnerSleep ?? 5));
         $result = $this->runJSONCommand(array(
             'ensure',
             '--port', (string)($port ?? olapConfig::port()),
             '--data-root', $dataRoot,
+            '--queue-enabled=' . ($queueEnabled ? 'true' : 'false'),
+            '--queue-workers', (string)$queueWorkers,
+            '--queue-sleep', (string)$queueSleep,
+            '--app-root', $appRoot,
+            '--php-binary', $phpCLI,
         ), 45);
         if(isset($result['error'])) $this->lastError = $result['error'];
         return $result;
     }
 
     /**
-     * 获取本机 manager 和 sidecar 状态。
+     * 仅重启 zentao-daemon 管理的持久队列进程组。
+     *
+     * 新版本 Manager 会保留 OLAP sidecar；升级前启动的旧 Manager 不识别
+     * restart-queue 操作时，回退到重启整个 Manager。
+     *
+     * @access public
+     * @return array
+     */
+    public function restartDaemonQueue(): array
+    {
+        $this->restartManagerIfBinaryChanged();
+        $status = $this->managerStatus(2);
+        if(isset($status['error'])) return $this->ensureRuntime();
+
+        $result = $this->runJSONCommand(array('restart-queue'), 60);
+        if(!isset($result['error']))
+        {
+            $this->lastError = '';
+            return $result;
+        }
+
+        $error = (string)$result['error'];
+        if(!str_contains($error, 'unknown_operation') && !str_contains($error, 'unsupported zentao-daemon manager operation'))
+        {
+            $this->lastError = $error;
+            return $result;
+        }
+
+        $this->stopManagerAndWait();
+        $this->lastError = '';
+        return $this->ensureRuntime();
+    }
+
+    /**
+     * 获取本机 zentao-daemon 状态。
      *
      * @param  int $timeout
      * @access public
@@ -1084,7 +1131,7 @@ class olapService
      */
     public function managerStatus(int $timeout = 5): array
     {
-        $result = $this->runJSONCommand(array('manager-status'), $timeout);
+        $result = $this->runJSONCommand(array('status'), $timeout);
         if(isset($result['error'])) $this->lastError = $result['error'];
         return $result;
     }
@@ -1132,7 +1179,7 @@ class olapService
     }
 
     /**
-     * 调用当前发布目录中的 olap 二进制获取节点运行状态。
+     * 调用当前发布目录中的 zentao-daemon 获取节点运行状态。
      *
      * @access public
      * @return array
@@ -1158,13 +1205,14 @@ class olapService
             'healthy'   => !empty($service['healthy']),
             'port'      => (int)($service['port'] ?? 0),
             'pid'       => (int)($service['pid'] ?? 0),
+            'queue'     => is_array($result['queue'] ?? null) ? $result['queue'] : array(),
             'manager'   => $result,
             'binary'    => $result['binary'],
         );
     }
 
     /**
-     * 执行 olap 子命令并按 JSON 解析结果。
+     * 执行 zentao-daemon 子命令并按 JSON 解析结果。
      *
      * @param  array $arguments
      * @param  int   $timeout
@@ -1176,7 +1224,7 @@ class olapService
         $binary = $this->binaryPath();
         if(!is_file($binary) || !is_executable($binary))
         {
-            return array('running' => false, 'available' => false, 'error' => 'olap_binary_missing', 'binary' => $binary);
+            return array('running' => false, 'available' => false, 'error' => 'daemon_binary_missing', 'binary' => $binary);
         }
 
         $command = array_merge(array($binary), $arguments);
@@ -1184,7 +1232,7 @@ class olapService
         $process = @proc_open($command, $descriptors, $pipes, null, null, array('bypass_shell' => true));
         if(!is_resource($process))
         {
-            return array('running' => false, 'available' => true, 'error' => 'olap_command_spawn_failed', 'binary' => $binary);
+            return array('running' => false, 'available' => true, 'error' => 'daemon_command_spawn_failed', 'binary' => $binary);
         }
 
         stream_set_blocking($pipes[1], false);
@@ -1214,7 +1262,7 @@ class olapService
         $status = json_decode(trim($stdout), true);
         if(!is_array($status))
         {
-            return array('running' => false, 'available' => true, 'error' => trim($stderr) ?: 'olap_command_invalid_output', 'binary' => $binary);
+            return array('running' => false, 'available' => true, 'error' => trim($stderr) ?: 'daemon_command_invalid_output', 'binary' => $binary);
         }
         $status['available'] = true;
         $status['binary']    = $binary;
@@ -1507,8 +1555,24 @@ class olapService
 
     private function binaryPath(): string
     {
-        $name = PHP_OS_FAMILY === 'Windows' ? 'olap.exe' : 'olap';
+        $name = PHP_OS_FAMILY === 'Windows' ? 'zentao-daemon.exe' : 'zentao-daemon';
         return $this->app->getBasePath() . 'bin' . DIRECTORY_SEPARATOR . $name;
+    }
+
+    /**
+     * 获取可执行 PHP CLI，供 daemon 启动持久队列 runner。
+     *
+     * @access private
+     * @return string
+     */
+    private function phpCLI(): string
+    {
+        $configured = trim((string)getenv('ZENTAO_PHP_CLI'));
+        if($configured !== '') return $configured;
+
+        $name = PHP_OS_FAMILY === 'Windows' ? 'php.exe' : 'php';
+        $path = rtrim((string)PHP_BINDIR, '/\\') . DIRECTORY_SEPARATOR . $name;
+        return is_file($path) ? $path : '';
     }
 
     private function retireExcludedTables(): void
@@ -1550,7 +1614,19 @@ class olapService
         $binaryAt  = @filemtime($this->binaryPath());
         if($startedAt === false || $binaryAt === false || $binaryAt <= $startedAt + 1) return;
 
-        $this->runJSONCommand(array('manager-stop'), 15);
+        $this->stopManagerAndWait();
+        $this->lastError = '';
+    }
+
+    /**
+     * 停止 Manager 并等待本机控制入口释放。
+     *
+     * @access private
+     * @return void
+     */
+    private function stopManagerAndWait(): void
+    {
+        $this->runJSONCommand(array('stop'), 15);
         $deadline = microtime(true) + 5;
         while(microtime(true) < $deadline)
         {
@@ -1558,6 +1634,5 @@ class olapService
             $current = $this->managerStatus(1);
             if(isset($current['error'])) break;
         }
-        $this->lastError = '';
     }
 }

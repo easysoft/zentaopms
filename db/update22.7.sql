@@ -83,6 +83,7 @@ DELETE FROM `zt_cron` WHERE `command` = 'moduleName=admin&methodName=deleteLog';
 DELETE FROM `zt_cron` WHERE `command` = 'moduleName=errorlog&methodName=deleteLog';
 INSERT INTO `zt_cron` (`m`, `h`, `dom`, `mon`, `dow`, `command`, `remark`, `type`, `buildin`, `status`, `lastTime`, `timeout`) VALUES
 ('*/5', '*', '*', '*', '*', 'moduleName=syslog&methodName=deleteExpired', '删除过期日志', 'zentao', 1, 'normal', NULL, 300);
+UPDATE `zt_grouppriv` SET `module` = 'syslog' WHERE `module` = 'errorlog';
 
 ALTER TABLE `zt_workflowfield` ADD `optionColors` text DEFAULT NULL AFTER `options`;
 ALTER TABLE `zt_workflowaction` ADD `icon` varchar(30) NOT NULL DEFAULT '' AFTER `name`;
@@ -244,6 +245,22 @@ INSERT INTO `zt_servernode` (`nodeID`, `nodeType`, `tokenHash`, `state`, `role`,
 ('__cron_mode__', 'control', '', 'stopped', '', '0', NOW(), NOW()),
 ('__runtime_scheduler__', 'control', '', 'stopped', '', '0', NOW(), NOW()),
 ('__olap_sync__', 'control', '', 'stopped', '', '0', NOW(), NOW());
+
+CREATE TABLE IF NOT EXISTS `zt_apitoken` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '主键',
+  `account` varchar(30) NOT NULL DEFAULT '' COMMENT 'Token所属用户账号',
+  `tokenPrefix` varchar(11) NOT NULL DEFAULT '' COMMENT 'Token安全前缀，仅用于识别',
+  `tokenHash` char(64) NOT NULL DEFAULT '' COMMENT 'Token SHA-256摘要',
+  `expiresAt` datetime DEFAULT NULL COMMENT '过期时间，NULL表示不自动过期',
+  `revokedAt` datetime DEFAULT NULL COMMENT '撤销时间',
+  `lastUsedAt` datetime DEFAULT NULL COMMENT '最近使用时间',
+  `createdBy` varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
+  `createdDate` datetime NOT NULL COMMENT '创建时间',
+  `version` int unsigned NOT NULL DEFAULT 1 COMMENT '记录版本',
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB COMMENT='长期API Token';
+CREATE UNIQUE INDEX `apitoken_tokenHash` ON `zt_apitoken`(`tokenHash`);
+CREATE INDEX `apitoken_account_revokedAt` ON `zt_apitoken`(`account`, `revokedAt`);
 
 CREATE TABLE IF NOT EXISTS `zt_olapsync` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '自增主键',

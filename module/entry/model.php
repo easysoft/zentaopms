@@ -67,6 +67,168 @@ class entryModel extends model
     }
 
     /**
+     * 获取API凭证列表。
+     * Get API token list.
+     *
+     * @param  string $browseType
+     * @param  string $orderBy
+     * @param  string $searchQuery
+     * @param  object|null $pager
+     * @access public
+     * @return array
+     */
+    public function getApiTokenList(string $browseType = 'all', string $orderBy = 'id_desc', string $searchQuery = '', ?object $pager = null): array
+    {
+        $orderFields = array('id', 'account', 'tokenPrefix', 'expiresAt', 'lastUsedAt', 'createdBy', 'createdDate');
+        list($orderField, $orderDirection) = array_pad(explode('_', $orderBy, 2), 2, 'desc');
+        if(!in_array($orderField, $orderFields)) $orderField = 'id';
+        $orderDirection = strtolower($orderDirection) === 'asc' ? 'asc' : 'desc';
+
+        $query = $this->dao->select('id,account,tokenPrefix,expiresAt,revokedAt,lastUsedAt,createdBy,createdDate')->from(TABLE_APITOKEN)->where('1=1');
+        if($browseType === 'active')
+        {
+            $now = date(DT_DATETIME1);
+            $query->andWhere("`revokedAt` IS NULL AND (`expiresAt` IS NULL OR `expiresAt` > '{$now}')");
+        }
+        elseif($browseType === 'expired')
+        {
+            $now = date(DT_DATETIME1);
+            $query->andWhere("`revokedAt` IS NULL AND `expiresAt` IS NOT NULL AND `expiresAt` <= '{$now}'");
+        }
+        elseif($browseType === 'revoked')
+        {
+            $query->andWhere('`revokedAt` IS NOT NULL');
+        }
+        if($searchQuery !== '') $query->andWhere($searchQuery);
+
+        $tokens = $query
+            ->orderBy("`{$orderField}` {$orderDirection}")
+            ->page($pager)
+            ->fetchAll();
+
+        foreach($tokens as $token) $this->prepareApiToken($token);
+        return $tokens;
+    }
+
+    /**
+     * 构建API凭证列表的搜索表单。
+     * Build the search form of API tokens.
+     *
+     * @param  int    $queryID
+     * @param  string $actionURL
+     * @access public
+     * @return void
+     */
+    public function buildApiTokenSearchForm(int $queryID, string $actionURL): void
+    {
+        $searchConfig = $this->config->entry->apiTokenSearch;
+        $searchConfig['queryID']   = $queryID;
+        $searchConfig['actionURL'] = $actionURL;
+        $searchConfig['onMenuBar'] = 'no';
+
+        $users = $this->loadModel('user')->getPairs('noletter|noclosed');
+        if(isset($searchConfig['params']['account']))   $searchConfig['params']['account']['values']   = $users;
+        if(isset($searchConfig['params']['createdBy'])) $searchConfig['params']['createdBy']['values'] = $users;
+
+        $this->loadModel('search')->setSearchParams($searchConfig);
+    }
+
+    /**
+     * 获取API凭证列表的搜索条件。
+     * Get the search query of API tokens.
+     *
+     * @param  string $browseType
+     * @param  int    $queryID
+     * @access public
+     * @return string
+     */
+    public function getApiTokenSearchQuery(string $browseType, int $queryID): string
+    {
+        if($browseType !== 'bysearch') return '';
+
+        if(!$this->session->entryApiTokenQuery) $this->session->set('entryApiTokenQuery', ' 1 = 1');
+        if($queryID)
+        {
+            $this->session->set('entryApiTokenQuery', ' 1 = 1');
+            $query = $this->loadModel('search')->getQuery($queryID);
+            if($query)
+            {
+                $this->session->set('entryApiTokenQuery', $query->sql);
+                $this->session->set('entryApiTokenForm', $query->form);
+            }
+        }
+
+        return (string)$this->session->entryApiTokenQuery;
+    }
+
+    /**
+     * 通过ID获取API凭证。
+     * Get an API token by ID.
+     *
+     * @param  int $tokenID
+     * @access public
+     * @return object|false
+     */
+    public function getApiTokenByID(int $tokenID): object|false
+    {
+        if($tokenID < 1) return false;
+
+        $token = $this->dao->select('id,account,tokenPrefix,expiresAt,revokedAt,lastUsedAt,createdBy,createdDate')
+            ->from(TABLE_APITOKEN)
+            ->where('id')->eq($tokenID)
+            ->fetch();
+        if(!$token) return false;
+
+        return $this->prepareApiToken($token);
+    }
+
+    /**
+     * 撤销API凭证。
+     * Revoke an API token.
+     *
+     * @param  int $tokenID
+     * @access public
+     * @return bool
+     */
+    public function revokeApiToken(int $tokenID): bool
+    {
+        $token = $this->getApiTokenByID($tokenID);
+        if(!$token || $token->status !== 'active') return false;
+
+        return $this->app->service('apitoken')->revoke($tokenID, (string)$this->app->user->account);
+    }
+
+    /**
+     * 计算API凭证状态。
+     * Prepare API token status.
+     *
+     * @param  object $token
+     * @access protected
+     * @return object
+     */
+    protected function prepareApiToken(object $token): object
+    {
+        $revokedAt   = (string)($token->revokedAt ?? '');
+        $expiresAt   = (string)($token->expiresAt ?? '');
+        $expiresTime = $expiresAt !== '' && !helper::isZeroDate($expiresAt) ? strtotime($expiresAt) : false;
+
+        if($revokedAt !== '' && !helper::isZeroDate($revokedAt))
+        {
+            $token->status = 'revoked';
+        }
+        elseif($expiresTime !== false && $expiresTime <= time())
+        {
+            $token->status = 'expired';
+        }
+        else
+        {
+            $token->status = 'active';
+        }
+
+        return $token;
+    }
+
+    /**
      * 获取应用的日志列表。
      * Get log list of an entry .
      *

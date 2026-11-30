@@ -519,6 +519,10 @@ $lang->resourceManage->common = 'Resources';
 $lang->admin->module      = 'Feature Settings';
 $lang->admin->system      = 'System';
 $lang->admin->entry       = 'Integrations';
+
+$lang->admin->entryApp      = 'Entry';
+$lang->admin->entryApiToken = 'API Credentials';
+
 $lang->admin->data        = 'Data';
 $lang->admin->cron        = 'Cron Job';
 $lang->admin->buildIndex  = 'Rebuild Index';
