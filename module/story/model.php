@@ -2520,6 +2520,7 @@ class storyModel extends model
      */
     public function createStageChangeAction(int $storyID, string $oldStage, string $newStage, array $trigger): void
     {
+        if($this->config->vision == 'lite') return;
         if($oldStage == $newStage) return;
         if(empty($trigger['type'])) return;
 
