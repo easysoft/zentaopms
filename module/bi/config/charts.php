@@ -1503,7 +1503,16 @@ $config->bi->builtin->charts[] = array
     'type'      => 'card',
     'group'     => '52',
     'sql'       => <<<EOT
-SELECT id FROM (SELECT id,deleted FROM zt_task WHERE `status` NOT IN ('closed','cancel','done') AND `isTpl` = '0') AS task WHERE task.deleted='0'
+SELECT t1.id
+FROM zt_task AS t1
+LEFT JOIN zt_project AS t2 ON t1.execution = t2.id
+LEFT JOIN zt_project AS t3 ON t2.project = t3.id
+WHERE t2.type IN ('sprint', 'kanban', 'stage')
+    AND t1.deleted = '0'
+    AND t2.deleted = '0'
+    AND t3.deleted = '0'
+    AND (t1.`vision` = 'rnd' OR t1.`vision` IS NULL)
+    AND t1.`status` NOT IN ('closed', 'cancel', 'done')
 EOT
 ,
     'settings'  => array
