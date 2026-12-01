@@ -48,21 +48,31 @@ window.loadReviewers = function()
 {
     var targetBranch  = $('[name="targetBranch"]').val();
     var sourceBranch  = $('[name="sourceBranch"]').val();
-    const canMerge      = $('[data-name=message]').data('canMerge');
-    const conflictFiles = $('[data-name=message]').data('conflictFiles');
+    var $message        = $('[data-name=message]');
+    const canMerge      = $message.data('canMerge');
+    const conflictFiles = $message.data('conflictFiles');
     var repo = $('[name="repoID"]').val() ? $('[name="repoID"]').val() : repoID;
 
     checkListRequestID ++;
     toggleSubmitButton(true);
 
-    var targetBranch = safe64Encode(targetBranch);
-    var sourceBranch = safe64Encode(sourceBranch);
     if(!sourceBranch || !targetBranch)
     {
         $('#createCheckList').addClass('hidden');
         toggleLoading('#createCheckList', false);
         return;
     }
+
+    /* Ignore form responses that were rendered for a previously selected branch pair. */
+    if($message.attr('data-source-branch') !== sourceBranch || $message.attr('data-target-branch') !== targetBranch)
+    {
+        $('#createCheckList').addClass('hidden');
+        toggleLoading('#createCheckList', false);
+        return;
+    }
+
+    var targetBranch = safe64Encode(targetBranch);
+    var sourceBranch = safe64Encode(sourceBranch);
 
     if(!canMerge)
     {
