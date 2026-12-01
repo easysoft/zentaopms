@@ -1509,6 +1509,7 @@ LEFT JOIN zt_project AS t2 ON t1.execution = t2.id
 LEFT JOIN zt_project AS t3 ON t2.project = t3.id
 WHERE t2.type IN ('sprint', 'kanban', 'stage')
     AND t1.deleted = '0'
+    AND t1.`isTpl` = '0'
     AND t2.deleted = '0'
     AND t3.deleted = '0'
     AND (t1.`vision` = 'rnd' OR t1.`vision` IS NULL)
