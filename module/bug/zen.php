@@ -3,42 +3,55 @@ declare(strict_types=1);
 class bugZen extends bug
 {
     /**
-     * 检查用户是否拥有所属执行的权限。
-     * Check bug execution priv.
+     * 检查用户是否可以访问 bug 所属的产品、项目或执行。
+     * Check access to the bug's product, project or execution.
      *
      * @param  object      $bug
+     * @param  bool        $allowDeleted
      * @access protected
-     * @return bool|int
+     * @return bool
      */
-    protected function checkBugExecutionPriv(object $bug): bool|int
+    protected function checkBugAccessPriv(object $bug, bool $allowDeleted = false): bool
     {
-        if($bug->execution && !$this->loadModel('execution')->checkPriv($bug->execution))
+        if(!$this->loadModel('bug')->checkPriv($bug, $allowDeleted))
         {
+            $accessDenied = $this->lang->error->accessDenied;
+
             /* API 请求直接返回失败 JSON，避免界面提示和响应内容拼接成多段 JSON。*/
             /* For API requests, return a failure JSON directly to avoid concatenated JSON from the UI notice and the response. */
             if($this->app->apiVersion)
             {
-                $this->send(array('result' => 'fail', 'message' => $this->lang->bug->notice->executionAccessDenied));
+                $this->send(array('result' => 'fail', 'message' => $accessDenied));
                 return false;
             }
 
             if(isInModal() || !$this->server->http_referer)
             {
-                echo js::alert($this->lang->bug->notice->executionAccessDenied);
+                echo js::alert($accessDenied);
 
                 $loginLink = $this->createLink('user', 'login');
-                if($this->server->http_referer && strpos($this->server->http_referer, $loginLink) !== false) return print(js::locate($this->createLink('bug', 'index', '')));
+                if($this->server->http_referer && strpos($this->server->http_referer, $loginLink) !== false)
+                {
+                    print(js::locate($this->createLink('bug', 'index', '')));
+                    return false;
+                }
 
-                if($this->app->tab == 'my') return print(js::reload('parent'));
+                if($this->app->tab == 'my')
+                {
+                    print(js::reload('parent'));
+                    return false;
+                }
 
-                return print(js::locate('back'));
+                print(js::locate('back'));
+                return false;
             }
             else
             {
                 $locate    = array('load' => true);
                 $loginLink = $this->createLink('user', 'login');
                 if($this->server->http_referer && (strpos($this->server->http_referer, $loginLink) !== false || strpos($this->server->http_referer, 'index'))) $locate = $this->createLink('bug', 'browse');
-                return $this->send(array('result' => 'fail', 'load' => array('alert' => $this->lang->bug->notice->executionAccessDenied, 'locate' => $locate)));
+                $this->send(array('result' => 'fail', 'load' => array('alert' => $accessDenied, 'locate' => $locate)));
+                return false;
             }
         }
 
