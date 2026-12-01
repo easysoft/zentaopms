@@ -256,6 +256,8 @@ class zai extends control
      */
     public function ajaxGetUserAgent(string $type = '')
     {
+        if($this->config->edition === 'open' && $type === 'runner') return $this->send(array('result' => 'success', 'data' => ''));
+
         if(!in_array($type, array('custom', 'runner'))) $type = '';
 
         $userAgent = $this->zai->getUserAgent($type);

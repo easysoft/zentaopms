@@ -281,6 +281,7 @@ if($config->edition != 'open' && $zaiConfig)
         $zaiConfig->teammateMap = $this->loadModel('aiteammate')->getMap();
     }
 }
+if($config->edition === 'open' && $zaiConfig) $zaiConfig->codingAgent = false;
 
 to::headBefore(h::css('.icon-app-empty::before{content: "\ea6e"}'));
 

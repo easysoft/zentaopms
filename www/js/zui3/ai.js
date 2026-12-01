@@ -294,9 +294,10 @@ async function ensureZentaoCodingWorkspace(store, agentID, scope, scopeName, lan
 /** Prepare a coding session without opening a view or creating a draft. */
 window.prepareZentaoCoding = async function(info, codingOptions = {}, panel = zui.AIPanel.shared)
 {
-    const store = panel?.store;
-    const langData = panel?.options?.langData || {};
-    if(!store || typeof store.createCodingDraft !== 'function' || typeof store.getInfo !== 'function') throw new Error(langData.codingUnavailable);
+    const store     = panel?.store;
+    const langData  = panel?.options?.langData || {};
+    const zaiConfig = window.zai || window.top.zai || {};
+    if(zaiConfig.codingAgent === false || !store || typeof store.createCodingDraft !== 'function' || typeof store.getInfo !== 'function') throw new Error(langData.codingUnavailable);
 
     /* Collect references in ZenTao before passing generic customData to the coding UI. */
     const creating = getAgentCreatingOptions({
@@ -1484,12 +1485,12 @@ $(() =>
                 const result = await zui.fetchData($.createLink('zai', 'ajaxGetUserAgent'));
                 return result.data;
             }),
-            codingAgent: zaiConfig.codingAgent || (async () => {
+            codingAgent: zaiConfig.codingAgent === false ? '' : (zaiConfig.codingAgent || (async () => {
                 if(zaiConfig.codingAgent) return zaiConfig.codingAgent;
 
                 const result = await zui.fetchData($.createLink('zai', 'ajaxGetUserAgent', 'type=runner'));
                 return result.data;
-            }),
+            })),
         }));
         if(!aiStore) return
 
