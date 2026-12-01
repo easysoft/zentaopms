@@ -18,7 +18,7 @@ class queryBase extends wg
         'onQuery?: function',
         'onSqlChange?: function',
         'onSaveFields?: function',
-        'naturalLanguagePrompt?: string=""',
+        'prompt?: string=""',
         'naturalLanguageEnabled?: bool=false',
         'naturalLanguageContextType?: string',
         'naturalLanguageContextID?: string',
@@ -118,8 +118,8 @@ class queryBase extends wg
                 textarea
                 (
                     setClass('natural-language-input'),
-                    set::name('naturalLanguagePrompt'),
-                    set::value(htmlspecialchars($this->prop('naturalLanguagePrompt') ?? '', ENT_QUOTES, 'UTF-8')),
+                    set::name('prompt'),
+                    set::value(htmlspecialchars($this->prop('prompt') ?? '', ENT_QUOTES, 'UTF-8')),
                     set::rows(4),
                     set::placeholder($lang->dataview->naturalLanguagePlaceholder),
                     set::maxlength($maxLength),

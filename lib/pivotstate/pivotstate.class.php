@@ -375,7 +375,7 @@ class pivotState
      * @var string
      * @access public
      */
-    public $naturalLanguagePrompt = '';
+    public $prompt = '';
 
     /**
      * __construct method.
@@ -399,7 +399,7 @@ class pivotState
         $this->names     = $pivot->names;
         $this->descs     = $pivot->descs;
         $this->sql       = $pivot->sql;
-        $this->naturalLanguagePrompt = $pivot->naturalLanguagePrompt ?? '';
+        $this->prompt = $pivot->prompt ?? '';
         $this->step      = 'query';
         $this->stage     = $pivot->stage;
         $this->version   = $pivot->version;

@@ -51,7 +51,7 @@ $dao->insert(TABLE_PIVOTSPEC)->data(array(
     'version' => '1.0',
     'name' => '合并后透视表1',
     'desc' => '合并后描述1',
-    'naturalLanguagePrompt' => '版本一描述'
+    'prompt' => '版本一描述'
 ))->exec();
 
 $dao->insert(TABLE_PIVOTSPEC)->data(array(
@@ -101,6 +101,6 @@ r($pivotTest->mergePivotSpecDataTest($nonExistentPivot, true)) && p('name') && e
 r($pivotTest->mergePivotSpecDataTest(array($nonExistentPivot), false)) && p('0:name') && e('不存在的透视表'); // 步骤4：数组输入，无对应pivotSpec数据，保持原始名称
 r($pivotTest->mergePivotSpecDataTest($emptyArray, false)) && p() && e('0'); // 步骤5：边界值，空数组测试，返回空数组长度为0
 
-r($pivotTest->mergePivotSpecDataTest($singlePivot, true)) && p('naturalLanguagePrompt') && e('版本一描述');
-r($pivotTest->mergePivotSpecDataTest($multiplePivots, false)) && p('0:naturalLanguagePrompt') && e('版本一描述');
-r($pivotTest->mergePivotSpecDataTest($multiplePivots, false)[1]->naturalLanguagePrompt === '') && p() && e(1);
+r($pivotTest->mergePivotSpecDataTest($singlePivot, true)) && p('prompt') && e('版本一描述');
+r($pivotTest->mergePivotSpecDataTest($multiplePivots, false)) && p('0:prompt') && e('版本一描述');
+r($pivotTest->mergePivotSpecDataTest($multiplePivots, false)[1]->prompt === '') && p() && e(1);

@@ -68,7 +68,7 @@ if($naturalLanguageEnabled):?>
             <div class='natural-language-editor-layout'>
               <div class='natural-language-panel'>
                 <div class='natural-language-title'><?php echo $lang->dataview->naturalLanguage;?></div>
-                <?php echo html::textarea('naturalLanguagePrompt', htmlspecialchars($naturalLanguageConfig['prompt'] ?? '', ENT_QUOTES, 'UTF-8'), "placeholder='" . htmlspecialchars($lang->dataview->naturalLanguagePlaceholder, ENT_QUOTES) . "' class='natural-language-input' rows='6' maxlength='" . $naturalLanguageMaxLength . "' aria-label='" . htmlspecialchars($lang->dataview->naturalLanguage, ENT_QUOTES) . "'");?>
+                <?php echo html::textarea('prompt', htmlspecialchars($naturalLanguageConfig['prompt'] ?? '', ENT_QUOTES, 'UTF-8'), "placeholder='" . htmlspecialchars($lang->dataview->naturalLanguagePlaceholder, ENT_QUOTES) . "' class='natural-language-input' rows='6' maxlength='" . $naturalLanguageMaxLength . "' aria-label='" . htmlspecialchars($lang->dataview->naturalLanguage, ENT_QUOTES) . "'");?>
               </div>
               <button type='button' class='btn natural-language-toggle' aria-expanded='true' aria-label='<?php echo htmlspecialchars($lang->dataview->collapseNaturalLanguage, ENT_QUOTES);?>' onclick='biNaturalLanguageQuery.toggle(event)'><i class='icon icon-angle-left'></i></button>
               <div class='natural-language-sql-editor'>
