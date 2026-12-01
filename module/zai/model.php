@@ -272,6 +272,8 @@ class zaiModel extends model
      */
     public function createUserAgent(string $account, string $type = ''): string
     {
+        if($this->config->edition === 'open' && $type === 'runner') return '';
+
         $user = $this->loadModel('user')->getByID($account);
         $data = array(
             'name' => $user->realname . (empty($type) ? '' : "-$type"),
@@ -285,10 +287,6 @@ class zaiModel extends model
             $skillIdList = [];
             foreach($skills as $skill) $skillIdList[] = $skill->skillID;
             $data['skills'] = $skillIdList;  // 创建agent的时候直接挂载技能
-        }
-        elseif($this->config->edition === 'open')
-        {
-            return '';
         }
 
         $result = $this->callAdminAPI('/agents', 'POST', null, $data);

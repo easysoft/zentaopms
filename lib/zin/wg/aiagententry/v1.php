@@ -105,12 +105,12 @@ class aiAgentEntry extends wg
             $singlePrompt = count($availablePrompts) === 1 ? $availablePrompts[0] : null;
             if($singlePrompt && $config->edition === 'open' && ($singlePrompt->type ?? '') === 'coding')
             {
-                $children[] = h::button
+                $children[] = btn
                 (
-                    setClass('btn ai-styled size-sm font-medium disabled'),
+                    setClass('btn ai-styled size-sm font-medium'),
+                    set::icon('lightning'),
                     set::disabled(true),
-                    icon('lightning'),
-                    h::span(setClass('text'), $singlePrompt->name)
+                    $singlePrompt->name,
                 );
             }
             elseif($singlePrompt)
