@@ -379,3 +379,4 @@ ALTER TABLE `zt_pivotspec` ADD COLUMN `prompt` text DEFAULT NULL COMMENT '生成
 ALTER TABLE `zt_dataview` ADD COLUMN `prompt` text DEFAULT NULL COMMENT '生成SQL的自然语言描述' AFTER `sql`;
 
 UPDATE `zt_chart` SET `sql` = 'SELECT id FROM zt_project WHERE type=\'project\' AND `status`!=\'closed\' AND deleted=\'0\' AND `isTpl` = \'0\' AND (`vision` = \'rnd\' OR `vision` IS NULL)' WHERE `code` = 'macro_countProject_undone';
+UPDATE `zt_chart` SET `sql` = 'SELECT t1.id FROM zt_productplan AS t1 LEFT JOIN zt_product AS t2 ON t1.product = t2.id WHERE t1.deleted = \'0\' AND t2.deleted = \'0\' AND (t2.`vision` = \'rnd\' OR t2.`vision` IS NULL) AND NOT ((t1.`status` = \'closed\' AND t1.`closedReason` = \'done\') OR t1.`status` = \'done\')' WHERE `code` = 'macro_countPlan_undone';

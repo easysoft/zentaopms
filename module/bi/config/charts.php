@@ -1428,7 +1428,13 @@ $config->bi->builtin->charts[] = array
     'type'      => 'card',
     'group'     => '48',
     'sql'       => <<<EOT
-SELECT id FROM (SELECT id,deleted FROM zt_productplan WHERE NOT ((`status`='closed' AND `closedReason`='done') OR `status`='done')) AS plan WHERE plan.deleted='0'
+SELECT t1.id
+FROM zt_productplan AS t1
+LEFT JOIN zt_product AS t2 ON t1.product = t2.id
+WHERE t1.deleted = '0'
+    AND t2.deleted = '0'
+    AND (t2.`vision` = 'rnd' OR t2.`vision` IS NULL)
+    AND NOT ((t1.`status` = 'closed' AND t1.`closedReason` = 'done') OR t1.`status` = 'done')
 EOT
 ,
     'settings'  => array
