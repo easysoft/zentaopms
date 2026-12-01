@@ -1735,6 +1735,7 @@ class storyModel extends model
             ->exec();
         if(dao::isError()) return false;
 
+        if($this->config->vision == 'lite') unset($story->stage);
         $changes = common::createChanges($oldStory, $story);
         if($changes && empty($postData->retractedReason))
         {
