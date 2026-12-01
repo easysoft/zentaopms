@@ -256,6 +256,8 @@ class zaiModel extends model
      */
     public function getUserAgent($type = ''): string
     {
+        if($this->config->edition === 'open' && $type === 'runner') return '';
+
         $agent = $this->dao->select('agent')->from(TABLE_AI_USERAGENT)->where('account')->eq($this->app->user->account)->andWhere('type')->eq($type)->fetch('agent');
         return $agent ? $agent : '';
     }
@@ -283,6 +285,10 @@ class zaiModel extends model
             $skillIdList = [];
             foreach($skills as $skill) $skillIdList[] = $skill->skillID;
             $data['skills'] = $skillIdList;  // 创建agent的时候直接挂载技能
+        }
+        elseif($this->config->edition === 'open')
+        {
+            return '';
         }
 
         $result = $this->callAdminAPI('/agents', 'POST', null, $data);
