@@ -389,6 +389,7 @@ class pivotState
         $this->desc      = $pivot->desc;
         $this->names     = $pivot->names;
         $this->descs     = $pivot->descs;
+        // TODO【透视表描述随版本恢复】声明 naturalLanguagePrompt 属性，从 $pivot 对应版本读取，NULL 转为空字符串；updateFromPost/cache 保留缺字段旧值和显式清空。
         $this->sql       = $pivot->sql;
         $this->step      = 'query';
         $this->stage     = $pivot->stage;

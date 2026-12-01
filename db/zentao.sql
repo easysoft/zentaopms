@@ -550,6 +550,7 @@ CREATE TABLE IF NOT EXISTS `zt_cfd` (
 CREATE UNIQUE INDEX `execution_type_name_date` ON `zt_cfd`(`execution`,`type`,`name`,`date`);
 
 -- DROP TABLE IF EXISTS `zt_chart`;
+-- TODO【保存BI自然语言描述】zt_chart 的 sql 后增加 naturalLanguagePrompt text DEFAULT NULL COMMENT '生成SQL的自然语言描述'；安装、实际升级步骤、目标快照及支持的数据库定义须一致。
 CREATE TABLE IF NOT EXISTS `zt_chart` (
   `id` int unsigned NOT NULL AUTO_INCREMENT,
   `name` varchar(255) NOT NULL DEFAULT '',
@@ -736,6 +737,7 @@ CREATE TABLE IF NOT EXISTS `zt_dataset` (
 ) ENGINE=InnoDB;
 
 -- DROP TABLE IF EXISTS `zt_dataview`;
+-- TODO【保存BI自然语言描述】zt_dataview 的 sql 后增加 naturalLanguagePrompt text DEFAULT NULL COMMENT '生成SQL的自然语言描述'；安装、实际升级步骤、目标快照及支持的数据库定义须一致。
 CREATE TABLE IF NOT EXISTS `zt_dataview` (
   `id` int unsigned NOT NULL AUTO_INCREMENT,
   `group` int unsigned NOT NULL DEFAULT 0,
@@ -14933,6 +14935,7 @@ CREATE INDEX `dimension` ON `zt_pivot` (`dimension`);
 CREATE INDEX `group`     ON `zt_pivot` (`group`(191));
 
 -- DROP TABLE IF EXISTS `zt_pivotspec`;
+-- TODO【保存BI自然语言描述】zt_pivotspec 的 sql 后增加 naturalLanguagePrompt text DEFAULT NULL COMMENT '生成SQL的自然语言描述'；安装、实际升级步骤、目标快照及支持的数据库定义须一致。
 CREATE TABLE IF NOT EXISTS `zt_pivotspec` (
   `id` int unsigned NOT NULL AUTO_INCREMENT,
   `pivot` int unsigned NOT NULL DEFAULT 0,

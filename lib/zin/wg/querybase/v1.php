@@ -18,6 +18,7 @@ class queryBase extends wg
         'onQuery?: function',
         'onSqlChange?: function',
         'onSaveFields?: function',
+        // TODO【恢复已保存的自然语言描述】增加 naturalLanguagePrompt 字符串属性，传给输入框 value；缺省为空，不将内容解释为 HTML。
         'naturalLanguageEnabled?: bool=false',
         'naturalLanguageContextType?: string',
         'naturalLanguageContextID?: string',

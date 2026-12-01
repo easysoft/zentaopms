@@ -7,6 +7,7 @@
 <?php $this->app->loadLang('common');?>
 <?php
 $naturalLanguageConfig  = isset($naturalLanguageConfig) && is_array($naturalLanguageConfig) ? $naturalLanguageConfig : array();
+/* TODO【回填图表自然语言】从 naturalLanguageConfig['prompt'] 读取初始值，缺省为空；替换 textarea 的固定空值并核对 html::textarea 的转义契约。 */
 $naturalLanguageMode    = $naturalLanguageConfig['mode'] ?? 'text';
 $naturalLanguageJS      = $this->app->getModuleRoot() . 'dataview/js/naturallanguagequery.js';
 $naturalLanguageCSS     = $this->app->getModuleRoot() . 'dataview/css/naturallanguagequery.css';
