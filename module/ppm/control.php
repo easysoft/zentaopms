@@ -320,6 +320,8 @@ class ppm extends control
         $this->view->executionID       = $objectID;
         $this->view->objectID          = $objectID;
         $this->view->branches          = $branchNameList;
+        $this->view->sourceBranch      = $sourceBranch;
+        $this->view->targetBranch      = $targetBranch;
         $this->view->activeBranch      = $sourceBranch;
         $this->view->reviewers         = implode(',', zget($flow, 'reviewers', array()));
         $this->view->flow              = $flow;

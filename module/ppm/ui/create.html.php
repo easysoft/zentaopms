@@ -19,7 +19,7 @@ $fields->field('targetBranch')->required(true)->control('picker')->items($branch
 $fields->field('title')->required(true)->value($commitMessage)->width('1/2');
 $fields->field('reviewer')->control(array('control' => 'picker', 'multiple' => true))->items($users)->required(true)->value($reviewers)->width('1/2');
 $fields->field('desc')->label($lang->ppm->description)->control(array('control' => 'editor', 'upload-url' => 'disabled', 'placeholder' => $lang->ppm->description))->width('full');
-$fields->field('message')->label('')->data(array('canMerge' => $canMerge, 'conflictFiles' => $conflictFiles, 'mergeMessage' => $mergeMessage))->hidden($canMerge)->control(array('control' => 'formTips', 'text' => $mergeMessage))->width('full');
+$fields->field('message')->label('')->data(array('canMerge' => $canMerge, 'conflictFiles' => $conflictFiles, 'mergeMessage' => $mergeMessage, 'sourceBranch' => $sourceBranch, 'targetBranch' => $targetBranch))->hidden($canMerge)->control(array('control' => 'formTips', 'text' => $mergeMessage))->width('full');
 
 if($notInDevOps) $fields->autoLoad('repoID', 'sourceBranch,targetBranch,title,reviewer,message');
 $fields->autoLoad('sourceBranch', 'reviewer,message,title');
