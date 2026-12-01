@@ -296,7 +296,7 @@ window.prepareZentaoCoding = async function(info, codingOptions = {}, panel = zu
 {
     const store     = panel?.store;
     const langData  = panel?.options?.langData || {};
-    const zaiConfig = window.zai || window.top.zai;
+    const zaiConfig = window.zai || window.top.zai || {};
     if(zaiConfig.codingAgent === false || !store || typeof store.createCodingDraft !== 'function' || typeof store.getInfo !== 'function') throw new Error(langData.codingUnavailable);
 
     /* Collect references in ZenTao before passing generic customData to the coding UI. */
