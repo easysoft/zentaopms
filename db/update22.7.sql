@@ -377,3 +377,5 @@ WHERE t1.`dimension`=3 AND t1.`code`='productBugSummary';
 ALTER TABLE `zt_chart` ADD COLUMN `prompt` text DEFAULT NULL COMMENT '生成SQL的自然语言描述' AFTER `sql`;
 ALTER TABLE `zt_pivotspec` ADD COLUMN `prompt` text DEFAULT NULL COMMENT '生成SQL的自然语言描述' AFTER `sql`;
 ALTER TABLE `zt_dataview` ADD COLUMN `prompt` text DEFAULT NULL COMMENT '生成SQL的自然语言描述' AFTER `sql`;
+
+UPDATE `zt_chart` SET `sql` = 'SELECT id FROM zt_project WHERE type=\'project\' AND `status`!=\'closed\' AND deleted=\'0\' AND `isTpl` = \'0\' AND (`vision` = \'rnd\' OR `vision` IS NULL)' WHERE `code` = 'macro_countProject_undone';

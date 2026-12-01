@@ -1405,7 +1405,7 @@ $config->bi->builtin->charts[] = array
     'type'      => 'card',
     'group'     => '46',
     'sql'       => <<<EOT
-SELECT id FROM zt_project WHERE type='project' AND `status`!='closed' AND deleted='0' AND `isTpl` = '0'
+SELECT id FROM zt_project WHERE type='project' AND `status`!='closed' AND deleted='0' AND `isTpl` = '0' AND (`vision` = 'rnd' OR `vision` IS NULL)
 EOT
 ,
     'settings'  => array
