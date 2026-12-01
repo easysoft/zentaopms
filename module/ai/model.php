@@ -91,10 +91,11 @@ class aiModel extends model
      * 获取数据源列表。
      * Get data source list.
      *
+     * @param  array $selectedFields  Prompt source fields grouped by object.
      * @access public
      * @return array
      */
-    public function getDataSource(): array
+    public function getDataSource(array $selectedFields = array()): array
     {
         $dataSource = array();
         $fieldCache = array();
@@ -121,11 +122,29 @@ class aiModel extends model
         }
 
         $hasWorkflowField = !empty($this->workflowfield) && method_exists($this->workflowfield, 'getList');
+        $moduleFields     = $this->config->ai->moduleFields;
+        if($this->config->edition == 'open' && !$hasWorkflowField)
+        {
+            /* Resolve the saved prompt's input fields from the built-in module labels. */
+            foreach($selectedFields as $module => $fields)
+            {
+                if(!empty($moduleFields[$module]) || empty($this->lang->ai->moduleList[$module])) continue;
+
+                $sourceModule = zget($moduleMap, $module, $module);
+                $labels       = $this->lang->ai->moduleList[$module] + $this->getFormFieldLabels($sourceModule);
+                $labels       = array_intersect_key($labels, array_flip($fields));
+                unset($labels['common'], $labels['deleted'], $labels['version'], $labels['subStatus']);
+
+                $moduleFields[$module] = array_keys($labels);
+                $this->lang->ai->moduleList[$module] += $labels;
+            }
+        }
+
         foreach($moduleGroup as $group => $modules)
         {
             foreach($modules as $module)
             {
-                $dataSource[$group][$module] = zget($this->config->ai->moduleFields, $module, array());
+                $dataSource[$group][$module] = zget($moduleFields, $module, array());
                 if(!empty($dataSource[$group][$module])) continue;
                 if(!$hasWorkflowField) continue;
 
@@ -230,14 +249,15 @@ class aiModel extends model
      * Build localized prompt data source definition for a module.
      *
      * @param  string $module
+     * @param  array  $selectedFields
      * @access protected
      * @return array
      */
-    protected function getPromptDataSourceDefinition(string $module): array
+    protected function getPromptDataSourceDefinition(string $module, array $selectedFields = array()): array
     {
         if(empty($module)) return array();
 
-        $dataSource = $this->getDataSource();
+        $dataSource = $this->getDataSource($selectedFields);
         $moduleData = zget($dataSource, $module, array());
         if(empty($moduleData)) return array();
 
@@ -2147,7 +2167,12 @@ class aiModel extends model
         $supplement = '';
         $supplementTypes = array();
 
-        $dataSourceDefinition = $this->getPromptDataSourceDefinition($module);
+        $selectedFields = array();
+        foreach($sources as $source)
+        {
+            if(is_array($source) && isset($source[0], $source[1])) $selectedFields[$source[0]][] = $source[1];
+        }
+        $dataSourceDefinition = $this->getPromptDataSourceDefinition($module, $selectedFields);
         foreach($sources as $source)
         {
             if(!is_array($source) || count($source) < 2) continue;
@@ -3778,10 +3803,6 @@ class aiModel extends model
         $source       = explode(',', (string)$promptSource);
         $source       = array_filter($source, function($value) {return !empty($value);});
 
-        $titleData = $this->getPromptDataSourceDefinition($module);
-        $testData  = $this->lang->ai->prompts->testData[$sampleModule] ?? array();
-        if(empty($module) || empty($source) || empty($titleData) || empty($testData)) return array($testData, '');
-
         $categorized = array();
         foreach($source as $value)
         {
@@ -3793,6 +3814,10 @@ class aiModel extends model
             if(!isset($categorized[$prefix])) $categorized[$prefix] = array();
             $categorized[$prefix][] = $column;
         }
+
+        $titleData = $this->getPromptDataSourceDefinition($module, $categorized);
+        $testData  = $this->lang->ai->prompts->testData[$sampleModule] ?? array();
+        if(empty($module) || empty($source) || empty($titleData) || empty($testData)) return array($testData, '');
 
         $result = $this->buildTestPromptDataPreview($module, $categorized, $titleData, $testData);
 
