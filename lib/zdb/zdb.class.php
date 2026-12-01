@@ -234,7 +234,8 @@ class zdb
         $fp = fopen($fileName, 'w');
         fwrite($fp, "SET NAMES {$config->db->encoding};\n");
 
-        $this->dbh->setAttribute(PDO::MYSQL_ATTR_USE_BUFFERED_QUERY, false);
+        $bufferQueryAttribute = defined('Pdo\Mysql::ATTR_USE_BUFFERED_QUERY') ? \Pdo\Mysql::ATTR_USE_BUFFERED_QUERY : PDO::MYSQL_ATTR_USE_BUFFERED_QUERY;
+        $this->dbh->setAttribute($bufferQueryAttribute, false);
         foreach($tables as $table => $tableType)
         {
             /* Check table exists. */
