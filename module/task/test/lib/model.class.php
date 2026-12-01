@@ -20,6 +20,46 @@ class taskModelTest extends baseTest
         $this->instance->taskTao->taskTao = $this->instance->taskTao;
     }
 
+    /**
+     * 测试 checkPriv 方法。
+     * Test checkPriv method.
+     *
+     * @param  int $taskID
+     * @access public
+     * @return bool
+     */
+    public function checkPrivTest(int $taskID, bool $allowDeleted = false): bool
+    {
+        return $this->instance->checkPriv($taskID, $allowDeleted);
+    }
+
+    /**
+     * 测试 checkPrivList 方法。
+     * Test checkPrivList method.
+     *
+     * @param  array $taskIdList
+     * @access public
+     * @return bool
+     */
+    public function checkPrivListTest(array $taskIdList): bool
+    {
+        return $this->instance->checkPrivList($taskIdList);
+    }
+
+    /**
+     * 测试 checkExecutionPriv 方法。
+     * Test checkExecutionPriv method.
+     *
+     * @param  int $taskID
+     * @param  int $executionID
+     * @access public
+     * @return bool
+     */
+    public function checkExecutionPrivTest(int $taskID, int $executionID): bool
+    {
+        return $this->instance->checkExecutionPriv($taskID, $executionID);
+    }
+
     protected function setTaskProjectSession(object $task): void
     {
         $projectID = (int)zget($task, 'project', 0);

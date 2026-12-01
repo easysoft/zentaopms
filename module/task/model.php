@@ -13,6 +13,62 @@ declare(strict_types=1);
 class taskModel extends model
 {
     /**
+     * 检查当前用户是否可以访问指定任务。
+     * Check whether the current user can access a task.
+     *
+     * @param  int  $taskID
+     * @param  bool $allowDeleted
+     * @access public
+     * @return bool
+     */
+    public function checkPriv(int $taskID, bool $allowDeleted = false): bool
+    {
+        $task = $this->getByID($taskID);
+        if(empty($task) || (!$allowDeleted && !empty($task->deleted))) return false;
+        return $this->loadModel('common')->checkPrivByObject('execution', (int)$task->execution);
+    }
+
+    /**
+     * 检查当前用户是否可以访问全部指定任务。
+     * Check whether the current user can access all specified tasks.
+     *
+     * @param  array $taskIdList
+     * @access public
+     * @return bool
+     */
+    public function checkPrivList(array $taskIdList): bool
+    {
+        $taskIdList = array_values(array_unique(array_filter(array_map('intval', $taskIdList))));
+        if(empty($taskIdList)) return false;
+
+        foreach($taskIdList as $taskID)
+        {
+            if(!$this->checkPriv($taskID)) return false;
+        }
+        return true;
+    }
+
+    /**
+     * 检查任务现有执行和目标执行的访问权限及项目归属。
+     * Check privileges and project relation for moving a task to an execution.
+     *
+     * @param  int $taskID
+     * @param  int $executionID
+     * @access public
+     * @return bool
+     */
+    public function checkExecutionPriv(int $taskID, int $executionID): bool
+    {
+        $task = $this->getByID($taskID);
+        if(empty($task) || !$this->loadModel('common')->checkPrivByObject('execution', (int)$task->execution)) return false;
+        if((int)$task->execution === $executionID) return true;
+
+        $execution = $this->loadModel('execution')->getByID($executionID);
+        if(empty($execution) || !empty($execution->deleted) || (int)$execution->project !== (int)$task->project) return false;
+        return $this->loadModel('common')->checkPrivByObject('execution', $executionID);
+    }
+
+    /**
      * 激活任务。
      * Activate task.
      *
@@ -3350,6 +3406,18 @@ class taskModel extends model
     {
         $taskID  = $task->id;
         $oldTask = $this->getByID($taskID);
+        if(empty($oldTask))
+        {
+            dao::$errors[] = $this->lang->notFound;
+            return false;
+        }
+
+        $executionID = isset($task->execution) ? (int)$task->execution : (int)$oldTask->execution;
+        if(!$this->checkExecutionPriv($taskID, $executionID))
+        {
+            dao::$errors[] = $this->lang->execution->accessDenied;
+            return false;
+        }
         $task->project = $oldTask->project;
 
         if($task->consumed < $oldTask->consumed)
