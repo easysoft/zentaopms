@@ -7,7 +7,6 @@
 <?php $this->app->loadLang('common');?>
 <?php
 $naturalLanguageConfig  = isset($naturalLanguageConfig) && is_array($naturalLanguageConfig) ? $naturalLanguageConfig : array();
-/* TODO【回填图表自然语言】从 naturalLanguageConfig['prompt'] 读取初始值，缺省为空；替换 textarea 的固定空值并核对 html::textarea 的转义契约。 */
 $naturalLanguageMode    = $naturalLanguageConfig['mode'] ?? 'text';
 $naturalLanguageJS      = $this->app->getModuleRoot() . 'dataview/js/naturallanguagequery.js';
 $naturalLanguageCSS     = $this->app->getModuleRoot() . 'dataview/css/naturallanguagequery.css';
@@ -69,7 +68,7 @@ if($naturalLanguageEnabled):?>
             <div class='natural-language-editor-layout'>
               <div class='natural-language-panel'>
                 <div class='natural-language-title'><?php echo $lang->dataview->naturalLanguage;?></div>
-                <?php echo html::textarea('naturalLanguagePrompt', '', "placeholder='" . htmlspecialchars($lang->dataview->naturalLanguagePlaceholder, ENT_QUOTES) . "' class='natural-language-input' rows='6' maxlength='" . $naturalLanguageMaxLength . "' aria-label='" . htmlspecialchars($lang->dataview->naturalLanguage, ENT_QUOTES) . "'");?>
+                <?php echo html::textarea('naturalLanguagePrompt', htmlspecialchars($naturalLanguageConfig['prompt'] ?? '', ENT_QUOTES, 'UTF-8'), "placeholder='" . htmlspecialchars($lang->dataview->naturalLanguagePlaceholder, ENT_QUOTES) . "' class='natural-language-input' rows='6' maxlength='" . $naturalLanguageMaxLength . "' aria-label='" . htmlspecialchars($lang->dataview->naturalLanguage, ENT_QUOTES) . "'");?>
               </div>
               <button type='button' class='btn natural-language-toggle' aria-expanded='true' aria-label='<?php echo htmlspecialchars($lang->dataview->collapseNaturalLanguage, ENT_QUOTES);?>' onclick='biNaturalLanguageQuery.toggle(event)'><i class='icon icon-angle-left'></i></button>
               <div class='natural-language-sql-editor'>

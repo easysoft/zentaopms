@@ -243,7 +243,6 @@ class pivotTaoTest extends baseTest
         // 使用反射访问protected方法
         $reflection = new ReflectionClass($this->instance);
         $method = $reflection->getMethod('mergePivotSpecData');
-        $method->setAccessible(true);
 
         $result = $method->invoke($this->instance, $pivots, $isObject);
         if(dao::isError()) return dao::getError();
