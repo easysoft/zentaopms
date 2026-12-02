@@ -221,7 +221,7 @@ class admin extends control
         $errorText = strtolower($error);
         if(str_contains($errorText, 'daemon_binary_missing')) return $this->lang->admin->olap->binaryMissing;
         $startFailed = str_contains($errorText, 'connect control socket')
-            || str_contains($errorText, 'zentao-daemon manager did not start')
+            || str_contains($errorText, 'daemon manager did not start')
             || str_contains($errorText, 'daemon_command_spawn_failed');
         if($startFailed)
         {
