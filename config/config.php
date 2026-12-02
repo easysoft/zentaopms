@@ -29,6 +29,7 @@ $config->edition          = 'open';            // 设置系统的edition，可�
 $config->tabSession       = false;             // 是否开启浏览器新标签独立session.
 $config->clientCache      = false;             // 是否开启客户端缓存。Whether enable client cache or not.
 $config->logRetentionDays = 30;                // 日志保存天数，可由系统日志页面修改。Log retention days, configurable from the system log page.
+$config->phpCLI           = '';                // PHP CLI 可执行文件路径，可由 my.php 或 ZENTAO_PHP_CLI 覆盖。PHP CLI executable path.
 
 /* 框架路由相关设置。Routing settings. */
 $config->requestType = 'PATH_INFO';               // 请求类型：PATH_INFO|PATHINFO2|GET。    The request type: PATH_INFO|PATH_INFO2|GET.
