@@ -427,6 +427,18 @@ function openApp(url, code, options)
         {
             const writeToDoc = () => {
                 iframe.contentDocument.open();
+                /*
+                 * TODO【新应用 iframe 注入来源启动变量】
+                 * 改动：写入 iframe 模板时，把 options.source 注入 window.defaultAppSource。
+                 * 逻辑：模板新增 defaultAppSource 占位变量；来源写入内联脚本前转义 <，
+                 *       并使用函数式 replace，避免 $& 等替换模式字符。
+                 * 设计（伪代码）：
+                 *   defaultSource = JSON.stringify(options.source || '').replace(/</g, '\u003c');
+                 *   html = frameContent
+                 *       .replace(defaultAppUrl 占位, defaultUrl)
+                 *       .replace(defaultAppSource 占位, defaultSource);
+                 * 影响：新应用首次加载；不改变 iframe 创建与页面渲染流程。
+                 */
                 const defaultUrl = isPost ? '' : url;
                 const html = apps.frameContent.replace('window.defaultAppUrl = ""', `window.defaultAppUrl = "${defaultUrl}"`);
                 iframe.contentDocument.write(html);
