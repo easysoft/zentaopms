@@ -267,13 +267,14 @@ $lang->project->dateShiftUnitList['workday'] = 'Working days';
 
 $lang->project->shiftFiltered = array();
 $lang->project->shiftFiltered['project']        = '%s exceed the project date range and have been filtered out.';
+$lang->project->shiftFiltered['execution']      = "%s exceed the associated {$lang->executionCommon} date range and have been filtered out.";
 $lang->project->shiftFiltered['parentStage']    = '%s exceed the parent stage date range and have been filtered out.';
 $lang->project->shiftFiltered['serial']         = '%s would require the following stages to change because top-level stages are serial, and have been filtered out.';
 $lang->project->shiftFiltered['parentTask']     = '%s exceed the parent task date range and have been filtered out.';
 $lang->project->shiftFiltered['emptyDate']      = '%s have no start or end date and have been filtered out.';
 $lang->project->shiftFiltered['closed']         = '%s are closed and have been filtered out.';
 $lang->project->shiftFiltered['parentOverflow'] = '%s would push child stages or tasks out of range and have been filtered out.';
-$lang->project->shiftFiltered['dateOrder']      = '%s would start later than they finish and have been filtered out.';
+$lang->project->shiftFiltered['dateOrder']      = '%s would begin later than they end and have been filtered out.';
 
 /* Project Category. */
 $lang->project->projectTypeList = array();

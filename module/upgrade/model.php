@@ -8956,7 +8956,7 @@ class upgradeModel extends model
      */
     public function createDemoAPI()
     {
-        $this->loadModel('api')->createDemoData($this->lang->api->zentaoAPI, commonModel::getSysURL() . $this->app->config->webRoot . 'api.php/v1', '16.0');
+        $this->loadModel('api')->createDemoData($this->lang->api->zentaoAPI, commonModel::getSysURL() . $this->app->config->webRoot . 'api.php/v1', 'v1');
         return true;
     }
 

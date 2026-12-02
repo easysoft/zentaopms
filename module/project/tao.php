@@ -1559,97 +1559,6 @@ class projectTao extends projectModel
         return $depth;
     }
 
-    #region
-    # 入参：projectID；executionIdList[]、taskIdList[]；beginDirection、beginDays、endDirection、endDays、unit
-    # 权限：无（由 control 校验 project:batchChangePlanDate）
-    # 参照：project::batchShiftPlanDate 前半段
-    # 处理流程（伪代码）：
-    #   项目不存在返回 array('result'=>'fail','message'=>accessDenied)。
-    #   读取勾选的阶段和任务，把 path 拼到一起，再按这条链 IN 查询阶段和任务。
-    #   对选中项调用 shiftDate。已关闭、任务空日期、begin>end 写入 filtered 并跳过。
-    #   filtered 只记 type:id，不记名称。任务为 task:id，执行为 stage|sprint|kanban:id。
-    #   日期无变化的不进入 execProposed / taskProposed。
-    #   返回 $state。
-    # 边界：id 不属于本项目则忽略。评审点不会出现在这两张表里。
-    # 前端：无
-    #endregion
-    /**
-     * 从对象 path 里取出链条上的 id。
-     * Collect chain ids stored in object paths.
-     *
-     * @param  array $rows
-     * @access private
-     * @return array
-     */
-    private function shiftPathIdList(array $rows): array
-    {
-        $idList = array();
-        foreach($rows as $row)
-        {
-            if(!empty($row->id)) $idList[(int)$row->id] = (int)$row->id;
-            if(empty($row->path)) continue;
-
-            foreach(explode(',', trim((string)$row->path, ',')) as $id)
-            {
-                if(!$id) continue;
-                $idList[(int)$id] = (int)$id;
-            }
-        }
-        return $idList;
-    }
-
-    /**
-     * 读取勾选阶段、任务，以及 path 拼出来的那条链。
-     * Load the selected stages and tasks, then the chain stored in their paths.
-     *
-     * @param  int   $projectID
-     * @param  array $executionIdList
-     * @param  array $taskIdList
-     * @access private
-     * @return array
-     */
-    private function fetchShiftPlanList(int $projectID, array $executionIdList, array $taskIdList): array
-    {
-        $executionIdList = array_values(array_unique(array_filter(array_map('intval', $executionIdList))));
-        $taskIdList      = array_values(array_unique(array_filter(array_map('intval', $taskIdList))));
-
-        $selectedTasks = $taskIdList ? $this->dao->select('id,path,execution')->from(TABLE_TASK)
-            ->where('id')->in($taskIdList)
-            ->andWhere('project')->eq($projectID)
-            ->andWhere('deleted')->eq('0')
-            ->fetchAll('id') : array();
-
-        $taskIdList = $this->shiftPathIdList($selectedTasks);
-
-        foreach($selectedTasks as $task)
-        {
-            if(!empty($task->execution)) $executionIdList[(int)$task->execution] = (int)$task->execution;
-        }
-
-        $selectedExecutions = $executionIdList ? $this->dao->select('id,path')->from(TABLE_PROJECT)
-            ->where('id')->in(array_values($executionIdList))
-            ->andWhere('type')->in('stage,sprint,kanban')
-            ->andWhere('deleted')->eq('0')
-            ->fetchAll('id') : array();
-
-        $executionIdList = $this->shiftPathIdList($selectedExecutions);
-        $executionFields = 'id,project,type,parent,grade,name,status,`begin`,`end`,days,schedule,`order`,enabled,path';
-        $taskFields      = 'id,name,status,parent,execution,project,`estStarted`,deadline,path';
-        $executionList = $executionIdList ? $this->dao->select($executionFields)->from(TABLE_PROJECT)
-            ->where('id')->in(array_values($executionIdList))
-            ->andWhere('type')->in('stage,sprint,kanban')
-            ->andWhere('deleted')->eq('0')
-            ->fetchAll('id') : array();
-
-        $taskList = $taskIdList ? $this->dao->select($taskFields)->from(TABLE_TASK)
-            ->where('id')->in(array_values($taskIdList))
-            ->andWhere('project')->eq($projectID)
-            ->andWhere('deleted')->eq('0')
-            ->fetchAll('id') : array();
-
-        return array($executionList, $taskList);
-    }
-
     /**
      * 计算选中执行和任务平移后的日期。
      * Propose shifted dates for the selected executions and tasks.
@@ -1670,10 +1579,20 @@ class projectTao extends projectModel
         $project = $this->fetchByID($projectID);
         if(empty($project)) return array('result' => 'fail', 'message' => $this->lang->project->accessDenied);
 
-        list($executionList, $taskList) = $this->fetchShiftPlanList($projectID, $executionIdList, $taskIdList);
+        $executionList = $this->dao->select('id,type,parent,grade,status,`begin`,`end`,schedule,`order`,enabled')->from(TABLE_PROJECT)
+            ->where('project')->eq($projectID)
+            ->andWhere('type')->in('stage,sprint,kanban')
+            ->andWhere('deleted')->eq('0')
+            ->fetchAll('id');
+
+        $taskList = $this->dao->select('id,status,parent,execution,`estStarted`,deadline')->from(TABLE_TASK)
+            ->where('project')->eq($projectID)
+            ->andWhere('deleted')->eq('0')
+            ->fetchAll('id');
+
         if($unit === 'workday') $this->preloadShiftHolidays($executionList, $taskList, $executionIdList, $taskIdList, $beginDays, $endDays);
 
-        $filtered     = array('project' => array(), 'parentStage' => array(), 'serial' => array(), 'parentTask' => array(), 'emptyDate' => array(), 'closed' => array(), 'parentOverflow' => array(), 'dateOrder' => array());
+        $filtered     = array('project' => array(), 'execution' => array(), 'parentStage' => array(), 'serial' => array(), 'parentTask' => array(), 'emptyDate' => array(), 'closed' => array(), 'parentOverflow' => array(), 'dateOrder' => array());
         $execProposed = array();
         $taskProposed = array();
 
@@ -1738,7 +1657,7 @@ class projectTao extends projectModel
     #   最多 20 轮，直到本轮没有剔除：
     #   父执行包不住未选中子阶段或顶级任务，剔除该执行。
     #   父任务包不住未选中子任务，剔除该任务。
-    #   子阶段超出父阶段、执行超出项目，剔除。
+    #   子阶段超出父阶段、执行超出项目、任务超出所属迭代/阶段，剔除。
     #   taskDateLimit 为 limit 时，子任务超出父任务则剔除。
     # 边界：被剔除项写入 filtered，不再进入后续延长。
     # 前端：无
@@ -1822,6 +1741,16 @@ class projectTao extends projectModel
 
                 $state['filtered']['project'][] = $executionList[$id]->type . ':' . (int)$id;
                 unset($state['execProposed'][$id]);
+                $changed = true;
+            }
+
+            foreach(array_keys($state['taskProposed']) as $id)
+            {
+                $executionRange = $this->shiftPlanRange($state, 'execution', (int)$taskList[$id]->execution);
+                if(!$this->isShiftDateOutOf($state['taskProposed'][$id]['begin'], $state['taskProposed'][$id]['end'], $executionRange['begin'], $executionRange['end'])) continue;
+
+                $state['filtered']['execution'][] = 'task:' . (int)$id;
+                unset($state['taskProposed'][$id]);
                 $changed = true;
             }
 
@@ -2176,7 +2105,7 @@ class projectTao extends projectModel
         };
 
         $messages = array();
-        foreach(array('project', 'parentStage', 'serial', 'parentTask', 'emptyDate', 'closed', 'parentOverflow', 'dateOrder') as $key)
+        foreach(array('project', 'execution', 'parentStage', 'serial', 'parentTask', 'emptyDate', 'closed', 'parentOverflow', 'dateOrder') as $key)
         {
             $names = array_values(array_unique($state['filtered'][$key]));
             if($names) $messages[] = sprintf($this->lang->project->shiftFiltered[$key], $formatTargets($names));
