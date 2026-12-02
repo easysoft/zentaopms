@@ -1610,6 +1610,22 @@ class projectTao extends projectModel
      */
     private function fetchShiftPlanList(int $projectID, array $executionIdList, array $taskIdList): array
     {
+        /*
+         * TODO【项目-修改计划日期-父级越界校验】
+         * 现状：只读取勾选阶段/任务及其 path 祖先；未勾选的子阶段、子任务不在 executionList/taskList，
+         *       filterShiftedPlanConflicts() 看不到它们，父级平移后会造成子项越界且没有过滤提示。
+         * 设计（伪代码）：
+         *   $selectedExecIds = 规范化后的勾选阶段/迭代/看板；$selectedTaskIds = 规范化后的勾选任务；
+         *   批量补查 selectedExecIds 的所有后代阶段及其全部任务，以及 selectedExecIds 自身的任务； // 只作越界校验，不进入 proposed
+         *   批量补查 selectedTaskIds 的所有后代任务；
+         *   原逻辑继续把勾选对象和 path 祖先并入 executionList/taskList；
+         *   后续 filterShiftedPlanConflicts() 仍按“父级新范围必须包住未 propose 的子项”过滤；
+         *   命中时沿用 parentOverflow 生成“作为父级修改后会导致子阶段/任务越界，已过滤”提示。
+         * 备注：
+         *   - 后代查询按 project/deleted/type 过滤并用 path LIKE 批量处理，避免逐节点查询。
+         *   - 补查后代只能扩充校验名单，绝不能写入 execProposed/taskProposed，否则会误改未勾选项。
+         *   - 测试覆盖父阶段、父任务两种入口，以及父级同时勾选子项时的循环复检。
+         */
         $executionIdList = array_values(array_unique(array_filter(array_map('intval', $executionIdList))));
         $taskIdList      = array_values(array_unique(array_filter(array_map('intval', $taskIdList))));
 
