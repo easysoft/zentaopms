@@ -2903,6 +2903,26 @@ class biModel extends model
     }
 
     /**
+     * 将 OLAP 运行加入持久队列。
+     *
+     * @param  string $runID
+     * @param  string $createdBy
+     * @access public
+     * @return bool
+     */
+    public function enqueueOlapRun(string $runID, string $createdBy = 'system'): bool
+    {
+        if(trim($runID) === '') return false;
+
+        $run = $this->dao->select('status')->from(TABLE_OLAPSYNCRUN)
+            ->where('runID')->eq($runID)
+            ->fetch();
+        if(!is_object($run) || !in_array((string)$run->status, array('queued', 'running'), true)) return false;
+
+        return $this->loadModel('cron')->enqueueOlapTask($runID, $createdBy);
+    }
+
+    /**
      * 标记尚未被工作进程领取的 OLAP 任务为失败。
      *
      * @param  string $runID

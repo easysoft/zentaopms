@@ -311,11 +311,6 @@ class cron extends control
             {
                 dbh::resetProfiles();
                 if($webDeadline > 0 && time() >= $webDeadline) break;
-                if(empty($this->config->global->cron))
-                {
-                    sleep(60);
-                    continue;
-                }
 
                 if(!$this->cron->acquireExecutionMode($executionMode, $owner, (int)$this->config->cron->leaseTime))
                 {
@@ -324,7 +319,7 @@ class cron extends control
                     continue;
                 }
 
-                $runScheduler = $roles === 'all' || $roles === 'scheduler';
+                $runScheduler = !empty($this->config->global->cron) && ($roles === 'all' || $roles === 'scheduler');
                 $runConsumer  = $roles === 'all' || $roles === 'consumer';
                 list($schedulerOK, $consumerOK) = $this->acquireRunnerLeases($owner, $runScheduler, $runConsumer);
 
@@ -458,16 +453,25 @@ class cron extends control
      */
     protected function executeQueueTask(object $task): array
     {
-        $payload = json_decode((string)$task->payload, true);
+        $handler = strtolower((string)($task->handler ?? ''));
+        if($handler === '') $handler = 'cron';
+        if(!in_array($handler, (array)$this->config->cron->queueHandlers, true))
+        {
+            return array('result' => 'failed', 'code' => 'handler_not_allowed', 'message' => 'queue handler is not allowed');
+        }
+
+        $payload       = json_decode((string)$task->payload, true);
         $legacyCommand = zget($task, 'command', '');
         if(!is_array($payload) && !empty($legacyCommand))
         {
             $payload = array('type' => zget($task, 'type', 'zentao'), 'command' => $legacyCommand);
         }
-        if(!is_array($payload) || empty($payload['command']))
+        if(!is_array($payload))
         {
-            return array('result' => 'failed', 'code' => 'invalid_payload', 'message' => 'cron payload is invalid');
+            return array('result' => 'failed', 'code' => 'invalid_payload', 'message' => 'queue payload is invalid');
         }
+        if($handler === 'olap' && empty($payload['runID'])) return array('result' => 'failed', 'code' => 'invalid_payload', 'message' => 'OLAP run ID is missing');
+        if($handler === 'cron' && empty($payload['command'])) return array('result' => 'failed', 'code' => 'invalid_payload', 'message' => 'cron payload is invalid');
 
         unset($_SESSION['company']);
         unset($this->app->company);
@@ -476,10 +480,10 @@ class cron extends control
         $this->common->loadConfigFromDB();
 
         $type    = (string)zget($payload, 'type', 'zentao');
-        $command = (string)$payload['command'];
-        $isOlapSyncTask = $type === 'zentao'
+        $command = (string)($payload['command'] ?? '');
+        $isOlapSyncTask = $handler === 'olap' || ($type === 'zentao'
             && str_contains($command, 'moduleName=bi')
-            && str_contains($command, 'methodName=syncData');
+            && str_contains($command, 'methodName=syncData'));
         $previousHeartbeat = $GLOBALS['cronQueueHeartbeat'] ?? null;
         $GLOBALS['cronQueueLastProgress'] = time();
         $GLOBALS['cronQueueHeartbeat'] = function() use ($task): bool
@@ -493,6 +497,9 @@ class cron extends control
         $this->app->inCronTask = true;
         try
         {
+            if($handler === 'olap') return $this->executeOlapTask($payload);
+            if($handler !== 'cron') return array('result' => 'failed', 'code' => 'handler_not_allowed', 'message' => 'queue handler is not executable');
+
             if($type === 'zentao')
             {
                 parse_str($command, $params);
@@ -553,6 +560,44 @@ class cron extends control
         }
 
         return array('result' => 'failed', 'code' => 'unsupported_type', 'message' => 'cron type is not supported');
+    }
+
+    /**
+     * 执行一次持久化的 OLAP 运行。
+     *
+     * @param  array $payload
+     * @access private
+     * @return array
+     */
+    private function executeOlapTask(array $payload): array
+    {
+        $runID = trim((string)($payload['runID'] ?? ''));
+        if(!preg_match('/^[a-f0-9-]{16,64}$/i', $runID))
+        {
+            return array('result' => 'failed', 'code' => 'invalid_run_id', 'message' => 'OLAP run ID is invalid');
+        }
+
+        $this->app->loadLang('bi');
+        $this->app->loadConfig('bi');
+        try
+        {
+            $result = $this->loadModel('bi')->processOlapRun($runID);
+        }
+        catch(Throwable $e)
+        {
+            return array('result' => 'failed', 'code' => 'olap_task_exception', 'message' => $this->formatException($e));
+        }
+
+        $status  = (string)($result['result'] ?? '');
+        $message = json_encode($result, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        if($message === false) $message = '';
+        if(in_array($status, array('success', 'skipped'), true))
+        {
+            return array('result' => 'success', 'code' => '', 'message' => substr($message, 0, 2048));
+        }
+
+        $code = (string)($result['error'] ?? ($status === 'failed' ? 'olap_task_failed' : 'olap_task_invalid_result'));
+        return array('result' => 'failed', 'code' => substr($code === '' ? 'olap_task_failed' : $code, 0, 64), 'message' => substr($message, 0, 2048));
     }
 
     /**

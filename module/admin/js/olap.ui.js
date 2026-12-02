@@ -276,7 +276,7 @@ window.rebuildOlapSelectedTables = function()
         url: olapRebuildURL,
         loading: olapRebuilding,
         error: olapRebuildRequestFailed,
-        success: olapRebuildCompleted,
+        success: olapRebuildStarted,
         data: function(tables){return {tables: JSON.stringify(tables)};}
     });
 };
