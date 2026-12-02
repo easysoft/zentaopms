@@ -73,6 +73,7 @@ $lang->moduleOrder[195] = 'misc';
 $lang->moduleOrder[200] = 'backup';
 $lang->moduleOrder[205] = 'cron';
 $lang->moduleOrder[206] = 'syslog';
+$lang->moduleOrder[207] = 'entry';
 $lang->moduleOrder[210] = 'dev';
 $lang->moduleOrder[215] = 'editor';
 $lang->moduleOrder[220] = 'message';
@@ -2059,8 +2060,9 @@ $lang->admin->methodOrder[50] = 'dbview';
 
 /* System log. */
 $lang->resource->syslog = new stdclass();
-$lang->resource->syslog->browse = 'browseAbbr';
-$lang->resource->syslog->view   = 'viewAbbr';
+$lang->resource->syslog->browse  = 'browseAbbr';
+$lang->resource->syslog->setting = 'setting';
+$lang->resource->syslog->view    = 'viewAbbr';
 
 /* Cache. */
 $lang->resource->cache = new stdclass();
@@ -2069,6 +2071,14 @@ $lang->resource->cache->flush   = 'clear';
 
 $lang->cache->methodOrder[5] = 'setting';
 $lang->cache->methodOrder[5] = 'flush';
+
+/* Entry. */
+$lang->resource->entry = new stdclass();
+$lang->resource->entry->apiToken       = 'apiToken';
+$lang->resource->entry->revokeApiToken = 'revoke';
+
+$lang->entry->methodOrder[5]  = 'apiToken';
+$lang->entry->methodOrder[10] = 'revokeApiToken';
 
 /* Extension. */
 $lang->resource->extension = new stdclass();

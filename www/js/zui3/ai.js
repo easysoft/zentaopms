@@ -294,9 +294,10 @@ async function ensureZentaoCodingWorkspace(store, agentID, scope, scopeName, lan
 /** Prepare a coding session without opening a view or creating a draft. */
 window.prepareZentaoCoding = async function(info, codingOptions = {}, panel = zui.AIPanel.shared)
 {
-    const store = panel?.store;
-    const langData = panel?.options?.langData || {};
-    if(!store || typeof store.createCodingDraft !== 'function' || typeof store.getInfo !== 'function') throw new Error(langData.codingUnavailable);
+    const store     = panel?.store;
+    const langData  = panel?.options?.langData || {};
+    const zaiConfig = window.zai || window.top.zai || {};
+    if(zaiConfig.codingAgent === false || !store || typeof store.createCodingDraft !== 'function' || typeof store.getInfo !== 'function') throw new Error(langData.codingUnavailable);
 
     /* Collect references in ZenTao before passing generic customData to the coding UI. */
     const creating = getAgentCreatingOptions({
@@ -992,62 +993,6 @@ window.callZentaoAgent = async function(agentID, objectID, options)
     return executeZentaoPrompt(res.callback.params[0], res.callback.params[1], options);
 };
 
-/* 加载数字员工列表，并注册菜单 */
-function loadAndRegisterAiTeammates(lang, plugin)
-{
-    plugin.defineContextProvider({
-        code: 'ai-teammate',
-        title: lang.teammate,
-        icon: 'hand-right',
-        items: async function()
-        {
-            const res = await zui.fetchData($.createLink('ai', 'ajaxGetTeammates'));
-            if(!res || res.result !== 'success' || !res.data) return [];
-
-            const teammates = res.data;
-            if(!teammates.length) return;
-
-            const items = teammates.map((item) => {
-                const collections = [];
-                if(item.klibs && item.klibs.length)
-                {
-                    item.klibs.forEach(klibID => collections.push(`zentao:${klibID}`));
-                }
-
-                const promptParts = [];
-                if(item.roleName)
-                {
-                    const prefix = lang.teammatePromptPrefix;
-                    promptParts.push(`${prefix}${item.roleName}`);
-                }
-                if(item.desc) promptParts.push(item.desc);
-                if(item.klibNames && item.klibNames.length)
-                {
-                    const klibNamesStr = item.klibNames.join(', ');
-                    const knowledgePrefix = lang.teammateKnowledgePrefix;
-                    const knowledgeSuffix = lang.teammateKnowledgeSuffix;
-                    promptParts.push(`${knowledgePrefix}${klibNamesStr}${knowledgeSuffix}`);
-                }
-
-                const data = {
-                    prompt: promptParts.join(', '),
-                };
-                if(collections.length) data.memory = {collections};
-
-                return {
-                    code: `zentao-aiteammate-${item.id}`,
-                    title: item.name,
-                    hint: item.desc || item.name,
-                    data,
-                    llm: item.llm || undefined
-                };
-            });
-
-            return items;
-        },
-    });
-}
-
 /**
  * Keep type filters only. Legacy object keys can supply a type, but unknown
  * restrictions must not silently become an unrestricted search.
@@ -1305,13 +1250,13 @@ function registerZentaoAIPlugin(lang)
 
             const pageWindow = $.apps.getLastApp().iframe.contentWindow;
             const page$      = pageWindow.$;
-            const editor     = page$("[z-use-editor]").zui();
+            const editor     = page$ ? page$("[z-use-editor]").zui() : null;
             return !!editor;
         },
         data: async () => {
             const pageWindow = $.apps.getLastApp().iframe.contentWindow;
             const page$      = pageWindow.$;
-            const editor     = page$("[z-use-editor]").zui();
+            const editor     = page$ ? page$("[z-use-editor]").zui() : null;
             const html       = await editor.getHtml();
             const text       = $(html).text();
             return {prompt: ["当前文档内容：", text].join('\n\n')};
@@ -1352,8 +1297,6 @@ function registerZentaoAIPlugin(lang)
             },
         });
     }
-
-    window.enableAITeammate && loadAndRegisterAiTeammates(lang, plugin);
 
     plugin.defineSuggestion(
     {
@@ -1528,7 +1471,7 @@ $(() =>
                 return typeof result === 'object' && result.result !== 'fail';
             }) : undefined,
             fetchMySkills: async () => {
-                const result = await zui.fetchData($.createLink('ai', 'ajaxGetMySkills'));
+                const result = await zui.fetchData($.createLink('ai', 'ajaxGetMySkills', 'status=active'));
                 const skills = (result.skills || []).map(skill => ({id: skill.skillID, description: skill.desc, name: skill.name}));
                 return skills;
             }
@@ -1542,12 +1485,12 @@ $(() =>
                 const result = await zui.fetchData($.createLink('zai', 'ajaxGetUserAgent'));
                 return result.data;
             }),
-            codingAgent: zaiConfig.codingAgent || (async () => {
+            codingAgent: zaiConfig.codingAgent === false ? '' : (zaiConfig.codingAgent || (async () => {
                 if(zaiConfig.codingAgent) return zaiConfig.codingAgent;
 
                 const result = await zui.fetchData($.createLink('zai', 'ajaxGetUserAgent', 'type=runner'));
                 return result.data;
-            }),
+            })),
         }));
         if(!aiStore) return
 
@@ -1569,7 +1512,7 @@ $(() =>
             tabs: [
                 {tabKey: 'RECENTS', title: zaiLang.recentChats, chatTypes: ['chat']},
                 {tabKey: 'CODING', title: zaiLang.coding, icon: 'code-block', alive: true, when: (store) => store.codingAgentID},
-                !window.enableAITeammate ? undefined : {tabKey: 'TASKS', title: zaiLang.aiTeammateTasks, chatsFetcher: (store) => store.getTasks(), onCreate: false, searchBox: {placeholder: zaiLang.searchTasks}},
+                !window.enableAITeammate ? undefined : {tabKey: 'TASKS', title: zaiLang.aiTeammateTasks, chatsFetcher: (store) => store.getTasks(), onCreate: false, searchBox: {placeholder: zaiLang.searchTasks}, noChatsTip: zaiLang.noTasksTip, noSelectChatTip: zaiLang.noSelectChatTip},
             ].filter(Boolean),
         });
 

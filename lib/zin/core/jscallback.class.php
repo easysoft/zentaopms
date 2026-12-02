@@ -162,7 +162,7 @@ class jsCallback extends jsHelper
      */
     public function returnData(mixed $data = null): self
     {
-        return $this->appendLine('return', static::json($data));
+        return $this->appendLine('return', static::value($data));
     }
 
     /**

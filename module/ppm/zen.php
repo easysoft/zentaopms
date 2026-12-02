@@ -295,7 +295,10 @@ class ppmZen extends ppm
         if(!empty($reviewFlow) && !empty($reviewFlow->definition->reviewFlow->issues))
         {
             $unresolvedIssues = array();
-            foreach($issues as $issue) if($issue->status == 'wait') $unresolvedIssues[] = $issue;
+            foreach($issues as $issue)
+            {
+                if($issue->status == 'wait' && zget($issue, 'scanMethod', '') == 'manual') $unresolvedIssues[] = $issue;
+            }
 
             $handleIssueFlow = $reviewFlow->definition->reviewFlow->issues;
             if(!empty($handleIssueFlow) && !empty($unresolvedIssues))

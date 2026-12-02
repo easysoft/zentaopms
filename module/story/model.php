@@ -1559,7 +1559,7 @@ class storyModel extends model
         if(empty($oldStory)) return;
 
         /* Update story title and version and status. */
-        $twinsIdList = $storyID . ($oldStory->twins ? ",{$oldStory->twins}" : '');
+        $twinsIdList = $storyID . ($oldStory->twins ? ',' . trim($oldStory->twins, ',') : '');
         $titleList   = $this->dao->select('story,title')->from(TABLE_STORYSPEC)->where('story')->in($twinsIdList)->andWHere('version')->eq($oldStory->version - 1)->fetchAll('story');
 
         foreach(explode(',', $twinsIdList) as $twinID)
@@ -1735,6 +1735,7 @@ class storyModel extends model
             ->exec();
         if(dao::isError()) return false;
 
+        if($this->config->vision == 'lite') unset($story->stage);
         $changes = common::createChanges($oldStory, $story);
         if($changes && empty($postData->retractedReason))
         {
@@ -2520,6 +2521,7 @@ class storyModel extends model
      */
     public function createStageChangeAction(int $storyID, string $oldStage, string $newStage, array $trigger): void
     {
+        if($this->config->vision == 'lite') return;
         if($oldStage == $newStage) return;
         if(empty($trigger['type'])) return;
 

@@ -972,7 +972,6 @@ class testtaskModel extends model
             $run->status         = 'normal';
             $run->assignedTo     = zget($users, $run->case, '');
             $run->order          = ++$runLastOrder;
-            $run->lastEditedDate = helper::now();
             $this->dao->replace(TABLE_TESTRUN)->data($run)->exec();
 
             if(!empty($testtask->joint)) continue;
@@ -1070,7 +1069,6 @@ class testtaskModel extends model
         if(!empty($oldRun->assignedTo) && $run->assignedTo == $oldRun->assignedTo) return array();
 
         $changes = common::createChanges($oldRun, $run);
-        $run->lastEditedDate = helper::now();
         $this->dao->update(TABLE_TESTRUN)->data($run, 'comment,uid')->where('id')->eq($run->id)->exec();
 
         if(dao::isError()) return false;
@@ -1096,7 +1094,6 @@ class testtaskModel extends model
 
         $this->dao->update(TABLE_TESTRUN)
             ->set('`assignedTo`')->eq($account)
-            ->set('lastEditedDate')->eq(helper::now())
             ->where('task')->eq($taskID)
             ->andWhere('`case`')->in($cases)
             ->exec();
@@ -1526,7 +1523,6 @@ class testtaskModel extends model
             $run->lastRunResult  = $caseResult;
             $run->lastRunner     = $this->app->user->account;
             $run->lastRunDate    = $now;
-            $run->lastEditedDate = $now;
             $this->dao->update(TABLE_TESTRUN)->data($run)->where('id')->eq($runID)->exec();
         }
 
@@ -1586,7 +1582,6 @@ class testtaskModel extends model
         $run = new stdclass();
         $run->lastRunner     = $this->app->user->account;
         $run->lastRunDate    = $now;
-        $run->lastEditedDate = $now;
 
         $this->loadModel('action');
         foreach($cases as $caseKey => $postCase)
@@ -2169,7 +2164,6 @@ class testtaskModel extends model
         $testRun->lastRunner     = $case->lastRunner;
         $testRun->lastRunDate    = $case->lastRunDate;
         $testRun->lastRunResult  = $case->lastRunResult;
-        $testRun->lastEditedDate = helper::now();
 
         $testRunInfo = $this->dao->select('id')->from(TABLE_TESTRUN)->where('case')->eq($caseID)->andWhere('task')->eq($testRun->task)->fetch();
         if(isset($testRunInfo->id))
@@ -2749,12 +2743,10 @@ class testtaskModel extends model
 
         array_splice($sortList, $type == 'before' ? $targetIndex : ($targetIndex + 1), 0, $sourceData);
 
-        $now = helper::now();
         foreach($sortList as $order => $runID)
         {
             $this->dao->update(TABLE_TESTRUN)
                 ->set('`order`')->eq($order + 1)
-                ->set('lastEditedDate')->eq($now)
                 ->where('id')->eq($runID)
                 ->exec();
         }

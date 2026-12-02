@@ -30,7 +30,7 @@ class olapSyncService
     }
 
     /**
-     * 删除一张表的旧 Manifest，模式切换时先下线旧快照。
+     * 删除一张表的旧 Manifest，结构变化或重建前先下线旧数据。
      *
      * @param  string $table
      * @access public
@@ -55,98 +55,28 @@ class olapSyncService
     }
 
     /**
-     * 发布完整快照。
-     *
-     * @param  string      $table
-     * @param  int         $expectedGeneration
-     * @param  string|null $syncID
-     * @access public
-     * @return array|false
-     */
-    public function publishSnapshot(string $table, int $expectedGeneration = 0, ?string $syncID = null): array|false
-    {
-        $this->lastError         = '';
-        $this->generationMismatch = false;
-        $spec = olapSyncConfig::resolved($table);
-        if($spec === null || $spec['mode'] !== 'snapshot') return $this->fail('snapshot_mode_required');
-        return $this->publishFullSnapshot($table, $expectedGeneration, $syncID);
-    }
-
-    /**
-     * 发布任意模式表的完整快照。
-     *
-     * @param  string      $table
-     * @param  int         $expectedGeneration
-     * @param  string|null $syncID
-     * @param  int         $watermarkID
-     * @param  string|null $watermarkTime
-     * @access public
-     * @return array|false
-     */
-    public function publishFullSnapshot(string $table, int $expectedGeneration = 0, ?string $syncID = null, int $watermarkID = 0, ?string $watermarkTime = null): array|false
-    {
-        $this->lastError          = '';
-        $this->generationMismatch = false;
-        $spec = olapSyncConfig::resolved($table);
-        if($spec === null) return $this->fail('olap_config_unavailable');
-
-        $where = $spec['where'] ?? null;
-        if($watermarkID > 0)
-        {
-            if(empty($spec['idWatermark'])) return $this->fail('olap_watermark_unavailable');
-            $bound = '`' . $spec['idWatermark'] . '` <= ' . $watermarkID;
-            $where = empty($where) ? $bound : '(' . $where . ') AND ' . $bound;
-        }
-        return $this->publishRows($table, $spec, 'snapshot', 0, $expectedGeneration, $watermarkID, $watermarkTime, $where, false, $syncID);
-    }
-
-    /**
      * 发布一个变化 bucket。
      *
      * @param  string      $table
      * @param  int         $bucket
      * @param  int         $expectedGeneration
      * @param  int         $watermarkID
-     * @param  string|null $watermarkTime
      * @param  string|null $syncID
      * @access public
      * @return array|false
      */
-    public function publishRewrite(string $table, int $bucket, int $expectedGeneration, int $watermarkID = 0, ?string $watermarkTime = null, ?string $syncID = null): array|false
+    public function publishBucket(string $table, int $bucket, int $expectedGeneration, int $watermarkID = 0, ?string $syncID = null): array|false
     {
         $this->lastError          = '';
         $this->generationMismatch = false;
         $spec = olapSyncConfig::resolved($table);
-        if($spec === null || $spec['mode'] !== 'rewrite') return $this->fail('rewrite_mode_required');
+        if($spec === null) return $this->fail('olap_config_unavailable');
 
         $start = $bucket * (int)$spec['bucketSize'];
         $end   = ($bucket + 1) * (int)$spec['bucketSize'];
         $where = '`' . $spec['idWatermark'] . '` >= ' . $start . ' AND `' . $spec['idWatermark'] . '` < ' . $end;
         if(!empty($spec['where'])) $where = '(' . $spec['where'] . ') AND ' . $where;
-        return $this->publishRows($table, $spec, 'rewrite', $bucket, $expectedGeneration, $watermarkID, $watermarkTime, $where, false, $syncID);
-    }
-
-    /**
-     * 发布 ID 水位后的新增记录。
-     *
-     * @param  string      $table
-     * @param  int         $expectedGeneration
-     * @param  int         $watermarkID
-     * @param  string|null $watermarkTime
-     * @param  string|null $syncID
-     * @access public
-     * @return array|false
-     */
-    public function publishAppend(string $table, int $expectedGeneration, int $watermarkID, ?string $watermarkTime = null, ?string $syncID = null): array|false
-    {
-        $this->lastError          = '';
-        $this->generationMismatch = false;
-        $spec = olapSyncConfig::resolved($table);
-        if($spec === null || $spec['mode'] !== 'append') return $this->fail('append_mode_required');
-
-        $where = '`' . $spec['idWatermark'] . '` > ' . $watermarkID;
-        if(!empty($spec['where'])) $where = '(' . $spec['where'] . ') AND ' . $where;
-        return $this->publishRows($table, $spec, 'append', 0, $expectedGeneration, $watermarkID, $watermarkTime, $where, true, $syncID);
+        return $this->publishRows($table, $spec, $bucket, $expectedGeneration, $watermarkID, $where, $syncID);
     }
 
     /**
@@ -171,61 +101,9 @@ class olapSyncService
     }
 
     /**
-     * 判断来源表是否存在。
-     *
-     * @param  string $table
-     * @access public
-     * @return bool
-     */
-    public function tableExists(string $table): bool
-    {
-        if($this->dao === null) return false;
-        try
-        {
-            $physical = $this->physicalTable($table);
-            foreach($this->dao->showTables() as $row)
-            {
-                $values = (array)$row;
-                if(strcasecmp((string)reset($values), $physical) === 0) return true;
-            }
-            return false;
-        }
-        catch(Throwable $e)
-        {
-            return false;
-        }
-    }
-
-    /**
-     * 为缺失的可选表发布空快照。
-     *
-     * @param  string $table
-     * @param  int    $expectedGeneration
-     * @param  string $syncID
-     * @access public
-     * @return array|false
-     */
-    public function publishEmptySnapshot(string $table, int $expectedGeneration, string $syncID): array|false
-    {
-        $this->lastError          = '';
-        $this->generationMismatch = false;
-        $spec = olapSyncConfig::resolved($table);
-        if($spec === null || $spec['mode'] !== 'snapshot' || empty($spec['emptyColumns'])) return $this->fail('empty_snapshot_not_supported');
-        if(!$this->prepareStaging($syncID)) return false;
-
-        $stagingDir = $this->stagingRoot . $syncID;
-        if(file_put_contents($stagingDir . DIRECTORY_SEPARATOR . 'data.json', '[]') === false) return $this->fail('olap_staging_write_failed');
-
-        $columns = array();
-        foreach($spec['emptyColumns'] as $name => $type) $columns[] = array('name' => $name, 'type' => $type, 'nullable' => true);
-        $schema = array('version' => 1, 'table' => $table, 'primaryKey' => $spec['primaryKey'], 'columns' => $columns);
-        return $this->publishStaging($table, 'snapshot', 0, $expectedGeneration, 0, null, $syncID, $schema);
-    }
-
-    /**
      * 导出 staging 并发布。
      */
-    private function publishRows(string $table, array $spec, string $mode, int $bucket, int $expectedGeneration, int $watermarkID, ?string $watermarkTime, ?string $where, bool $isAppend, ?string $syncID): array|false
+    private function publishRows(string $table, array $spec, int $bucket, int $expectedGeneration, int $watermarkID, ?string $where, ?string $syncID): array|false
     {
         if($this->dao === null) return $this->fail('olap_source_dao_unavailable');
         if($this->stagingRoot === '') return $this->fail('olap_staging_unavailable');
@@ -260,13 +138,11 @@ class olapSyncService
             $fields = array();
             foreach(array_keys($columns) as $field)
             {
-                if($field === '_olap_key') continue;
                 $fields[] = '`' . $field . '`';
             }
             $orderColumns = !empty($spec['keyColumns']) ? $spec['keyColumns'] : array($spec['primaryKey']);
 
             $rows          = 0;
-            $maxID         = $watermarkID;
             $chunkNo       = 1;
             $offset        = 0;
             $cursorValues  = null;
@@ -319,12 +195,10 @@ class olapSyncService
                 {
                     foreach($columns as $name => $column)
                     {
-                        if($name === '_olap_key') continue;
                         if($row[$name] === null) continue;
                         if(is_bool($row[$name])) $row[$name] = $row[$name] ? 1 : 0;
                         if(($column['type'] === 'DATE' || $column['type'] === 'TIMESTAMP') && ($row[$name] === '' || $this->isZeroDate((string)$row[$name]))) $row[$name] = null;
                     }
-                    if(!empty($spec['syntheticKey'])) $row['_olap_key'] = $this->syntheticKey($row, $spec['keyColumns'] ?? array());
                     if($cursorColumns)
                     {
                         $lastCursor = array();
@@ -344,10 +218,6 @@ class olapSyncService
                 if(!$this->writeChunk($stagingDir, $chunkNo++, $chunk)) return false;
 
                 $rows += $pageRows;
-                if($isAppend)
-                {
-                    foreach($chunk as $row) $maxID = max($maxID, (int)$row[$spec['primaryKey']]);
-                }
                 if(is_callable($this->progress)) call_user_func($this->progress, $table, 'export', $rows);
                 if($pageRows < self::CHUNK_ROWS) break;
 
@@ -356,7 +226,7 @@ class olapSyncService
             }
 
             $schema = array('version' => 1, 'table' => $table, 'primaryKey' => $spec['primaryKey'], 'columns' => array_values($columns));
-            $result = $this->publishStaging($table, $mode, $bucket, $expectedGeneration, $isAppend ? $maxID : $watermarkID, $watermarkTime, $syncID, $schema);
+            $result = $this->publishStaging($table, $bucket, $expectedGeneration, $watermarkID, $syncID, $schema);
             if($result === false) return false;
             $result['rowsExported'] = $rows;
             return $result;
@@ -413,27 +283,22 @@ class olapSyncService
     /**
      * 调用 sidecar 发布接口。
      */
-    private function publishStaging(string $table, string $mode, int $bucket, int $expectedGeneration, int $watermarkID, ?string $watermarkTime, string $syncID, array $schema): array|false
+    private function publishStaging(string $table, int $bucket, int $expectedGeneration, int $watermarkID, string $syncID, array $schema): array|false
     {
         $this->generationMismatch = false;
         if(!is_callable($this->publisher)) return $this->fail('olap_publisher_unavailable');
+
+        /* Runtime 协议沿用 rewrite 表示替换一个 bucket，业务层不再区分同步模式。 */
         $payload = array(
             'schemaVersion'      => 1,
             'table'              => $table,
-            'mode'               => $mode,
+            'mode'               => 'rewrite',
             'syncID'             => $syncID,
             'bucket'             => $bucket,
             'expectedGeneration' => $expectedGeneration,
             'watermarkID'        => $watermarkID,
             'schema'             => $schema,
         );
-        if($watermarkTime !== null && $watermarkTime !== '')
-        {
-            /* 时间水位与业务字段同为应用时区，发给 Runtime 时换算为 UTC。 */
-            $local = new DateTimeImmutable($watermarkTime, new DateTimeZone(date_default_timezone_get()));
-            $payload['watermarkTime'] = $local->setTimezone(new DateTimeZone('UTC'))->format(DATE_ATOM);
-        }
-
         try
         {
             $result = call_user_func($this->publisher, $payload);
@@ -454,6 +319,7 @@ class olapSyncService
      */
     private function columns(string $table, array $spec): array
     {
+        $this->dao->clearTablesDescCache();
         $description = $this->dao->descTable($this->physicalTable($table));
         if(empty($description)) return array();
 
@@ -468,15 +334,7 @@ class olapSyncService
             if($type === '') continue;
             $columns[$field] = array('name' => $field, 'type' => $type, 'nullable' => strtolower((string)($definition->null ?? 'yes')) === 'yes');
         }
-        if(!empty($spec['syntheticKey'])) $columns['_olap_key'] = array('name' => '_olap_key', 'type' => 'VARCHAR', 'nullable' => false);
         return $columns;
-    }
-
-    private function syntheticKey(array $row, array $columns): string
-    {
-        $parts = array();
-        foreach($columns as $column) $parts[] = array((string)$column, $row[$column] ?? null);
-        return hash('sha256', json_encode($parts, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE));
     }
 
     /**

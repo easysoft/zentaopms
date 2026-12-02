@@ -171,6 +171,51 @@ class zaiModel extends model
     }
 
     /**
+     * 使用本次提交的地址从禅道服务器读取 ZAI 版本。
+     * Check the ZAI server version at the submitted address.
+     *
+     * @param  object $setting
+     * @access public
+     * @return array
+     */
+    public function checkConnection(object $setting): array
+    {
+        $invalid = array('result' => 'fail', 'message' => $this->lang->zai->invalidServerAddress);
+        $host    = is_string($setting->host ?? null) ? trim($setting->host) : '';
+        $port    = $setting->port ?? '';
+        if(!is_string($port) && !is_int($port)) return $invalid;
+
+        $port      = trim((string)$port);
+        $authority = $host . ($port === '' ? '' : ":$port");
+        if(!preg_match('/^([a-z0-9.-]+|\[[a-f0-9:.]+\])(?::([0-9]{1,5}))?$/iD', $authority, $parts)
+            || !filter_var('http://' . $parts[1], FILTER_VALIDATE_URL)
+            || (isset($parts[2]) && ((int)$parts[2] < 1 || (int)$parts[2] > 65535))) return $invalid;
+
+        $baseUrl = $this->loadModel('ai')->getZaiBaseUrl((object)array('host' => $parts[1], 'port' => $parts[2] ?? ''));
+        $this->app->loadClass('zaisdk', true);
+        $transport = new zaiTransport(null, 3);
+        foreach(array('/_info', '/v8/_info') as $path)
+        {
+            try
+            {
+                $response = $transport->request('GET', $baseUrl . $path, array());
+            }
+            catch(zaiClientError $error)
+            {
+                break;
+            }
+
+            if($response['status'] !== 200) continue;
+            $info = json_decode($response['body']);
+            if(is_string($info->version ?? null) && trim($info->version) !== '')
+            {
+                return array('result' => 'success', 'message' => sprintf($this->lang->zai->serverConnectionSuccess, trim($info->version)));
+            }
+        }
+        return array('result' => 'fail', 'message' => $this->lang->zai->serverConnectionFailed);
+    }
+
+    /**
      * 获取禅道数据向量化信息。
      * Get information of vectorized data of ZenTao.
      *
@@ -211,6 +256,8 @@ class zaiModel extends model
      */
     public function getUserAgent($type = ''): string
     {
+        if($this->config->edition === 'open' && $type === 'runner') return '';
+
         $agent = $this->dao->select('agent')->from(TABLE_AI_USERAGENT)->where('account')->eq($this->app->user->account)->andWhere('type')->eq($type)->fetch('agent');
         return $agent ? $agent : '';
     }
@@ -225,6 +272,8 @@ class zaiModel extends model
      */
     public function createUserAgent(string $account, string $type = ''): string
     {
+        if($this->config->edition === 'open' && $type === 'runner') return '';
+
         $user = $this->loadModel('user')->getByID($account);
         $data = array(
             'name' => $user->realname . (empty($type) ? '' : "-$type"),

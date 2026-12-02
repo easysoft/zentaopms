@@ -799,6 +799,62 @@ class codescanModelTest extends baseTest
     }
 
     /**
+     * Test changeIssueStatusByPPMID method.
+     *
+     * @param  int    $ppmID
+     * @param  string $status
+     * @param  string $comment
+     * @access public
+     * @return array
+     */
+    public function changeIssueStatusByPPMIDTest(int $ppmID, string $status, string $comment = ''): array
+    {
+        dao::$errors = array();
+        $fieldList   = 'id,status,editedBy,resolvedDate,closedDate,ignoredDate';
+        $beforeIssues = $this->instance->dao->select($fieldList)
+            ->from(TABLE_SCANISSUE)
+            ->where('ppmID')->eq($ppmID)
+            ->orderBy('id')
+            ->fetchAll('id');
+
+        $result = $this->instance->changeIssueStatusByPPMID($ppmID, $status, $comment);
+
+        $issues = $this->instance->dao->select($fieldList)
+            ->from(TABLE_SCANISSUE)
+            ->where('ppmID')->eq($ppmID)
+            ->orderBy('id')
+            ->fetchAll('id');
+
+        $issueList = array();
+        foreach($issues as $issue)
+        {
+            $beforeIssue = zget($beforeIssues, $issue->id, new stdclass());
+            $dateFlags   = (int)($beforeIssue->resolvedDate !== $issue->resolvedDate)
+                . (int)($beforeIssue->closedDate !== $issue->closedDate)
+                . (int)($beforeIssue->ignoredDate !== $issue->ignoredDate);
+            $issueList[] = "{$issue->id}:{$issue->status}:{$issue->editedBy}:{$dateFlags}";
+        }
+
+        $actionList = array();
+        if(!empty($issues))
+        {
+            $actions = $this->instance->dao->select('objectType,action')
+                ->from(TABLE_ACTION)
+                ->where('objectID')->in(array_keys($issues))
+                ->orderBy('id')
+                ->fetchAll();
+            foreach($actions as $action) $actionList[] = "{$action->objectType}:{$action->action}";
+        }
+
+        return array(
+            'result'  => (int)$result,
+            'error'   => dao::isError() ? 1 : 0,
+            'issues'  => implode('|', $issueList),
+            'actions' => implode('|', $actionList)
+        );
+    }
+
+    /**
      * Test changeIssueState method.
      *
      * @param  int|array $issueIdList

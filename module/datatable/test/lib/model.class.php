@@ -19,7 +19,7 @@ class datatableModelTest extends baseTest
     public function getFieldListTest($module, $method)
     {
         $module = zget($this->instance->config->datatable->moduleAlias, "$module-$method", $module);
-        $result = $this->instance->getFieldList($module);
+        $result = $this->instance->getFieldList($module, $method);
         return $result;
     }
 

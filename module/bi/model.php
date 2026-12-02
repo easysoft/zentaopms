@@ -407,7 +407,7 @@ class biModel extends model
         {
             $columns = $this->getColumns($sql, 'duckdb');
             if($columns !== false) return array('result' => 'success');
-            return array('result' => 'fail', 'message' => 'Sql error.');
+            return $this->olapQueryFailure();
         }
 
         $dbh = $this->app->loadDriver($driver);
@@ -451,7 +451,12 @@ class biModel extends model
         if($driver === 'duckdb')
         {
             $result = $this->queryDuckDB($sql, $fetchAll ? 0 : 1, 0, true);
-            if($result === false) return $fetchAll ? array() : false;
+            if($result === false)
+            {
+                $gate = $this->app->service('olap')->lastQueryGate();
+                if(is_array($gate) && ($gate['code'] ?? '') === 'olap_table_syncing') return $fetchAll ? array() : (object)array('count' => 0);
+                return $fetchAll ? array() : false;
+            }
             return $fetchAll ? $result['rows'] : reset($result['rows']);
         }
 
@@ -970,6 +975,54 @@ class biModel extends model
             $xLabels = array_unique($xLabels);
         }
 
+        $groupField  = strtolower((string)$group);
+        $isYearMonth = $isMonth = $isNumeric = !empty($xLabels);
+        foreach($xLabels as $xLabel)
+        {
+            $xLabel = (string)$xLabel;
+            if(!preg_match('/^\d{4}-\d{1,2}(-\d{1,2})?$/', $xLabel)) $isYearMonth = false;
+            if(!preg_match('/^\d{1,2}月$/u', $xLabel))               $isMonth     = false;
+            if(!is_numeric($xLabel))                                 $isNumeric   = false;
+        }
+
+        $sorted = false;
+        if($date == 'YEARWEEK')
+        {
+            $weekKey = function($label)
+            {
+                preg_match_all('/\d+/', (string)$label, $matches);
+                list($first, $second) = array_pad($matches[0], 2, 0);
+                return strlen($first) == 4 ? array((int)$first, (int)$second) : array((int)$second, (int)$first);
+            };
+            usort($xLabels, function($a, $b) use ($weekKey) { return $weekKey($a) <=> $weekKey($b); });
+            $sorted = true;
+        }
+        elseif(!empty($date) || $isYearMonth || $isMonth)
+        {
+            sort($xLabels, SORT_NATURAL);
+            $sorted = true;
+        }
+        elseif($isNumeric && strpos($groupField, 'month') !== false)
+        {
+            sort($xLabels, SORT_NUMERIC);
+            $sorted = true;
+        }
+
+        if($sorted)
+        {
+            $orderedStats = array();
+            foreach($yStats as $stat)
+            {
+                $ordered = array();
+                foreach($xLabels as $label)
+                {
+                    if(array_key_exists($label, $stat)) $ordered[$label] = $stat[$label];
+                }
+                $orderedStats[] = $ordered;
+            }
+            $yStats = $orderedStats;
+        }
+
         return array($group, $metrics, $aggs, $xLabels, $yStats);
     }
 
@@ -1284,13 +1337,13 @@ class biModel extends model
      */
     public function getOlapDuckDBCoverage(): array
     {
-        $chartRows = $this->fetchOlapCoverageRows("SELECT duckdbSql FROM " . TABLE_CHART . " WHERE builtin = 1");
+        $chartRows = $this->fetchOlapLiveRows("SELECT duckdbSql FROM " . TABLE_CHART . " WHERE builtin = 1");
         $chart = (object)array(
             'total' => count($chartRows),
             'ready' => count(array_filter($chartRows, static fn(object $row): bool => trim((string)($row->duckdbSql ?? '')) !== '')),
         );
 
-        $pivotRows = $this->fetchOlapCoverageRows(
+        $pivotRows = $this->fetchOlapLiveRows(
             "SELECT s.duckdbSql FROM " . TABLE_PIVOT . " AS p " .
             "INNER JOIN " . TABLE_PIVOTSPEC . " AS s ON p.id = s.pivot " .
             "WHERE p.builtin = 1"
@@ -1306,7 +1359,7 @@ class biModel extends model
         if($dataviewCodes)
         {
             $quotedCodes = array_map(fn(string $code): string => $this->dao->dbh->quote($code), $dataviewCodes);
-            $dataviewRows = $this->fetchOlapCoverageRows(
+            $dataviewRows = $this->fetchOlapLiveRows(
                 "SELECT duckdbSql FROM " . TABLE_DATAVIEW . " WHERE code IN (" . implode(',', $quotedCodes) . ")"
             );
             $dataview = (object)array(
@@ -1323,13 +1376,62 @@ class biModel extends model
     }
 
     /**
+     * 获取业务表被哪些 BI 对象引用。
+     *
+     * @access public
+     * @return array
+     */
+    public function getOlapTableImpacts(): array
+    {
+        $objects = array();
+        $views   = array();
+        try
+        {
+            $dataviews = $this->fetchOlapLiveRows('SELECT id,name,`view` AS viewName,sql,duckdbSql FROM ' . TABLE_DATAVIEW . ' WHERE deleted = 0');
+            foreach($dataviews as $row)
+            {
+                $sql = trim((string)($row->duckdbSql ?? ''));
+                if($sql === '') $sql = (string)($row->sql ?? '');
+                $objects[] = array('type' => 'dataview', 'id' => (int)($row->id ?? 0), 'name' => (string)($row->name ?? ''), 'sql' => $sql);
+                if(!empty($row->viewName)) $views[(string)$row->viewName] = $sql;
+            }
+
+            $charts = $this->fetchOlapLiveRows('SELECT id,name,sql,duckdbSql FROM ' . TABLE_CHART . ' WHERE deleted = 0');
+            foreach($charts as $row)
+            {
+                $sql = trim((string)($row->duckdbSql ?? ''));
+                if($sql === '') $sql = (string)($row->sql ?? '');
+                $objects[] = array('type' => 'chart', 'id' => (int)($row->id ?? 0), 'name' => (string)($row->name ?? ''), 'sql' => $sql);
+            }
+
+            $pivots = $this->fetchOlapLiveRows(
+                'SELECT p.id,p.name,p.sql AS pivotSql,s.sql AS specSql,s.duckdbSql AS specDuckdbSql ' .
+                'FROM ' . TABLE_PIVOT . ' AS p ' .
+                'INNER JOIN ' . TABLE_PIVOTSPEC . ' AS s ON p.id = s.pivot AND p.version = s.version ' .
+                'WHERE p.deleted = 0'
+            );
+            foreach($pivots as $row)
+            {
+                $sql = trim((string)($row->specDuckdbSql ?? ''));
+                if($sql === '') $sql = (string)($row->specSql ?? ($row->pivotSql ?? ''));
+                $objects[] = array('type' => 'pivot', 'id' => (int)($row->id ?? 0), 'name' => (string)($row->name ?? ''), 'sql' => $sql);
+            }
+        }
+        catch(Throwable $e)
+        {
+            return array();
+        }
+        return olapImpactAnalyzer::analyze($objects, $views, (string)$this->config->db->prefix);
+    }
+
+    /**
      * 读取管理页需要实时展示的覆盖率数据，绕过 DAO 查询结果缓存。
      *
      * @param  string $sql
      * @access protected
      * @return array
      */
-    protected function fetchOlapCoverageRows(string $sql): array
+    protected function fetchOlapLiveRows(string $sql): array
     {
         $statement = $this->dao->query($sql);
         return $statement ? $statement->fetchAll() : array();
@@ -1879,7 +1981,10 @@ class biModel extends model
         {
             list($maxRows, $offset) = $this->duckdbLimit($limitSql);
             $result = $this->queryDuckDB($sql, $maxRows, $offset);
-            if($result === false) return array('result' => 'fail', 'message' => 'Sql error.');
+            if($result === false)
+            {
+                return $this->olapQueryFailure();
+            }
             return array('result' => 'success', 'rows' => $result['rows'], 'rowsCount' => $result['total']);
         }
 
@@ -1904,6 +2009,62 @@ class biModel extends model
         }
 
         return array('result' => 'success', 'rows' => $rows, 'rowsCount' => $rowsCount);
+    }
+
+    /**
+     * 将查询门禁状态转换为可重试的查询响应。
+     *
+     * @access private
+     * @return array
+     */
+    private function olapQueryFailure(): array
+    {
+        $gate = $this->app->service('olap')->lastQueryGate();
+        $code = is_array($gate) ? (string)($gate['code'] ?? '') : '';
+        if($code === 'olap_table_syncing')
+        {
+            return array(
+                'result'     => 'fail',
+                'code'       => $code,
+                'tables'     => $gate['tables'] ?? array(),
+                'runID'      => (string)($gate['runID'] ?? ''),
+                'retryAfter' => max(1, (int)($gate['retryAfter'] ?? 15)),
+                'message'    => (string)($this->lang->bi->olapTableSyncing ?? '数据表正在同步到分析引擎，请稍后重试。'),
+            );
+        }
+        if($code === 'olap_capture_broken')
+        {
+            return array(
+                'result'  => 'fail',
+                'code'    => $code,
+                'tables'  => $gate['tables'] ?? array(),
+                'message' => (string)($this->lang->bi->olapCaptureBroken ?? '分析数据采集链路异常，已切回业务数据库，请联系管理员。'),
+            );
+        }
+        if($code === 'olap_change_backlog_too_large')
+        {
+            return array(
+                'result'  => 'fail',
+                'code'    => $code,
+                'tables'  => $gate['tables'] ?? array(),
+                'backlog' => (int)($gate['backlog'] ?? 0),
+                'limit'   => (int)($gate['limit'] ?? 0),
+                'message' => (string)($this->lang->bi->olapChangeBacklogTooLarge ?? '分析数据变更积压过多，暂不允许自动同步新表，请联系管理员。'),
+            );
+        }
+        if($code === 'olap_table_disabled')
+        {
+            return array('result' => 'fail', 'code' => $code, 'tables' => $gate['tables'] ?? array(), 'message' => (string)($this->lang->bi->olapTableDisabled ?? '该数据表未启用分析同步。'));
+        }
+        if($code === 'olap_table_forbidden')
+        {
+            return array('result' => 'fail', 'code' => $code, 'tables' => $gate['tables'] ?? array(), 'message' => (string)($this->lang->bi->olapTableForbidden ?? '该数据表禁止用于分析查询。'));
+        }
+        if($code === 'olap_table_missing')
+        {
+            return array('result' => 'fail', 'code' => $code, 'tables' => $gate['tables'] ?? array(), 'message' => (string)($this->lang->bi->olapTableMissing ?? '业务数据库中不存在该数据表。'));
+        }
+        return array('result' => 'fail', 'code' => $code, 'message' => (string)$this->app->service('olap')->lastError() ?: 'Sql error.');
     }
 
     /**
@@ -2737,64 +2898,121 @@ class biModel extends model
      */
     public function createOlapRun(string $triggerType, array $tables = array()): string
     {
-        if($triggerType === 'cron')
+        if(in_array($triggerType, array('cron', 'enable', 'disable', 'on_demand', 'trigger_disable'), true)) $this->failStaleOlapRuns();
+        return $this->app->service('olap')->createSyncRun($triggerType, $tables);
+    }
+
+    /**
+     * 将 OLAP 运行加入持久队列。
+     *
+     * @param  string $runID
+     * @param  string $createdBy
+     * @access public
+     * @return bool
+     */
+    public function enqueueOlapRun(string $runID, string $createdBy = 'system'): bool
+    {
+        if(trim($runID) === '') return false;
+
+        $run = $this->dao->select('status')->from(TABLE_OLAPSYNCRUN)
+            ->where('runID')->eq($runID)
+            ->fetch();
+        if(!is_object($run) || !in_array((string)$run->status, array('queued', 'running'), true)) return false;
+
+        return $this->loadModel('cron')->enqueueOlapTask($runID, $createdBy);
+    }
+
+    /**
+     * 标记尚未被工作进程领取的 OLAP 任务为失败。
+     *
+     * @param  string $runID
+     * @param  string $errorCode
+     * @param  string $errorMessage
+     * @access public
+     * @return bool
+     */
+    public function failOlapRun(string $runID, string $errorCode, string $errorMessage = ''): bool
+    {
+        if($runID === '') return false;
+
+        $run = $this->dao->select('id,items,version')->from(TABLE_OLAPSYNCRUN)
+            ->where('runID')->eq($runID)
+            ->andWhere('status')->eq('queued')
+            ->fetch();
+        if(!$run) return false;
+
+        $items = json_decode((string)($run->items ?? ''), true);
+        if(!is_array($items)) $items = array();
+        foreach($items as $index => $item)
         {
-            $this->failStaleOlapRuns();
-            $active = $this->dao->select('runID')->from(TABLE_OLAPSYNCRUN)
-                ->where('status')->in(array('queued', 'running'))
-                ->orderBy('id_desc')
-                ->limit(1)
-                ->fetch('runID');
-            if($active) return $active;
+            if(!in_array((string)($item['status'] ?? ''), array('queued', 'running'), true)) continue;
+            $items[$index]['status']       = 'failed';
+            $items[$index]['phase']        = 'done';
+            $items[$index]['errorCode']    = $errorCode;
+            $items[$index]['errorMessage'] = substr($errorMessage, 0, 1000);
         }
 
-        if($tables)
-        {
-            $allowed = array_keys(olapSyncConfig::all()['tables']);
-            $tables  = array_values(array_unique(array_intersect($tables, $allowed)));
-            if(!$tables) throw new InvalidArgumentException('no valid OLAP table selected');
-        }
-        if(!$tables) $tables = array_keys(olapSyncConfig::all()['tables']);
+        $now      = helper::now();
+        $affected = $this->dao->update(TABLE_OLAPSYNCRUN)
+            ->set('status')->eq('failed')
+            ->set('currentPhase')->eq('finished')
+            ->set('failedTables')->eq(count($items))
+            ->set('errorCode')->eq($errorCode)
+            ->set('errorMessage')->eq(substr($errorMessage, 0, 1000))
+            ->set('items')->eq(json_encode($items, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES))
+            ->set('finishedDate')->eq($now)
+            ->set('editedDate')->eq($now)
+            ->set('version')->eq((int)$run->version + 1)
+            ->where('id')->eq((int)$run->id)
+            ->andWhere('status')->eq('queued')
+            ->andWhere('version')->eq((int)$run->version)
+            ->exec();
+        return (int)$affected === 1 && !dao::isError();
+    }
 
-        $now   = helper::now();
-        $runID = sprintf('%s-%s-%s-%s-%s', bin2hex(random_bytes(4)), bin2hex(random_bytes(2)), bin2hex(random_bytes(2)), bin2hex(random_bytes(2)), bin2hex(random_bytes(6)));
-        $node  = trim((string)getenv('ZENTAO_NODE_ID'));
-        if($node === '') $node = (string)gethostname();
-        $items = array();
-        foreach($tables as $table)
+    /**
+     * 记录触发器对账失败，避免 DuckDB 模式静默忽略清理异常。
+     *
+     * @param  array $cleanup
+     * @access public
+     * @return bool
+     */
+    public function logOlapCleanupFailures(array $cleanup): bool
+    {
+        $failedTables = array();
+        $details      = array();
+        $hasGlobal    = false;
+        foreach($cleanup as $table => $item)
         {
-            $spec = olapSyncConfig::resolved($table);
-            $items[] = array(
-                'table'        => $table,
-                'sourceType'   => $spec['sourceType'] ?? 'builtin',
-                'mode'         => $spec['mode'] ?? '',
-                'status'       => 'queued',
-                'phase'        => 'queued',
-                'rows'         => 0,
-                'generation'   => 0,
-                'errorCode'    => '',
-                'errorMessage' => '',
+            $item = is_array($item) ? $item : array();
+            if(!in_array((string)$table, array('__global__', '__reconcile__'), true) && ($item['result'] ?? 'success') === 'success') continue;
+            $hasGlobal = $hasGlobal || in_array((string)$table, array('__global__', '__reconcile__'), true);
+            $failedTables[] = (string)$table;
+            $details[] = (string)$table . ': ' . trim((string)($item['error'] ?? $item['code'] ?? '') . ' ' . (string)($item['message'] ?? ''));
+        }
+        if(!$failedTables) return true;
+
+        try
+        {
+            return $this->app->service('log')->send(
+                'BI trigger reconciliation failed for ' . count($failedTables) . ' target(s).',
+                array(
+                    'topic'  => 'bi_sync',
+                    'level'  => $hasGlobal ? 'error' : 'warning',
+                    'fields' => array(
+                        'result'          => 'failed',
+                        'failedTables'    => count($failedTables),
+                        'failedTableList' => implode(',', $failedTables),
+                        'errorMessage'    => implode('; ', $details),
+                    ),
+                )
             );
         }
-        $data = (object)array(
-            'runID'          => $runID,
-            'triggerType'    => $triggerType,
-            'status'         => 'queued',
-            'items'          => json_encode($items, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
-            'totalTables'    => count($tables),
-            'completedTables'=> 0,
-            'failedTables'   => 0,
-            'currentTable'   => '',
-            'currentPhase'   => '',
-            'processedRows'  => 0,
-            'startedBy'      => !empty($this->app->user->account) ? $this->app->user->account : 'system',
-            'nodeID'         => substr($node, 0, 64),
-            'createdDate'    => $now,
-            'editedDate'     => $now,
-            'version'        => 1,
-        );
-        $this->dao->insert(TABLE_OLAPSYNCRUN)->data($data)->exec();
-        return $runID;
+        catch(Throwable $e)
+        {
+            error_log('BI trigger reconciliation log failed: ' . $e->getMessage());
+            return false;
+        }
     }
 
     /**
@@ -2829,7 +3047,8 @@ class biModel extends model
      */
     public function getLatestOlapRun()
     {
-        return $this->dao->select('*')->from(TABLE_OLAPSYNCRUN)->orderBy('id_desc')->limit(1)->fetch();
+        $rows = $this->fetchOlapLiveRows('SELECT * FROM ' . TABLE_OLAPSYNCRUN . ' ORDER BY `id` DESC LIMIT 1');
+        return $rows[0] ?? false;
     }
 
     /**
@@ -2840,7 +3059,16 @@ class biModel extends model
      */
     public function getOlapTableStates(): array
     {
-        return $this->dao->select('*')->from(TABLE_OLAPSYNC)->fetchAll('sourceTable');
+        $states = array();
+        foreach($this->fetchOlapLiveRows('SELECT * FROM ' . TABLE_OLAPSYNC) as $state) $states[(string)$state->sourceTable] = $state;
+        foreach($states as $table => $state)
+        {
+            if(($state->triggerState ?? '') !== 'error') continue;
+            $errorCode = (string)($state->lastErrorCode ?? '');
+            if(!preg_match('/^olap_(?:provision_(?:permission_denied|trigger_privilege_missing|function_denied|definer_denied)|trigger_missing)/', $errorCode)) continue;
+            $states[$table]->permissionGuidance = $this->app->service('olap')->triggerPermissionGuidance((string)$table);
+        }
+        return $states;
     }
 
     /**
@@ -2901,6 +3129,48 @@ class biModel extends model
         $lastErrorCode = '';
         $lastErrorMessage = '';
         $currentTable = '';
+        $disableRun = (string)$run->triggerType === 'disable';
+        if($disableRun || (string)$run->triggerType === 'trigger_disable')
+        {
+            $cleanup = $disableRun ? $this->app->service('olap')->removeCaptureTriggers() : $this->app->service('olap')->removeCaptureTriggers($tables);
+            $globalCleanup = $cleanup['__global__'] ?? null;
+            foreach($items as $index => $item)
+            {
+                $table = (string)($item['table'] ?? '');
+                $tableResult = $globalCleanup ?? ($cleanup[$table] ?? array('result' => 'success'));
+                $success = ($tableResult['result'] ?? 'success') === 'success';
+                $items[$index]['status']       = $success ? 'success' : 'failed';
+                $items[$index]['phase']        = 'done';
+                $items[$index]['errorCode']    = $success ? '' : (string)($tableResult['error'] ?? 'olap_trigger_cleanup_failed');
+                $items[$index]['errorMessage'] = $success ? '' : (string)($tableResult['message'] ?? '');
+                if($success) $completed++; else $failed++;
+            }
+            $now = helper::now();
+            $status = $failed ? 'failed' : 'success';
+            $this->dao->update(TABLE_OLAPSYNCRUN)
+                ->set('status')->eq($status)
+                ->set('completedTables')->eq($completed)
+                ->set('failedTables')->eq($failed)
+                ->set('currentPhase')->eq('finished')
+                ->set('errorCode')->eq($failed ? 'olap_trigger_cleanup_failed' : null)
+                ->set('errorMessage')->eq($failed ? 'One or more triggers could not be removed.' : null)
+                ->set('items')->eq(json_encode($items, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES))
+                ->set('finishedDate')->eq($now)
+                ->set('editedDate')->eq($now)
+                ->set('version')->eq((int)$run->version + 2)
+                ->where('id')->eq((int)$run->id)
+                ->andWhere('status')->eq('running')
+                ->andWhere('version')->eq((int)$run->version)
+                ->exec();
+            if($disableRun)
+            {
+                $engineState = new olapEngineState($this->dao);
+                if($failed) $engineState->save(array_merge($engineState->get(), array('phase' => 'cleanup_pending')));
+                else $engineState->finishDisabling();
+            }
+            $this->logOlapSyncRun($run, $items, $status, 0, $failed ? 'olap_trigger_cleanup_failed' : '', $failed ? 'One or more triggers could not be removed.' : '');
+            return array('result' => $status, 'runID' => $run->runID, 'tables' => count($tables), 'failed' => $failed, 'rows' => 0);
+        }
         $callback = function(string $table, string $phase, mixed $result) use (&$completed, &$failed, &$rows, &$items, &$lastErrorCode, &$lastErrorMessage, &$currentTable, $run): void
         {
             $now = helper::now();
@@ -2997,6 +3267,7 @@ class biModel extends model
                 ->andWhere('status')->eq('running')
                 ->andWhere('version')->eq((int)$run->version)
                 ->exec();
+            $this->logOlapSyncRun($run, $items, 'failed', 0, 'olap_run_exception', $e->getMessage());
             return array('result' => 'failed', 'runID' => $run->runID, 'error' => $e->getMessage());
         }
         $now    = helper::now();
@@ -3025,6 +3296,7 @@ class biModel extends model
                     ->andWhere('status')->eq('running')
                     ->andWhere('version')->eq((int)$run->version)
                     ->exec();
+                $this->logOlapSyncRun($run, $items, 'failed', 0, 'global_sync_locked', 'global_sync_locked');
                 return array('result' => 'failed', 'runID' => $run->runID, 'error' => 'global_sync_locked');
             }
             $this->dao->update(TABLE_OLAPSYNCRUN)
@@ -3069,6 +3341,38 @@ class biModel extends model
             if($failed === 0) $failed = 1;
         }
         $status = $failed ? 'failed' : 'success';
+        $engineState = null;
+        if((string)$run->triggerType === 'enable')
+        {
+            $engineState = new olapEngineState($this->dao);
+            if($status === 'success')
+            {
+                if(!$this->app->service('olap')->allReady(true))
+                {
+                    $status = 'failed';
+                    $lastErrorCode = 'olap_core_tables_not_ready';
+                    $lastErrorMessage = 'Core OLAP tables are not ready after the enable run.';
+                }
+                else
+                {
+                    $verified = $this->app->service('olap')->verifyCaptureTriggers();
+                    foreach($verified as $table => $item)
+                    {
+                        if(!empty($item['valid'])) continue;
+                        $status = 'failed';
+                        $lastErrorCode = (string)($item['error'] ?? 'olap_trigger_missing');
+                        $lastErrorMessage = 'Trigger verification failed for ' . $table . '.';
+                        break;
+                    }
+                }
+                if($status === 'success' && !$engineState->activateDuckDB())
+                {
+                    $status = 'failed';
+                    $lastErrorCode = 'olap_engine_activation_failed';
+                    $lastErrorMessage = 'Failed to persist the DuckDB engine activation state.';
+                }
+            }
+        }
         $this->dao->update(TABLE_OLAPSYNCRUN)
             ->set('status')->eq($status)
             ->set('finishedDate')->eq($now)
@@ -3083,7 +3387,97 @@ class biModel extends model
             ->andWhere('status')->eq('running')
             ->andWhere('version')->eq((int)$run->version)
             ->exec();
+        if($engineState !== null && $status === 'failed')
+        {
+            $engineState->fail($lastErrorCode ?: 'olap_enable_failed', $lastErrorMessage);
+            $cleanup = $this->app->service('olap')->removeCaptureTriggers();
+            $cleanupFailed = isset($cleanup['__global__']);
+            foreach($cleanup as $tableResult)
+            {
+                if(($tableResult['result'] ?? 'success') !== 'success') $cleanupFailed = true;
+            }
+            if($cleanupFailed) $engineState->save(array_merge($engineState->get(), array('phase' => 'cleanup_pending')));
+        }
+        $this->logOlapSyncRun($run, $items, $status, $rows, $lastErrorCode, $lastErrorMessage);
         return array('result' => $status, 'runID' => $run->runID, 'tables' => count($tables), 'failed' => $failed, 'rows' => $rows);
+    }
+
+    /**
+     * 写入一条 BI 同步执行日志。
+     *
+     * @param  object $run
+     * @param  array  $items
+     * @param  string $status
+     * @param  int    $rows
+     * @param  string $errorCode
+     * @param  string $errorMessage
+     * @access private
+     * @return void
+     */
+    private function logOlapSyncRun(object $run, array $items, string $status, int $rows, string $errorCode = '', string $errorMessage = ''): void
+    {
+        $completed = 0;
+        $failedTables = array();
+        $skippedTables = array();
+        foreach($items as $item)
+        {
+            $table  = (string)($item['table'] ?? '');
+            $result = (string)($item['status'] ?? '');
+            if($result === 'success') $completed++;
+            if($result === 'failed')
+            {
+                $failedTables[] = $table;
+                if($errorCode === '') $errorCode = (string)($item['errorCode'] ?? 'olap_table_failed');
+                if($errorMessage === '') $errorMessage = (string)($item['errorMessage'] ?? $errorCode);
+            }
+            if($result === 'skipped') $skippedTables[] = $table;
+        }
+
+        $tableCount = count($items);
+        $failed     = count($failedTables);
+        $message    = sprintf(
+            'BI sync %s: %s, %d/%d tables completed, %d failed, %d rows.',
+            $status === 'success' ? 'succeeded' : ($status === 'failed' ? 'failed' : $status),
+            (string)($run->runID ?? ''),
+            $completed,
+            $tableCount,
+            $failed,
+            $rows
+        );
+        if($errorCode !== '' || $errorMessage !== '') $message .= ' ' . trim($errorCode . ': ' . $errorMessage, ': ');
+
+        $startedAt = (string)($run->startedDate ?? $run->createdDate ?? '');
+        $startTimestamp = $startedAt === '' ? false : strtotime($startedAt);
+        $fields = array(
+            'runID'             => (string)($run->runID ?? ''),
+            'triggerType'       => (string)($run->triggerType ?? ''),
+            'result'            => $status,
+            'tables'            => $tableCount,
+            'completedTables'   => $completed,
+            'failedTables'      => $failed,
+            'failedTableList'   => $failedTables ? implode(',', array_slice($failedTables, 0, 20)) : '',
+            'skippedTables'     => count($skippedTables),
+            'skippedTableList'  => $skippedTables ? implode(',', array_slice($skippedTables, 0, 20)) : '',
+            'processedRows'     => $rows,
+            'errorCode'         => $errorCode,
+            'errorMessage'      => $errorMessage,
+            'durationMs'        => $startTimestamp === false ? 0 : max(0, (time() - $startTimestamp) * 1000),
+        );
+
+        try
+        {
+            $this->app->service('log')->send($message, array(
+                'topic'   => 'bi_sync',
+                'level'   => $status === 'failed' ? 'error' : ($status === 'success' ? 'info' : 'warning'),
+                'execID'  => (string)($run->runID ?? ''),
+                'traceID' => (string)($run->runID ?? ''),
+                'fields'  => $fields,
+            ));
+        }
+        catch(Throwable $e)
+        {
+            error_log('BI sync log write failed: ' . $e->getMessage());
+        }
     }
 
     /**

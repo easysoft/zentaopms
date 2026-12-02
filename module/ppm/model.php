@@ -108,6 +108,25 @@ class ppmModel extends model
             return false;
         }
 
+        /* Recheck branch merge rules on the server so a forged request cannot bypass the disabled save button. */
+        $mergeRuleResult = $this->checkMergeRule((int)$ppm->repoID, $ppm->sourceBranch, $ppm->targetBranch);
+        $mergeRuleErrors = array();
+        if(!$mergeRuleResult[$ppm->sourceBranch]['result'])
+        {
+            $branchTypes = zget($mergeRuleResult[$ppm->sourceBranch], 'branchType', array());
+            $mergeRuleErrors[] = empty($branchTypes) ? $this->lang->ppm->errorLang[8] : sprintf($this->lang->ppm->checkSourceBranch, implode(',', $branchTypes));
+        }
+        if(!$mergeRuleResult[$ppm->targetBranch]['result'])
+        {
+            $branchTypes = zget($mergeRuleResult[$ppm->targetBranch], 'branchType', array());
+            $mergeRuleErrors[] = empty($branchTypes) ? $this->lang->ppm->errorLang[8] : sprintf($this->lang->ppm->checkTargetBranch, implode(',', $branchTypes));
+        }
+        if(!empty($mergeRuleErrors))
+        {
+            dao::$errors['message'] = implode('; ', array_unique($mergeRuleErrors));
+            return false;
+        }
+
         if(!empty($ppm->reviewer) && !$ppm->approvalflow)
         {
             $reviewers = is_string($ppm->reviewer) ? explode(',', $ppm->reviewer) : $ppm->reviewer;

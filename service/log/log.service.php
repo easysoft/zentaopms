@@ -101,6 +101,13 @@ class logService
         return max(1, (int)$this->config['defaults']['retentionDays']);
     }
 
+    public function setRetentionDays(int $days): void
+    {
+        if($days <= 0) return;
+        $this->load();
+        $this->config['defaults']['retentionDays'] = $days;
+    }
+
     public function defaultQueryDays(): int
     {
         $this->load();
@@ -219,6 +226,11 @@ class logService
 
     protected function load(): void
     {
-        if($this->config === null) $this->config = require __DIR__ . '/config.php';
+        if($this->config === null)
+        {
+            $this->config = require __DIR__ . '/config.php';
+            $retentionDays = $this->context === null ? 0 : $this->context->retentionDays();
+            if($retentionDays > 0) $this->config['defaults']['retentionDays'] = $retentionDays;
+        }
     }
 }

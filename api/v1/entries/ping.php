@@ -19,6 +19,8 @@ class pingEntry extends entry
      */
     public function get()
     {
-        return $this->send(200, array('token' => session_id(), 'tokenLife' => ini_get('session.gc_maxlifetime')));
+        $apiToken = $this->app->getRequestApiToken();
+        if(str_starts_with($apiToken, 'at_')) return $this->send(200, array('token' => $apiToken, 'tokenLife' => null, 'permanent' => true));
+        return $this->send(200, array('token' => session_id(), 'tokenLife' => (int)ini_get('session.gc_maxlifetime'), 'permanent' => false));
     }
 }

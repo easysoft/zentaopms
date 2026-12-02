@@ -1,4 +1,6 @@
 var modal;
+var queryRetryTimer = null;
+var queryRetryToken = 0;
 
 function normalizeQueryErrorMessage(message)
 {
@@ -24,8 +26,12 @@ function showQueryError($queryError, message)
  * @access public
  * @return void
  */
-function query(callback) {
+function query(callback, retryOptions) {
     DataStorage.isInsert = false;
+    var retryAttempt = retryOptions && retryOptions.attempt ? Number(retryOptions.attempt) : 0;
+    var retryToken = ++queryRetryToken;
+    if(queryRetryTimer && typeof clearTimeout === 'function') clearTimeout(queryRetryTimer);
+    queryRetryTimer = null;
     var $queryError = $('#queryPanel .error');
     $queryError.addClass('hidden');
     $queryError.find('td').empty();
@@ -68,6 +74,15 @@ function query(callback) {
             $('#exportDataview').addClass('hidden');
             showQueryError($queryError, resp && resp.message);
             drawTable([], []);
+            if(resp && resp.code === 'olap_table_syncing' && retryAttempt < 40)
+            {
+                var retryAfter = Math.max(1, Number(resp.retryAfter || 15));
+                queryRetryTimer = setTimeout(function()
+                {
+                    if(retryToken !== queryRetryToken) return;
+                    query(callback, {attempt: retryAttempt + 1});
+                }, retryAfter * 1000);
+            }
         }
         else
         {

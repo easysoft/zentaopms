@@ -7,9 +7,9 @@ title=测试 cron::executeQueueTask();
 timeout=0
 cid=166179
 
-- 框架致命错误按重试处理 @retry
-- 框架致命错误标记为 framework_error @framework_error
-- 错误内容保留在返回结果中 @1
+- 文件或方法不存在时按空输出成功处理 @success
+- 文件或方法不存在时不返回错误码 @1
+- 文件或方法不存在时不返回错误信息 @1
 
 */
 include dirname(__FILE__, 5) . '/test/lib/init.php';
@@ -32,6 +32,15 @@ $task    = (object)array(
 );
 $result = $control->executeQueueTaskTest($task);
 
-r($result['result']) && p() && e('retry');
-r($result['code']) && p() && e('framework_error');
-r(strpos($result['message'], 'ERROR:') !== false) && p() && e('1');
+r($result['result']) && p() && e('success');
+r($result['code'] === '') && p() && e('1');
+r($result['message'] === '') && p() && e('1');
+
+$task = (object)array(
+    'payload' => json_encode(array('type' => 'zentao', 'command' => 'moduleName=approval&methodName=checkTimeout')),
+);
+$result = $control->executeQueueTaskTest($task);
+
+r($result['result']) && p() && e('success');
+r($result['code'] === '') && p() && e('1');
+r($result['message'] === '') && p() && e('1');

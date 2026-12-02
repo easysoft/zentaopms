@@ -1050,6 +1050,7 @@ $lang->changelog['23.0'][] = 'my-undelete';
 $lang->changelog['23.0'][] = 'pivot-drillModal';
 $lang->changelog['23.0'][] = 'project-batchChangePlanDate';
 $lang->changelog['23.0'][] = 'project-batchUnlinkMember';
+$lang->changelog['23.0'][] = 'syslog-setting';
 $lang->changelog['23.0'][] = 'task-batchConfirmStoryChange';
 $lang->changelog['23.0'][] = 'task-batchRecordWorkhour';
 $lang->changelog['23.0'][] = 'variable-browse';

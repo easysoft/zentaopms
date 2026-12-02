@@ -24,6 +24,9 @@ cid=15467
  - 属性status @closed
  - 属性assignedTo @closed
 
+- API 未提交重现步骤时不更新该字段 @0
+- API 显式提交重现步骤时保留该字段 @Explicit steps
+
 */
 
 global $tester, $app;
@@ -102,3 +105,18 @@ $_POST['lastEditedDate'] = '2023-05-04 14:00:00';
 $formData5 = createFormMock('user1', 'fixed', 'admin', 'admin', '2023-05-10 10:00:00');
 $oldBug5 = clone $baseBug;
 r($func->invokeArgs($zen->newInstance(), [$formData5, $oldBug5])) && p('status,assignedTo') && e('closed,closed');
+
+// 测试6：API部分更新未提交steps时，不把回填值带入更新对象
+$tester->config->bug->submittedEditorFields = array();
+$formData6 = createFormMock('admin');
+$oldBug6 = clone $baseBug;
+$result6 = $func->invokeArgs($zen->newInstance(), [$formData6, $oldBug6]);
+r(property_exists($result6, 'steps')) && p() && e('0');
+
+// 测试7：API显式提交steps时，正常处理该字段
+$tester->config->bug->submittedEditorFields = array('steps');
+$_POST['steps'] = 'Explicit steps';
+$formData7 = form::data($tester->config->bug->form->edit);
+$oldBug7 = clone $baseBug;
+r($func->invokeArgs($zen->newInstance(), [$formData7, $oldBug7])) && p('steps') && e('Explicit steps');
+unset($tester->config->bug->submittedEditorFields);

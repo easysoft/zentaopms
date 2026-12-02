@@ -87,7 +87,7 @@ r(empty($probe->calls)) && p() && e('1');
 
 r($control->runnerCanContinueTest(time() + 60)) && p() && e('1');
 r(!$control->runnerCanContinueTest(time() - 1)) && p() && e('1');
-r((int)$control->config->cron->webRunMaxTime === 0) && p() && e('1');
+r((int)$control->config->cron->webRunMaxTime === 300) && p() && e('1');
 r($control->webRunDeadlineTest(0) === 0) && p() && e('1');
 $limitedDeadline = $control->webRunDeadlineTest(30);
 r($limitedDeadline > time() && $limitedDeadline <= time() + 31) && p() && e('1');

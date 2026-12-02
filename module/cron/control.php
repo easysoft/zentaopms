@@ -20,8 +20,9 @@ class cron extends control
      */
     public function index()
     {
-        $this->view->title = $this->lang->cron->common;
-        $this->view->crons = $this->cron->getCrons();
+        $this->view->title         = $this->lang->cron->common;
+        $this->view->crons         = $this->cron->getCrons();
+        $this->view->executionMode = $this->resolveExecutionMode();
         $this->display();
     }
 
@@ -196,13 +197,76 @@ class cron extends control
         set_time_limit(0);
         session_write_close();
 
+        $executionMode = $this->resolveExecutionMode();
+        if($restart && $executionMode === 'daemon')
+        {
+            $this->cron->restartCron(0, true);
+            $restartResult = $this->app->service('olap')->restartDaemonQueue();
+            if(isset($restartResult['error']))
+            {
+                return $this->send(array(
+                    'result'  => 'fail',
+                    'message' => sprintf($this->lang->cron->notice->restartDaemonFail, $restartResult['error']),
+                ));
+            }
+            return $this->sendSuccess(array('message' => $this->lang->cron->notice->restartDaemonSuccess, 'load' => true));
+        }
+
         if($restart) $this->cron->restartCron(0);
-        $this->detachWebRunner();
+        $this->detachWebRunner($restart ? array('message' => $this->lang->cron->notice->restartWebSuccess, 'load' => true) : array());
         $this->runQueueLoop('web', 'all');
     }
 
     /**
-     * CLI queue runner. Start one scheduler, one consumer, or both roles.
+     * 获取页面展示和重启分支使用的执行模式。
+     *
+     * 兼容旧 worker 仍将模式记录为 web、但进程实际由 zentao-daemon 管理的情况。
+     *
+     * @access protected
+     * @return string
+     */
+    protected function resolveExecutionMode(): string
+    {
+        $executionMode = $this->cron->getExecutionMode();
+        if(in_array($executionMode, array('daemon', 'runtime'), true)) return $executionMode;
+
+        $runtime = $this->app->service('olap')->binaryStatus();
+        if(!empty($runtime['queue']['running']) && !empty($runtime['queue']['healthy'])) return 'daemon';
+
+        return $executionMode;
+    }
+
+    /**
+     * Deprecated RoadRunner scheduler entry.
+     *
+     * @deprecated Use zentao-daemon or bin/php/cron-runner.php.
+     * @access public
+     * @return void
+     */
+    public function rrSchedule()
+    {
+        if(PHP_SAPI !== 'cli') return;
+        fwrite(STDERR, "RoadRunner cron runner is deprecated; migrate to zentao-daemon.\n");
+        $this->runQueueLoop('roadrunner', 'scheduler');
+    }
+
+    /**
+     * Deprecated RoadRunner consumer entry.
+     *
+     * @deprecated Use zentao-daemon or bin/php/cron-runner.php.
+     * @access public
+     * @return void
+     */
+    public function rrConsume()
+    {
+        if(PHP_SAPI !== 'cli') return;
+        fwrite(STDERR, "RoadRunner cron runner is deprecated; migrate to zentao-daemon.\n");
+        $this->runQueueLoop('roadrunner', 'consumer');
+    }
+
+    /**
+     * CLI queue runner used by zentao-daemon. Start one scheduler, one consumer,
+     * or both roles.
      *
      * @param  string $roles all|scheduler|consumer
      * @param  int    $sleepSeconds
@@ -212,36 +276,7 @@ class cron extends control
     public function runQueue(string $roles = 'all', int $sleepSeconds = 5)
     {
         if(PHP_SAPI !== 'cli') return;
-        $this->runQueueLoop('cli', $roles, $sleepSeconds);
-    }
-
-    /**
-     * RoadRunner scheduler entry.
-     *
-     * The current release retains RoadRunner as a supported deployment mode.
-     * One scheduler process scans cron rules and reaps expired queue tasks.
-     *
-     * @access public
-     * @return void
-     */
-    public function rrSchedule()
-    {
-        if(PHP_SAPI !== 'cli') return;
-        $this->runQueueLoop('roadrunner', 'scheduler');
-    }
-
-    /**
-     * RoadRunner consumer entry.
-     *
-     * Consumer processes only claim and execute durable queue tasks.
-     *
-     * @access public
-     * @return void
-     */
-    public function rrConsume()
-    {
-        if(PHP_SAPI !== 'cli') return;
-        $this->runQueueLoop('roadrunner', 'consumer');
+        $this->runQueueLoop('daemon', $roles, $sleepSeconds);
     }
 
     /**
@@ -264,6 +299,7 @@ class cron extends control
         session_write_close();
 
         $owner = $this->createRunnerOwner($mode);
+        $executionMode = in_array($mode, array('daemon', 'roadrunner'), true) ? 'daemon' : 'web';
         $webDeadline = $this->getWebRunDeadline($mode);
         $this->loadModel('common');
         $this->common->setCompany();
@@ -275,20 +311,15 @@ class cron extends control
             {
                 dbh::resetProfiles();
                 if($webDeadline > 0 && time() >= $webDeadline) break;
-                if(empty($this->config->global->cron))
-                {
-                    sleep(60);
-                    continue;
-                }
 
-                if(!$this->cron->acquireExecutionMode('web', $owner, (int)$this->config->cron->leaseTime))
+                if(!$this->cron->acquireExecutionMode($executionMode, $owner, (int)$this->config->cron->leaseTime))
                 {
                     if($mode === 'web') break;
                     sleep($sleepSeconds);
                     continue;
                 }
 
-                $runScheduler = $roles === 'all' || $roles === 'scheduler';
+                $runScheduler = !empty($this->config->global->cron) && ($roles === 'all' || $roles === 'scheduler');
                 $runConsumer  = $roles === 'all' || $roles === 'consumer';
                 list($schedulerOK, $consumerOK) = $this->acquireRunnerLeases($owner, $runScheduler, $runConsumer);
 
@@ -318,15 +349,16 @@ class cron extends control
     /**
      * Detach the long-running web fallback from the HTTP client.
      *
+     * @param  array  $data
      * @access protected
      * @return void
      */
-    protected function detachWebRunner(): void
+    protected function detachWebRunner(array $data = array()): void
     {
         if(PHP_SAPI === 'cli') return;
 
         if(!headers_sent()) header('Content-Type: application/json; charset=UTF-8');
-        echo json_encode(array('result' => 'success', 'message' => 'cron runner started'));
+        echo json_encode(array_merge(array('result' => 'success', 'message' => 'cron runner started'), $data));
         if(function_exists('fastcgi_finish_request')) fastcgi_finish_request();
     }
 
@@ -421,16 +453,25 @@ class cron extends control
      */
     protected function executeQueueTask(object $task): array
     {
-        $payload = json_decode((string)$task->payload, true);
+        $handler = strtolower((string)($task->handler ?? ''));
+        if($handler === '') $handler = 'cron';
+        if(!in_array($handler, (array)$this->config->cron->queueHandlers, true))
+        {
+            return array('result' => 'failed', 'code' => 'handler_not_allowed', 'message' => 'queue handler is not allowed');
+        }
+
+        $payload       = json_decode((string)$task->payload, true);
         $legacyCommand = zget($task, 'command', '');
         if(!is_array($payload) && !empty($legacyCommand))
         {
             $payload = array('type' => zget($task, 'type', 'zentao'), 'command' => $legacyCommand);
         }
-        if(!is_array($payload) || empty($payload['command']))
+        if(!is_array($payload))
         {
-            return array('result' => 'failed', 'code' => 'invalid_payload', 'message' => 'cron payload is invalid');
+            return array('result' => 'failed', 'code' => 'invalid_payload', 'message' => 'queue payload is invalid');
         }
+        if($handler === 'olap' && empty($payload['runID'])) return array('result' => 'failed', 'code' => 'invalid_payload', 'message' => 'OLAP run ID is missing');
+        if($handler === 'cron' && empty($payload['command'])) return array('result' => 'failed', 'code' => 'invalid_payload', 'message' => 'cron payload is invalid');
 
         unset($_SESSION['company']);
         unset($this->app->company);
@@ -439,10 +480,10 @@ class cron extends control
         $this->common->loadConfigFromDB();
 
         $type    = (string)zget($payload, 'type', 'zentao');
-        $command = (string)$payload['command'];
-        $isOlapSyncTask = $type === 'zentao'
+        $command = (string)($payload['command'] ?? '');
+        $isOlapSyncTask = $handler === 'olap' || ($type === 'zentao'
             && str_contains($command, 'moduleName=bi')
-            && str_contains($command, 'methodName=syncData');
+            && str_contains($command, 'methodName=syncData'));
         $previousHeartbeat = $GLOBALS['cronQueueHeartbeat'] ?? null;
         $GLOBALS['cronQueueLastProgress'] = time();
         $GLOBALS['cronQueueHeartbeat'] = function() use ($task): bool
@@ -451,9 +492,14 @@ class cron extends control
             if($result) $GLOBALS['cronQueueLastProgress'] = time();
             return $result;
         };
-        $stopWatchdog = $isOlapSyncTask ? $this->startOlapTaskWatchdog() : null;
+        $stopWatchdog     = $isOlapSyncTask ? $this->startOlapTaskWatchdog() : null;
+        $previousCronTask = $this->app->inCronTask;
+        $this->app->inCronTask = true;
         try
         {
+            if($handler === 'olap') return $this->executeOlapTask($payload);
+            if($handler !== 'cron') return array('result' => 'failed', 'code' => 'handler_not_allowed', 'message' => 'queue handler is not executable');
+
             if($type === 'zentao')
             {
                 parse_str($command, $params);
@@ -510,9 +556,48 @@ class cron extends control
             else $GLOBALS['cronQueueHeartbeat'] = $previousHeartbeat;
             if($stopWatchdog !== null) $stopWatchdog();
             unset($GLOBALS['cronQueueLastProgress']);
+            $this->app->inCronTask = $previousCronTask;
         }
 
         return array('result' => 'failed', 'code' => 'unsupported_type', 'message' => 'cron type is not supported');
+    }
+
+    /**
+     * 执行一次持久化的 OLAP 运行。
+     *
+     * @param  array $payload
+     * @access private
+     * @return array
+     */
+    private function executeOlapTask(array $payload): array
+    {
+        $runID = trim((string)($payload['runID'] ?? ''));
+        if(!preg_match('/^[a-f0-9-]{16,64}$/i', $runID))
+        {
+            return array('result' => 'failed', 'code' => 'invalid_run_id', 'message' => 'OLAP run ID is invalid');
+        }
+
+        $this->app->loadLang('bi');
+        $this->app->loadConfig('bi');
+        try
+        {
+            $result = $this->loadModel('bi')->processOlapRun($runID);
+        }
+        catch(Throwable $e)
+        {
+            return array('result' => 'failed', 'code' => 'olap_task_exception', 'message' => $this->formatException($e));
+        }
+
+        $status  = (string)($result['result'] ?? '');
+        $message = json_encode($result, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        if($message === false) $message = '';
+        if(in_array($status, array('success', 'skipped'), true))
+        {
+            return array('result' => 'success', 'code' => '', 'message' => substr($message, 0, 2048));
+        }
+
+        $code = (string)($result['error'] ?? ($status === 'failed' ? 'olap_task_failed' : 'olap_task_invalid_result'));
+        return array('result' => 'failed', 'code' => substr($code === '' ? 'olap_task_failed' : $code, 0, 64), 'message' => substr($message, 0, 2048));
     }
 
     /**

@@ -35,6 +35,10 @@ $oldRequestType = zget($config, 'requestType', '');
 /* Run the app. */
 $common = $app->loadCommon();
 
+/* at_ 长期 Token 认证失败时直接返回 401；其他专用入口可继续处理自己的 Token。 */
+$requestApiToken = $app->getRequestApiToken();
+if(str_starts_with($requestApiToken, 'at_') && (empty($app->user) || $app->user->account === 'guest')) die(helper::response(array('error' => 'Unauthorized'), 401));
+
 /* Set default params. */
 $config->originRequestType = $config->requestType;
 $config->requestType       = 'GET';

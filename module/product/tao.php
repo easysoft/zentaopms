@@ -319,6 +319,28 @@ class productTao extends productModel
     }
 
     /**
+     * 按项目集和名称查询产品线。
+     * Fetch a product line by program and name.
+     *
+     * @param  int    $programID
+     * @param  string $lineName
+     * @access protected
+     * @return object|false
+     */
+    protected function fetchLineByName(int $programID, string $lineName)
+    {
+        if($programID < 0 || empty($lineName)) return false;
+
+        $lineRoot = in_array($this->config->systemMode, array('ALM', 'PLM')) && helper::hasFeature('program') ? $programID : 0;
+        return $this->dao->select('id, deleted')->from(TABLE_MODULE)
+            ->where('type')->eq('line')
+            ->andWhere('root')->eq($lineRoot)
+            ->andWhere('name')->eq(htmlSpecialString($lineName))
+            ->orderBy('deleted,id')
+            ->fetch();
+    }
+
+    /**
      * 创建产品线。
      * Create product line.
      *
@@ -332,15 +354,24 @@ class productTao extends productModel
         if($programID < 0) return false;
         if(empty($lineName)) return false;
 
+        /* 区分未删除和已删除的同名记录，避免误复用已删除的产品线。 */
+        $existedLine = $this->fetchLineByName($programID, $lineName);
+        if($existedLine)
+        {
+            if($existedLine->deleted)
+            {
+                dao::$errors['lineName'] = sprintf($this->lang->product->nameIsDuplicated, htmlSpecialString($lineName));
+                return false;
+            }
+            return (int)$existedLine->id;
+        }
+
         $line = new stdClass();
         $line->type   = 'line';
         $line->parent = 0;
         $line->grade  = 1;
         $line->name   = htmlSpecialString($lineName);
         $line->root   = in_array($this->config->systemMode, array('ALM', 'PLM')) && helper::hasFeature('program') ? $programID : 0;
-
-        $existedLineID = (int)$this->dao->select('id')->from(TABLE_MODULE)->where('type')->eq('line')->andWhere('root')->eq($line->root)->andWhere('name')->eq($line->name)->fetch('id');
-        if($existedLineID) return $existedLineID;
 
         $this->dao->insert(TABLE_MODULE)->data($line)->exec();
         if(dao::isError()) return false;

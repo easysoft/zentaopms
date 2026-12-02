@@ -36,6 +36,60 @@ class entry extends control
     }
 
     /**
+     * API凭证列表页面。
+     * Browse API tokens.
+     *
+     * @param  string $browseType
+     * @param  string $orderBy
+     * @param  int    $queryID
+     * @param  int    $recTotal
+     * @param  int    $recPerPage
+     * @param  int    $pageID
+     * @access public
+     * @return void
+     */
+    public function apiToken(string $browseType = 'all', string $orderBy = 'id_desc', int $queryID = 0, int $recTotal = 0, int $recPerPage = 20, int $pageID = 1)
+    {
+        $this->app->loadClass('pager', true);
+        $pager = new pager($recTotal, $recPerPage, $pageID);
+
+        $browseTypes = array('all', 'active', 'expired', 'revoked', 'bysearch');
+        if(!in_array($browseType, $browseTypes, true)) $browseType = 'all';
+        $queryID = $browseType === 'bysearch' ? $queryID : 0;
+
+        $actionURL = $this->createLink('entry', 'apitoken', "browseType=bysearch&orderBy={$orderBy}&queryID=myQueryID&recTotal=0&recPerPage={$pager->recPerPage}&pageID=1");
+        $this->entry->buildApiTokenSearchForm($queryID, $actionURL);
+        $searchQuery = $this->entry->getApiTokenSearchQuery($browseType, $queryID);
+
+        $this->view->title      = $this->lang->entry->apiToken . $this->lang->hyphen . $this->lang->entry->apiTokenList;
+        $this->view->tokens     = $this->entry->getApiTokenList($browseType, $orderBy, $searchQuery, $pager);
+        $this->view->browseType = $browseType;
+        $this->view->orderBy    = $orderBy;
+        $this->view->queryID    = $queryID;
+        $this->view->users      = $this->loadModel('user')->getPairs('noletter');
+        $this->view->pager      = $pager;
+        $this->display();
+    }
+
+    /**
+     * 撤销API凭证。
+     * Revoke an API token.
+     *
+     * @param  int    $tokenID
+     * @access public
+     * @return void
+     */
+    public function revokeApiToken(int $tokenID)
+    {
+        $token = $tokenID > 0 ? $this->entry->getApiTokenByID($tokenID) : false;
+        if(!$token) return $this->send(array('result' => 'fail', 'message' => $this->lang->entry->tokenNotFound));
+        if($token->status !== 'active') return $this->send(array('result' => 'fail', 'message' => $this->lang->entry->tokenNotRevocable));
+        if(!$this->entry->revokeApiToken($tokenID)) return $this->send(array('result' => 'fail', 'message' => $this->lang->entry->revokeFailed));
+
+        return $this->send(array('result' => 'success', 'message' => $this->lang->entry->revokeSuccess, 'load' => true));
+    }
+
+    /**
      * 添加应用接入禅道。
      * Create an entry.
      *

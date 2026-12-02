@@ -303,7 +303,8 @@ class pipeline extends control
         $pipeline  = $this->pipeline->getByID($pipelineID);
         $variables = $pipeline->variables;
 
-        if($_POST || $noVars)
+        /* 弹窗预加载（GET）时不直接执行，等表单以 POST 提交后再执行，避免执行失败的提示被弹窗框架关闭。 */
+        if($_POST || ($noVars && isset($_SERVER['REQUEST_METHOD']) && $_SERVER['REQUEST_METHOD'] === 'POST'))
         {
             $formData = fixer::input('post')->get();
             $varPairs = array_column($variables, 'name', 'key');
@@ -350,7 +351,8 @@ class pipeline extends control
         $this->view->title      = $this->lang->pipeline->exec;
         $this->view->pipeline   = $pipeline;
         $this->view->variables  = $variables;
-        $this->view->branchList = $repo ? $scm->branch() : array();
+        $this->view->noVars     = $noVars;
+        $this->view->branchList = $noVars ? array() : ($repo ? $scm->branch() : array());
         $this->display();
     }
 

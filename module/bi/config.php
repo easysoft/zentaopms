@@ -110,7 +110,7 @@ $config->bi->olap->engine   = 'business';
 $config->bi->olap->enabled  = 0;
 
 include __DIR__ . '/config/duckdb.php';
-$config->bi->olap->port = 8083;
+$config->bi->olap->port = 8049;
 $config->bi->olap->syncInterval = 15; // 分钟。 Minutes.
 $olapDataRoot = trim((string)getenv('ZT_DATA_ROOT'));
 if($olapDataRoot !== '')

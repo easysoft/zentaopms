@@ -16,18 +16,20 @@ if(!class_exists('config')){class config{}}
 if(!function_exists('getWebRoot')){function getWebRoot(){}}
 
 /* 基本设置。Basic settings. */
-$config->version       = '23.0';               // ZenTaoPHP的版本。 The version of ZenTaoPHP. Don't change it.
-$config->liteVersion   = '1.2';                // 迅捷版版本。      The version of Lite.
-$config->gitfoxVersion = '4.5';                // GitFox独立版版本。The version of GitFox.
-$config->charset       = 'UTF-8';              // ZenTaoPHP的编码。 The encoding of ZenTaoPHP.
-$config->cookieLife    = time() + 2592000;     // Cookie的生存时间。The cookie life time.
-$config->timezone      = 'Asia/Shanghai';      // 时区设置。        The time zone setting, for more see http://www.php.net/manual/en/timezones.php.
-$config->webRoot       = '';                   // URL根目录。       The root path of the url.
-$config->customSession = false;                // 是否开启自定义session的存储路径。Whether custom the session save path.
-$config->sessionLife   = 86400;                // Session超时时间，单位秒，默认1天。Session timeout in seconds, default 1 day.
-$config->edition       = 'open';               // 设置系统的edition，可选值：open|biz|max。Set edition, optional: open|biz|max.
-$config->tabSession    = false;                // 是否开启浏览器新标签独立session.
-$config->clientCache   = false;                // 是否开启客户端缓存。Whether enable client cache or not.
+$config->version          = '23.0';            // ZenTaoPHP的版本。 The version of ZenTaoPHP. Don't change it.
+$config->liteVersion      = '1.2';             // 迅捷版版本。      The version of Lite.
+$config->gitfoxVersion    = '4.5';             // GitFox独立版版本。The version of GitFox.
+$config->charset          = 'UTF-8';           // ZenTaoPHP的编码。 The encoding of ZenTaoPHP.
+$config->cookieLife       = time() + 2592000;  // Cookie的生存时间。The cookie life time.
+$config->timezone         = 'Asia/Shanghai';   // 时区设置。        The time zone setting, for more see http://www.php.net/manual/en/timezones.php.
+$config->webRoot          = '';                // URL根目录。       The root path of the url.
+$config->customSession    = false;             // 是否开启自定义session的存储路径。Whether custom the session save path.
+$config->sessionLife      = 86400;             // Session超时时间，单位秒，默认1天。Session timeout in seconds, default 1 day.
+$config->edition          = 'open';            // 设置系统的edition，可选值：open|biz|max。Set edition, optional: open|biz|max.
+$config->tabSession       = false;             // 是否开启浏览器新标签独立session.
+$config->clientCache      = false;             // 是否开启客户端缓存。Whether enable client cache or not.
+$config->logRetentionDays = 30;                // 日志保存天数，可由系统日志页面修改。Log retention days, configurable from the system log page.
+$config->phpCLI           = '';                // PHP CLI 可执行文件路径，可由 my.php 或 ZENTAO_PHP_CLI 覆盖。PHP CLI executable path.
 
 /* 框架路由相关设置。Routing settings. */
 $config->requestType = 'PATH_INFO';               // 请求类型：PATH_INFO|PATHINFO2|GET。    The request type: PATH_INFO|PATH_INFO2|GET.

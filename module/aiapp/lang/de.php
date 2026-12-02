@@ -111,13 +111,15 @@ $lang->aiapp->langData->codingWorkspaceProduct     = 'Produkt #{id}';
 $lang->aiapp->langData->codingWorkspaceProject     = 'Projekt #{id}';
 $lang->aiapp->langData->codingWorkspaceExecution   = 'Execution #{id}';
 $lang->aiapp->langData->codingUnavailable          = 'Die Programmierfunktion ist nicht verfügbar. Bitte prüfen Sie die Version des ZAI-Dienstes und die Frontend-Komponenten.';
-$lang->aiapp->langData->codingAgentUnavailable     = 'Kein Programmieragent verfügbar. Bitte prüfen Sie die ZAI-Konfiguration.';
+$lang->aiapp->langData->codingAgentUnavailable     = 'Der Programmieragent ist nicht verfügbar.';
 $lang->aiapp->langData->codingContextChanged       = 'Der Programmierdienst oder der Benutzer wurde gewechselt. Bitte führen Sie den Agenten erneut aus.';
 $lang->aiapp->langData->codingWorkspaceUnavailable = 'Der Programmierarbeitsbereich ist nicht verfügbar. Bitte versuchen Sie es erneut oder prüfen Sie den Status des Arbeitsbereichs.';
 $lang->aiapp->langData->codingStartFailed          = 'Die Programmiersitzung konnte nicht gestartet werden. Bitte versuchen Sie es später erneut.';
 $lang->aiapp->langData->aiTeammateTasks    = 'Digitale Mitarbeiter-Aufgaben';
 
 $lang->aiapp->langData->searchTasks         = 'Suche nach digitalen Mitarbeiter-Aufgaben';
+$lang->aiapp->langData->noTasksTip          = 'Keine digitalen Mitarbeiter-Aufgaben';
+$lang->aiapp->langData->noSelectChatTip     = 'Bitte wählen Sie eine digitale Mitarbeiter-Aufgabe';
 $lang->aiapp->langData->formFillTitle       = 'Formularausfüllung';
 $lang->aiapp->langData->formFillUserMessage = 'Bitte füllen Sie das Formular basierend auf den aktuellen Seiteninformationen aus';
 $lang->aiapp->langData->formPageContext     = 'Aktueller Seitenkontext';

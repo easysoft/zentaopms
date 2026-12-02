@@ -452,6 +452,10 @@ class formdom
                 $dom = $contentNode->ownerDocument;
                 foreach($contentNode->childNodes as $child) $value .= $dom->saveHTML($child);
             }
+            elseif($editor->hasAttribute('initial-content'))
+            {
+                $value = $editor->getAttribute('initial-content');
+            }
 
             $this->addValue($data, $name, $value);
         }

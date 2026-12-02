@@ -4,25 +4,76 @@ declare(strict_types=1);
 namespace zin;
 
 jsVar('olapStatusURL', inlink('ajaxOlapStatus'));
+jsVar('olapSyncStatusURL', inlink('ajaxOlapSyncStatus'));
+jsVar('olapTriggerDisableURL', inlink('ajaxOlapTriggerDisable'));
 jsVar('olapRebuildURL', inlink('ajaxOlapRebuild'));
+jsVar('olapTriggerRetryURL', inlink('ajaxOlapTriggerRetry'));
 jsVar('olapSelectTable', $lang->admin->olap->selectTable);
 jsVar('olapRebuilding', $lang->admin->olap->rebuilding);
 jsVar('olapRebuildRequestFailed', $lang->admin->olap->rebuildRequestFailed);
-jsVar('olapRebuildCompleted', $lang->admin->olap->rebuildCompleted);
+jsVar('olapRebuildStarted', $lang->admin->olap->rebuildStarted);
+jsVar('olapSyncStatusSaving', $lang->admin->olap->syncStatusSaving);
+jsVar('olapSyncStatusSaveFailed', $lang->admin->olap->syncStatusSaveFailed);
+jsVar('olapSyncStatusSaved', $lang->admin->olap->syncStatusSaved);
+jsVar('olapStatusRefreshFailed', $lang->admin->olap->statusRefreshFailed);
 jsVar('olapRunStatusList', $lang->admin->olap->runStatusList);
 jsVar('olapTriggerTypeList', $lang->admin->olap->triggerTypeList);
 jsVar('olapRunNoError', $lang->admin->olap->noError);
 jsVar('olapNoRun', $lang->admin->olap->noRun);
 jsVar('olapBuiltinTable', $lang->admin->olap->builtinTable);
 jsVar('olapWorkflowTable', $lang->admin->olap->workflowTable);
+jsVar('olapTriggerStateList', $lang->admin->olap->triggerStateList);
+jsVar('olapSyncEnabled', $lang->admin->olap->syncEnabled);
+jsVar('olapSyncDisabled', $lang->admin->olap->syncDisabled);
+
+h::js(<<<'JS'
+window.retryOlapTrigger = function(table)
+{
+    $.ajax(
+    {
+        url: olapTriggerRetryURL,
+        type: 'POST',
+        data: {table: table},
+        dataType: 'json',
+        success: function(response)
+        {
+            if(response.result === 'success') return loadCurrentPage();
+            zui.Messager.danger(response.message || '');
+        },
+        error: function(xhr)
+        {
+            var message = xhr && xhr.responseJSON && xhr.responseJSON.message;
+            zui.Messager.danger(message || olapSyncStatusSaveFailed);
+        }
+    });
+};
+
+window.updateOlapHealth = function(summary)
+{
+    if(!summary) return;
+    var issues = summary.issues || [];
+    var $issues = $('#olapHealthIssueList').empty();
+    $('#olapHealthIssues').toggleClass('hidden', issues.length === 0);
+    $.each(issues, function(index, issue)
+    {
+        $issues.append($('<div>').text((issue.severity === 'error' ? '[Error] ' : '[Warning] ') + (issue.message || issue.code || '')));
+    });
+};
+JS);
 
 h::css(<<<'CSS'
 .olap-sql-coverage {display: flex; align-items: center; flex-wrap: wrap; gap: 4px 20px; min-height: 32px; color: var(--color-gray-500, #697586); font-size: 13px; line-height: 20px;}
 .olap-sql-coverage-item {display: inline-flex; align-items: baseline; gap: 4px; white-space: nowrap;}
 .olap-sql-coverage-value {font-weight: 600; color: var(--color-gray-900, #1f2937); font-variant-numeric: tabular-nums; line-height: 20px;}
-.olap-rebuild-modal-body {overflow: hidden;}
-.olap-rebuild-table-wrap {max-height: calc(100vh - 14rem); overflow: auto;}
-.olap-rebuild-table-wrap thead th {position: sticky; top: -1px; z-index: 2; background: var(--table-head-bg); box-shadow: 0 -1px 0 var(--table-head-bg);}
+.olap-health-issues {max-width: var(--zt-panel-form-max-width, 1000px); margin: 0 auto 1rem; padding: 8px 12px; color: var(--color-danger-700, #b42318); font-size: 13px; line-height: 20px; border: 1px solid var(--color-danger-200, #fecdca); border-radius: 8px; background: #fff7f7;}
+#olapSyncStatusModal .modal-dialog {width: min(80rem, calc(100vw - 2rem)); height: min(46rem, calc(100vh - 4rem)); max-height: calc(100vh - 4rem);}
+#olapSyncStatusModal .modal-content {height: 100%; overflow: hidden;}
+#olapSyncStatusModal .modal-content,
+#olapSyncStatusModal .modal-body {background: #fff;}
+.olap-sync-status-modal-body {display: flex; flex: 1 1 auto; flex-direction: column; min-height: 0; overflow: hidden;}
+.olap-sync-status-modal-body > .alert {flex: none;}
+.olap-sync-status-table-wrap {flex: 1 1 auto; min-height: 0; overflow: auto;}
+.olap-sync-status-table-wrap thead th {position: sticky; top: -1px; z-index: 2; background: var(--table-head-bg); box-shadow: 0 -1px 0 var(--table-head-bg);}
 .olap-run-modal .modal-content {overflow: hidden; border-radius: 14px;}
 .olap-run-modal .modal-header {padding-bottom: 8px;}
 .olap-run-modal .modal-content {height: 100%;}
@@ -42,6 +93,7 @@ h::css(<<<'CSS'
 .olap-run-table-wrap thead th {position: sticky; top: -1px; z-index: 2; background: var(--table-head-bg); box-shadow: 0 -1px 0 var(--table-head-bg);}
 .olap-run-table-wrap tr.is-failed {background: #fff7f7;}
 #olapLastRunModal .modal-dialog {width: min(75rem, calc(100vw - 2rem)); height: calc(100vh - 4rem); max-height: calc(100vh - 4rem);}
+@media (max-width: 50rem) {#olapSyncStatusModal .modal-dialog {width: calc(100vw - 1rem); height: calc(100vh - 1rem); max-height: calc(100vh - 1rem);}}
 @media (max-width: 50rem) {#olapLastRunModal .modal-dialog {width: calc(100vw - 1rem); height: calc(100vh - 1rem); max-height: calc(100vh - 1rem);}}
 CSS);
 
@@ -52,7 +104,8 @@ $hiddenDuckDB   = $isDuckDB ? '' : ' hidden';
 $duckdbStatus   = $duckdbReady ? $lang->admin->olap->ready : $lang->admin->olap->notReady;
 $duckdbClass    = $duckdbReady ? 'success-pale' : 'warning-pale';
 $businessName   = "{$lang->admin->olap->businessDatabase} ({$database})";
-$runtimeMessage = $lastError ?: (empty($binary['running']) ? $lang->admin->olap->notRunning : '');
+$queueStatus    = is_array($binary['queue'] ?? null) ? $binary['queue'] : array();
+$runtimeMessage = $lastError ?: (empty($binary['running']) ? $lang->admin->olap->notRunning : (!empty($queueStatus['enabled']) && empty($queueStatus['healthy']) ? $lang->admin->olap->queueNotRunning : ''));
 $hasOlapRun     = !empty($latestRun);
 $runStatus      = (string)($latestRun->status ?? '');
 $runStatusText  = $hasOlapRun ? zget($lang->admin->olap->runStatusList, $runStatus, $runStatus) : $lang->admin->olap->noRun;
@@ -80,6 +133,7 @@ $runErrorMessage = $latestRun ? trim((string)($latestRun->errorMessage ?? '')) :
 $runProgressText = $latestRun ? (int)($latestRun->completedTables ?? 0) . '/' . (int)($latestRun->totalTables ?? 0) : '-';
 $runFailedTables = $latestRun ? (int)($latestRun->failedTables ?? 0) : 0;
 $runProcessedRows = $latestRun ? (int)($latestRun->processedRows ?? 0) : 0;
+$healthIssues = (array)($olapSummary['issues'] ?? array());
 
 $runRows = array();
 foreach($runItems as $item)
@@ -94,7 +148,6 @@ foreach($runItems as $item)
         setClass($itemStatus === 'failed' ? 'is-failed' : ''),
         h::td(strong((string)($item['table'] ?? ''))),
         h::td($itemSource === 'workflow' ? $lang->admin->olap->workflowTable : $lang->admin->olap->builtinTable),
-        h::td((string)($item['mode'] ?? '')),
         h::td(label(setClass('label ' . zget(array('queued' => 'warning-pale', 'running' => 'primary-pale', 'success' => 'success-pale', 'failed' => 'danger-pale'), $itemStatus, 'gray-pale') . ' rounded-full'), $itemStatusText)),
         h::td
         (
@@ -121,20 +174,82 @@ if($runtimeMessage)
     );
 }
 
-$rebuildRows = array();
-foreach($tables as $table)
-{
-    $tableStatus     = (string)$table['status'];
-    $tableStatusText = zget($lang->admin->olap->runStatusList, $tableStatus, $tableStatus);
-    $rebuildRows[] = h::tr
+div
+(
+    setID('olapHealthIssues'),
+    setClass('olap-health-issues' . (empty($healthIssues) ? ' hidden' : '')),
+    h::div(setClass('font-bold mb-1'), $lang->admin->olap->healthIssues),
+    h::div
     (
-        h::td(checkbox(set::name('rebuildTables[]'), set::value($table['name']))),
-        h::td($table['name']),
-        h::td($table['sourceType'] === 'workflow' ? $lang->admin->olap->workflowTable : $lang->admin->olap->builtinTable),
-        h::td($table['mode']),
-        h::td($tableStatusText),
-        h::td($table['lastSuccess']),
-        h::td($table['lastError'])
+        setID('olapHealthIssueList'),
+        ...array_map(
+            static fn(array $issue): object => h::div(
+                (($issue['severity'] ?? '') === 'error' ? '[Error] ' : '[Warning] ') . (string)($issue['message'] ?? $issue['code'] ?? '')
+            ),
+            $healthIssues
+        ),
+    )
+);
+
+$formatRowCount = static function(int $rows): string
+{
+    if($rows >= 1000000000) return round($rows / 1000000000, 1) . 'B';
+    if($rows >= 1000000) return round($rows / 1000000, 1) . 'M';
+    if($rows >= 1000) return round($rows / 1000, 1) . 'K';
+    return (string)$rows;
+};
+$formatBytes = static function(int $bytes): string
+{
+    if($bytes >= 1073741824) return round($bytes / 1073741824, 1) . ' GB';
+    if($bytes >= 1048576) return round($bytes / 1048576, 1) . ' MB';
+    if($bytes >= 1024) return round($bytes / 1024, 1) . ' KB';
+    return $bytes . ' B';
+};
+
+$syncRows = array();
+foreach($candidateTables as $table => $item)
+{
+    $tableName       = (string)($item['name'] ?? $table);
+    $tableStatus     = (string)($item['status'] ?? 'idle');
+    $tableStatusText = zget($lang->admin->olap->runStatusList, $tableStatus, $tableStatus);
+    $guidance        = $item['permissionGuidance'] ?? array();
+    $lastError       = trim((string)($item['lastError'] ?? ''));
+    $errorContent    = $lastError === '' ? '-' : $lastError;
+    if(!empty($guidance['summary']))
+    {
+        $errorContent = div
+        (
+            div(setClass('text-danger'), $lastError),
+            div(setClass('mt-1'), (string)$guidance['summary']),
+            !empty($guidance['sql']) ? h::pre(setClass('mt-1 text-xs'), h::code(implode("\n", (array)$guidance['sql']))) : null,
+            btn(setClass('secondary size-sm mt-1'), set('data-table', $tableName), on::click('retryOlapTrigger($(this).data("table"))'), $lang->admin->olap->retry)
+        );
+    }
+    elseif(($item['triggerState'] ?? 'absent') === 'error')
+    {
+        $errorContent = div
+        (
+            div(setClass('text-danger'), $lastError),
+            btn(setClass('secondary size-sm mt-1'), set('data-table', $tableName), on::click('retryOlapTrigger($(this).data("table"))'), $lang->admin->olap->retry)
+        );
+    }
+    $statistics = $item['statistics'] ?? array();
+    $rowsText   = isset($statistics['rows']) ? $formatRowCount((int)$statistics['rows']) : '-';
+    $sizeText   = isset($statistics['bytes']) ? $formatBytes((int)$statistics['bytes']) : '-';
+    $syncEnabled = in_array((string)($item['enabledPolicy'] ?? 'disabled'), array('core', 'on_demand'), true);
+    $syncRows[] = h::tr
+    (
+        setData('table', $tableName),
+        h::td(checkbox(set::name('syncTables[]'), set::value($tableName))),
+        h::td($tableName),
+        h::td(($item['sourceType'] ?? 'builtin') === 'workflow' ? $lang->admin->olap->workflowTable : $lang->admin->olap->builtinTable),
+        h::td(setData('field', 'enabledPolicy'), $syncEnabled ? $lang->admin->olap->syncEnabled : $lang->admin->olap->syncDisabled),
+        h::td(setData('field', 'triggerState'), zget($lang->admin->olap->triggerStateList, (string)($item['triggerState'] ?? 'absent'), (string)($item['triggerState'] ?? 'absent'))),
+        h::td(setData('field', 'status'), $tableStatusText),
+        h::td($rowsText),
+        h::td($sizeText),
+        h::td(setData('field', 'lastSuccess'), (string)($item['lastSuccess'] ?? '')),
+        h::td($errorContent)
     );
 }
 
@@ -144,9 +259,9 @@ formPanel
     set::actions(array(
         array(
             'btnType' => 'button',
-            'class'   => 'secondary olap-rebuild-action' . ($isDuckDB ? '' : ' hidden'),
-            'onclick' => 'openOlapRebuildModal()',
-            'text'    => $lang->admin->olap->rebuildData,
+            'class'   => 'secondary olap-sync-status-action' . ($isDuckDB ? '' : ' hidden'),
+            'onclick' => 'openOlapSyncStatusModal()',
+            'text'    => $lang->admin->olap->syncSettings,
         ),
         'submit',
     )),
@@ -190,6 +305,12 @@ formPanel
             set::name('port'),
             set::value($settings->port),
             set::autocomplete('off')
+        ),
+        span
+        (
+            setClass('ml-4 mt-1.5'),
+            icon('info text-warning mr-2'),
+            $lang->admin->olap->portDesc
         )
     ),
     formGroup
@@ -202,8 +323,13 @@ formPanel
             setClass('w-1/3'),
             set::name('dataRoot'),
             set::value($settings->dataRoot),
-            set::autocomplete('off'),
-            set::hint($lang->admin->olap->dataRootTip)
+            set::autocomplete('off')
+        ),
+        span
+        (
+            setClass('ml-4 mt-1.5'),
+            icon('info text-warning mr-2'),
+            $lang->admin->olap->dataRootTip
         )
     ),
     formGroup
@@ -267,19 +393,24 @@ formPanel
 
 modal
 (
-    setID('olapRebuildModal'),
-    set::title($lang->admin->olap->rebuildTitle),
+    setID('olapSyncStatusModal'),
+    set::title($lang->admin->olap->syncSettings),
     set::size('lg'),
-    set::bodyClass('olap-rebuild-modal-body'),
+    set::bodyClass('olap-sync-status-modal-body'),
     div
     (
-        setID('olapRebuildStatus'),
+        setClass('alert info-pale mb-3'),
+        $lang->admin->olap->syncStatusOperationTip
+    ),
+    div
+    (
+        setID('olapSyncStatusMessage'),
         setClass('alert info-pale mb-3'),
         setStyle(array('display' => 'none'))
     ),
     div
     (
-        setClass('olap-rebuild-table-wrap'),
+        setClass('olap-sync-status-table-wrap'),
         h::table
         (
             setClass('table w-full table-hover'),
@@ -287,22 +418,26 @@ modal
             (
                 h::tr
                 (
-                    h::th(checkbox(setID('olapSelectAllTables'), $lang->selectAll)),
+                    h::th(checkbox(setID('olapSelectAllSyncTables'), $lang->selectAll)),
                     h::th($lang->admin->olap->table),
                     h::th($lang->admin->olap->sourceType),
-                    h::th($lang->admin->olap->mode),
+                    h::th($lang->admin->olap->syncStatus),
+                    h::th($lang->admin->olap->triggerState),
                     h::th($lang->admin->olap->status),
+                    h::th($lang->admin->olap->estimatedRows),
+                    h::th($lang->admin->olap->tableSize),
                     h::th($lang->admin->olap->lastSuccess),
                     h::th($lang->admin->olap->lastError)
                 )
             ),
-            h::tbody($rebuildRows)
+            h::tbody($syncRows)
         )
     ),
     to::footer
     (
-        btn(set('data-dismiss', 'modal'), $lang->cancel),
-        btn(setID('olapRebuildSubmit'), setClass('primary'), on::click('rebuildOlapTables()'), $lang->admin->olap->rebuild)
+        btn(set::type('button'), setID('olapRebuildSelected'), setClass('secondary'), on::click('rebuildOlapSelectedTables()'), $lang->admin->olap->rebuildData),
+        btn(set::type('button'), setID('olapSyncStatusSubmit'), setClass('primary'), on::click('enableOlapSyncTriggers()'), $lang->admin->olap->enableSyncTrigger),
+        btn(set::type('button'), setID('olapDisableSyncTriggers'), setClass('bg-white'), on::click('disableOlapSyncTriggers()'), $lang->admin->olap->disableSyncTrigger)
     )
 );
 
@@ -396,7 +531,6 @@ modal
                         (
                             h::th(setClass('c-object'), $lang->admin->olap->table),
                             h::th(setClass('c-type'), $lang->admin->olap->sourceType),
-                            h::th(setClass('c-type'), $lang->admin->olap->mode),
                             h::th(setClass('c-status'), $lang->admin->olap->status),
                             h::th(setClass('w-2/5'), $lang->admin->olap->lastError)
                         )

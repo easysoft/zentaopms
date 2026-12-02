@@ -573,6 +573,35 @@ class chartModel extends model
             $xLabels = array_unique($xLabels);
         }
 
+        $groupField  = strtolower($group);
+        $isYearMonth = $isMonth = $isNumeric = !empty($xLabels);
+        foreach($xLabels as $xLabel)
+        {
+            $xLabel = (string)$xLabel;
+            if(!preg_match('/^\d{4}-\d{1,2}(-\d{1,2})?$/', $xLabel)) $isYearMonth = false;
+            if(!preg_match('/^\d{1,2}月$/u', $xLabel))               $isMonth     = false;
+            if(!is_numeric($xLabel))                                 $isNumeric   = false;
+        }
+
+        if($date == 'YEARWEEK')
+        {
+            $weekKey = function($label)
+            {
+                preg_match_all('/\d+/', (string)$label, $matches);
+                list($first, $second) = array_pad($matches[0], 2, 0);
+                return strlen($first) == 4 ? array((int)$first, (int)$second) : array((int)$second, (int)$first);
+            };
+            usort($xLabels, function($a, $b) use ($weekKey) { return $weekKey($a) <=> $weekKey($b); });
+        }
+        elseif(!empty($date) || $isYearMonth || $isMonth)
+        {
+            sort($xLabels, SORT_NATURAL);
+        }
+        elseif($isNumeric && strpos($groupField, 'month') !== false)
+        {
+            sort($xLabels, SORT_NUMERIC);
+        }
+
         return array($group, $metrics, $aggs, $xLabels, $yStats);
     }
 
@@ -683,7 +712,10 @@ class chartModel extends model
             $options = $this->bi->getOptionsFromSql($sql, $driver, $field, $saveAs);
         }
 
-        return array_filter($options);
+        $options = array_filter($options);
+        if(!empty($options) && strtolower($field) == 'year') ksort($options, SORT_NUMERIC);
+
+        return $options;
     }
 
     /**

@@ -237,6 +237,18 @@ class baseHelper
     }
 
     /**
+     * 检查是否启用APCu。
+     * Check if APCu is enabled.
+     *
+     * @access public
+     * @return bool
+     */
+    public static function isAPCuEnabled(): bool
+    {
+        return extension_loaded('apcu') && function_exists('apcu_enabled') && apcu_enabled();
+    }
+
+    /**
      * 使用helper::import()来引入文件，不要直接使用include或者require.
      * Using helper::import() to import a file, instead of include or require.
      *
@@ -1178,6 +1190,13 @@ class baseHelper
         global $app;
 
         $key = trim(strtolower($key));
+
+        /* 定时任务一个进程会多次执行请求，不能输出header，以免出现 headers already sent by ... */
+        if(!empty($app->inCronTask))
+        {
+            if($key == 'location') helper::end();
+            return;
+        }
 
         if(isset($app->worker))
         {

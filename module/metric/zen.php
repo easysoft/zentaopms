@@ -533,6 +533,9 @@ class metricZen extends metric
      */
     protected function completeMissingRecords($records, $metric)
     {
+        /* 无日期类型的度量按采集时间区分记录，不能合并为当天的一条记录。*/
+        if($metric->dateType == 'nodate') return $records;
+
         $now          = helper::now();
         $dateValues   = $this->metric->parseDateStr($now);
         $dateType     = $metric->dateType;

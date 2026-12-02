@@ -83,6 +83,7 @@ DELETE FROM `zt_cron` WHERE `command` = 'moduleName=admin&methodName=deleteLog';
 DELETE FROM `zt_cron` WHERE `command` = 'moduleName=errorlog&methodName=deleteLog';
 INSERT INTO `zt_cron` (`m`, `h`, `dom`, `mon`, `dow`, `command`, `remark`, `type`, `buildin`, `status`, `lastTime`, `timeout`) VALUES
 ('*/5', '*', '*', '*', '*', 'moduleName=syslog&methodName=deleteExpired', '删除过期日志', 'zentao', 1, 'normal', NULL, 300);
+UPDATE `zt_grouppriv` SET `module` = 'syslog' WHERE `module` = 'errorlog';
 
 ALTER TABLE `zt_workflowfield` ADD `optionColors` text DEFAULT NULL AFTER `options`;
 ALTER TABLE `zt_workflowaction` ADD `icon` varchar(30) NOT NULL DEFAULT '' AFTER `name`;
@@ -245,19 +246,32 @@ INSERT INTO `zt_servernode` (`nodeID`, `nodeType`, `tokenHash`, `state`, `role`,
 ('__runtime_scheduler__', 'control', '', 'stopped', '', '0', NOW(), NOW()),
 ('__olap_sync__', 'control', '', 'stopped', '', '0', NOW(), NOW());
 
+CREATE TABLE IF NOT EXISTS `zt_apitoken` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '主键',
+  `account` varchar(30) NOT NULL DEFAULT '' COMMENT 'Token所属用户账号',
+  `prefix` varchar(11) NOT NULL DEFAULT '' COMMENT 'Token安全前缀，仅用于识别',
+  `hash` char(64) NOT NULL DEFAULT '' COMMENT 'Token SHA-256摘要',
+  `expiresDate` datetime DEFAULT NULL COMMENT '过期时间，NULL表示不自动过期',
+  `revokedDate` datetime DEFAULT NULL COMMENT '撤销时间',
+  `lastUsedDate` datetime DEFAULT NULL COMMENT '最近使用时间',
+  `createdBy` varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
+  `createdDate` datetime NOT NULL COMMENT '创建时间',
+  `version` int unsigned NOT NULL DEFAULT 1 COMMENT '记录版本',
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB COMMENT='长期API Token';
+CREATE UNIQUE INDEX `apitoken_hash` ON `zt_apitoken`(`hash`);
+CREATE INDEX `apitoken_account_revokedDate` ON `zt_apitoken`(`account`, `revokedDate`);
+
 CREATE TABLE IF NOT EXISTS `zt_olapsync` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '自增主键',
   `sourceTable` varchar(64) NOT NULL DEFAULT '' COMMENT '同步逻辑表名',
   `sourceType` varchar(16) NOT NULL DEFAULT 'builtin' COMMENT '来源类型：builtin|workflow',
   `enabledPolicy` varchar(16) NOT NULL DEFAULT 'disabled' COMMENT '启用策略：core|on_demand|disabled|forbidden',
-  `capturePolicy` varchar(16) NOT NULL DEFAULT 'none' COMMENT '变更捕获策略：none|update_delete|all',
   `triggerState` varchar(16) NOT NULL DEFAULT 'absent' COMMENT '触发器状态：absent|requested|installed|removing|error',
   `triggerNames` text DEFAULT NULL COMMENT '触发器及函数名称 JSON',
-  `syncMode` varchar(16) NOT NULL DEFAULT 'snapshot' COMMENT '同步模式：snapshot|append|rewrite',
   `schemaVersion` int NOT NULL DEFAULT 1 COMMENT '同步结构版本',
   `schemaHash` char(64) NOT NULL DEFAULT '' COMMENT '来源表结构哈希',
   `watermarkID` bigint unsigned NOT NULL DEFAULT 0 COMMENT '增量同步 ID 水位',
-  `watermarkTime` datetime DEFAULT NULL COMMENT '增量同步时间水位',
   `activeGeneration` bigint unsigned NOT NULL DEFAULT 0 COMMENT '当前已发布 Manifest 版本',
   `status` varchar(16) NOT NULL DEFAULT 'idle' COMMENT '同步状态：idle|queued|running|ready|failed',
   `leaseOwner` varchar(128) DEFAULT NULL COMMENT '当前同步租约持有者',
@@ -266,7 +280,6 @@ CREATE TABLE IF NOT EXISTS `zt_olapsync` (
   `lastError` text DEFAULT NULL COMMENT '最近失败错误信息',
   `lastSuccessAt` datetime DEFAULT NULL COMMENT '最近成功同步时间',
   `lastFullAt` datetime DEFAULT NULL COMMENT '最近全量同步时间',
-  `createdDate` datetime NOT NULL COMMENT '创建时间',
   `editedDate` datetime NOT NULL COMMENT '更新时间',
   `version` int NOT NULL DEFAULT 1 COMMENT '乐观锁版本号',
   PRIMARY KEY (`id`)
@@ -277,15 +290,11 @@ CREATE TABLE IF NOT EXISTS `zt_olapchange` (
   `captureEpoch` bigint unsigned NOT NULL DEFAULT 0 COMMENT '捕获周期',
   `sourceTable` varchar(64) NOT NULL DEFAULT '' COMMENT '同步逻辑表名',
   `sourceID` bigint unsigned NOT NULL DEFAULT 0 COMMENT '业务行主键',
-  `operation` char(1) NOT NULL DEFAULT '' COMMENT '操作：I新增，U更新，D删除',
-  `status` tinyint unsigned NOT NULL DEFAULT 0 COMMENT '处理状态：0待处理，1处理中，2完成',
-  `leaseOwner` varchar(128) DEFAULT NULL COMMENT '处理租约持有者',
-  `leaseEnd` datetime DEFAULT NULL COMMENT '处理租约到期时间',
+  `operation` char(1) NOT NULL DEFAULT '' COMMENT '操作：U更新，D删除',
   `createdAt` datetime NOT NULL COMMENT '记录创建时间',
-  `version` int NOT NULL DEFAULT 1 COMMENT '乐观锁版本号',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB COMMENT='OLAP更新删除变更队列';
-CREATE INDEX `capture_status_source_id` ON `zt_olapchange`(`captureEpoch`, `status`, `sourceTable`, `id`);
+CREATE INDEX `capture_source_id` ON `zt_olapchange`(`captureEpoch`, `sourceTable`, `id`);
 
 DROP TABLE IF EXISTS `zt_log`;
 DROP TABLE IF EXISTS `zt_errorlog`;
@@ -364,3 +373,7 @@ t2.`fields` = '{\"\\u4ea7\\u54c1\":{\"name\":\"\\u4ea7\\u54c1\",\"object\":\"sto
 t2.`langs` = '{\"product\":{\"zh-cn\":\"\\u4ea7\\u54c1\",\"zh-tw\":\"\\u4ea7\\u54c1\",\"en\":\"product\"},\"topprogram\":{\"zh-cn\":\"\\u4e00\\u7ea7\\u9879\\u76ee\\u96c6\",\"zh-tw\":\"\\u4e00\\u7ea7\\u9879\\u76ee\\u96c6\",\"en\":\"topprogram\"},\"productline\":{\"zh-cn\":\"\\u4ea7\\u54c1\\u7ebf\",\"zh-tw\":\"\\u4ea7\\u54c1\\u7ebf\",\"en\":\"productline\"},\"exfixedstorys\":{\"zh-cn\":\"\\u7814\\u53d1\\u5b8c\\u6210\\u9700\\u6c42\\u6570\",\"zh-tw\":\"\\u7814\\u53d1\\u5b8c\\u6210\\u9700\\u6c42\\u6570\",\"en\":\"exfixedstorys\"},\"exfixedstorysmate\":{\"zh-cn\":\"\\u7814\\u53d1\\u5b8c\\u6210\\u9700\\u6c42\\u89c4\\u6a21\\u6570\",\"zh-tw\":\"\\u7814\\u53d1\\u5b8c\\u6210\\u9700\\u6c42\\u89c4\\u6a21\\u6570\",\"en\":\"exfixedstorysmate\"},\"storycases\":{\"zh-cn\":\"\\u9700\\u6c42\\u7528\\u4f8b\\u6570\",\"zh-tw\":\"\\u9700\\u6c42\\u7528\\u4f8b\\u6570\",\"en\":\"storycases\"},\"casedensity\":{\"zh-cn\":\"\\u7528\\u4f8b\\u5bc6\\u5ea6\",\"zh-tw\":\"\\u7528\\u4f8b\\u5bc6\\u5ea6\",\"en\":\"casedensity\"},\"casecoveragerate\":{\"zh-cn\":\"\\u7528\\u4f8b\\u8986\\u76d6\\u7387\",\"zh-tw\":\"\\u7528\\u4f8b\\u8986\\u76d6\\u7387\",\"en\":\"casecoveragerate\"},\"bugs\":{\"zh-cn\":\"Bug\\u6570\",\"zh-tw\":\"Bug\\u6570\",\"en\":\"bugs\"},\"effectivebugs\":{\"zh-cn\":\"\\u6709\\u6548Bug\\u6570\",\"zh-tw\":\"\\u6709\\u6548Bug\\u6570\",\"en\":\"effectviebugs\"},\"severity12bugs\":{\"zh-cn\":\"\\u4e25\\u91cd\\u7a0b\\u5ea6\\u4e3a1\\uff0c2\\u7684Bug\\u6570\",\"zh-tw\":\"\\u4e25\\u91cd\\u7a0b\\u5ea6\\u4e3a1\\uff0c2\\u7684Bug\\u6570\",\"en\":\"severity12bugs\"},\"bugdensity\":{\"zh-cn\":\"Bug\\u5bc6\\u5ea6\",\"zh-tw\":\"Bug\\u5bc6\\u5ea6\",\"en\":\"bugdensity\"},\"fixedbugs\":{\"zh-cn\":\"\\u4fee\\u590dBug\\u6570\",\"zh-tw\":\"\\u4fee\\u590dBug\\u6570\",\"en\":\"fixedbugs\"},\"fixedbugsrate\":{\"zh-cn\":\"Bug\\u4fee\\u590d\\u7387\",\"zh-tw\":\"Bug\\u4fee\\u590d\\u7387\",\"en\":\"fixedbugsrate\"}}',
 t2.`settings` = '{"columns":[{"field":"\u7814\u53d1\u5b8c\u6210\u9700\u6c42\u6570","stat":"sum","slice":"noSlice","showMode":"default","monopolize":"0","showTotal":"noShow"},{"field":"\u7814\u53d1\u5b8c\u6210\u9700\u6c42\u89c4\u6a21\u6570","stat":"sum","slice":"noSlice","showMode":"default","monopolize":"0","showTotal":"noShow"},{"field":"\u9700\u6c42\u7528\u4f8b\u6570","stat":"sum","slice":"noSlice","showMode":"default","monopolize":"0","showTotal":"noShow"},{"field":"\u7528\u4f8b\u5bc6\u5ea6","stat":"sum","slice":"noSlice","showMode":"default","monopolize":"0","showTotal":"noShow"},{"field":"\u7528\u4f8b\u8986\u76d6\u7387","stat":"sum","showStat":0,"slice":"noSlice","showMode":"default","monopolize":"0","showTotal":"noShow"},{"field":"Bug\u6570","stat":"sum","slice":"noSlice","showMode":"default","monopolize":"0","showTotal":"noShow"},{"field":"\u6709\u6548Bug\u6570","stat":"sum","slice":"noSlice","showMode":"default","monopolize":"0","showTotal":"noShow"},{"field":"\u4e25\u91cd\u7a0b\u5ea6\u4e3a1\uff0c2\u7684Bug\u6570","stat":"sum","slice":"noSlice","showMode":"default","monopolize":"0","showTotal":"noShow"},{"field":"Bug\u5bc6\u5ea6","stat":"sum","showStat":0,"slice":"noSlice","showMode":"default","monopolize":"0","showTotal":"noShow"},{"field":"\u4fee\u590dBug\u6570","stat":"sum","slice":"noSlice","showMode":"default","monopolize":"0","showTotal":"noShow"},{"field":"Bug\u4fee\u590d\u7387","stat":"sum","showStat":0,"slice":"noSlice","showMode":"default","monopolize":"0","showTotal":"noShow"}],"columnTotal":"noShow","group1":"\u4e00\u7ea7\u9879\u76ee\u96c6","group3":"\u4ea7\u54c1\u7ebf","group2":"\u4ea7\u54c1","lastStep":"4"}'
 WHERE t1.`dimension`=3 AND t1.`code`='productBugSummary';
+
+ALTER TABLE `zt_chart` ADD COLUMN `prompt` text DEFAULT NULL COMMENT '生成SQL的自然语言描述' AFTER `sql`;
+ALTER TABLE `zt_pivotspec` ADD COLUMN `prompt` text DEFAULT NULL COMMENT '生成SQL的自然语言描述' AFTER `sql`;
+ALTER TABLE `zt_dataview` ADD COLUMN `prompt` text DEFAULT NULL COMMENT '生成SQL的自然语言描述' AFTER `sql`;

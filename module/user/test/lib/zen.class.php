@@ -85,6 +85,41 @@ class userZenTest extends baseTest
     }
 
     /**
+     * Test issueApiToken method.
+     *
+     * @param  object $user
+     * @param  bool   $apiRequest
+     * @access public
+     * @return string|array
+     */
+    public function issueApiTokenTest(object $user, bool $apiRequest = false): string|array
+    {
+        global $app;
+
+        $sqlFile = dirname(__FILE__, 5) . '/test/data/apitoken.sql';
+        $this->instance->dao->exec(file_get_contents($sqlFile));
+
+        $originalApp = $app;
+        if($apiRequest)
+        {
+            require_once dirname(__FILE__, 5) . '/framework/api/router.class.php';
+            $app = (new ReflectionClass('api'))->newInstanceWithoutConstructor();
+        }
+
+        try
+        {
+            $result = $this->invokeArgs('issueApiToken', array($user));
+        }
+        finally
+        {
+            $app = $originalApp;
+        }
+
+        if(dao::isError()) return dao::getError();
+        return $result;
+    }
+
+    /**
      * Test login method.
      *
      * @param  string $referer

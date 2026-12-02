@@ -61,6 +61,11 @@ class olapConfig
      */
     public static function engine(): string
     {
+        $state = self::$config === null ? '' : (self::$config->state ?? '');
+        $state = is_string($state) && $state !== '' ? json_decode($state, true) : null;
+        $activeStateEngine = is_array($state) ? strtolower(trim((string)($state['activeEngine'] ?? ''))) : '';
+        if(in_array($activeStateEngine, array('business', 'duckdb'), true)) return $activeStateEngine;
+
         $engine = self::$config === null ? '' : strtolower(trim((string)(self::$config->engine ?? '')));
         if(in_array($engine, array('business', 'duckdb'), true)) return $engine;
         return self::$config !== null && !empty(self::$config->enabled) ? 'duckdb' : 'business';
@@ -74,7 +79,7 @@ class olapConfig
             if($port > 0 && $port <= 65535) return $port;
         }
         $port = (int)getenv('ZENTAO_OLAP_PORT');
-        return $port > 0 && $port <= 65535 ? $port : 8083;
+        return $port > 0 && $port <= 65535 ? $port : 8049;
     }
 
     public static function dataRoot(): string
@@ -339,6 +344,19 @@ class olapConfig
     }
 
     /**
+     * 自动加入按需表前允许的最大待处理变更数。
+     *
+     * @access public
+     * @return int
+     */
+    public static function changeBacklogLimit(): int
+    {
+        $limit = (int)getenv('ZENTAO_OLAP_CHANGE_BACKLOG_LIMIT');
+        if($limit <= 0) $limit = 1000000;
+        return max(1000, min(1000000000, $limit));
+    }
+
+    /**
      * Runtime 数据集使用的逻辑表白名单。
      *
      * @access public
@@ -358,6 +376,52 @@ class olapConfig
     public static function logicalViews(): array
     {
         return self::LOGICAL_VIEWS;
+    }
+
+    /**
+     * 内置 BI 视图的来源表。
+     *
+     * @access public
+     * @return array
+     */
+    public static function logicalViewSources(): array
+    {
+        return array(
+            'ztv_bug'              => array('zt_bug'),
+            'ztv_bugbuild'         => array('zt_bug'),
+            'ztv_build'            => array('zt_build'),
+            'ztv_casestep'         => array('zt_casestep'),
+            'ztv_dayactions'       => array('zt_action'),
+            'ztv_daybugopen'       => array('zt_action'),
+            'ztv_daybugresolve'    => array('zt_action'),
+            'ztv_dayeffort'        => array('zt_effort'),
+            'ztv_daystoryclose'    => array('zt_action'),
+            'ztv_daystoryopen'     => array('zt_action'),
+            'ztv_daytaskfinish'    => array('zt_action'),
+            'ztv_daytaskopen'      => array('zt_action'),
+            'ztv_dayuserlogin'     => array('zt_action'),
+            'ztv_execution'        => array('zt_project'),
+            'ztv_executionsummary' => array('zt_task'),
+            'ztv_normalproduct'    => array('zt_product'),
+            'ztv_product'          => array('zt_product'),
+            'ztv_productbugs'      => array('zt_bug'),
+            'ztv_productplan'      => array('zt_productplan'),
+            'ztv_productstories'   => array('zt_story'),
+            'ztv_project'          => array('zt_project'),
+            'ztv_projectbugs'      => array('zt_bug'),
+            'ztv_projectnotpl'     => array('zt_project'),
+            'ztv_projectstories'   => array('zt_projectstory', 'zt_story', 'zt_project'),
+            'ztv_projectsummary'   => array('zt_task'),
+            'ztv_projectteams'     => array('zt_team'),
+            'ztv_release'          => array('zt_release'),
+            'ztv_story'            => array('zt_story'),
+            'ztv_task'             => array('zt_task'),
+            'ztv_tasknotpl'        => array('zt_task'),
+            'ztv_testcase'         => array('zt_case'),
+            'ztv_testresult'       => array('zt_testresult'),
+            'ztv_testrun'          => array('zt_testrun'),
+            'ztv_testtask'         => array('zt_testtask'),
+        );
     }
 
     /**

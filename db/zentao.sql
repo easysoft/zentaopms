@@ -568,6 +568,7 @@ CREATE TABLE IF NOT EXISTS `zt_chart` (
   `fields` mediumtext DEFAULT NULL,
   `langs` text DEFAULT NULL,
   `sql` mediumtext DEFAULT NULL,
+  `prompt` text DEFAULT NULL COMMENT '生成SQL的自然语言描述',
   `duckdbSql` mediumtext DEFAULT NULL,
   `version` varchar(10) NOT NULL DEFAULT '1',
   `stage` varchar(10) NOT NULL DEFAULT 'draft',
@@ -745,6 +746,7 @@ CREATE TABLE IF NOT EXISTS `zt_dataview` (
   `driver` varchar(10) NOT NULL DEFAULT 'mysql',
   `view` varchar(57) NOT NULL DEFAULT '',
   `sql` text DEFAULT NULL,
+  `prompt` text DEFAULT NULL COMMENT '生成SQL的自然语言描述',
   `duckdbSql` mediumtext DEFAULT NULL,
   `fields` text DEFAULT NULL,
   `langs` text DEFAULT NULL,
@@ -1764,20 +1766,34 @@ VALUES
 ('__runtime_scheduler__', 'control', '', 'stopped', '', '0', NOW(), NOW()),
 ('__olap_sync__', 'control', '', 'stopped', '', '0', NOW(), NOW());
 
+-- DROP TABLE IF EXISTS `zt_apitoken`;
+CREATE TABLE IF NOT EXISTS `zt_apitoken` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '主键',
+  `account` varchar(30) NOT NULL DEFAULT '' COMMENT 'Token所属用户账号',
+  `prefix` varchar(11) NOT NULL DEFAULT '' COMMENT 'Token安全前缀，仅用于识别',
+  `hash` char(64) NOT NULL DEFAULT '' COMMENT 'Token SHA-256摘要',
+  `expiresDate` datetime DEFAULT NULL COMMENT '过期时间，NULL表示不自动过期',
+  `revokedDate` datetime DEFAULT NULL COMMENT '撤销时间',
+  `lastUsedDate` datetime DEFAULT NULL COMMENT '最近使用时间',
+  `createdBy` varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
+  `createdDate` datetime NOT NULL COMMENT '创建时间',
+  `version` int unsigned NOT NULL DEFAULT 1 COMMENT '记录版本',
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB COMMENT='长期API Token';
+CREATE UNIQUE INDEX `apitoken_hash` ON `zt_apitoken`(`hash`);
+CREATE INDEX `apitoken_account_revokedDate` ON `zt_apitoken`(`account`, `revokedDate`);
+
 -- DROP TABLE IF EXISTS `zt_olapsync`;
 CREATE TABLE IF NOT EXISTS `zt_olapsync` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '自增主键',
   `sourceTable` varchar(64) NOT NULL DEFAULT '' COMMENT '同步逻辑表名',
   `sourceType` varchar(16) NOT NULL DEFAULT 'builtin' COMMENT '来源类型：builtin|workflow',
   `enabledPolicy` varchar(16) NOT NULL DEFAULT 'disabled' COMMENT '启用策略：core|on_demand|disabled|forbidden',
-  `capturePolicy` varchar(16) NOT NULL DEFAULT 'none' COMMENT '变更捕获策略：none|update_delete|all',
   `triggerState` varchar(16) NOT NULL DEFAULT 'absent' COMMENT '触发器状态：absent|requested|installed|removing|error',
   `triggerNames` text DEFAULT NULL COMMENT '触发器及函数名称 JSON',
-  `syncMode` varchar(16) NOT NULL DEFAULT 'snapshot' COMMENT '同步模式：snapshot|append|rewrite',
   `schemaVersion` int NOT NULL DEFAULT 1 COMMENT '同步结构版本',
   `schemaHash` char(64) NOT NULL DEFAULT '' COMMENT '来源表结构哈希',
   `watermarkID` bigint unsigned NOT NULL DEFAULT 0 COMMENT '增量同步 ID 水位',
-  `watermarkTime` datetime DEFAULT NULL COMMENT '增量同步时间水位',
   `activeGeneration` bigint unsigned NOT NULL DEFAULT 0 COMMENT '当前已发布 Manifest 版本',
   `status` varchar(16) NOT NULL DEFAULT 'idle' COMMENT '同步状态：idle|queued|running|ready|failed',
   `leaseOwner` varchar(128) DEFAULT NULL COMMENT '当前同步租约持有者',
@@ -1786,7 +1802,6 @@ CREATE TABLE IF NOT EXISTS `zt_olapsync` (
   `lastError` text DEFAULT NULL COMMENT '最近失败错误信息',
   `lastSuccessAt` datetime DEFAULT NULL COMMENT '最近成功同步时间',
   `lastFullAt` datetime DEFAULT NULL COMMENT '最近全量同步时间',
-  `createdDate` datetime NOT NULL COMMENT '创建时间',
   `editedDate` datetime NOT NULL COMMENT '更新时间',
   `version` int NOT NULL DEFAULT 1 COMMENT '乐观锁版本号',
   PRIMARY KEY (`id`)
@@ -1826,15 +1841,11 @@ CREATE TABLE IF NOT EXISTS `zt_olapchange` (
   `captureEpoch` bigint unsigned NOT NULL DEFAULT 0 COMMENT '捕获周期',
   `sourceTable` varchar(64) NOT NULL DEFAULT '' COMMENT '同步逻辑表名',
   `sourceID` bigint unsigned NOT NULL DEFAULT 0 COMMENT '业务行主键',
-  `operation` char(1) NOT NULL DEFAULT '' COMMENT '操作：I新增，U更新，D删除',
-  `status` tinyint unsigned NOT NULL DEFAULT 0 COMMENT '处理状态：0待处理，1处理中，2完成',
-  `leaseOwner` varchar(128) DEFAULT NULL COMMENT '处理租约持有者',
-  `leaseEnd` datetime DEFAULT NULL COMMENT '处理租约到期时间',
+  `operation` char(1) NOT NULL DEFAULT '' COMMENT '操作：U更新，D删除',
   `createdAt` datetime NOT NULL COMMENT '记录创建时间',
-  `version` int NOT NULL DEFAULT 1 COMMENT '乐观锁版本号',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB COMMENT='OLAP更新删除变更队列';
-CREATE INDEX `capture_status_source_id` ON `zt_olapchange`(`captureEpoch`, `status`, `sourceTable`, `id`);
+CREATE INDEX `capture_source_id` ON `zt_olapchange`(`captureEpoch`, `sourceTable`, `id`);
 
 -- DROP TABLE IF EXISTS `zt_relation`;
 CREATE TABLE IF NOT EXISTS `zt_relation` (
@@ -14933,6 +14944,7 @@ CREATE TABLE IF NOT EXISTS `zt_pivotspec` (
   `name` text DEFAULT NULL,
   `desc` text DEFAULT NULL,
   `sql` text DEFAULT NULL,
+  `prompt` text DEFAULT NULL COMMENT '生成SQL的自然语言描述',
   `duckdbSql` mediumtext DEFAULT NULL,
   `fields` text DEFAULT NULL,
   `langs` text DEFAULT NULL,

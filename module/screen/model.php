@@ -349,14 +349,110 @@ class screenModel extends model
                 }
                 elseif($component->type != 'waterpolo' && !empty($component->option->dataset->dimensions) && count($component->option->dataset->dimensions) >= 2)
                 {
-                    $series = array();
-                    for($i = 1; $i < count($component->option->dataset->dimensions); $i ++) $series[] = $defaultSeries[0];
-                    $component->option->series = $series;
+                    $settings  = json_decode($chart->settings, true);
+                    $rateChart = isset($settings[0]['yaxis']);
+                    if($rateChart)
+                    {
+                        foreach($settings[0]['yaxis'] as $axis)
+                        {
+                            if(strtolower(substr((string)$axis['field'], -4)) !== 'rate')
+                            {
+                                $rateChart = false;
+                                break;
+                            }
+                        }
+                    }
+
+                    $component->option->series = $this->getChartSeries($defaultSeries, $component->option->dataset->dimensions, $component->type, $rateChart);
                 }
             }
         }
 
         return $component;
+    }
+
+    #region
+    # 入参：
+    #   array  $defaultSeries  当前组件已有的序列模板，来自组件配置或默认图表配置
+    #   array  $dimensions     dataset 维度，[分类字段, 指标1, 指标2, ...]
+    #   string $type           图表类型，如 cluBarY、cluBarX、line
+    #   bool   $rateChart      是否所有指标均为比率指标
+    #
+    # 权限：无，内部方法，仅由已通过权限校验的 genComponentData 调用
+    #
+    # 参照：screenModel::prepareChartDataset、BarCrossrange 组件现有数据结构
+    #
+    # 处理流程（伪代码）：
+    #   if 默认序列为空 -> 返回空数组
+    #
+    #   for 每个指标列:
+    #       优先使用对应下标的序列模板
+    #       模板不足时回退到第一个模板
+    #       深拷贝序列对象和 label 对象
+    #
+    #       横向柱状图:
+    #           encode = {x: 指标列下标, y: 0}
+    #       纵向柱状图/折线图:
+    #           encode = {x: 0, y: 指标列下标}
+    #
+    #       if rateChart 且原 label 没有 formatter:
+    #           label.formatter = "{@[指标列下标]}%"
+    #
+    #       追加到结果序列
+    #
+    #   return 结果序列
+    #
+    # 边界：
+    #   - dimensions 少于 2 -> 返回空数组
+    #   - 默认序列为空 -> 返回空数组
+    #   - 默认序列少于指标数 -> 后续指标复用第一个模板
+    #   - 已有自定义 formatter -> 保持原样
+    #   - 指标名不是 Rate 语义 -> 不自动追加百分号
+    #
+    # 前端：无直接交互，结果由 ajaxGetChart 返回给 ECharts 组件
+    #endregion
+    /**
+     * 按图表指标数量准备序列配置。
+     * Prepare series configurations for chart metrics.
+     *
+     * @param  array $defaultSeries
+     * @param  array $dimensions
+     * @param  string $type
+     * @param  bool $rateChart
+     * @access protected
+     * @return array
+     */
+    protected function getChartSeries(array $defaultSeries, array $dimensions, string $type = '', bool $rateChart = false): array
+    {
+        if(empty($defaultSeries)) return array();
+
+        $series      = array();
+        $seriesCount = count($defaultSeries);
+        $metricCount = count($dimensions) - 1;
+        for($index = 0; $index < $metricCount; $index ++)
+        {
+            $seriesItem = clone ($index < $seriesCount ? $defaultSeries[$index] : $defaultSeries[0]);
+
+            if(in_array($type, array('cluBarY', 'stackedBarY')))
+            {
+                $seriesItem->encode = (object)array('x' => $index + 1, 'y' => 0);
+            }
+            elseif(in_array($type, array('line', 'cluBarX', 'stackedBar', 'bar')))
+            {
+                $seriesItem->encode = (object)array('x' => 0, 'y' => $index + 1);
+            }
+
+            if(isset($seriesItem->label) && is_object($seriesItem->label)) $seriesItem->label = clone $seriesItem->label;
+            if($rateChart && (empty($seriesItem->label) || empty($seriesItem->label->formatter)))
+            {
+                if(empty($seriesItem->label)) $seriesItem->label = new stdclass();
+                $seriesItem->label->formatter = '{@[' . ($index + 1) . ']}%';
+            }
+
+            $series[] = $seriesItem;
+        }
+
+        return $series;
     }
 
     /**
@@ -2420,7 +2516,8 @@ class screenModel extends model
         else
         {
             $setting = json_decode($chart->settings, true)[0];
-            $options = $this->bi->genWaterPolo(json_decode($chart->fields, true), $setting, $chart->sql, $filters, $chart->driver);
+            $sql     = $this->setFilterSQL($chart);
+            $options = $this->bi->genWaterPolo(json_decode($chart->fields, true), $setting, $sql, $filters, $chart->driver);
             $value = $options['series'][0]['data'][0];
         }
 
@@ -2780,6 +2877,24 @@ class screenModel extends model
             $projectName     = zget($projectPairs, $execution->project, '');
             $execution->name = $projectName ? $projectName . '--' . $execution->name : $execution->name;
 
+            /*
+             * TODO【大屏-迭代燃尽图-参考线对齐执行燃尽图】
+             * 现状：日期类型写死为 withdelay，且写在循环外。date::getDateList() 只有类型含 noweekend 才跳过周六日，所以参考线把周末算进间隔。getDateList 抽样时保留的是 deadline（今天），未延期时也因为类型里已有 withdelay 而把 executionEnd 设为计划结束日。参考线 = 首日剩余 / 间隔数，周末多出来的间隔会把同一天的参考值拉低。实际线取 zt_burn.left，不受间隔数影响。
+             * 设计（伪代码）：
+             *   $type = 'noweekend';                                          // 每个执行单独计算，避免延期标记串到后续执行
+             *   if(未关闭且今天已过计划结束日，或关闭/挂起日晚于计划结束日)     // 与 execution::burn() 的延期判断一致
+             *       $type .= ',withdelay';
+             *   $deadline = 进行中 ? 今天 : (已关闭 ? 关闭日 : 挂起日);       // 保持现有行为
+             *   $endDate  = 含 withdelay ? $deadline : $execution->end;       // 未延期日期轴停在计划结束日
+             *   list($dateList) = execution->getDateList(begin, endDate, type, 0, 'Y-m-d', execution->end); // 抽样时保留计划结束日
+             *   $executionEnd = 含 withdelay ? $execution->end : '';          // 未延期参考线降到日期轴最后一天
+             *   $chartData = execution->buildBurnData(executionID, dateList, 'left', executionEnd); // 保持现有行为：固定按剩余工时
+             * 备注：
+             *   - 参照 execution::burn()。首日剩余与间隔数必须和执行燃尽图用同一套工作日列表，否则参考值对不齐。
+             *   - 不调用 formatBurnChartData()。大屏纵轴和提示仍是小时，人天换算会让数字和单位不一致。
+             *   - interval 传 0，由 getDateList 按 maxBurnDay 自动抽样，与执行燃尽图默认间隔相同。
+             *   - 循环外的 $type = 'withdelay' 改为删掉，类型只在循环内初始化。
+             */
             /* Get date list. */
             if(((strpos('closed,suspended', $execution->status) === false and helper::today() > $execution->end)
                 or ($execution->status == 'closed'    and substr($execution->closedDate, 0, 10) > $execution->end)
