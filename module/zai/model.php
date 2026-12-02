@@ -256,6 +256,8 @@ class zaiModel extends model
      */
     public function getUserAgent($type = ''): string
     {
+        if($this->config->edition === 'open' && $type === 'runner') return '';
+
         $agent = $this->dao->select('agent')->from(TABLE_AI_USERAGENT)->where('account')->eq($this->app->user->account)->andWhere('type')->eq($type)->fetch('agent');
         return $agent ? $agent : '';
     }
@@ -270,6 +272,8 @@ class zaiModel extends model
      */
     public function createUserAgent(string $account, string $type = ''): string
     {
+        if($this->config->edition === 'open' && $type === 'runner') return '';
+
         $user = $this->loadModel('user')->getByID($account);
         $data = array(
             'name' => $user->realname . (empty($type) ? '' : "-$type"),

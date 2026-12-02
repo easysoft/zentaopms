@@ -370,6 +370,7 @@ class dtable extends wg
     {
         global $app, $config, $lang;
 
+        if($app->rawModule == 'execution' && $app->rawMethod == 'importtask') return null;
         if(empty($objectType) || empty($config->enableAITeammate)) return null;
         if(in_array($config->edition, array('open', 'gitfox'))) return null;
         if(!hasPriv('aiteammate', 'assignagent') || isAjaxRequest('modal')) return null;

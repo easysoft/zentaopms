@@ -1071,6 +1071,7 @@ class olapService
         $phpCLI  = $this->phpCLI();
         $cronEnabled  = !isset($this->app->config->global->cron) || !empty($this->app->config->global->cron);
         $queueEnabled = $cronEnabled && is_file($runner) && $phpCLI !== '';
+        $this->app->loadLang('cron');
         $this->app->loadConfig('cron');
         $queueWorkers = max(1, (int)($this->app->config->cron->maxConsumer ?? 4));
         $queueSleep   = max(1, (int)($this->app->config->cron->runnerSleep ?? 5));

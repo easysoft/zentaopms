@@ -294,9 +294,10 @@ async function ensureZentaoCodingWorkspace(store, agentID, scope, scopeName, lan
 /** Prepare a coding session without opening a view or creating a draft. */
 window.prepareZentaoCoding = async function(info, codingOptions = {}, panel = zui.AIPanel.shared)
 {
-    const store = panel?.store;
-    const langData = panel?.options?.langData || {};
-    if(!store || typeof store.createCodingDraft !== 'function' || typeof store.getInfo !== 'function') throw new Error(langData.codingUnavailable);
+    const store     = panel?.store;
+    const langData  = panel?.options?.langData || {};
+    const zaiConfig = window.zai || window.top.zai || {};
+    if(zaiConfig.codingAgent === false || !store || typeof store.createCodingDraft !== 'function' || typeof store.getInfo !== 'function') throw new Error(langData.codingUnavailable);
 
     /* Collect references in ZenTao before passing generic customData to the coding UI. */
     const creating = getAgentCreatingOptions({
@@ -1249,13 +1250,13 @@ function registerZentaoAIPlugin(lang)
 
             const pageWindow = $.apps.getLastApp().iframe.contentWindow;
             const page$      = pageWindow.$;
-            const editor     = page$("[z-use-editor]").zui();
+            const editor     = page$ ? page$("[z-use-editor]").zui() : null;
             return !!editor;
         },
         data: async () => {
             const pageWindow = $.apps.getLastApp().iframe.contentWindow;
             const page$      = pageWindow.$;
-            const editor     = page$("[z-use-editor]").zui();
+            const editor     = page$ ? page$("[z-use-editor]").zui() : null;
             const html       = await editor.getHtml();
             const text       = $(html).text();
             return {prompt: ["当前文档内容：", text].join('\n\n')};
@@ -1470,7 +1471,7 @@ $(() =>
                 return typeof result === 'object' && result.result !== 'fail';
             }) : undefined,
             fetchMySkills: async () => {
-                const result = await zui.fetchData($.createLink('ai', 'ajaxGetMySkills'));
+                const result = await zui.fetchData($.createLink('ai', 'ajaxGetMySkills', 'status=active'));
                 const skills = (result.skills || []).map(skill => ({id: skill.skillID, description: skill.desc, name: skill.name}));
                 return skills;
             }
@@ -1484,12 +1485,12 @@ $(() =>
                 const result = await zui.fetchData($.createLink('zai', 'ajaxGetUserAgent'));
                 return result.data;
             }),
-            codingAgent: zaiConfig.codingAgent || (async () => {
+            codingAgent: zaiConfig.codingAgent === false ? '' : (zaiConfig.codingAgent || (async () => {
                 if(zaiConfig.codingAgent) return zaiConfig.codingAgent;
 
                 const result = await zui.fetchData($.createLink('zai', 'ajaxGetUserAgent', 'type=runner'));
                 return result.data;
-            }),
+            })),
         }));
         if(!aiStore) return
 

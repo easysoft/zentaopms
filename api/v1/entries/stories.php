@@ -83,7 +83,7 @@ class storiesEntry extends entry
         $this->setPost('grade', $this->request('grade', ''));
 
         /* 获取评审相关参数 */
-        $reviewer    = $this->request('reviewer');
+        $reviewer    = $this->request('reviewer', array());
         $status      = $this->request('status', 'active'); // 创建时默认状态为 'active'
         $forceReview = $this->loadModel('story')->checkForceReview($this->request('type', 'story'));
         if($forceReview)
