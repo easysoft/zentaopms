@@ -1673,7 +1673,7 @@ class projectTao extends projectModel
         list($executionList, $taskList) = $this->fetchShiftPlanList($projectID, $executionIdList, $taskIdList);
         if($unit === 'workday') $this->preloadShiftHolidays($executionList, $taskList, $executionIdList, $taskIdList, $beginDays, $endDays);
 
-        $filtered     = array('project' => array(), 'parentStage' => array(), 'serial' => array(), 'parentTask' => array(), 'emptyDate' => array(), 'closed' => array(), 'parentOverflow' => array(), 'dateOrder' => array());
+        $filtered     = array('project' => array(), 'execution' => array(), 'parentStage' => array(), 'serial' => array(), 'parentTask' => array(), 'emptyDate' => array(), 'closed' => array(), 'parentOverflow' => array(), 'dateOrder' => array());
         $execProposed = array();
         $taskProposed = array();
 
@@ -1738,7 +1738,7 @@ class projectTao extends projectModel
     #   最多 20 轮，直到本轮没有剔除：
     #   父执行包不住未选中子阶段或顶级任务，剔除该执行。
     #   父任务包不住未选中子任务，剔除该任务。
-    #   子阶段超出父阶段、执行超出项目，剔除。
+    #   子阶段超出父阶段、执行超出项目、任务超出所属迭代/阶段，剔除。
     #   taskDateLimit 为 limit 时，子任务超出父任务则剔除。
     # 边界：被剔除项写入 filtered，不再进入后续延长。
     # 前端：无
@@ -1825,22 +1825,16 @@ class projectTao extends projectModel
                 $changed = true;
             }
 
-            /*
-              TODO【项目-批量修改计划日期-校验任务所属迭代范围】
-              现状：执行会校验父阶段和项目范围，任务只校验父任务；任务平移到所属迭代/阶段范围外仍会写库且无提示。
-              设计（伪代码）：
-                foreach(array_keys($state['taskProposed']) as $id)
-                {
-                    $range = $this->shiftPlanRange($state, 'execution', (int)$taskList[$id]->execution); // 已选迭代取拟新范围
-                    if(!$this->isShiftDateOutOf($state['taskProposed'][$id]['begin'], $state['taskProposed'][$id]['end'], $range['begin'], $range['end'])) continue;
-                    $state['filtered']['execution'][] = 'task:' . (int)$id;
-                    unset($state['taskProposed'][$id]);
-                    $changed = true;
-                }
-              备注：
-                - filtered 和测试状态需初始化 execution，saveShiftedPlanDates 的提示 key 列表同步追加，并新增中英德法 shiftFiltered['execution'] 文案。
-                - 任务所属迭代已选时比较其拟新日期，未选时比较原日期；保留现有 taskDateLimit 的父任务联动逻辑。
-            */
+            foreach(array_keys($state['taskProposed']) as $id)
+            {
+                $executionRange = $this->shiftPlanRange($state, 'execution', (int)$taskList[$id]->execution);
+                if(!$this->isShiftDateOutOf($state['taskProposed'][$id]['begin'], $state['taskProposed'][$id]['end'], $executionRange['begin'], $executionRange['end'])) continue;
+
+                $state['filtered']['execution'][] = 'task:' . (int)$id;
+                unset($state['taskProposed'][$id]);
+                $changed = true;
+            }
+
             if($project->taskDateLimit === 'limit')
             {
                 foreach(array_keys($state['taskProposed']) as $id)
@@ -2192,7 +2186,7 @@ class projectTao extends projectModel
         };
 
         $messages = array();
-        foreach(array('project', 'parentStage', 'serial', 'parentTask', 'emptyDate', 'closed', 'parentOverflow', 'dateOrder') as $key)
+        foreach(array('project', 'execution', 'parentStage', 'serial', 'parentTask', 'emptyDate', 'closed', 'parentOverflow', 'dateOrder') as $key)
         {
             $names = array_values(array_unique($state['filtered'][$key]));
             if($names) $messages[] = sprintf($this->lang->project->shiftFiltered[$key], $formatTargets($names));

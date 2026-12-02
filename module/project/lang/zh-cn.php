@@ -267,6 +267,7 @@ $lang->project->dateShiftUnitList['workday'] = '工作日';
 
 $lang->project->shiftFiltered = array();
 $lang->project->shiftFiltered['project']        = '%s 超出项目范围，已过滤。';
+$lang->project->shiftFiltered['execution']      = "%s 超出所属{$lang->executionCommon}范围，已过滤。";
 $lang->project->shiftFiltered['parentStage']    = '%s 超出父阶段范围，已过滤。';
 $lang->project->shiftFiltered['serial']         = '%s 因项目的一级阶段设置串行，需要同步修改后续阶段，已过滤。';
 $lang->project->shiftFiltered['parentTask']     = '%s 超出父任务范围，已过滤。';

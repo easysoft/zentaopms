@@ -3275,7 +3275,7 @@ class projectModel extends model
     # 处理流程（伪代码）：
     #   读取项目、选中执行、选中任务、未选中的子阶段/子任务。评审点直接丢弃。
     #   先算每个选中项的新 begin/end（执行 begin/end，任务 estStarted/deadline），days=0 的一侧不动。
-    #   过滤且不落库：已关闭；任务起止有空日期；调完后 begin>end；执行超出项目起止；子阶段超出父阶段（父级本次仍保存则用新日期）；
+    #   过滤且不落库：已关闭；任务起止有空日期；调完后 begin>end；执行超出项目起止；任务超出所属迭代/阶段起止（迭代本次仍保存则用新日期）；子阶段超出父阶段（父级本次仍保存则用新日期）；
     #     父级新范围包不住未选中子阶段/子任务则过滤该父级；
     #     edition==ipd 且 model==ipd 且 parallel 为空：grade=1 与相邻一级阶段（对方仍保存则用新日期）重叠则过滤，调用 programplan::isSerialStageConflict；
     #     taskDateLimit==limit：子任务超出父任务则过滤；
