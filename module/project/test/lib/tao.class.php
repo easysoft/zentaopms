@@ -1434,34 +1434,6 @@ class projectTaoTest extends baseTest
     }
 
     /**
-     * Test shiftPathIdList method.
-     *
-     * @access public
-     * @return string
-     */
-    public function shiftPathIdListTest(array $rows): string
-    {
-        $idList = $this->invokeArgs('shiftPathIdList', [$rows]);
-        return $idList ? implode(',', array_values($idList)) : 'none';
-    }
-
-    /**
-     * Test fetchShiftPlanList method.
-     *
-     * @access public
-     * @return string
-     */
-    public function fetchShiftPlanListTest(int $projectID, array $executionIdList, array $taskIdList): string
-    {
-        list($executionList, $taskList) = $this->invokeArgs('fetchShiftPlanList', [$projectID, $executionIdList, $taskIdList]);
-        $execIds = array_map('intval', array_keys($executionList));
-        $taskIds = array_map('intval', array_keys($taskList));
-        sort($execIds);
-        sort($taskIds);
-        return implode(',', $execIds) . '|' . implode(',', $taskIds);
-    }
-
-    /**
      * Test proposeShiftedPlanDates method.
      *
      * @access public

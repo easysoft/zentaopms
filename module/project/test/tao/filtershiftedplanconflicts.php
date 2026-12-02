@@ -13,6 +13,9 @@ cid=0
 - 步骤4：执行超出项目 @project=sprint:6;exec=;task=
 - 步骤5：子任务超出父任务 @parentTask=task:2;exec=;task=
 - 步骤6：范围合法时保留 @none;exec=;task=5
+- 步骤7：任务超出未选中迭代 @execution=task:7;exec=;task=
+- 步骤8：任务在选中迭代新范围内 @none;exec=6;task=7
+- 步骤9：父级同时勾选子项时循环复检 @parentStage=stage:4,parentOverflow=stage:2;exec=;task=
 
 */
 
@@ -53,9 +56,29 @@ $inside = shiftPlanState();
 $inside['taskList'][5] = shiftPlanTask(5, 0, 3, '2026-04-02', '2026-04-10');
 $inside['taskProposed'][5] = array('begin' => '2026-04-03', 'end' => '2026-04-11');
 
+$outsideExecution = shiftPlanState();
+$outsideExecution['executionList'][6] = shiftPlanExec(6, 1, 'sprint', '2026-06-01', '2026-06-30');
+$outsideExecution['taskList'][7] = shiftPlanTask(7, 0, 6, '2026-06-10', '2026-06-20');
+$outsideExecution['taskProposed'][7] = array('begin' => '2026-07-01', 'end' => '2026-07-10');
+
+$insideProposedExecution = shiftPlanState();
+$insideProposedExecution['executionList'][6] = shiftPlanExec(6, 1, 'sprint', '2026-06-01', '2026-06-30');
+$insideProposedExecution['execProposed'][6] = array('begin' => '2026-07-01', 'end' => '2026-07-31');
+$insideProposedExecution['taskList'][7] = shiftPlanTask(7, 0, 6, '2026-06-10', '2026-06-20');
+$insideProposedExecution['taskProposed'][7] = array('begin' => '2026-07-02', 'end' => '2026-07-10');
+
+$mixedOverflow = shiftPlanState();
+$mixedOverflow['executionList'][2] = shiftPlanExec(2, 1, 'stage', '2026-03-01', '2026-03-31');
+$mixedOverflow['executionList'][4] = shiftPlanExec(4, 2, 'stage', '2026-03-05', '2026-03-20', 'wait', 2);
+$mixedOverflow['execProposed'][2] = array('begin' => '2026-03-10', 'end' => '2026-03-15');
+$mixedOverflow['execProposed'][4] = array('begin' => '2026-03-05', 'end' => '2026-03-12');
+
 r($projectTest->filterShiftedPlanConflictsTest($overflowStage)) && p() && e('parentOverflow=stage:2;exec=;task='); // 步骤1：父阶段包不住未选中子阶段
 r($projectTest->filterShiftedPlanConflictsTest($overflowTask)) && p() && e('parentOverflow=task:1;exec=;task='); // 步骤2：父任务包不住未选中子任务
 r($projectTest->filterShiftedPlanConflictsTest($parentStage)) && p() && e('parentStage=stage:4;exec=;task='); // 步骤3：子阶段超出父阶段
 r($projectTest->filterShiftedPlanConflictsTest($projectRange)) && p() && e('project=sprint:6;exec=;task='); // 步骤4：执行超出项目
 r($projectTest->filterShiftedPlanConflictsTest($parentTask)) && p() && e('parentTask=task:2;exec=;task='); // 步骤5：子任务超出父任务
 r($projectTest->filterShiftedPlanConflictsTest($inside)) && p() && e('none;exec=;task=5'); // 步骤6：范围合法时保留
+r($projectTest->filterShiftedPlanConflictsTest($outsideExecution)) && p() && e('execution=task:7;exec=;task='); // 步骤7：任务超出未选中迭代
+r($projectTest->filterShiftedPlanConflictsTest($insideProposedExecution)) && p() && e('none;exec=6;task=7'); // 步骤8：任务在选中迭代新范围内
+r($projectTest->filterShiftedPlanConflictsTest($mixedOverflow)) && p() && e('parentStage=stage:4,parentOverflow=stage:2;exec=;task='); // 步骤9：父级同时勾选子项时循环复检
