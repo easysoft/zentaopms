@@ -851,6 +851,96 @@ class cronModel extends model
     }
 
     /**
+     * 将一次 OLAP 运行加入持久队列，由 daemon consumer 执行。
+     *
+     * @param  string $runID
+     * @param  string $createdBy
+     * @access public
+     * @return bool
+     */
+    public function enqueueOlapTask(string $runID, string $createdBy = 'system'): bool
+    {
+        $runID = trim($runID);
+        if($runID === '' || strlen($runID) > 64) return false;
+
+        $payload = json_encode(array('type' => 'olap', 'runID' => $runID), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        if($payload === false) return false;
+
+        $now     = date(DT_DATETIME1);
+        $channel = (string)$this->config->cron->queueChannel;
+        $key     = 'olap:' . $runID;
+        $existing = $this->dao->select('id,status')->from(TABLE_QUEUE)
+            ->where('channel')->eq($channel)
+            ->andWhere('idempotencyKey')->eq($key)
+            ->fetch();
+        if($existing)
+        {
+            if(in_array((string)$existing->status, array('queued', 'retrying', 'running'), true)) return true;
+
+            $this->dao->update(TABLE_QUEUE)
+                ->set('status')->eq('queued')
+                ->set('priority')->eq(100)
+                ->set('attempts')->eq(0)
+                ->set('availableDate')->eq($now)
+                ->set('leaseOwner')->eq('')
+                ->set('leaseToken')->eq('')
+                ->set('leaseEnd')->eq(null)
+                ->set('heartbeatTime')->eq(null)
+                ->set('cancelRequested')->eq(0)
+                ->set('lastErrorCode')->eq(null)
+                ->set('lastError')->eq(null)
+                ->set('startedDate')->eq(null)
+                ->set('finishedDate')->eq(null)
+                ->set('editedDate')->eq($now)
+                ->set('version = version + 1')
+                ->where('id')->eq((int)$existing->id)
+                ->exec();
+            return !dao::isError();
+        }
+
+        $task = new stdclass();
+        $task->uuid            = $this->createUUID();
+        $task->channel         = $channel;
+        $task->cron            = 0;
+        $task->handler         = 'olap';
+        $task->payload         = $payload;
+        $task->status          = 'queued';
+        $task->priority        = 100;
+        $task->attempts        = 0;
+        $task->maxAttempts     = 1;
+        $task->availableDate   = $now;
+        $task->timeoutSeconds  = max(1, (int)($this->config->cron->olapTaskTimeout ?? 86400));
+        $task->idempotencyKey  = $key;
+        $task->traceID         = $this->createUUID();
+        $task->cancelRequested = 0;
+        $task->createdBy       = substr($createdBy === '' ? 'system' : $createdBy, 0, 64);
+        $task->createdDate     = $now;
+        $task->editedDate      = $now;
+        $task->version         = 1;
+
+        $oldThrowError = $this->app->throwError;
+        $this->app->throwError = true;
+        try
+        {
+            $this->dao->insert(TABLE_QUEUE)->data($task)->exec();
+            return !dao::isError();
+        }
+        catch(Throwable $e)
+        {
+            dao::getError();
+            $existing = $this->dao->select('status')->from(TABLE_QUEUE)
+                ->where('channel')->eq($channel)
+                ->andWhere('idempotencyKey')->eq($key)
+                ->fetch();
+            return is_object($existing) && in_array((string)$existing->status, array('queued', 'retrying', 'running'), true);
+        }
+        finally
+        {
+            $this->app->throwError = $oldThrowError;
+        }
+    }
+
+    /**
      * Claim one queued task using a version compare-and-set.
      *
      * @param  string $owner
@@ -862,14 +952,15 @@ class cronModel extends model
     {
         if($owner === '') return false;
 
-        $now = date(DT_DATETIME1);
+        $now      = date(DT_DATETIME1);
+        $handlers = (array)($this->config->cron->queueHandlers ?? array('cron', 'olap'));
         $this->dao->begin();
         $this->dao->clearCache();
         try
         {
             $task = $this->dao->select('*')->from(TABLE_QUEUE)
                 ->where('channel')->eq((string)$this->config->cron->queueChannel)
-                ->andWhere('handler')->eq('cron')
+                ->andWhere('handler')->in($handlers)
                 ->andWhere('status')->in(array('queued', 'retrying'))
                 ->andWhere('availableDate')->le($now)
                 ->orderBy('priority_desc,availableDate,id')
@@ -900,7 +991,7 @@ class cronModel extends model
                 ->where('id')->eq($task->id)
                 ->andWhere('version')->eq((int)$task->version)
                 ->andWhere('channel')->eq((string)$this->config->cron->queueChannel)
-                ->andWhere('handler')->eq('cron')
+                ->andWhere('handler')->in($handlers)
                 ->andWhere('status')->in(array('queued', 'retrying'))
                 ->andWhere('availableDate')->le($now)
                 ->exec();
@@ -968,6 +1059,8 @@ class cronModel extends model
      */
     private function isOlapSyncTask(object $task): bool
     {
+        if((string)($task->handler ?? '') === 'olap') return true;
+
         $payload = json_decode((string)($task->payload ?? ''), true);
         $command = is_array($payload) ? (string)($payload['command'] ?? '') : '';
         return str_contains($command, 'moduleName=bi') && str_contains($command, 'methodName=syncData');

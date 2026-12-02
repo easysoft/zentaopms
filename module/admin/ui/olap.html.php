@@ -11,7 +11,7 @@ jsVar('olapTriggerRetryURL', inlink('ajaxOlapTriggerRetry'));
 jsVar('olapSelectTable', $lang->admin->olap->selectTable);
 jsVar('olapRebuilding', $lang->admin->olap->rebuilding);
 jsVar('olapRebuildRequestFailed', $lang->admin->olap->rebuildRequestFailed);
-jsVar('olapRebuildCompleted', $lang->admin->olap->rebuildCompleted);
+jsVar('olapRebuildStarted', $lang->admin->olap->rebuildStarted);
 jsVar('olapSyncStatusSaving', $lang->admin->olap->syncStatusSaving);
 jsVar('olapSyncStatusSaveFailed', $lang->admin->olap->syncStatusSaveFailed);
 jsVar('olapSyncStatusSaved', $lang->admin->olap->syncStatusSaved);
