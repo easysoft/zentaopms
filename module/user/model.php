@@ -1461,24 +1461,16 @@ class userModel extends model
         $user = $this->dao->select('fails')->from(TABLE_USER)->where('account')->eq($account)->fetch();
         if(empty($user)) return 0;
 
-        /* TODO
-         *
-         * bug#77617  禅道登录暴力破解密码漏洞修复
-         * 此处的登录失败次数更新方式是从数据库读出来失败次数然后增加一次再写入数据库
-         * 在高并发的情况下，这种写入方式会存在大量重复的次数写入，导致更新次数不准确
-         * 更改为update TABLE_USER set('fails=fails+1') 的方式更新登录失败次数。
-         *
-         */
-        $fails = $user->fails;
-        $fails ++;
-        if($fails < $this->config->user->failTimes)
-        {
-            $this->dao->update(TABLE_USER)->set('fails')->eq($fails)->set('locked = NULL')->where('account')->eq($account)->exec();
-            return $fails;
-        }
+        $now       = date('Y-m-d H:i:s');
+        $failTimes = max(1, (int)$this->config->user->failTimes);
+        $this->dao->update(TABLE_USER)
+            ->set("fails = CASE WHEN fails + 1 >= {$failTimes} THEN 0 ELSE fails + 1 END")
+            ->set("locked = CASE WHEN fails + 1 >= {$failTimes} THEN '{$now}' ELSE NULL END")
+            ->where('account')->eq($account)->exec();
 
-        $this->dao->update(TABLE_USER)->set('fails')->eq(0)->set('locked')->eq(date('Y-m-d H:i:s'))->where('account')->eq($account)->exec();
-        return $fails;
+        $user = $this->dao->select('fails,locked')->from(TABLE_USER)->where('account')->eq($account)->fetch();
+        if(empty($user->locked)) return (int)$user->fails;
+        return $failTimes;
     }
 
     /**
