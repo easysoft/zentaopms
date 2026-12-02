@@ -593,7 +593,7 @@ class apiModel extends model
      * @access public
      * @return int
      */
-    public function createDemoData(string $name, string $baseUrl, string $version = '16.0'): int
+    public function createDemoData(string $name, string $baseUrl, string $version = 'v1'): int
     {
         /* Replace the doc lib name to api lib name. */
         $this->loadModel('action');
