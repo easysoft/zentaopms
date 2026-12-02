@@ -884,6 +884,7 @@ class dataset
             ->leftJoin(TABLE_PROJECT)->alias('t3')->on('t2.project=t3.id')
             ->where('t2.type')->in('sprint,kanban,stage')
             ->andWhere('t1.deleted')->eq('0')
+            ->andWhere('t1.`isTpl`')->eq(0)
             ->andWhere('t2.deleted')->eq('0')
             ->andWhere('t3.deleted')->eq('0');
 

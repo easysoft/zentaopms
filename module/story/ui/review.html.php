@@ -24,10 +24,12 @@ $fields->field('checkAffection')->control(function() use($getAffectedTabs, $stor
 
 modalHeader();
 
+h::css("#reviewBox .panel-body {padding-top:0;}");
 div
 (
+    setID('reviewBox'),
     setClass('panel-form mx-auto'),
-    form(set::fields($fields)),
+    formPanel(set::fields($fields)),
     h::hr(setClass('mt-6 mb-6')),
     history(set::objectID($story->id))
 );
