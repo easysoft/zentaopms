@@ -505,7 +505,6 @@ class testcaseTao extends testcaseModel
         {
             $this->dao->update(TABLE_TESTRUN)
                 ->set('`caseVersion`')->eq($case->version)
-                ->set('lastEditedDate')->eq(helper::now())
                 ->where('id')->in($testtaskCases)
                 ->exec();
         }

@@ -3122,7 +3122,6 @@ class testcaseModel extends model
         {
             $this->dao->update(TABLE_TESTRUN)
                 ->set('`caseVersion`')->eq($version)
-                ->set('lastEditedDate')->eq(helper::now())
                 ->where('id')->in($testtaskCases)
                 ->exec();
         }
