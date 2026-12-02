@@ -1819,6 +1819,29 @@ class doc extends control
     {
         $this->loadModel('file');
         $file = $this->file->getByID($fileID);
+        /*
+         * TODO【文档附件下载-对象类型权限兼容】
+         * 现状：原逻辑要求附件必须属于 doc，否则按文件不存在处理；本次改为仅在
+         *       objectType 为 doc 时校验文档及其访问权限，随后对所有对象统一校验
+         *       file:download 权限。当前代码在判空前访问了 objectType。
+         * 设计（伪代码）：
+         *   $file = $this->file->getByID($fileID);
+         *   if(empty($file)) return $this->sendError($this->lang->file->fileNotFound); // 先判空，避免访问空对象的属性
+         *
+         *   if($file->objectType == 'doc')
+         *   {
+         *       $doc = $this->doc->getByID((int)$file->objectID);
+         *       if(!$doc || !$this->doc->checkPrivDoc($doc)) return $this->sendError($this->lang->file->accessDenied);
+         *   }
+         *   // 非 doc 附件不套用文档 ACL，后续由 file::download 的 file::checkPriv 按所属对象鉴权。
+         *
+         *   if(!common::hasPriv('file', 'download')) return $this->sendError($this->lang->file->accessDenied);
+         *   return print($this->fetch('file', 'download', "fileID=$fileID&mouse=$mouse"));
+         * 备注：
+         *   - doc 附件继续执行 doc::checkPrivDoc，保持现有文档访问控制。
+         *   - 非 doc 附件不能再用 objectType != doc 直接返回 fileNotFound，否则会阻断通用附件下载。
+         *   - 文件不存在返回 fileNotFound；登录用户缺少 file:download 权限或无文档访问权限时返回 accessDenied。
+         */
         if(empty($file) || $file->objectType != 'doc') return $this->sendError($this->lang->file->fileNotFound);
         $doc = $this->doc->getByID((int)$file->objectID);
         if(!$doc || !$this->doc->checkPrivDoc($doc)) return $this->sendError($this->lang->file->accessDenied);
@@ -1839,6 +1862,31 @@ class doc extends control
     {
         $this->loadModel('file');
         $file = $this->file->getByID($fileID);
+        /*
+         * TODO【文档附件预览-对象类型权限兼容】
+         * 现状：原逻辑要求附件必须属于 doc，否则按文件不存在处理；本次改为仅在
+         *       objectType 为 doc 时校验文档及其访问权限，随后对所有对象统一校验
+         *       file:download 权限，并通过 file::preview 进入文件预览。
+         *       当前代码在判空前访问了 objectType。
+         * 设计（伪代码）：
+         *   $file = $this->file->getByID($fileID);
+         *   if(empty($file)) return $this->sendError($this->lang->file->fileNotFound); // 先判空，避免访问空对象的属性
+         *
+         *   if($file->objectType == 'doc')
+         *   {
+         *       $doc = $this->doc->getByID((int)$file->objectID);
+         *       if(!$doc || !$this->doc->checkPrivDoc($doc)) return $this->sendError($this->lang->file->accessDenied);
+         *   }
+         *   // 非 doc 附件不套用文档 ACL，后续由 file::preview 转 file::download 时按所属对象鉴权。
+         *
+         *   if(!common::hasPriv('file', 'download')) return $this->sendError($this->lang->file->accessDenied);
+         *   return print($this->fetch('file', 'preview', "fileID=$fileID&mouse=$mouse"));
+         * 备注：
+         *   - doc 附件继续执行 doc::checkPrivDoc，保持现有文档访问控制。
+         *   - 非 doc 附件不能再用 objectType != doc 直接返回 fileNotFound，否则会阻断通用附件预览。
+         *   - 预览入口最终委托 file::preview/file::download，权限设计沿用 diff 中的 file:download。
+         *   - 文件不存在返回 fileNotFound；登录用户缺少 file:download 权限或无文档访问权限时返回 accessDenied。
+         */
         if(empty($file) || $file->objectType != 'doc') return $this->sendError($this->lang->file->fileNotFound);
         $doc = $this->doc->getByID((int)$file->objectID);
         if(!$doc || !$this->doc->checkPrivDoc($doc)) return $this->sendError($this->lang->file->accessDenied);
