@@ -37,17 +37,18 @@ window.onRenderBugNameCell = function(result, info)
 }
 
 /**
- * 计算表格信息的统计。
- * Set summary for table footer.
+ * 计算表格Bug信息的统计。
+ * Set bug summary for table footer.
  *
- * @param  element element
- * @param  array   checks
+ * @param  object element
+ * @param  array  checkedIdList
  * @access public
  * @return object
  */
-window.setStatistics = function(element, checks)
+window.setBugStatistics = function(element, checkedIdList)
 {
-    if(checks.length) return checkedSummary.replace('{checked}', checks.length);
+    if(!checkedIdList.length) return {html: element.options.defaultSummary.html};
 
-    return element.options.customData ? element.options.customData.pageSummary : null;
+    const summary = element.options.checkedSummary.replace('{checked}', checkedIdList.length).replace('{total}', element.layout.allRows.length);
+    return {html: summary};
 }

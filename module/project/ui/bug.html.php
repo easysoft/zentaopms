@@ -99,12 +99,28 @@ if($canBatchAssignTo)
         if(!empty($key)) $assignedToItems[] = array('text' => $value, 'keys' => zget($pinyinItems, $value, ''), 'innerClass' => 'batch-btn ajax-btn', 'data-url' => createLink('bug', 'batchAssignTo', "assignedTo=$key&projectID={$project->id}&type=project"));
     }
 
-    $footToolbar['items'][] = array('caret' => 'up', 'text' => $lang->bug->assignedTo, 'className' => 'btn btn-caret size-sm secondary', 'items' => $assignedToItems, 'type' => 'dropdown', 'data-placement' => 'top', 'data-menu' => array('searchBox' => true));
+    $footToolbar['items'][]  = array('caret' => 'up', 'text' => $lang->bug->assignedTo, 'items' => $assignedToItems, 'type' => 'dropdown', 'data-placement' => 'top', 'data-menu' => array('searchBox' => true));
+    $footToolbar['btnProps'] = array('size' => 'sm', 'btnType' => 'secondary');
 }
 
 $cols = $this->loadModel('datatable')->getSetting('project');
 $bugs = initTableData($bugs, $cols, $this->bug);
 if(!$canModify) foreach($bugs as $bug) $bug->actions = array();
+
+$isCheckable = $canBatchAssignTo;
+$footer      = array();
+if($isCheckable)
+{
+    $footer[] = 'checkbox';
+    if(!empty($footToolbar)) $footer[] = 'toolbar';
+    $footer[] = 'checkedInfo';
+}
+else
+{
+    $footer[] = array('html' => $summary, 'className' => 'text-dark');
+}
+$footer[] = 'flex';
+$footer[] = 'pager';
 
 dtable
 (
@@ -114,13 +130,17 @@ dtable
     set::priList($lang->bug->priList),
     set::severityList($lang->bug->severityList),
     set::customCols(true),
-    set::checkable($canBatchAssignTo),
+    set::checkable($isCheckable),
     set::orderBy($orderBy),
     set::sortLink(createLink('project', 'bug', "projectID={$project->id}&productID={$productID}&branchID={$branchID}&orderBy={name}_{sortType}&build={$buildID}&browseType={$browseType}&param={$param}&recTotal={$pager->recTotal}&recPerPage={$pager->recPerPage}&pageID={$pager->pageID}")),
     set::footToolbar($footToolbar),
     set::footPager(usePager()),
+    set::defaultSummary(array('html' => $summary)),
+    set::checkedSummary($lang->bug->notice->checkedSummary),
+    set::checkInfo($isCheckable ? jsRaw('function(checkedIdList){return window.setBugStatistics(this, checkedIdList);}') : null),
     set::onRenderCell(jsRaw('window.onRenderCell')),
     set::emptyTip($lang->bug->notice->noBug),
+    set::footer($footer),
     set::createTip($lang->bug->create),
     set::modules($modulePairs),
     set::createLink($canCreate ? createLink('bug', 'create', "productID={$productID}&branch={$branchID}&extras=projectID={$project->id},moduleID={$moduleID}") : '')

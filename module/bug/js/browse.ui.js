@@ -74,6 +74,23 @@ window.onRenderCell = function(result, {row, col})
     return result;
 }
 
+/**
+ * 计算表格Bug信息的统计。
+ * Set bug summary for table footer.
+ *
+ * @param  object element
+ * @param  array  checkedIdList
+ * @access public
+ * @return object
+ */
+window.setBugStatistics = function(element, checkedIdList)
+{
+    if(!checkedIdList.length) return {html: element.options.defaultSummary.html};
+
+    const summary = element.options.checkedSummary.replace('{checked}', checkedIdList.length).replace('{total}', element.layout.allRows.length);
+    return {html: summary};
+}
+
 window.firstRendered = false;
 window.toggleCheckRows = function(idList)
 {
