@@ -2861,7 +2861,6 @@ class screenModel extends model
      */
     public function getBurnData()
     {
-        $type = 'withdelay';
         $this->loadModel('execution');
 
         $executionData = array();
@@ -2877,25 +2876,7 @@ class screenModel extends model
             $projectName     = zget($projectPairs, $execution->project, '');
             $execution->name = $projectName ? $projectName . '--' . $execution->name : $execution->name;
 
-            /*
-             * TODO【大屏-迭代燃尽图-参考线对齐执行燃尽图】
-             * 现状：日期类型写死为 withdelay，且写在循环外。date::getDateList() 只有类型含 noweekend 才跳过周六日，所以参考线把周末算进间隔。getDateList 抽样时保留的是 deadline（今天），未延期时也因为类型里已有 withdelay 而把 executionEnd 设为计划结束日。参考线 = 首日剩余 / 间隔数，周末多出来的间隔会把同一天的参考值拉低。实际线取 zt_burn.left，不受间隔数影响。
-             * 设计（伪代码）：
-             *   $type = 'noweekend';                                          // 每个执行单独计算，避免延期标记串到后续执行
-             *   if(未关闭且今天已过计划结束日，或关闭/挂起日晚于计划结束日)     // 与 execution::burn() 的延期判断一致
-             *       $type .= ',withdelay';
-             *   $deadline = 进行中 ? 今天 : (已关闭 ? 关闭日 : 挂起日);       // 保持现有行为
-             *   $endDate  = 含 withdelay ? $deadline : $execution->end;       // 未延期日期轴停在计划结束日
-             *   list($dateList) = execution->getDateList(begin, endDate, type, 0, 'Y-m-d', execution->end); // 抽样时保留计划结束日
-             *   $executionEnd = 含 withdelay ? $execution->end : '';          // 未延期参考线降到日期轴最后一天
-             *   $chartData = execution->buildBurnData(executionID, dateList, 'left', executionEnd); // 保持现有行为：固定按剩余工时
-             * 备注：
-             *   - 参照 execution::burn()。首日剩余与间隔数必须和执行燃尽图用同一套工作日列表，否则参考值对不齐。
-             *   - 不调用 formatBurnChartData()。大屏纵轴和提示仍是小时，人天换算会让数字和单位不一致。
-             *   - interval 传 0，由 getDateList 按 maxBurnDay 自动抽样，与执行燃尽图默认间隔相同。
-             *   - 循环外的 $type = 'withdelay' 改为删掉，类型只在循环内初始化。
-             */
-            /* Get date list. */
+            $type = 'noweekend';
             if(((strpos('closed,suspended', $execution->status) === false and helper::today() > $execution->end)
                 or ($execution->status == 'closed'    and substr($execution->closedDate, 0, 10) > $execution->end)
                 or ($execution->status == 'suspended' and $execution->suspendedDate > $execution->end))
@@ -2905,7 +2886,7 @@ class screenModel extends model
             $deadline = $execution->status == 'closed' ? substr($execution->closedDate, 0, 10) : $execution->suspendedDate;
             $deadline = strpos('closed,suspended', $execution->status) === false ? helper::today() : $deadline;
             $endDate  = (strpos($type, 'withdelay') !== false and $deadline > $execution->end) ? $deadline : $execution->end;
-            list($dateList, $interval) = $this->execution->getDateList($execution->begin, $endDate, $type, 0, 'Y-m-d', $deadline);
+            list($dateList, $interval) = $this->execution->getDateList($execution->begin, $endDate, $type, 0, 'Y-m-d', $execution->end);
 
             $executionEnd = strpos($type, 'withdelay') !== false ? $execution->end : '';
             $chartData = $this->execution->buildBurnData($executionID, $dateList, 'left', $executionEnd);
