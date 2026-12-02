@@ -1825,6 +1825,22 @@ class projectTao extends projectModel
                 $changed = true;
             }
 
+            /*
+              TODO【项目-批量修改计划日期-校验任务所属迭代范围】
+              现状：执行会校验父阶段和项目范围，任务只校验父任务；任务平移到所属迭代/阶段范围外仍会写库且无提示。
+              设计（伪代码）：
+                foreach(array_keys($state['taskProposed']) as $id)
+                {
+                    $range = $this->shiftPlanRange($state, 'execution', (int)$taskList[$id]->execution); // 已选迭代取拟新范围
+                    if(!$this->isShiftDateOutOf($state['taskProposed'][$id]['begin'], $state['taskProposed'][$id]['end'], $range['begin'], $range['end'])) continue;
+                    $state['filtered']['execution'][] = 'task:' . (int)$id;
+                    unset($state['taskProposed'][$id]);
+                    $changed = true;
+                }
+              备注：
+                - filtered 和测试状态需初始化 execution，saveShiftedPlanDates 的提示 key 列表同步追加，并新增中英德法 shiftFiltered['execution'] 文案。
+                - 任务所属迭代已选时比较其拟新日期，未选时比较原日期；保留现有 taskDateLimit 的父任务联动逻辑。
+            */
             if($project->taskDateLimit === 'limit')
             {
                 foreach(array_keys($state['taskProposed']) as $id)
