@@ -112,10 +112,10 @@ class admin extends control
                     $engineState->fail('olap_enable_queue_failed', $e->getMessage());
                     return $this->send(array('result' => 'fail', 'message' => $this->lang->admin->olap->enableQueueFailed));
                 }
-                if(!$this->dispatchOlapTaskInBackground($runID))
+                if(!$this->enqueueOlapTask($runID))
                 {
-                    $this->bi->failOlapRun($runID, 'olap_worker_start_failed', 'OLAP background worker could not be started.');
-                    $engineState->fail('olap_worker_start_failed', 'OLAP background worker could not be started.');
+                    $this->bi->failOlapRun($runID, 'olap_queue_enqueue_failed', 'OLAP queue task could not be created.');
+                    $engineState->fail('olap_queue_enqueue_failed', 'OLAP queue task could not be created.');
                     return $this->send(array('result' => 'fail', 'message' => $this->lang->admin->olap->enableWorkerStartFailed, 'runID' => $runID, 'queued' => true));
                 }
                 $message = $dataRootChanged ? $this->lang->admin->olap->dataRootChangedQueued : $this->lang->admin->olap->enableQueued;
@@ -134,10 +134,10 @@ class admin extends control
                     $engineState->save(array_merge($engineState->get(), array('phase' => 'cleanup_pending', 'lastErrorCode' => 'olap_disable_queue_failed', 'lastError' => $e->getMessage())));
                     return $this->send(array('result' => 'fail', 'message' => $this->lang->admin->olap->disableQueueFailed));
                 }
-                if(!$this->dispatchOlapTaskInBackground($runID))
+                if(!$this->enqueueOlapTask($runID))
                 {
-                    $this->bi->failOlapRun($runID, 'olap_worker_start_failed', 'OLAP background worker could not be started.');
-                    $engineState->save(array_merge($engineState->get(), array('phase' => 'cleanup_pending', 'lastErrorCode' => 'olap_worker_start_failed', 'lastError' => 'OLAP background worker could not be started.')));
+                    $this->bi->failOlapRun($runID, 'olap_queue_enqueue_failed', 'OLAP queue task could not be created.');
+                    $engineState->save(array_merge($engineState->get(), array('phase' => 'cleanup_pending', 'lastErrorCode' => 'olap_queue_enqueue_failed', 'lastError' => 'OLAP queue task could not be created.')));
                     return $this->send(array('result' => 'fail', 'message' => $this->lang->admin->olap->disableWorkerStartFailed, 'runID' => $runID, 'queued' => true));
                 }
                 return $this->send(array('result' => 'success', 'message' => $this->lang->admin->olap->disableQueued, 'runID' => $runID, 'load' => true));
@@ -147,6 +147,11 @@ class admin extends control
                 try
                 {
                     $runID = $this->bi->queueOlapFullRebuildAfterDataRootChange();
+                    if(!$this->enqueueOlapTask($runID))
+                    {
+                        $this->bi->failOlapRun($runID, 'olap_queue_enqueue_failed', 'OLAP queue task could not be created.');
+                        return $this->send(array('result' => 'fail', 'message' => $this->lang->admin->olap->workerStartFailed, 'runID' => $runID, 'queued' => true, 'load' => true));
+                    }
                 }
                 catch(Throwable $e)
                 {
@@ -256,8 +261,6 @@ class admin extends control
      */
     public function ajaxOlapRebuild()
     {
-        set_time_limit(0);
-        ignore_user_abort(true);
         session_write_close();
 
         $this->app->service('olap');
@@ -268,29 +271,17 @@ class admin extends control
         try
         {
             $runID = $this->bi->createOlapRun('manual', $tables);
-            if($this->respondOlapRebuildStarted($runID))
+            if(!$this->enqueueOlapTask($runID))
             {
-                try
-                {
-                    $this->bi->processOlapRun($runID);
-                }
-                catch(Throwable $e)
-                {
-                    error_log('OLAP rebuild processing failed: ' . $e->getMessage());
-                }
-                return;
+                $this->bi->failOlapRun($runID, 'olap_queue_enqueue_failed', 'OLAP queue task could not be created.');
+                return $this->send(array('result' => 'fail', 'runID' => $runID, 'message' => $this->lang->admin->olap->workerStartFailed));
             }
-            $result = $this->bi->processOlapRun($runID);
         }
         catch(Throwable $e)
         {
             return $this->send(array('result' => 'fail', 'message' => $e->getMessage()));
         }
-        if(($result['result'] ?? '') !== 'success')
-        {
-            return $this->send(array('result' => 'fail', 'runID' => $runID, 'message' => $this->lang->admin->olap->rebuildFailed));
-        }
-        return $this->send(array('result' => 'success', 'runID' => $runID, 'result' => $result, 'message' => $this->lang->admin->olap->rebuildCompleted));
+        return $this->send(array('result' => 'success', 'runID' => $runID, 'queued' => true, 'message' => $this->lang->admin->olap->rebuildStarted));
     }
 
     /**
@@ -375,9 +366,9 @@ class admin extends control
             {
                 $this->loadModel('bi');
                 $runID = $this->bi->createOlapRun('on_demand', array_values(array_unique($runTables)));
-                if(!$this->dispatchOlapTaskInBackground($runID))
+                if(!$this->enqueueOlapTask($runID))
                 {
-                    $this->bi->failOlapRun($runID, 'olap_worker_start_failed', 'OLAP background worker could not be started.');
+                    $this->bi->failOlapRun($runID, 'olap_queue_enqueue_failed', 'OLAP queue task could not be created.');
                     return $this->send(array('result' => 'fail', 'message' => $this->lang->admin->olap->workerStartFailed, 'runID' => $runID, 'queued' => true, 'changed' => $changed, 'failed' => array_keys($failed)));
                 }
             }
@@ -438,9 +429,9 @@ class admin extends control
             {
                 $this->loadModel('bi');
                 $runID = $this->bi->createOlapRun('trigger_disable', array_values(array_unique($runTables)));
-                if(!$this->dispatchOlapTaskInBackground($runID))
+                if(!$this->enqueueOlapTask($runID))
                 {
-                    $this->bi->failOlapRun($runID, 'olap_worker_start_failed', 'OLAP background worker could not be started.');
+                    $this->bi->failOlapRun($runID, 'olap_queue_enqueue_failed', 'OLAP queue task could not be created.');
                     return $this->send(array('result' => 'fail', 'message' => $this->lang->admin->olap->workerStartFailed, 'runID' => $runID, 'queued' => true, 'changed' => $changed, 'failed' => array_keys($failed)));
                 }
             }
@@ -486,10 +477,10 @@ class admin extends control
             {
                 $runID = $this->bi->createOlapRun('on_demand', array($table));
             }
-            if(!$this->dispatchOlapTaskInBackground($runID))
+            if(!$this->enqueueOlapTask($runID))
             {
-                $this->bi->failOlapRun($runID, 'olap_worker_start_failed', 'OLAP background worker could not be started.');
-                if($transitionRetry) $engineState->fail('olap_worker_start_failed', 'OLAP background worker could not be started.');
+                $this->bi->failOlapRun($runID, 'olap_queue_enqueue_failed', 'OLAP queue task could not be created.');
+                if($transitionRetry) $engineState->fail('olap_queue_enqueue_failed', 'OLAP queue task could not be created.');
                 return $this->send(array('result' => 'fail', 'message' => $this->lang->admin->olap->workerStartFailed, 'runID' => $runID, 'queued' => true));
             }
         }
@@ -503,71 +494,29 @@ class admin extends control
     }
 
     /**
-     * 启动独立后台进程立即执行 OLAP 任务。
+     * 将 OLAP 运行加入持久队列，由 daemon consumer 执行。
      *
      * @param  string $runID
      * @access private
      * @return bool
      */
-    private function dispatchOlapTaskInBackground(string $runID): bool
+    private function enqueueOlapTask(string $runID): bool
     {
-        ignore_user_abort(true);
         session_write_close();
 
-        $basePath = rtrim($this->app->getBasePath(), '/\\') . DIRECTORY_SEPARATOR;
-        $cli      = $basePath . 'bin' . DIRECTORY_SEPARATOR . 'ztcli';
-        $php      = PHP_BINDIR . DIRECTORY_SEPARATOR . (PHP_OS_FAMILY === 'Windows' ? 'php.exe' : 'php');
-        if(!is_file($cli) || !is_executable($php))
+        $runtime = $this->app->service('olap')->ensureRuntime();
+        if(!empty($runtime['error']))
         {
-            error_log('OLAP background worker is unavailable.');
+            error_log('OLAP queue is unavailable: ' . (string)$runtime['error']);
             return false;
         }
 
-        $logDir = $basePath . 'tmp' . DIRECTORY_SEPARATOR . 'log';
-        if(!is_dir($logDir) && !mkdir($logDir, 0770, true) && !is_dir($logDir)) $logDir = $basePath . 'tmp';
-        $logFile = $logDir . DIRECTORY_SEPARATOR . 'olap-sync-worker.log';
-        $request = 'moduleName=bi&methodName=syncData&runID=' . rawurlencode($runID);
-        if(PHP_OS_FAMILY === 'Windows')
-        {
-            $command = 'start "" /B ' . escapeshellarg($php) . ' ' . escapeshellarg($cli) . ' ' . escapeshellarg($request) . ' >> ' . escapeshellarg($logFile) . ' 2>&1';
-            $process = @popen('cmd /C ' . $command, 'r');
-            if(!is_resource($process)) return false;
-            pclose($process);
-            return true;
-        }
+        $this->loadModel('bi');
+        $account = (string)($this->app->user->account ?? 'system');
+        if($this->bi->enqueueOlapRun($runID, $account)) return true;
 
-        $command = 'setsid nohup ' . escapeshellarg($php) . ' ' . escapeshellarg($cli) . ' ' . escapeshellarg($request) .
-            ' >> ' . escapeshellarg($logFile) . ' 2>&1 < /dev/null &';
-        $process = @proc_open($command, array(), $pipes, $basePath);
-        if(!is_resource($process)) return false;
-        return proc_close($process) === 0;
-    }
-
-    /**
-     * Respond before running a potentially long manual rebuild.
-     *
-     * @param  string $runID
-     * @param  string|null $message
-     * @access private
-     * @return bool
-     */
-    private function respondOlapRebuildStarted(string $runID, ?string $message = null): bool
-    {
-        if(PHP_SAPI === 'cli' || !function_exists('fastcgi_finish_request')) return false;
-
-        $response = array(
-            'result'  => 'success',
-            'runID'   => $runID,
-            'queued'  => true,
-            'message' => $message ?? $this->lang->admin->olap->rebuildStarted,
-        );
-        $content = json_encode($response, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
-        if(!headers_sent()) header('Content-Type: application/json; charset=UTF-8');
-        echo $content;
-        if(ob_get_level() > 0) @ob_flush();
-        flush();
-        fastcgi_finish_request();
-        return true;
+        error_log('OLAP queue task could not be created: ' . $runID);
+        return false;
     }
 
     /**

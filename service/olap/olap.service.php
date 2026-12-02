@@ -1057,6 +1057,7 @@ class olapService
      */
     public function ensureRuntime(?int $port = null, ?string $dataRoot = null): array
     {
+        $this->lastError = '';
         $dataRoot = $dataRoot ?? olapConfig::dataRoot();
         $dataRootError = $this->validateDataRoot($dataRoot);
         if($dataRootError !== '')
@@ -1069,8 +1070,17 @@ class olapService
         $appRoot = rtrim((string)$this->app->getBasePath(), '/\\');
         $runner  = $appRoot . DIRECTORY_SEPARATOR . 'bin' . DIRECTORY_SEPARATOR . 'php' . DIRECTORY_SEPARATOR . 'cron-runner.php';
         $phpCLI  = $this->phpCLI();
-        $cronEnabled  = !isset($this->app->config->global->cron) || !empty($this->app->config->global->cron);
-        $queueEnabled = $cronEnabled && is_file($runner) && $phpCLI !== '';
+        if($phpCLI === '')
+        {
+            $this->lastError = 'durable queue php CLI is unavailable; configure ZENTAO_PHP_CLI or config->phpCLI';
+            return array('running' => false, 'available' => true, 'error' => $this->lastError);
+        }
+        if(!is_file($runner))
+        {
+            $this->lastError = 'durable queue runner is unavailable: ' . $runner;
+            return array('running' => false, 'available' => true, 'error' => $this->lastError);
+        }
+        $queueEnabled = true;
         $this->app->loadLang('cron');
         $this->app->loadConfig('cron');
         $queueWorkers = max(1, (int)($this->app->config->cron->maxConsumer ?? 4));
@@ -1085,7 +1095,18 @@ class olapService
             '--app-root', $appRoot,
             '--php-binary', $phpCLI,
         ), 45);
-        if(isset($result['error'])) $this->lastError = $result['error'];
+        if(isset($result['error']))
+        {
+            $this->lastError = $result['error'];
+            return $result;
+        }
+
+        $queue = is_array($result['queue'] ?? null) ? $result['queue'] : array();
+        if(empty($queue['enabled']) || empty($queue['healthy']))
+        {
+            $this->lastError = 'durable queue is not running' . (empty($queue['lastError']) ? '' : ': ' . $queue['lastError']);
+            $result['error'] = $this->lastError;
+        }
         return $result;
     }
 
@@ -1568,12 +1589,66 @@ class olapService
      */
     private function phpCLI(): string
     {
-        $configured = trim((string)getenv('ZENTAO_PHP_CLI'));
-        if($configured !== '') return $configured;
+        $name        = PHP_OS_FAMILY === 'Windows' ? 'php.exe' : 'php';
+        $basePath    = rtrim((string)$this->app->getBasePath(), '/\\');
+        $packageRoot = dirname($basePath, 2);
+        $candidates  = array(
+            getenv('ZENTAO_PHP_CLI') ?: '',
+            (string)($this->app->config->phpCLI ?? ''),
+            $packageRoot . DIRECTORY_SEPARATOR . 'bin' . DIRECTORY_SEPARATOR . $name,
+            $packageRoot . DIRECTORY_SEPARATOR . 'bin' . DIRECTORY_SEPARATOR . 'php' . DIRECTORY_SEPARATOR . $name,
+            $basePath . DIRECTORY_SEPARATOR . 'bin' . DIRECTORY_SEPARATOR . 'php' . DIRECTORY_SEPARATOR . $name,
+        );
+        if(PHP_SAPI === 'cli') $candidates[] = PHP_BINARY;
+        if(defined('PHP_PREFIX'))
+        {
+            $prefix = rtrim((string)PHP_PREFIX, '/\\');
+            $candidates[] = $prefix . DIRECTORY_SEPARATOR . 'bin' . DIRECTORY_SEPARATOR . $name;
+            $candidates[] = $prefix . DIRECTORY_SEPARATOR . $name;
+        }
+        $candidates[] = rtrim((string)PHP_BINDIR, '/\\') . DIRECTORY_SEPARATOR . $name;
 
-        $name = PHP_OS_FAMILY === 'Windows' ? 'php.exe' : 'php';
-        $path = rtrim((string)PHP_BINDIR, '/\\') . DIRECTORY_SEPARATOR . $name;
-        return is_file($path) ? $path : '';
+        foreach(array_unique($candidates) as $candidate)
+        {
+            $resolved = $this->resolvePHPExecutable((string)$candidate);
+            if($resolved !== '') return $resolved;
+        }
+        return '';
+    }
+
+    /**
+     * 解析并校验 PHP CLI 候选路径。
+     *
+     * @param  string $candidate
+     * @access private
+     * @return string
+     */
+    private function resolvePHPExecutable(string $candidate): string
+    {
+        $candidate = trim($candidate);
+        if($candidate === '') return '';
+
+        $names = array($candidate);
+        if(strpbrk($candidate, '/\\') === false)
+        {
+            $names = array();
+            foreach(explode(PATH_SEPARATOR, (string)getenv('PATH')) as $directory)
+            {
+                $directory = trim($directory);
+                if($directory === '' || $directory === '.') continue;
+                $names[] = rtrim($directory, '/\\') . DIRECTORY_SEPARATOR . $candidate;
+                if(PHP_OS_FAMILY === 'Windows' && !str_ends_with(strtolower($candidate), '.exe')) $names[] = rtrim($directory, '/\\') . DIRECTORY_SEPARATOR . $candidate . '.exe';
+            }
+        }
+
+        foreach(array_unique($names) as $path)
+        {
+            if(preg_match('/(?:^|[\\\\\/])(?:php-fpm|php-cgi)[0-9.]*(?:\.exe)?$|(?:^|[\\\\\/])(?:httpd|apache2?)(?:\.exe)?$/i', $path)) continue;
+            if(!is_file($path)) continue;
+            if(PHP_OS_FAMILY !== 'Windows' && !is_executable($path)) continue;
+            return realpath($path) ?: $path;
+        }
+        return '';
     }
 
     private function retireExcludedTables(): void
