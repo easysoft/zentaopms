@@ -17,7 +17,6 @@ $testcaseLink = createLink('testcase', 'view', "caseID={case}&version={caseVersi
 
 jsVar('testcaseTitle', $testcaseTitle);
 jsVar('testcaseLink', $testcaseLink);
-jsVar('checkedSummary', isset($checkedSummary) ? $checkedSummary : '');
 
 featurebar
 (
@@ -99,6 +98,21 @@ foreach($cols as $colName => $col)
 
 $bugs = initTableData($bugs, $cols, $this->bug);
 
+$isCheckable = $canBatchAction;
+$footer      = array();
+if($isCheckable)
+{
+    $footer[] = 'checkbox';
+    if(!empty($footToolbar)) $footer[] = 'toolbar';
+    $footer[] = 'checkedInfo';
+}
+else
+{
+    $footer[] = array('html' => $summary, 'className' => 'text-dark');
+}
+$footer[] = 'flex';
+$footer[] = 'pager';
+
 dtable
 (
     set::cols($cols),
@@ -108,15 +122,17 @@ dtable
     set::userMap($users),
     set::customCols(true),
     set::onRenderCell(jsRaw('window.onRenderBugNameCell')),
-    set::checkable($canBatchAction),
-    set::checkInfo($browseType == 'resolvedBy' ? jsRaw('function(checks){return window.setStatistics(this, checks);}') : null),
+    set::checkable($isCheckable),
+    set::defaultSummary(array('html' => $summary)),
+    set::checkedSummary($lang->bug->notice->checkedSummary),
+    set::checkInfo($isCheckable ? jsRaw('function(checkedIdList){return window.setBugStatistics(this, checkedIdList);}') : null),
     set::canRowCheckable(jsRaw('function(rowID){return this.getRowInfo(rowID).data.canBeChanged;}')),
     set::orderBy($orderBy),
     set::sortLink(createLink('my', $app->rawMethod, "mode={$mode}&browseType={$currentBrowseType}&param={$param}&orderBy={name}_{sortType}&recTotal={$pager->recTotal}&recPerPage={$pager->recPerPage}&pageID={$pager->pageID}")),
     set::footToolbar($footToolbar),
     set::footPager(usePager()),
     set::emptyTip($lang->bug->notice->noBug),
-    set::customData($browseType == 'resolvedBy' ? array('pageSummary' => isset($summary) ? $summary : '') : array())
+    set::footer($footer)
 );
 
 render();
