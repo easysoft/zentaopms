@@ -273,7 +273,7 @@ $lang->project->shiftFiltered['parentTask']     = '%s exceed the parent task dat
 $lang->project->shiftFiltered['emptyDate']      = '%s have no start or end date and have been filtered out.';
 $lang->project->shiftFiltered['closed']         = '%s are closed and have been filtered out.';
 $lang->project->shiftFiltered['parentOverflow'] = '%s would push child stages or tasks out of range and have been filtered out.';
-$lang->project->shiftFiltered['dateOrder']      = '%s would start later than they finish and have been filtered out.';
+$lang->project->shiftFiltered['dateOrder']      = '%s would begin later than they end and have been filtered out.';
 
 /* Project Category. */
 $lang->project->projectTypeList = array();

@@ -273,7 +273,7 @@ $lang->project->shiftFiltered['parentTask']     = '%s 超出父任务范围，�
 $lang->project->shiftFiltered['emptyDate']      = '%s 未设置起止日期，已过滤。';
 $lang->project->shiftFiltered['closed']         = '%s 状态为已关闭，已过滤。';
 $lang->project->shiftFiltered['parentOverflow'] = '%s 作为父级修改后会导致子阶段/任务越界，已过滤。';
-$lang->project->shiftFiltered['dateOrder']      = '%s 调整后开始日期晚于完成日期，已过滤。';
+$lang->project->shiftFiltered['dateOrder']      = '%s 调整后计划开始日期晚于计划完成日期，已过滤。';
 
 /* Project Category. */
 $lang->project->projectTypeList = array();
