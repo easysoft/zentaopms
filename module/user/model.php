@@ -1464,23 +1464,20 @@ class userModel extends model
         if(empty($user)) return 0;
 
         /*
-         * 1、用户失败次数小于系统设置的允许失败次数时，累加失败次数。
-         * 2、用户失败次数大于系统设置的允许失败次数时，设置用户锁定时间。
-         * 3、用户锁定后如果过了锁定时长，要求失败次数重新计算，所以用户触发锁定时设置失败次数为0。
-         * 4、用户登录成功后会清空fails和locked。
+         * 1、只要用户登录失败就累加失败次数。
+         * 2、当前失败次数大于系统允许的失败次数时更新用户锁定时间。
+         * 4、用户登录成功或解除锁定时会清空fails和locked。
          */
-        $now        = date('Y-m-d H:i:s');
-        $lockExpire = date('Y-m-d H:i:s', time() - $this->config->user->lockMinutes * 60);
+        $now = date('Y-m-d H:i:s');
         $this->dao->update(TABLE_USER)
-            ->set("locked = CASE WHEN fails + 1 >= {$failTimes} THEN '{$now}' ELSE NULL END") // 先执行这个 防止fails先变化导致的计数错误
-            ->set("fails = CASE WHEN fails + 1 >= {$failTimes} THEN 0 ELSE fails + 1 END")
+            ->set("fails = fails + 1")
+            ->set("locked = CASE WHEN fails >= {$failTimes} THEN '{$now}' END")
             ->where('account')->eq($account)
-            ->andWhere('locked', true)->isNULL()
-            ->orWhere('locked')->lt($lockExpire) // 防止高并发时前一个请求触发用户locked，当前请求又解锁并将计数次数加1
-            ->markRight(1)
             ->exec();
 
         $user = $this->dao->select('fails,locked')->from(TABLE_USER)->where('account')->eq($account)->fetch();
+
+        /* 没有锁定时返回当前失败次数，锁定后返回系统允许的失败次数。*/
         if(empty($user->locked)) return (int)$user->fails;
         return $failTimes;
     }
@@ -1500,7 +1497,12 @@ class userModel extends model
 
         if($this->session->{"{$account}.loginLocked"} && (time() - strtotime($this->session->{"{$account}.loginLocked"})) <= $this->config->user->lockMinutes * 60) return true;
 
-        if((time() - strtotime($user->locked)) > $this->config->user->lockMinutes * 60) return false;
+        if((time() - strtotime($user->locked)) > $this->config->user->lockMinutes * 60)
+        {
+            /* 如果用户锁定过，并且过了锁定时间，对用户进行解锁操作。*/
+            $this->cleanLocked($account);
+            return false;
+        }
 
         return true;
     }
