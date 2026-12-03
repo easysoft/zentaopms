@@ -261,7 +261,12 @@ class olapSyncCatalog
             $values = (array)$row;
             $table  = (string)reset($values);
             if(!str_starts_with($table, $this->tablePrefix)) continue;
-            $tables[$table] = $this->dao->descTable($table);
+            $fields = array();
+            foreach($this->dao->descTable($table) as $field => $definition)
+            {
+                if($this->isSafeFieldName((string)$field)) $fields[$field] = $definition;
+            }
+            $tables[$table] = $fields;
         }
         return $this->cachedFields = $tables;
     }
@@ -338,7 +343,7 @@ class olapSyncCatalog
             $table = (string)($row['table_name'] ?? '');
             if(!isset($tables[$table])) continue;
             $name = (string)($row['column_name'] ?? '');
-            if($name === '') continue;
+            if(!$this->isSafeFieldName($name)) continue;
             $fields[$table][$name] = (object)array(
                 'field' => $name,
                 'type'  => (string)($row['column_type'] ?? $row['data_type'] ?? 'varchar'),
@@ -417,6 +422,11 @@ class olapSyncCatalog
     private function isSensitiveField(string $field): bool
     {
         return preg_match('/(password|passwd|token|secret|license|privatekey|sessionid|session|cookie|apikey)/i', $field) === 1;
+    }
+
+    private function isSafeFieldName(string $field): bool
+    {
+        return preg_match('/^[A-Za-z_][A-Za-z0-9_]*$/D', $field) === 1;
     }
 
     private function quote(string $value): string

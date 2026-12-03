@@ -328,6 +328,7 @@ class olapSyncService
         $columns  = array();
         foreach($description as $field => $definition)
         {
+            if(preg_match('/^[A-Za-z_][A-Za-z0-9_]*$/D', (string)$field) !== 1) continue;
             if(isset($excluded[$field])) continue;
             if(!empty($included) && !isset($included[$field])) continue;
             $type = $this->columnType((string)$definition->type);

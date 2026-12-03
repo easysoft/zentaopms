@@ -225,7 +225,7 @@ class olapService
     public function removeCaptureTriggers(?array $tables = null): array
     {
         $owner = $this->syncOwner();
-        if(!$this->syncLease()->acquire($owner)) return array('__global__' => array('result' => 'failed', 'status' => 'failed', 'error' => 'olap_sync_in_progress'));
+        if(!$this->acquireSyncLease($owner)) return array('__global__' => array('result' => 'failed', 'status' => 'failed', 'error' => $this->lastError));
 
         try
         {
@@ -959,7 +959,7 @@ class olapService
         $this->runtimeReady = null;
         $preflight = $this->verifyLocalDataset();
         if($preflight !== '') return array('state' => array('status' => 'failed', 'error' => self::errorCode($preflight), 'message' => $preflight));
-        if(!$this->syncLease()->acquire($owner)) return array('__global__' => array('status' => 'skipped', 'reason' => 'global_sync_locked'));
+        if(!$this->acquireSyncLease($owner)) return array('__global__' => array('status' => 'skipped', 'reason' => 'global_sync_locked', 'error' => $this->lastError));
         $heartbeat = $this->progressWithHeartbeat($progress, $owner);
         $this->syncService()->setProgressCallback($heartbeat);
         try
@@ -1022,7 +1022,7 @@ class olapService
         $this->runtimeReady = null;
         $preflight = $this->verifyLocalDataset();
         if($preflight !== '') return array('state' => array('status' => 'failed', 'error' => self::errorCode($preflight), 'message' => $preflight));
-        if(!$this->syncLease()->acquire($owner)) return array('__global__' => array('status' => 'skipped', 'reason' => 'global_sync_locked'));
+        if(!$this->acquireSyncLease($owner)) return array('__global__' => array('status' => 'skipped', 'reason' => 'global_sync_locked', 'error' => $this->lastError));
         $heartbeat = $this->progressWithHeartbeat($progress, $owner);
         $this->syncService()->setProgressCallback($heartbeat);
         try
@@ -1305,9 +1305,8 @@ class olapService
     {
         $owner = $this->syncOwner();
         $this->runtimeReady = null;
-        if(!$this->syncLease()->acquire($owner))
+        if(!$this->acquireSyncLease($owner))
         {
-            $this->lastError = 'olap_sync_in_progress';
             return false;
         }
 
@@ -1347,9 +1346,8 @@ class olapService
     {
         $owner = $this->syncOwner();
         $this->runtimeReady = null;
-        if(!$this->syncLease()->acquire($owner))
+        if(!$this->acquireSyncLease($owner))
         {
-            $this->lastError = 'olap_sync_in_progress';
             return false;
         }
 
@@ -1434,10 +1432,9 @@ class olapService
         $owner = $this->syncOwner();
         $this->runtimeReady = null;
         $this->lastError = '';
-        if(!$this->syncLease()->acquire($owner))
+        if(!$this->acquireSyncLease($owner))
         {
-            $this->lastError = 'olap_sync_in_progress';
-            throw new RuntimeException('olap_sync_in_progress');
+            throw new RuntimeException($this->lastError);
         }
 
         $started = false;
@@ -1800,6 +1797,14 @@ class olapService
     private function syncLease(): olapSyncLease
     {
         return $this->syncLease ??= new olapSyncLease($this->app->dao, olapConfig::syncLeaseSeconds());
+    }
+
+    private function acquireSyncLease(string $owner): bool
+    {
+        $lease = $this->syncLease();
+        if($lease->acquire($owner)) return true;
+        $this->lastError = $lease->lastError() !== '' ? $lease->lastError() : 'olap_sync_lease_unavailable';
+        return false;
     }
 
     /**

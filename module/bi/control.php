@@ -35,6 +35,7 @@ class bi extends control
 
         $engineState = new olapEngineState($this->dao);
         $phase = (string)($engineState->get()['phase'] ?? 'idle_business');
+        $this->bi->failSupersededEnableRuns();
         if(in_array($phase, array('enabling', 'disabling', 'cleanup_pending'), true))
         {
             $result = $this->bi->processOlapRun();

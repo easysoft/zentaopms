@@ -3086,6 +3086,7 @@ class biModel extends model
             ->andWhere('finishedDate')->lt(date('Y-m-d H:i:s', time() - 30 * 86400))
             ->exec();
         $this->failStaleOlapRuns();
+        $this->failSupersededEnableRuns();
 
         $query = $this->dao->select('*')->from(TABLE_OLAPSYNCRUN)->where('status')->eq('queued');
         if($runID !== null && $runID !== '') $query->andWhere('runID')->eq($runID);
@@ -3308,14 +3309,14 @@ class biModel extends model
             }
             $this->dao->update(TABLE_OLAPSYNCRUN)
                 ->set('status')->eq('queued')
-                ->set('currentPhase')->eq('waiting_global_lock')
+                ->set('currentPhase')->eq('waiting_lock')
                 ->set('editedDate')->eq($now)
                 ->set('version')->eq((int)$run->version + 1)
                 ->where('id')->eq((int)$run->id)
                 ->andWhere('status')->eq('running')
                 ->andWhere('version')->eq((int)$run->version)
                 ->exec();
-            return array('result' => 'skipped', 'reason' => 'global_sync_locked');
+            return array('result' => 'retry', 'reason' => 'global_sync_locked');
         }
 
         $preflightErrorCode = '';
@@ -3424,9 +3425,37 @@ class biModel extends model
                 if(($tableResult['result'] ?? 'success') !== 'success') $cleanupFailed = true;
             }
             if($cleanupFailed) $engineState->save(array_merge($engineState->get(), array('phase' => 'cleanup_pending')));
+            $this->failSupersededEnableRuns();
         }
         $this->logOlapSyncRun($run, $items, $status, $rows, $lastErrorCode, $lastErrorMessage);
         return array('result' => $status, 'runID' => $run->runID, 'tables' => count($tables), 'failed' => $failed, 'rows' => $rows);
+    }
+
+    /**
+     * 标记已失效的排队启用运行，避免永久停留在等待全局锁。
+     *
+     * @access public
+     * @return int
+     */
+    public function failSupersededEnableRuns(): int
+    {
+        $engineState = new olapEngineState($this->dao);
+        if((string)($engineState->get()['phase'] ?? '') === 'enabling') return 0;
+
+        $runs = $this->dao->select('runID')->from(TABLE_OLAPSYNCRUN)
+            ->where('status')->eq('queued')
+            ->andWhere('triggerType')->eq('enable')
+            ->fetchAll();
+        $failed = 0;
+        foreach($runs as $run)
+        {
+            if($this->failOlapRun(
+                (string)$run->runID,
+                'olap_enable_superseded',
+                'The queued enable run was superseded by an earlier transition failure.'
+            )) $failed++;
+        }
+        return $failed;
     }
 
     /**
