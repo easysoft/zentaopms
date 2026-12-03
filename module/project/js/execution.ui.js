@@ -248,6 +248,21 @@ window.finishBatchPlanDate = function(res)
         loadCurrentPage();
     };
 
+    /*
+      TODO【项目-批量修改计划日期-展示过滤提示】
+      现状：success 分支立即关闭弹窗并刷新，后端放在 message 中的任务过滤原因被丢弃。
+      设计（伪代码）：
+        if(res && res.result === 'success')
+        {
+            if(res.warningMessage) zui.Modal.alert({message: res.warningMessage, icon: 'icon-exclamation-sign', iconClass: 'warning-pale rounded-full icon-2x'}).then(closeModal);
+            else closeModal();
+            return false;
+        }
+        ...fail 分支保持原样...
+      备注：
+        - 用户确认警告后再关闭弹窗并刷新，保证忽略提示可见。
+        - 保持 return false，避免 ajaxSubmit 重复弹普通成功提示或自动刷新。
+    */
     if(res && res.result === 'success')
     {
         closeModal();

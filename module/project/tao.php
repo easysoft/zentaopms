@@ -2113,6 +2113,18 @@ class projectTao extends projectModel
         $extendNames = array_values(array_unique($state['extendNames']));
         if($saved > 0 && $extendNames) $messages[] = sprintf($this->lang->project->shiftExtendParent, $formatTargets($extendNames));
 
+        /*
+          TODO【项目-批量修改计划日期-返回过滤提示】
+          现状：部分对象保存成功时，过滤原因只拼进 message 并仍返回 success，调用方无法区分普通成功与带警告成功。
+          设计（伪代码）：
+            $warningMessage = $saved > 0 ? implode("\n", $messages) : '';
+            if($saved === 0) return 原 fail 结果;              // 原逻辑：全部被过滤时仍按失败返回
+            if(!$messages) $messages[] = $this->lang->saveSuccess;
+            return array('result' => 'success', 'message' => implode("\n", $messages), 'warningMessage' => $warningMessage);
+          备注：
+            - warningMessage 只承载过滤/延长提示；普通成功必须为空，避免前端每次弹警告。
+            - message 保持现状，兼容接口和其他调用方。
+        */
         if($saved === 0)
         {
             if(!$messages) return array('result' => 'fail', 'message' => $this->lang->project->shiftNoChange);

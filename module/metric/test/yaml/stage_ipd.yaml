@@ -1,0 +1,32 @@
+---
+title: zt_project
+author: qixinzhi
+version: "1.0"
+fields:
+- field: id
+  range: 300
+- field: project
+  range: 200
+- field: name
+  range: IPD阶段
+- field: type
+  range: stage
+- field: begin
+  range: "20240101 000000"
+  type: timestamp
+  format: YYYY-MM-DD
+- field: end
+  range: "20240110 000000"
+  type: timestamp
+  format: YYYY-MM-DD
+- field: deleted
+  range: 0
+- field: openedDate
+  range: "20240101 000000"
+  type: timestamp
+  format: YYYY-MM-DD
+- field: closedDate
+  range: "20250101 000000"
+  type: timestamp
+  format: YYYY-MM-DD
+...

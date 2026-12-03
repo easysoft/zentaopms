@@ -1,0 +1,36 @@
+---
+title: zt_task
+author: qixinzhi
+version: "1.0"
+fields:
+- field: id
+  range: 10001
+- field: project
+  range: 200
+- field: execution
+  range: 300
+- field: name
+  range: IPD任务
+- field: estStarted
+  range: "20240101 000000"
+  type: timestamp
+  format: YYYY-MM-DD
+- field: deadline
+  range: "20240110 000000"
+  type: timestamp
+  format: YYYY-MM-DD
+- field: estimate
+  range: 10
+- field: consumed
+  range: 5
+- field: left
+  range: 0
+- field: status
+  range: done
+- field: closedReason
+  range: done
+- field: isParent
+  range: 0
+- field: deleted
+  range: 0
+...

@@ -1425,7 +1425,7 @@ class metricModel extends model
         return $this->dao->select('id, name')->from(TABLE_PROJECT)
             ->where('deleted')->eq(0)
             ->andWhere('type')->eq('project')
-            ->andWhere('model')->in(array('waterfall', 'waterfallplus'))
+            ->andWhere('model')->in(array('waterfall', 'waterfallplus', 'ipd'))
             ->andWhere("vision LIKE '%{$vision}%'", true)
             ->orWhere("vision")->isNull()->markRight(1)
             ->fetchPairs();
