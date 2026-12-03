@@ -1543,20 +1543,16 @@
         }
         if(getUrlID(url) === 'index-index') return top.location.href = url;
 
-        /*
-         * TODO【跨应用 openPage 补充来源】
-         * 改动：调用方未传 options.source 时，补充当前入口页来源。
-         * 逻辑：跨应用 openPage 在目标 iframe 执行请求，全局钩子取不到入口页来源；
-         *       需在调用方帧补来源，规则与 addSourceToAjax 一致。
-         * 设计（伪代码）：
-         *   if(!options.source)
-         *   {
-         *       source = window.formAutoSaveSource
-         *           || (currentModule 不是 index 且 currentMethod 不是 create ? config.sourceKey : '');
-         *       if(source) options = merge(options, {source});
-         *   }
-         * 影响：Bug 详情转研发需求、转任务，待办转换，地盘反馈转任务。
-         */
+        options = options || {};
+        if(!options.source)
+        {
+            const currentConfig = window.config || config;
+            const pageSource    = currentConfig.currentMethod === 'create' ? '' : currentConfig.sourceKey;
+            const source        = window.formAutoSaveSource
+                || (currentConfig.currentModule === 'index' ? '' : pageSource)
+                || '';
+            if(source) options = $.extend({}, options, {source: source});
+        }
         return $.apps.openApp(url, $.extend({code: appCode, forceReload: true}, options));
     }
 
@@ -2217,17 +2213,12 @@
 
         initZinbar();
 
-        /*
-         * TODO【新应用 iframe 首次加载携带来源】
-         * 改动：首次 loadPage 读取 window.defaultAppSource 并作为 source 传入。
-         * 逻辑：新 iframe 由 defaultAppUrl 发起首次加载，调用方 options 不参与请求。
-         * 设计（伪代码）：
-         *   defaultSource = window.defaultAppSource || '';
-         *   window.defaultAppSource = '';
-         *   loadPage(defaultAppUrl, defaultSource ? {source: defaultSource} : {});
-         * 影响：跨应用首次打开创建页；只影响首次请求。
-         */
-        if(window.defaultAppUrl) loadPage(window.defaultAppUrl);
+        if(window.defaultAppUrl)
+        {
+            const defaultSource = window.defaultAppSource || '';
+            window.defaultAppSource = '';
+            loadPage(window.defaultAppUrl, defaultSource ? {source: defaultSource} : {});
+        }
         if(isInAppTab)
         {
             const frameElement = window.frameElement;

@@ -3,13 +3,8 @@ namespace zin;
 
 set::zui(true);
 set::className('page-app');
-/*
- * TODO【新应用来源启动变量】
- * 改动：新增 window.defaultAppSource 变量，初值为空字符串。
- * 逻辑：应用 iframe 模板写入时替换该占位变量，供首次 loadPage 读取来源。
- * 影响：仅新应用 iframe 模板；未传入来源时保持空值。
- */
 jsVar('window.defaultAppUrl', $defaultUrl);
+jsVar('window.defaultAppSource', '');
 
 if(commonModel::isTutorialMode())
 {
