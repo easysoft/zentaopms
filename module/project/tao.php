@@ -1441,13 +1441,13 @@ class projectTao extends projectModel
     # 权限：无（内部方法）
     # 参照：batchShiftPlanDate 内 $outOf
     # 处理流程（伪代码）：
-    #   非零 begin 早于 min，或非零 end 晚于 max，返回 true。
+    #   非零 begin、end 分别与 min、max 比较，任一越界返回 true。
     # 边界：任一侧为零日期则该侧不比较。
     # 前端：无
     #endregion
     /**
-     * 判断一段起止是否超出允许范围。
-     * Check whether a date range falls outside the allowed range.
+     * 判断已设置的开始或完成日期是否超出允许范围。
+     * Check whether each set date falls outside the allowed range.
      *
      * @param  string $begin
      * @param  string $end
@@ -1459,6 +1459,8 @@ class projectTao extends projectModel
     protected function isShiftDateOutOf(string $begin, string $end, string $min, string $max): bool
     {
         if(!helper::isZeroDate($begin) && !helper::isZeroDate($min) && $begin < $min) return true;
+        if(!helper::isZeroDate($begin) && !helper::isZeroDate($max) && $begin > $max) return true;
+        if(!helper::isZeroDate($end)   && !helper::isZeroDate($min) && $end   < $min) return true;
         if(!helper::isZeroDate($end) && !helper::isZeroDate($max) && $end > $max) return true;
         return false;
     }
@@ -1628,7 +1630,7 @@ class projectTao extends projectModel
                 $filtered['closed'][] = 'task:' . $id;
                 continue;
             }
-            if(helper::isZeroDate($task->estStarted) || helper::isZeroDate($task->deadline))
+            if(helper::isZeroDate($task->estStarted) && helper::isZeroDate($task->deadline))
             {
                 $filtered['emptyDate'][] = 'task:' . $id;
                 continue;
@@ -1637,7 +1639,7 @@ class projectTao extends projectModel
             $execution = isset($executionList[$task->execution]) ? $executionList[$task->execution] : $project;
             $begin = $this->shiftDate($this->normalizeShiftDate($task->estStarted), $beginDays, $beginDirection, $unit, $project, $execution);
             $end   = $this->shiftDate($this->normalizeShiftDate($task->deadline), $endDays, $endDirection, $unit, $project, $execution);
-            if($begin > $end)
+            if(!helper::isZeroDate($begin) && !helper::isZeroDate($end) && $begin > $end)
             {
                 $filtered['dateOrder'][] = 'task:' . $id;
                 continue;
