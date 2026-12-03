@@ -1543,20 +1543,12 @@
         }
         if(getUrlID(url) === 'index-index') return top.location.href = url;
 
-        /*
-         * TODO【跨应用 openPage 补充来源】
-         * 改动：调用方未传 options.source 时，补充当前入口页来源。
-         * 逻辑：跨应用 openPage 在目标 iframe 执行请求，全局钩子取不到入口页来源；
-         *       需在调用方帧补来源，规则与 addSourceToAjax 一致。
-         * 设计（伪代码）：
-         *   if(!options.source)
-         *   {
-         *       source = window.formAutoSaveSource
-         *           || (currentModule 不是 index 且 currentMethod 不是 create ? config.sourceKey : '');
-         *       if(source) options = merge(options, {source});
-         *   }
-         * 影响：Bug 详情转研发需求、转任务，待办转换，地盘反馈转任务。
-         */
+        options = options || {};
+        if(!options.source)
+        {
+            const source = getCurrentPageSource();
+            if(source) options = $.extend({}, options, {source: source});
+        }
         return $.apps.openApp(url, $.extend({code: appCode, forceReload: true}, options));
     }
 
@@ -1595,13 +1587,31 @@
         $.apps.goBack(target, url, historyState);
     }
 
+    /**
+     * 获取当前页面的来源键。
+     * Get the source key of the current page.
+     *
+     * @returns {string}
+     */
+    function getCurrentPageSource()
+    {
+        const currentConfig = window.config || config;
+
+        /* index 页不作为来源。 */
+        if(currentConfig.currentModule === 'index') return '';
+
+        /* 创建页的 sourceKey 标识表单自身，不作为入口来源向下传递。 */
+        const pageSource = currentConfig.currentMethod === 'create' ? '' : currentConfig.sourceKey;
+        return window.formAutoSaveSource || pageSource || '';
+    }
+
     // #region
     // 入参：request 为 zui.Ajax 全局发送前钩子传入的请求对象
     // 权限：无（前端内部函数）
     // 参照：addRequestIDToAjax（同文件全局请求头补充写法）
     // 处理流程（伪代码）：
     //   request 或 headers 不存在则返回；
-    //   当前页面为 index 则返回；
+    //   当前页面为 index 则返回（由 getCurrentPageSource 统一判断）；
     //   创建页不读取自身 sourceKey，其他页面取 config.sourceKey；
     //   source 取 window.formAutoSaveSource 或页面来源，为空则返回；
     //   已存在 X-ZIN-Source 则返回；
@@ -1620,11 +1630,7 @@
     {
         if(!request || !request.headers) return;
 
-        const currentConfig = window.config || config;
-        if(currentConfig.currentModule === 'index') return;
-
-        const pageSource = currentConfig.currentMethod === 'create' ? '' : currentConfig.sourceKey;
-        const source = window.formAutoSaveSource || pageSource || '';
+        const source = getCurrentPageSource();
         if(!source) return;
 
         if(typeof request.headers.has === 'function')
@@ -1661,11 +1667,7 @@
             options.url = url;
         }
 
-        if(!options.source)
-        {
-            const currentConfig = window.config || config;
-            options.source = window.formAutoSaveSource || (currentConfig.currentModule === 'index' ? '' : currentConfig.sourceKey) || '';
-        }
+        if(!options.source) options.source = getCurrentPageSource();
 
         if(typeof url === 'string' && url.includes('#'))
         {
@@ -2217,17 +2219,12 @@
 
         initZinbar();
 
-        /*
-         * TODO【新应用 iframe 首次加载携带来源】
-         * 改动：首次 loadPage 读取 window.defaultAppSource 并作为 source 传入。
-         * 逻辑：新 iframe 由 defaultAppUrl 发起首次加载，调用方 options 不参与请求。
-         * 设计（伪代码）：
-         *   defaultSource = window.defaultAppSource || '';
-         *   window.defaultAppSource = '';
-         *   loadPage(defaultAppUrl, defaultSource ? {source: defaultSource} : {});
-         * 影响：跨应用首次打开创建页；只影响首次请求。
-         */
-        if(window.defaultAppUrl) loadPage(window.defaultAppUrl);
+        if(window.defaultAppUrl)
+        {
+            const defaultSource = window.defaultAppSource || '';
+            window.defaultAppSource = '';
+            loadPage(window.defaultAppUrl, defaultSource ? {source: defaultSource} : {});
+        }
         if(isInAppTab)
         {
             const frameElement = window.frameElement;

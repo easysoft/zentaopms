@@ -158,6 +158,18 @@ function isPostPageRequest(options)
 }
 
 /**
+ * 将值转换为内联脚本中的安全字符串字面量。
+ * Convert value to a safe string literal for inline script.
+ *
+ * @param {*} value
+ * @returns {string}
+ */
+function toJsStringLiteral(value)
+{
+    return JSON.stringify(value || '').replace(/</g, '\\u003c');
+}
+
+/**
  * 判断目标应用 iframe 是否已经可以加载页面。
  * Check whether the target app iframe is ready to load pages.
  *
@@ -427,20 +439,12 @@ function openApp(url, code, options)
         {
             const writeToDoc = () => {
                 iframe.contentDocument.open();
-                /*
-                 * TODO【新应用 iframe 注入来源启动变量】
-                 * 改动：写入 iframe 模板时，把 options.source 注入 window.defaultAppSource。
-                 * 逻辑：模板新增 defaultAppSource 占位变量；来源写入内联脚本前转义 <，
-                 *       并使用函数式 replace，避免 $& 等替换模式字符。
-                 * 设计（伪代码）：
-                 *   defaultSource = JSON.stringify(options.source || '').replace(/</g, '\u003c');
-                 *   html = frameContent
-                 *       .replace(defaultAppUrl 占位, defaultUrl)
-                 *       .replace(defaultAppSource 占位, defaultSource);
-                 * 影响：新应用首次加载；不改变 iframe 创建与页面渲染流程。
-                 */
-                const defaultUrl = isPost ? '' : url;
-                const html = apps.frameContent.replace('window.defaultAppUrl = ""', `window.defaultAppUrl = "${defaultUrl}"`);
+                const defaultUrl      = isPost ? '' : url;
+                const defaultSource   = toJsStringLiteral(options.source);
+                const defaultUrlValue = toJsStringLiteral(defaultUrl);
+                const html = apps.frameContent
+                    .replace('window.defaultAppUrl = ""', () => `window.defaultAppUrl = ${defaultUrlValue}`)
+                    .replace('window.defaultAppSource = ""', () => `window.defaultAppSource = ${defaultSource}`);
                 iframe.contentDocument.write(html);
                 iframe.contentDocument.close();
             };
