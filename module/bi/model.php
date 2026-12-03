@@ -3165,7 +3165,14 @@ class biModel extends model
             if($disableRun)
             {
                 $engineState = new olapEngineState($this->dao);
-                if($failed) $engineState->save(array_merge($engineState->get(), array('phase' => 'cleanup_pending')));
+                if($failed)
+                {
+                    $engineState->save(array_merge($engineState->get(), array(
+                        'phase'         => 'cleanup_pending',
+                        'lastErrorCode' => 'olap_trigger_cleanup_failed',
+                        'lastError'     => 'One or more triggers could not be removed.',
+                    )));
+                }
                 else $engineState->finishDisabling();
             }
             $this->logOlapSyncRun($run, $items, $status, 0, $failed ? 'olap_trigger_cleanup_failed' : '', $failed ? 'One or more triggers could not be removed.' : '');

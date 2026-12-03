@@ -105,7 +105,7 @@ class admin extends control
                 $engineState->beginEnabling();
                 try
                 {
-                    $runID = $this->bi->createOlapRun('enable', olapSyncConfig::coreTables());
+                    $runID = $this->bi->createOlapRun('enable', olapSyncConfig::activeTables());
                 }
                 catch(Throwable $e)
                 {
@@ -125,22 +125,21 @@ class admin extends control
             {
                 $engineState = new olapEngineState($this->dao);
                 $engineState->beginDisabling();
+                set_time_limit(0);
+                ignore_user_abort(true);
+                session_write_close();
                 try
                 {
                     $runID = $this->bi->createOlapRun('disable', array_keys($this->bi->getOlapTableStates()));
+                    $result = $this->bi->processOlapRun($runID);
                 }
                 catch(Throwable $e)
                 {
-                    $engineState->save(array_merge($engineState->get(), array('phase' => 'cleanup_pending', 'lastErrorCode' => 'olap_disable_queue_failed', 'lastError' => $e->getMessage())));
-                    return $this->send(array('result' => 'fail', 'message' => $this->lang->admin->olap->disableQueueFailed));
+                    $engineState->save(array_merge($engineState->get(), array('phase' => 'cleanup_pending', 'lastErrorCode' => 'olap_disable_failed', 'lastError' => $e->getMessage())));
+                    return $this->send(array('result' => 'fail', 'message' => $this->lang->admin->olap->disableFailed));
                 }
-                if(!$this->enqueueOlapTask($runID))
-                {
-                    $this->bi->failOlapRun($runID, 'olap_queue_enqueue_failed', 'OLAP queue task could not be created.');
-                    $engineState->save(array_merge($engineState->get(), array('phase' => 'cleanup_pending', 'lastErrorCode' => 'olap_queue_enqueue_failed', 'lastError' => 'OLAP queue task could not be created.')));
-                    return $this->send(array('result' => 'fail', 'message' => $this->lang->admin->olap->disableWorkerStartFailed, 'runID' => $runID, 'queued' => true));
-                }
-                return $this->send(array('result' => 'success', 'message' => $this->lang->admin->olap->disableQueued, 'runID' => $runID, 'load' => true));
+                if(($result['result'] ?? '') !== 'success') return $this->send(array('result' => 'fail', 'message' => $this->lang->admin->olap->disableFailed, 'runID' => $runID, 'load' => true));
+                return $this->send(array('result' => 'success', 'message' => $this->lang->admin->olap->disableCompleted, 'runID' => $runID, 'load' => true));
             }
             if($dataRootChanged)
             {
@@ -360,6 +359,7 @@ class admin extends control
         if($failed && !$changed && !$runTables) return $this->send(array('result' => 'fail', 'message' => $this->lang->admin->olap->syncStatusSaveFailed, 'failed' => array_keys($failed)));
 
         $runID = '';
+        $queueFailed = false;
         if($runTables && (new olapEngineState($this->dao))->engine() === 'duckdb')
         {
             try
@@ -369,15 +369,17 @@ class admin extends control
                 if(!$this->enqueueOlapTask($runID))
                 {
                     $this->bi->failOlapRun($runID, 'olap_queue_enqueue_failed', 'OLAP queue task could not be created.');
-                    return $this->send(array('result' => 'fail', 'message' => $this->lang->admin->olap->workerStartFailed, 'runID' => $runID, 'queued' => true, 'changed' => $changed, 'failed' => array_keys($failed)));
+                    $queueFailed = true;
                 }
             }
             catch(Throwable $e)
             {
+                error_log('OLAP sync trigger queue failed: ' . $e->getMessage());
                 return $this->send(array('result' => 'fail', 'message' => $this->lang->admin->olap->syncTriggerQueueFailed, 'failed' => array_keys($failed)));
             }
         }
 
+        if($queueFailed) return $this->send(array('result' => 'fail', 'message' => $this->lang->admin->olap->workerStartFailed, 'runID' => $runID, 'queued' => true, 'changed' => $changed, 'failed' => array_keys($failed)));
         $message = $failed ? sprintf($this->lang->admin->olap->tablePolicyPartial, count($changed), count($failed)) : $this->lang->admin->olap->syncStatusSaved;
         return $this->send(array('result' => 'success', 'message' => $message, 'changed' => $changed, 'failed' => array_keys($failed), 'runID' => $runID, 'load' => true));
     }
@@ -423,6 +425,7 @@ class admin extends control
         if($failed && !$changed) return $this->send(array('result' => 'fail', 'message' => $this->lang->admin->olap->syncStatusSaveFailed, 'failed' => array_keys($failed)));
 
         $runID = '';
+        $queueFailed = false;
         if($runTables)
         {
             try
@@ -432,15 +435,17 @@ class admin extends control
                 if(!$this->enqueueOlapTask($runID))
                 {
                     $this->bi->failOlapRun($runID, 'olap_queue_enqueue_failed', 'OLAP queue task could not be created.');
-                    return $this->send(array('result' => 'fail', 'message' => $this->lang->admin->olap->workerStartFailed, 'runID' => $runID, 'queued' => true, 'changed' => $changed, 'failed' => array_keys($failed)));
+                    $queueFailed = true;
                 }
             }
             catch(Throwable $e)
             {
+                error_log('OLAP trigger disable queue failed: ' . $e->getMessage());
                 return $this->send(array('result' => 'fail', 'message' => $this->lang->admin->olap->syncTriggerQueueFailed, 'failed' => array_keys($failed)));
             }
         }
 
+        if($queueFailed) return $this->send(array('result' => 'fail', 'message' => $this->lang->admin->olap->workerStartFailed, 'runID' => $runID, 'queued' => true, 'changed' => $changed, 'failed' => array_keys($failed)));
         $message = $failed ? sprintf($this->lang->admin->olap->tablePolicyPartial, count($changed), count($failed)) : $this->lang->admin->olap->syncStatusSaved;
         return $this->send(array('result' => 'success', 'message' => $message, 'changed' => $changed, 'failed' => array_keys($failed), 'runID' => $runID, 'load' => true));
     }
@@ -462,6 +467,7 @@ class admin extends control
         $current = $engineState->get();
         $runID = '';
         $transitionRetry = false;
+        $queueFailed = false;
         try
         {
             $this->loadModel('bi');
@@ -469,7 +475,7 @@ class admin extends control
             {
                 $transitionRetry = true;
                 $engineState->beginEnabling();
-                $tables = olapSyncConfig::coreTables();
+                $tables = olapSyncConfig::activeTables();
                 if(!in_array($table, $tables, true)) $tables[] = $table;
                 $runID = $this->bi->createOlapRun('enable', $tables);
             }
@@ -481,15 +487,17 @@ class admin extends control
             {
                 $this->bi->failOlapRun($runID, 'olap_queue_enqueue_failed', 'OLAP queue task could not be created.');
                 if($transitionRetry) $engineState->fail('olap_queue_enqueue_failed', 'OLAP queue task could not be created.');
-                return $this->send(array('result' => 'fail', 'message' => $this->lang->admin->olap->workerStartFailed, 'runID' => $runID, 'queued' => true));
+                $queueFailed = true;
             }
         }
         catch(Throwable $e)
         {
+            error_log('OLAP trigger retry queue failed: ' . $e->getMessage());
             if($runID !== '') $this->bi->failOlapRun($runID, 'olap_trigger_retry_failed', $e->getMessage());
             if($transitionRetry) $engineState->fail('olap_trigger_retry_failed', $e->getMessage());
             return $this->send(array('result' => 'fail', 'message' => $this->lang->admin->olap->retryTriggerFailed));
         }
+        if($queueFailed) return $this->send(array('result' => 'fail', 'message' => $this->lang->admin->olap->workerStartFailed, 'runID' => $runID, 'queued' => true));
         return $this->send(array('result' => 'success', 'message' => $this->lang->admin->olap->retryTriggerQueued, 'runID' => $runID, 'load' => true));
     }
 
@@ -504,11 +512,39 @@ class admin extends control
     {
         session_write_close();
 
-        $runtime = $this->app->service('olap')->ensureRuntime();
+        $olap    = $this->app->service('olap');
+        $runtime = $olap->ensureRuntime();
         if(!empty($runtime['error']))
         {
-            error_log('OLAP queue is unavailable: ' . (string)$runtime['error']);
-            return false;
+            $error = (string)$runtime['error'];
+            $recoverable = str_contains($error, 'apply_failed')
+                || str_contains($error, 'OLAP service readiness timeout')
+                || str_contains($error, 'OLAP service exited before becoming healthy');
+            if(!$recoverable)
+            {
+                error_log('OLAP queue is unavailable: ' . $error);
+                return false;
+            }
+
+            $deadline = microtime(true) + 5;
+            $ready    = false;
+            do
+            {
+                $status = $olap->managerStatus(2);
+                $service = is_array($status['service'] ?? null) ? $status['service'] : array();
+                $queue   = is_array($status['queue'] ?? null) ? $status['queue'] : array();
+                $ready   = !empty($service['healthy']) && !empty($queue['enabled']) && !empty($queue['healthy']);
+                if($ready) break;
+                usleep(200000);
+            }
+            while(microtime(true) < $deadline);
+
+            if(!$ready)
+            {
+                error_log('OLAP queue is unavailable after runtime recovery: ' . $error);
+                return false;
+            }
+            error_log('OLAP runtime recovered while queueing task: ' . $error);
         }
 
         $this->loadModel('bi');

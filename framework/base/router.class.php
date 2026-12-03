@@ -1298,7 +1298,7 @@ class baseRouter
         $isSessionToken  = str_starts_with($requestApiToken, 'ss_');
         $isRejectedToken = $apiMode && $requestApiToken !== '' && !$isLongApiToken && !$isSessionToken;
 
-        /* 非 at_ / ss_ 的历史 API Token 不再兼容 apisession。 */
+        /* API 仅支持 at_ 长期 Token 和 ss_ Session Token；其他 Token 不进行 Session 认证。 */
         if($isRejectedToken)
         {
             $_SESSION        = array();
@@ -1324,13 +1324,10 @@ class baseRouter
             return;
         }
 
-        /* API login and ss_ session tokens keep the existing Session behavior. */
-        $useToken = $apiMode && !$isSessionToken;
-
-        if(ini_get('session.save_handler') == 'files' || $useToken)
+        /* API login and ss_ session tokens use the standard Session handler. */
+        if(ini_get('session.save_handler') == 'files')
         {
-            $sessionPathEnv = $useToken ? 'ZT_APISESSION_PATH' : 'ZT_SESSION_PATH';
-            $savePath       = getenv($sessionPathEnv) ?: $this->getTmpRoot() . ($useToken ? 'apisession' : 'session');
+            $savePath = getenv('ZT_SESSION_PATH') ?: $this->getTmpRoot() . 'session';
             if(!is_dir($savePath)) mkdir($savePath, 0777, true);
 
             if(is_writable($savePath))
@@ -1349,9 +1346,6 @@ class baseRouter
         session_name($sessionName);
         session_set_cookie_params(0, $this->config->webRoot, '', $this->config->cookieSecure, true);
 
-        /* 设置API 会话不过期；此时 $app 与 RUN_MODE 尚未就绪，gc() 无法识别 API 请求。 */
-        /* Set API session not expired; at this time, $app and RUN_MODE are not ready, gc() cannot recognize API requests. */
-        if($useToken) ini_set('session.gc_probability', '0');
         if(!session_id()) session_start();
 
         $this->sessionID = isset($ztSessionHandler) ? $ztSessionHandler->getSessionID() : session_id();
@@ -4237,9 +4231,6 @@ class ztSessionHandler implements SessionHandlerInterface
         $sessFile = $this->getSessionFile($id);
         if(!$sessFile) return true;
 
-        /* 带 token 的请求第一次 `session_start()` 会生成一个随机会话 ID，`write()` 会把它写成一个空文件。此行保证 API 会话目录不会每个请求新增一个永不回收的空文件。 */
-        /* A request with a token will first start a random session, and the API session directory will not be recycled, and the empty session cannot be written to disk. */
-        if($sessData === '' && !is_file($sessFile)) return true;
         if(!is_file($sessFile) && !touch($sessFile)) return true;
         if(!is_writable($sessFile)) return true;
         if(md5_file($sessFile) == md5($sessData))
@@ -4278,10 +4269,6 @@ class ztSessionHandler implements SessionHandlerInterface
     #[\ReturnTypeWillChange]
     public function gc($maxlifeTime): int|false
     {
-        /* API session never expires. */
-        global $config;
-        if((helper::isApiRequest()) || isset($_GET[$config->sessionVar])) return 0;
-
         $time  = time();
         $count = 0;
         foreach(glob("{$this->sessSavePath}/sess_*") as $fileName)

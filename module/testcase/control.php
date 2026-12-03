@@ -392,6 +392,8 @@ class testcase extends control
         $this->view->customFields = $customFields;
         $this->view->showFields   = $this->config->testcase->custom->createFields;
 
+        $this->view->extras       = $extras;
+
         $extras = str_replace(array(',', ' '), array('&', ''), $extras);
         parse_str($extras, $output);
 

@@ -67,6 +67,13 @@ class pageBase extends wg
         $jsConfig->zin           = !empty($zinMode) ? $zinMode : true;
         $jsConfig->maxUploadSize = ini_get('upload_max_filesize');
 
+        $sourceModule = !empty($jsConfig->rawModule) ? $jsConfig->rawModule : $jsConfig->currentModule;
+        $sourceMethod = !empty($jsConfig->rawMethod) ? $jsConfig->rawMethod : $jsConfig->currentMethod;
+        $sourceParams = !empty($app->rawParams) ? $app->rawParams : $app->getParams();
+        $commonModel  = $app->control->loadModel('common');
+        $sourceKey    = $commonModel->getPageSourceKey($sourceModule, $sourceMethod, $sourceParams);
+        if($sourceKey !== '') $jsConfig->sourceKey = $sourceKey;
+
         $headImports = array();
         $faviconUrl  = $webRoot . 'favicon.ico';
         if($config->edition == 'gitfox' && !empty($config->gitfox->logoImg)) $faviconUrl = $webRoot . 'theme/default/images/main/' . $config->gitfox->logoImg;

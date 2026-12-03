@@ -689,6 +689,16 @@ class project extends control
         $result = $this->project->batchShiftPlanDate((int)$projectID, $executionIdList, $taskIdList, (string)$this->post->beginDirection, (int)$beginDays, (string)$this->post->endDirection, (int)$endDays, (string)$this->post->unit);
         if($result['result'] == 'fail') return $this->sendError($result['message']);
 
+        /*
+          TODO【项目-批量修改计划日期-透传过滤提示】
+          现状：控制器只透传 message；部分成功时过滤原因混在成功消息中，前端无法判断是否需要单独提示。
+          设计（伪代码）：
+            $warningMessage = zget($result, 'warningMessage', '');
+            return $this->sendSuccess(array('message' => $result['message'], 'warningMessage' => $warningMessage, 'load' => true, 'closeModal' => true));
+          备注：
+            - fail 分支保持原样，全部过滤时继续走错误弹窗。
+            - message 字段保持不变，新增字段仅供本次弹窗交互使用。
+        */
         return $this->sendSuccess(array('message' => $result['message'], 'load' => true, 'closeModal' => true));
     }
 

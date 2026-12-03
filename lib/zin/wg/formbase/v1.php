@@ -196,6 +196,32 @@ class formBase extends wg
                     if(!empty($objectID)) $autoSaveConfig['objectID'] = $objectID;
                 }
 
+                if($app->rawMethod === 'create' && !empty($autoSaveConfig['sourceBinding']))
+                {
+                    $sourceParams = $app->getParams();
+                    $globalKey    = $app->control->loadModel('common')->getAutoSaveGlobalSource($sourceParams);
+                    if($globalKey === 'global')
+                    {
+                        unset($autoSaveConfig['sourceKey']);
+                        $autoSaveConfig['globalEntry'] = true;
+                    }
+                    else
+                    {
+                        unset($autoSaveConfig['globalEntry']);
+                        $header = isset($_SERVER['HTTP_X_ZIN_SOURCE']) ? (string)$_SERVER['HTTP_X_ZIN_SOURCE'] : '';
+                        if($header !== '') $autoSaveConfig['sourceKey'] = $header;
+                    }
+
+                    if($app->rawModule === 'story')
+                    {
+                        $storyType = $sourceParams['storyType'] ?? '';
+                        if($storyType !== '')
+                        {
+                            $autoSaveConfig['formId'] = 'form-story-create-' . strtolower((string)$storyType);
+                        }
+                    }
+                }
+
                 $props = array_merge($props, zui::create('zentaoAjaxForm', array('autoSave' => $autoSaveConfig)));
             }
         }

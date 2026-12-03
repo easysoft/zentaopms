@@ -464,6 +464,9 @@ class header extends wg
                 case 'testcase':
                     $params = "productID=$productID&branch=&moduleID=0&from=&param=0&storyID=0&extras=from=global";
                     break;
+                case 'feedback':
+                    $params = "extras=from=global";
+                    break;
                 case 'execution':
                     $projectID = isset($_SESSION['project']) ? $_SESSION['project'] : 0;
                     $params = "projectID={$projectID}&executionID=0&copyExecutionID=0&planID=0&confirm=no&productID=0&extra=from=global";

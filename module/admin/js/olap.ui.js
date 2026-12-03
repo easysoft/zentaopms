@@ -4,6 +4,27 @@ window.olapRunItemsSignature = null;
 window.olapHealthRequestAt = 0;
 window.olapStatusFailureShown = false;
 
+window.retryOlapTrigger = function(table)
+{
+    $.ajax(
+    {
+        url: olapTriggerRetryURL,
+        type: 'POST',
+        data: {table: table},
+        dataType: 'json',
+        success: function(response)
+        {
+            if(response.result === 'success') return loadCurrentPage();
+            zui.Messager.danger(response.message || '');
+        },
+        error: function(xhr)
+        {
+            var message = xhr && xhr.responseJSON && xhr.responseJSON.message;
+            zui.Messager.danger(message || olapSyncStatusSaveFailed);
+        }
+    });
+};
+
 window.showOlapStatusFailure = function(message)
 {
     if(olapStatusFailureShown) return;
@@ -229,6 +250,19 @@ window.olapSelectedSyncTables = function()
     return olapSyncStatusCheckboxes().filter(':checked').map(function(){return $(this).val();}).get();
 };
 
+window.parseOlapSyncResponse = function(response)
+{
+    if(typeof response !== 'string') return response;
+    try
+    {
+        return JSON.parse(response);
+    }
+    catch(error)
+    {
+        return null;
+    }
+};
+
 window.submitOlapSyncAction = function(options)
 {
     if(olapSyncStatusPending) return;
@@ -250,6 +284,7 @@ window.submitOlapSyncAction = function(options)
         data: options.data(tables)
     }).done(function(response)
     {
+        response = parseOlapSyncResponse(response);
         if(!response || response.result !== 'success')
         {
             zui.Messager.show({type: 'danger', content: response && response.message || options.error, time: 3000});
@@ -261,7 +296,8 @@ window.submitOlapSyncAction = function(options)
     }).fail(function(xhr)
     {
         var message = options.error;
-        if(xhr.responseJSON && xhr.responseJSON.message) message = xhr.responseJSON.message;
+        var response = parseOlapSyncResponse(xhr.responseJSON || xhr.responseText);
+        if(response && response.message) message = response.message;
         zui.Messager.show({type: 'danger', content: message, time: 3000});
     }).always(function()
     {

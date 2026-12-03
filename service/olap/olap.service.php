@@ -38,6 +38,17 @@ class olapService
     public function __construct(object $app)
     {
         $this->app = $app;
+        $this->refreshConfiguration();
+    }
+
+    /**
+     * 刷新当前请求的 OLAP 配置与动态表目录。
+     *
+     * @access public
+     * @return void
+     */
+    public function refreshConfiguration(): void
+    {
         olapConfig::configure($this->app->config->bi->olap ?? null);
         $syncIntervalMinutes = isset($this->app->config->bi->olap->syncInterval) ? (int)$this->app->config->bi->olap->syncInterval : 0;
         olapSyncConfig::configure(
@@ -469,6 +480,7 @@ class olapService
     public function verifyCaptureTriggers(): array
     {
         $result = array();
+        $broken = null;
         foreach($this->syncState()->all() as $table => $row)
         {
             if(!in_array((string)($row->enabledPolicy ?? 'disabled'), array('core', 'on_demand'), true)) continue;
@@ -490,11 +502,64 @@ class olapService
             if(empty($verified['valid']))
             {
                 $errorCode = (string)($verified['error'] ?? 'olap_trigger_missing');
-                $this->syncState()->triggerState($table, 'error', null, $errorCode, 'Expected trigger is missing.');
-                $this->engineState()->captureBroken($errorCode, 'Missing trigger for ' . $table);
+                $missing   = array_values(array_filter(array_map('strval', (array)($verified['missing'] ?? array()))));
+                if($errorCode === 'olap_trigger_missing')
+                {
+                    $message = 'Expected trigger is missing for ' . $table;
+                    if($missing) $message .= ': ' . implode(', ', $missing);
+                    $message .= '.';
+                }
+                else
+                {
+                    $message = 'Trigger verification failed for ' . $table . ': ' . $errorCode;
+                }
+                $this->syncState()->triggerState($table, 'error', null, $errorCode, $message);
+                if($broken === null) $broken = array('code' => $errorCode, 'message' => $message);
             }
         }
+        if($broken !== null) $this->switchCaptureBrokenToBusiness($broken['code'], $broken['message']);
         return $result;
+    }
+
+    /**
+     * 采集链路损坏时同步降级到业务库并清理触发器。
+     *
+     * @param  string $code
+     * @param  string $message
+     * @access private
+     * @return bool
+     */
+    private function switchCaptureBrokenToBusiness(string $code, string $message): bool
+    {
+        $engineState = $this->engineState();
+        $engineState->captureBroken($code, $message);
+
+        try
+        {
+            $cleanup = $this->removeCaptureTriggers();
+        }
+        catch(Throwable $e)
+        {
+            $cleanup = array('__global__' => array('result' => 'failed', 'error' => 'olap_trigger_cleanup_failed', 'message' => $e->getMessage()));
+        }
+
+        $failed = isset($cleanup['__global__']);
+        foreach($cleanup as $item)
+        {
+            if(($item['result'] ?? 'success') !== 'success') $failed = true;
+        }
+
+        $state = $engineState->get();
+        $state['activeEngine'] = 'business';
+        $state['desiredEngine'] = 'business';
+        $state['phase'] = $failed ? 'cleanup_pending' : 'idle_business';
+        if($failed)
+        {
+            $state['lastErrorCode'] = 'olap_trigger_cleanup_failed';
+            $state['lastError'] = substr($message . ' Trigger cleanup failed after switching to the business database.', 0, 1000);
+        }
+        $engineState->save($state);
+        return !$failed;
     }
 
     /**
@@ -988,7 +1053,7 @@ class olapService
             {
                 $this->lastQueryGate = $gate;
                 $code = (string)($gate['code'] ?? 'olap_table_syncing');
-                if($code === 'olap_capture_broken') $this->engineState()->captureBroken($code, json_encode($gate, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+                if($code === 'olap_capture_broken') $this->switchCaptureBrokenToBusiness($code, json_encode($gate, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
                 if($code === 'olap_table_syncing') $this->markSynchronizingResponse($gate);
                 $this->setQueryError($code . ': ' . json_encode($gate, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), $sql);
             }
@@ -1482,10 +1547,7 @@ class olapService
 
     private function triggerProvisioner(): olapTriggerProvisioner
     {
-        return $this->triggerProvisioner ??= new olapTriggerProvisioner(
-            $this->app->dao,
-            olapTriggerFactory::fromApp($this->app)
-        );
+        return $this->triggerProvisioner ??= olapTriggerProvisioner::fromApp($this->app);
     }
 
     private function captureSpec(string $table): ?array

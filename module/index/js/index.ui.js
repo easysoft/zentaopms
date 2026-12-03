@@ -158,6 +158,18 @@ function isPostPageRequest(options)
 }
 
 /**
+ * 将值转换为内联脚本中的安全字符串字面量。
+ * Convert value to a safe string literal for inline script.
+ *
+ * @param {*} value
+ * @returns {string}
+ */
+function toJsStringLiteral(value)
+{
+    return JSON.stringify(value || '').replace(/</g, '\\u003c');
+}
+
+/**
  * 判断目标应用 iframe 是否已经可以加载页面。
  * Check whether the target app iframe is ready to load pages.
  *
@@ -427,8 +439,12 @@ function openApp(url, code, options)
         {
             const writeToDoc = () => {
                 iframe.contentDocument.open();
-                const defaultUrl = isPost ? '' : url;
-                const html = apps.frameContent.replace('window.defaultAppUrl = ""', `window.defaultAppUrl = "${defaultUrl}"`);
+                const defaultUrl      = isPost ? '' : url;
+                const defaultSource   = toJsStringLiteral(options.source);
+                const defaultUrlValue = toJsStringLiteral(defaultUrl);
+                const html = apps.frameContent
+                    .replace('window.defaultAppUrl = ""', () => `window.defaultAppUrl = ${defaultUrlValue}`)
+                    .replace('window.defaultAppSource = ""', () => `window.defaultAppSource = ${defaultSource}`);
                 iframe.contentDocument.write(html);
                 iframe.contentDocument.close();
             };

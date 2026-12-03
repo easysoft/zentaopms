@@ -3306,6 +3306,9 @@ eof;
                 case 'testcase':
                     $params = "productID=$productID&branch=&moduleID=0&from=&param=0&storyID=0&extras=from=global";
                     break;
+                case 'feedback':
+                    $params = "extras=from=global";
+                    break;
                 case 'execution':
                     $projectID = isset($_SESSION['project']) ? $_SESSION['project'] : 0;
                     $params = "projectID={$projectID}&executionID=0&copyExecutionID=0&planID=0&confirm=no&productID=0&extra=from=global";
@@ -4140,6 +4143,120 @@ EOF;
             $this->app->user->rights['rights']        = $rights;
             $_SESSION['user']->rights['rights'] = $rights;
         }
+    }
+
+    // #region
+    // 入参：$module 原始模块名（$app->rawModule）、$method 原始方法名（$app->rawMethod）、
+    //       $params 原始参数数组（$app->rawParams 或 $app->getParams()）
+    // 权限：无（内部方法，页面渲染时调用）
+    // 参照：pagebase::build() 的 config 输出；commonModel 中读取 $app->rawModule 的既有写法
+    // 处理流程（伪代码）：
+    //   $id = 0;
+    //   if(!empty($params)) 取 reset($params)，为数字且大于 0 时赋给 $id;
+    //   if($id === 0) $id = $this->getPageSourceId($module);
+    //   $vision = $this->config->vision;
+    //   return strtolower("{$vision}-{$module}-{$method}-{$id}");
+    // 边界：参数为空 -> 走页面对象解析；首参为 0 或非数字 -> 走页面对象解析；
+    //       页面对象不存在 -> 0；模块或方法含大写 -> 统一转小写。
+    // 前端：无（结果由 pagebase 写入 window.config.sourceKey）。
+    // 说明：工作界面取 config->vision，与页面左下角 #visionSwitcher 的当前值一致；
+    //       同一模块、方法、ID 在不同工作界面下生成不同来源键。
+    // #endregion
+    /**
+     * 计算当前页面的来源键。
+     * Build the source key of the current page.
+     *
+     * @param  string $module
+     * @param  string $method
+     * @param  array  $params
+     * @access public
+     * @return string
+     */
+    public function getPageSourceKey(string $module, string $method, array $params): string
+    {
+        $id = 0;
+        if(!empty($params))
+        {
+            $first = reset($params);
+            if(is_numeric($first) && (int)$first > 0) $id = (int)$first;
+        }
+
+        if($id === 0) $id = $this->getPageSourceId($module);
+
+        $vision = strtolower((string)$this->config->vision);
+        return strtolower("{$vision}-{$module}-{$method}-{$id}");
+    }
+
+    // #region
+    // 入参：$module 原始模块名（由 getPageSourceKey 传入）
+    // 权限：无（内部方法，由 getPageSourceKey 调用）
+    // 参照：commonModel::getWorkspaceInfo 中读取 $app->cookie、$app->tab 的写法
+    // 处理流程（伪代码）：
+    //   global $app; $view = $app->control->view ?? null;
+    //   execution -> $view->executionID；product -> $view->productID；
+    //   project -> $view->projectID；program -> $view->programID；
+    //   bug、testcase -> $app->session->product；
+    //   其他模块 -> 0。
+    // 边界：视图对象或属性不存在 -> 0；会话产品为空 -> 0；模块名按传入原值比较。
+    // 前端：无（仅服务端计算来源键）。
+    // #endregion
+    /**
+     * 读取页面对象 ID。
+     * Get the page object ID.
+     *
+     * @param  string $module
+     * @access protected
+     * @return int
+     */
+    protected function getPageSourceId(string $module): int
+    {
+        global $app;
+
+        $view = $app->control->view ?? null;
+
+        if($module === 'execution') return (int)($view->executionID ?? 0);
+        if($module === 'product')   return (int)($view->productID ?? 0);
+        if($module === 'project')   return (int)($view->projectID ?? 0);
+        if($module === 'program')   return (int)($view->programID ?? 0);
+        if(in_array($module, array('bug', 'testcase'), true)) return (int)($app->session->product ?? 0);
+
+        return 0;
+    }
+
+    // #region
+    // 入参：$params 当前请求参数数组（$app->getParams()）
+    // 权限：无（内部方法，创建页渲染时调用）
+    // 参照：commonModel 中解析 extras 的既有写法（str_replace + parse_str）
+    // 处理流程（伪代码）：
+    //   foreach(array('extras', 'extra', 'cardPosition') as $key)
+    //       参数项为空则跳过；
+    //       把逗号、空格替换为 & 后 parse_str；
+    //       解析结果 from 严格等于 global 时返回 'global'；
+    //   遍历结束返回 'other'。
+    // 边界：三个参数项都为空 -> other；from 为其他值 -> other；
+    //       参数不是字符串 -> 先转字符串；同一项含多个 from 时以 parse_str 结果为准。
+    // 前端：无（结果写入创建页 autoSave 配置的 globalEntry）。
+    // 说明：空实现返回空串，实现阶段按伪代码返回 global 或 other。
+    // #endregion
+    /**
+     * 读取全局入口标记。
+     * Get the global entry marker.
+     *
+     * @param  array $params
+     * @access public
+     * @return string
+     */
+    public function getAutoSaveGlobalSource(array $params): string
+    {
+        foreach(array('extras', 'extra', 'cardPosition') as $key)
+        {
+            if(empty($params[$key])) continue;
+
+            $extra = str_replace(array(',', ' '), array('&', ''), (string)$params[$key]);
+            parse_str($extra, $parsed);
+            if(isset($parsed['from']) && $parsed['from'] === 'global') return 'global';
+        }
+        return 'other';
     }
 
     /**

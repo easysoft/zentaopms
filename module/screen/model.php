@@ -316,6 +316,7 @@ class screenModel extends model
         }
         else
         {
+            if($type == 'chart') $chart->sql = $this->setFilterSQL($chart);
             $component = $this->getChartOption($chart, $component, $filters);
         }
         if($type == 'chart') $component = $this->getAxisRotateOption($chart, $component);
@@ -2347,16 +2348,15 @@ class screenModel extends model
         {
             if($chart->sql)
             {
-                $settings = json_decode($chart->settings);
+                $sourceData = array();
+                $settings   = json_decode($chart->settings);
                 if($settings and isset($settings->metric))
                 {
-                    $dimensions = array($settings->group[0]->name, $settings->metric[0]->field);
-                    $sourceData = array();
-
                     $sql     = $this->setFilterSQL($chart);
                     $results = $this->bi->queryWithDriver($chart->driver, $sql);
-                    $group = $settings->group[0]->field;
+                    $group   = $settings->group[0]->field;
 
+                    $dimensions = array($settings->group[0]->name, $settings->metric[0]->field);
                     $groupCount = array();
                     foreach($results as $result)
                     {
