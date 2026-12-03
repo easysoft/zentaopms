@@ -1471,7 +1471,9 @@ class userModel extends model
         $this->dao->update(TABLE_USER)
             ->set("locked = CASE WHEN fails + 1 >= {$failTimes} THEN '{$now}' ELSE NULL END")
             ->set("fails = CASE WHEN fails + 1 >= {$failTimes} THEN 0 ELSE fails + 1 END")
-            ->where('account')->eq($account)->exec();
+            ->where('account')->eq($account)
+            ->andWhere('locked')->isNULL()
+            ->exec();
 
         $user = $this->dao->select('fails,locked')->from(TABLE_USER)->where('account')->eq($account)->fetch();
         if(empty($user->locked)) return (int)$user->fails;
