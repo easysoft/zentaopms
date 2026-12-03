@@ -1453,19 +1453,24 @@ class userModel extends model
         if(!validater::checkAccount($account)) return 0;
 
         /* Save session fails. */
+        $failTimes     = $this->config->user->failTimes;
         $sessionFails  = (int)$this->session->loginFails;
         $sessionFails += 1;
         $this->session->set('loginFails', $sessionFails);
-        if($sessionFails >= $this->config->user->failTimes) $this->session->set("{$account}.loginLocked", date('Y-m-d H:i:s'));
+        if($sessionFails >= $failTimes) $this->session->set("{$account}.loginLocked", date('Y-m-d H:i:s'));
 
         $user = $this->dao->select('fails')->from(TABLE_USER)->where('account')->eq($account)->fetch();
         if(empty($user)) return 0;
 
-        $now       = date('Y-m-d H:i:s');
-        $failTimes = max(1, (int)$this->config->user->failTimes);
+        $now = date('Y-m-d H:i:s');
+
+        /*
+         * 1、如果已失败次数大于系统设置的允许失败次数，则设置locked时间为当前时间，否则设置为NULL。
+         * 2、如果已失败次数小于系统设置的允许失败次数，则设置fails增加一次，否则设置为0。
+         */
         $this->dao->update(TABLE_USER)
-            ->set("fails = CASE WHEN fails + 1 >= {$failTimes} THEN 0 ELSE fails + 1 END")
             ->set("locked = CASE WHEN fails + 1 >= {$failTimes} THEN '{$now}' ELSE NULL END")
+            ->set("fails = CASE WHEN fails + 1 >= {$failTimes} THEN 0 ELSE fails + 1 END")
             ->where('account')->eq($account)->exec();
 
         $user = $this->dao->select('fails,locked')->from(TABLE_USER)->where('account')->eq($account)->fetch();
