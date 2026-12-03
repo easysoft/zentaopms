@@ -1546,11 +1546,7 @@
         options = options || {};
         if(!options.source)
         {
-            const currentConfig = window.config || config;
-            const pageSource    = currentConfig.currentMethod === 'create' ? '' : currentConfig.sourceKey;
-            const source        = window.formAutoSaveSource
-                || (currentConfig.currentModule === 'index' ? '' : pageSource)
-                || '';
+            const source = getCurrentPageSource();
             if(source) options = $.extend({}, options, {source: source});
         }
         return $.apps.openApp(url, $.extend({code: appCode, forceReload: true}, options));
@@ -1591,6 +1587,19 @@
         $.apps.goBack(target, url, historyState);
     }
 
+    /**
+     * 获取当前页面的来源键。
+     * Get the source key of the current page.
+     *
+     * @returns {string}
+     */
+    function getCurrentPageSource()
+    {
+        const currentConfig = window.config || config;
+        const pageSource    = currentConfig.currentModule === 'index' || currentConfig.currentMethod === 'create' ? '' : currentConfig.sourceKey;
+        return window.formAutoSaveSource || pageSource || '';
+    }
+
     // #region
     // 入参：request 为 zui.Ajax 全局发送前钩子传入的请求对象
     // 权限：无（前端内部函数）
@@ -1616,11 +1625,7 @@
     {
         if(!request || !request.headers) return;
 
-        const currentConfig = window.config || config;
-        if(currentConfig.currentModule === 'index') return;
-
-        const pageSource = currentConfig.currentMethod === 'create' ? '' : currentConfig.sourceKey;
-        const source = window.formAutoSaveSource || pageSource || '';
+        const source = getCurrentPageSource();
         if(!source) return;
 
         if(typeof request.headers.has === 'function')
@@ -1657,11 +1662,7 @@
             options.url = url;
         }
 
-        if(!options.source)
-        {
-            const currentConfig = window.config || config;
-            options.source = window.formAutoSaveSource || (currentConfig.currentModule === 'index' ? '' : currentConfig.sourceKey) || '';
-        }
+        if(!options.source) options.source = getCurrentPageSource();
 
         if(typeof url === 'string' && url.includes('#'))
         {

@@ -427,10 +427,11 @@ function openApp(url, code, options)
         {
             const writeToDoc = () => {
                 iframe.contentDocument.open();
-                const defaultUrl    = isPost ? '' : url;
-                const defaultSource = JSON.stringify(options.source || '').replace(/</g, '\\u003c');
+                const defaultUrl      = isPost ? '' : url;
+                const defaultSource   = JSON.stringify(options.source || '').replace(/</g, '\\u003c');
+                const defaultUrlValue = JSON.stringify(defaultUrl || '').replace(/</g, '\\u003c');
                 const html = apps.frameContent
-                    .replace('window.defaultAppUrl = ""', `window.defaultAppUrl = "${defaultUrl}"`)
+                    .replace('window.defaultAppUrl = ""', () => `window.defaultAppUrl = ${defaultUrlValue}`)
                     .replace('window.defaultAppSource = ""', () => `window.defaultAppSource = ${defaultSource}`);
                 iframe.contentDocument.write(html);
                 iframe.contentDocument.close();
