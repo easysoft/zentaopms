@@ -66,7 +66,7 @@ $config->entry->apiToken->dtable->fieldList['id']['sortType']    = true;
 $config->entry->apiToken->dtable->fieldList['id']['fixed']       = 'left';
 
 $config->entry->apiToken->dtable->fieldList['account']['name']     = 'account';
-$config->entry->apiToken->dtable->fieldList['account']['title']    = $lang->entry->account;
+$config->entry->apiToken->dtable->fieldList['account']['title']    = $lang->entry->apiTokenAccount;
 $config->entry->apiToken->dtable->fieldList['account']['type']     = 'user';
 $config->entry->apiToken->dtable->fieldList['account']['sortType'] = true;
 

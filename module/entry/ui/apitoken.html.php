@@ -30,7 +30,7 @@ featureBar
 
 jsVar('apiTokenCreatedTitle',  $lang->entry->apiTokenCreated);
 jsVar('apiTokenCreatedTip',    $lang->entry->apiTokenCreatedTip);
-jsVar('apiTokenAccountLabel',  $lang->entry->account);
+jsVar('apiTokenAccountLabel',  $lang->entry->apiTokenAccount);
 jsVar('apiTokenExpiresLabel',  $lang->entry->expiresDate);
 jsVar('apiTokenLabel',         $lang->entry->apiToken);
 jsVar('apiTokenCopyLabel',     $lang->entry->copy);

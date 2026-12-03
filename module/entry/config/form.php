@@ -23,4 +23,5 @@ $config->entry->form->edit['freePasswd'] = array('type' => 'int',    'required' 
 $config->entry->form->edit['desc']       = array('type' => 'string', 'required' => false, 'default' => '', 'control' => 'editor');
 
 $config->entry->form->apiToken['account']     = array('type' => 'string',   'required' => true, 'filter' => 'trim');
-$config->entry->form->apiToken['expiresDate'] = array('type' => 'datetime', 'required' => true, 'filter' => 'trim');
+$config->entry->form->apiToken['expiresDate'] = array('type' => 'datetime', 'required' => false, 'filter' => 'trim');
+$config->entry->form->apiToken['neverExpires'] = array('type' => 'int', 'required' => false, 'default' => 0);

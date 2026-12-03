@@ -6,8 +6,9 @@ $lang->entry->webhook = 'Webhook';
 $lang->entry->log     = 'Effort';
 $lang->entry->setting = 'Settings';
 
-$lang->entry->apiToken     = 'API Credentials';
-$lang->entry->apiTokenList = 'API Credential List';
+$lang->entry->apiToken        = 'API Credentials';
+$lang->entry->apiTokenList    = 'API Credential List';
+$lang->entry->apiTokenAccount = 'Owner Account';
 
 $lang->entry->browse         = 'View Application';
 $lang->entry->create         = 'Add Application';
@@ -42,47 +43,47 @@ $lang->entry->revoke       = 'Revoke';
 $lang->entry->copy         = 'Copy';
 $lang->entry->copySuccess  = 'Copied';
 
-$lang->entry->confirmDelete      = 'Are you sure you want to delete this application?';
-$lang->entry->confirmRevoke      = 'Are you sure you want to revoke this API credential? Clients using it will no longer be able to access the API.';
-$lang->entry->revokeSuccess      = 'API credential revoked.';
-$lang->entry->revokeFailed       = 'Failed to revoke the API credential.';
-$lang->entry->tokenNotFound      = 'API credential not found.';
-$lang->entry->tokenNotRevocable  = 'This API credential is no longer active and cannot be revoked.';
-$lang->entry->apiTokenNotice     = 'API credentials can be created by administrators or issued via /tokens and /user/login. Only digests are stored; the plaintext credential is shown only once.';
-$lang->entry->apiTokenEmpty      = 'No API credentials found.';
-$lang->entry->apiTokenCreated    = 'API credential created';
-$lang->entry->apiTokenCreatedTip = 'Copy and store this credential securely now. The plaintext credential cannot be viewed again after this dialog is closed.';
+$lang->entry->confirmDelete         = 'Are you sure you want to delete this application?';
+$lang->entry->confirmRevoke         = 'Are you sure you want to revoke this API credential? Clients using it will no longer be able to access the API.';
+$lang->entry->revokeSuccess         = 'API credential revoked.';
+$lang->entry->revokeFailed          = 'Failed to revoke the API credential.';
+$lang->entry->tokenNotFound         = 'API credential not found.';
+$lang->entry->tokenNotRevocable     = 'This API credential is no longer active and cannot be revoked.';
+$lang->entry->apiTokenNotice        = 'API credentials can be created by administrators or issued via /tokens and /user/login. Only digests are stored; the plaintext credential is shown only once.';
+$lang->entry->apiTokenEmpty         = 'No API credentials found.';
+$lang->entry->apiTokenCreated       = 'API credential created';
+$lang->entry->apiTokenCreatedTip    = 'Copy and store this credential securely now. The plaintext credential cannot be viewed again after this dialog is closed.';
 $lang->entry->apiTokenCreateSuccess = 'API credential created.';
 $lang->entry->apiTokenCreateFailed  = 'Failed to create the API credential.';
-$lang->entry->apiTokenExpiresTip    = 'Select an expiration time later than the current time.';
-$lang->entry->apiTokenStatusList = array
-(
-    'active'  => 'Active',
-    'expired' => 'Expired',
-    'revoked' => 'Revoked',
-);
-$lang->entry->apiTokenErrorList = array
-(
-    'token_account_required'    => 'Select the user for this credential.',
-    'token_expiry_required'     => 'Select an expiration time for this credential.',
-    'token_expiry_invalid'      => 'The expiration time is invalid.',
-    'token_expiry_past'         => 'The expiration time must be later than the current time.',
-    'token_user_lookup_failed'  => 'Failed to load the user. Try again later.',
-    'token_user_missing'        => 'The selected user does not exist.',
-    'token_user_deleted'        => 'The selected user has been deleted.',
-    'token_user_locked'         => 'The selected user is locked.',
-    'token_service_unavailable' => 'The API credential service is unavailable.',
-    'token_generation_failed'   => 'Failed to generate the API credential.',
-    'token_insert_failed'       => 'Failed to save the API credential.',
-);
 
-$lang->entry->featureBar['apiToken'] = array('all' => $lang->all) + $lang->entry->apiTokenStatusList;
-$lang->entry->help                   = 'Help';
-$lang->entry->notify                 = 'Notification';
+$lang->entry->apiTokenStatusList = array();
+$lang->entry->apiTokenStatusList['active']  = 'Active';
+$lang->entry->apiTokenStatusList['expired'] = 'Expired';
+$lang->entry->apiTokenStatusList['revoked'] = 'Revoked';
 
+$lang->entry->apiTokenErrorList = array();
+$lang->entry->apiTokenErrorList['token_account_required']    = 'Select the user for this credential.';
+$lang->entry->apiTokenErrorList['token_expiry_required']     = 'Select an expiration time for this credential.';
+$lang->entry->apiTokenErrorList['token_expiry_invalid']      = 'The expiration time is invalid.';
+$lang->entry->apiTokenErrorList['token_expiry_past']         = 'The expiration time must be later than the current time.';
+$lang->entry->apiTokenErrorList['token_user_lookup_failed']  = 'Failed to load the user. Try again later.';
+$lang->entry->apiTokenErrorList['token_user_missing']        = 'The selected user does not exist.';
+$lang->entry->apiTokenErrorList['token_user_deleted']        = 'The selected user has been deleted.';
+$lang->entry->apiTokenErrorList['token_user_locked']         = 'The selected user is locked.';
+$lang->entry->apiTokenErrorList['token_service_unavailable'] = 'The API credential service is unavailable.';
+$lang->entry->apiTokenErrorList['token_generation_failed']   = 'Failed to generate the API credential.';
+$lang->entry->apiTokenErrorList['token_insert_failed']       = 'Failed to save the API credential.';
+
+$lang->entry->featureBar['apiToken'] = array();
+$lang->entry->featureBar['apiToken']['all']     = $lang->all;
+$lang->entry->featureBar['apiToken']['active']  = $lang->entry->apiTokenStatusList['active'];
+$lang->entry->featureBar['apiToken']['expired'] = $lang->entry->apiTokenStatusList['expired'];
+$lang->entry->featureBar['apiToken']['revoked'] = $lang->entry->apiTokenStatusList['revoked'];
+
+$lang->entry->help       = 'Help';
 $lang->entry->helpLink   = 'https://www.zentao.net/book/zentaopmshelp/integration-287.html';
+$lang->entry->notify     = 'Notification';
 $lang->entry->notifyLink = 'https://www.zentao.net/book/zentaopmshelp/301.html';
-
 $lang->entry->summaryTip = '%s applications on this page.';
 
 $lang->entry->note = new stdClass();
@@ -92,9 +93,11 @@ $lang->entry->note->ip      = "Allowed IPs (Separate with commas. Wildcards like
 $lang->entry->note->allIP   = 'No Restrictions';
 $lang->entry->note->account = 'Authorized App Account';
 
+$lang->entry->freePasswdList = array();
 $lang->entry->freePasswdList[1] = 'Enable';
 $lang->entry->freePasswdList[0] = 'Disable';
 
+$lang->entry->errmsg = array();
 $lang->entry->errmsg['PARAM_CODE_MISSING']    = 'Missing code parameter.';
 $lang->entry->errmsg['PARAM_TOKEN_MISSING']   = 'Missing token parameter.';
 $lang->entry->errmsg['SESSION_CODE_MISSING']  = 'Missing session code.';

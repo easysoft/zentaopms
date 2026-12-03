@@ -8,6 +8,7 @@ $lang->entry->setting = '設置';
 
 $lang->entry->apiToken     = 'API憑證';
 $lang->entry->apiTokenList = 'API憑證列表';
+$lang->entry->apiTokenAccount = '所屬帳號';
 
 $lang->entry->browse         = '瀏覽應用';
 $lang->entry->create         = '添加應用';
@@ -54,29 +55,29 @@ $lang->entry->apiTokenCreated    = 'API憑證創建成功';
 $lang->entry->apiTokenCreatedTip = '請立即複製並妥善保存該憑證。關閉彈窗後將無法再次查看憑證明文。';
 $lang->entry->apiTokenCreateSuccess = 'API憑證創建成功。';
 $lang->entry->apiTokenCreateFailed  = 'API憑證創建失敗。';
-$lang->entry->apiTokenExpiresTip    = '請選擇晚於當前時間的過期時間。';
-$lang->entry->apiTokenStatusList = array
-(
-    'active'  => '有效',
-    'expired' => '已過期',
-    'revoked' => '已撤銷',
-);
-$lang->entry->apiTokenErrorList = array
-(
-    'token_account_required'    => '請選擇憑證所屬用戶。',
-    'token_expiry_required'     => '請選擇憑證過期時間。',
-    'token_expiry_invalid'      => '過期時間格式不正確。',
-    'token_expiry_past'         => '過期時間必須晚於當前時間。',
-    'token_user_lookup_failed'  => '讀取用戶信息失敗，請稍後重試。',
-    'token_user_missing'        => '憑證所屬用戶不存在。',
-    'token_user_deleted'        => '憑證所屬用戶已被刪除。',
-    'token_user_locked'         => '憑證所屬用戶已被鎖定。',
-    'token_service_unavailable' => 'API憑證服務不可用。',
-    'token_generation_failed'   => '生成API憑證失敗。',
-    'token_insert_failed'       => '保存API憑證失敗。',
-);
+$lang->entry->apiTokenStatusList = array();
+$lang->entry->apiTokenStatusList['active']  = '有效';
+$lang->entry->apiTokenStatusList['expired'] = '已過期';
+$lang->entry->apiTokenStatusList['revoked'] = '已撤銷';
 
-$lang->entry->featureBar['apiToken'] = array('all' => $lang->all) + $lang->entry->apiTokenStatusList;
+$lang->entry->apiTokenErrorList = array();
+$lang->entry->apiTokenErrorList['token_account_required']    = '請選擇憑證所屬用戶。';
+$lang->entry->apiTokenErrorList['token_expiry_required']     = '請選擇憑證過期時間。';
+$lang->entry->apiTokenErrorList['token_expiry_invalid']      = '過期時間格式不正確。';
+$lang->entry->apiTokenErrorList['token_expiry_past']         = '過期時間必須晚於當前時間。';
+$lang->entry->apiTokenErrorList['token_user_lookup_failed']  = '讀取用戶信息失敗，請稍後重試。';
+$lang->entry->apiTokenErrorList['token_user_missing']        = '憑證所屬用戶不存在。';
+$lang->entry->apiTokenErrorList['token_user_deleted']        = '憑證所屬用戶已被刪除。';
+$lang->entry->apiTokenErrorList['token_user_locked']         = '憑證所屬用戶已被鎖定。';
+$lang->entry->apiTokenErrorList['token_service_unavailable'] = 'API憑證服務不可用。';
+$lang->entry->apiTokenErrorList['token_generation_failed']   = '生成API憑證失敗。';
+$lang->entry->apiTokenErrorList['token_insert_failed']       = '保存API憑證失敗。';
+
+$lang->entry->featureBar['apiToken'] = array();
+$lang->entry->featureBar['apiToken']['all']     = $lang->all;
+$lang->entry->featureBar['apiToken']['active']  = $lang->entry->apiTokenStatusList['active'];
+$lang->entry->featureBar['apiToken']['expired'] = $lang->entry->apiTokenStatusList['expired'];
+$lang->entry->featureBar['apiToken']['revoked'] = $lang->entry->apiTokenStatusList['revoked'];
 $lang->entry->help                   = '使用說明';
 $lang->entry->notify                 = '消息通知';
 
@@ -90,9 +91,11 @@ $lang->entry->note->ip      = "允許訪問API的應用ip，多個ip用逗號隔
 $lang->entry->note->allIP   = '無限制';
 $lang->entry->note->account = '授權應用賬號';
 
+$lang->entry->freePasswdList = array();
 $lang->entry->freePasswdList[1] = '開啟';
 $lang->entry->freePasswdList[0] = '關閉';
 
+$lang->entry->errmsg = array();
 $lang->entry->errmsg['PARAM_CODE_MISSING']    = '缺少code參數';
 $lang->entry->errmsg['PARAM_TOKEN_MISSING']   = '缺少token參數';
 $lang->entry->errmsg['SESSION_CODE_MISSING']  = '缺少session code';

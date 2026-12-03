@@ -82,12 +82,14 @@ class entry extends control
     {
         if($_POST)
         {
-            $tokenData   = form::data($this->config->entry->form->apiToken)->get();
-            $expiresDate = trim((string)$tokenData->expiresDate);
-            if($expiresDate === '')
+            $tokenData    = form::data($this->config->entry->form->apiToken)->get();
+            $neverExpires = !empty($tokenData->neverExpires);
+            $expiresDate  = trim((string)$tokenData->expiresDate);
+            if(!$neverExpires && $expiresDate === '')
             {
                 return $this->send(array('result' => 'fail', 'message' => $this->lang->entry->apiTokenErrorList['token_expiry_required']));
             }
+            if($neverExpires) $expiresDate = null;
 
             $service = $this->app->service('apitoken');
             $token   = $service->issue((string)$tokenData->account, (string)$this->app->user->account, $expiresDate);
@@ -108,7 +110,7 @@ class entry extends control
                 'callback'   => array
                 (
                     'name'   => 'showApiToken',
-                    'params' => array($token, (string)$tokenData->account, $expiresDate),
+                    'params' => array($token, (string)$tokenData->account, $neverExpires ? $this->lang->entry->neverExpires : $expiresDate),
                 ),
             ));
         }
