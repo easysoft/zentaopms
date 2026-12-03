@@ -68,7 +68,8 @@ formGridPanel
     (
         array
         (
-            'extraFields' => array
+            'sourceBinding' => $app->rawMethod === 'create',
+            'extraFields'   => array
             (
                 'team',
                 'teamEstimate',

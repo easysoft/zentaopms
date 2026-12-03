@@ -99,6 +99,7 @@ if($type != 'story') $createFields->autoLoad('branch', 'module,plan');
 
 $autoSave = array('extraFields' => array('branches', 'modules', 'plans'));
 if($copyStoryID) $autoSave['objectID'] = $copyStoryID;
+else             $autoSave['sourceBinding'] = true;
 
 formGridPanel
 (
