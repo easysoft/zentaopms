@@ -151,8 +151,10 @@ class cron extends control
             $attempts = isset($executions[$task->id]) ? $executions[$task->id] : array();
             $latest   = end($attempts);
             $task->attemptInfo = $task->attempts . '/' . $task->maxAttempts;
-            $task->duration    = $latest && $latest->durationMs ? round($latest->durationMs / 1000, 2) . 's' : '';
-            $task->error       = $latest ? $latest->errorMessage : $task->lastError;
+            $durationMs        = $latest ? (int)($latest->durationMs ?? 0) : 0;
+            $errorMessage      = $latest ? (string)($latest->errorMessage ?? '') : '';
+            $task->duration    = $durationMs > 0 ? round($durationMs / 1000, 2) . 's' : '';
+            $task->error       = $errorMessage !== '' ? $errorMessage : (string)($task->lastError ?? '');
             if(strlen((string)$task->error) > 300) $task->error = substr($task->error, 0, 300) . '...';
         }
 

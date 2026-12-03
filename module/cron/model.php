@@ -1311,7 +1311,7 @@ class cronModel extends model
      */
     public function getTaskExecutions(int $queueID): array
     {
-        return $this->dao->select('*')->from(TABLE_QUEUEEXEC)->where('queueID')->eq($queueID)->orderBy('attempt,id')->fetchAll();
+        return $this->dao->select('*')->from(TABLE_QUEUEEXEC)->where('queueID')->eq($queueID)->orderBy('attempt,id')->fetchAll('', false);
     }
 
     /**
@@ -1325,7 +1325,7 @@ class cronModel extends model
     {
         if(empty($queueIDs)) return array();
 
-        $rows  = $this->dao->select('*')->from(TABLE_QUEUEEXEC)->where('queueID')->in($queueIDs)->orderBy('queueID,attempt,id')->fetchAll();
+        $rows  = $this->dao->select('*')->from(TABLE_QUEUEEXEC)->where('queueID')->in($queueIDs)->orderBy('queueID,attempt,id')->fetchAll('', false);
         $group = array();
         foreach($rows as $row) $group[$row->queueID][] = $row;
         return $group;
