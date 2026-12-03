@@ -106,5 +106,5 @@ r($tester->story->createTwins($data1, 0, 0))             && p() && e('5'); // �
 r($tester->story->createTwins($data2, 0, 0))             && p() && e('6'); // 步骤2：空分支数组情况
 r($tester->story->createTwins($data3, 0, 0))             && p() && e('7'); // 步骤3：单一分支创建
 r($tester->story->createTwins($data4, 0, 0))             && p() && e('8'); // 步骤4：带模块和计划的单分支创建
-r($tester->story->createTwins($data5, 1, 1, 'extra', 1)) && p() && e('9'); // 步骤5：包含bugID和todoID的孪生创建
+r($tester->story->createTwins($data5, 0, 1, 'extra', 1)) && p() && e('9'); // 步骤5：包含bugID和todoID的孪生创建
 r($tester->story->createTwins($data6, 0, 0))             && p() && e('10'); // 步骤6：多分支孪生需求连续创建不重复主键

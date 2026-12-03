@@ -463,14 +463,14 @@ class storyModelTest extends baseTest
      * @access public
      * @return object|array
      */
-    public function createTest(object $story, int $executionID = 0, int $bugID = 0, string $extra = ''): object|array
+    public function createTest(object $story, int $executionID = 0, int $bugID = 0, string $extra = '', int $projectID = 0, ?array $context = null): object|array
     {
         unset($story->id);
-        $storyID = $this->instance->create($story, $executionID, $bugID, $extra);
+        $storyID = $this->instance->create($story, $executionID, $bugID, $extra, 0, $projectID, $context);
         if(dao::isError()) return dao::getError();
 
         $story = $this->instance->loadModel('story')->getByID($storyID);
-        if($executionID) $story->linkedProjects = $this->instance->dao->select('*')->from(TABLE_PROJECTSTORY)->where('project')->eq($executionID)->fetchAll();
+        if($executionID || $projectID) $story->linkedProjects = $this->instance->dao->select('*')->from(TABLE_PROJECTSTORY)->where('project')->in(array_filter(array($executionID, $projectID)))->orderBy('project')->fetchAll();
         if($bugID)       $story->linkedBug      = $this->instance->dao->select('*')->from(TABLE_BUG)->where('id')->eq($bugID)->fetch();
         return $story;
     }
@@ -486,10 +486,10 @@ class storyModelTest extends baseTest
      * @access public
      * @return object|array
      */
-    public function createTwinsTest(object $story, int $executionID = 0, int $bugID = 0, string $extra = '', int $todoID = 0): object|array
+    public function createTwinsTest(object $story, int $executionID = 0, int $bugID = 0, string $extra = '', int $todoID = 0, int $projectID = 0, ?array $context = null): object|array
     {
         unset($story->id);
-        $storyID = $this->instance->createTwins($story, $executionID, $bugID, $extra, $todoID);
+        $storyID = $this->instance->createTwins($story, $executionID, $bugID, $extra, $todoID, $projectID, $context);
         if(dao::isError()) return dao::getError();
 
         $story = $this->instance->loadModel('story')->getByID($storyID);
