@@ -135,13 +135,15 @@ class olapSyncState
      *
      * @param  string $table
      * @param  string $enabledPolicy
+     * @param  array|null $spec
+     * @param  bool $clearCache
      * @access public
      * @return bool
      */
-    public function setPolicy(string $table, string $enabledPolicy): bool
+    public function setPolicy(string $table, string $enabledPolicy, ?array $spec = null, bool $clearCache = true): bool
     {
         if($this->dao === null || !defined('TABLE_OLAPSYNC')) return false;
-        $spec = olapSyncConfig::get($table) ?? olapSyncConfig::candidates()[$table] ?? null;
+        $spec = $spec ?? olapSyncConfig::get($table) ?? olapSyncConfig::candidates()[$table] ?? null;
         if($spec === null) return false;
         if(($spec['primaryKey'] ?? '') !== 'id' || ($spec['idWatermark'] ?? '') !== 'id') return false;
 
@@ -162,7 +164,7 @@ class olapSyncState
             ->set('version = version + 1')
             ->where('sourceTable')->eq($table)
             ->exec();
-        olapSyncConfig::clearCache();
+        if($clearCache) olapSyncConfig::clearCache();
         return !dao::isError();
     }
 

@@ -10,6 +10,8 @@ class olapSyncCatalog
     private string $database;
     private string $schema;
     private array $baseTables;
+    private ?array $cachedFields = null;
+    private ?array $cachedWorkflowTables = null;
     private static array $excludedTables = array(
         'zt_actionproduct',
         'zt_actionrecent',
@@ -245,10 +247,12 @@ class olapSyncCatalog
 
     private function loadFields(): array
     {
+        if($this->cachedFields !== null) return $this->cachedFields;
+
         if(in_array($this->driver, array('mysql', 'oceanbase'), true))
         {
             $fields = $this->loadMySQLFields();
-            if($fields !== array()) return $fields;
+            if($fields !== array()) return $this->cachedFields = $fields;
         }
 
         $tables = array();
@@ -259,7 +263,7 @@ class olapSyncCatalog
             if(!str_starts_with($table, $this->tablePrefix)) continue;
             $tables[$table] = $this->dao->descTable($table);
         }
-        return $tables;
+        return $this->cachedFields = $tables;
     }
 
     /**
@@ -347,7 +351,8 @@ class olapSyncCatalog
 
     private function loadWorkflowTables(): array
     {
-        if(!defined('TABLE_WORKFLOW')) return array();
+        if($this->cachedWorkflowTables !== null) return $this->cachedWorkflowTables;
+        if(!defined('TABLE_WORKFLOW')) return $this->cachedWorkflowTables = array();
 
         try
         {
@@ -360,7 +365,7 @@ class olapSyncCatalog
         }
         catch(Throwable $e)
         {
-            return array();
+            return $this->cachedWorkflowTables = array();
         }
 
         $tables = array();
@@ -370,7 +375,7 @@ class olapSyncCatalog
             if($this->isExcluded($table)) continue;
             $tables[$table] = $row;
         }
-        return $tables;
+        return $this->cachedWorkflowTables = $tables;
     }
 
     private function schemaHash(string $table, array $fields, array $spec): string

@@ -88,9 +88,34 @@ class apiTokenService
             $this->lastError = 'token_account_required';
             return false;
         }
-        if($expiresDate !== null && $expiresDate !== '' && strtotime($expiresDate) === false)
+        if($expiresDate !== null && $expiresDate !== '')
         {
-            $this->lastError = 'token_expiry_invalid';
+            $expiresTimestamp = strtotime($expiresDate);
+            if($expiresTimestamp === false)
+            {
+                $this->lastError = 'token_expiry_invalid';
+                return false;
+            }
+            if($expiresTimestamp <= time())
+            {
+                $this->lastError = 'token_expiry_past';
+                return false;
+            }
+            $expiresDate = date(self::DATETIME_FORMAT, $expiresTimestamp);
+        }
+
+        try
+        {
+            $userError = $this->userValidationError($this->findUserByAccount($account));
+        }
+        catch(Throwable $exception)
+        {
+            $this->lastError = 'token_user_lookup_failed';
+            return false;
+        }
+        if($userError !== '')
+        {
+            $this->lastError = $userError;
             return false;
         }
 
@@ -175,19 +200,10 @@ class apiTokenService
             }
 
             $user = $this->findUserByAccount((string)$tokenRow->account);
-            if(!$user || (string)($user->account ?? '') === '' || (string)$user->account === 'guest')
+            $userError = $this->userValidationError($user);
+            if($userError !== '')
             {
-                $this->lastError = 'token_user_missing';
-                return null;
-            }
-            if((string)($user->deleted ?? '0') !== '0')
-            {
-                $this->lastError = 'token_user_deleted';
-                return null;
-            }
-            if(!$this->isEmptyDate($user->locked ?? null))
-            {
-                $this->lastError = 'token_user_locked';
+                $this->lastError = $userError;
                 return null;
             }
         }
@@ -294,6 +310,22 @@ class apiTokenService
     {
         $user = $this->dao->select('*')->from(TABLE_USER)->where('account')->eq($account)->fetch();
         return $user ?: null;
+    }
+
+    /**
+     * 校验 Token 绑定用户是否可用于认证。
+     *
+     * @param  object|null $user
+     * @access protected
+     * @return string
+     */
+    protected function userValidationError(?object $user): string
+    {
+        if(!$user || (string)($user->account ?? '') === '' || (string)$user->account === 'guest') return 'token_user_missing';
+        if((string)($user->deleted ?? '0') !== '0') return 'token_user_deleted';
+        if(!$this->isEmptyDate($user->locked ?? null)) return 'token_user_locked';
+
+        return '';
     }
 
     /**

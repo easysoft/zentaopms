@@ -3354,15 +3354,35 @@ class biModel extends model
             $engineState = new olapEngineState($this->dao);
             if($status === 'success')
             {
-                if(!$this->app->service('olap')->allReady(true))
+                $olapService = $this->app->service('olap');
+                $readiness   = $olapService->readinessReport();
+                if(!$readiness['ready'])
                 {
                     $status = 'failed';
                     $lastErrorCode = 'olap_core_tables_not_ready';
-                    $lastErrorMessage = 'Core OLAP tables are not ready after the enable run.';
+                    $details = array();
+                    foreach(array_slice($readiness['tables'], 0, 10) as $item)
+                    {
+                        $details[] = $item['table'] . '[' . implode(',', $item['reasons']) . ']';
+                    }
+                    if(!empty($readiness['error'])) $details[] = 'readiness_error=' . $readiness['error'];
+                    $lastErrorMessage = 'Core OLAP tables are not ready after the enable run'
+                        . ($details ? ': ' . implode('; ', $details) : '')
+                        . (count($readiness['tables']) > 10 ? '; ...' : '');
+                }
+                elseif($readiness['backlog'] >= $readiness['backlogLimit'])
+                {
+                    $status = 'failed';
+                    $lastErrorCode = 'olap_change_backlog_too_large';
+                    $lastErrorMessage = sprintf(
+                        'The OLAP change backlog is too large after the enable run: %d pending, limit %d.',
+                        $readiness['backlog'],
+                        $readiness['backlogLimit']
+                    );
                 }
                 else
                 {
-                    $verified = $this->app->service('olap')->verifyCaptureTriggers();
+                    $verified = $olapService->verifyCaptureTriggers();
                     foreach($verified as $table => $item)
                     {
                         if(!empty($item['valid'])) continue;
