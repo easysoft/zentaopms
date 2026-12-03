@@ -13,6 +13,8 @@ namespace zin;
 jsVar('copyMessage', $lang->artifact->copied);
 jsVar('copyFail', $lang->artifact->copyFail);
 jsVar('copyDownloadLink', $lang->artifact->copyDownloadLink);
+jsVar('copyFileName', $lang->artifact->fileName);
+jsVar('copyDownloadAddress', $lang->artifact->downloadAddress);
 if($repoID)
 {
     dropmenu(set::objectID($repoID), set::text($repo->name), set::tab('repo'));
