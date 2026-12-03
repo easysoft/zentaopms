@@ -866,21 +866,35 @@ class cronModel extends model
         $payload = json_encode(array('type' => 'olap', 'runID' => $runID), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
         if($payload === false) return false;
 
-        $now     = date(DT_DATETIME1);
-        $channel = (string)$this->config->cron->queueChannel;
-        $key     = 'olap:' . $runID;
+        $now            = date(DT_DATETIME1);
+        $channel        = (string)$this->config->cron->queueChannel;
+        $key            = 'olap:' . $runID;
+        $timeoutSeconds = max(1, (int)($this->config->cron->olapTaskTimeout ?? 86400));
+        $retryDelay     = (int)($this->config->cron->retryDelay ?? 30);
+        if($retryDelay <= 0) $retryDelay = 30;
+        $maxAttempts    = min(10000, max(3, (int)ceil($timeoutSeconds / $retryDelay) + 1));
         $existing = $this->dao->select('id,status')->from(TABLE_QUEUE)
             ->where('channel')->eq($channel)
             ->andWhere('idempotencyKey')->eq($key)
             ->fetch();
         if($existing)
         {
-            if(in_array((string)$existing->status, array('queued', 'retrying', 'running'), true)) return true;
+            if(in_array((string)$existing->status, array('queued', 'retrying', 'running'), true))
+            {
+                $this->dao->update(TABLE_QUEUE)
+                    ->set('maxAttempts')->eq($maxAttempts)
+                    ->set('editedDate')->eq($now)
+                    ->set('version = version + 1')
+                    ->where('id')->eq((int)$existing->id)
+                    ->exec();
+                return !dao::isError();
+            }
 
             $this->dao->update(TABLE_QUEUE)
                 ->set('status')->eq('queued')
                 ->set('priority')->eq(100)
                 ->set('attempts')->eq(0)
+                ->set('maxAttempts')->eq($maxAttempts)
                 ->set('availableDate')->eq($now)
                 ->set('leaseOwner')->eq('')
                 ->set('leaseToken')->eq('')
@@ -907,9 +921,9 @@ class cronModel extends model
         $task->status          = 'queued';
         $task->priority        = 100;
         $task->attempts        = 0;
-        $task->maxAttempts     = 1;
+        $task->maxAttempts     = $maxAttempts;
         $task->availableDate   = $now;
-        $task->timeoutSeconds  = max(1, (int)($this->config->cron->olapTaskTimeout ?? 86400));
+        $task->timeoutSeconds  = $timeoutSeconds;
         $task->idempotencyKey  = $key;
         $task->traceID         = $this->createUUID();
         $task->cancelRequested = 0;
@@ -1129,6 +1143,7 @@ class cronModel extends model
                 $result = 'failed';
                 $code   = 'attempts_exhausted';
                 $message = 'maximum attempts reached';
+                $this->failOlapRunAfterTaskExhaustion($current, $message);
             }
             if($result === 'retry' && $retryAfter === 0) $retryAfter = 30;
 
@@ -1222,11 +1237,38 @@ class cronModel extends model
             $affected = $update->exec();
             if($affected !== 1) continue;
 
+            if(!$retry) $this->failOlapRunAfterTaskExhaustion($fresh, $message);
             $this->recordExecution($fresh, $retry ? 'lost' : 'failed', $code, $message, 0, $now, 0);
             $reaped++;
         }
 
         return $reaped;
+    }
+
+    /**
+     * Fail the queued OLAP run when its durable queue task cannot continue.
+     *
+     * @param  object $task
+     * @param  string $message
+     * @access private
+     * @return void
+     */
+    private function failOlapRunAfterTaskExhaustion(object $task, string $message): void
+    {
+        if((string)($task->handler ?? '') !== 'olap') return;
+
+        $payload = json_decode((string)($task->payload ?? ''), true);
+        $runID   = is_array($payload) ? trim((string)($payload['runID'] ?? '')) : '';
+        if(!preg_match('/^[a-f0-9-]{16,64}$/i', $runID)) return;
+
+        try
+        {
+            $this->loadModel('bi')->failOlapRun($runID, 'olap_queue_retry_exhausted', $message);
+        }
+        catch(Throwable $e)
+        {
+            error_log('OLAP queue exhaustion cleanup failed: ' . $e->getMessage());
+        }
     }
 
     /**

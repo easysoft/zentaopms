@@ -594,6 +594,10 @@ class cron extends control
         $status  = (string)($result['result'] ?? '');
         $message = json_encode($result, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
         if($message === false) $message = '';
+        if($status === 'retry' || ($status === 'skipped' && ($result['reason'] ?? '') === 'global_sync_locked'))
+        {
+            return array('result' => 'retry', 'code' => 'global_sync_locked', 'message' => substr($message, 0, 2048));
+        }
         if(in_array($status, array('success', 'skipped'), true))
         {
             return array('result' => 'success', 'code' => '', 'message' => substr($message, 0, 2048));

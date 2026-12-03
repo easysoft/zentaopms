@@ -89,7 +89,7 @@ class admin extends control
             if($dataRootChanged && !$olap->resetSyncState())
             {
                 $olap->ensureRuntime($oldPort, $oldRoot);
-                $message = $olap->lastError() === 'olap_sync_in_progress' ? $this->lang->admin->olap->syncInProgress : $this->lang->admin->olap->syncStateResetFailed;
+                $message = $this->formatOlapLeaseError($olap->lastError(), $this->lang->admin->olap->syncStateResetFailed);
                 return $this->send(array('result' => 'fail', 'message' => $message));
             }
             if($switchingToDuckDB)
@@ -111,7 +111,8 @@ class admin extends control
                 }
                 catch(Throwable $e)
                 {
-                    if($e->getMessage() === 'olap_sync_in_progress') return $this->send(array('result' => 'fail', 'message' => $this->lang->admin->olap->syncInProgress));
+                    $leaseError = $this->formatOlapLeaseError($e->getMessage(), '');
+                    if($leaseError !== '') return $this->send(array('result' => 'fail', 'message' => $leaseError));
                     $this->loadModel('setting')->setItems('system.bi.olap', array(
                         'engine'       => $previousEngine,
                         'enabled'      => $previousEngine === 'duckdb' ? 1 : 0,
@@ -239,6 +240,7 @@ class admin extends control
         $this->view->duckdbCoverage = $this->bi->getOlapDuckDBCoverage();
         $this->view->candidateTables = $candidateTables;
         $this->view->olapSummary = $this->app->service('olap')->statusSummary($states);
+        $this->bi->failSupersededEnableRuns();
         $this->view->latestRun   = $this->bi->getLatestOlapRun();
         $lastError             = $runtimeResult['error'] ?? $this->app->service('olap')->lastError();
         $this->view->lastError = $lastError === '' ? '' : $this->formatOlapError((string)$lastError);
@@ -276,6 +278,25 @@ class admin extends control
     }
 
     /**
+     * 格式化 OLAP 全局同步租约错误。
+     *
+     * @param  string $error
+     * @param  string $fallback
+     * @access protected
+     * @return string
+     */
+    protected function formatOlapLeaseError(string $error, string $fallback): string
+    {
+        $messages = array(
+            'olap_sync_in_progress'      => $this->lang->admin->olap->syncInProgress,
+            'olap_sync_lease_conflict'   => $this->lang->admin->olap->syncLeaseConflict,
+            'olap_sync_lease_unavailable' => $this->lang->admin->olap->syncLeaseUnavailable,
+            'olap_database_time_failed'  => $this->lang->admin->olap->syncLeaseUnavailable,
+        );
+        return $messages[$error] ?? $fallback;
+    }
+
+    /**
      * AJAX: 获取 OLAP 当前状态。
      *
      * @access public
@@ -286,6 +307,7 @@ class admin extends control
         session_write_close();
         $this->loadModel('bi');
         $states = $this->bi->getOlapTableStates();
+        $this->bi->failSupersededEnableRuns();
         $result = array(
             'result'  => 'success',
             'binary'  => $this->app->service('olap')->binaryStatus(),

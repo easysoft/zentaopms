@@ -30,22 +30,32 @@ cid=0
  - 属性error @global_sync_locked
  - 属性runStatus @failed
  - 属性errorCode @global_sync_locked
-- 步骤6：运行时启动异常时回写失败
+- 步骤6：定时任务遇到全局锁时保留排队等待重试
+ - 属性result @retry
+ - 属性reason @global_sync_locked
+ - 属性runStatus @queued
+ - 属性currentPhase @waiting_lock
+- 步骤7：运行时启动异常时回写失败
  - 属性result @failed
  - 属性error @sidecar unavailable
  - 属性runStatus @failed
  - 属性errorCode @olap_run_exception
-- 步骤7：关闭引擎时成功清理触发器
+- 步骤8：关闭引擎时成功清理触发器
  - 属性result @success
  - 属性runStatus @success
  - 属性currentPhase @finished
  - 属性completedTables @1
  - 属性failedTables @0
-- 步骤8：关闭引擎时清理失败并保留待处理状态
+- 步骤9：关闭引擎时清理失败并保留待处理状态
  - 属性result @failed
  - 属性runStatus @failed
  - 属性errorCode @olap_trigger_cleanup_failed
  - 属性failedTables @1
+- 步骤10：非启用阶段清理遗留的排队启用任务
+ - 属性result @skipped
+ - 属性reason @no_queued_run
+ - 属性runStatus @failed
+ - 属性errorCode @olap_enable_superseded
 
 */
 
@@ -207,6 +217,8 @@ $biTest = new biModelTest();
 $dao    = $biTest->instance->dao;
 $app    = $biTest->instance->app;
 $log    = new processOlapRunLogStub();
+$engineState = new olapEngineState($dao);
+$originalEngineState = $engineState->get();
 
 ensureProcessOlapRunFixtureTable($dao);
 resetProcessOlapRunFixtures($dao);
@@ -248,24 +260,42 @@ installProcessOlapRunServices($app, $olap, $log);
 r($biTest->processOlapRunTest('manual-locked-run')) && p('result,error,runStatus,errorCode') && e('failed,global_sync_locked,failed,global_sync_locked'); // 步骤5：手工任务遇到全局锁时失败
 
 resetProcessOlapRunFixtures($dao);
+createProcessOlapRunFixture($dao, array('runID' => 'cron-locked-run', 'triggerType' => 'cron'));
+$olap = new processOlapRunOlapStub($app);
+$olap->dueResult = array('__global__' => array('status' => 'skipped', 'reason' => 'global_sync_locked'));
+installProcessOlapRunServices($app, $olap, $log);
+r($biTest->processOlapRunTest('cron-locked-run')) && p('result,reason,runStatus,currentPhase') && e('retry,global_sync_locked,queued,waiting_lock'); // 步骤6：定时任务遇到全局锁时保留排队等待重试
+
+resetProcessOlapRunFixtures($dao);
 createProcessOlapRunFixture($dao, array('runID' => 'runtime-error-run'));
 $olap = new processOlapRunOlapStub($app);
 $olap->ensureRuntimeResult = array('error' => 'sidecar unavailable');
 installProcessOlapRunServices($app, $olap, $log);
-r($biTest->processOlapRunTest('runtime-error-run')) && p('result,error,runStatus,errorCode') && e('failed,sidecar unavailable,failed,olap_run_exception'); // 步骤6：运行时启动异常时回写失败
+r($biTest->processOlapRunTest('runtime-error-run')) && p('result,error,runStatus,errorCode') && e('failed,sidecar unavailable,failed,olap_run_exception'); // 步骤7：运行时启动异常时回写失败
 
 resetProcessOlapRunFixtures($dao);
 createProcessOlapRunFixture($dao, array('runID' => 'disable-success-run', 'triggerType' => 'disable'));
 $olap = new processOlapRunOlapStub($app);
 $olap->cleanupResult = array('zt_bug' => array('result' => 'success'));
 installProcessOlapRunServices($app, $olap, $log);
-r($biTest->processOlapRunTest('disable-success-run')) && p('result,runStatus,currentPhase,completedTables,failedTables') && e('success,success,finished,1,0'); // 步骤7：关闭引擎时成功清理触发器
+r($biTest->processOlapRunTest('disable-success-run')) && p('result,runStatus,currentPhase,completedTables,failedTables') && e('success,success,finished,1,0'); // 步骤8：关闭引擎时成功清理触发器
 
 resetProcessOlapRunFixtures($dao);
 createProcessOlapRunFixture($dao, array('runID' => 'disable-failed-run', 'triggerType' => 'disable'));
 $olap = new processOlapRunOlapStub($app);
 $olap->cleanupResult = array('zt_bug' => array('result' => 'failed', 'error' => 'olap_trigger_cleanup_failed', 'message' => 'dropping trigger failed'));
 installProcessOlapRunServices($app, $olap, $log);
-r($biTest->processOlapRunTest('disable-failed-run')) && p('result,runStatus,errorCode,failedTables') && e('failed,failed,olap_trigger_cleanup_failed,1'); // 步骤8：关闭引擎时清理失败并保留待处理状态
+r($biTest->processOlapRunTest('disable-failed-run')) && p('result,runStatus,errorCode,failedTables') && e('failed,failed,olap_trigger_cleanup_failed,1'); // 步骤9：关闭引擎时清理失败并保留待处理状态
 
+resetProcessOlapRunFixtures($dao);
+$engineState->save(array_merge($originalEngineState, array(
+    'desiredEngine' => 'duckdb',
+    'activeEngine'  => 'business',
+    'phase'         => 'enabling_failed',
+)));
+createProcessOlapRunFixture($dao, array('runID' => 'superseded-enable-run', 'triggerType' => 'enable'));
+r($biTest->processOlapRunTest('superseded-enable-run')) && p('result,reason') && e('skipped,no_queued_run'); // 步骤10：非启用阶段清理遗留的排队启用任务
+$supersededRun = $dao->select('status,errorCode')->from(TABLE_OLAPSYNCRUN)->where('runID')->eq('superseded-enable-run')->fetch();
+r($supersededRun) && p('status,errorCode') && e('failed,olap_enable_superseded');
+$engineState->save($originalEngineState);
 resetProcessOlapRunFixtures($dao);

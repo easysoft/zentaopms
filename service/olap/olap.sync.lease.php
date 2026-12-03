@@ -9,6 +9,7 @@ class olapSyncLease
 
     private ?object $dao;
     private int $leaseSeconds;
+    private string $lastError = '';
 
     public function __construct(?object $dao, int $leaseSeconds = 300)
     {
@@ -25,29 +26,88 @@ class olapSyncLease
      */
     public function acquire(string $owner): bool
     {
-        if($this->dao === null || !defined('TABLE_SERVERNODE')) return false;
-        $this->ensure();
+        $this->lastError = '';
+        if($this->dao === null || !defined('TABLE_SERVERNODE'))
+        {
+            $this->lastError = 'olap_sync_lease_unavailable';
+            return false;
+        }
 
-        $row = $this->dao->select('*')->from(TABLE_SERVERNODE)->where('nodeID')->eq(self::NODE_ID)->fetch();
-        if(!is_object($row)) return false;
-
-        $now      = $this->databaseNow();
         $ownerHash = hash('sha256', 'olap:' . $owner);
-        if(!empty($row->leaderEnd) && (string)$row->leaderEnd >= $now && (string)$row->tokenHash !== $ownerHash) return false;
+        try
+        {
+            $this->dao->clearCache();
+            $this->ensure();
+            $this->dao->clearCache();
+        }
+        catch(Throwable $e)
+        {
+            $this->lastError = 'olap_sync_lease_unavailable';
+            return false;
+        }
 
-        $leaseEnd = $this->addSeconds($now, $this->leaseSeconds);
-        $affected = $this->dao->update(TABLE_SERVERNODE)
-            ->set('state')->eq('active')
-            ->set('role')->eq(self::ROLE)
-            ->set('tokenHash')->eq($ownerHash)
-            ->set('heartbeatTime')->eq($now)
-            ->set('leaderEnd')->eq($leaseEnd)
-            ->set('editedDate')->eq($now)
-            ->set('version')->eq((string)((int)$row->version + 1))
-            ->where('id')->eq((int)$row->id)
-            ->andWhere('version')->eq((string)$row->version)
-            ->exec();
-        return (int)$affected === 1;
+        for($attempt = 0; $attempt < 3; $attempt++)
+        {
+            try
+            {
+                $this->dao->clearCache();
+                $this->dao->begin();
+                $row = $this->dao->select('*')->from(TABLE_SERVERNODE)->where('nodeID')->eq(self::NODE_ID)->fetch();
+                if(!is_object($row))
+                {
+                    $this->dao->rollback();
+                    $this->lastError = 'olap_sync_lease_unavailable';
+                    return false;
+                }
+
+                $now = $this->databaseNow();
+                if(!empty($row->leaderEnd) && (string)$row->leaderEnd >= $now && (string)$row->tokenHash !== $ownerHash)
+                {
+                    $this->dao->rollback();
+                    $this->lastError = 'olap_sync_in_progress';
+                    return false;
+                }
+
+                $leaseEnd = $this->addSeconds($now, $this->leaseSeconds);
+                $affected = $this->dao->update(TABLE_SERVERNODE)
+                    ->set('state')->eq('active')
+                    ->set('role')->eq(self::ROLE)
+                    ->set('tokenHash')->eq($ownerHash)
+                    ->set('heartbeatTime')->eq($now)
+                    ->set('leaderEnd')->eq($leaseEnd)
+                    ->set('editedDate')->eq($now)
+                    ->set('version')->eq((string)((int)$row->version + 1))
+                    ->where('id')->eq((int)$row->id)
+                    ->andWhere('version')->eq((string)$row->version)
+                    ->exec();
+                if((int)$affected === 1)
+                {
+                    $this->dao->commit();
+                    return true;
+                }
+
+                $this->dao->rollback();
+                $this->lastError = 'olap_sync_lease_conflict';
+            }
+            catch(Throwable $e)
+            {
+                if($this->dao->inTransaction()) $this->dao->rollback();
+                $this->lastError = $e->getMessage() === 'olap_database_time_failed' ? 'olap_database_time_failed' : 'olap_sync_lease_unavailable';
+            }
+            usleep(10000 * ($attempt + 1));
+        }
+        return false;
+    }
+
+    /**
+     * 最近一次获取租约失败的原因。
+     *
+     * @access public
+     * @return string
+     */
+    public function lastError(): string
+    {
+        return $this->lastError;
     }
 
     /**
