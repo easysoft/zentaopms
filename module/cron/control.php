@@ -579,6 +579,7 @@ class cron extends control
 
         $this->app->loadLang('bi');
         $this->app->loadConfig('bi');
+        $this->app->service('olap')->refreshConfiguration();
         try
         {
             $result = $this->loadModel('bi')->processOlapRun($runID);
