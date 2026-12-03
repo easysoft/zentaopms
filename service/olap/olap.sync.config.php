@@ -209,6 +209,22 @@ class olapSyncConfig
     }
 
     /**
+     * 获取当前启用同步的表。
+     *
+     * @access public
+     * @return array
+     */
+    public static function activeTables(): array
+    {
+        $tables = array();
+        foreach(self::all()['tables'] as $table => $spec)
+        {
+            if(in_array((string)($spec['enabledPolicy'] ?? 'core'), array('core', 'on_demand'), true)) $tables[] = $table;
+        }
+        return $tables;
+    }
+
+    /**
      * 获取内置核心表。
      *
      * @access public
