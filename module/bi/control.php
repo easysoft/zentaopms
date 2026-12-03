@@ -40,7 +40,7 @@ class bi extends control
             $result = $this->bi->processOlapRun();
             if(($result['result'] ?? '') === 'skipped' && ($result['reason'] ?? '') === 'no_queued_run')
             {
-                $runID = $this->bi->createOlapRun($phase === 'enabling' ? 'enable' : 'disable', olapSyncConfig::coreTables());
+                $runID = $this->bi->createOlapRun($phase === 'enabling' ? 'enable' : 'disable', olapSyncConfig::activeTables());
                 $result = $this->bi->processOlapRun($runID);
             }
             echo json_encode($result, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
