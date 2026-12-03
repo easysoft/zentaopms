@@ -26,9 +26,10 @@ class tokensEntry extends baseEntry
 
         $this->loadModel('user');
 
+        if($this->user->checkLocked($account)) return $this->sendError(400, sprintf($this->lang->user->loginLocked, $this->config->user->lockMinutes));
+
         if($password)
         {
-            if($this->user->checkLocked($account)) return $this->sendError(400, sprintf($this->lang->user->loginLocked, $this->config->user->lockMinutes));
             $user = $this->user->identify($account, $password);
         }
         else
