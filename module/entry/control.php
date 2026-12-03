@@ -72,6 +72,53 @@ class entry extends control
     }
 
     /**
+     * 创建API凭证。
+     * Create an API token.
+     *
+     * @access public
+     * @return void
+     */
+    public function createApiToken()
+    {
+        if($_POST)
+        {
+            $tokenData   = form::data($this->config->entry->form->apiToken)->get();
+            $expiresDate = trim((string)$tokenData->expiresDate);
+            if($expiresDate === '')
+            {
+                return $this->send(array('result' => 'fail', 'message' => $this->lang->entry->apiTokenErrorList['token_expiry_required']));
+            }
+
+            $service = $this->app->service('apitoken');
+            $token   = $service->issue((string)$tokenData->account, (string)$this->app->user->account, $expiresDate);
+            if($token === false)
+            {
+                $error   = $service->lastError();
+                $message = zget($this->lang->entry->apiTokenErrorList, $error, $this->lang->entry->apiTokenCreateFailed);
+                return $this->send(array('result' => 'fail', 'message' => $message));
+            }
+
+            helper::header('Cache-Control', 'no-store, no-cache, must-revalidate');
+            helper::header('Pragma', 'no-cache');
+            return $this->send(array
+            (
+                'result'     => 'success',
+                'message'    => $this->lang->entry->apiTokenCreateSuccess,
+                'closeModal' => true,
+                'callback'   => array
+                (
+                    'name'   => 'showApiToken',
+                    'params' => array($token, (string)$tokenData->account, $expiresDate),
+                ),
+            ));
+        }
+
+        $this->view->title = $this->lang->entry->createApiToken . $this->lang->hyphen . $this->lang->entry->apiToken;
+        $this->view->users = $this->loadModel('user')->getPairs('noletter|nodeleted|noclosed');
+        $this->display();
+    }
+
+    /**
      * 撤销API凭证。
      * Revoke an API token.
      *

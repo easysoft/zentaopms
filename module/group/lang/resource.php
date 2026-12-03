@@ -2075,9 +2075,11 @@ $lang->cache->methodOrder[5] = 'flush';
 /* Entry. */
 $lang->resource->entry = new stdclass();
 $lang->resource->entry->apiToken       = 'apiToken';
+$lang->resource->entry->createApiToken = 'create';
 $lang->resource->entry->revokeApiToken = 'revoke';
 
 $lang->entry->methodOrder[5]  = 'apiToken';
+$lang->entry->methodOrder[7]  = 'createApiToken';
 $lang->entry->methodOrder[10] = 'revokeApiToken';
 
 /* Extension. */

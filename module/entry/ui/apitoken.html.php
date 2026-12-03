@@ -28,6 +28,27 @@ featureBar
     div(setClass('ml-2'), searchToggle(set::module('entryApiToken'), set::open($browseType === 'bysearch')))
 );
 
+jsVar('apiTokenCreatedTitle',  $lang->entry->apiTokenCreated);
+jsVar('apiTokenCreatedTip',    $lang->entry->apiTokenCreatedTip);
+jsVar('apiTokenAccountLabel',  $lang->entry->account);
+jsVar('apiTokenExpiresLabel',  $lang->entry->expiresDate);
+jsVar('apiTokenLabel',         $lang->entry->apiToken);
+jsVar('apiTokenCopyLabel',     $lang->entry->copy);
+jsVar('apiTokenCopySuccess',   $lang->entry->copySuccess);
+
+if(common::hasPriv('entry', 'createApiToken'))
+{
+    toolbar(item(set(array
+    (
+        'text'        => $lang->entry->createApiToken,
+        'url'         => createLink('entry', 'createApiToken'),
+        'icon'        => 'plus',
+        'class'       => 'primary',
+        'data-toggle' => 'modal',
+        'data-size'   => 'md',
+    ))));
+}
+
 $canRevoke = common::hasPriv('entry', 'revokeApiToken');
 $data      = array();
 foreach($tokens as $token)

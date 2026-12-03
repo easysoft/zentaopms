@@ -230,6 +230,36 @@ class entryModelTest extends baseTest
     }
 
     /**
+     * Test create an API token.
+     *
+     * @param  string      $account
+     * @param  string      $createdBy
+     * @param  string|null $expiresDate
+     * @access public
+     * @return array
+     */
+    public function createApiTokenTest(string $account, string $createdBy, ?string $expiresDate = null): array
+    {
+        $service = $this->instance->app->service('apitoken');
+        $token   = $service->issue($account, $createdBy, $expiresDate);
+        return array('token' => $token, 'error' => $service->lastError());
+    }
+
+    /**
+     * Test authenticate an API token.
+     *
+     * @param  string $token
+     * @access public
+     * @return object|false
+     */
+    public function authenticateApiTokenTest(string $token): object|false
+    {
+        $service = $this->instance->app->service('apitoken');
+        $result  = $service->authenticate($token);
+        return $result ?: false;
+    }
+
+    /**
      * Test getApiTokenSearchQuery method.
      *
      * @param  string $browseType

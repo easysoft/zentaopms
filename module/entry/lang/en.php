@@ -9,11 +9,12 @@ $lang->entry->setting = 'Settings';
 $lang->entry->apiToken     = 'API Credentials';
 $lang->entry->apiTokenList = 'API Credential List';
 
-$lang->entry->browse    = 'View Application';
-$lang->entry->create    = 'Add Application';
-$lang->entry->edit      = 'Edit Application';
-$lang->entry->delete    = 'Delete Application';
-$lang->entry->createKey = 'Regenerate Key';
+$lang->entry->browse         = 'View Application';
+$lang->entry->create         = 'Add Application';
+$lang->entry->edit           = 'Edit Application';
+$lang->entry->delete         = 'Delete Application';
+$lang->entry->createKey      = 'Regenerate Key';
+$lang->entry->createApiToken = 'Create API Credential';
 
 $lang->entry->id          = 'ID';
 $lang->entry->name        = 'Name';
@@ -38,6 +39,8 @@ $lang->entry->expiresDate  = 'Expires At';
 $lang->entry->lastUsedDate = 'Last Used';
 $lang->entry->neverExpires = 'Never expires';
 $lang->entry->revoke       = 'Revoke';
+$lang->entry->copy         = 'Copy';
+$lang->entry->copySuccess  = 'Copied';
 
 $lang->entry->confirmDelete      = 'Are you sure you want to delete this application?';
 $lang->entry->confirmRevoke      = 'Are you sure you want to revoke this API credential? Clients using it will no longer be able to access the API.';
@@ -45,13 +48,32 @@ $lang->entry->revokeSuccess      = 'API credential revoked.';
 $lang->entry->revokeFailed       = 'Failed to revoke the API credential.';
 $lang->entry->tokenNotFound      = 'API credential not found.';
 $lang->entry->tokenNotRevocable  = 'This API credential is no longer active and cannot be revoked.';
-$lang->entry->apiTokenNotice     = 'Issued via /tokens or /user/login. Only digests are stored.';
+$lang->entry->apiTokenNotice     = 'API credentials can be created by administrators or issued via /tokens and /user/login. Only digests are stored; the plaintext credential is shown only once.';
 $lang->entry->apiTokenEmpty      = 'No API credentials found.';
+$lang->entry->apiTokenCreated    = 'API credential created';
+$lang->entry->apiTokenCreatedTip = 'Copy and store this credential securely now. The plaintext credential cannot be viewed again after this dialog is closed.';
+$lang->entry->apiTokenCreateSuccess = 'API credential created.';
+$lang->entry->apiTokenCreateFailed  = 'Failed to create the API credential.';
+$lang->entry->apiTokenExpiresTip    = 'Select an expiration time later than the current time.';
 $lang->entry->apiTokenStatusList = array
 (
     'active'  => 'Active',
     'expired' => 'Expired',
     'revoked' => 'Revoked',
+);
+$lang->entry->apiTokenErrorList = array
+(
+    'token_account_required'    => 'Select the user for this credential.',
+    'token_expiry_required'     => 'Select an expiration time for this credential.',
+    'token_expiry_invalid'      => 'The expiration time is invalid.',
+    'token_expiry_past'         => 'The expiration time must be later than the current time.',
+    'token_user_lookup_failed'  => 'Failed to load the user. Try again later.',
+    'token_user_missing'        => 'The selected user does not exist.',
+    'token_user_deleted'        => 'The selected user has been deleted.',
+    'token_user_locked'         => 'The selected user is locked.',
+    'token_service_unavailable' => 'The API credential service is unavailable.',
+    'token_generation_failed'   => 'Failed to generate the API credential.',
+    'token_insert_failed'       => 'Failed to save the API credential.',
 );
 
 $lang->entry->featureBar['apiToken'] = array('all' => $lang->all) + $lang->entry->apiTokenStatusList;
