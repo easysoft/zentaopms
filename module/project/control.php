@@ -484,19 +484,8 @@ class project extends control
                 if(in_array($this->config->edition, array('max', 'ipd'))) $session = $this->createLink('project', 'execution', "browseType=undone&projectID=$projectID", '', false);
                 $this->session->set('projectPlanList', $session, 'project');
 
-                /*
-                  TODO【项目模板-创建跳转-保留目标产品】
-                  现状：阶段创建页固定传 productID=0，后端通过 cookie/session 回退，可能与创建页实际选择的产品不一致。
-                  设计（伪代码）：
-                    $productID = product->getProductIDByProject($projectID, true); // 原已有
-                    $programplanParams = "projectID=$projectID&productID=$productID&planID=0&executionType=stage&from=$from&syncData=0";
-                    ...projectCopy 分支继续追加 copyProjectID、copyFrom
-                  备注：
-                    - $productID 必须取新项目已落库的首个关联产品，不能取模板项目产品。
-                    - 仅影响瀑布、瀑布+、IPD 项目创建后的阶段页跳转。
-                */
                 $from = $copyProjectID && in_array(zget($output, 'copyType', ''), array('all', 'previous')) ? 'projectCopy' : 'projectCreate';
-                $programplanParams = "projectID=$projectID&productID=0&planID=0&executionType=stage&from=$from&syncData=0";
+                $programplanParams = "projectID=$projectID&productID=$productID&planID=0&executionType=stage&from=$from&syncData=0";
                 if($from == 'projectCopy')
                 {
                     $copyFrom = zget($output, 'copyFrom', '');
