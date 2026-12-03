@@ -570,8 +570,11 @@ class my extends control
             {
                 if($bug->status != 'closed') $unclosedCount ++;
             }
-            $this->view->summary        = sprintf($this->lang->bug->notice->unClosedSummary, count($bugs), $unclosedCount);
-            $this->view->checkedSummary = str_replace('{total}', (string)count($bugs), $this->lang->bug->notice->checkedSummary);
+            $this->view->summary = sprintf($this->lang->bug->notice->unClosedSummary, count($bugs), $unclosedCount);
+        }
+        else
+        {
+            $this->view->summary = $this->bug->summary($bugs);
         }
 
         /* 检查是否需要确认撤销/移除。*/

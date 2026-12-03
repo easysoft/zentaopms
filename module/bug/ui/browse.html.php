@@ -280,16 +280,34 @@ if($isFromDoc || $isFromAI)
 
 $bugs          = initTableData($bugs, $cols, $this->bug);
 $createBugLink = $canBeChanged && hasPriv('bug', 'create') ? createLink('bug', 'create', "productID={$product->id}&branch={$branch}&extra=moduleID=$currentModuleID") : '';
+$isCheckable   = $canBatchAction || $isFromDoc || $isFromAI;
+$footer        = array();
+if($isCheckable)
+{
+    $footer[] = 'checkbox';
+    if(!empty($footToolbar)) $footer[] = 'toolbar';
+    $footer[] = 'checkedInfo';
+}
+else
+{
+    $footer[] = array('html' => $summary, 'className' => 'text-dark');
+}
+$footer[] = 'flex';
+$footer[] = 'pager';
+
 dtable
 (
     set::id('bugs'),
     set::cols($cols),
     set::data(array_values($bugs)),
     set::userMap($users),
-    set::checkable($canBatchAction || $isFromDoc || $isFromAI),
+    set::checkable($isCheckable),
     set::orderBy($orderBy),
     set::footToolbar($footToolbar),
     set::footPager(usePager()),
+    set::defaultSummary(array('html' => $summary)),
+    set::checkedSummary($lang->bug->notice->checkedSummary),
+    set::checkInfo($isCheckable ? jsRaw('function(checkedIdList){return window.setBugStatistics(this, checkedIdList);}') : null),
     !$isFromDoc ? null : set::afterRender(jsCallback()->call('toggleCheckRows', $idList)),
     (!$isFromDoc && !$isFromAI) ? null : set::height(400),
     (!$isFromDoc && !$isFromAI) ? null : set::onCheckChange(jsRaw('window.checkedChange')),
@@ -298,6 +316,7 @@ dtable
     set::onRenderCell(jsRaw('window.onRenderCell')),
     set::modules($modulePairs),
     set::emptyTip($lang->bug->notice->noBug),
+    set::footer($footer),
     ($isFromDoc || $isFromAI) ? null : set::createTip($lang->bug->create),
     ($isFromDoc || $isFromAI) ? null : set::createLink($createBugLink)
 );

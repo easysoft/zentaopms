@@ -220,7 +220,7 @@ class cron extends control
     /**
      * 获取页面展示和重启分支使用的执行模式。
      *
-     * 兼容旧 worker 仍将模式记录为 web、但进程实际由 zentao-daemon 管理的情况。
+     * 兼容旧 worker 仍将模式记录为 web、但进程实际由 daemon 管理的情况。
      *
      * @access protected
      * @return string
@@ -239,33 +239,33 @@ class cron extends control
     /**
      * Deprecated RoadRunner scheduler entry.
      *
-     * @deprecated Use zentao-daemon or bin/php/cron-runner.php.
+     * @deprecated Use daemon or bin/php/cron-runner.php.
      * @access public
      * @return void
      */
     public function rrSchedule()
     {
         if(PHP_SAPI !== 'cli') return;
-        fwrite(STDERR, "RoadRunner cron runner is deprecated; migrate to zentao-daemon.\n");
+        fwrite(STDERR, "RoadRunner cron runner is deprecated; migrate to daemon.\n");
         $this->runQueueLoop('roadrunner', 'scheduler');
     }
 
     /**
      * Deprecated RoadRunner consumer entry.
      *
-     * @deprecated Use zentao-daemon or bin/php/cron-runner.php.
+     * @deprecated Use daemon or bin/php/cron-runner.php.
      * @access public
      * @return void
      */
     public function rrConsume()
     {
         if(PHP_SAPI !== 'cli') return;
-        fwrite(STDERR, "RoadRunner cron runner is deprecated; migrate to zentao-daemon.\n");
+        fwrite(STDERR, "RoadRunner cron runner is deprecated; migrate to daemon.\n");
         $this->runQueueLoop('roadrunner', 'consumer');
     }
 
     /**
-     * CLI queue runner used by zentao-daemon. Start one scheduler, one consumer,
+     * CLI queue runner used by daemon. Start one scheduler, one consumer,
      * or both roles.
      *
      * @param  string $roles all|scheduler|consumer

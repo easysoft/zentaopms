@@ -1,6 +1,6 @@
 <?php
 /**
- * 分析引擎与 zentao-daemon 后台服务门面。
+ * 分析引擎与 daemon 后台服务门面。
  */
 class olapService
 {
@@ -1048,7 +1048,7 @@ class olapService
     }
 
     /**
-     * 确保本机 zentao-daemon 的 OLAP 与队列服务使用当前配置运行。
+     * 确保本机 daemon 的 OLAP 与队列服务使用当前配置运行。
      *
      * @param  int|null    $port
      * @param  string|null $dataRoot
@@ -1111,7 +1111,7 @@ class olapService
     }
 
     /**
-     * 仅重启 zentao-daemon 管理的持久队列进程组。
+     * 仅重启 daemon 管理的持久队列进程组。
      *
      * 新版本 Manager 会保留 OLAP sidecar；升级前启动的旧 Manager 不识别
      * restart-queue 操作时，回退到重启整个 Manager。
@@ -1133,7 +1133,7 @@ class olapService
         }
 
         $error = (string)$result['error'];
-        if(!str_contains($error, 'unknown_operation') && !str_contains($error, 'unsupported zentao-daemon manager operation'))
+        if(!str_contains($error, 'unknown_operation') && !str_contains($error, 'unsupported daemon manager operation'))
         {
             $this->lastError = $error;
             return $result;
@@ -1145,7 +1145,7 @@ class olapService
     }
 
     /**
-     * 获取本机 zentao-daemon 状态。
+     * 获取本机 daemon 状态。
      *
      * @param  int $timeout
      * @access public
@@ -1201,7 +1201,7 @@ class olapService
     }
 
     /**
-     * 调用当前发布目录中的 zentao-daemon 获取节点运行状态。
+     * 调用当前发布目录中的 daemon 获取节点运行状态。
      *
      * @access public
      * @return array
@@ -1234,7 +1234,7 @@ class olapService
     }
 
     /**
-     * 执行 zentao-daemon 子命令并按 JSON 解析结果。
+     * 执行 daemon 子命令并按 JSON 解析结果。
      *
      * @param  array $arguments
      * @param  int   $timeout
@@ -1577,7 +1577,7 @@ class olapService
 
     private function binaryPath(): string
     {
-        $name = PHP_OS_FAMILY === 'Windows' ? 'zentao-daemon.exe' : 'zentao-daemon';
+        $name = PHP_OS_FAMILY === 'Windows' ? 'daemon.exe' : 'daemon';
         return $this->app->getBasePath() . 'bin' . DIRECTORY_SEPARATOR . $name;
     }
 

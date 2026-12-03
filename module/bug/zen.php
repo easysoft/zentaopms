@@ -846,6 +846,7 @@ class bugZen extends bug
         $this->view->stories         = $this->loadModel('story')->getPairsByList($storyIdList);
         $this->view->builds          = $this->loadModel('build')->getBuildPairs(array($product->id), $branch);
         $this->view->bugs            = $bugs;
+        $this->view->summary         = $this->loadModel('bug')->summary($bugs);
         $this->view->users           = $this->user->getPairs('noletter');
         $this->view->memberPairs     = $this->user->getPairs('noletter|noclosed');
     }

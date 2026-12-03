@@ -872,6 +872,7 @@ class projectZen extends project
 
         $this->view->title            = $project->name . $this->lang->hyphen . $this->lang->bug->common;
         $this->view->bugs             = $bugs;
+        $this->view->summary          = $this->bug->summary($bugs);
         $this->view->build            = $this->loadModel('build')->getById($build);
         $this->view->buildID          = $this->view->build ? $this->view->build->id : 0;
         $this->view->pager            = $pager;
