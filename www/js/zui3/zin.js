@@ -1597,8 +1597,11 @@
     {
         const currentConfig = window.config || config;
 
-        /* index 页不作为来源；创建页的 sourceKey 标识表单自身，均不向下传递。 */
-        const pageSource = currentConfig.currentModule === 'index' || currentConfig.currentMethod === 'create' ? '' : currentConfig.sourceKey;
+        /* index 页不作为来源。 */
+        if(currentConfig.currentModule === 'index') return '';
+
+        /* 创建页的 sourceKey 标识表单自身，不作为入口来源向下传递。 */
+        const pageSource = currentConfig.currentMethod === 'create' ? '' : currentConfig.sourceKey;
         return window.formAutoSaveSource || pageSource || '';
     }
 
@@ -1608,7 +1611,7 @@
     // 参照：addRequestIDToAjax（同文件全局请求头补充写法）
     // 处理流程（伪代码）：
     //   request 或 headers 不存在则返回；
-    //   当前页面为 index 则返回；
+    //   当前页面为 index 则返回（由 getCurrentPageSource 统一判断）；
     //   创建页不读取自身 sourceKey，其他页面取 config.sourceKey；
     //   source 取 window.formAutoSaveSource 或页面来源，为空则返回；
     //   已存在 X-ZIN-Source 则返回；
@@ -1626,7 +1629,6 @@
     function addSourceToAjax(request)
     {
         if(!request || !request.headers) return;
-        if((window.config || config).currentModule === 'index') return;
 
         const source = getCurrentPageSource();
         if(!source) return;
