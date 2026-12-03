@@ -27,27 +27,6 @@ jsVar('olapSyncEnabled', $lang->admin->olap->syncEnabled);
 jsVar('olapSyncDisabled', $lang->admin->olap->syncDisabled);
 
 h::js(<<<'JS'
-window.retryOlapTrigger = function(table)
-{
-    $.ajax(
-    {
-        url: olapTriggerRetryURL,
-        type: 'POST',
-        data: {table: table},
-        dataType: 'json',
-        success: function(response)
-        {
-            if(response.result === 'success') return loadCurrentPage();
-            zui.Messager.danger(response.message || '');
-        },
-        error: function(xhr)
-        {
-            var message = xhr && xhr.responseJSON && xhr.responseJSON.message;
-            zui.Messager.danger(message || olapSyncStatusSaveFailed);
-        }
-    });
-};
-
 window.updateOlapHealth = function(summary)
 {
     if(!summary) return;
