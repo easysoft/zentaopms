@@ -219,7 +219,7 @@ class buildZen extends build
         $this->view->title           = $build->name . $this->lang->hyphen . $this->lang->build->edit;
         $this->view->products        = $products;
         $this->view->product         = isset($productGroups[$build->product]) ? $productGroups[$build->product] : '';
-        $this->view->users           = $this->loadModel('user')->getPairs('noletter', $build->builder);
+        $this->view->users           = $this->loadModel('user')->getPairs('noletter|noclosed', $build->builder);
         $this->view->branchTagOption = $branchTagOption;
         $this->view->build           = $build;
         $this->view->testtask        = $this->loadModel('testtask')->getByBuild($build->id);
