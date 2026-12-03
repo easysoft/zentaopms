@@ -7585,32 +7585,6 @@ EOT
     'builtin'   => '1'
 );
 
-/*
- * TODO【大屏-公司账号日活跃度趋势-日期维度修复】
- * 现状：SQL 按年、月、日分组，但 X 轴只绑定 `day`。未指定年份、月份时，不同月份的同一天会进入同一个
- *       分类，折线图出现大量重复日期、重叠数据标签，Tooltip 中出现多条同名的“数量”。
- * 设计（伪代码）：
- *   SELECT CAST(t2.date AS DATE) AS `date`,       // 新增完整日期，作为唯一 X 轴分类
- *          YEAR(t2.date) AS `year`,               // 保留现有字段，供大屏年份筛选
- *          MONTH(t2.date) AS `month`,             // 保留现有字段，供大屏月份筛选
- *          COUNT(DISTINCT t1.account) AS count    // 保持现有统计口径
- *   FROM zt_user AS t1
- *   LEFT JOIN zt_action AS t2 ON t1.account = t2.actor
- *   WHERE t2.`objectType` = 'user' AND t2.action = 'login'  // 保持现有行为
- *   GROUP BY CAST(t2.date AS DATE), YEAR(t2.date), MONTH(t2.date)
- *   ORDER BY `date`                              // 确保趋势按日期升序
- *
- *   settings.xaxis:
- *       field = 'date'                           // 由 day 改为完整日期
- *       name  = '日期'                           // 保持现有展示名称
- *       group = 'day'                            // 按日趋势展示
- * 备注：
- *   - 图表 20003 走 screenModel::buildLineChart()，该方法直接读取 SQL 结果字段作为 X 轴值，不经过
- *     biModel::getMultiData() 的日期转换，因此 SQL 必须直接返回可展示的完整日期。
- *   - 大屏年份、月份筛选引用外层别名 t1.`year`、t1.`month`，SQL 中必须继续返回这两个字段。
- *   - 使用 CAST(... AS DATE) 保留跨数据库兼容性；不要只拼接月日，否则跨年数据仍可能产生重复分类。
- *   - 空数据时 SQL 无结果，保持现有空图行为；同一天只保留一条聚合记录。
- */
 $config->bi->builtin->charts[] = array
 (
     'id'        => 20003,
@@ -7620,17 +7594,18 @@ $config->bi->builtin->charts[] = array
     'type'      => 'line',
     'group'     => '56',
     'sql'       => <<<EOT
-SELECT YEAR(t2.date) AS `year`, MONTH(t2.date) AS month, DAY(t2.date) AS day, COUNT(DISTINCT t1.account) AS count FROM zt_user AS t1
+SELECT CAST(t2.date AS DATE) AS `date`, YEAR(t2.date) AS `year`, MONTH(t2.date) AS `month`, COUNT(DISTINCT t1.account) AS count FROM zt_user AS t1
 LEFT JOIN zt_action AS t2 ON t1.account = t2.actor
 WHERE t2.`objectType` = 'user' AND t2.action = 'login'
-GROUP BY YEAR(t2.date), MONTH(t2.date), DAY(t2.date)
+GROUP BY CAST(t2.date AS DATE), YEAR(t2.date), MONTH(t2.date)
+ORDER BY `date`
 EOT
 ,
     'settings'  => array
     (
         'xaxis' => array
         (
-            array('field' => 'day', 'name' => '日期', 'group' => 'value')
+            array('field' => 'date', 'name' => '日期', 'group' => 'day')
         ),
         'yaxis' => array
         (
