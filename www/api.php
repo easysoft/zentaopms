@@ -44,7 +44,7 @@ $config->originRequestType = $config->requestType;
 $config->requestType       = 'GET';
 $config->default->view     = 'json';
 
-/* Only has the api version then use apisession. Fix for passwordless login. */
+/* Mark versioned API requests for request-context checks. */
 if($app->apiVersion) define('RUN_MODE', 'api');
 try
 {
