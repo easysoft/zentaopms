@@ -38,6 +38,17 @@ class olapService
     public function __construct(object $app)
     {
         $this->app = $app;
+        $this->refreshConfiguration();
+    }
+
+    /**
+     * 刷新当前请求的 OLAP 配置与动态表目录。
+     *
+     * @access public
+     * @return void
+     */
+    public function refreshConfiguration(): void
+    {
         olapConfig::configure($this->app->config->bi->olap ?? null);
         $syncIntervalMinutes = isset($this->app->config->bi->olap->syncInterval) ? (int)$this->app->config->bi->olap->syncInterval : 0;
         olapSyncConfig::configure(
