@@ -359,7 +359,6 @@ $lang->group->package->feedbackPriv          = 'Feedback Priv';
 $lang->group->package->browseCourse          = 'Browse Course';
 $lang->group->package->manageTrainCourse     = 'Manage Train Course';
 $lang->group->package->system                = 'Platform';
-$lang->group->package->host                  = 'Host';
 $lang->group->package->serverRoom            = 'Server Room';
 $lang->group->package->account               = 'Account';
 $lang->group->package->domain                = 'Domain';

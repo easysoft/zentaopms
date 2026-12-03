@@ -1734,12 +1734,8 @@ $config->group->package->browseDeploy = new stdclass();
 $config->group->package->browseDeploy->order  = 5;
 $config->group->package->browseDeploy->subset = 'deployment';
 $config->group->package->browseDeploy->privs  = array();
-$config->group->package->browseDeploy->privs['host-browse']            = array('edition' => 'open,biz,max,ipd', 'vision' => 'rnd', 'order' => 5, 'depend' => array('admin-index'), 'recommend' => array('host-create', 'host-edit', 'host-treemap', 'host-view'));
-$config->group->package->browseDeploy->privs['host-view']              = array('edition' => 'open,biz,max,ipd', 'vision' => 'rnd', 'order' => 10, 'depend' => array('host-browse'), 'recommend' => array('host-create', 'host-edit'));
-$config->group->package->browseDeploy->privs['host-treemap']           = array('edition' => 'open,biz,max,ipd', 'vision' => 'rnd', 'order' => 15, 'depend' => array('host-browse'), 'recommend' => array());
 $config->group->package->browseDeploy->privs['serverroom-browse']      = array('edition' => 'open,biz,max,ipd', 'vision' => 'rnd', 'order' => 20, 'depend' => array(), 'recommend' => array('serverroom-create', 'serverroom-edit', 'serverroom-view'));
 $config->group->package->browseDeploy->privs['serverroom-view']        = array('edition' => 'open,biz,max,ipd', 'vision' => 'rnd', 'order' => 25, 'depend' => array('serverroom-browse'), 'recommend' => array('serverroom-create', 'serverroom-edit'));
-$config->group->package->browseDeploy->privs['env-browse']             = array('edition' => 'biz,max,ipd', 'vision' => 'rnd', 'order' => 30, 'depend' => array('deploy-browse'), 'recommend' => array('env-create', 'env-edit', 'env-delete'));
 $config->group->package->browseDeploy->privs['publishtemplate-browse'] = array('edition' => 'biz,max,ipd', 'vision' => 'rnd', 'order' => 35, 'depend' => array('deploy-browse'), 'recommend' => array('publishtemplate-create', 'publishtemplate-edit', 'publishtemplate-delete'));
 
 $config->group->package->addDeployPlan = new stdclass();
