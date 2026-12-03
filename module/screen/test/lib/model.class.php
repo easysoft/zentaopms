@@ -2290,42 +2290,10 @@ class screenModelTest extends baseTest
      */
     public function buildPieChartTest($component, $chart)
     {
-        // 简化的buildPieChart逻辑测试，避免复杂的数据库依赖
-        if(!$chart->settings)
-        {
-            $component->request     = json_decode('{"requestDataType":0,"requestHttpType":"get","requestUrl":"","requestIntervalUnit":"second","requestContentType":0,"requestParamsBodyType":"none","requestSQLContent":{"sql":"select * from  where"},"requestParams":{"Body":{"form-data":{},"x-www-form-urlencoded":{},"json":"","xml":""},"Header":{},"Params":{}}}');
-            $component->events      = json_decode('{"baseEvent":{},"advancedEvents":{}}');
-            $component->key         = "PieCommon";
-            $component->chartConfig = json_decode('{"key":"PieCommon","chartKey":"VPieCommon","conKey":"VCPieCommon","title":"饼图","category":"Pies","categoryName":"饼图","package":"Charts","chartFrame":"echarts","image":"/static/png/pie-9620f191.png"}');
-            $component->option      = json_decode('{"type":"nomal","series":[{"type":"pie","radius":"70%","roseType":false}],"backgroundColor":"rgba(0,0,0,0)"}');
+        $result = $this->invokeArgs('buildPieChart', [$component, $chart]);
+        if(dao::isError()) return dao::getError();
 
-            return $this->setComponentDefaultsTest($component);
-        }
-        else
-        {
-            if($chart->sql)
-            {
-                $dimensions = array();
-                $sourceData = array();
-
-                $settings = json_decode($chart->settings);
-                if($settings and isset($settings->metric))
-                {
-                    $dimensions = array($settings->group[0]->name, $settings->metric[0]->field);
-
-                    // 简化的数据处理，避免实际数据库查询
-                    $sourceData = array(
-                        array($settings->group[0]->name => 'sample1', $settings->metric[0]->field => 10),
-                        array($settings->group[0]->name => 'sample2', $settings->metric[0]->field => 20)
-                    );
-                }
-
-                $component->option->dataset->dimensions = $dimensions;
-                $component->option->dataset->source     = $sourceData;
-            }
-
-            return $this->setComponentDefaultsTest($component);
-        }
+        return $result;
     }
 
     /**
