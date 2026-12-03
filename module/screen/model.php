@@ -316,6 +316,7 @@ class screenModel extends model
         }
         else
         {
+            if($type == 'chart') $chart->sql = $this->setFilterSQL($chart);
             $component = $this->getChartOption($chart, $component, $filters);
         }
         if($type == 'chart') $component = $this->getAxisRotateOption($chart, $component);
