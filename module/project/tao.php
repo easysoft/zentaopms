@@ -2113,12 +2113,13 @@ class projectTao extends projectModel
         $extendNames = array_values(array_unique($state['extendNames']));
         if($saved > 0 && $extendNames) $messages[] = sprintf($this->lang->project->shiftExtendParent, $formatTargets($extendNames));
 
+        $warningMessage = $saved > 0 ? implode("\n", $messages) : '';
         if($saved === 0)
         {
             if(!$messages) return array('result' => 'fail', 'message' => $this->lang->project->shiftNoChange);
             return array('result' => 'fail', 'message' => implode("\n", $messages));
         }
         if(!$messages) $messages[] = $this->lang->saveSuccess;
-        return array('result' => 'success', 'message' => implode("\n", $messages));
+        return array('result' => 'success', 'message' => implode("\n", $messages), 'warningMessage' => $warningMessage);
     }
 }

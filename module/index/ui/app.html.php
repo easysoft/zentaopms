@@ -4,6 +4,7 @@ namespace zin;
 set::zui(true);
 set::className('page-app');
 jsVar('window.defaultAppUrl', $defaultUrl);
+jsVar('window.defaultAppSource', '');
 
 if(commonModel::isTutorialMode())
 {

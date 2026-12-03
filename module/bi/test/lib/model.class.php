@@ -1141,4 +1141,45 @@ class biModelTest extends baseTest
             return 'error:' . get_class($e);
         }
     }
+
+    /**
+     * Test processOlapRun method.
+     *
+     * @param  string|null $runID
+     * @access public
+     * @return array
+     */
+    public function processOlapRunTest(?string $runID = null): array
+    {
+        $result = $this->instance->processOlapRun($runID);
+        if(dao::isError()) return dao::getError();
+
+        $run = null;
+        if($runID !== null && $runID !== '')
+        {
+            $run = $this->instance->dao->select('*')->from(TABLE_OLAPSYNCRUN)
+                ->where('runID')->eq($runID)
+                ->fetch();
+        }
+
+        $items = array();
+        if(is_object($run))
+        {
+            $decoded = json_decode((string)$run->items, true);
+            if(is_array($decoded)) $items = $decoded;
+        }
+
+        return array_merge($result, array(
+            'runStatus'       => is_object($run) ? (string)$run->status : '',
+            'currentPhase'    => is_object($run) ? (string)$run->currentPhase : '',
+            'completedTables' => is_object($run) ? (int)$run->completedTables : 0,
+            'failedTables'    => is_object($run) ? (int)$run->failedTables : 0,
+            'processedRows'   => is_object($run) ? (int)$run->processedRows : 0,
+            'errorCode'       => is_object($run) ? (string)$run->errorCode : '',
+            'itemStatuses'    => implode(',', array_map(function(array $item): string
+            {
+                return (string)($item['status'] ?? '');
+            }, $items)),
+        ));
+    }
 }

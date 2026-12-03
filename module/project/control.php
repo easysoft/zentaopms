@@ -689,7 +689,8 @@ class project extends control
         $result = $this->project->batchShiftPlanDate((int)$projectID, $executionIdList, $taskIdList, (string)$this->post->beginDirection, (int)$beginDays, (string)$this->post->endDirection, (int)$endDays, (string)$this->post->unit);
         if($result['result'] == 'fail') return $this->sendError($result['message']);
 
-        return $this->sendSuccess(array('message' => $result['message'], 'load' => true, 'closeModal' => true));
+        $warningMessage = zget($result, 'warningMessage', '');
+        return $this->sendSuccess(array('message' => $result['message'], 'warningMessage' => $warningMessage, 'load' => true, 'closeModal' => true));
     }
 
     /**

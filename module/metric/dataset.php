@@ -1213,16 +1213,6 @@ class dataset
      */
     public function getWaterfallTasks($fieldList)
     {
-        /*
-          TODO【度量项-瀑布项目任务数据集-扩展项目模型】
-          现状：当前筛选 waterfall、waterfallplus，IPD 项目任务未进入 PV、EV、SV 计算。
-          设计（伪代码）：
-            ... 父任务、删除、取消、执行、项目类型及 vision 过滤保持原行为 ...
-            ->andWhere('t3.model')->in('waterfall,waterfallplus,ipd');
-          备注：
-            1. PV、EV、SV 共用本数据集，修改后三类度量项同步生效。
-            2. IPD 任务仍通过执行关联项目，预计日期回退逻辑不变。
-        */
         $stmt = $this->dao->select($fieldList)->from(TABLE_TASK)->alias('t1')
             ->leftJoin(TABLE_EXECUTION)->alias('t2')->on('t1.execution = t2.id')
             ->leftJoin(TABLE_PROJECT)->alias('t3')->on('t2.project = t3.id')
@@ -1231,28 +1221,18 @@ class dataset
             ->andWhere('t1.status')->ne('cancel')
             ->andWhere('t2.deleted')->eq('0')
             ->andWhere('t3.type')->eq('project')
-            ->andWhere('t3.model')->in('waterfall,waterfallplus');
+            ->andWhere('t3.model')->in('waterfall,waterfallplus,ipd');
 
         return $this->defaultWhere($stmt, 't3');
     }
 
     public function getWaterfallEfforts($fieldList)
     {
-       /*
-         TODO【度量项-瀑布项目工时数据集-扩展项目模型】
-         现状：当前筛选 waterfall、waterfallplus，IPD 项目工时未进入 AC、CV 计算。
-         设计（伪代码）：
-           ... 删除、项目类型及 vision 过滤保持原行为 ...
-           ->andWhere('t2.model')->in('waterfall,waterfallplus,ipd');
-         备注：
-           1. AC、CV 共用本数据集，修改后两类度量项同步生效。
-           2. 仅扩展项目模型，不改变日志日期、消耗工时和本周截止日口径。
-       */
        $stmt = $this->dao->select($fieldList)->from(TABLE_EFFORT)->alias('t1')
             ->leftJoin(TABLE_PROJECT)->alias('t2')->on('t1.project = t2.id')
             ->where('t1.deleted')->eq('0')
             ->andWhere('t2.deleted')->eq('0')
-            ->andWhere('t2.model')->in('waterfall,waterfallplus')
+            ->andWhere('t2.model')->in('waterfall,waterfallplus,ipd')
             ->andWhere('t2.type')->eq('project');
 
        return $this->defaultWhere($stmt, 't2');

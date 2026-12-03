@@ -250,7 +250,14 @@ window.finishBatchPlanDate = function(res)
 
     if(res && res.result === 'success')
     {
-        closeModal();
+        if(res.warningMessage)
+        {
+            zui.Modal.alert({message: res.warningMessage, icon: 'icon-exclamation-sign', iconClass: 'warning-pale rounded-full icon-2x'}).then(closeModal);
+        }
+        else
+        {
+            closeModal();
+        }
         return false;
     }
 

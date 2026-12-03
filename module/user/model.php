@@ -1226,6 +1226,7 @@ class userModel extends model
     {
         if(empty($user->account)) return false;
 
+        /* 登录成功后清空锁定时间和失败次数。 */
         if($user->fails || $user->locked) $this->cleanLocked($user->account);
 
         /* 获取用户所属权限组、权限和视图，判断用户是否是管理员。*/
@@ -1453,32 +1454,32 @@ class userModel extends model
         if(!validater::checkAccount($account)) return 0;
 
         /* Save session fails. */
+        $failTimes     = $this->config->user->failTimes;
         $sessionFails  = (int)$this->session->loginFails;
         $sessionFails += 1;
         $this->session->set('loginFails', $sessionFails);
-        if($sessionFails >= $this->config->user->failTimes) $this->session->set("{$account}.loginLocked", date('Y-m-d H:i:s'));
+        if($sessionFails >= $failTimes) $this->session->set("{$account}.loginLocked", date('Y-m-d H:i:s'));
 
         $user = $this->dao->select('fails')->from(TABLE_USER)->where('account')->eq($account)->fetch();
         if(empty($user)) return 0;
 
-        /* TODO
-         *
-         * bug#77617  禅道登录暴力破解密码漏洞修复
-         * 此处的登录失败次数更新方式是从数据库读出来失败次数然后增加一次再写入数据库
-         * 在高并发的情况下，这种写入方式会存在大量重复的次数写入，导致更新次数不准确
-         * 更改为update TABLE_USER set('fails=fails+1') 的方式更新登录失败次数。
-         *
+        /*
+         * 1、只要用户登录失败就累加失败次数。
+         * 2、当前失败次数大于系统允许的失败次数时更新用户锁定时间。
+         * 4、用户登录成功或解除锁定时会清空fails和locked。
          */
-        $fails = $user->fails;
-        $fails ++;
-        if($fails < $this->config->user->failTimes)
-        {
-            $this->dao->update(TABLE_USER)->set('fails')->eq($fails)->set('locked = NULL')->where('account')->eq($account)->exec();
-            return $fails;
-        }
+        $now = date('Y-m-d H:i:s');
+        $this->dao->update(TABLE_USER)
+            ->set("locked = CASE WHEN fails + 1 >= {$failTimes} THEN '{$now}' END")
+            ->set("fails = fails + 1")
+            ->where('account')->eq($account)
+            ->exec();
 
-        $this->dao->update(TABLE_USER)->set('fails')->eq(0)->set('locked')->eq(date('Y-m-d H:i:s'))->where('account')->eq($account)->exec();
-        return $fails;
+        $user = $this->dao->select('fails,locked')->from(TABLE_USER)->where('account')->eq($account)->fetch();
+
+        /* 没有锁定时返回当前失败次数，锁定后返回系统允许的失败次数。*/
+        if(empty($user->locked)) return (int)$user->fails;
+        return $failTimes;
     }
 
     /**
@@ -1496,7 +1497,12 @@ class userModel extends model
 
         if($this->session->{"{$account}.loginLocked"} && (time() - strtotime($this->session->{"{$account}.loginLocked"})) <= $this->config->user->lockMinutes * 60) return true;
 
-        if((time() - strtotime($user->locked)) > $this->config->user->lockMinutes * 60) return false;
+        if((time() - strtotime($user->locked)) > $this->config->user->lockMinutes * 60)
+        {
+            /* 如果用户锁定过，并且过了锁定时间，对用户进行解锁操作。*/
+            $this->cleanLocked($account);
+            return false;
+        }
 
         return true;
     }

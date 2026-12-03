@@ -901,7 +901,7 @@ class api extends control
             $this->lang->doc->menu->api['exclude'] = 'api-' . $this->app->rawMethod . ',' . $this->app->rawMethod;
             $this->lang->doc->menu->{$spaceType}['subModule'] = 'api';
         }
-        else
+        elseif(isset($this->lang->doc->menu->{$spaceType}))
         {
             $this->lang->doc->menu->{$spaceType}['alias'] .= ',' . $this->app->rawMethod;
         }
