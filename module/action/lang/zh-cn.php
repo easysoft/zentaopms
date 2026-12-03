@@ -498,6 +498,21 @@ $lang->action->label->linkrelatedcase         = "关联了相关用例";
 $lang->action->label->unlinkrelatedcase       = "移除了相关用例";
 $lang->action->label->linkrelatedstory        = "关联了相关需求";
 $lang->action->label->unlinkrelatedstory      = "移除了相关需求";
+/*
+  TODO【动作-关联对象动态-补充动作标签】
+  现状：通用关联对象会写入 linkedrelation、linkedrelationby、unlinkedrelation、unlinkedrelationby 四种动作，
+        desc 描述已配置，但动态列表读取的 label 未配置，缺项时回退显示原始动作标识。
+  设计（伪代码）：
+    在 $lang->action->label 中补充：
+      linkedrelation     = '关联了'
+      linkedrelationby   = '被关联至'
+      unlinkedrelation   = '取消了关联'
+      unlinkedrelationby = '被取消了关联'
+    同步检查 zh-tw、en、de、fr 语言包中的同名 label。
+  备注：
+    - 四种动作都必须覆盖，避免解除关联后再次显示原始标识。
+    - 仅补充动态列表使用的 label，现有 desc 描述保持不变。
+*/
 $lang->action->label->subdividestory          = "细分了{$lang->SRCommon}";
 $lang->action->label->unlinkchildstory        = "移除了细分{$lang->SRCommon}";
 $lang->action->label->started                 = '开始了';
