@@ -259,16 +259,7 @@ class actionModel extends model
             if($actionName == 'createdsnapshot' && in_array($action->objectType, array('vm', 'zanode')) && $action->extra == 'defaultSnap') $action->actor = $this->lang->action->system;
             if($actionName == 'syncgrade') $this->actionTao->processStoryGradeActionExtra($action);
             if(in_array($actionName, array('createdsubtabledata', 'editedsubtabledata', 'deletedsubtabledata'))) $action->extra = !empty($flowList[$action->objectType]->name) ? $flowList[$action->objectType]->name . $action->objectID : '';
-            /* TODO【修复制品历史处理误截需求动态 extra】
-             * 现状：strpos('story', 'artifact') 返回 false，使用 == 0 会把需求动态当作制品动态截取。
-             * 设计：将对象类型的前缀判断改为 strpos($action->objectType, 'artifact') === 0，沿用制品动态提取第二段的规则。
-             * 回归场景：
-             * 1. 变更需求 #549，再在评审中选择“撤销变更”。打开其孪生需求 #550，核对两条同步历史：
-             *    变更记录（Changed|549）显示“孪生需求 #549 变更”，评审记录（Reviewed|549）显示“孪生需求 #549 评审”。
-             * 2. 超级评审人通过普通需求时，历史记录保留 Pass|superReviewer，页面同时显示“超级评审人”和“确认通过”。
-             * 3. 从制品库 #12 下载 app.zip 时，下载记录存入的 extra 为 12|app.zip，getList() 返回的 extra 应为 app.zip。
-             */
-            if(strpos($action->objectType, 'artifact') == 0 && !empty($action->extra) && strpos($action->extra, '|') != false) $action->extra = explode('|', $action->extra)[1];
+            if(strpos($action->objectType, 'artifact') === 0 && !empty($action->extra) && strpos($action->extra, '|') > 0) $action->extra = explode('|', $action->extra)[1];
 
             $action->history = zget($histories, $actionID, array());
             foreach($action->history as $history)
