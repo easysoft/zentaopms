@@ -1470,8 +1470,8 @@ class userModel extends model
          */
         $now = date('Y-m-d H:i:s');
         $this->dao->update(TABLE_USER)
+            ->set("locked = CASE WHEN fails + 1 >= {$failTimes} THEN '{$now}' END")
             ->set("fails = fails + 1")
-            ->set("locked = CASE WHEN fails >= {$failTimes} THEN '{$now}' END")
             ->where('account')->eq($account)
             ->exec();
 
