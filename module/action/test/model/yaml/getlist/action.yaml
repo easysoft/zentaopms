@@ -28,7 +28,8 @@ fields:
       story{3},
       bug{2},
       task{2},
-      task{2}"
+      task{2},
+      story{3},artifactasset,artifactdir,artifactasset{3}"
   - field: objectID
     note: "对象ID"
     range: "1,
@@ -54,7 +55,8 @@ fields:
       41-43,
       7-8,
       13-14,
-      15-16"
+      15-16,
+      550{2},549,1,8,2-4"
   - field: product
     note: "产品"
     range: "1,
@@ -108,7 +110,8 @@ fields:
       linkstory,unlinkstory,createchildrenstory,
       linkbug,unlinkbug,
       svncommited{2},
-      gitcommited{2}"
+      gitcommited{2},
+      synctwins{2},reviewed,downloaded,created,downloaded{3}"
   - field: extra
     note: "附加参数"
     range: "1,
@@ -133,7 +136,8 @@ fields:
       1{4},
       1{4},
       1{2},
-      1{2}"
+      1{3},
+      `Reviewed|549`,`Changed|549`,`Pass|superReviewer`,`12|app.zip`,`12|release|group.8`,`app.zip`,``,`|app.zip`"
   - field: actor
     note: "操作者"
     fields:
