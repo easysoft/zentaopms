@@ -1226,6 +1226,7 @@ class userModel extends model
     {
         if(empty($user->account)) return false;
 
+        /* 登录成功后清空锁定时间和失败次数。 */
         if($user->fails || $user->locked) $this->cleanLocked($user->account);
 
         /* 获取用户所属权限组、权限和视图，判断用户是否是管理员。*/
@@ -1463,8 +1464,10 @@ class userModel extends model
         if(empty($user)) return 0;
 
         /*
-         * 1、如果已失败次数大于系统设置的允许失败次数，则设置locked时间为当前时间，否则设置为NULL。
-         * 2、如果已失败次数小于系统设置的允许失败次数，则设置fails增加一次，否则设置为0。
+         * 1、用户失败次数小于系统设置的允许失败次数时，累加失败次数。
+         * 2、用户失败次数大于系统设置的允许失败次数时，设置用户锁定时间。
+         * 3、用户锁定后如果过了锁定时长，要求失败次数重新计算，所以用户触发锁定时设置失败次数为0。
+         * 4、用户登录成功后会清空fails和locked。
          */
         $now        = date('Y-m-d H:i:s');
         $lockExpire = date('Y-m-d H:i:s', time() - $this->config->user->lockMinutes * 60);
@@ -1473,7 +1476,7 @@ class userModel extends model
             ->set("fails = CASE WHEN fails + 1 >= {$failTimes} THEN 0 ELSE fails + 1 END")
             ->where('account')->eq($account)
             ->andWhere('locked', true)->isNULL()
-            ->orWhere('locked')->lt($lockExpire) // 防止高并发时前一个请求触发用户loeked，当前请求又解锁并将计数次数加1
+            ->orWhere('locked')->lt($lockExpire) // 防止高并发时前一个请求触发用户locked，当前请求又解锁并将计数次数加1
             ->markRight(1)
             ->exec();
 
