@@ -1466,12 +1466,15 @@ class userModel extends model
          * 1、如果已失败次数大于系统设置的允许失败次数，则设置locked时间为当前时间，否则设置为NULL。
          * 2、如果已失败次数小于系统设置的允许失败次数，则设置fails增加一次，否则设置为0。
          */
-        $now = date('Y-m-d H:i:s');
+        $now        = date('Y-m-d H:i:s');
+        $lockExpire = date('Y-m-d H:i:s', time() - $this->config->user->lockMinutes * 60);
         $this->dao->update(TABLE_USER)
             ->set("locked = CASE WHEN fails + 1 >= {$failTimes} THEN '{$now}' ELSE NULL END") // 先执行这个 防止fails先变化导致的计数错误
             ->set("fails = CASE WHEN fails + 1 >= {$failTimes} THEN 0 ELSE fails + 1 END")
             ->where('account')->eq($account)
-            ->andWhere('locked')->isNULL() // 防止高并发下前一个请求触发用户loeked，当前请求又解锁并将计数次数加1
+            ->andWhere('locked', true)->isNULL()
+            ->orWhere('locked')->lt($lockExpire) // 防止高并发时前一个请求触发用户loeked，当前请求又解锁并将计数次数加1
+            ->markRight(1)
             ->exec();
 
         $user = $this->dao->select('fails,locked')->from(TABLE_USER)->where('account')->eq($account)->fetch();
