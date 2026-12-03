@@ -240,6 +240,21 @@ class programplan extends control
         $copyPlans      = false;
         $copyDateOffset = 0;
 
+        /*
+          TODO【项目模板-阶段复制-切换产品】
+          现状：复制源阶段时使用新项目当前产品过滤模板阶段；目标产品未关联模板时查询为空，阶段映射和任务复制均不执行。
+          设计（伪代码）：
+            $targetProductID = $this->productID; // 当前产品仅用于新阶段关联目标产品
+            if($from == 'projectCopy' && empty($plans) && $copyProjectID)
+            {
+                $plans = $this->programplan->getStage($copyProjectID, 0, 'all', 'grade_asc,order_asc', true); // 来源按模板项目查询，不受目标产品过滤
+                ...原有排序、日期偏移逻辑不变
+            }
+            ...POST 中 programplan->create(... $targetProductID ...) 保持，将新阶段关联到目标产品
+          备注：
+            - 不要在来源阶段查询后覆盖 $this->productID，否则新阶段会关联到模板产品。
+            - 多产品模板按模板阶段全集复制；stageMap 建立后现有任务及阶段数据复制逻辑保持不变。
+        */
         if($from == 'projectCopy' && empty($plans) && $copyProjectID)
         {
             /* Template stages have isTpl=1, so the copy source query needs to include them. */
