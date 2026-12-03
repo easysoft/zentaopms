@@ -3028,30 +3028,10 @@ class screenModel extends model
         if(isset($component->chartConfig))
         {
             $componentType = $chartType;
-            /*
-             * TODO【大屏-图表筛选-标题布局一致性】
-             * 现状：循环变量 $type 覆盖了方法参数 $type，循环结束后 $type 变为配置数组最后一个键 help，
-             *       initOptionTitle() 因此收不到 chart 类型；旧组件缺少 titleShow 时，前端会从默认配置补成 true，
-             *       ObjectTitle 在筛选后突然出现并挤占图表高度，刷新后又恢复隐藏。
-             * 设计（伪代码）：
-             *   foreach($config->screen->chartConfig as $configType => $chartConfig)
-             *       if(chartConfig.key == component.chartConfig.key) componentType = $configType;
-             *   $component = $this->initOptionTitle($component, $type, $chartName);
-             *       if(chart 且 option.title 不存在):       // 保持现有行为
-             *           title.text = chartName;
-             *           title.show = false;
-             *       if(chart 且 titleShow 不存在):
-             *           title.titleShow = false;            // 旧配置按初始加载状态隐藏 ObjectTitle
-             *       else:                                   // 保持现有行为
-             *           保留用户显式设置的 titleShow
-             * 备注：
-             *   - 循环键必须使用独立变量，不能覆盖方法参数 $type，否则后续类型分支全部失效。
-             *   - 只补缺失的 titleShow，不覆盖已保存组件中的显式标题配置。
-             */
-            foreach($this->config->screen->chartConfig as $type => $chartConfig)
+            foreach($this->config->screen->chartConfig as $configType => $chartConfig)
             {
                 $chartConfig = json_decode($chartConfig, true);
-                if($chartConfig['key'] == $component->chartConfig->key) $componentType = $type;
+                if($chartConfig['key'] == $component->chartConfig->key) $componentType = $configType;
             }
 
             $typeChanged = $chartType != $componentType;
@@ -3093,10 +3073,10 @@ class screenModel extends model
             if(!isset($component->option->title))
             {
                 $component->option->title = new stdclass();
-                $component->option->title->text      = $chartName;
-                $component->option->title->show      = false;
-                $component->option->title->titleShow = true;
+                $component->option->title->text = $chartName;
+                $component->option->title->show = false;
             }
+            if(!isset($component->option->title->titleShow)) $component->option->title->titleShow = false;
         }
 
         return $component;
