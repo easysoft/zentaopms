@@ -359,7 +359,6 @@ $lang->group->package->feedbackPriv          = '设置反馈权限';
 $lang->group->package->browseCourse          = '课程';
 $lang->group->package->manageTrainCourse     = '后台管理';
 $lang->group->package->system                = '平台';
-$lang->group->package->host                  = '管理主机';
 $lang->group->package->serverRoom            = '管理机房';
 $lang->group->package->account               = '账号管理';
 $lang->group->package->domain                = '域名管理';

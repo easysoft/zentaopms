@@ -185,7 +185,7 @@ window.copyCommand = function(commandDom)
 
 window.renderArtifactCell = function(result, {col, row})
 {
-    if(col.name !== 'name') return result;
+    if(col.name !== 'name' || row.data.format !== 'file') return result;
 
     const name = row.data.downloadName || row.data.name || '';
     const url  = row.data.downloadLink || '';
@@ -228,7 +228,7 @@ window.copyArtifactDownloadLink = function(event)
         console.warn('[artifact] Failed to create absolute download link.', error);
     }
 
-    copyArtifactTextToClipboard(`${name} ${absoluteLink}`);
+    copyArtifactTextToClipboard(`${copyFileName}: ${name}\n${copyDownloadAddress}: ${absoluteLink}`);
 };
 
 function copyArtifactTextToClipboard(command)

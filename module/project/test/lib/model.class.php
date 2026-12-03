@@ -1406,10 +1406,11 @@ class projectModelTest extends baseTest
      * @param  string $endDirection
      * @param  int    $endDays
      * @param  string $unit
+     * @param  int    $probeTaskID
      * @access public
      * @return array
      */
-    public function batchShiftPlanDateTest(int $projectID, array $executionIdList, array $taskIdList, string $beginDirection, int $beginDays, string $endDirection, int $endDays, string $unit): array
+    public function batchShiftPlanDateTest(int $projectID, array $executionIdList, array $taskIdList, string $beginDirection, int $beginDays, string $endDirection, int $endDays, string $unit, int $probeTaskID = 5): array
     {
         $result = $this->instance->batchShiftPlanDate($projectID, $executionIdList, $taskIdList, $beginDirection, $beginDays, $endDirection, $endDays, $unit);
         if(!is_array($result)) $result = array('result' => 'error', 'message' => (string)$result);
@@ -1418,10 +1419,10 @@ class projectModelTest extends baseTest
             if(isset($result[$key])) $result[$key] = str_replace('#', '', $result[$key]);
         }
 
-        $task = $this->instance->dao->select('`estStarted`,deadline')->from(TABLE_TASK)->where('id')->eq(5)->fetch();
+        $task = $this->instance->dao->select('`estStarted`,deadline')->from(TABLE_TASK)->where('id')->eq($probeTaskID)->fetch();
         $exec = $this->instance->dao->select('`begin`,`end`')->from(TABLE_PROJECT)->where('id')->eq(6)->fetch();
-        $result['task5Begin'] = $task ? substr((string)$task->estStarted, 0, 10) : '';
-        $result['task5End']   = $task ? substr((string)$task->deadline, 0, 10) : '';
+        $result['task' . $probeTaskID . 'Begin'] = $task ? substr((string)$task->estStarted, 0, 10) : '';
+        $result['task' . $probeTaskID . 'End']   = $task ? substr((string)$task->deadline, 0, 10) : '';
         $result['exec6Begin'] = $exec ? substr((string)$exec->begin, 0, 10) : '';
         return $result;
     }

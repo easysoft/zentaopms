@@ -22,17 +22,17 @@ function initShiftPlanData()
     $project->gen(6);
 
     $task = zenData('task')->loadYaml('task', false, 2);
-    $task->id->range('1-6');
+    $task->id->range('1-8');
     $task->project->range('1');
-    $task->execution->range('2,2,2,5,3,2');
-    $task->parent->range('0,1,0,0,0,2');
-    $task->path->range('`,1,`,`,1,2,`,`,3,`,`,4,`,`,5,`,`,1,2,6,`');
-    $task->name->range('任务1,任务2,任务3,任务4,任务5,任务6');
-    $task->status->range('wait,wait,wait,closed,wait,wait');
-    $task->estStarted->range('`2026-03-02`,`2026-03-03`,`0000-00-00`,`2026-05-02`,`2026-04-02`,`2026-03-04`');
-    $task->deadline->range('`2026-03-10`,`2026-03-08`,`0000-00-00`,`2026-05-10`,`2026-04-10`,`2026-03-06`');
+    $task->execution->range('2,2,2,5,3,2,3,3');
+    $task->parent->range('0,1,0,0,0,2,0,0');
+    $task->path->range('`,1,`,`,1,2,`,`,3,`,`,4,`,`,5,`,`,1,2,6,`,`,3,7,`,`,3,8,`');
+    $task->name->range('任务1,任务2,任务3,任务4,任务5,任务6,任务7,任务8');
+    $task->status->range('wait,wait,wait,closed,wait,wait,wait,wait');
+    $task->estStarted->range('`2026-03-02`,`2026-03-03`,`0000-00-00`,`2026-05-02`,`2026-04-02`,`2026-03-04`,`0000-00-00`,`2026-04-02`');
+    $task->deadline->range('`2026-03-10`,`2026-03-08`,`0000-00-00`,`2026-05-10`,`2026-04-10`,`2026-03-06`,`2026-04-10`,`0000-00-00`');
     $task->deleted->range('0');
-    $task->gen(6);
+    $task->gen(8);
 }
 
 function shiftPlanState(string $taskDateLimit = 'limit', string $model = 'scrum', $parallel = 1, string $begin = '2026-01-01', string $end = '2026-12-31'): array
