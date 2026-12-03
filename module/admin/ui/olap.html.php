@@ -14,10 +14,12 @@ jsVar('olapRebuildRequestFailed', $lang->admin->olap->rebuildRequestFailed);
 jsVar('olapRebuildStarted', $lang->admin->olap->rebuildStarted);
 jsVar('olapSyncStatusSaving', $lang->admin->olap->syncStatusSaving);
 jsVar('olapSyncStatusSaveFailed', $lang->admin->olap->syncStatusSaveFailed);
+jsVar('olapSyncActionTimeout', $lang->admin->olap->syncActionTimeout);
 jsVar('olapSyncStatusSaved', $lang->admin->olap->syncStatusSaved);
 jsVar('olapStatusRefreshFailed', $lang->admin->olap->statusRefreshFailed);
 jsVar('olapRunStatusList', $lang->admin->olap->runStatusList);
 jsVar('olapTriggerTypeList', $lang->admin->olap->triggerTypeList);
+jsVar('olapTableSyncStateList', $lang->admin->olap->tableSyncStateList);
 jsVar('olapRunNoError', $lang->admin->olap->noError);
 jsVar('olapNoRun', $lang->admin->olap->noRun);
 jsVar('olapBuiltinTable', $lang->admin->olap->builtinTable);
@@ -25,6 +27,9 @@ jsVar('olapWorkflowTable', $lang->admin->olap->workflowTable);
 jsVar('olapTriggerStateList', $lang->admin->olap->triggerStateList);
 jsVar('olapSyncEnabled', $lang->admin->olap->syncEnabled);
 jsVar('olapSyncDisabled', $lang->admin->olap->syncDisabled);
+jsVar('olapSyncStatusLabel', $lang->admin->olap->syncStatus);
+jsVar('olapTriggerStateLabel', $lang->admin->olap->triggerState);
+jsVar('olapStatusLabel', $lang->admin->olap->status);
 
 h::js(<<<'JS'
 window.updateOlapHealth = function(summary)
@@ -184,6 +189,29 @@ $formatBytes = static function(int $bytes): string
     if($bytes >= 1024) return round($bytes / 1024, 1) . ' KB';
     return $bytes . ' B';
 };
+$resolveSyncState = static function(array $item): string
+{
+    $enabledPolicy = (string)($item['enabledPolicy'] ?? 'disabled');
+    $triggerState  = (string)($item['triggerState'] ?? 'absent');
+    $tableStatus   = (string)($item['status'] ?? 'idle');
+    $enabled       = in_array($enabledPolicy, array('core', 'on_demand'), true);
+
+    if($triggerState === 'error' || $tableStatus === 'failed') return 'failed';
+    if($triggerState === 'removing') return 'disabling';
+    if(!$enabled) return $enabledPolicy === 'forbidden' ? 'forbidden' : 'notEnabled';
+    if($triggerState === 'requested' || in_array($tableStatus, array('queued', 'running'), true)) return 'syncing';
+    if($triggerState === 'installed' && in_array($tableStatus, array('ready', 'success'), true)) return 'synced';
+    return 'pending';
+};
+$syncStateClasses = array(
+    'notEnabled' => 'gray-pale',
+    'forbidden'  => 'gray-pale',
+    'failed'     => 'danger-pale',
+    'syncing'    => 'primary-pale',
+    'pending'    => 'warning-pale',
+    'synced'     => 'success-pale',
+    'disabling'  => 'warning-pale',
+);
 
 $syncRows = array();
 foreach($candidateTables as $table => $item)
@@ -215,16 +243,27 @@ foreach($candidateTables as $table => $item)
     $statistics = $item['statistics'] ?? array();
     $rowsText   = isset($statistics['rows']) ? $formatRowCount((int)$statistics['rows']) : '-';
     $sizeText   = isset($statistics['bytes']) ? $formatBytes((int)$statistics['bytes']) : '-';
-    $syncEnabled = in_array((string)($item['enabledPolicy'] ?? 'disabled'), array('core', 'on_demand'), true);
+    $enabledPolicy  = (string)($item['enabledPolicy'] ?? 'disabled');
+    $triggerState   = (string)($item['triggerState'] ?? 'absent');
+    $syncEnabled    = in_array($enabledPolicy, array('core', 'on_demand'), true);
+    $workflowTag    = ($item['sourceType'] ?? 'builtin') === 'workflow' ? label(setClass('label gray-pale rounded-full ml-2'), $lang->admin->olap->workflowTag) : null;
+    $syncState      = $resolveSyncState($item);
+    $syncStateText  = zget($lang->admin->olap->tableSyncStateList, $syncState, $syncState);
+    $syncStateClass = zget($syncStateClasses, $syncState, 'gray-pale');
+    $syncStateTip   = implode(' | ', array(
+        $lang->admin->olap->syncStatus . ': ' . ($syncEnabled ? $lang->admin->olap->syncEnabled : $lang->admin->olap->syncDisabled),
+        $lang->admin->olap->triggerState . ': ' . zget($lang->admin->olap->triggerStateList, $triggerState, $triggerState),
+        $lang->admin->olap->status . ': ' . $tableStatusText,
+    ));
     $syncRows[] = h::tr
     (
         setData('table', $tableName),
         h::td(checkbox(set::name('syncTables[]'), set::value($tableName))),
-        h::td($tableName),
-        h::td(($item['sourceType'] ?? 'builtin') === 'workflow' ? $lang->admin->olap->workflowTable : $lang->admin->olap->builtinTable),
-        h::td(setData('field', 'enabledPolicy'), $syncEnabled ? $lang->admin->olap->syncEnabled : $lang->admin->olap->syncDisabled),
-        h::td(setData('field', 'triggerState'), zget($lang->admin->olap->triggerStateList, (string)($item['triggerState'] ?? 'absent'), (string)($item['triggerState'] ?? 'absent'))),
-        h::td(setData('field', 'status'), $tableStatusText),
+        h::td($tableName, $workflowTag),
+        h::td(
+            set::title($syncStateTip),
+            label(setData('field', 'tableSyncState'), setClass("label {$syncStateClass} rounded-full"), $syncStateText)
+        ),
         h::td($rowsText),
         h::td($sizeText),
         h::td(setData('field', 'lastSuccess'), (string)($item['lastSuccess'] ?? '')),
@@ -399,10 +438,7 @@ modal
                 (
                     h::th(checkbox(setID('olapSelectAllSyncTables'), $lang->selectAll)),
                     h::th($lang->admin->olap->table),
-                    h::th($lang->admin->olap->sourceType),
                     h::th($lang->admin->olap->syncStatus),
-                    h::th($lang->admin->olap->triggerState),
-                    h::th($lang->admin->olap->status),
                     h::th($lang->admin->olap->estimatedRows),
                     h::th($lang->admin->olap->tableSize),
                     h::th($lang->admin->olap->lastSuccess),

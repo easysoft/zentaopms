@@ -58,12 +58,20 @@ class olapEngineState
     /**
      * 开始启用 DuckDB。
      *
+     * @param  bool $force
      * @access public
      * @return array
      */
-    public function beginEnabling(): array
+    public function beginEnabling(bool $force = false): array
     {
         $state = $this->get();
+        if(!$force
+            && (string)($state['phase'] ?? '') === 'enabling'
+            && (string)($state['desiredEngine'] ?? '') === 'duckdb'
+            && (string)($state['activeEngine'] ?? '') === 'duckdb')
+        {
+            return $state;
+        }
         $state['desiredEngine'] = 'duckdb';
         $state['activeEngine'] = 'duckdb';
         $state['phase'] = 'enabling';

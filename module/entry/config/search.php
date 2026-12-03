@@ -15,7 +15,7 @@ $config->entry->apiTokenSearch['module'] = 'entryApiToken';
 
 $config->entry->apiTokenSearch['fields'] = array
 (
-    'account'   => $lang->entry->account,
+    'account'   => $lang->entry->apiTokenAccount,
     'createdBy' => $lang->entry->createdBy,
 );
 

@@ -192,6 +192,39 @@ window.refreshOlapStatus = function()
     });
 };
 
+window.olapTableSyncStateClasses =
+{
+    notEnabled: 'gray-pale',
+    forbidden: 'gray-pale',
+    failed: 'danger-pale',
+    syncing: 'primary-pale',
+    pending: 'warning-pale',
+    synced: 'success-pale',
+    disabling: 'warning-pale'
+};
+
+window.olapResolveTableSyncState = function(data)
+{
+    data = data || {};
+    var enabledPolicy = String(data.enabledPolicy || 'disabled');
+    var triggerState  = String(data.triggerState || 'absent');
+    var tableStatus   = String(data.status || 'idle');
+    var enabled       = enabledPolicy === 'core' || enabledPolicy === 'on_demand';
+    var state         = 'pending';
+
+    if(triggerState === 'error' || tableStatus === 'failed') state = 'failed';
+    else if(triggerState === 'removing') state = 'disabling';
+    else if(!enabled) state = enabledPolicy === 'forbidden' ? 'forbidden' : 'notEnabled';
+    else if(triggerState === 'requested' || tableStatus === 'queued' || tableStatus === 'running') state = 'syncing';
+    else if(triggerState === 'installed' && (tableStatus === 'ready' || tableStatus === 'success')) state = 'synced';
+
+    return {
+        state: state,
+        label: olapTableSyncStateList[state] || state,
+        className: olapTableSyncStateClasses[state] || 'gray-pale'
+    };
+};
+
 window.updateOlapSyncRows = function(tables)
 {
     if(!tables) return;
@@ -203,9 +236,14 @@ window.updateOlapSyncRows = function(tables)
         if(!data) return;
 
         var active = data.enabledPolicy === 'core' || data.enabledPolicy === 'on_demand';
-        $row.find('[data-field="enabledPolicy"]').text(active ? olapSyncEnabled : olapSyncDisabled);
-        $row.find('[data-field="triggerState"]').text(olapTriggerStateList[data.triggerState] || data.triggerState || '');
-        $row.find('[data-field="status"]').text(olapRunStatusList[data.status] || data.status || '');
+        var syncState = olapResolveTableSyncState(data);
+        var $syncState = $row.find('[data-field="tableSyncState"]');
+        $syncState.removeClass('gray-pale danger-pale primary-pale warning-pale success-pale').addClass(syncState.className).text(syncState.label);
+        $syncState.closest('td').attr('title', [
+            olapSyncStatusLabel + ': ' + (active ? olapSyncEnabled : olapSyncDisabled),
+            olapTriggerStateLabel + ': ' + (olapTriggerStateList[data.triggerState] || data.triggerState || ''),
+            olapStatusLabel + ': ' + (olapRunStatusList[data.status] || data.status || '')
+        ].join(' | '));
         $row.find('[data-field="lastSuccess"]').text(data.lastSuccessAt || '');
     });
 };
@@ -280,21 +318,28 @@ window.submitOlapSyncAction = function(options)
         url: options.url,
         type: 'POST',
         dataType: 'json',
-        timeout: 15000,
+        timeout: 60000,
         data: options.data(tables)
     }).done(function(response)
     {
         response = parseOlapSyncResponse(response);
         if(!response || response.result !== 'success')
         {
-            zui.Messager.show({type: 'danger', content: response && response.message || options.error, time: 3000});
+            var type = response && response.type === 'warning' ? 'warning' : 'danger';
+            zui.Messager.show({type: type, content: response && response.message || options.error, time: 3000});
             return;
         }
         zui.Modal.hide('#olapSyncStatusModal');
         zui.Messager.show(response.message || options.success);
         loadCurrentPage();
-    }).fail(function(xhr)
+    }).fail(function(xhr, textStatus)
     {
+        if(textStatus === 'timeout' || xhr.status === 408 || xhr.status === 504)
+        {
+            zui.Messager.show({type: 'warning', content: olapSyncActionTimeout, time: 8000});
+            setTimeout(refreshOlapStatus, 2000);
+            return;
+        }
         var message = options.error;
         var response = parseOlapSyncResponse(xhr.responseJSON || xhr.responseText);
         if(response && response.message) message = response.message;
