@@ -1596,7 +1596,9 @@
     function getCurrentPageSource()
     {
         const currentConfig = window.config || config;
-        const pageSource    = currentConfig.currentModule === 'index' || currentConfig.currentMethod === 'create' ? '' : currentConfig.sourceKey;
+
+        /* index 页不作为来源；创建页的 sourceKey 标识表单自身，均不向下传递。 */
+        const pageSource = currentConfig.currentModule === 'index' || currentConfig.currentMethod === 'create' ? '' : currentConfig.sourceKey;
         return window.formAutoSaveSource || pageSource || '';
     }
 
@@ -1624,6 +1626,7 @@
     function addSourceToAjax(request)
     {
         if(!request || !request.headers) return;
+        if((window.config || config).currentModule === 'index') return;
 
         const source = getCurrentPageSource();
         if(!source) return;
