@@ -873,7 +873,7 @@ class cronModel extends model
         $retryDelay     = (int)($this->config->cron->retryDelay ?? 30);
         if($retryDelay <= 0) $retryDelay = 30;
         $maxAttempts    = min(10000, max(3, (int)ceil($timeoutSeconds / $retryDelay) + 1));
-        $existing = $this->dao->select('id,status')->from(TABLE_QUEUE)
+        $existing = $this->dao->select('id,status,maxAttempts,version')->from(TABLE_QUEUE)
             ->where('channel')->eq($channel)
             ->andWhere('idempotencyKey')->eq($key)
             ->fetch();
@@ -881,13 +881,22 @@ class cronModel extends model
         {
             if(in_array((string)$existing->status, array('queued', 'retrying', 'running'), true))
             {
-                $this->dao->update(TABLE_QUEUE)
+                if((int)$existing->maxAttempts >= $maxAttempts) return true;
+
+                $update = $this->dao->update(TABLE_QUEUE)
                     ->set('maxAttempts')->eq($maxAttempts)
                     ->set('editedDate')->eq($now)
-                    ->set('version = version + 1')
                     ->where('id')->eq((int)$existing->id)
-                    ->exec();
-                return !dao::isError();
+                    ->andWhere('channel')->eq($channel)
+                    ->andWhere('status')->eq((string)$existing->status)
+                    ->andWhere('version')->eq((int)$existing->version);
+                if((string)$existing->status !== 'running') $update->set('version')->eq((int)$existing->version + 1);
+                $affected = $update->exec();
+                if(dao::isError()) return false;
+
+                /* CAS 失败说明任务已被领取或已流转，不能覆盖 worker 的状态。 */
+                if((int)$affected === 0) return true;
+                return true;
             }
 
             $this->dao->update(TABLE_QUEUE)
