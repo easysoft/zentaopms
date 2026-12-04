@@ -2537,6 +2537,64 @@ class screenModel extends model
     public function getMetricChartOption($metric, $resultHeader, $resultData, $component = null)
     {
         $chartOption = $this->metric->getEchartsOptions($resultHeader, $resultData);
+        /*
+         * TODO【大屏-度量项筛选-筛选无数据时保留标题】
+         * 现状：getEchartsOptions() 在筛选结果为空时返回 false，本方法随即 return false，
+         *       genMetricComponent() 将 false 赋给 option->chartOption。前端 ObjectTitle 的标题文本取自
+         *       option.chartOption.title.text，指标卡片也会读取 option.chartOption.title，因此筛选无数据后
+         *       度量项标题不显示；且组件再次参与筛选时（component->option->chartOption 为 false，isset 为真）
+         *       对 false 赋属性会抛 PHP 错误。
+         * 设计（伪代码）：
+         *   $chartOption = metric->getEchartsOptions($resultHeader, $resultData);   // 无数据时为 false
+         *
+         *   $preChartOption = (isset(component->option->chartOption) && is_object(component->option->chartOption)) ? component->option->chartOption : null;
+         *   if($preChartOption)                                           // 复用组件已保存的图表配置
+         *   {
+         *       if($chartOption)                                          // 有数据：刷新系列与 X 轴（保持现有行为）
+         *       {
+         *           $preChartOption->series = $chartOption['series'];
+         *           if(!isset($preChartOption->xAxis)) $preChartOption->xAxis = $chartOption['xAxis'];
+         *           $preChartOption->xAxis->data = $chartOption['xAxis']['data'];
+         *       }
+         *       else                                                      // 无数据：清空系列与 X 轴数据，避免展示旧数据
+         *       {
+         *           $preChartOption->series = array();
+         *           if(isset($preChartOption->xAxis)) $preChartOption->xAxis->data = array();
+         *       }
+         *       if(!isset($preChartOption->legend)) $preChartOption->legend = new stdclass();   // 保持现有行为
+         *       $preChartOption->legend->top = 10;                                              // 保持现有行为
+         *       if(!isset($preChartOption->title)) $preChartOption->title = new stdclass();
+         *       if(!isset($preChartOption->title->text) or $preChartOption->title->text === '') $preChartOption->title->text = $metric->name;
+         *       return $preChartOption;
+         *   }
+         *
+         *   if(!$chartOption)                                             // 无数据且组件没有历史图表配置：构造带标题的空配置
+         *   {
+         *       $chartOption = array('series' => array(), 'xAxis' => array('data' => array()));
+         *   }
+         *
+         *   if(!isset($chartOption['title']))                             // 保持现有行为
+         *   {
+         *       $chartOption['title'] = array();
+         *       $chartOption['title']['show']      = false;
+         *       $chartOption['title']['titleShow'] = true;
+         *       $chartOption['title']['textStyle'] = array('color' => '#BFBFBF');
+         *   }
+         *   $chartOption['title']['text']   = $metric->name;              // 保持现有行为
+         *   $chartOption['backgroundColor'] = "#0B1727FF";                // 保持现有行为
+         *   if(!isset($chartOption['legend'])) $chartOption['legend'] = array();  // 保持现有行为
+         *   $chartOption['legend']['top']                = 10;             // 保持现有行为
+         *   $chartOption['legend']['textStyle']['color'] = 'white';        // 保持现有行为
+         *   $chartOption['legend']['inactiveColor']      = 'gray';         // 保持现有行为
+         *   return $chartOption;
+         * 备注：
+         *   - 前端标题文本来自 option.chartOption.title.text（www/static/js/useSync.hook-*.js 的 Metrics 组件），
+         *     因此 chartOption 不能返回 false，至少要带 title 对象。
+         *   - component 来自前端 JSON，chartOption 可能是 false；isset(false) 为 true，必须加 is_object() 判断，
+         *     否则对 false 赋属性会抛 PHP 8 错误。
+         *   - 无数据时只清空 series 与 xAxis.data，title、图例配置沿用组件已保存的配置，不覆盖 titleShow 等用户设置。
+         *   - 原提前 return false 的行为删除，保证任何筛选结果下都返回可用对象。
+         */
         if(!$chartOption) return false;
 
         if(isset($component) && isset($component->option->chartOption))
