@@ -1111,14 +1111,22 @@ class taskZen extends task
      * Common actions of task module.
      *
      * @param  int       $taskID
+     * @param  string    $vision
+     * @param  bool      $allowDeleted
      * @access protected
      * @return void
      */
-    protected function commonAction(int $taskID, string $vision = ''): void
+    protected function commonAction(int $taskID, string $vision = '', bool $allowDeleted = false): void
     {
-        $task         = $this->task->getByID($taskID, true, $vision);
+        $task = $this->task->getByID($taskID, true, $vision);
+        if(!$this->task->checkPriv($taskID, $allowDeleted))
+        {
+            $this->app->control->sendError($this->lang->execution->accessDenied, $this->createLink('execution', 'all'));
+            return;
+        }
+
         $memberAppend = '';
-        if(empty($this->view->task->team) && $this->app->rawMethod == 'activate') $memberAppend = $task->finishedBy;
+        if(empty($task->team) && $this->app->rawMethod == 'activate') $memberAppend = $task->finishedBy;
 
         $this->view->task      = $task;
         $this->view->execution = $this->execution->getByID($this->view->task->execution);

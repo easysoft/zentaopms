@@ -272,6 +272,7 @@ class task extends control
         {
             /* Batch edit tasks. */
             $taskData = form::batchData()->get();
+            if(!empty($taskData) && !$this->task->checkPrivList(array_keys($taskData))) return $this->sendError($this->lang->execution->accessDenied, $this->createLink('execution', 'all'));
             $oldTasks = $taskData ? $this->task->getByIdList(array_keys($taskData)) : array();
             $taskData = $this->taskZen->buildTasksForBatchEdit($taskData, $oldTasks);
             if(dao::isError()) return $this->send(array('result' => 'fail', 'message' => dao::getError()));
@@ -292,6 +293,7 @@ class task extends control
             $url = !empty($this->session->taskList) ? $this->session->taskList : $this->createLink('execution', 'all');
             $this->locate($url);
         }
+        if(!$this->task->checkPrivList((array)$this->post->taskIdList)) return $this->sendError($this->lang->execution->accessDenied, $this->createLink('execution', 'all'));
 
         if($this->app->tab == 'my' && $this->config->vision == 'rnd')
         {
@@ -362,6 +364,7 @@ class task extends control
         if($this->post->taskIdList)
         {
             $taskIdList = array_unique($this->post->taskIdList);
+            if(!$this->task->checkPrivList($taskIdList)) return $this->sendError($this->lang->execution->accessDenied, $this->createLink('execution', 'all'));
             $this->task->batchChangeModule($taskIdList, $moduleID);
 
             if(!dao::isError()) $this->loadModel('score')->create('ajax', 'batchOther');
@@ -385,7 +388,9 @@ class task extends control
     {
         if($this->post->taskIdList)
         {
-            $taskData = $this->taskZen->buildTasksForBatchAssignTo($this->post->taskIdList, $assignedTo);
+            $taskIdList = (array)$this->post->taskIdList;
+            if(!$this->task->checkPrivList($taskIdList)) return $this->sendError($this->lang->execution->accessDenied, $this->createLink('execution', 'all'));
+            $taskData = $this->taskZen->buildTasksForBatchAssignTo($taskIdList, $assignedTo);
             foreach($taskData as $task)
             {
                 $this->task->assign($task);
@@ -416,7 +421,7 @@ class task extends control
 
         /* 为视图设置常用的公共变量和设置菜单为任务所属执行. Set common variables to view and set menu to the execution of the task. */
         $this->session->project = $task->project;
-        $this->taskZen->commonAction($taskID, $vision = 'all');
+        $this->taskZen->commonAction($taskID, $vision = 'all', true);
 
         $this->session->set('executionList', $this->app->getURI(true), 'execution'); // This allow get var of session as `$_SESSION['app-execution']['executionList']`.
 
@@ -478,6 +483,7 @@ class task extends control
      */
     public function confirmStoryChange(int $taskID)
     {
+        if(!$this->task->checkPriv($taskID)) return $this->sendError($this->lang->execution->accessDenied, $this->createLink('execution', 'all'));
         $this->task->confirmStoryChange($taskID);
         $message = $this->executeHooks($taskID);
 
@@ -598,6 +604,7 @@ class task extends control
                 if(empty($workhour->work) && empty($workhour->consumed) && empty($workhour->left)) unset($workhourList[$taskID]);
             }
             if(empty($workhourList)) return $this->send(array('result' => 'fail', 'message' => $this->lang->task->error->consumedThisTime));
+            if(!$this->task->checkPrivList(array_keys($workhourList))) return $this->sendError($this->lang->execution->accessDenied, $this->createLink('execution', 'all'));
 
             $this->task->batchRecordWorkhour($workhourList);
             if(dao::isError()) return $this->send(array('result' => 'fail', 'message' => dao::getError()));
@@ -605,8 +612,10 @@ class task extends control
             return $this->send(array('result' => 'success', 'message' => $this->lang->saveSuccess, 'load' => true, 'closeModal' => true));
         }
 
-        $tasks     = $this->task->getByIdList($this->post->taskIdList);
-        $taskTeams = $this->task->getTeamMembersByIdList($this->post->taskIdList);
+        $taskIdList = (array)$this->post->taskIdList;
+        if(!$this->task->checkPrivList($taskIdList)) return $this->sendError($this->lang->execution->accessDenied, $this->createLink('execution', 'all'));
+        $tasks     = $this->task->getByIdList($taskIdList);
+        $taskTeams = $this->task->getTeamMembersByIdList($taskIdList);
 
         $canRecordTasks = array();
         $filtered       = false;
@@ -968,6 +977,7 @@ class task extends control
         if($taskIdList) $taskIdList = array_filter(array_unique($taskIdList));
         if($taskIdList)
         {
+            if(!$this->task->checkPrivList($taskIdList)) return $this->sendError($this->lang->execution->accessDenied, $this->createLink('execution', 'all'));
             foreach($taskIdList as $taskID)
             {
                 $task = $this->task->fetchById((int)$taskID);
@@ -993,6 +1003,7 @@ class task extends control
     {
         $skipTasks  = array();
         $taskIdList = $this->post->taskIdList ? array_unique($this->post->taskIdList) : array();
+        if(!empty($taskIdList) && !$this->task->checkPrivList($taskIdList)) return $this->sendError($this->lang->execution->accessDenied, $this->createLink('execution', 'all'));
         $taskList   = $this->task->getByIdList($taskIdList);
 
         if($confirm == 'no')
@@ -1136,6 +1147,7 @@ class task extends control
      */
     public function delete(int $taskID, string $from = '')
     {
+        if(!$this->task->checkPriv($taskID)) return $this->sendError($this->lang->execution->accessDenied, $this->createLink('execution', 'all'));
         $task = $this->task->fetchByID($taskID);
 
         /* 如果是父任务，先删除所有子任务 */
@@ -1556,6 +1568,7 @@ class task extends control
     public function batchConfirmStoryChange(string $skipTask = 'no')
     {
         $taskIdList = $this->post->taskIdList ? array_unique($this->post->taskIdList) : array();
+        if(!empty($taskIdList) && !$this->task->checkPrivList($taskIdList)) return $this->sendError($this->lang->execution->accessDenied, $this->createLink('execution', 'all'));
 
         if($skipTask == 'no')
         {

@@ -935,10 +935,10 @@ class kanbanModel extends model
      */
     public function importCard(int $kanbanID, int $regionID, int $groupID, int $columnID): array|false
     {
-        $importIDList = $this->post->cards;
-        $targetLaneID = $this->post->targetLane;
+        $importIDList = array_values(array_unique(array_filter(array_map('intval', (array)$this->post->cards))));
+        $targetLaneID = (int)$this->post->targetLane;
 
-        if(!$importIDList || !$targetLaneID) return false;
+        if(!$this->checkImportCardTarget($kanbanID, $regionID, $groupID, $columnID, $targetLaneID, $importIDList)) return false;
 
         /* 校验目标列的在制品数量限制。 */
         if(!$this->checkWIPLimit($kanbanID, $columnID, count($importIDList), 'import')) return false;
@@ -989,10 +989,15 @@ class kanbanModel extends model
      */
     public function importObject(int $kanbanID, int $regionID, int $groupID, int $columnID, string $objectType): array|false
     {
+        if(!$this->checkImportCardLocation($kanbanID, $regionID, $groupID, $columnID)) return false;
+
         $listKey = "{$objectType}s";
         if($objectType == 'story') $listKey = 'stories';
         $objectIDList = $this->post->{$listKey} ? $this->post->{$listKey} : array();
         $targetLaneID = $this->post->targetLane;
+
+        $targetLane = $this->getLaneById((int)$targetLaneID);
+        if(empty($targetLane) || !empty($targetLane->deleted) || (int)$targetLane->region !== $regionID || (int)$targetLane->group !== $groupID) return false;
 
         /* 校验目标列的在制品数量限制。 */
         if(!$this->checkWIPLimit($kanbanID, $columnID, count((array)$objectIDList), 'import')) return false;
@@ -3067,6 +3072,73 @@ class kanbanModel extends model
         }
 
         return array_keys($objects);
+    }
+
+    /**
+     * Check whether the current user can access a kanban.
+     *
+     * @param  int    $kanbanID
+     * @access public
+     * @return bool
+     */
+    public function checkPriv(int $kanbanID): bool
+    {
+        if(empty($kanbanID)) return false;
+        if($this->app->user->admin) return (bool)$this->dao->select('id')->from(TABLE_KANBAN)->where('id')->eq($kanbanID)->andWhere('deleted')->eq('0')->fetch();
+        return in_array($kanbanID, $this->getCanViewObjects(), true);
+    }
+
+    /**
+     * Check the target structure and source cards of an import-card request.
+     *
+     * @param  int   $kanbanID
+     * @param  int   $regionID
+     * @param  int   $groupID
+     * @param  int   $columnID
+     * @param  int   $laneID
+     * @param  array $cardIDList
+     * @access public
+     * @return bool
+     */
+    public function checkImportCardTarget(int $kanbanID, int $regionID, int $groupID, int $columnID, int $laneID, array $cardIDList): bool
+    {
+        if(empty($laneID) || empty($cardIDList) || !$this->checkImportCardLocation($kanbanID, $regionID, $groupID, $columnID)) return false;
+
+        $lane = $this->getLaneById($laneID);
+        if(empty($lane) || !empty($lane->deleted) || (int)$lane->region !== $regionID || (int)$lane->group !== $groupID) return false;
+
+        $importableCards = $this->getCards2Import(0, $kanbanID);
+        foreach($cardIDList as $cardID)
+        {
+            if(!isset($importableCards[$cardID])) return false;
+        }
+        return true;
+    }
+
+    /**
+     * Check whether the target board location is visible to the current user.
+     *
+     * @param  int  $kanbanID
+     * @param  int  $regionID
+     * @param  int  $groupID
+     * @param  int  $columnID
+     * @access public
+     * @return bool
+     */
+    public function checkImportCardLocation(int $kanbanID, int $regionID, int $groupID, int $columnID): bool
+    {
+        if(!$this->checkPriv($kanbanID) || empty($regionID) || empty($groupID) || empty($columnID)) return false;
+
+        $region = $this->getRegionByID($regionID);
+        if(empty($region) || !empty($region->deleted) || (int)$region->kanban !== $kanbanID) return false;
+
+        $group = $this->dao->select('id,kanban,region')->from(TABLE_KANBANGROUP)->where('id')->eq($groupID)->fetch();
+        if(empty($group) || (int)$group->kanban !== $kanbanID || (int)$group->region !== $regionID) return false;
+
+        $column = $this->getColumnByID($columnID);
+        if(empty($column) || !empty($column->deleted) || !empty($column->archived) || (int)$column->region !== $regionID || (int)$column->group !== $groupID) return false;
+
+        return true;
     }
 
     /**

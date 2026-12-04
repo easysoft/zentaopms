@@ -16,7 +16,7 @@ cid=16490
 - 步骤4:验证disabled文件已删除 @0
 - 步骤5:激活未禁用的插件返回true @1
 - 步骤6:插件目录不存在时返回true @1
-- 步骤7:空字符串返回true @1
+- 步骤7:空字符串返回false @0
 
 */
 
@@ -58,7 +58,7 @@ r($extensionTest->togglePackageDisableTest($testExtension, 'active')) && p() && 
 r($extensionTest->togglePackageDisableTest('nonexistent2', 'active')) && p() && e('1'); // 步骤6:插件目录不存在时返回true
 
 /* 测试步骤7: 使用空字符串作为插件代号 */
-r($extensionTest->togglePackageDisableTest('', 'disabled')) && p() && e('1'); // 步骤7:空字符串返回true
+r($extensionTest->togglePackageDisableTest('', 'disabled')) && p() && e('0'); // 步骤7:空字符串返回false
 
 /* 清理测试环境 */
 if(file_exists($disabledFile)) unlink($disabledFile);

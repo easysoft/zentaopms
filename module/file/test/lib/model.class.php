@@ -18,6 +18,73 @@ class fileModelTest extends baseTest
         $this->objectTao   = $this->getInstance($this->moduleName, 'tao');
     }
 
+    /**
+     * 测试 checkCommentPriv 方法。
+     * Test checkCommentPriv method.
+     *
+     * @param  object $file
+     * @access public
+     * @return bool
+     */
+    public function checkCommentPrivTest(object $file): bool
+    {
+        return $this->invokeArgs('checkCommentPriv', [$file]);
+    }
+
+    /**
+     * 测试 checkTestreportPriv 方法。
+     * Test checkTestreportPriv method.
+     *
+     * @param  int  $reportID
+     * @param  bool $allowDeleted
+     * @access public
+     * @return bool
+     */
+    public function checkTestreportPrivTest(int $reportID, bool $allowDeleted = false): bool
+    {
+        return $this->invokeArgs('checkTestreportPriv', [$reportID, $allowDeleted]);
+    }
+
+    /**
+     * 测试 checkObjectPriv 方法。
+     * Test checkObjectPriv method.
+     *
+     * @param  string $objectType
+     * @param  int    $objectID
+     * @access public
+     * @return bool
+     */
+    public function checkObjectPrivTest(string $objectType, int $objectID, bool $allowDeleted = false): bool
+    {
+        return $this->invokeArgs('checkObjectPriv', [$objectType, $objectID, $allowDeleted]);
+    }
+
+    /**
+     * 测试 checkCaseLibPriv 方法。
+     * Test checkCaseLibPriv method.
+     *
+     * @param  int $libID
+     * @access public
+     * @return bool
+     */
+    public function checkCaseLibPrivTest(int $libID): bool
+    {
+        return $this->invokeArgs('checkCaseLibPriv', [$libID]);
+    }
+
+    /**
+     * 测试 checkAclObjectPriv 方法。
+     * Test checkAclObjectPriv method.
+     *
+     * @param  object $object
+     * @access public
+     * @return bool
+     */
+    public function checkAclObjectPrivTest(object $object): bool
+    {
+        return $this->invokeArgs('checkAclObjectPriv', [$object]);
+    }
+
     private function normalizeWebPath(string $webPath): string
     {
         foreach(array('/data/course/', '/data/upload/', 'data/course/', 'data/upload/') as $marker)
