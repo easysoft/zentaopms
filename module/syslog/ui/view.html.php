@@ -4,7 +4,7 @@ namespace zin;
 
 if(isInModal()) set::size('lg');
 
-$moduleMethod = trim(($log->module ?? '') . (($log->method ?? '') !== '' ? '/' . $log->method : ''));
+$moduleMethod = (string)($log->moduleMethod ?? '');
 $fileLine     = ($log->file ?? '') . (($log->line ?? '') !== '' ? ':' . $log->line : '');
 $items = array(
     array($lang->syslog->topic, $log->topicName ?? $log->topic ?? ''),
@@ -30,6 +30,31 @@ foreach($items as $item)
         setClass('flex gap-2'),
         div(setClass('w-28 flex-none text-muted'), $item[0]),
         div(setClass('flex-auto font-mono break-all'), $item[1])
+    );
+}
+
+$standardFields = array('module', 'method', 'account', 'uri', 'file', 'line', 'trace', 'requestID', 'nodeLabel');
+$extraFieldRows = array();
+foreach((array)($log->fields ?? array()) as $key => $value)
+{
+    if(in_array($key, $standardFields, true) || $value === '' || $value === null) continue;
+    if(is_array($value) || is_object($value)) $value = json_encode($value, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    $text = (string)$value;
+    if($key === 'requestBody')
+    {
+        $decoded = json_decode($text, true);
+        if(is_array($decoded)) $text = json_encode($decoded, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT);
+    }
+    $extraFieldRows[] = array($lang->syslog->fieldList[$key] ?? $key, $text);
+}
+
+foreach($extraFieldRows as $item)
+{
+    $fieldRows[] = div
+    (
+        setClass('flex gap-2'),
+        div(setClass('w-28 flex-none text-muted'), $item[0]),
+        div(setClass('flex-auto font-mono break-all whitespace-pre-wrap'), $item[1])
     );
 }
 

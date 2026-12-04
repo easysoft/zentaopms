@@ -14,6 +14,7 @@
 /* Set the error reporting. */
 error_reporting(0);
 ini_set('zlib.output_compression', 'Off');
+$requestStartTime = microtime(true);
 
 /* Start output buffer. */
 ob_start();
@@ -25,12 +26,32 @@ include '../framework/api/helper.class.php';
 include '../framework/api/control.class.php';
 include '../framework/model.class.php';
 
-/* Log the time and define the run mode. */
-$startTime = getTime();
-
 /* Instance the app. */
 $app = router::createApp('pms', dirname(dirname(__FILE__)), 'api');
 $oldRequestType = zget($config, 'requestType', '');
+
+/* 调试模式下记录 API 访问日志和脱敏后的请求体。 */
+$apiAccessLog = null;
+if(apiAccessLog::enabled($app))
+{
+    $rawBody = file_get_contents('php://input');
+    if($rawBody === false) $rawBody = '';
+    $app->setRequestBody($rawBody);
+
+    $requestID    = apiAccessLog::requestID($app);
+    $apiAccessLog = new apiAccessLog($app, $requestStartTime, $requestID, array(
+        'rawBody'       => $rawBody,
+        'contentType'   => (string)($_SERVER['CONTENT_TYPE'] ?? ''),
+        'contentLength' => (int)($_SERVER['CONTENT_LENGTH'] ?? 0),
+        'method'        => (string)($_SERVER['REQUEST_METHOD'] ?? ''),
+        'userAgent'     => (string)($_SERVER['HTTP_USER_AGENT'] ?? ''),
+        'remoteAddr'    => (string)($_SERVER['REMOTE_ADDR'] ?? ''),
+        'forwardedFor'  => (string)($_SERVER['HTTP_X_FORWARDED_FOR'] ?? ''),
+        'post'          => $_POST,
+        'files'         => $_FILES,
+    ));
+    register_shutdown_function(array($apiAccessLog, 'finish'));
+}
 
 /* Run the app. */
 $common = $app->loadCommon();

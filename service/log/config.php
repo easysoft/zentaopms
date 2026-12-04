@@ -26,6 +26,7 @@ return array(
         'debug'             => array('levels' => array('debug')),
         'webhook'           => array('levels' => array('debug', 'info', 'notice', 'warning', 'error'), 'maxMessageLength' => 65536, 'maxFieldLength' => 65536, 'truncateMarker' => false),
         'entry_access'      => array('levels' => array('debug', 'info', 'notice', 'warning', 'error')),
+        'api_access'        => array('levels' => array('debug', 'info', 'notice', 'warning', 'error'), 'maxMessageLength' => 32768, 'maxFieldLength' => 32768),
         'report_generation' => array('levels' => array('debug', 'info', 'notice', 'warning', 'error')),
     ),
 );

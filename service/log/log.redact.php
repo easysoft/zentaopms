@@ -7,24 +7,32 @@ class logRedact
     private const SENSITIVE_MARKERS = array(
         'password', 'passwd', 'secret', 'token', 'cookie', 'session',
         'authorization', 'private_key', 'credential', 'apikey', 'api_key', 'access_key',
+        'private-key', 'api-key', 'access-token', 'refresh-token', 'id-token', 'client-secret',
+        'signature', 'authkey', 'license', 'csrf', 'xsrf',
     );
 
     public static function isSensitiveKey(string $key): bool
     {
-        $key = strtolower($key);
+        $key = self::normalizeKey($key);
         foreach(self::SENSITIVE_MARKERS as $marker)
         {
-            if(str_contains($key, $marker)) return true;
+            if(str_contains($key, self::normalizeKey($marker))) return true;
         }
         return false;
     }
 
     public static function redactText(string $text): string
     {
-        return (string)preg_replace('/\b(bearer|basic)\s+[^"\s,}]+/i', '$1 [REDACTED]', $text);
+        $text = (string)preg_replace('/\b(bearer|basic)\s+[^"\s,}]+/i', '$1 [REDACTED]', $text);
+        $text = (string)preg_replace('#(https?://)[^/@\s]+@#i', '$1[REDACTED]@', $text);
+        return (string)preg_replace(
+            '/((?:password|passwd|pwd|secret|token|api[_-]?key|access[_-]?key|client[_-]?secret)\s*[=:]\s*)(?:"(?:\\.|[^"])*"|\'(?:\\.|[^\'])*\'|[^\s&,;}]+)/i',
+            '$1[REDACTED]',
+            $text
+        );
     }
 
-    public static function redactMap(array $values, int $limit = 32, int $valueLimit = 16384, bool $withMarker = true): array
+    public static function redactMap(array $values, int $limit = 32, int $valueLimit = 16384, bool $withMarker = true, int $depth = 0, int $maxDepth = 8): array
     {
         $result = array();
         foreach($values as $key => $value)
@@ -38,7 +46,12 @@ class logRedact
 
             if(is_array($value) || is_object($value))
             {
-                $nested = self::redactMap((array)$value, $limit, $valueLimit, $withMarker);
+                if($depth >= $maxDepth)
+                {
+                    $result[$key] = '[TRUNCATED_DEPTH]';
+                    continue;
+                }
+                $nested = self::redactMap((array)$value, $limit, $valueLimit, $withMarker, $depth + 1, $maxDepth);
                 $value  = self::stringify($nested);
             }
             else
@@ -46,15 +59,29 @@ class logRedact
                 $value = self::stringify($value);
             }
 
+            $trimmed = ltrim((string)$value);
+            if($trimmed !== '' && ($trimmed[0] === '{' || $trimmed[0] === '['))
+            {
+                $decoded = json_decode($trimmed, true);
+                if(json_last_error() === JSON_ERROR_NONE && is_array($decoded))
+                {
+                    $value = self::stringify(self::redactMap($decoded, $limit, $valueLimit, $withMarker, $depth + 1, $maxDepth));
+                }
+            }
             $lower = strtolower((string)$value);
             if(str_starts_with($lower, 'bearer ') || str_starts_with($lower, 'basic '))
             {
                 $result[$key] = '[REDACTED]';
                 continue;
             }
-            $result[$key] = self::truncate((string)$value, $valueLimit, $withMarker);
+            $result[$key] = self::truncate(self::redactText((string)$value), $valueLimit, $withMarker);
         }
         return $result;
+    }
+
+    private static function normalizeKey(string $key): string
+    {
+        return (string)preg_replace('/[^a-z0-9]+/', '', strtolower($key));
     }
 
     public static function stringify(mixed $value): string
