@@ -112,8 +112,17 @@ class olapSyncRunState
 
     private function now(): string
     {
-        if(is_callable($this->clock)) return (string)call_user_func($this->clock);
-        if(method_exists('helper', 'now')) return (string)helper::now();
-        return date('Y-m-d H:i:s');
+        if(is_callable($this->clock))
+        {
+            $value = call_user_func($this->clock);
+            return is_int($value) ? gmdate('Y-m-d H:i:s', $value) : (string)$value;
+        }
+        if($this->dao !== null && method_exists($this->dao, 'query'))
+        {
+            $statement = $this->dao->query('SELECT CURRENT_TIMESTAMP AS server_time');
+            $row       = $statement === false ? false : $statement->fetch(PDO::FETCH_ASSOC);
+            if(is_array($row) && !empty($row['server_time'])) return (string)$row['server_time'];
+        }
+        throw new RuntimeException('olap_database_time_failed');
     }
 }

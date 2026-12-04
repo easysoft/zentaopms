@@ -2952,7 +2952,7 @@ class biModel extends model
             $items[$index]['errorMessage'] = substr($errorMessage, 0, 1000);
         }
 
-        $now      = helper::now();
+        $now      = $this->olapDatabaseNow();
         $affected = $this->dao->update(TABLE_OLAPSYNCRUN)
             ->set('status')->eq('failed')
             ->set('currentPhase')->eq('finished')
@@ -3023,7 +3023,7 @@ class biModel extends model
      */
     public function queueOlapFullRebuildAfterDataRootChange(): string
     {
-        $now = helper::now();
+        $now = $this->olapDatabaseNow();
         $this->dao->update(TABLE_OLAPSYNCRUN)
             ->set('status')->eq('failed')
             ->set('currentPhase')->eq('finished')
@@ -3080,10 +3080,11 @@ class biModel extends model
      */
     public function processOlapRun(?string $runID = null): array
     {
-        $now = helper::now();
+        $now = $this->olapDatabaseNow();
+        $retentionCutoff = (new DateTimeImmutable($now, new DateTimeZone('UTC')))->modify('-30 days')->format('Y-m-d H:i:s');
         $this->dao->delete()->from(TABLE_OLAPSYNCRUN)
             ->where('status')->in(array('success', 'failed'))
-            ->andWhere('finishedDate')->lt(date('Y-m-d H:i:s', time() - 30 * 86400))
+            ->andWhere('finishedDate')->lt($retentionCutoff)
             ->exec();
         $this->failStaleOlapRuns();
         $this->failSupersededEnableRuns();
@@ -3130,6 +3131,7 @@ class biModel extends model
         $lastErrorCode = '';
         $lastErrorMessage = '';
         $currentTable = '';
+        $lastProcessedRows = max(0, (int)($run->processedRows ?? 0));
         $disableRun = (string)$run->triggerType === 'disable';
         if($disableRun || (string)$run->triggerType === 'trigger_disable')
         {
@@ -3146,7 +3148,7 @@ class biModel extends model
                 $items[$index]['errorMessage'] = $success ? '' : (string)($tableResult['message'] ?? '');
                 if($success) $completed++; else $failed++;
             }
-            $now = helper::now();
+            $now = $this->olapDatabaseNow();
             $status = $failed ? 'failed' : 'success';
             $this->dao->update(TABLE_OLAPSYNCRUN)
                 ->set('status')->eq($status)
@@ -3179,9 +3181,9 @@ class biModel extends model
             $this->logOlapSyncRun($run, $items, $status, 0, $failed ? 'olap_trigger_cleanup_failed' : '', $failed ? 'One or more triggers could not be removed.' : '');
             return array('result' => $status, 'runID' => $run->runID, 'tables' => count($tables), 'failed' => $failed, 'rows' => 0);
         }
-        $callback = function(string $table, string $phase, mixed $result) use (&$completed, &$failed, &$rows, &$items, &$lastErrorCode, &$lastErrorMessage, &$currentTable, $run): void
+        $callback = function(string $table, string $phase, mixed $result) use (&$completed, &$failed, &$rows, &$items, &$lastErrorCode, &$lastErrorMessage, &$currentTable, &$lastProcessedRows, $run): void
         {
-            $now = helper::now();
+            $now = $this->olapDatabaseNow();
             $currentTable = $table;
             $itemIndex = null;
             foreach($items as $index => $item)
@@ -3194,7 +3196,8 @@ class biModel extends model
             }
             if($phase === 'export')
             {
-                $processedRows = is_int($result) ? $rows + $result : $rows;
+                $processedRows = max($lastProcessedRows, is_int($result) ? $rows + $result : $rows);
+                $lastProcessedRows = $processedRows;
                 $update = $this->dao->update(TABLE_OLAPSYNCRUN)
                     ->set('currentTable')->eq($table)
                     ->set('currentPhase')->eq($phase)
@@ -3221,6 +3224,8 @@ class biModel extends model
                 $lastErrorMessage = (string)($result['message'] ?? $lastErrorCode);
             }
             $rows += (int)($result['rows'] ?? 0);
+            $processedRows = max($lastProcessedRows, $rows);
+            $lastProcessedRows = $processedRows;
             if($itemIndex !== null)
             {
                 $items[$itemIndex]['status']       = $result['status'] ?? 'failed';
@@ -3233,7 +3238,7 @@ class biModel extends model
             $this->dao->update(TABLE_OLAPSYNCRUN)
                 ->set('completedTables')->eq($completed)
                 ->set('failedTables')->eq($failed)
-                ->set('processedRows')->eq($rows)
+                ->set('processedRows')->eq($processedRows)
                 ->set('currentTable')->eq($table)
                 ->set('currentPhase')->eq('done')
                 ->set('errorCode')->eq($failed ? $lastErrorCode : null)
@@ -3255,7 +3260,7 @@ class biModel extends model
         }
         catch(Throwable $e)
         {
-            $now = helper::now();
+            $now = $this->olapDatabaseNow();
             foreach($items as $index => $item)
             {
                 if($item['table'] !== $currentTable || $item['status'] !== 'running') continue;
@@ -3278,7 +3283,7 @@ class biModel extends model
             $this->logOlapSyncRun($run, $items, 'failed', 0, 'olap_run_exception', $e->getMessage());
             return array('result' => 'failed', 'runID' => $run->runID, 'error' => $e->getMessage());
         }
-        $now    = helper::now();
+        $now    = $this->olapDatabaseNow();
         if(isset($result['__global__']))
         {
             if($run->triggerType === 'manual')

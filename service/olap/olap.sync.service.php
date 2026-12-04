@@ -62,10 +62,11 @@ class olapSyncService
      * @param  int         $expectedGeneration
      * @param  int         $watermarkID
      * @param  string|null $syncID
+     * @param  int         $progressBase
      * @access public
      * @return array|false
      */
-    public function publishBucket(string $table, int $bucket, int $expectedGeneration, int $watermarkID = 0, ?string $syncID = null): array|false
+    public function publishBucket(string $table, int $bucket, int $expectedGeneration, int $watermarkID = 0, ?string $syncID = null, int $progressBase = 0): array|false
     {
         $this->lastError          = '';
         $this->generationMismatch = false;
@@ -76,7 +77,7 @@ class olapSyncService
         $end   = ($bucket + 1) * (int)$spec['bucketSize'];
         $where = '`' . $spec['idWatermark'] . '` >= ' . $start . ' AND `' . $spec['idWatermark'] . '` < ' . $end;
         if(!empty($spec['where'])) $where = '(' . $spec['where'] . ') AND ' . $where;
-        return $this->publishRows($table, $spec, $bucket, $expectedGeneration, $watermarkID, $where, $syncID);
+        return $this->publishRows($table, $spec, $bucket, $expectedGeneration, $watermarkID, $where, $syncID, $progressBase);
     }
 
     /**
@@ -103,7 +104,7 @@ class olapSyncService
     /**
      * 导出 staging 并发布。
      */
-    private function publishRows(string $table, array $spec, int $bucket, int $expectedGeneration, int $watermarkID, ?string $where, ?string $syncID): array|false
+    private function publishRows(string $table, array $spec, int $bucket, int $expectedGeneration, int $watermarkID, ?string $where, ?string $syncID, int $progressBase): array|false
     {
         if($this->dao === null) return $this->fail('olap_source_dao_unavailable');
         if($this->stagingRoot === '') return $this->fail('olap_staging_unavailable');
@@ -193,12 +194,7 @@ class olapSyncService
                 $lastCursor = null;
                 while($row = $statement->fetch(PDO::FETCH_ASSOC))
                 {
-                    foreach($columns as $name => $column)
-                    {
-                        if($row[$name] === null) continue;
-                        if(is_bool($row[$name])) $row[$name] = $row[$name] ? 1 : 0;
-                        if(($column['type'] === 'DATE' || $column['type'] === 'TIMESTAMP') && ($row[$name] === '' || $this->isZeroDate((string)$row[$name]))) $row[$name] = null;
-                    }
+                    $row = $this->normalizeRowValues($row, $columns);
                     if($cursorColumns)
                     {
                         $lastCursor = array();
@@ -218,7 +214,7 @@ class olapSyncService
                 if(!$this->writeChunk($stagingDir, $chunkNo++, $chunk)) return false;
 
                 $rows += $pageRows;
-                if(is_callable($this->progress)) call_user_func($this->progress, $table, 'export', $rows);
+                if(is_callable($this->progress)) call_user_func($this->progress, $table, 'export', $progressBase + $rows);
                 if($pageRows < self::CHUNK_ROWS) break;
 
                 if($cursorColumns && $lastCursor !== null) $cursorValues = $lastCursor;
@@ -257,8 +253,12 @@ class olapSyncService
     {
         if($this->stagingRoot === '') return $this->fail('olap_staging_unavailable');
         if(!preg_match('/^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/', $syncID)) return $this->fail('olap_sync_id_invalid');
+
+        if(!is_dir($this->stagingRoot) && !mkdir($this->stagingRoot, 0750, true) && !is_dir($this->stagingRoot)) return $this->fail('olap_staging_create_failed');
         $path = $this->stagingRoot . $syncID;
-        if(!is_dir($path) && !mkdir($path, 0750, true) && !is_dir($path)) return $this->fail('olap_staging_create_failed');
+        if(is_file($path)) return $this->fail('olap_staging_create_failed');
+        if(is_dir($path) && !$this->removeStaging($path)) return $this->fail('olap_staging_cleanup_failed');
+        if(!mkdir($path, 0750) && !is_dir($path)) return $this->fail('olap_staging_create_failed');
         return true;
     }
 
@@ -339,6 +339,66 @@ class olapSyncService
     }
 
     /**
+     * 规范化来源行，避免 DuckDB 读取 staging JSON 时发生类型转换失败。
+     *
+     * @param  array $row
+     * @param  array $columns
+     * @access private
+     * @return array
+     */
+    private function normalizeRowValues(array $row, array $columns): array
+    {
+        foreach($columns as $name => $column)
+        {
+            $type     = (string)($column['type'] ?? '');
+            $nullable = !empty($column['nullable']);
+            $value    = $row[$name] ?? null;
+
+            if($this->isNumericColumnType($type))
+            {
+                $row[$name] = $this->normalizeNumericValue($value, $type, $nullable);
+                continue;
+            }
+            if($value === null) continue;
+            if(is_bool($value)) $row[$name] = $value ? 1 : 0;
+            if(($type === 'DATE' || $type === 'TIMESTAMP') && ($value === '' || $this->isZeroDate((string)$value))) $row[$name] = null;
+        }
+        return $row;
+    }
+
+    /**
+     * 判断 DuckDB 字段类型是否为数值类型。
+     *
+     * @param  string $type
+     * @access private
+     * @return bool
+     */
+    private function isNumericColumnType(string $type): bool
+    {
+        return $type === 'BIGINT' || $type === 'DOUBLE' || str_starts_with($type, 'DECIMAL(');
+    }
+
+    /**
+     * 将空值或非法数值规范为目标列可接受的值。
+     *
+     * @param  mixed  $value
+     * @param  string $type
+     * @param  bool   $nullable
+     * @access private
+     * @return int|float|string|null
+     */
+    private function normalizeNumericValue(mixed $value, string $type, bool $nullable): int|float|string|null
+    {
+        if($value === null) return $nullable ? null : 0;
+        if(is_bool($value)) return $value ? 1 : 0;
+
+        $text  = trim((string)$value);
+        $valid = $type === 'BIGINT' ? preg_match('/^-?\d+$/D', $text) === 1 : is_numeric($text);
+        if($valid) return $text;
+        return $nullable ? null : 0;
+    }
+
+    /**
      * 来源字段类型转换为 DuckDB 类型。
      */
     private function columnType(string $type): string
@@ -376,18 +436,19 @@ class olapSyncService
         return $table . '-' . gmdate('YmdHis') . '-' . bin2hex(random_bytes(6));
     }
 
-    private function removeStaging(string $directory): void
+    private function removeStaging(string $directory): bool
     {
         $root = realpath($this->stagingRoot);
         $dir  = realpath($directory);
-        if($root === false || $dir === false || dirname($dir) !== $root) return;
+        if($root === false || $dir === false || dirname($dir) !== $root) return false;
         foreach(scandir($dir) as $item)
         {
             if($item === '.' || $item === '..') continue;
             $path = $dir . DIRECTORY_SEPARATOR . $item;
-            if(is_file($path)) unlink($path);
+            if(!is_file($path)) return false;
+            if(!unlink($path)) return false;
         }
-        rmdir($dir);
+        return rmdir($dir);
     }
 
     private function fail(string $code): false
