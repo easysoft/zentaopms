@@ -192,8 +192,13 @@ class olapSyncConfig
      */
     public static function candidates(): array
     {
-        if(self::$catalog === null) return self::baseConfig()['tables'];
-        return self::$catalog->discover();
+        $tables   = self::$catalog === null ? self::baseConfig()['tables'] : self::$catalog->discover();
+        $excluded = array_fill_keys(self::excludedTables(), true);
+        foreach($tables as $table => $spec)
+        {
+            if(isset($excluded[strtolower($table)])) unset($tables[$table]);
+        }
+        return $tables;
     }
 
     /**
