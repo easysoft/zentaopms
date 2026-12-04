@@ -335,6 +335,22 @@ class programplanZen extends programplan
             if(dao::isError()) return false;
         }
 
+        /*
+        TODO【项目计划-编辑父阶段-子阶段日期边界校验】
+        现状：prepareEditPlan() 只校验当前阶段是否超出父阶段，父阶段改窄后可落进子阶段范围仍保存成功。
+        设计（伪代码）：
+          $children = $this->loadModel('execution')->getChildExecutions($planID); // 未删除的直接子阶段，过滤停用/零日期
+          if($children)
+          {
+              $childBegin = min(array_column($children, 'begin'));
+              $childEnd   = max(array_column($children, 'end'));
+              if($plan->begin > $childBegin) dao::$errors['begin'] = sprintf($this->lang->programplan->error->parentBeginLaterChild, $childBegin);
+              if($plan->end   < $childEnd)   dao::$errors['end']   = sprintf($this->lang->programplan->error->parentEndEarlierChild, $childEnd);
+              if(dao::isError()) return false; // 必须在 update() 前返回
+          }
+        备注：新增提示“父阶段的计划开始日期不能晚于子阶段的计划开始日期 %s”及“父阶段的计划完成日期不能早于子阶段的计划完成日期 %s”；直接子阶段符合约束时即可保证整棵子阶段树被包住。
+        */
+
         if(!is_numeric($plan->percent) || $plan->percent < 0) dao::$errors['percent'] = $this->lang->programplan->error->percentNumber;
 
         if($projectID) $this->loadModel('execution')->checkBeginAndEndDate($projectID, $plan->begin, $plan->end, $plan->parent);
