@@ -3401,6 +3401,8 @@ class biModel extends model
                 }
             }
         }
+        /* 启用后的就绪、积压、触发器和引擎激活失败只改了 status，表同步本身没有失败行。写库按 $failed 决定是否保留 errorMessage。 */
+        if($status === 'failed' && $failed === 0) $failed = 1;
         $this->dao->update(TABLE_OLAPSYNCRUN)
             ->set('status')->eq($status)
             ->set('finishedDate')->eq($now)
