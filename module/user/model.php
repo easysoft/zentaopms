@@ -671,6 +671,15 @@ class userModel extends model
     public function update(object $user): bool
     {
         $oldUser = $this->getById($user->id, 'id');
+        if(!$oldUser)
+        {
+            dao::$errors['id'][] = $this->lang->user->error->noUser;
+            return false;
+        }
+
+        /* 用户名不可编辑，始终使用数据库中的值，避免只读字段被伪造。*/
+        /* The account is immutable while editing, so always use the stored value. */
+        $user->account = $oldUser->account;
 
         if(!$this->checkBeforeCreateOrEdit($user, true)) return false;
 
@@ -707,9 +716,8 @@ class userModel extends model
             ->exec();
         if(dao::isError()) return $this->rollBack();
 
-        /* 更新用户组和用户视图并记录积分和日志。*/
-        /* Update user group and user view, and save log and score. */
-        $this->checkAccountChange($oldUser->account, $user->account);
+        /* 更新用户组并记录积分和日志。*/
+        /* Update user group, and save log and score. */
         $this->checkGroupChange($user);
         $this->loadModel('score')->create('user', 'editProfile');
         $changes = common::createChanges($oldUser, $user);
@@ -734,37 +742,6 @@ class userModel extends model
         }
 
         return true;
-    }
-
-    /**
-     * 检查用户名是否发生变化。
-     * Check if the account changed.
-     *
-     * @param  string $oldAccount
-     * @param  string $newAccount
-     * @access public
-     * @return bool
-     */
-    public function checkAccountChange(string $oldAccount, string $newAccount): bool
-    {
-        if($oldAccount == $newAccount) return false;
-
-        /* 更新用户组和用户视图。*/
-        /* Update the user group and user view. */
-        $this->dao->update(TABLE_USERGROUP)->set('account')->eq($newAccount)->where('account')->eq($oldAccount)->exec();
-        $this->dao->update(TABLE_USERVIEW)->set('account')->eq($newAccount)->where('account')->eq($oldAccount)->exec();
-
-        /* 如果旧用户名是公司管理员，则更新公司管理员。*/
-        /* If the old account is company admin, update the company admin. */
-        if(strpos($this->app->company->admins, ',' . $oldAccount . ',') !== false)
-        {
-            $admins = str_replace(',' . $oldAccount . ',', ',' . $newAccount . ',', $this->app->company->admins);
-            $this->dao->update(TABLE_COMPANY)->set('admins')->eq($admins)->where('id')->eq($this->app->company->id)->exec();
-            if(dao::isError()) return false;
-
-            $this->app->company->admins = $admins;
-        }
-        return !dao::isError();
     }
 
     /**
@@ -803,20 +780,44 @@ class userModel extends model
      *
      * @param  array  $users
      * @param  string $verifyPassword
+     * @param  array  $userIdList
      * @access public
      * @return bool
      */
-    public function batchUpdate(array $users, string $verifyPassword): bool
+    public function batchUpdate(array $users, string $verifyPassword, array $userIdList = []): bool
     {
-        if(!$users) return false;
+        if(!$users)
+        {
+            dao::$errors[] = $this->lang->user->error->noUser;
+            return false;
+        }
 
         $this->checkBeforeBatchUpdate($users, $verifyPassword);
         if(dao::isError()) return false;
 
-        $this->loadModel('action');
+        if(empty($userIdList)) $userIdList = array_keys($users);
 
-        $accounts = array_map(function($user){return $user->account;}, $users);
-        $oldUsers = $this->dao->select('*')->from(TABLE_USER)->where('account')->in($accounts)->fetchAll('id');
+        $oldUsers = $this->getListByIdList($userIdList);
+        foreach($users as $id => $user)
+        {
+            if(!isset($oldUsers[$id]))
+            {
+                dao::$errors["account[{$id}]"][] = $this->lang->user->error->noUser;
+                return false;
+            }
+
+            if(isset($user->account) && $user->account !== $oldUsers[$id]->account)
+            {
+                dao::$errors["account[{$id}]"][] = $this->lang->error->editedByOther;
+                return false;
+            }
+
+            /* 用户名不可编辑，始终使用数据库中的值，避免只读字段被伪造。*/
+            /* The account is immutable while batch editing, so always use the stored value. */
+            $user->account = $oldUsers[$id]->account;
+        }
+
+        $this->loadModel('action');
 
         $this->dao->begin();
 

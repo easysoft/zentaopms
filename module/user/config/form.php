@@ -56,7 +56,6 @@ $config->user->form->edit['company']          = array('required' => false, 'type
 $config->user->form->edit['new']              = array('required' => false, 'type' => 'int',    'default' => 0);
 $config->user->form->edit['newCompany']       = array('required' => false, 'type' => 'string', 'default' => '');
 $config->user->form->edit['dept']             = array('required' => false, 'type' => 'int',    'default' => 0);
-$config->user->form->edit['account']          = array('required' => true,  'type' => 'string', 'default' => '');
 $config->user->form->edit['password1']        = array('required' => false, 'type' => 'string', 'default' => '');
 $config->user->form->edit['password2']        = array('required' => false, 'type' => 'string', 'default' => '');
 $config->user->form->edit['visions']          = array('required' => true,  'type' => 'array',  'default' => [], 'filter' => 'join');

@@ -7,8 +7,8 @@ title=测试 userModel->update();
 timeout=0
 cid=19658
 
-- 使用系统预留用户名，返回 false。属性result @0
-- 使用系统预留用户名，提示错误信息。第errors条的account属性 @用户名已被系统预留
+- 篡改用户名时更新成功，返回 true。属性result @1
+- 篡改用户名后数据库中的用户名保持不变。属性account @user1
 - 密码长度不够，返回 false。属性result @0
 - 密码长度不够，提示错误信息。第errors条的password1属性 @密码须6位及以上。
 - 两次密码不同，返回 false。属性result @0
@@ -19,14 +19,12 @@ cid=19658
 - 公司名称为空，创建外部公司失败，提示错误信息。第errors条的newCompany属性 @『所属公司』不能为空。
 - 公司名称不为空，创建外部公司成功，返回 true。属性result @1
 - 必填项为空，返回 false。属性result @0
-- 用户名为空，提示错误信息。第errors条的account属性 @『用户名』不能为空。
 - 姓名为空，提示错误信息。第errors条的realname属性 @『姓名』不能为空。
 - 界面类型为空，提示错误信息。第errors条的visions属性 @『界面类型』不能为空。
 - 更新 id 为 2 的用户成功，返回 true。属性result @1
-- 更新 id 为 3 的用户失败，用户名重复，返回 false。属性result @0
-- 更新 id 为 3 的用户失败，用户名重复，提示错误信息。第errors条的account属性 @『用户名』已经有『user1』这条记录了。如果您确定该记录已删除，请到后台-系统设置-回收站还原。
-- 用户名不符合格式要求，返回 false。属性result @0
-- 用户名不符合格式要求，提示错误信息。第errors条的account属性 @『用户名』只能是字母、数字或下划线的组合三位以上。
+- 篡改用户名后其他字段仍正常更新。
+ - 属性account @user1
+ - 属性realname @user1-edited
 - 邮箱不符合格式要求，返回 false。属性result @0
 - 邮箱不符合格式要求，提示错误信息。第errors条的email属性 @『邮箱』应当为合法的EMAIL。
 - 电话不符合格式要求，提示错误信息。第errors条的phone属性 @『电话』应当为合法的电话号码。
@@ -36,9 +34,11 @@ cid=19658
 - 数字字段类型不符合数据库设置，提示错误信息。第errors条的company属性 @『所属公司』应当是数字。
 - 日期字段类型不符合数据库设置，提示错误信息。第errors条的join属性 @『入职日期』应当为合法的日期。
 - 枚举字段类型不符合数据库设置，提示错误信息。第errors条的gender属性 @『性别』长度应当不超过『1』，且大于『0』。
-- 创建外部公司成功，更新 id 为 3 的用户失败，用户名重复，返回 false。属性result @0
-- 创建外部公司成功，更新 id 为 3 的用户失败，用户名重复，提示错误信息。第errors条的account属性 @『用户名』已经有『user1』这条记录了。如果您确定该记录已删除，请到后台-系统设置-回收站还原。
+- 创建外部公司成功，更新用户失败，返回 false。属性result @0
+- 更新用户失败，提示邮箱错误信息。第errors条的email属性 @『邮箱』应当为合法的EMAIL。
 - 事务回滚成功，没有创建公司。 @0
+- 更新不存在的用户返回 false。属性result @0
+- 更新不存在的用户提示错误信息。第errors条的id属性 @用户不存在
 - 查看用户权限组，返回 2 条记录。 @2
 - 第 1 条记录的用户名是 user1，权限组 id 是 1。
  - 第0条的account属性 @user1
@@ -53,41 +53,41 @@ cid=19658
 
 - $app 对象中超级管理员是 admin,user1。 @,admin,user1,
 
-- 修改用户名成功，返回 true。属性result @1
+- 提交新用户名时更新成功，返回 true。属性result @1
 - 查看用户权限组，返回 2 条记录。 @2
-- 第 1 条记录的用户名是 user12，权限组 id 是 1。
- - 第0条的account属性 @user12
+- 第 1 条记录的用户名仍是 user1，权限组 id 是 1。
+ - 第0条的account属性 @user1
  - 第0条的group属性 @1
-- 第 2 条记录的用户名是 user12，权限组 id 是 2。
- - 第1条的account属性 @user12
+- 第 2 条记录的用户名仍是 user1，权限组 id 是 2。
+ - 第1条的account属性 @user1
  - 第1条的group属性 @2
 - 查看用户视图，返回 2 条记录。 @2
 - 第 1 条记录的用户名是 admin。 @1
-- 第 2 条记录的用户名是 user12。 @1
-- 数据库中超级管理员是 admin,user12。 @,admin,user12,
+- 第 2 条记录的用户名是 user1。 @1
+- 数据库中超级管理员是 admin,user1。 @,admin,user1,
 
-- $app 对象中超级管理员是 admin,user12。 @,admin,user12,
+- $app 对象中超级管理员是 admin,user1。 @,admin,user1,
 
 - 修改用户权限组成功，返回 true。属性result @1
 - 查看用户权限组，返回 2 条记录。 @2
-- 第 1 条记录的用户名是 user12，权限组 id 是 1。
- - 第0条的account属性 @user12
+- 第 1 条记录的用户名是 user1，权限组 id 是 2。
+ - 第0条的account属性 @user1
  - 第0条的group属性 @2
-- 第 2 条记录的用户名是 user12，权限组 id 是 2。
- - 第1条的account属性 @user12
+- 第 2 条记录的用户名是 user1，权限组 id 是 3。
+ - 第1条的account属性 @user1
  - 第1条的group属性 @3
 - 创建日志成功，最后一条日志的对象类型是 user，对象 id 是 2，操作是 edited。
  - 属性objectType @user
  - 属性objectID @2
  - 属性action @edited
 - 创建历史记录成功，最后一条日志的历史记录是 1 条。 @1
-- 创建历史记录成功，最后一条日志的历史记录的字段是 account，旧值是 user1，新值是 user12。
- - 属性field @account
- - 属性old @user1
+- 创建历史记录成功，最后一条日志的历史记录的字段是 realname，旧值是 user1-edited，新值是 user12。
+ - 属性field @realname
+ - 属性old @user1-edited
  - 属性new @user12
-- 事务提交成功，能查询到修改的用户。
+- 事务提交成功，能查询到修改的用户，用户名保持不变。
  - 属性id @2
- - 属性account @user12
+ - 属性account @user1
 - 当前登录用户的用户名是 admin，真实姓名是 admin，角色是 qa。
  - 属性account @admin
  - 属性realname @admin
@@ -167,13 +167,14 @@ $template->passwordPlain    = '123456';
 $userTest = new userModelTest();
 
 /**
- * 检测系统预留用户名。
+ * 检测用户名不可修改。
  */
 $user1 = clone $template;
 $user1->account = 'guest';
 $result = $userTest->updateTest($user1);
-r($result) && p('result')         && e(0);                    // 使用系统预留用户名，返回 false。
-r($result) && p('errors:account') && e('用户名已被系统预留'); // 使用系统预留用户名，提示错误信息。
+r($result) && p('result') && e(1);                            // 篡改用户名时更新成功，返回 true。
+$storedUser = $userTest->getByIdTest('user1');
+r($storedUser) && p('account') && e('user1');                 // 篡改用户名后数据库中的用户名保持不变。
 
 /**
  *检测密码长度。
@@ -232,30 +233,20 @@ $user6->realname = '';
 $user6->visions  = '';
 $result = $userTest->updateTest($user6);
 r($result) && p('result')          && e(0);                        // 必填项为空，返回 false。
-r($result) && p('errors:account')  && e('『用户名』不能为空。');   // 用户名为空，提示错误信息。
 r($result) && p('errors:realname') && e('『姓名』不能为空。');     // 姓名为空，提示错误信息。
 r($result) && p('errors:visions')  && e('『界面类型』不能为空。'); // 界面类型为空，提示错误信息。
 
 /**
- * 检测用户名唯一性。
+ * 检测篡改用户名后其他字段仍正常更新。
  */
 $user7 = clone $template;
+$user7->account  = 'user12';
+$user7->realname = 'user1-edited';
 $result = $userTest->updateTest($user7);
 r($result) && p('result') && e(1); // 更新 id 为 2 的用户成功，返回 true。
 
-$user7->id = 3;
-$result = $userTest->updateTest($user7);
-r($result) && p('result')         && e(0);                                                                                             // 更新 id 为 3 的用户失败，用户名重复，返回 false。
-r($result) && p('errors:account') && e('『用户名』已经有『user1』这条记录了。如果您确定该记录已删除，请到后台-系统设置-回收站还原。'); // 更新 id 为 3 的用户失败，用户名重复，提示错误信息。
-
-/**
- * 检测用户名是否符合格式要求。
- */
-$user8 = clone $template;
-$user8->account = 'user 8';
-$result = $userTest->updateTest($user8);
-r($result) && p('result')         && e(0);                                                    // 用户名不符合格式要求，返回 false。
-r($result) && p('errors:account') && e('『用户名』只能是字母、数字或下划线的组合三位以上。'); // 用户名不符合格式要求，提示错误信息。
+$storedUser = $userTest->getByIdTest('user1');
+r($storedUser) && p('account,realname') && e('user1,user1-edited'); // 篡改用户名后其他字段仍正常更新。
 
 /**
  * 检测邮箱、电话和手机是否符合格式要求。
@@ -293,15 +284,25 @@ $user11->id         = 3;
 $user11->type       = 'outside';
 $user11->new        = 1;
 $user11->newCompany = 'newCompany2';
+$user11->email      = 'email@';
 $result = $userTest->updateTest($user11);
-r($result) && p('result')         && e(0);                                                                                             // 创建外部公司成功，更新 id 为 3 的用户失败，用户名重复，返回 false。
-r($result) && p('errors:account') && e('『用户名』已经有『user1』这条记录了。如果您确定该记录已删除，请到后台-系统设置-回收站还原。'); // 创建外部公司成功，更新 id 为 3 的用户失败，用户名重复，提示错误信息。
+r($result) && p('result')       && e(0);                                // 创建外部公司成功，更新用户失败，返回 false。
+r($result) && p('errors:email') && e('『邮箱』应当为合法的EMAIL。');    // 更新用户失败，提示邮箱错误信息。
 
 $company = $tester->dao->select('*')->from(TABLE_COMPANY)->where('name')->eq($user11->newCompany)->fetch();
 r($company) && p() && e(0); // 事务回滚成功，没有创建公司。
 
 /**
- * 检测修改用户名成功后的用户权限组、用户视图和超级管理员的用户名是否更新。
+ * 检测更新不存在的用户。
+ */
+$missingUser = clone $template;
+$missingUser->id = 999;
+$result = $userTest->updateTest($missingUser);
+r($result) && p('result')      && e(0);        // 更新不存在的用户返回 false。
+r($result) && p('errors:id') && e('用户不存在'); // 更新不存在的用户提示错误信息。
+
+/**
+ * 检测提交新用户名时用户权限组、用户视图和超级管理员的用户名不会更新。
  */
 $groups = $tester->dao->select('*')->from(TABLE_USERGROUP)->fetchAll();
 r(count($groups)) && p()                  && e(2);         // 查看用户权限组，返回 2 条记录。
@@ -320,32 +321,33 @@ r($app->company->admins) && p() && e(',admin,user1,'); // $app 对象中超级�
 
 $user12 = clone $template;
 $user12->account = 'user12';
+$user12->realname = 'user12';
 $result = $userTest->updateTest($user12);
-r($result) && p('result') && e(1); // 修改用户名成功，返回 true。
+r($result) && p('result') && e(1); // 提交新用户名时更新成功，返回 true。
 
 $groups = $tester->dao->select('*')->from(TABLE_USERGROUP)->fetchAll();
-r(count($groups)) && p()                  && e(2);          // 查看用户权限组，返回 2 条记录。
-r($groups)        && p('0:account,group') && e('user12,1'); // 第 1 条记录的用户名是 user12，权限组 id 是 1。
-r($groups)        && p('1:account,group') && e('user12,2'); // 第 2 条记录的用户名是 user12，权限组 id 是 2。
+r(count($groups)) && p()                  && e(2);         // 查看用户权限组，返回 2 条记录。
+r($groups)        && p('0:account,group') && e('user1,1'); // 第 1 条记录的用户名仍是 user1，权限组 id 是 1。
+r($groups)        && p('1:account,group') && e('user1,2'); // 第 2 条记录的用户名仍是 user1，权限组 id 是 2。
 
 $views = $tester->dao->select('*')->from(TABLE_USERVIEW)->fetchAll('account');
-r(count($views))           && p() && e(2);    // 查看用户视图，返回 2 条记录。
-r(isset($views['admin']))  && p() && e('1');  // 第 1 条记录的用户名是 admin。
-r(isset($views['user12'])) && p() && e('1');  // 第 2 条记录的用户名是 user12。
+r(count($views))          && p() && e(2);   // 查看用户视图，返回 2 条记录。
+r(isset($views['admin'])) && p() && e('1'); // 第 1 条记录的用户名是 admin。
+r(isset($views['user1'])) && p() && e('1'); // 第 2 条记录的用户名是 user1。
 
 $admins = $tester->dao->select('admins')->from(TABLE_COMPANY)->where('id')->eq(1)->fetch('admins');
-r($admins) && p() && e(',admin,user12,'); // 数据库中超级管理员是 admin,user12。
+r($admins) && p() && e(',admin,user1,'); // 数据库中超级管理员是 admin,user1。
 
-r($app->company->admins) && p() && e(',admin,user12,'); // $app 对象中超级管理员是 admin,user12。
+r($app->company->admins) && p() && e(',admin,user1,'); // $app 对象中超级管理员是 admin,user1。
 
 $user12->group = array(0, 2, 3);
 $result = $userTest->updateTest($user12);
 r($result) && p('result') && e(1); // 修改用户权限组成功，返回 true。
 
 $groups = $tester->dao->select('*')->from(TABLE_USERGROUP)->fetchAll();
-r(count($groups)) && p()                  && e(2);          // 查看用户权限组，返回 2 条记录。
-r($groups)        && p('0:account,group') && e('user12,2'); // 第 1 条记录的用户名是 user12，权限组 id 是 1。
-r($groups)        && p('1:account,group') && e('user12,3'); // 第 2 条记录的用户名是 user12，权限组 id 是 2。
+r(count($groups)) && p()                  && e(2);         // 查看用户权限组，返回 2 条记录。
+r($groups)        && p('0:account,group') && e('user1,2'); // 第 1 条记录的用户名是 user1，权限组 id 是 2。
+r($groups)        && p('1:account,group') && e('user1,3'); // 第 2 条记录的用户名是 user1，权限组 id 是 3。
 
 /**
  * 检测是否创建日志和历史记录。
@@ -354,14 +356,14 @@ $action = $tester->dao->select('*')->from(TABLE_ACTION)->orderBy('id_desc')->lim
 r($action) && p('objectType,objectID,action') && e('user,2,edited'); // 创建日志成功，最后一条日志的对象类型是 user，对象 id 是 2，操作是 edited。
 
 $histories = $tester->dao->select('*')->from(TABLE_HISTORY)->where('action')->eq($action->id)->fetchAll('', false);
-r(count($histories)) && p()                  && e(1);               // 创建历史记录成功，最后一条日志的历史记录是 1 条。
-r($histories[0])     && p('field,old,new') && e('account,user1,user12'); // 创建历史记录成功，最后一条日志的历史记录的字段是 account，旧值是 user1，新值是 user12。
+r(count($histories)) && p()                && e(1);                      // 创建历史记录成功，最后一条日志的历史记录是 1 条。
+r($histories[0])     && p('field,old,new') && e('realname,user1-edited,user12'); // 创建历史记录成功，最后一条日志的历史记录的字段是 realname，旧值是 user1-edited，新值是 user12。
 
 /**
  * 检测事务提交功能。
  */
-$user = $userTest->getByIdTest('user12');
-r($user) && p('id,account') && e('2,user12'); // 事务提交成功，能查询到修改的用户。
+$user = $userTest->getByIdTest('user1');
+r($user) && p('id,account') && e('2,user1'); // 事务提交成功，能查询到修改的用户，用户名保持不变。
 
 /**
  * 检测更新当前登录用户。
