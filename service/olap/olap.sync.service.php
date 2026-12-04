@@ -412,8 +412,8 @@ class olapSyncService
         }
         if(preg_match('/^(decimal|numeric|number)\b/', $type)) return 'DECIMAL(38,10)';
         if(preg_match('/^(bool|boolean)\b/', $type)) return 'BIGINT';
-        if(str_contains($type, 'bigint')) return 'BIGINT';
-        if(preg_match('/\b(tinyint|smallint|mediumint|int|integer)\b/', $type)) return 'BIGINT';
+        if(preg_match('/^(bigint|int8|bigserial|serial8)\b/', $type)) return 'BIGINT';
+        if(preg_match('/^(tinyint|smallint|mediumint|integer|int|int2|int4|serial|smallserial|serial2|serial4|oid)\b/', $type)) return 'BIGINT';
         if(str_contains($type, 'double') || str_contains($type, 'float') || str_contains($type, 'real')) return 'DOUBLE';
         if($type === 'date') return 'DATE';
         if(str_starts_with($type, 'timestamp') || str_contains($type, 'datetime')) return 'TIMESTAMP';
