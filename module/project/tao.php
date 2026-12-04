@@ -1594,7 +1594,7 @@ class projectTao extends projectModel
 
         if($unit === 'workday') $this->preloadShiftHolidays($executionList, $taskList, $executionIdList, $taskIdList, $beginDays, $endDays);
 
-        $filtered     = array('project' => array(), 'execution' => array(), 'parentStage' => array(), 'serial' => array(), 'parentTask' => array(), 'emptyDate' => array(), 'closed' => array(), 'parentOverflow' => array(), 'dateOrder' => array());
+        $filtered     = array('project' => array(), 'execution' => array(), 'parentStage' => array(), 'serial' => array(), 'parentTask' => array(), 'emptyDate' => array(), 'closed' => array(), 'childStageOverflow' => array(), 'childTaskOverflow' => array(), 'dateOrder' => array());
         $execProposed = array();
         $taskProposed = array();
 
@@ -1657,9 +1657,9 @@ class projectTao extends projectModel
     # 参照：project::batchShiftPlanDate 内层 while
     # 处理流程（伪代码）：
     #   最多 20 轮，直到本轮没有剔除：
-    #   父执行包不住未选中子阶段，剔除该执行。
-    #   limitTaskDate 开启时，父执行包不住未选中顶级任务也剔除该执行。
-    #   父任务包不住未选中子任务，剔除该任务。
+    #   父执行包不住未选中子阶段，写入 childStageOverflow 并剔除该执行。
+    #   limitTaskDate 开启时，父执行包不住未选中顶级任务，写入 childTaskOverflow 并剔除该执行。
+    #   父任务包不住未选中子任务，写入 childTaskOverflow 并剔除该任务。
     #   子阶段超出父阶段、执行超出项目，剔除。
     #   limitTaskDate 开启时，任务超出所属迭代/阶段，剔除。
     #   taskDateLimit 为 limit 时，子任务超出父任务则剔除。
@@ -1686,38 +1686,35 @@ class projectTao extends projectModel
             $guard++;
             $changed = false;
 
-            /*
-              TODO【项目-批量修改计划日期-拆分父级越界过滤】
-              现状：父阶段或父任务导致未选中子阶段、子任务越界时，均写入 filtered.parentOverflow，提示无法区分越界子项类型。
-              设计（伪代码）：
-                ...原执行、任务的 proposed 检查与剔除流程保持不变...
-                子阶段越界 -> filtered['childStageOverflow'][] = 父执行 type:id
-                子任务越界（父执行或父任务） -> filtered['childTaskOverflow'][] = 父对象 type:id
-              备注：
-                - 父执行同时命中子阶段和子任务时，保留现有子阶段优先检查顺序。
-                - 标记仍沿用 type:id 格式，unset proposed 和本轮 changed 逻辑不变。
-            */
             foreach(array_keys($state['execProposed']) as $id)
             {
-                $range    = $state['execProposed'][$id];
-                $overflow = false;
+                $range       = $state['execProposed'][$id];
+                $overflowKey = '';
                 foreach($executionList as $child)
                 {
                     if((int)$child->parent !== (int)$id || isset($state['execProposed'][$child->id])) continue;
-                    if($this->isShiftDateOutOf($this->normalizeShiftDate($child->begin), $this->normalizeShiftDate($child->end), $range['begin'], $range['end'])) $overflow = true;
+                    if($this->isShiftDateOutOf($this->normalizeShiftDate($child->begin), $this->normalizeShiftDate($child->end), $range['begin'], $range['end']))
+                    {
+                        $overflowKey = 'childStageOverflow';
+                        break;
+                    }
                 }
-                if(!$overflow && !empty($this->config->limitTaskDate))
+                if(!$overflowKey && !empty($this->config->limitTaskDate))
                 {
                     foreach($taskList as $task)
                     {
                         if((int)$task->execution !== (int)$id || (int)$task->parent !== 0 || isset($state['taskProposed'][$task->id])) continue;
                         if(helper::isZeroDate($task->estStarted) && helper::isZeroDate($task->deadline)) continue;
-                        if($this->isShiftDateOutOf($this->normalizeShiftDate($task->estStarted), $this->normalizeShiftDate($task->deadline), $range['begin'], $range['end'])) $overflow = true;
+                        if($this->isShiftDateOutOf($this->normalizeShiftDate($task->estStarted), $this->normalizeShiftDate($task->deadline), $range['begin'], $range['end']))
+                        {
+                            $overflowKey = 'childTaskOverflow';
+                            break;
+                        }
                     }
                 }
-                if(!$overflow) continue;
+                if(!$overflowKey) continue;
 
-                $state['filtered']['parentOverflow'][] = $executionList[$id]->type . ':' . (int)$id;
+                $state['filtered'][$overflowKey][] = $executionList[$id]->type . ':' . (int)$id;
                 unset($state['execProposed'][$id]);
                 $changed = true;
             }
@@ -1733,7 +1730,7 @@ class projectTao extends projectModel
                 }
                 if(!$overflow) continue;
 
-                $state['filtered']['parentOverflow'][] = 'task:' . (int)$id;
+                $state['filtered']['childTaskOverflow'][] = 'task:' . (int)$id;
                 unset($state['taskProposed'][$id]);
                 $changed = true;
             }
@@ -2126,20 +2123,8 @@ class projectTao extends projectModel
             return implode('、', $texts);
         };
 
-        /*
-          TODO【项目-批量修改计划日期-拆分父级越界提示】
-          现状：保存阶段只遍历 filtered.parentOverflow，统一套用“子阶段/任务越界”语言项。
-          设计（伪代码）：
-            foreach(..., 'childStageOverflow', 'childTaskOverflow', ... as $key) $messages[] = sprintf(lang->shiftFiltered[$key], formatTargets(...));
-            lang->shiftFiltered['childStageOverflow'] = '%s 作为父级修改后会导致子阶段越界，已过滤。';
-            lang->shiftFiltered['childTaskOverflow']  = '%s 作为父级修改后会导致子任务越界，已过滤。';
-            ...其他过滤项、warningMessage、成功/失败返回保持不变...
-          备注：
-            - 两个新语言项需同步 zh-cn、en、de、fr；同批次两类命中时沿用换行拼接输出两行。
-            - 测试需覆盖父阶段导致子阶段越界、父任务导致子任务越界及两类同时命中。
-        */
         $messages = array();
-        foreach(array('project', 'execution', 'parentStage', 'serial', 'parentTask', 'emptyDate', 'closed', 'parentOverflow', 'dateOrder') as $key)
+        foreach(array('project', 'execution', 'parentStage', 'serial', 'parentTask', 'emptyDate', 'closed', 'childStageOverflow', 'childTaskOverflow', 'dateOrder') as $key)
         {
             $names = array_values(array_unique($state['filtered'][$key]));
             if($names) $messages[] = sprintf($this->lang->project->shiftFiltered[$key], $formatTargets($names));
