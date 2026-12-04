@@ -779,6 +779,14 @@ class projectZen extends project
      */
     protected function processGroupPrivs(object $project)
     {
+        /* 敏捷项目没有项目阶段，修改计划日期归入执行维护权限包。 */
+        if(in_array($project->model, $this->config->project->scrumList))
+        {
+            $privCode = 'project-batchChangePlanDate';
+            $this->config->group->package->manageExecution->privs[$privCode] = $this->config->group->package->programPlan->privs[$privCode];
+            unset($this->config->group->package->programPlan->privs[$privCode]);
+        }
+
         if($project->hasProduct)
         {
             unset($this->lang->resource->productplan);
