@@ -27,13 +27,12 @@ $cols['id']['checkbox']          = false;
 $cols['title']['data-toggle']    = 'modal';
 $cols['title']['data-size']      = 'lg';
 $cols['title']['link']['method'] = 'storyView';
-if($storyType == 'requirement') unset($cols['plan']);
+if($storyType == 'requirement') unset($cols['planTitle']);
 if($this->config->vision == 'lite')
 {
-    $cols['product']['title'] = $lang->story->project;
-    $cols['product']['name']  = 'productTitle';
+    $cols['productTitle']['title'] = $lang->story->project;
     unset($cols['stage']);
-    unset($cols['plan']);
+    unset($cols['planTitle']);
 }
 
 $cols = array_map(function($col)
