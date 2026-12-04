@@ -1387,14 +1387,6 @@ class olapService
             }
 
             $manifestReset = new olapManifestReset(olapConfig::dataRoot());
-            if(!$manifestReset->reset())
-            {
-                $this->lastError = 'olap_engine_switch_manifest_reset_failed: ' . $manifestReset->lastError();
-                if($manifestReset->garbageDir() !== '') $this->lastError .= '; manifestGarbage=' . $manifestReset->garbageDir();
-                error_log($this->lastError);
-                return false;
-            }
-            if($manifestReset->cleanupPending()) error_log('OLAP manifest reset cleanup pending: ' . $manifestReset->garbageDir());
         }
 
         $cleanup = $this->removeCaptureTriggersUnderLease();
@@ -1409,7 +1401,6 @@ class olapService
         if($cleanupFailed)
         {
             $this->lastError = $cleanupError !== '' ? $cleanupError : 'olap_engine_switch_cleanup_failed';
-            if($manifestReset !== null && $manifestReset->garbageDir() !== '') $this->lastError .= '; manifestGarbage=' . $manifestReset->garbageDir();
             return false;
         }
 
@@ -1429,10 +1420,18 @@ class olapService
         {
             $this->lastError = $metadataReset['error'];
             if(!$metadataReset['rollbackSucceeded']) $this->lastError .= '; databaseRollbackFailed';
-            if($manifestReset !== null && $manifestReset->garbageDir() !== '') $this->lastError .= '; manifestGarbage=' . $manifestReset->garbageDir();
             error_log($this->lastError);
             return false;
         }
+
+        if($manifestReset !== null && !$manifestReset->reset())
+        {
+            $this->lastError = 'olap_engine_switch_reset_incomplete: ' . $manifestReset->lastError();
+            if($manifestReset->garbageDir() !== '') $this->lastError .= '; manifestGarbage=' . $manifestReset->garbageDir();
+            error_log($this->lastError);
+            return false;
+        }
+        if($manifestReset !== null && $manifestReset->cleanupPending()) error_log('OLAP manifest reset cleanup pending: ' . $manifestReset->garbageDir());
 
         return true;
     }
@@ -1454,15 +1453,24 @@ class olapService
 
         try
         {
+            dao::getError();
             if(!$dao->begin()) return array('success' => false, 'rollbackSucceeded' => true, 'error' => 'olap_engine_switch_state_transaction_failed');
 
             try
             {
                 $dao->delete()->from(TABLE_OLAPSYNCRUN)->exec();
-                if(dao::isError()) throw new RuntimeException('olap_engine_switch_run_reset_failed');
+                if(dao::isError())
+                {
+                    $detail = trim((string)dao::getError(true));
+                    throw new RuntimeException('olap_engine_switch_run_reset_failed' . ($detail !== '' ? ': ' . $detail : ''));
+                }
 
                 $dao->delete()->from(TABLE_OLAPSYNC)->exec();
-                if(dao::isError()) throw new RuntimeException('olap_engine_switch_table_reset_failed');
+                if(dao::isError())
+                {
+                    $detail = trim((string)dao::getError(true));
+                    throw new RuntimeException('olap_engine_switch_table_reset_failed' . ($detail !== '' ? ': ' . $detail : ''));
+                }
 
                 olapSyncConfig::clearCache();
                 if(!$this->syncState()->ensureAll()) throw new RuntimeException('olap_engine_switch_state_initialization_failed');
@@ -1516,7 +1524,8 @@ class olapService
             throw new RuntimeException($this->lastError);
         }
 
-        $started = false;
+        $started        = false;
+        $resetSucceeded = false;
         try
         {
             $state = $this->engineState()->get();
@@ -1539,6 +1548,7 @@ class olapService
             {
                 throw new RuntimeException($this->lastError !== '' ? $this->lastError : 'olap_engine_switch_reset_failed');
             }
+            $resetSucceeded = true;
 
             call_user_func($saveSettings);
             $this->engineState()->beginEnabling();
@@ -1548,8 +1558,10 @@ class olapService
         }
         catch(Throwable $e)
         {
-            if($started) $this->engineState()->fail('olap_enable_transition_failed', $e->getMessage());
-            throw $e;
+            $message = $e->getMessage();
+            if($resetSucceeded && !str_contains($message, 'olap_engine_switch_reset_incomplete')) $message = 'olap_engine_switch_reset_incomplete: ' . $message;
+            if($started) $this->engineState()->fail('olap_enable_transition_failed', $message);
+            throw new RuntimeException($message, 0, $e);
         }
         finally
         {

@@ -213,6 +213,7 @@ $lang->admin->olap->syncLeaseConflict          = '分析引擎切換正在由其
 $lang->admin->olap->syncLeaseUnavailable       = '無法讀取分析同步狀態，請檢查資料庫連線或稍後重試。';
 $lang->admin->olap->syncStateResetFailed       = '新資料目錄已啟動，但同步狀態重設失敗，請稍後重試。';
 $lang->admin->olap->engineSwitchResetFailed    = '無法清理先前的同步記錄和設定，已取消切換，請稍後重試。';
+$lang->admin->olap->resetIncomplete            = '舊分析清單已廢棄，但切換尚未完成。請重新啟用 DuckDB 以繼續完整重建。';
 $lang->admin->olap->dataRootChangedQueued      = '資料目錄已更新，舊目錄未做處理；新目錄的全量重建任務已加入佇列。';
 $lang->admin->olap->dataRootChangedQueueFailed = '資料目錄已更新，但全量重建任務建立失敗，請稍後手動重建或等待定時任務重試。';
 $lang->admin->olap->binaryMissing              = '找不到可執行的禪道後台守護進程，請檢查 bin/daemon 是否存在且具有執行權限。';

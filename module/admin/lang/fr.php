@@ -161,6 +161,7 @@ $lang->admin->olap->syncLeaseConflict          = 'Le moteur d’analyse est en c
 $lang->admin->olap->syncLeaseUnavailable       = 'Impossible de lire l’état de synchronisation. Vérifiez la connexion à la base de données ou réessayez plus tard.';
 $lang->admin->olap->syncStateResetFailed       = 'Le nouveau répertoire de données a démarré, mais l’état de synchronisation n’a pas pu être réinitialisé. Réessayez plus tard.';
 $lang->admin->olap->engineSwitchResetFailed    = 'Les anciens enregistrements et paramètres de synchronisation n’ont pas pu être supprimés. Le basculement a été annulé. Réessayez plus tard.';
+$lang->admin->olap->resetIncomplete            = 'Les anciens manifestes d’analyse ont été abandonnés, mais le basculement reste incomplet. Réactivez DuckDB pour reconstruire entièrement le jeu de données.';
 $lang->admin->olap->dataRootChangedQueued      = 'Le répertoire de données a été mis à jour et l’ancien répertoire reste intact. Une reconstruction complète pour le nouveau répertoire a été mise en file.';
 $lang->admin->olap->dataRootChangedQueueFailed = 'Le répertoire de données a été mis à jour, mais la reconstruction complète n’a pas pu être mise en file. Reconstruisez-la plus tard ou attendez la tâche planifiée.';
 $lang->admin->olap->binaryMissing              = 'Le service en arrière-plan ZenTao est introuvable. Vérifiez que bin/daemon existe et est exécutable.';

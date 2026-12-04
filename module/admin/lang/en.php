@@ -161,6 +161,7 @@ $lang->admin->olap->syncLeaseConflict          = 'The analysis engine is being s
 $lang->admin->olap->syncLeaseUnavailable       = 'The analysis synchronization state could not be read. Check the database connection or try again later.';
 $lang->admin->olap->syncStateResetFailed       = 'The new data directory started, but the synchronization state could not be reset. Try again later.';
 $lang->admin->olap->engineSwitchResetFailed    = 'The previous synchronization records and settings could not be cleared, so the switch was cancelled. Try again later.';
+$lang->admin->olap->resetIncomplete            = 'The previous analytics manifests were retired, but the switch did not complete. Enable DuckDB again to rebuild the dataset.';
 $lang->admin->olap->dataRootChangedQueued      = 'The data directory was updated and the old directory was left untouched. A full rebuild for the new directory has been queued.';
 $lang->admin->olap->dataRootChangedQueueFailed = 'The data directory was updated, but the full rebuild could not be queued. Rebuild manually later or wait for the scheduled task to retry.';
 $lang->admin->olap->binaryMissing              = 'The ZenTao background daemon was not found. Check that bin/daemon exists and is executable.';

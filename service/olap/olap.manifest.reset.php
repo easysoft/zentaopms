@@ -38,13 +38,14 @@ class olapManifestReset
 
         if(file_exists($this->manifestDir) || is_link($this->manifestDir))
         {
-            $this->garbageDir = $this->newGarbagePath();
-            if(!@rename($this->manifestDir, $this->garbageDir)) return $this->fail('olap_manifest_reset_quarantine_failed');
+            $garbageDir = $this->newGarbagePath();
+            if(!@rename($this->manifestDir, $garbageDir)) return $this->fail('olap_manifest_reset_quarantine_failed');
+            $this->garbageDir = $garbageDir;
         }
 
         if(!$this->ensureDirectory($this->manifestDir))
         {
-            $this->cleanupPending = true;
+            if($this->garbageDir !== '') $this->cleanupPending = true;
             return $this->fail('olap_manifest_reset_create_failed');
         }
 
@@ -76,13 +77,38 @@ class olapManifestReset
 
     private function cleanupGarbage(): bool
     {
-        $paths = (array)glob($this->join($this->datasetRoot, '.manifests-garbage-*'));
-        if($this->garbageDir !== '' && !in_array($this->garbageDir, $paths, true)) $paths[] = $this->garbageDir;
+        $paths      = array();
+        if($this->garbageDir !== '') $paths[] = $this->garbageDir;
 
+        $entries    = @scandir($this->datasetRoot);
+        $scanFailed = $entries === false;
+        if($entries !== false)
+        {
+            foreach($entries as $entry)
+            {
+                if(!str_starts_with((string)$entry, '.manifests-garbage-')) continue;
+                $path = $this->join($this->datasetRoot, (string)$entry);
+                if(!in_array($path, $paths, true)) $paths[] = $path;
+            }
+        }
+
+        $failedPath = '';
         foreach($paths as $path)
         {
             if($this->removePath($path)) continue;
-            $this->garbageDir = (string)$path;
+            if($failedPath === '') $failedPath = (string)$path;
+        }
+
+        if($scanFailed)
+        {
+            if($this->garbageDir !== '' && !file_exists($this->garbageDir) && !is_link($this->garbageDir)) $this->garbageDir = '';
+            $this->cleanupPending = true;
+            $this->lastError = 'olap_manifest_reset_cleanup_scan_failed';
+            return false;
+        }
+        if($failedPath !== '')
+        {
+            $this->garbageDir = $failedPath;
             $this->cleanupPending = true;
             $this->lastError = 'olap_manifest_reset_cleanup_pending';
             return false;
@@ -93,7 +119,7 @@ class olapManifestReset
         return true;
     }
 
-    private function removePath(string $path): bool
+    protected function removePath(string $path): bool
     {
         if(is_link($path) || is_file($path)) return @unlink($path);
         if(!is_dir($path)) return !file_exists($path);
