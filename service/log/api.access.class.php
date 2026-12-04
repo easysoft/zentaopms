@@ -53,7 +53,7 @@ class apiAccessLog
      */
     public static function enabled(object $app): bool
     {
-        return isset($app->config->debug) && (int)$app->config->debug > 1;
+        return isset($app->config->debug) && (int)$app->config->debug > 0;
     }
 
     /**
