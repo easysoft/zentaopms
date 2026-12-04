@@ -7598,7 +7598,7 @@ SELECT CAST(t2.date AS DATE) AS `date`, YEAR(t2.date) AS `year`, MONTH(t2.date) 
 LEFT JOIN zt_action AS t2 ON t1.account = t2.actor
 WHERE t2.`objectType` = 'user' AND t2.action = 'login'
 GROUP BY CAST(t2.date AS DATE), YEAR(t2.date), MONTH(t2.date)
-ORDER BY `date`
+ORDER BY `date` LIMIT 999999
 EOT
 ,
     'settings'  => array
