@@ -69,7 +69,7 @@ class pageBase extends wg
 
         $sourceModule = !empty($jsConfig->rawModule) ? $jsConfig->rawModule : $jsConfig->currentModule;
         $sourceMethod = !empty($jsConfig->rawMethod) ? $jsConfig->rawMethod : $jsConfig->currentMethod;
-        $sourceParams = !empty($app->rawParams) ? $app->rawParams : $app->getParams();
+        $sourceParams = !empty($app->rawParams) ? $app->rawParams : array();
         $commonModel  = $app->control ? $app->control->loadModel('common') : $app->loadTarget('common');
         $sourceKey    = $commonModel->getPageSourceKey($sourceModule, $sourceMethod, $sourceParams);
         if($sourceKey !== '') $jsConfig->sourceKey = $sourceKey;
