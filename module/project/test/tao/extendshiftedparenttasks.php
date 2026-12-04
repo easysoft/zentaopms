@@ -15,6 +15,7 @@ cid=0
 - 步骤4：延长后超出项目则本任务失败 @1,taskCleared
 
 - 步骤5：子任务仍在父任务范围内 @0
+- 步骤6：limitTaskDate 为 0 时不校验或放宽执行范围 @0,1:2026-03-02:2026-04-15
 
 */
 
@@ -26,6 +27,7 @@ zenData('user')->gen(5);
 su('admin');
 
 $projectTest = new projectTaoTest();
+$projectTest->objectModel->config->limitTaskDate = 1;
 
 $limit = shiftPlanState('limit');
 $limit['executionList'][2] = shiftPlanExec(2, 1, 'stage', '2026-03-01', '2026-03-31');
@@ -62,3 +64,6 @@ r($projectTest->extendShiftedParentTasksTest($extend)) && p() && e('0,1:2026-03-
 r($projectTest->extendShiftedParentTasksTest($closed)) && p() && e('1,taskCleared'); // 步骤3：父任务已关闭则本任务失败
 r($projectTest->extendShiftedParentTasksTest($projectEnd)) && p() && e('1,taskCleared'); // 步骤4：延长后超出项目则本任务失败
 r($projectTest->extendShiftedParentTasksTest($inside)) && p() && e('0'); // 步骤5：子任务仍在父任务范围内
+
+$projectTest->objectModel->config->limitTaskDate = 0;
+r($projectTest->extendShiftedParentTasksTest($projectEnd)) && p() && e('0,1:2026-03-02:2026-04-15'); // 步骤6：limitTaskDate 为 0 时不校验或放宽执行范围

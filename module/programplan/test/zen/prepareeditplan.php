@@ -14,14 +14,19 @@ cid=17794
 - 步骤3: 子阶段开始日期早于父阶段开始日期属性begin @子阶段计划开始不能小于父阶段的计划开始时间 2024-01-01
 - 步骤4: 子阶段结束日期晚于父阶段结束日期属性end @子阶段计划完成不能超过父阶段的计划完成时间 2024-12-31
 - 步骤5: 无父阶段的正常编辑
- - 属性begin @2024-02-01
- - 属性end @2024-03-31
+ - 属性begin @2024-01-01
+ - 属性end @2024-12-31
 - 步骤6: research模型保留原阶段属性
  - 属性begin @2024-02-01
  - 属性end @2024-03-31
 - 步骤7: 无效项目ID,但日期合法
  - 属性begin @2024-03-01
  - 属性end @2024-05-31
+- 步骤8: 父阶段开始日期晚于子阶段最早开始日期属性begin @父阶段的计划开始日期不能晚于子阶段的计划开始日期 2024-02-01
+- 步骤9: 父阶段完成日期早于子阶段最晚完成日期属性end @父阶段的计划完成日期不能早于子阶段的计划完成日期 2024-03-31
+- 步骤10: 父阶段日期正好覆盖所有子阶段时允许保存
+ - 属性begin @2024-02-01
+ - 属性end @2024-03-31
 
 */
 
@@ -33,8 +38,8 @@ $table = zenData('project');
 $table->id->range('1-10');
 $table->name->range('测试项目{1-10}');
 $table->type->range('project{3},stage{7}');
-$table->begin->range('`2024-01-01`');
-$table->end->range('`2024-12-31`');
+$table->begin->range('`2024-01-01`,`2024-01-01`,`2024-01-01`,`2024-01-01`,`2024-01-01`,`2024-02-01`,`2024-02-05`,`2024-02-10`,`2024-02-15`,`2024-02-20`');
+$table->end->range('`2024-12-31`,`2024-12-31`,`2024-12-31`,`2024-12-31`,`2024-12-31`,`2024-03-01`,`2024-03-05`,`2024-03-10`,`2024-03-15`,`2024-03-31`');
 $table->hasProduct->range('1');
 $table->model->range('waterfall,waterfall,research,waterfall,waterfall,waterfall,waterfall,waterfall,waterfall,waterfall');
 $table->status->range('doing');
@@ -131,13 +136,13 @@ dao::$errors = array();
 // 步骤5: 无父阶段的正常编辑
 $plan5 = new stdclass();
 $plan5->parent = 0;
-$plan5->begin = '2024-02-01';
-$plan5->end = '2024-03-31';
+$plan5->begin = '2024-01-01';
+$plan5->end = '2024-12-31';
 $plan5->percent = 20;
 $plan5->product = 0;
 
 $result5 = $func->invokeArgs($instance, [1, 1, $plan5, null]);
-r($result5) && p('begin,end') && e('2024-02-01,2024-03-31'); // 步骤5: 无父阶段的正常编辑
+r($result5) && p('begin,end') && e('2024-01-01,2024-12-31'); // 步骤5: 无父阶段的正常编辑
 
 dao::$errors = array();
 
@@ -164,3 +169,43 @@ $plan7->product = 0;
 
 $result7 = $func->invokeArgs($instance, [5, 1, $plan7, $parentStage1]);
 r($result7) && p('begin,end') && e('2024-03-01,2024-05-31'); // 步骤7: 无效项目ID,但日期合法
+
+dao::$errors = array();
+$config->setPercent = '0';
+
+// 步骤8: 父阶段开始日期晚于子阶段最早开始日期
+$plan8 = new stdclass();
+$plan8->parent = 0;
+$plan8->begin = '2024-02-05';
+$plan8->end = '2024-03-31';
+$plan8->percent = 0;
+$plan8->product = 0;
+
+$result8 = $func->invokeArgs($instance, [2, 1, $plan8, null]);
+r(dao::getError()) && p('begin') && e('父阶段的计划开始日期不能晚于子阶段的计划开始日期 2024-02-01'); // 步骤8: 父阶段开始日期晚于子阶段最早开始日期
+
+dao::$errors = array();
+
+// 步骤9: 父阶段完成日期早于子阶段最晚完成日期
+$plan9 = new stdclass();
+$plan9->parent = 0;
+$plan9->begin = '2024-02-01';
+$plan9->end = '2024-03-30';
+$plan9->percent = 0;
+$plan9->product = 0;
+
+$result9 = $func->invokeArgs($instance, [2, 1, $plan9, null]);
+r(dao::getError()) && p('end') && e('父阶段的计划完成日期不能早于子阶段的计划完成日期 2024-03-31'); // 步骤9: 父阶段完成日期早于子阶段最晚完成日期
+
+dao::$errors = array();
+
+// 步骤10: 父阶段日期正好覆盖所有子阶段时允许保存
+$plan10 = new stdclass();
+$plan10->parent = 0;
+$plan10->begin = '2024-02-01';
+$plan10->end = '2024-03-31';
+$plan10->percent = 0;
+$plan10->product = 0;
+
+$result10 = $func->invokeArgs($instance, [2, 1, $plan10, null]);
+r($result10) && p('begin,end') && e('2024-02-01,2024-03-31'); // 步骤10: 父阶段日期正好覆盖所有子阶段时允许保存

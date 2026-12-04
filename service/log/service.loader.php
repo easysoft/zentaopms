@@ -13,6 +13,7 @@ class logServiceLoader
         'logRows'         => 'log.rows.php',
         'logService'      => 'log.service.php',
         'logReader'       => 'log.reader.php',
+        'apiAccessLog'    => 'api.access.class.php',
     );
 
     public static function register(): void

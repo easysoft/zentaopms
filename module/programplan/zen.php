@@ -335,6 +335,16 @@ class programplanZen extends programplan
             if(dao::isError()) return false;
         }
 
+        $children = $this->loadModel('execution')->getChildExecutions($planID);
+        if(!empty($children))
+        {
+            $childBegin = min(array_column($children, 'begin'));
+            $childEnd   = max(array_column($children, 'end'));
+            if(!helper::isZeroDate($plan->begin) && $plan->begin > $childBegin) dao::$errors['begin'] = sprintf($this->lang->programplan->error->parentBeginLaterChild, $childBegin);
+            if(!helper::isZeroDate($plan->end)   && $plan->end   < $childEnd)   dao::$errors['end']   = sprintf($this->lang->programplan->error->parentEndEarlierChild, $childEnd);
+        }
+        if(dao::isError()) return false;
+
         if(!is_numeric($plan->percent) || $plan->percent < 0) dao::$errors['percent'] = $this->lang->programplan->error->percentNumber;
 
         if($projectID) $this->loadModel('execution')->checkBeginAndEndDate($projectID, $plan->begin, $plan->end, $plan->parent);
