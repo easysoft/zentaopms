@@ -1433,7 +1433,7 @@ class biModel extends model
      */
     protected function fetchOlapLiveRows(string $sql): array
     {
-        $statement = $this->dao->query($sql);
+        $statement = $this->queryOlapMaster($sql);
         return $statement ? $statement->fetchAll() : array();
     }
 
@@ -1446,8 +1446,31 @@ class biModel extends model
      */
     protected function fetchOlapRow(string $sql)
     {
-        $statement = $this->dao->query($sql);
+        $statement = $this->queryOlapMaster($sql);
         return $statement ? $statement->fetch() : false;
+    }
+
+    /**
+     * 实时状态读取必须走主库，避免主从延迟导致同步进度回跳。
+     *
+     * @param  string $sql
+     * @access private
+     * @return mixed
+     */
+    private function queryOlapMaster(string $sql)
+    {
+        $usesSlave = is_object($this->dao) && property_exists($this->dao, 'slaveDBH');
+        $slaveDBH  = $usesSlave ? $this->dao->slaveDBH : null;
+        if($usesSlave) $this->dao->slaveDBH = false;
+
+        try
+        {
+            return $this->dao->query($sql);
+        }
+        finally
+        {
+            if($usesSlave) $this->dao->slaveDBH = $slaveDBH;
+        }
     }
 
     /**

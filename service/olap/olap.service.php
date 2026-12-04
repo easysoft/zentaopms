@@ -1375,49 +1375,90 @@ class olapService
             return false;
         }
 
-        $tables = array_keys($this->syncState()->all());
-        $cleanup = $this->removeCaptureTriggersUnderLease();
-        $cleanupFailed = isset($cleanup['__global__']);
-        $cleanupError = isset($cleanup['__global__']) ? (string)($cleanup['__global__']['error'] ?? '') : '';
-        foreach($cleanup as $table => $item)
+        $tables        = olapConfig::hostedBridge() ? array_keys($this->syncState()->all()) : array();
+        $manifestReset = null;
+        if(!olapConfig::hostedBridge())
         {
-            if($table === '__global__' || ($item['result'] ?? 'success') === 'success') continue;
-            $cleanupFailed = true;
-            if($cleanupError === '') $cleanupError = (string)($item['error'] ?? '');
-        }
-        if($cleanupFailed)
-        {
-            $this->lastError = $cleanupError !== '' ? $cleanupError : 'olap_engine_switch_cleanup_failed';
-            return false;
+            $datasetError = $this->verifyLocalDataset();
+            if($datasetError !== '')
+            {
+                $this->lastError = 'olap_engine_switch_dataset_invalid: ' . $datasetError;
+                return false;
+            }
+
+            $manifestReset = new olapManifestReset(olapConfig::dataRoot());
+            if(!$manifestReset->begin())
+            {
+                $this->lastError = 'olap_engine_switch_manifest_reset_failed: ' . $manifestReset->lastError();
+                return false;
+            }
         }
 
-        foreach($tables as $table)
+        try
         {
-            if($this->unpublish($table) !== null) continue;
-            $this->lastError = 'olap_engine_switch_unpublish_failed';
-            return false;
-        }
+            $cleanup = $this->removeCaptureTriggersUnderLease();
+            $cleanupFailed = isset($cleanup['__global__']);
+            $cleanupError = isset($cleanup['__global__']) ? (string)($cleanup['__global__']['error'] ?? '') : '';
+            foreach($cleanup as $table => $item)
+            {
+                if($table === '__global__' || ($item['result'] ?? 'success') === 'success') continue;
+                $cleanupFailed = true;
+                if($cleanupError === '') $cleanupError = (string)($item['error'] ?? '');
+            }
+            if($cleanupFailed)
+            {
+                return $this->failManifestReset(
+                    $manifestReset,
+                    $cleanupError !== '' ? $cleanupError : 'olap_engine_switch_cleanup_failed'
+                );
+            }
 
-        $this->app->dao->delete()->from(TABLE_OLAPSYNCRUN)->exec();
-        if(dao::isError())
-        {
-            $this->lastError = 'olap_engine_switch_run_reset_failed';
-            return false;
-        }
-        $this->app->dao->delete()->from(TABLE_OLAPSYNC)->exec();
-        if(dao::isError())
-        {
-            $this->lastError = 'olap_engine_switch_table_reset_failed';
-            return false;
-        }
+            /* 宿主桥接的数据集不在本地 dataRoot；保留逐表取消发布以兼容既有部署。 */
+            if(olapConfig::hostedBridge())
+            {
+                foreach($tables as $table)
+                {
+                    if($this->unpublish($table) !== null) continue;
+                    $this->lastError = 'olap_engine_switch_unpublish_failed';
+                    return false;
+                }
+            }
 
-        olapSyncConfig::clearCache();
-        if(!$this->syncState()->ensureAll())
-        {
-            $this->lastError = 'olap_engine_switch_state_initialization_failed';
-            return false;
+            $this->app->dao->delete()->from(TABLE_OLAPSYNCRUN)->exec();
+            if(dao::isError()) return $this->failManifestReset($manifestReset, 'olap_engine_switch_run_reset_failed');
+
+            $this->app->dao->delete()->from(TABLE_OLAPSYNC)->exec();
+            if(dao::isError()) return $this->failManifestReset($manifestReset, 'olap_engine_switch_table_reset_failed');
+
+            olapSyncConfig::clearCache();
+            if(!$this->syncState()->ensureAll()) return $this->failManifestReset($manifestReset, 'olap_engine_switch_state_initialization_failed');
+
+            if($manifestReset !== null && !$manifestReset->commit())
+            {
+                error_log('OLAP manifest reset cleanup failed: ' . $manifestReset->lastError() . '; quarantine=' . $manifestReset->quarantineDir());
+            }
+            return true;
         }
-        return true;
+        catch(Throwable $e)
+        {
+            if($manifestReset !== null && !$manifestReset->restore()) error_log('OLAP manifest reset restore failed after exception: ' . $manifestReset->lastError());
+            throw $e;
+        }
+    }
+
+    /**
+     * 重置后续步骤失败时恢复旧 Manifest 集合并保留原始错误。
+     *
+     * @param  olapManifestReset|null $manifestReset
+     * @param  string                 $error
+     * @access private
+     * @return false
+     */
+    private function failManifestReset(?olapManifestReset $manifestReset, string $error): false
+    {
+        if($manifestReset !== null && !$manifestReset->restore()) $error .= '; ' . $manifestReset->lastError();
+        $this->lastError = $error;
+        return false;
     }
 
     /**
