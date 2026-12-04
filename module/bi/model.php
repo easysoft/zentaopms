@@ -3401,14 +3401,15 @@ class biModel extends model
                 }
             }
         }
+        /* 启用校验失败时没有失败的表行。错误信息按运行状态保留，$failed 仍是真实失败表数。 */
         $this->dao->update(TABLE_OLAPSYNCRUN)
             ->set('status')->eq($status)
             ->set('finishedDate')->eq($now)
             ->set('editedDate')->eq($now)
             ->set('currentPhase')->eq('finished')
             ->set('failedTables')->eq($failed)
-            ->set('errorCode')->eq($failed ? $lastErrorCode : null)
-            ->set('errorMessage')->eq($failed ? $lastErrorMessage : null)
+            ->set('errorCode')->eq($status === 'failed' ? $lastErrorCode : null)
+            ->set('errorMessage')->eq($status === 'failed' ? $lastErrorMessage : null)
             ->set('items')->eq(json_encode($items, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES))
             ->set('version')->eq((int)$run->version + 2)
             ->where('id')->eq((int)$run->id)
