@@ -208,7 +208,7 @@ class screen extends control
                 if($chart)
                 {
                     $pivot = $this->dao->select('id')->from(TABLE_PIVOT)->where('id')->eq((int)$sourceID)->fetch();
-                    if(!$pivot || !isset($component->type) || $component->type != 'table') $type = 'chart';
+                    if(!$pivot || ($component && (!isset($component->type) || $component->type != 'table'))) $type = 'chart';
                 }
             }
 
