@@ -7,7 +7,7 @@
  * Multiple runner processes may share the same database; leases and
  * compare-and-set updates coordinate them.
  */
-error_reporting(E_ALL ^ E_NOTICE ^ E_STRICT);
+error_reporting(E_ALL ^ E_NOTICE);
 define('IN_SHELL', true);
 
 $roles = 'all';
