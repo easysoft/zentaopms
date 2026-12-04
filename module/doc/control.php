@@ -2481,7 +2481,7 @@ class doc extends control
         $picks   = $noPicks ? '' : ",$picks,";
 
         list($spaces, $spaceID) = $this->doc->getSpaces($type, $spaceID);
-        $data   = array();
+        $data   = $noPicks ? array('spaceID' => (int)$spaceID) : array();
         $libs   = $this->doc->getLibsOfSpace($type, $spaceID);
         $libIds = $libID ? array($libID) : array_keys($libs);
         foreach($libs as $lib)
