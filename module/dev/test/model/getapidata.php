@@ -34,3 +34,11 @@ r($devTest->getAPIDataTest(1, 'v1')) && p('0:id') && e(1); // 步骤2：指定�
 r(count($devTest->getAPIDataTest(999999, 'v1'))) && p() && e(3); // 步骤3：不存在的API ID测试，返回3个元素的数组
 r(count($devTest->getAPIDataTest(0, 'v1')[1])) && p() && e(12); // 步骤4：验证typeList数组长度
 r(count($devTest->getAPIDataTest(0, 'v1')[2])) && p() && e(16); // 步骤5：验证treeMenu数组长度
+
+$apiData = $devTest->getAPIDataTest(0, 'v2');
+$groups  = array();
+foreach($apiData[2] as $group) $groups[$group->name] = $group;
+
+r(count($apiData[2])) && p() && e(42); // 步骤6：v2全部分组完整，不因排序重写数组key而丢失
+r(count($groups['Product']->children)) && p() && e(8); // 步骤7：Product分组的接口完整
+r(count($groups['Program']->children)) && p() && e(5); // 步骤8：Program分组的接口完整
