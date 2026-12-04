@@ -1657,9 +1657,11 @@ class projectTao extends projectModel
     # 参照：project::batchShiftPlanDate 内层 while
     # 处理流程（伪代码）：
     #   最多 20 轮，直到本轮没有剔除：
-    #   父执行包不住未选中子阶段或顶级任务，剔除该执行。
+    #   父执行包不住未选中子阶段，剔除该执行。
+    #   limitTaskDate 开启时，父执行包不住未选中顶级任务也剔除该执行。
     #   父任务包不住未选中子任务，剔除该任务。
-    #   子阶段超出父阶段、执行超出项目、任务超出所属迭代/阶段，剔除。
+    #   子阶段超出父阶段、执行超出项目，剔除。
+    #   limitTaskDate 开启时，任务超出所属迭代/阶段，剔除。
     #   taskDateLimit 为 limit 时，子任务超出父任务则剔除。
     # 边界：被剔除项写入 filtered，不再进入后续延长。
     # 前端：无
@@ -1693,7 +1695,7 @@ class projectTao extends projectModel
                     if((int)$child->parent !== (int)$id || isset($state['execProposed'][$child->id])) continue;
                     if($this->isShiftDateOutOf($this->normalizeShiftDate($child->begin), $this->normalizeShiftDate($child->end), $range['begin'], $range['end'])) $overflow = true;
                 }
-                if(!$overflow)
+                if(!$overflow && !empty($this->config->limitTaskDate))
                 {
                     foreach($taskList as $task)
                     {
@@ -1746,14 +1748,17 @@ class projectTao extends projectModel
                 $changed = true;
             }
 
-            foreach(array_keys($state['taskProposed']) as $id)
+            if(!empty($this->config->limitTaskDate))
             {
-                $executionRange = $this->shiftPlanRange($state, 'execution', (int)$taskList[$id]->execution);
-                if(!$this->isShiftDateOutOf($state['taskProposed'][$id]['begin'], $state['taskProposed'][$id]['end'], $executionRange['begin'], $executionRange['end'])) continue;
+                foreach(array_keys($state['taskProposed']) as $id)
+                {
+                    $executionRange = $this->shiftPlanRange($state, 'execution', (int)$taskList[$id]->execution);
+                    if(!$this->isShiftDateOutOf($state['taskProposed'][$id]['begin'], $state['taskProposed'][$id]['end'], $executionRange['begin'], $executionRange['end'])) continue;
 
-                $state['filtered']['execution'][] = 'task:' . (int)$id;
-                unset($state['taskProposed'][$id]);
-                $changed = true;
+                    $state['filtered']['execution'][] = 'task:' . (int)$id;
+                    unset($state['taskProposed'][$id]);
+                    $changed = true;
+                }
             }
 
             if($project->taskDateLimit === 'limit')
@@ -1780,7 +1785,8 @@ class projectTao extends projectModel
     # 处理流程（伪代码）：
     #   非 auto 直接返回 false。
     #   按任务深度从深到浅延长未关闭父任务。
-    #   延长后超出所属执行则放宽执行；放宽超出项目或父阶段则本任务失败并剔除。
+    #   limitTaskDate 开启时，延长后超出所属执行则放宽执行；放宽超出项目或父阶段则本任务失败并剔除。
+    #   limitTaskDate 关闭时，只延长父任务，不校验或放宽执行。
     #   有失败任务时清空本轮 extend/widen 并返回 true，调用方重试。
     # 边界：已关闭父任务或执行不延长。
     # 前端：无
@@ -1848,49 +1854,52 @@ class projectTao extends projectModel
             }
             if(!$localExt) continue;
 
-            $exec = isset($executionList[$task->execution]) ? $executionList[$task->execution] : null;
-            if($exec)
+            if(!empty($this->config->limitTaskDate))
             {
-                if(isset($state['widen'][$exec->id]))            $execRangeNow = $state['widen'][$exec->id];
-                elseif(isset($state['execProposed'][$exec->id])) $execRangeNow = $state['execProposed'][$exec->id];
-                else $execRangeNow = array('begin' => $this->normalizeShiftDate($exec->begin), 'end' => $this->normalizeShiftDate($exec->end));
-
-                if($this->isShiftDateOutOf($nodeRange['begin'], $nodeRange['end'], $execRangeNow['begin'], $execRangeNow['end']))
+                $exec = isset($executionList[$task->execution]) ? $executionList[$task->execution] : null;
+                if($exec)
                 {
-                    if($exec->status == 'closed')
-                    {
-                        $failed[$taskID] = 'closed';
-                        $state['filtered']['closed'][] = $exec->type . ':' . (int)$exec->id;
-                        $state['filtered']['closed'][] = 'task:' . (int)$taskID;
-                        continue;
-                    }
+                    if(isset($state['widen'][$exec->id]))            $execRangeNow = $state['widen'][$exec->id];
+                    elseif(isset($state['execProposed'][$exec->id])) $execRangeNow = $state['execProposed'][$exec->id];
+                    else $execRangeNow = array('begin' => $this->normalizeShiftDate($exec->begin), 'end' => $this->normalizeShiftDate($exec->end));
 
-                    $newExec = $this->envelopeShiftDate($execRangeNow, $nodeRange);
-                    if($this->isShiftDateOutOf($newExec['begin'], $newExec['end'], $this->normalizeShiftDate($project->begin), $this->normalizeShiftDate($project->end)))
+                    if($this->isShiftDateOutOf($nodeRange['begin'], $nodeRange['end'], $execRangeNow['begin'], $execRangeNow['end']))
                     {
-                        $failed[$taskID] = 'project';
-                        $state['filtered']['project'][] = $exec->type . ':' . (int)$exec->id;
-                        $state['filtered']['project'][] = 'task:' . (int)$taskID;
-                        continue;
-                    }
-
-                    $parentStageID = (int)$exec->parent;
-                    if(isset($executionList[$parentStageID]))
-                    {
-                        if(isset($state['widen'][$parentStageID]))            $stageRange = $state['widen'][$parentStageID];
-                        elseif(isset($state['execProposed'][$parentStageID])) $stageRange = $state['execProposed'][$parentStageID];
-                        else $stageRange = array('begin' => $this->normalizeShiftDate($executionList[$parentStageID]->begin), 'end' => $this->normalizeShiftDate($executionList[$parentStageID]->end));
-                        if($this->isShiftDateOutOf($newExec['begin'], $newExec['end'], $stageRange['begin'], $stageRange['end']))
+                        if($exec->status == 'closed')
                         {
-                            $failed[$taskID] = 'parentStage';
-                            $state['filtered']['parentStage'][] = $exec->type . ':' . (int)$exec->id;
-                            $state['filtered']['parentStage'][] = 'task:' . (int)$taskID;
+                            $failed[$taskID] = 'closed';
+                            $state['filtered']['closed'][] = $exec->type . ':' . (int)$exec->id;
+                            $state['filtered']['closed'][] = 'task:' . (int)$taskID;
                             continue;
                         }
-                    }
 
-                    $state['widen'][$exec->id] = $newExec;
-                    $state['widenTasks'][$exec->id][$taskID] = $taskID;
+                        $newExec = $this->envelopeShiftDate($execRangeNow, $nodeRange);
+                        if($this->isShiftDateOutOf($newExec['begin'], $newExec['end'], $this->normalizeShiftDate($project->begin), $this->normalizeShiftDate($project->end)))
+                        {
+                            $failed[$taskID] = 'project';
+                            $state['filtered']['project'][] = $exec->type . ':' . (int)$exec->id;
+                            $state['filtered']['project'][] = 'task:' . (int)$taskID;
+                            continue;
+                        }
+
+                        $parentStageID = (int)$exec->parent;
+                        if(isset($executionList[$parentStageID]))
+                        {
+                            if(isset($state['widen'][$parentStageID]))            $stageRange = $state['widen'][$parentStageID];
+                            elseif(isset($state['execProposed'][$parentStageID])) $stageRange = $state['execProposed'][$parentStageID];
+                            else $stageRange = array('begin' => $this->normalizeShiftDate($executionList[$parentStageID]->begin), 'end' => $this->normalizeShiftDate($executionList[$parentStageID]->end));
+                            if($this->isShiftDateOutOf($newExec['begin'], $newExec['end'], $stageRange['begin'], $stageRange['end']))
+                            {
+                                $failed[$taskID] = 'parentStage';
+                                $state['filtered']['parentStage'][] = $exec->type . ':' . (int)$exec->id;
+                                $state['filtered']['parentStage'][] = 'task:' . (int)$taskID;
+                                continue;
+                            }
+                        }
+
+                        $state['widen'][$exec->id] = $newExec;
+                        $state['widenTasks'][$exec->id][$taskID] = $taskID;
+                    }
                 }
             }
 

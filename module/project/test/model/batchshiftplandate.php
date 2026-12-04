@@ -51,6 +51,10 @@ cid=0
  - 属性result @success
  - 属性task8Begin @2026-04-03
  - 属性task8End @0000-00-00
+- 步骤16：limitTaskDate 为 0 时任务可超出所属迭代并写库
+ - 属性result @success
+ - 属性task5Begin @2026-05-13
+ - 属性task5End @2026-05-21
 
 */
 
@@ -66,6 +70,7 @@ su('admin');
 global $config;
 $config->execution->weekend = 2;
 $config->execution->restDay = 0;
+$config->limitTaskDate = 1;
 
 $projectTest = new projectModelTest();
 
@@ -84,3 +89,6 @@ r($projectTest->batchShiftPlanDateTest(1, array(2), array(), 'forward', 10, 'bac
 r($projectTest->batchShiftPlanDateTest(1, array(), array(7), 'backward', 0, 'backward', 1, 'natural', 7)) && p('result,task7Begin,task7End') && e('success,0000-00-00,2026-04-11'); // 步骤13：只有完成日期时后移完成日期并写库
 r($projectTest->batchShiftPlanDateTest(1, array(), array(7), 'backward', 0, 'forward', 1, 'natural', 7)) && p('result,task7Begin,task7End') && e('success,0000-00-00,2026-04-10'); // 步骤14：只有完成日期时前移完成日期并写库
 r($projectTest->batchShiftPlanDateTest(1, array(), array(8), 'backward', 1, 'backward', 0, 'natural', 8)) && p('result,task8Begin,task8End') && e('success,2026-04-03,0000-00-00'); // 步骤15：只有开始日期时后移开始日期并写库
+
+$config->limitTaskDate = 0;
+r($projectTest->batchShiftPlanDateTest(1, array(), array(5), 'backward', 30, 'backward', 30, 'natural')) && p('result,task5Begin,task5End') && e('success,2026-05-13,2026-05-21'); // 步骤16：limitTaskDate 为 0 时任务可超出所属迭代并写库

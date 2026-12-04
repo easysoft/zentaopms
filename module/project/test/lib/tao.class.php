@@ -1489,6 +1489,7 @@ class projectTaoTest extends baseTest
 
         $parts = array($retry ? '1' : '0');
         foreach($state['extend'] as $id => $range) $parts[] = $id . ':' . $range['begin'] . ':' . $range['end'];
+        foreach($state['widen'] as $id => $range) $parts[] = 'widen' . $id . ':' . $range['begin'] . ':' . $range['end'];
         if(empty($state['taskProposed'])) $parts[] = 'taskCleared';
         return implode(',', $parts);
     }
