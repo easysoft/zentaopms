@@ -23,10 +23,35 @@ class logRows
             'method'    => (string)($fields['method'] ?? ''),
             'account'   => (string)($fields['account'] ?? ''),
             'uri'       => (string)($fields['uri'] ?? ''),
+            'apiVersion'=> (string)($fields['apiVersion'] ?? ''),
+            'entry'     => (string)($fields['entry'] ?? ''),
+            'action'    => (string)($fields['action'] ?? ''),
+            'httpMethod'=> (string)($fields['httpMethod'] ?? ''),
             'file'      => (string)($fields['file'] ?? ''),
             'line'      => (string)($fields['line'] ?? ''),
             'trace'     => (string)($fields['trace'] ?? ''),
             'fields'    => $fields,
         );
+    }
+
+    /**
+     * 格式化模块方法，API 日志附带版本号。
+     *
+     * @param  array|object $row
+     * @access public
+     * @return string
+     */
+    public static function moduleMethod(array|object $row): string
+    {
+        $row    = (array)$row;
+        $module = trim((string)($row['module'] ?? ''));
+        $method = trim((string)($row['method'] ?? ''));
+        if($module === '') $module = trim((string)($row['entry'] ?? ''));
+        if($method === '') $method = trim((string)($row['action'] ?? ($row['httpMethod'] ?? '')));
+
+        $moduleMethod = trim($module . ($method !== '' ? '/' . $method : ''), '/');
+        $apiVersion   = trim((string)($row['apiVersion'] ?? ''));
+        if($apiVersion === '') return $moduleMethod;
+        return $apiVersion . ($moduleMethod !== '' ? '/' . $moduleMethod : '');
     }
 }
