@@ -93,7 +93,7 @@ class syslog extends control
             $log->levelName    = $this->levelName((string)$log->level);
             $log->levelType    = $this->syslog->getLevelType((string)$log->level);
             $log->topicName    = $this->syslog->topicName((string)$log->topic);
-            $log->moduleMethod = trim(($log->module ?? '') . (($log->method ?? '') !== '' ? '/' . $log->method : ''));
+            $log->moduleMethod = logRows::moduleMethod($log);
             $log->timeLabel    = $this->formatTime((string)($log->time ?? ''));
             $logList[] = $log;
         }
@@ -167,6 +167,12 @@ class syslog extends control
         if($eventID === '') return $this->sendError($this->lang->syslog->notFound);
         $log = $this->syslog->getByEventID($eventID);
         if(!$log) return $this->sendError($this->lang->syslog->notFound);
+        foreach((array)($log->fields ?? array()) as $key => $value)
+        {
+            if($key === '' || property_exists($log, $key)) continue;
+            $log->$key = $value;
+        }
+        $log->moduleMethod = logRows::moduleMethod($log);
 
         $log->levelName = $this->levelName((string)$log->level);
         $log->levelType = $this->syslog->getLevelType((string)$log->level);
@@ -202,6 +208,7 @@ class syslog extends control
             $log->levelName = $this->levelName((string)$log->level);
             $log->levelType = $this->syslog->getLevelType((string)$log->level);
             $log->topicName = $this->syslog->topicName((string)$log->topic);
+            $log->moduleMethod = logRows::moduleMethod($log);
         }
         return $this->send(array('result' => 'success', 'data' => $logs));
     }
