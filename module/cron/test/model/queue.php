@@ -18,6 +18,10 @@ cid=166178
 - 第二次成功后进入成功状态 @1
 - 每个尝试都有执行记录 @2
 - 过期租约可被回收 @1
+- OLAP running 任务的队列版本保持不变 @1
+- OLAP running 任务可同步新的最大重试次数 @1
+- OLAP running 任务完成后 CAS 正常提交 @1
+- OLAP running 任务可正常成功结束 @succeeded
 - Web 模式可以取得执行租约 @1
 - Web 模式可以看到自己处于活动状态 @1
 - Daemon 模式可以接管 Web 执行租约 @1
@@ -32,6 +36,7 @@ include dirname(__FILE__, 2) . '/lib/model.class.php';
 
 $cron = new cronModelTest();
 $cron->init();
+$config->cron->queueChannel = 'test-queue-' . bin2hex(random_bytes(4));
 
 $schedulerA = $cron->acquireSchedulerLeaseTest('test:scheduler-a', 30);
 $schedulerB = $cron->acquireSchedulerLeaseTest('test:scheduler-b', 30);
@@ -71,6 +76,23 @@ $cron->enqueueCronTaskTest(3, 'moduleName=test&methodName=reap', date(DT_DATETIM
 $taskC = $cron->claimNextTaskTest('consumer:c');
 $tester->dbh->exec("UPDATE zt_queue SET leaseEnd = DATE_SUB(NOW(), INTERVAL 1 MINUTE) WHERE id = " . (int)$taskC->id);
 r($cron->reapExpiredTasksTest()) && p() && e('1');
+$tester->dbh->exec('DELETE FROM zt_queueexec WHERE queueID = ' . (int)$taskC->id);
+$tester->dbh->exec('DELETE FROM zt_queue WHERE id = ' . (int)$taskC->id);
+
+$olapRunID = 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee';
+r($cron->enqueueOlapTaskTest($olapRunID)) && p() && e('1');
+$olapTaskID = (int)$tester->dbh->query("SELECT id FROM zt_queue WHERE idempotencyKey = 'olap:" . $olapRunID . "'")->fetchColumn();
+$tester->dbh->exec("UPDATE zt_queue SET status = 'running', version = 10, attempts = 1, maxAttempts = 3, leaseOwner = 'test:olap', leaseToken = 'test-token', leaseEnd = DATE_ADD(NOW(), INTERVAL 10 MINUTE), heartbeatTime = NOW(), startedDate = NOW() WHERE id = " . $olapTaskID);
+r($cron->enqueueOlapTaskTest($olapRunID)) && p() && e('1');
+$olapTask = $tester->dbh->query("SELECT version, maxAttempts FROM zt_queue WHERE id = " . $olapTaskID)->fetch(PDO::FETCH_ASSOC);
+r((int)$olapTask['version'] === 10) && p() && e('1');
+r((int)$olapTask['maxAttempts'] > 3) && p() && e('1');
+$olapQueueTask = (object)array('id' => $olapTaskID, 'attempts' => 1, 'leaseOwner' => 'test:olap', 'leaseToken' => 'test-token', 'startedDate' => date(DT_DATETIME1));
+r($cron->finishTaskTest($olapQueueTask, 'success')) && p() && e('1');
+$olapStatus = $tester->dbh->query('SELECT status FROM zt_queue WHERE id = ' . $olapTaskID)->fetchColumn();
+r($olapStatus) && p() && e('succeeded');
+$tester->dbh->exec('DELETE FROM zt_queueexec WHERE queueID = ' . $olapTaskID);
+$tester->dbh->exec('DELETE FROM zt_queue WHERE id = ' . $olapTaskID);
 
 r($cron->acquireExecutionModeTest('web', 'test:web-runner')) && p() && e('1');
 r($cron->executionModeActiveTest('web')) && p() && e('1');

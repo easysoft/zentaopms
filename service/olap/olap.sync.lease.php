@@ -2,6 +2,13 @@
 /**
  * 集群级 OLAP 同步租约。
  */
+/**
+ * 数据库时间查询失败，保留底层异常用于诊断。
+ */
+class olapSyncLeaseDatabaseTimeException extends RuntimeException
+{
+}
+
 class olapSyncLease
 {
     private const NODE_ID = '__olap_sync__';
@@ -32,6 +39,11 @@ class olapSyncLease
             $this->lastError = 'olap_sync_lease_unavailable';
             return false;
         }
+        if($this->dao->inTransaction())
+        {
+            $this->lastError = 'olap_sync_lease_transaction_conflict';
+            return false;
+        }
 
         $ownerHash = hash('sha256', 'olap:' . $owner);
         try
@@ -40,22 +52,34 @@ class olapSyncLease
             $this->ensure();
             $this->dao->clearCache();
         }
+        catch(olapSyncLeaseDatabaseTimeException $e)
+        {
+            $this->lastError = 'olap_database_time_failed';
+            $this->logException('initialization database time query', $e->getPrevious() ?? $e);
+            return false;
+        }
         catch(Throwable $e)
         {
-            $this->lastError = 'olap_sync_lease_unavailable';
+            $this->recordInternalFailure('initialization', $e);
             return false;
         }
 
         for($attempt = 0; $attempt < 3; $attempt++)
         {
+            $ownsTransaction = false;
             try
             {
                 $this->dao->clearCache();
-                $this->dao->begin();
+                $ownsTransaction = $this->dao->begin();
+                if(!$ownsTransaction)
+                {
+                    $this->lastError = 'olap_sync_lease_transaction_failed';
+                    return false;
+                }
                 $row = $this->dao->select('*')->from(TABLE_SERVERNODE)->where('nodeID')->eq(self::NODE_ID)->fetch();
                 if(!is_object($row))
                 {
-                    $this->dao->rollback();
+                    $this->rollbackOwned($ownsTransaction);
                     $this->lastError = 'olap_sync_lease_unavailable';
                     return false;
                 }
@@ -63,7 +87,7 @@ class olapSyncLease
                 $now = $this->databaseNow();
                 if(!empty($row->leaderEnd) && (string)$row->leaderEnd >= $now && (string)$row->tokenHash !== $ownerHash)
                 {
-                    $this->dao->rollback();
+                    $this->rollbackOwned($ownsTransaction);
                     $this->lastError = 'olap_sync_in_progress';
                     return false;
                 }
@@ -82,17 +106,25 @@ class olapSyncLease
                     ->exec();
                 if((int)$affected === 1)
                 {
-                    $this->dao->commit();
+                    if(!$this->dao->commit()) throw new RuntimeException('olap_sync_lease_commit_failed');
+                    $this->lastError = '';
                     return true;
                 }
 
-                $this->dao->rollback();
+                $this->rollbackOwned($ownsTransaction);
                 $this->lastError = 'olap_sync_lease_conflict';
+            }
+            catch(olapSyncLeaseDatabaseTimeException $e)
+            {
+                $this->rollbackOwned($ownsTransaction);
+                $this->lastError = 'olap_database_time_failed';
+                $this->logException('database time query', $e->getPrevious() ?? $e);
             }
             catch(Throwable $e)
             {
-                if($this->dao->inTransaction()) $this->dao->rollback();
-                $this->lastError = $e->getMessage() === 'olap_database_time_failed' ? 'olap_database_time_failed' : 'olap_sync_lease_unavailable';
+                $this->rollbackOwned($ownsTransaction);
+                $this->recordInternalFailure('acquisition', $e);
+                return false;
             }
             usleep(10000 * ($attempt + 1));
         }
@@ -181,15 +213,25 @@ class olapSyncLease
         }
         catch(Throwable $e)
         {
-            /* 并发插入由 nodeID 唯一索引兜底。 */
+            /* 并发插入由 nodeID 唯一索引兜底，其他写入失败必须继续抛出。 */
+            $this->dao->clearCache();
+            $row = $this->dao->select('id')->from(TABLE_SERVERNODE)->where('nodeID')->eq(self::NODE_ID)->fetch();
+            if(!$row) throw $e;
         }
     }
 
     private function databaseNow(): string
     {
-        $statement = $this->dao->query('SELECT CURRENT_TIMESTAMP AS server_time');
-        $row = $statement === false ? false : $statement->fetch(PDO::FETCH_ASSOC);
-        if(!is_array($row) || empty($row['server_time'])) throw new RuntimeException('olap_database_time_failed');
+        try
+        {
+            $statement = $this->dao->query('SELECT CURRENT_TIMESTAMP AS server_time');
+            $row = $statement === false ? false : $statement->fetch(PDO::FETCH_ASSOC);
+        }
+        catch(Throwable $e)
+        {
+            throw new olapSyncLeaseDatabaseTimeException('olap_database_time_failed', 0, $e);
+        }
+        if(!is_array($row) || empty($row['server_time'])) throw new olapSyncLeaseDatabaseTimeException('olap_database_time_failed');
         return (string)$row['server_time'];
     }
 
@@ -197,5 +239,32 @@ class olapSyncLease
     {
         $date = new DateTimeImmutable($timestamp, new DateTimeZone('UTC'));
         return $date->modify('+' . max(0, $seconds) . ' seconds')->format('Y-m-d H:i:s');
+    }
+
+    private function rollbackOwned(bool $ownsTransaction): void
+    {
+        try
+        {
+            if(!$ownsTransaction || !$this->dao->inTransaction()) return;
+            $this->dao->rollback();
+        }
+        catch(Throwable $e)
+        {
+            $this->logException('rollback', $e);
+        }
+    }
+
+    private function recordInternalFailure(string $operation, Throwable $e): void
+    {
+        $this->lastError = 'olap_sync_lease_internal_error';
+        $this->logException($operation, $e);
+    }
+
+    private function logException(string $operation, Throwable $e): void
+    {
+        error_log(
+            'OLAP sync lease ' . $operation . ' failed: ' . get_class($e) . ': ' . $e->getMessage()
+            . ' at ' . $e->getFile() . ':' . $e->getLine()
+        );
     }
 }
