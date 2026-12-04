@@ -3275,11 +3275,12 @@ class projectModel extends model
     # 处理流程（伪代码）：
     #   读取项目、选中执行、选中任务、未选中的子阶段/子任务。评审点直接丢弃。
     #   先算每个选中项的新 begin/end（执行 begin/end，任务 estStarted/deadline），days=0 的一侧不动。
-    #   过滤且不落库：已关闭；任务起止有空日期；调完后 begin>end；执行超出项目起止；任务超出所属迭代/阶段起止（迭代本次仍保存则用新日期）；子阶段超出父阶段（父级本次仍保存则用新日期）；
+    #   过滤且不落库：已关闭；任务起止有空日期；调完后 begin>end；执行超出项目起止；子阶段超出父阶段（父级本次仍保存则用新日期）；
+    #   limitTaskDate 开启时，任务超出所属迭代/阶段起止则过滤（迭代本次仍保存则用新日期）；平移执行时也检查未选中顶级任务是否仍在执行范围内。
     #     父级新范围包不住未选中子阶段/子任务则过滤该父级；
     #     edition==ipd 且 model==ipd 且 parallel 为空：grade=1 与相邻一级阶段（对方仍保存则用新日期）重叠则过滤，调用 programplan::isSerialStageConflict；
     #     taskDateLimit==limit：子任务超出父任务则过滤；
-    #     taskDateLimit==auto：子任务超出父任务则延长父任务（已关闭的父任务不延长，改过滤子任务）；延长后超出所属执行则放宽该执行。
+    #     taskDateLimit==auto：子任务超出父任务则延长父任务（已关闭的父任务不延长，改过滤子任务）；limitTaskDate 开启时，延长后超出所属执行则放宽该执行。
     #       放宽后若执行超出项目、父阶段或串行冲突，则本条子任务过滤，父任务和执行都不改。
     #   全部算完再写库：更新执行 begin/end/days（calcDaysForStage），有 schedule 则 computeSchedule 重算；更新任务 estStarted/deadline。
     #   副作用：每条实际改动写 action edited + history（begin/end 或 estStarted/deadline）。不改依赖、不改评审点日期。

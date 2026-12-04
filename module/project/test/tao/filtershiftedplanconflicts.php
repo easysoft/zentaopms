@@ -16,6 +16,10 @@ cid=0
 - 步骤7：任务超出未选中迭代 @execution=task:7;exec=;task=
 - 步骤8：任务在选中迭代新范围内 @none;exec=6;task=7
 - 步骤9：父级同时勾选子项时循环复检 @parentStage=stage:4,parentOverflow=stage:2;exec=;task=
+- 步骤10：limitTaskDate 为 1 时执行平移因任务越界过滤 @parentOverflow=stage:2;exec=;task=
+- 步骤11：limitTaskDate 为 0 时执行平移不因任务越界过滤 @none;exec=2;task=
+- 步骤12：limitTaskDate 为 0 时任务可超出所属迭代 @none;exec=;task=7
+- 步骤13：limitTaskDate 为 0 时子阶段越界仍过滤 @parentOverflow=stage:2;exec=;task=
 
 */
 
@@ -27,6 +31,7 @@ zenData('user')->gen(5);
 su('admin');
 
 $projectTest = new projectTaoTest();
+$projectTest->objectModel->config->limitTaskDate = 1;
 
 $overflowStage = shiftPlanState();
 $overflowStage['executionList'][2] = shiftPlanExec(2, 1, 'stage', '2026-03-01', '2026-03-31');
@@ -61,6 +66,11 @@ $outsideExecution['executionList'][6] = shiftPlanExec(6, 1, 'sprint', '2026-06-0
 $outsideExecution['taskList'][7] = shiftPlanTask(7, 0, 6, '2026-06-10', '2026-06-20');
 $outsideExecution['taskProposed'][7] = array('begin' => '2026-07-01', 'end' => '2026-07-10');
 
+$executionTaskOverflow = shiftPlanState();
+$executionTaskOverflow['executionList'][2] = shiftPlanExec(2, 1, 'stage', '2026-03-01', '2026-03-31');
+$executionTaskOverflow['taskList'][1] = shiftPlanTask(1, 0, 2, '2026-03-02', '2026-03-10');
+$executionTaskOverflow['execProposed'][2] = array('begin' => '2026-03-15', 'end' => '2026-03-31');
+
 $insideProposedExecution = shiftPlanState();
 $insideProposedExecution['executionList'][6] = shiftPlanExec(6, 1, 'sprint', '2026-06-01', '2026-06-30');
 $insideProposedExecution['execProposed'][6] = array('begin' => '2026-07-01', 'end' => '2026-07-31');
@@ -82,3 +92,9 @@ r($projectTest->filterShiftedPlanConflictsTest($inside)) && p() && e('none;exec=
 r($projectTest->filterShiftedPlanConflictsTest($outsideExecution)) && p() && e('execution=task:7;exec=;task='); // 步骤7：任务超出未选中迭代
 r($projectTest->filterShiftedPlanConflictsTest($insideProposedExecution)) && p() && e('none;exec=6;task=7'); // 步骤8：任务在选中迭代新范围内
 r($projectTest->filterShiftedPlanConflictsTest($mixedOverflow)) && p() && e('parentStage=stage:4,parentOverflow=stage:2;exec=;task='); // 步骤9：父级同时勾选子项时循环复检
+r($projectTest->filterShiftedPlanConflictsTest($executionTaskOverflow)) && p() && e('parentOverflow=stage:2;exec=;task='); // 步骤10：limitTaskDate 为 1 时执行平移因任务越界过滤
+
+$projectTest->objectModel->config->limitTaskDate = 0;
+r($projectTest->filterShiftedPlanConflictsTest($executionTaskOverflow)) && p() && e('none;exec=2;task='); // 步骤11：limitTaskDate 为 0 时执行平移不因任务越界过滤
+r($projectTest->filterShiftedPlanConflictsTest($outsideExecution)) && p() && e('none;exec=;task=7'); // 步骤12：limitTaskDate 为 0 时任务可超出所属迭代
+r($projectTest->filterShiftedPlanConflictsTest($overflowStage)) && p() && e('parentOverflow=stage:2;exec=;task='); // 步骤13：limitTaskDate 为 0 时子阶段越界仍过滤
