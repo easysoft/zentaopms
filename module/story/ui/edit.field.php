@@ -270,7 +270,7 @@ $fields->field('category')
 $fields->field('pri')
     ->position('basic')
     ->group($lang->story->legendBasicInfo)
-    ->control('picker')
+    ->control('priPicker')
     ->items($lang->{$storyType}->priList)
     ->value(!empty($fieldData['pri']['default']) ? $fieldData['pri']['default'] : '');
 
