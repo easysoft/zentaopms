@@ -2098,14 +2098,16 @@ class devModel extends model
     public function getAPIData($apiID = 0, $version = 'v2')
     {
         $modules = $this->loadModel('api')->getDemoData('module', $version);
-        foreach($modules as $index => $module)
+        usort($modules, function($moduleA, $moduleB)
         {
-            $modules[$module->order] = $module;
-            unset($modules[$index]);
+            return $moduleA->order <=> $moduleB->order;
+        });
 
+        $moduleiNames = array();
+        foreach($modules as $module)
+        {
             $moduleiNames[$module->id] = $module->name;
         }
-        ksort($modules);
 
         $apis    = $this->api->getDemoData('api', $version);
         $structs = $this->api->getDemoData('apistruct', $version);
