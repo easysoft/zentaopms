@@ -1693,6 +1693,18 @@ class projectTao extends projectModel
                     if((int)$child->parent !== (int)$id || isset($state['execProposed'][$child->id])) continue;
                     if($this->isShiftDateOutOf($this->normalizeShiftDate($child->begin), $this->normalizeShiftDate($child->end), $range['begin'], $range['end'])) $overflow = true;
                 }
+                /*
+                  TODO【项目-批量修改计划日期-执行范围任务校验】
+                  现状：平移执行时总会检查未选中的顶级任务是否仍落在执行新范围内，越界则过滤执行。
+                  设计（伪代码）：
+                  if(!empty($this->config->limitTaskDate))
+                  {
+                      ... 原顶级任务越界检查 ...
+                  }
+                  子阶段越界检查保持原样；配置关闭时不再因任务日期过滤执行。
+                  备注：
+                    limitTaskDate 为系统级任务日期限制，与项目的 taskDateLimit 无关。
+                */
                 if(!$overflow)
                 {
                     foreach($taskList as $task)
@@ -1746,6 +1758,18 @@ class projectTao extends projectModel
                 $changed = true;
             }
 
+            /*
+              TODO【项目-批量修改计划日期-任务执行范围校验】
+              现状：任务平移后始终校验任务起止是否超出所属执行/阶段的起止范围，越界则过滤任务。
+              设计（伪代码）：
+              if(!empty($this->config->limitTaskDate))
+              {
+                  ... 原所属执行/阶段范围越界检查 ...
+              }
+              备注：
+                limitTaskDate 关闭时仅跳过任务与执行/阶段的起止关系校验；
+                项目边界、父阶段、父子任务及日期先后校验保持原样。
+            */
             foreach(array_keys($state['taskProposed']) as $id)
             {
                 $executionRange = $this->shiftPlanRange($state, 'execution', (int)$taskList[$id]->execution);
@@ -1848,6 +1872,17 @@ class projectTao extends projectModel
             }
             if(!$localExt) continue;
 
+            /*
+              TODO【项目-批量修改计划日期-自动放宽执行范围校验】
+              现状：taskDateLimit 为 auto 时，父任务自动延长后始终校验并放宽任务所属执行范围。
+              设计（伪代码）：
+              if(!empty($this->config->limitTaskDate))
+              {
+                  ... 原执行范围校验与放宽逻辑 ...
+              }
+              备注：
+                limitTaskDate 关闭时仍按 taskDateLimit 延长父任务，但不再校验或放宽执行范围。
+            */
             $exec = isset($executionList[$task->execution]) ? $executionList[$task->execution] : null;
             if($exec)
             {
