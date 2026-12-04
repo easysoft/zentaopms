@@ -15,6 +15,28 @@ declare(strict_types=1);
 class bugModel extends model
 {
     /**
+     * 检查当前用户是否可以访问指定 bug。
+     * Check whether the current user can access a bug.
+     *
+     * @param  object $bug
+     * @param  bool   $allowDeleted
+     * @access public
+     * @return bool
+     */
+    public function checkPriv(object $bug, bool $allowDeleted = false): bool
+    {
+        if(empty($bug->id) || (!$allowDeleted && !empty($bug->deleted))) return false;
+        if($this->app->user->admin) return true;
+
+        /* bug 同时出现在产品、项目和执行上下文，任一上下文可访问即视为可访问。
+         * A bug can appear in product, project and execution contexts; any accessible context grants access. */
+        if(!empty($bug->product) && $this->loadModel('product')->checkPriv((int)$bug->product)) return true;
+        if(!empty($bug->project) && $this->loadModel('project')->checkPriv((int)$bug->project)) return true;
+        if(!empty($bug->execution) && $this->loadModel('execution')->checkPriv((int)$bug->execution)) return true;
+        return false;
+    }
+
+    /**
      * bug 的入库操作。
      * Insert bug into zt_bug.
      *

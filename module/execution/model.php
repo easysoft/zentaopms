@@ -26,7 +26,11 @@ class executionModel extends model
     public function checkPriv(int $executionID): bool
     {
         if(commonModel::isTutorialMode()) return true;
-        return !empty($executionID) && ($this->app->user->admin || (strpos(",{$this->app->user->view->sprints},", ",{$executionID},") !== false));
+        if(empty($executionID)) return false;
+        if($this->app->user->admin || strpos(",{$this->app->user->view->sprints},", ",{$executionID},") !== false) return true;
+
+        $execution = $this->dao->select('isTpl,deleted')->from(TABLE_EXECUTION)->where('id')->eq($executionID)->filterTpl('skip')->fetch();
+        return !empty($execution) && empty($execution->deleted) && !empty($execution->isTpl);
     }
 
     /**
@@ -105,11 +109,11 @@ class executionModel extends model
         if($execution->type == 'kanban') $this->executionTao->setKanbanMenu();
 
         /* Check execution permission. */
-        $executions = $this->fetchPairs($execution->project, 'all');
+        $executions = $this->fetchPairs($execution->project, 'all', false);
         if(!$executionID && $this->session->execution) $executionID = $this->session->execution;
         if(!$executionID) $executionID = key($executions);
         $canAccess = !empty($executions) && isset($executions[$executionID]) && $this->checkPriv($executionID);
-        if($execution->multiple && !$execution->isTpl && !$canAccess) return $this->accessDenied();
+        if(!$execution->isTpl && !$canAccess) return $this->accessDenied();
         if(empty($executionID)) return;
 
         /* Replaces the iterated language with the stage. */
@@ -387,6 +391,13 @@ class executionModel extends model
     public function update(int $executionID, object $postData): array|false
     {
         $oldExecution = $this->dao->findById($executionID)->from(TABLE_EXECUTION)->fetch();
+        if(!$oldExecution)
+        {
+            dao::$errors['id'] = $this->lang->notFound;
+            return false;
+        }
+
+        if(!$this->checkProjectChangePriv($oldExecution, $postData)) return false;
 
         /* Judge workdays is legitimate. */
         $this->app->loadLang('project');
@@ -561,6 +572,15 @@ class executionModel extends model
         $executions    = $this->buildBatchUpdateExecutions($data, $oldExecutions);
         if(dao::isError()) return false;
 
+        /* 批量迁移项目时先校验所有执行，避免部分写入后再拒绝。
+         * Validate every project change before any batch write. */
+        foreach($executions as $executionID => $execution)
+        {
+            if(!$this->checkProjectChangePriv($oldExecutions[$executionID], $execution)) return false;
+        }
+
+        $this->dao->begin();
+
         /* Update burn before close execution. */
         $closedIdList = array();
         foreach($executions as $executionID => $execution)
@@ -568,6 +588,11 @@ class executionModel extends model
             if(isset($execution->status) and in_array($execution->status, array('done', 'closed', 'suspended'))) $closedIdList[$executionID] = $executionID;
         }
         $this->computeBurn($closedIdList);
+        if(dao::isError())
+        {
+            $this->dao->rollBack();
+            return false;
+        }
 
         foreach($executions as $executionID => $execution)
         {
@@ -609,13 +634,22 @@ class executionModel extends model
                 ->where('id')->eq($executionID)
                 ->exec();
 
-            if(dao::isError()) return false;
+            if(dao::isError())
+            {
+                $this->dao->rollBack();
+                return false;
+            }
 
             if(!empty($execution->project) and $oldExecution->project != $execution->project)
             {
                 $execution->parent = $execution->project;
                 $execution->path   = ",{$execution->project},{$executionID},";
                 $this->changeProject((int)$execution->project, $oldExecution->project, $executionID, isset($data[$executionID]->syncStories) ? $data[$executionID]->syncStories : 'no');
+                if(dao::isError())
+                {
+                    $this->dao->rollBack();
+                    return false;
+                }
             }
 
             if(!empty($execution->attribute) && $oldExecution->attribute != $execution->attribute && $execution->attribute != 'mix')
@@ -642,12 +676,49 @@ class executionModel extends model
                 $changedAccounts[] = $owner;
             }
             if(!empty($changedAccounts)) $this->updateUserView($executionID, 'sprint', $changedAccounts);
+            if(dao::isError())
+            {
+                $this->dao->rollBack();
+                return false;
+            }
 
             $allChanges[$executionID] = common::createChanges($oldExecution, $execution);
         }
 
+        $this->dao->commit();
+
         $this->fixOrder();
         return $allChanges;
+    }
+
+    /**
+     * 检查当前用户是否可以修改执行所属项目。
+     * Check whether the current user can change the execution project.
+     *
+     * @param  object $oldExecution
+     * @param  object $execution
+     * @access private
+     * @return bool
+     */
+    private function checkProjectChangePriv(object $oldExecution, object $execution): bool
+    {
+        $oldProjectID = (int)$oldExecution->project;
+        $newProjectID = isset($execution->project) ? (int)$execution->project : $oldProjectID;
+        if($newProjectID == $oldProjectID) return true;
+
+        $projectModel = $this->loadModel('project');
+        $newProject   = $projectModel->getByID($newProjectID);
+        if(empty($newProject))
+        {
+            dao::$errors['project'] = sprintf($this->lang->execution->projectNotFound, $newProjectID);
+            return false;
+        }
+        if(!$projectModel->checkPriv($newProjectID))
+        {
+            dao::$errors['project'] = sprintf($this->lang->execution->projectAccessDenied, $newProjectID);
+            return false;
+        }
+        return true;
     }
 
     /**
@@ -2251,6 +2322,11 @@ class executionModel extends model
         if(commonModel::isTutorialMode()) return $this->loadModel('tutorial')->getExecution();
 
         $execution = $this->fetchByID($executionID);
+        if(!$execution)
+        {
+            $execution = $this->dao->findByID($executionID)->from(TABLE_EXECUTION)->filterTpl('skip')->fetch();
+            if(!empty($execution->isTpl)) dao::$filterTpl = 'never';
+        }
         if(!$execution) return false;
 
         /* Judge whether the execution is delayed. */

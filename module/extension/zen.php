@@ -36,7 +36,12 @@ class extensionZen extends extension
      */
     protected function getHookFile(string $extension, string $hook): string|false
     {
-        $hookFile = $this->extension->pkgRoot . "$extension/hook/$hook.php";
+        if(!in_array($hook, array('preinstall', 'postinstall', 'preuninstall', 'postuninstall', 'preupgrade', 'postupgrade'), true)) return false;
+
+        $extensionDir = $this->extension->getPackageDir($extension);
+        if(!$extensionDir) return false;
+
+        $hookFile = $extensionDir . DS . 'hook' . DS . "$hook.php";
         if(file_exists($hookFile)) return $hookFile;
         return false;
     }
@@ -84,6 +89,12 @@ class extensionZen extends extension
      */
     protected function checkExtension(string $extension, string $ignoreCompatible, string $ignoreLink, string $overrideFile, string $overrideLink, string $installType): bool
     {
+        if(!$this->extension->isValidCode($extension))
+        {
+            $this->view->error = $this->lang->extension->errorInvalidCode;
+            return false;
+        }
+
         /* 安全性校验。 */
         $statusFile = $this->loadModel('common')->checkSafeFile();
         if($statusFile)
@@ -144,6 +155,13 @@ class extensionZen extends extension
         $return->result = 'ok';
         $return->error  = '';
 
+        if(!$this->extension->isValidCode($extension))
+        {
+            $return->result = 'fail';
+            $return->error  = $this->lang->extension->errorInvalidCode;
+            return $return;
+        }
+
         $appRoot        = $this->app->getAppRoot();
         $extensionFiles = $this->extension->getFilesFromPackage($extension);
         foreach($extensionFiles as $extensionFile)
@@ -168,7 +186,10 @@ class extensionZen extends extension
      */
     public function copyHookFiles(string $extension)
     {
-        $extHookPath = $this->extension->pkgRoot . $extension . DS . 'hook' . DS;
+        $extensionDir = $this->extension->getPackageDir($extension);
+        if(!$extensionDir) return;
+
+        $extHookPath = $extensionDir . DS . 'hook' . DS;
         $hookPath    = $this->app->getBasePath() . DS . 'hook' . DS;
         if(!is_dir($extHookPath)) return;
         if(!is_dir($hookPath)) return;
@@ -189,6 +210,8 @@ class extensionZen extends extension
      */
     protected function installExtension(string $extension, string $type, string $upgrade): bool
     {
+        if(!$this->extension->isValidCode($extension)) return false;
+
         /* The preInstall hook file. */
         $hook = $upgrade == 'yes' ? 'preupgrade' : 'preinstall';
         if($preHookFile = $this->getHookFile($extension, $hook)) include $preHookFile;
@@ -244,6 +267,13 @@ class extensionZen extends extension
         $return->result = 'ok';
         $return->error  = '';
 
+        if(!$this->extension->isValidCode($extension))
+        {
+            $return->result = 'fail';
+            $return->error  = $this->lang->extension->errorInvalidCode;
+            return $return;
+        }
+
         /* 验证extension目录是否允许写入。 */
         $extensionRoot = $this->app->getExtensionRoot();
         if(is_dir($extensionRoot) && !is_writable($extensionRoot))
@@ -252,7 +282,7 @@ class extensionZen extends extension
         }
 
         /* try remove pre extracted files. */
-        $extensionPath = $this->extension->pkgRoot . $extension;
+        $extensionPath = $this->extension->getPackageDir($extension);
         if(is_dir($extensionPath)) $this->extension->classFile->removeDir($extensionPath);
 
         /* 获取插件包所在目录。 */
@@ -307,8 +337,11 @@ class extensionZen extends extension
      */
     protected function copyPackageFiles(string $extension): array
     {
+        $extensionDir = $this->extension->getPackageDir($extension);
+        if(!$extensionDir) return array();
+
         $appRoot      = $this->app->getAppRoot();
-        $extensionDir = $this->extension->pkgRoot . $extension . DS;
+        $extensionDir = $extensionDir . DS;
         $paths        = scandir($extensionDir);
         $copiedFiles  = array();
         foreach($paths as $path)
@@ -337,6 +370,8 @@ class extensionZen extends extension
      */
     protected function backupDB(string $extension): string|false
     {
+        if(!$this->extension->isValidCode($extension)) return false;
+
         $sqls = file_get_contents($this->extension->getDBFile($extension, 'uninstall'));
         $sqls = explode(';', $sqls);
 
@@ -374,9 +409,11 @@ class extensionZen extends extension
      */
     protected function togglePackageDisable(string $extension, string $action = 'disabled'): bool
     {
-        if(!is_dir($this->extension->pkgRoot . $extension)) return true;
+        $extensionDir = $this->extension->getPackageDir($extension);
+        if(!$extensionDir) return false;
+        if(!is_dir($extensionDir)) return true;
 
-        $disabledFile = $this->extension->pkgRoot . $extension . DS . 'disabled';
+        $disabledFile = $extensionDir . DS . 'disabled';
         if($action == 'disabled') touch($disabledFile);
         if($action == 'active' && file_exists($disabledFile)) unlink($disabledFile);
         return true;
@@ -398,6 +435,13 @@ class extensionZen extends extension
         $checkResult->mkdirCommands = '';
         $checkResult->chmodCommands = '';
         $checkResult->dirs2Created  = array();
+
+        if(!$this->extension->isValidCode($extension))
+        {
+            $checkResult->result = 'fail';
+            $checkResult->errors = $this->lang->extension->errorInvalidCode;
+            return $checkResult;
+        }
 
         /* 如果extension目录没有创建pkg文件夹并且创建pkg文件夹失败。 */
         if(!is_dir($this->extension->pkgRoot) && !mkdir($this->extension->pkgRoot))
@@ -437,6 +481,13 @@ class extensionZen extends extension
      */
     private function checkExtractPath(string $extension, object $checkResult): object
     {
+        if(!$this->extension->isValidCode($extension))
+        {
+            $checkResult->result  = 'fail';
+            $checkResult->errors .= $this->lang->extension->errorInvalidCode . '<br />';
+            return $checkResult;
+        }
+
         $appRoot = $this->app->getAppRoot();
         $paths   = $this->extension->getPathsFromPackage($extension);
         foreach($paths as $path)

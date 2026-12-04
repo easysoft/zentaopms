@@ -124,3 +124,4 @@ $lang->extension->errorIncompatible            = 'This add-on is incompatible wi
 $lang->extension->errorUninstallDepends        = 'Cannot uninstall. Add-on "%s" depends on this add-on.';
 $lang->extension->errorExtracted               = 'Failed to extract package file %s. It may not be a valid ZIP file. Error:<br/>%s';
 $lang->extension->errorFileNotEmpty            = 'Uploaded file cannot be empty.';
+$lang->extension->errorInvalidCode             = 'Invalid add-on code. The code may contain only letters, numbers, underscores, or hyphens, and must not exceed 30 characters.';

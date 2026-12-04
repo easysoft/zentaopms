@@ -117,8 +117,10 @@ class extension extends control
             if(!array_filter($_FILES['files']['name'])) return $this->send(array('result' => 'fail', 'message' => $this->lang->extension->errorFileNotEmpty));
 
             $tmpName   = $_FILES['files']['tmp_name'][0];
-            $fileName  = $_FILES['files']['name'][0];
-            $dest      = $this->app->getTmpRoot() . "extension/$fileName";
+            $fileName  = basename(str_replace('\\', '/', (string)$_FILES['files']['name'][0]));
+            $extension = pathinfo($fileName, PATHINFO_FILENAME);
+            if(!$this->extension->isValidCode($extension)) return $this->send(array('result' => 'fail', 'message' => $this->lang->extension->errorInvalidCode));
+            $dest = $this->extension->getPackageFile($extension);
 
             /* 创建目录并将上传的插件包移动到该目录下。 */
             if(!is_dir(dirname($dest))) mkdir(dirname($dest));
@@ -131,8 +133,7 @@ class extension extends control
             }
 
             /* 解压插件包, 失败则删除插件包并返回错误信息。 */
-            $extension = basename($fileName, '.zip');
-            $return    = $this->extensionZen->extractPackage($extension);
+            $return = $this->extensionZen->extractPackage($extension);
             if($return->result != 'ok')
             {
                 unlink($dest);
@@ -142,10 +143,18 @@ class extension extends control
             $info = $this->extension->parseExtensionCFG($extension);
             if(isset($info->code) && $info->code != $extension)
             {
+                if(!$this->extension->isValidCode((string)$info->code))
+                {
+                    $classFile = $this->app->loadClass('zfile');
+                    $classFile->removeDir($this->extension->getPackageDir($extension));
+                    unlink($dest);
+                    return $this->send(array('result' => 'fail', 'message' => $this->lang->extension->errorInvalidCode));
+                }
+
                 /* 如果插件包的插件代号和插件包名字不一致，则删除解压文件并将上传的插件包改名为插件代号。 */
                 $classFile = $this->app->loadClass('zfile');
-                $classFile->removeDir($this->extension->pkgRoot . $extension); // 这里删掉也没事，后续安装升级的时候会再次解压。
-                rename($this->app->getTmpRoot() . "/extension/$fileName", $this->app->getTmpRoot() . "/extension/{$info->code}.zip");
+                $classFile->removeDir($this->extension->getPackageDir($extension)); // 这里删掉也没事，后续安装升级的时候会再次解压。
+                rename($this->extension->getPackageFile($extension), $this->app->getTmpRoot() . "/extension/{$info->code}.zip");
                 $extension = $info->code;
             }
 
@@ -179,6 +188,7 @@ class extension extends control
      */
     public function install(string $extension, string $downLink = '', string $md5 = '', string $type = '', string $overridePackage = 'no', string $ignoreCompatible = 'no', string $overrideFile = 'no', string $agreeLicense = 'no', string $upgrade = 'no')
     {
+        if(!$this->extension->isValidCode($extension)) return $this->send(array('result' => 'fail', 'message' => $this->lang->extension->errorInvalidCode));
         $this->extensionZen->checkSafe();
         set_time_limit(0);
 
@@ -233,6 +243,7 @@ class extension extends control
      */
     public function uninstall(string $extension, string $confirm = 'no')
     {
+        if(!$this->extension->isValidCode($extension)) return $this->send(array('result' => 'fail', 'message' => $this->lang->extension->errorInvalidCode));
         $this->extensionZen->checkSafe();
 
         /* Determine whether need to back up. */
@@ -286,6 +297,7 @@ class extension extends control
      */
     public function activate(string $extension, string $ignore = 'no')
     {
+        if(!$this->extension->isValidCode($extension)) return $this->send(array('result' => 'fail', 'message' => $this->lang->extension->errorInvalidCode));
         $this->extensionZen->checkSafe();
 
         if($ignore == 'no')
@@ -318,6 +330,7 @@ class extension extends control
      */
     public function deactivate(string $extension)
     {
+        if(!$this->extension->isValidCode($extension)) return $this->send(array('result' => 'fail', 'message' => $this->lang->extension->errorInvalidCode));
         $this->extensionZen->checkSafe();
 
         $this->extension->updateExtension(array('code' => $extension, 'status' => 'deactivated'));
@@ -338,6 +351,7 @@ class extension extends control
      */
     public function erase(string $extension)
     {
+        if(!$this->extension->isValidCode($extension)) return $this->send(array('result' => 'fail', 'message' => $this->lang->extension->errorInvalidCode));
         $this->extensionZen->checkSafe();
 
         $this->view->removeCommands = $this->extension->erasePackage($extension);
@@ -358,6 +372,7 @@ class extension extends control
      */
     public function upgrade(string $extension, string $downLink = '', string $md5 = '', string $type = '')
     {
+        if(!$this->extension->isValidCode($extension)) return $this->send(array('result' => 'fail', 'message' => $this->lang->extension->errorInvalidCode));
         $this->extensionZen->checkSafe();
 
         $this->extension->removePackage($extension);
@@ -374,6 +389,7 @@ class extension extends control
      */
     public function structure(string $extension)
     {
+        if(!$this->extension->isValidCode($extension)) return $this->send(array('result' => 'fail', 'message' => $this->lang->extension->errorInvalidCode));
         $this->extensionZen->checkSafe();
 
         $this->view->extension = $this->extension->getInfoFromDB($extension);
@@ -396,4 +412,5 @@ class extension extends control
         $this->view->title = $this->lang->extension->browse;
         $this->display();
     }
+
 }

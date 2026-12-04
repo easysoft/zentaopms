@@ -219,6 +219,16 @@ class personnel extends control
         $acl = $this->dao->select('*')->from(TABLE_ACL)->where('id')->eq($id)->fetch();
         if(empty($acl)) return $this->send(array('result' => 'success', 'load' => true));
 
+        $objectType = $acl->objectType == 'sprint' ? 'execution' : $acl->objectType;
+        $allowedObjectTypes = array('program', 'project', 'product', 'execution');
+        if($acl->type != 'whitelist' || !in_array($objectType, $allowedObjectTypes)) return $this->send(array('result' => 'fail', 'message' => $this->lang->error->accessDenied));
+
+        $object = $this->loadModel($objectType)->getByID((int)$acl->objectID);
+        if(empty($object) || !common::hasPriv($objectType, 'unbindWhitelist', $object) || !$this->loadModel('common')->checkPrivByObject($objectType, (int)$acl->objectID))
+        {
+            return $this->send(array('result' => 'fail', 'message' => $this->lang->error->accessDenied));
+        }
+
         $this->personnel->unbindWhitelist($acl);
         if(dao::isError()) return $this->send(array('result' => 'fail', 'message' => $this->getError()));
 

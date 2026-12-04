@@ -971,7 +971,11 @@ class kanban extends control
      */
     public function finishCard(int $cardID)
     {
+        if(strtolower($this->server->request_method) != 'post') return $this->send(array('result' => 'fail', 'message' => $this->lang->error->unsupportedReq));
+
         $oldCard = $this->kanban->getCardByID($cardID);
+        if(empty($oldCard) || !$this->kanban->checkPriv((int)$oldCard->kanban) || !$this->kanban->isClickable($oldCard, 'finishcard')) return $this->send(array('result' => 'fail', 'message' => $this->lang->kanban->accessDenied));
+
         $this->dao->update(TABLE_KANBANCARD)->set('progress')->eq(100)->set('status')->eq('done')->where('id')->eq($cardID)->exec();
         $card = $this->kanban->getCardByID($cardID);
 
@@ -997,9 +1001,12 @@ class kanban extends control
     public function activateCard(int $cardID)
     {
         $card = $this->kanban->getCardByID($cardID);
+        if(empty($card) || !$this->kanban->checkPriv((int)$card->kanban)) return $this->send(array('result' => 'fail', 'message' => $this->lang->kanban->accessDenied));
 
         if(!empty($_POST))
         {
+            if(!$this->kanban->isClickable($card, 'activatecard')) return $this->send(array('result' => 'fail', 'message' => $this->lang->kanban->accessDenied));
+
             $this->kanban->activateCard($cardID);
 
             if(dao::isError()) return $this->send(array('result' => 'fail', 'message' => dao::getError()));
@@ -1102,6 +1109,8 @@ class kanban extends control
      */
     public function importCard(int $kanbanID = 0, int $regionID = 0, int $groupID = 0, int $columnID = 0, int $selectedKanbanID = 0, int $recTotal = 0, int $recPerPage = 20, int $pageID = 1)
     {
+        if(!$this->kanban->checkImportCardLocation($kanbanID, $regionID, $groupID, $columnID)) return $this->send(array('result' => 'fail', 'message' => $this->lang->kanban->accessDenied));
+
         /* Load pager. */
         $this->app->loadClass('pager', true);
         $pager = new pager($recTotal, $recPerPage, $pageID);
@@ -1112,6 +1121,7 @@ class kanban extends control
         {
             $importedIDList = $this->kanban->importCard($kanbanID, $regionID, $groupID, $columnID);
             if(dao::isError()) return $this->send(array('result' => 'fail', 'message' => dao::getError(true)));
+            if($importedIDList === false) return $this->send(array('result' => 'fail', 'message' => $this->lang->kanban->accessDenied));
 
             foreach($importedIDList as $cardID)
             {
@@ -1160,6 +1170,8 @@ class kanban extends control
      */
     public function importPlan(int $kanbanID = 0, int $regionID = 0, int $groupID = 0, int $columnID = 0, int $laneID = 0, int $selectedProductID = 0, string $browseType = 'all', int $param = 0, int $recTotal = 0, int $recPerPage = 20, int $pageID = 1)
     {
+        if(!$this->kanban->checkImportCardLocation($kanbanID, $regionID, $groupID, $columnID)) return $this->send(array('result' => 'fail', 'message' => $this->lang->kanban->accessDenied));
+
         if($_POST)
         {
             $importedIDList = $this->kanban->importObject($kanbanID, $regionID, $groupID, $columnID, 'productplan');
@@ -1244,6 +1256,8 @@ class kanban extends control
      */
     public function importRelease(int $kanbanID = 0, int $regionID = 0, int $groupID = 0, int $columnID = 0, int $laneID = 0, int $selectedProductID = 0, string $browseType = 'all', int $param = 0, int $recTotal = 0, int $recPerPage = 20, int $pageID = 1)
     {
+        if(!$this->kanban->checkImportCardLocation($kanbanID, $regionID, $groupID, $columnID)) return $this->send(array('result' => 'fail', 'message' => $this->lang->kanban->accessDenied));
+
         if($_POST)
         {
             $importedIDList = $this->kanban->importObject($kanbanID, $regionID, $groupID, $columnID, 'release');
@@ -1317,6 +1331,8 @@ class kanban extends control
      */
     public function importBuild(int $kanbanID = 0, int $regionID = 0, int $groupID = 0, int $columnID = 0, int $laneID = 0, int $selectedProjectID = 0, string $browseType = 'all', int $param = 0, int $recTotal = 0, int $recPerPage = 20, int $pageID = 1)
     {
+        if(!$this->kanban->checkImportCardLocation($kanbanID, $regionID, $groupID, $columnID)) return $this->send(array('result' => 'fail', 'message' => $this->lang->kanban->accessDenied));
+
         if($_POST)
         {
             $importedIDList = $this->kanban->importObject($kanbanID, $regionID, $groupID, $columnID, 'build');
@@ -1401,6 +1417,8 @@ class kanban extends control
      */
     public function importExecution(int $kanbanID = 0, int $regionID = 0, int $groupID = 0, int $columnID = 0, int $laneID = 0, int $selectedProjectID = 0, string $browseType = 'undone', int $param = 0, int $recTotal = 0, int $recPerPage = 20, int $pageID = 1)
     {
+        if(!$this->kanban->checkImportCardLocation($kanbanID, $regionID, $groupID, $columnID)) return $this->send(array('result' => 'fail', 'message' => $this->lang->kanban->accessDenied));
+
         if($_POST)
         {
             $importedIDList = $this->kanban->importObject($kanbanID, $regionID, $groupID, $columnID, 'execution');
@@ -1473,6 +1491,8 @@ class kanban extends control
      */
     public function importTask(int $kanbanID = 0, int $regionID = 0, int $groupID = 0, int $columnID = 0, int $laneID = 0, int $selectedExecutionID = 0, string $browseType = 'all', int $param = 0, int $recTotal = 0, int $recPerPage = 20, int $pageID = 1)
     {
+        if(!$this->kanban->checkImportCardLocation($kanbanID, $regionID, $groupID, $columnID)) return $this->send(array('result' => 'fail', 'message' => $this->lang->kanban->accessDenied));
+
         if($_POST)
         {
             $importedIDList = $this->kanban->importObject($kanbanID, $regionID, $groupID, $columnID, 'task');
@@ -1544,6 +1564,8 @@ class kanban extends control
      */
     public function importStory(int $kanbanID = 0, int $regionID = 0, int $groupID = 0, int $columnID = 0, int $laneID = 0, string $storyType = 'story', string $browseType = 'all', int $param = 0, int $recTotal = 0, int $recPerPage = 20, int $pageID = 1)
     {
+        if(!$this->kanban->checkImportCardLocation($kanbanID, $regionID, $groupID, $columnID)) return $this->send(array('result' => 'fail', 'message' => $this->lang->kanban->accessDenied));
+
         if($_POST)
         {
             $importedIDList = $this->kanban->importObject($kanbanID, $regionID, $groupID, $columnID, 'story');
@@ -1640,6 +1662,8 @@ class kanban extends control
      */
     public function importBug(int $kanbanID = 0, int $regionID = 0, int $groupID = 0, int $columnID = 0, int $laneID = 0, string $browseType = 'all', int $param = 0, int $recTotal = 0, int $recPerPage = 20, int $pageID = 1)
     {
+        if(!$this->kanban->checkImportCardLocation($kanbanID, $regionID, $groupID, $columnID)) return $this->send(array('result' => 'fail', 'message' => $this->lang->kanban->accessDenied));
+
         if($_POST)
         {
             $importedIDList = $this->kanban->importObject($kanbanID, $regionID, $groupID, $columnID, 'bug');
@@ -1711,6 +1735,8 @@ class kanban extends control
      */
     public function importProgram(int $kanbanID = 0, int $regionID = 0, int $groupID = 0, int $columnID = 0, int $laneID = 0, string $browseType = 'all', int $param = 0, int $recTotal = 0, int $recPerPage = 20, int $pageID = 1)
     {
+        if(!$this->kanban->checkImportCardLocation($kanbanID, $regionID, $groupID, $columnID)) return $this->send(array('result' => 'fail', 'message' => $this->lang->kanban->accessDenied));
+
         if($_POST)
         {
             $importedIdList = $this->kanban->importObject($kanbanID, $regionID, $groupID, $columnID, 'program');
@@ -1778,6 +1804,8 @@ class kanban extends control
      */
     public function importProject(int $kanbanID = 0, int $regionID = 0, int $groupID = 0, int $columnID = 0, int $laneID = 0, string $browseType = 'all', int $param = 0, int $recTotal = 0, int $recPerPage = 20, int $pageID = 1)
     {
+        if(!$this->kanban->checkImportCardLocation($kanbanID, $regionID, $groupID, $columnID)) return $this->send(array('result' => 'fail', 'message' => $this->lang->kanban->accessDenied));
+
         if($_POST)
         {
             $importedIdList = $this->kanban->importObject($kanbanID, $regionID, $groupID, $columnID, 'project');
@@ -1870,6 +1898,8 @@ class kanban extends control
      */
     public function importTicket(int $kanbanID = 0, int $regionID = 0, int $groupID = 0, int $columnID = 0, int $laneID = 0, int $selectedProductID = 0, string $browseType = 'all', int $param = 0, int $recTotal = 0, int $recPerPage = 20, int $pageID = 1)
     {
+        if(!$this->kanban->checkImportCardLocation($kanbanID, $regionID, $groupID, $columnID)) return $this->send(array('result' => 'fail', 'message' => $this->lang->kanban->accessDenied));
+
         if($_POST)
         {
             $importedIDList = $this->kanban->importObject($kanbanID, $regionID, $groupID, $columnID, 'ticket');

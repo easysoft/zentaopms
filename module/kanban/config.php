@@ -3,6 +3,7 @@ global $lang, $app;
 $config->kanban = new stdclass();
 
 $config->kanban->groupPrivs = array();
+$config->kanban->groupPrivs['importcard']              = 'moveCard';
 $config->kanban->groupPrivs['sortlanegrouporder']      = 'sortGroup';
 $config->kanban->groupPrivs['sorttaskkanbanlaneorder'] = 'sortLane';
 

@@ -326,6 +326,23 @@ class kanbanModelTest extends baseTest
     }
 
     /**
+     * Test check import card target.
+     *
+     * @param  int   $kanbanID
+     * @param  int   $regionID
+     * @param  int   $groupID
+     * @param  int   $columnID
+     * @param  int   $laneID
+     * @param  array $cardIDList
+     * @access public
+     * @return bool
+     */
+    public function checkImportCardTargetTest(int $kanbanID, int $regionID, int $groupID, int $columnID, int $laneID, array $cardIDList): bool
+    {
+        return $this->instance->checkImportCardTarget($kanbanID, $regionID, $groupID, $columnID, $laneID, $cardIDList);
+    }
+
+    /**
      * Test import object.
      *
      * @param  int    $kanbanID
@@ -341,7 +358,9 @@ class kanbanModelTest extends baseTest
     {
         foreach($param as $key => $value) $_POST[$key] = $value;
 
-        $this->instance->importObject($kanbanID, $regionID, $groupID, $columnID, $objectType);
+        $result = $this->instance->importObject($kanbanID, $regionID, $groupID, $columnID, $objectType);
+        unset($_POST);
+        if($result === false) return false;
 
         if(dao::isError()) return dao::getError();
 

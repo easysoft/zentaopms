@@ -381,3 +381,19 @@ ALTER TABLE `zt_dataview` ADD COLUMN `prompt` text DEFAULT NULL COMMENT '生成S
 UPDATE `zt_chart` SET `sql` = 'SELECT id FROM zt_project WHERE type=\'project\' AND `status`!=\'closed\' AND deleted=\'0\' AND `isTpl` = \'0\' AND (`vision` = \'rnd\' OR `vision` IS NULL)' WHERE `code` = 'macro_countProject_undone';
 UPDATE `zt_chart` SET `sql` = 'SELECT t1.id FROM zt_productplan AS t1 LEFT JOIN zt_product AS t2 ON t1.product = t2.id WHERE t1.deleted = \'0\' AND t2.deleted = \'0\' AND (t2.`vision` LIKE \'%rnd%\' OR t2.`vision` IS NULL) AND NOT ((t1.`status` = \'closed\' AND t1.`closedReason` = \'done\') OR t1.`status` = \'done\')' WHERE `code` = 'macro_countPlan_undone';
 UPDATE `zt_chart` SET `sql` = 'SELECT t1.id FROM zt_task AS t1 LEFT JOIN zt_project AS t2 ON t1.execution = t2.id LEFT JOIN zt_project AS t3 ON t2.project = t3.id WHERE t2.type IN (\'sprint\', \'kanban\', \'stage\') AND t1.`isTpl` = \'0\' AND t1.deleted = \'0\' AND t2.deleted = \'0\' AND t3.deleted = \'0\' AND (t1.`vision` = \'rnd\' OR t1.`vision` IS NULL) AND t1.`status` NOT IN (\'closed\', \'cancel\', \'done\')' WHERE `code` = 'macro_countTask_undone';
+
+-- 将历史头像附件绑定到上传用户。Bind historical avatar files to their uploader.
+UPDATE `zt_file`
+SET `objectID` = (
+    SELECT `id`
+    FROM `zt_user`
+    WHERE `account` = `zt_file`.`addedBy`
+)
+WHERE `objectType` = 'avatar'
+  AND `objectID` = 0
+  AND `addedBy` <> ''
+  AND EXISTS (
+      SELECT 1
+      FROM `zt_user`
+      WHERE `account` = `zt_file`.`addedBy`
+  );
