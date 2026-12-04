@@ -3073,10 +3073,14 @@ class screenModel extends model
             if(!isset($component->option->title))
             {
                 $component->option->title = new stdclass();
-                $component->option->title->text = $chartName;
-                $component->option->title->show = false;
+                $component->option->title->text      = $chartName;
+                $component->option->title->show      = false;
+                $component->option->title->titleShow = true;
             }
-            if(!isset($component->option->title->titleShow)) $component->option->title->titleShow = false;
+            elseif(!isset($component->option->title->titleShow))
+            {
+                $component->option->title->titleShow = false;
+            }
         }
 
         return $component;
