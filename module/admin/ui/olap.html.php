@@ -390,14 +390,14 @@ formPanel
             )
         )
     ),
-    div
+    formGroup
     (
         setID('olapRunSummary'),
-        setClass('form-group no-label' . ($isDuckDB ? '' : ' hidden')),
+        setClass($isDuckDB ? '' : 'hidden'),
+        set::label($lang->admin->olap->latestRun),
         div
         (
-            setClass('flex items-center'),
-            span(setClass('text-gray mr-2'), $lang->admin->olap->latestRun),
+            setClass('form-group-wrapper flex items-center h-8 leading-8'),
             label(setID('olapRunStatusLabel'), setClass("label {$runStatusClass} rounded-full"), $runStatusText),
             a
             (

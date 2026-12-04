@@ -303,7 +303,7 @@ class olapSyncRunner
         {
             $syncID = $this->batchID($table, $full ? 'reconcile' : 'change', (int)$row->activeGeneration, $bucket);
             $this->heartbeatTable($table);
-            $published = $this->service->publishBucket($table, $bucket, (int)$row->activeGeneration, $full ? $maxID : (int)$row->watermarkID, $syncID);
+            $published = $this->service->publishBucket($table, $bucket, (int)$row->activeGeneration, $full ? $maxID : (int)$row->watermarkID, $syncID, $rows);
             if($published === false) throw new RuntimeException($this->service->lastError() ?: 'olap_publish_failed');
             $nextGeneration = (int)($published['manifest']['generation'] ?? 0);
             if($nextGeneration <= (int)$row->activeGeneration) throw new RuntimeException('olap_generation_invalid');
@@ -332,7 +332,7 @@ class olapSyncRunner
             {
                 $this->heartbeatTable($table);
                 $syncID = $this->batchID($table, 'catchup', (int)$row->activeGeneration, $bucket);
-                $published = $this->service->publishBucket($table, $bucket, (int)$row->activeGeneration, $maxID, $syncID);
+                $published = $this->service->publishBucket($table, $bucket, (int)$row->activeGeneration, $maxID, $syncID, $rows);
                 if($published === false) throw new RuntimeException($this->service->lastError() ?: 'olap_publish_failed');
                 $nextGeneration = (int)($published['manifest']['generation'] ?? 0);
                 if($nextGeneration <= (int)$row->activeGeneration) throw new RuntimeException('olap_generation_invalid');
