@@ -619,9 +619,11 @@ class user extends control
         {
             $users = form::batchData($this->config->user->form->batchEdit)->get();
 
-            $this->user->batchUpdate($users, $this->post->verifyPassword);
+            $userIdList = is_array($this->session->batchEditUserIdList) ? $this->session->batchEditUserIdList : [];
+            $this->user->batchUpdate($users, $this->post->verifyPassword, $userIdList);
             if(dao::isError()) return $this->send(array('result' => 'fail', 'message' => dao::getError()));
 
+            $this->session->set('batchEditUserIdList', []);
             $locate = $this->session->userList ? $this->session->userList : $this->createLink('company', 'browse', "deptID={$deptID}&browseType={$type}");
             return $this->send(array('result' => 'success', 'message' => $this->lang->saveSuccess, 'load' => $locate));
         }
@@ -634,10 +636,13 @@ class user extends control
 
         $this->userZen->prepareCustomFields('batchEdit', 'edit');
 
+        $users = $this->user->getListByIdList($this->post->userIdList);
+        $this->session->set('batchEditUserIdList', array_keys($users));
+
         $this->view->title     = $this->lang->user->batchEdit;
         $this->view->companies = $this->loadModel('company')->getOutsideCompanies();
         $this->view->depts     = $this->loadModel('dept')->getOptionMenu();
-        $this->view->users     = $this->user->getListByIdList($this->post->userIdList);
+        $this->view->users     = $users;
         $this->view->rand      = updateSessionRandom();
         $this->view->visions   = getVisions();
         $this->view->type      = $type;

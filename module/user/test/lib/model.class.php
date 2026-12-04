@@ -386,28 +386,6 @@ class userModelTest extends baseTest
     }
 
     /**
-     * 测试检测用户名是否更改。
-     * Test check account change.
-     *
-     * @param  string $oldAccount
-     * @param  string $newAccount
-     * @access public
-     * @return array
-     */
-    public function checkAccountChangeTest(string $oldAccount, string $newAccount): array
-    {
-        $result = $this->instance->checkAccountChange($oldAccount, $newAccount);
-        $errors = dao::getError();
-
-        foreach($errors as $key => $error)
-        {
-            if(is_array($error)) $errors[$key] = implode('', $error);
-        }
-
-        return array('result' => (int)$result, 'errors' => $errors);
-    }
-
-    /**
      * 测试检测权限组是否更改。
      * Test check group change.
      *
@@ -434,12 +412,13 @@ class userModelTest extends baseTest
      *
      * @param  array  $users
      * @param  string $verifyPassword
+     * @param  array  $userIdList
      * @access public
      * @return array
      */
-    public function batchUpdateTest(array $users, string $verifyPassword): array
+    public function batchUpdateTest(array $users, string $verifyPassword, array $userIdList = []): array
     {
-        $result = $this->instance->batchUpdate($users, $verifyPassword);
+        $result = $this->instance->batchUpdate($users, $verifyPassword, $userIdList);
         $errors = dao::getError();
 
         foreach($errors as $key => $error)

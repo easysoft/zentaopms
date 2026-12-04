@@ -712,8 +712,21 @@ class chartModel extends model
             $options = $this->bi->getOptionsFromSql($sql, $driver, $field, $saveAs);
         }
 
-        $options = array_filter($options);
-        if(!empty($options) && strtolower($field) == 'year') ksort($options, SORT_NUMERIC);
+        $options     = array_filter($options);
+        $isYearField = strtolower($field) == 'year';
+        if(!$isYearField && stripos($field, 'date') !== false)
+        {
+            $isYearField = true;
+            foreach(array_keys($options) as $date)
+            {
+                if(!is_numeric($date) || strlen($date) != 4)
+                {
+                    $isYearField = false;
+                    break;
+                }
+            }
+        }
+        if($isYearField) ksort($options, SORT_NUMERIC);
 
         return $options;
     }
