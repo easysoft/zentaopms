@@ -213,6 +213,7 @@ class admin extends control
         $binary           = $this->app->service('olap')->binaryStatus();
         $states           = $this->bi->getOlapTableStates();
         $tableStatistics  = olapSyncConfig::tableStatistics();
+
         $candidateTables = array();
         foreach(olapSyncConfig::candidates() as $table => $spec)
         {
@@ -232,16 +233,17 @@ class admin extends control
             );
         }
 
-        $this->view->title       = $this->lang->admin->olap->common;
-        $this->view->settings    = $settings;
-        $this->view->database    = $this->admin->getOlapDatabaseType();
-        $this->view->duckdbReady = $this->app->service('olap')->allReady();
-        $this->view->binary      = $binary;
-        $this->view->duckdbCoverage = $this->bi->getOlapDuckDBCoverage();
+        $this->view->title           = $this->lang->admin->olap->common;
+        $this->view->settings        = $settings;
+        $this->view->database        = $this->admin->getOlapDatabaseType();
+        $this->view->duckdbReady     = $this->app->service('olap')->allReady();
+        $this->view->binary          = $binary;
+        $this->view->duckdbCoverage  = $this->bi->getOlapDuckDBCoverage();
         $this->view->candidateTables = $candidateTables;
-        $this->view->olapSummary = $this->app->service('olap')->statusSummary($states);
+        $this->view->olapSummary     = $this->app->service('olap')->statusSummary($states);
+
         $this->bi->failSupersededEnableRuns();
-        $this->view->latestRun   = $this->bi->getLatestOlapRun();
+        $this->view->latestRun = $this->bi->getLatestOlapRun();
         $lastError             = $runtimeResult['error'] ?? $this->app->service('olap')->lastError();
         $this->view->lastError = $lastError === '' ? '' : $this->formatOlapError((string)$lastError);
         $this->display();
@@ -288,10 +290,13 @@ class admin extends control
     protected function formatOlapLeaseError(string $error, string $fallback): string
     {
         $messages = array(
-            'olap_sync_in_progress'      => $this->lang->admin->olap->syncInProgress,
-            'olap_sync_lease_conflict'   => $this->lang->admin->olap->syncLeaseConflict,
-            'olap_sync_lease_unavailable' => $this->lang->admin->olap->syncLeaseUnavailable,
-            'olap_database_time_failed'  => $this->lang->admin->olap->syncLeaseUnavailable,
+            'olap_sync_in_progress'                => $this->lang->admin->olap->syncInProgress,
+            'olap_sync_lease_conflict'             => $this->lang->admin->olap->syncLeaseConflict,
+            'olap_sync_lease_unavailable'          => $this->lang->admin->olap->syncLeaseUnavailable,
+            'olap_sync_lease_transaction_conflict' => $this->lang->admin->olap->syncLeaseUnavailable,
+            'olap_sync_lease_transaction_failed'   => $this->lang->admin->olap->syncLeaseUnavailable,
+            'olap_sync_lease_internal_error'       => $this->lang->admin->olap->syncLeaseUnavailable,
+            'olap_database_time_failed'            => $this->lang->admin->olap->syncLeaseUnavailable,
         );
         return $messages[$error] ?? $fallback;
     }

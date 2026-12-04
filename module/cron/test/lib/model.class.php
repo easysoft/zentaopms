@@ -362,6 +362,18 @@ class cronModelTest extends baseTest
     }
 
     /**
+     * Enqueue one OLAP occurrence test.
+     *
+     * @param  string $runID
+     * @access public
+     * @return bool
+     */
+    public function enqueueOlapTaskTest(string $runID): bool
+    {
+        return $this->instance->enqueueOlapTask($runID, 'test');
+    }
+
+    /**
      * Claim one task test.
      *
      * @param  string $owner
