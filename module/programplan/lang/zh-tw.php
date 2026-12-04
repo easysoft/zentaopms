@@ -78,3 +78,5 @@ $lang->programplan->error->percentOver     = '工作量占比累計不應當超�
 $lang->programplan->error->createdTask     = '已分解任務,不可添加子階段';
 $lang->programplan->error->parentWorkload  = '子階段的工作量之和不能大於父階段的工作量:%s';
 $lang->programplan->error->parentDuration  = '子階段計劃開始、計劃完成不能超過父階段';
+$lang->programplan->error->parentBeginLaterChild = '父階段的計劃開始日期不能晚於子階段的計劃開始日期 %s';
+$lang->programplan->error->parentEndEarlierChild = '父階段的計劃完成日期不能早於子階段的計劃完成日期 %s';
