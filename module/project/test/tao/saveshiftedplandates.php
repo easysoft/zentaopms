@@ -24,6 +24,7 @@ cid=0
 - 步骤8：部分保存成功时返回过滤警告
  - 属性result @success
  - 属性warningMessage @任务5 超出所属迭代范围，已过滤。
+- 步骤9：同批返回两条父级越界提示 @阶段2 作为父级修改后会导致子阶段越界，已过滤。,任务1 作为父级修改后会导致子任务越界，已过滤。
 
 */
 
@@ -57,6 +58,11 @@ $warningState['executionList'][6] = shiftPlanExec(6, 1, 'sprint', '2026-06-01', 
 $warningState['execProposed'][6] = array('begin' => '2026-06-02', 'end' => '2026-06-28');
 $warningState['filtered']['execution'][] = 'task:5';
 
+$combinedOverflow = shiftPlanState();
+$combinedOverflow['project'] = $project;
+$combinedOverflow['filtered']['childStageOverflow'][] = 'stage:2';
+$combinedOverflow['filtered']['childTaskOverflow'][]  = 'task:1';
+
 $same = shiftPlanState();
 $same['project'] = $project;
 $same['taskList'][5] = shiftPlanTask(5, 0, 3, '2026-04-02', '2026-04-10');
@@ -88,3 +94,4 @@ r($projectTest->saveShiftedPlanDatesTest($same)) && p('message') && e('没有需
 r($projectTest->saveShiftedPlanDatesTest($extendState, 1, 0)) && p('message') && e('任务2 超出父任务范围，将同步延长父任务的起止时间。'); // 步骤6：同步延长父任务
 r($projectTest->saveShiftedPlanDatesTest($executionFiltered)) && p('message') && e('任务5 超出所属迭代范围，已过滤。'); // 步骤7：返回任务超出迭代范围的提示
 r($projectTest->saveShiftedPlanDatesTest($warningState)) && p('result,warningMessage') && e('success,任务5 超出所属迭代范围，已过滤。'); // 步骤8：部分保存成功时返回过滤警告
+r(explode("\n", $projectTest->saveShiftedPlanDatesTest($combinedOverflow)['message'])) && p('0,1') && e('阶段2 作为父级修改后会导致子阶段越界，已过滤。,任务1 作为父级修改后会导致子任务越界，已过滤。'); // 步骤9：同批返回两条父级越界提示

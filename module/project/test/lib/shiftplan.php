@@ -50,7 +50,7 @@ function shiftPlanState(string $taskDateLimit = 'limit', string $model = 'scrum'
         'project'       => $project,
         'executionList' => array(),
         'taskList'      => array(),
-        'filtered'      => array('project' => array(), 'execution' => array(), 'parentStage' => array(), 'serial' => array(), 'parentTask' => array(), 'emptyDate' => array(), 'closed' => array(), 'parentOverflow' => array(), 'dateOrder' => array()),
+        'filtered'      => array('project' => array(), 'execution' => array(), 'parentStage' => array(), 'serial' => array(), 'parentTask' => array(), 'emptyDate' => array(), 'closed' => array(), 'childStageOverflow' => array(), 'childTaskOverflow' => array(), 'dateOrder' => array()),
         'execProposed'  => array(),
         'taskProposed'  => array(),
         'extend'        => array(),
