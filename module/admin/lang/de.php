@@ -161,6 +161,7 @@ $lang->admin->olap->syncLeaseConflict          = 'Die Analyse-Engine wird bereit
 $lang->admin->olap->syncLeaseUnavailable       = 'Der Synchronisierungsstatus konnte nicht gelesen werden. Prüfen Sie die Datenbankverbindung oder versuchen Sie es später erneut.';
 $lang->admin->olap->syncStateResetFailed       = 'Das neue Datenverzeichnis wurde gestartet, aber der Synchronisierungsstatus konnte nicht zurückgesetzt werden. Versuchen Sie es später erneut.';
 $lang->admin->olap->engineSwitchResetFailed    = 'Die bisherigen Synchronisierungsdatensätze und -einstellungen konnten nicht gelöscht werden. Der Wechsel wurde abgebrochen. Versuchen Sie es später erneut.';
+$lang->admin->olap->resetIncomplete            = 'Die bisherigen Analyse-Manifeste wurden verworfen, der Wechsel ist aber unvollständig. Aktivieren Sie DuckDB erneut, um den Datensatz vollständig neu aufzubauen.';
 $lang->admin->olap->dataRootChangedQueued      = 'Das Datenverzeichnis wurde aktualisiert; das alte Verzeichnis bleibt unverändert. Ein vollständiger Neuaufbau für das neue Verzeichnis wurde eingereiht.';
 $lang->admin->olap->dataRootChangedQueueFailed = 'Das Datenverzeichnis wurde aktualisiert, aber der vollständige Neuaufbau konnte nicht eingereiht werden. Starten Sie ihn später manuell oder warten Sie auf den Zeitplan.';
 $lang->admin->olap->binaryMissing              = 'Der ausführbare ZenTao-Hintergrunddienst wurde nicht gefunden. Prüfen Sie, ob bin/daemon vorhanden und ausführbar ist.';

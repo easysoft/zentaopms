@@ -13,6 +13,7 @@ class olapServiceLoader
         'olapImpactAnalyzer'     => 'olap.impact.php',
         'olapCompiler'           => 'olap.compiler.php',
         'olapChangeReader'       => 'olap.change.reader.php',
+        'olapManifestReset'      => 'olap.manifest.reset.php',
         'olapQueryGate'          => 'olap.query.gate.php',
         'olapSqlResolver'        => 'olap.sql.resolver.php',
         'olapSyncCatalog'        => 'olap.sync.catalog.php',

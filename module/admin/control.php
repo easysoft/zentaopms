@@ -111,7 +111,8 @@ class admin extends control
                 }
                 catch(Throwable $e)
                 {
-                    $leaseError = $this->formatOlapLeaseError($e->getMessage(), '');
+                    $resetIncomplete = str_contains($e->getMessage(), 'olap_engine_switch_reset_incomplete');
+                    $leaseError      = $this->formatOlapLeaseError($e->getMessage(), '');
                     if($leaseError !== '') return $this->send(array('result' => 'fail', 'message' => $leaseError));
                     $this->loadModel('setting')->setItems('system.bi.olap', array(
                         'engine'       => $previousEngine,
@@ -121,7 +122,8 @@ class admin extends control
                         'syncInterval' => $oldSyncInterval,
                     ));
                     $olap->ensureRuntime($oldPort, $oldRoot);
-                    return $this->send(array('result' => 'fail', 'message' => $this->lang->admin->olap->engineSwitchResetFailed));
+                    $message = $resetIncomplete ? $this->lang->admin->olap->resetIncomplete : $this->lang->admin->olap->engineSwitchResetFailed;
+                    return $this->send(array('result' => 'fail', 'message' => $message));
                 }
 
                 $runID = (string)($transition['runID'] ?? '');
