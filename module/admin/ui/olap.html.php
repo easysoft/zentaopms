@@ -116,7 +116,6 @@ $runID           = $latestRun ? (string)($latestRun->runID ?? '') : '';
 $runErrorMessage = $latestRun ? trim((string)($latestRun->errorMessage ?? '')) : '';
 $runProgressText = $latestRun ? (int)($latestRun->completedTables ?? 0) . '/' . (int)($latestRun->totalTables ?? 0) : '-';
 $runFailedTables = $latestRun ? (int)($latestRun->failedTables ?? 0) : 0;
-$runProcessedRows = $latestRun ? (int)($latestRun->processedRows ?? 0) : 0;
 $healthIssues = (array)($olapSummary['issues'] ?? array());
 
 $runRows = array();
@@ -499,12 +498,6 @@ modal
                 setClass('olap-run-summary-item'),
                 span($lang->admin->olap->failedTables),
                 strong(setID('olapRunFailedTables'), setClass('olap-run-summary-value text-danger'), $runFailedTables)
-            ),
-            span
-            (
-                setClass('olap-run-summary-item'),
-                span($lang->admin->olap->processedRows),
-                strong(setID('olapRunRows'), setClass('olap-run-summary-value'), $runProcessedRows)
             ),
             span
             (

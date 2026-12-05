@@ -139,7 +139,6 @@ window.updateOlapRun = function(run)
     $('#olapRunTriggerType').text(hasRun ? (olapTriggerTypeList[run.triggerType] || run.triggerType || '-') : '-');
     $('#olapRunProgress').text(hasRun ? Number(run.completedTables || 0) + '/' + Number(run.totalTables || 0) : '-');
     $('#olapRunFailedTables').text(hasRun ? Number(run.failedTables || 0) : 0);
-    $('#olapRunRows').text(hasRun ? Number(run.processedRows || 0) : 0);
     $('#olapRunError').text(errorMessage || olapRunNoError);
     $('#olapRunErrorBox').toggle(errorMessage !== '');
     renderOlapRunItems(items);
