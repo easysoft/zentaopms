@@ -112,16 +112,17 @@ $config->bi->olap->enabled  = 0;
 include __DIR__ . '/config/duckdb.php';
 $config->bi->olap->port = 8049;
 $config->bi->olap->syncInterval = 15; // 分钟。 Minutes.
-$olapDataRoot = trim((string)getenv('ZT_DATA_ROOT'));
-if($olapDataRoot !== '')
+$olapDataRoot = trim((string)getenv('ZENTAO_OLAP_DATA_ROOT'));
+$ztDataRoot   = trim((string)getenv('ZT_DATA_ROOT'));
+if($olapDataRoot === '' && $ztDataRoot !== '')
 {
-    $config->bi->olap->dataRoot = $olapDataRoot;
+    $olapDataRoot = $ztDataRoot . DIRECTORY_SEPARATOR . 'olap';
 }
-else
+if($olapDataRoot === '')
 {
-    $config->bi->olap->dataRoot = dirname(__DIR__, 2) . DIRECTORY_SEPARATOR . 'tmp' . DIRECTORY_SEPARATOR . 'olap';
+    $olapDataRoot = dirname(__DIR__, 2) . DIRECTORY_SEPARATOR . 'tmp' . DIRECTORY_SEPARATOR . 'olap';
 }
-unset($olapDataRoot);
+$config->bi->olap->dataRoot = $olapDataRoot;
 
 $config->bi->columnTypes = new stdclass();
 $config->bi->columnTypes->mysql['TINY']       = 'number';
