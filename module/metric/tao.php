@@ -509,7 +509,8 @@ class metricTao extends metricModel
          * Filter the outer update by metricCode so MariaDB/MySQL can use the metricCode-leading index instead of scanning PRIMARY.
          */
         $sql  = " UPDATE $table AS t1";
-        $sql .= " SET t1.deleted = '0'";
+        /* 不限定表别名，兼容 MySQL 和 PostgreSQL 的 UPDATE 语法。 */
+        $sql .= " SET `deleted` = '0'";
         $sql .= " WHERE t1.`metricCode` = $quotedCode AND t1.id IN (";
         $sql .= "    SELECT maxid FROM (";
         $sql .= "        SELECT MAX(id) AS maxid";

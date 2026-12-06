@@ -995,7 +995,8 @@ class cronModel extends model
                 return false;
             }
 
-            $token          = bin2hex(random_bytes(16));
+            /* leaseToken 字段为 CHAR(36)，使用 UUID 避免 PostgreSQL 补齐尾部空格。 */
+            $token          = $this->createUUID();
             $attempts       = (int)$task->attempts + 1;
             $effectiveLease = $this->taskLeaseSeconds($task, $leaseSeconds);
             $leaseEnd       = date(DT_DATETIME1, time() + $effectiveLease);
@@ -1139,7 +1140,9 @@ class cronModel extends model
         try
         {
             $current = $this->dao->select('*')->from(TABLE_QUEUE)->where('id')->eq($task->id)->fetch();
-            if(!$current || $current->status !== 'running' || $current->leaseToken !== $task->leaseToken || empty($current->leaseEnd) || $current->leaseEnd <= $now)
+            /* 兼容存量 32 位 token：PostgreSQL 的 CHAR 字段返回时会补齐尾部空格。 */
+            $leaseMatches = $current && rtrim((string)$current->leaseToken) === rtrim((string)$task->leaseToken);
+            if(!$current || $current->status !== 'running' || !$leaseMatches || empty($current->leaseEnd) || $current->leaseEnd <= $now)
             {
                 $this->recordExecution($task, 'stale_result', 'stale_lease', 'lease is no longer valid', 0, $now, $elapsedMs);
                 $this->dao->commit();

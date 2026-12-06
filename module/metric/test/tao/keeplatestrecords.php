@@ -50,6 +50,8 @@ r($metricTest->keepLatestRecordsTest('test_metric_002', array('system'))) && p()
 $sql = $metricTest->keepLatestRecordsTest('test_metric_001', array('project'), true);
 $sqlValid = is_string($sql)
     && substr_count($sql, "`metricCode` = 'test_metric_001'") === 2
+    && strpos($sql, "SET `deleted` = '0'") !== false
+    && strpos($sql, 'SET t1.deleted') === false
     && strpos($sql, "WHERE t1.`metricCode` = 'test_metric_001' AND t1.id IN (") !== false
     && strpos($sql, 'SELECT MAX(id) AS maxid') !== false
     && strpos($sql, 'GROUP BY `project`,DATE(date)') !== false;

@@ -57,6 +57,7 @@ r($duplicate) && p() && e('0');
 $taskA = $cron->claimNextTaskTest('consumer:a');
 $taskB = $cron->claimNextTaskTest('consumer:b');
 r(!empty($taskA)) && p() && e('1');
+r(strlen((string)$taskA->leaseToken)) && p() && e('36');
 r(empty($taskB))  && p() && e('1');
 
 $cron->finishTaskTest($taskA, 'retry');
