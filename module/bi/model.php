@@ -1337,14 +1337,14 @@ class biModel extends model
      */
     public function getOlapDuckDBCoverage(): array
     {
-        $chartRows = $this->fetchOlapLiveRows("SELECT duckdbSql FROM " . TABLE_CHART . " WHERE builtin = 1");
+        $chartRows = $this->fetchOlapLiveRows("SELECT `duckdbSql` FROM " . TABLE_CHART . " WHERE builtin = 1");
         $chart = (object)array(
             'total' => count($chartRows),
             'ready' => count(array_filter($chartRows, static fn(object $row): bool => trim((string)($row->duckdbSql ?? '')) !== '')),
         );
 
         $pivotRows = $this->fetchOlapLiveRows(
-            "SELECT s.duckdbSql FROM " . TABLE_PIVOT . " AS p " .
+            "SELECT s.`duckdbSql` FROM " . TABLE_PIVOT . " AS p " .
             "INNER JOIN " . TABLE_PIVOTSPEC . " AS s ON p.id = s.pivot " .
             "WHERE p.builtin = 1"
         );
@@ -1360,7 +1360,7 @@ class biModel extends model
         {
             $quotedCodes = array_map(fn(string $code): string => $this->dao->dbh->quote($code), $dataviewCodes);
             $dataviewRows = $this->fetchOlapLiveRows(
-                "SELECT duckdbSql FROM " . TABLE_DATAVIEW . " WHERE code IN (" . implode(',', $quotedCodes) . ")"
+                "SELECT `duckdbSql` FROM " . TABLE_DATAVIEW . " WHERE code IN (" . implode(',', $quotedCodes) . ")"
             );
             $dataview = (object)array(
                 'total' => count($dataviewRows),
@@ -1387,7 +1387,7 @@ class biModel extends model
         $views   = array();
         try
         {
-            $dataviews = $this->fetchOlapLiveRows('SELECT id,name,`view` AS viewName,sql,duckdbSql FROM ' . TABLE_DATAVIEW . ' WHERE deleted = 0');
+            $dataviews = $this->fetchOlapLiveRows('SELECT id,name,`view` AS `viewName`,sql,`duckdbSql` FROM ' . TABLE_DATAVIEW . ' WHERE deleted = 0');
             foreach($dataviews as $row)
             {
                 $sql = trim((string)($row->duckdbSql ?? ''));
@@ -1396,7 +1396,7 @@ class biModel extends model
                 if(!empty($row->viewName)) $views[(string)$row->viewName] = $sql;
             }
 
-            $charts = $this->fetchOlapLiveRows('SELECT id,name,sql,duckdbSql FROM ' . TABLE_CHART . ' WHERE deleted = 0');
+            $charts = $this->fetchOlapLiveRows('SELECT id,name,sql,`duckdbSql` FROM ' . TABLE_CHART . ' WHERE deleted = 0');
             foreach($charts as $row)
             {
                 $sql = trim((string)($row->duckdbSql ?? ''));
@@ -1405,7 +1405,7 @@ class biModel extends model
             }
 
             $pivots = $this->fetchOlapLiveRows(
-                'SELECT p.id,p.name,p.sql AS pivotSql,s.sql AS specSql,s.duckdbSql AS specDuckdbSql ' .
+                'SELECT p.id,p.name,p.sql AS `pivotSql`,s.sql AS `specSql`,s.`duckdbSql` AS `specDuckdbSql` ' .
                 'FROM ' . TABLE_PIVOT . ' AS p ' .
                 'INNER JOIN ' . TABLE_PIVOTSPEC . ' AS s ON p.id = s.pivot AND p.version = s.version ' .
                 'WHERE p.deleted = 0'
@@ -1568,9 +1568,28 @@ class biModel extends model
         foreach($screens as $screenID)
         {
             $currentOperate = $operate;
-            $screenJson = file_get_contents(__DIR__ . DS . 'json' . DS . "screen{$screenID}.json");
-            $screen = json_decode($screenJson);
-            if(isset($screen->scheme)) $screen->scheme = json_encode($screen->scheme, JSON_UNESCAPED_UNICODE);
+            $screenFile = __DIR__ . DS . 'json' . DS . "screen{$screenID}.json";
+            $screenJson = is_file($screenFile) ? file_get_contents($screenFile) : false;
+            if($screenJson === false) throw new RuntimeException("Built-in screen JSON is unavailable: {$screenID}");
+
+            try
+            {
+                $screen = json_decode($screenJson, false, 512, JSON_THROW_ON_ERROR);
+            }
+            catch(JsonException $e)
+            {
+                throw new RuntimeException("Built-in screen JSON is invalid: {$screenID}", 0, $e);
+            }
+            if(!is_object($screen)) throw new RuntimeException("Built-in screen JSON must be an object: {$screenID}");
+
+            if(isset($screen->scheme))
+            {
+                $scheme = json_encode($screen->scheme, JSON_UNESCAPED_UNICODE);
+                if($scheme === false) throw new RuntimeException("Built-in screen scheme cannot be encoded: {$screenID}");
+
+                /* Encode backticks so PostgreSQL SQL formatting does not treat JSON data as identifiers. */
+                $screen->scheme = str_replace('`', '\u0060', $scheme);
+            }
 
             $exists = $this->dao->select('id')->from(TABLE_SCREEN)->where('id')->eq($screenID)->fetch();
 
@@ -3604,7 +3623,7 @@ class biModel extends model
 
     private function olapDatabaseNow(): string
     {
-        $statement = $this->dao->query('SELECT CURRENT_TIMESTAMP AS server_time');
+        $statement = $this->dao->query('SELECT LOCALTIMESTAMP AS server_time');
         $row       = $statement === false ? false : $statement->fetch(PDO::FETCH_ASSOC);
         if(!is_array($row) || empty($row['server_time'])) throw new RuntimeException('olap_database_time_failed');
         return (string)$row['server_time'];

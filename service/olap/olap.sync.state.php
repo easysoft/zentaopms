@@ -515,7 +515,7 @@ class olapSyncState
         }
         if($this->dao !== null && method_exists($this->dao, 'query'))
         {
-            $statement = $this->dao->query('SELECT CURRENT_TIMESTAMP AS server_time');
+            $statement = $this->dao->query('SELECT LOCALTIMESTAMP AS server_time');
             $row = $statement === false ? false : $statement->fetch(PDO::FETCH_ASSOC);
             if(is_array($row) && !empty($row['server_time'])) return (string)$row['server_time'];
         }

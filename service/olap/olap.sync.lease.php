@@ -224,7 +224,7 @@ class olapSyncLease
     {
         try
         {
-            $statement = $this->dao->query('SELECT CURRENT_TIMESTAMP AS server_time');
+            $statement = $this->dao->query('SELECT LOCALTIMESTAMP AS server_time');
             $row = $statement === false ? false : $statement->fetch(PDO::FETCH_ASSOC);
         }
         catch(Throwable $e)

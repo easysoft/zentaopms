@@ -115,7 +115,7 @@ $config->bi->olap->syncInterval = 15; // 分钟。 Minutes.
 $olapDataRoot = trim((string)getenv('ZT_DATA_ROOT'));
 if($olapDataRoot !== '')
 {
-    $config->bi->olap->dataRoot = $olapDataRoot . DIRECTORY_SEPARATOR . 'olap';
+    $config->bi->olap->dataRoot = $olapDataRoot;
 }
 else
 {

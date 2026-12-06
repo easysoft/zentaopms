@@ -406,7 +406,7 @@ class olapSyncRunner
     private function databaseNow(): string
     {
         if($this->databaseNowCache !== null) return $this->databaseNowCache;
-        $statement = $this->dao->query('SELECT CURRENT_TIMESTAMP AS server_time');
+        $statement = $this->dao->query('SELECT LOCALTIMESTAMP AS server_time');
         $row = $statement === false ? false : $statement->fetch(PDO::FETCH_ASSOC);
         if(!is_array($row) || empty($row['server_time'])) throw new RuntimeException('olap_database_time_failed');
         $this->databaseNowCache = (string)$row['server_time'];

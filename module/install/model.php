@@ -494,7 +494,7 @@ class installModel extends model
         }
 
         $metricSQLs   = $this->bi->prepareBuiltinMetricSQL();
-        $screenSQLs   = $isMysql ? $this->bi->prepareBuiltinScreenSQL() : [];
+        $screenSQLs   = $this->bi->prepareBuiltinScreenSQL();
         $insertTables = array_merge($insertTables, $metricSQLs, $screenSQLs);
 
         try
