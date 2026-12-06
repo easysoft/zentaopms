@@ -1,5 +1,4 @@
 location.hash = '#/chart/preview/' + screen.id;
-window.location.replace(window.location.href.toString().replace(window.location.hash, '')+'#/chart/preview/' + screen.id)
 window.fetchChartApi = createLink('screen', 'ajaxGetChart', 'screenID=' + screen.id + '&year=' + year + '&month=' + month + '&dept=' + dept + '&account=' + account);
 window.fetchMetricDataApi = createLink('screen', 'ajaxGetMetricData');
 window.fetchScreenSchemeApi = createLink('screen', 'ajaxGetScreenScheme', 'screenID=' + screen.id + '&year=' + year + '&month=' + month + '&dept=' + dept + '&account=' + account);
@@ -11,7 +10,7 @@ window.drillModalApi = parent.window.drillModalApi;
 {
     if(!window.fetch || !window.fetchChartApi) return;
 
-    var concurrency = 4;
+    var concurrency = 8;
     var nativeFetch = window.fetch.bind(window);
     var chartCache  = null;
 

@@ -25,6 +25,7 @@ class bi extends control
         session_write_close();
 
         $olap = $this->app->service('olap');
+        $olap->refreshConfiguration();
         if($runID !== '')
         {
             $result = $this->bi->processOlapRun($runID);

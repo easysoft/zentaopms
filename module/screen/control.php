@@ -176,6 +176,7 @@ class screen extends control
      */
     public function ajaxGetChart(int $screenID = 0, int $year = 0, int $month = 0, int $dept = 0, string $account = '')
     {
+        session_write_close();
         if(!empty($_POST))
         {
             if($screenID && !$this->screen->checkAccess($screenID)) return $this->sendError($this->lang->screen->accessDenied);
