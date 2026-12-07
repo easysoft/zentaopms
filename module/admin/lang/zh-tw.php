@@ -173,7 +173,7 @@ $lang->admin->olap->manifestCount              = '資料集表數';
 $lang->admin->olap->latestRun                  = '最近同步';
 $lang->admin->olap->runResult                  = '最後執行結果';
 $lang->admin->olap->viewRunResult              = '查看最後執行結果';
-$lang->admin->olap->runStatusList              = array('idle' => '空閒', 'queued' => '排隊中', 'running' => '執行中', 'ready' => '就緒', 'success' => '成功', 'failed' => '失敗', 'disabled' => '未開啟');
+$lang->admin->olap->runStatusList              = array('idle' => '空閒', 'queued' => '排隊中', 'running' => '執行中', 'ready' => '就緒', 'success' => '成功', 'skipped' => '跳過', 'failed' => '失敗', 'disabled' => '未開啟');
 $lang->admin->olap->runSuccess                 = '執行成功';
 $lang->admin->olap->runFailed                  = '執行失敗';
 $lang->admin->olap->runRunning                 = '正在執行';

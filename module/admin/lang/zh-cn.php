@@ -80,7 +80,7 @@ $lang->admin->olap->manifestCount              = '数据集表数';
 $lang->admin->olap->latestRun                  = '最近同步';
 $lang->admin->olap->runResult                  = '最后执行结果';
 $lang->admin->olap->viewRunResult              = '查看最后执行结果';
-$lang->admin->olap->runStatusList              = array('idle' => '空闲', 'queued' => '排队中', 'running' => '运行中', 'ready' => '就绪', 'success' => '成功', 'failed' => '失败', 'disabled' => '未开启');
+$lang->admin->olap->runStatusList              = array('idle' => '空闲', 'queued' => '排队中', 'running' => '运行中', 'ready' => '就绪', 'success' => '成功', 'skipped' => '跳过', 'failed' => '失败', 'disabled' => '未开启');
 $lang->admin->olap->runSuccess                 = '执行成功';
 $lang->admin->olap->runFailed                  = '执行失败';
 $lang->admin->olap->runRunning                 = '正在执行';

@@ -43,6 +43,7 @@ $lang->cron->queueStatusList['running']   = 'Running';
 $lang->cron->queueStatusList['retrying']  = 'Retrying';
 $lang->cron->queueStatusList['succeeded'] = 'Succeeded';
 $lang->cron->queueStatusList['failed']    = 'Failed';
+$lang->cron->queueStatusList['skipped']   = 'Skipped';
 $lang->cron->queueStatusList['canceled']  = 'Canceled';
 
 $lang->cron->typeList['zentao'] = 'ZenTao Self Call';
