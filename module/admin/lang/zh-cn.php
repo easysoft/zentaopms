@@ -169,6 +169,7 @@ $lang->admin->olap->retryTriggerFailed         = '触发器安装请求提交失
 $lang->admin->olap->retry                     = '重试';
 $lang->admin->olap->binaryMissing              = '未找到可执行的禅道后台守护进程，请检查 bin/daemon 是否存在且具有执行权限。';
 $lang->admin->olap->runtimeStartFailed         = '分析引擎暂时无法启动。系统已尝试自动恢复，请稍后重新检测；如果持续失败，请查看分析引擎诊断日志。';
+$lang->admin->olap->runtimeStartDiagnosis      = '分析引擎服务启动失败。请检查所选端口是否已被其他程序占用，并确认数据目录可访问后重试；如仍失败，请查看分析引擎诊断日志。';
 $lang->admin->olap->recheck                    = '重新检测';
 $lang->admin->olap->table                      = '表';
 $lang->admin->olap->sourceType                 = '来源';

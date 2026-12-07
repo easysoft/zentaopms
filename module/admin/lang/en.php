@@ -168,6 +168,7 @@ $lang->admin->olap->dataRootChangedQueued      = 'The data directory was updated
 $lang->admin->olap->dataRootChangedQueueFailed = 'The data directory was updated, but the full rebuild could not be queued. Rebuild manually later or wait for the scheduled task to retry.';
 $lang->admin->olap->binaryMissing              = 'The ZenTao background daemon was not found. Check that bin/daemon exists and is executable.';
 $lang->admin->olap->runtimeStartFailed         = 'The analysis engine could not start. The system has tried to recover automatically. Check again shortly; if the problem persists, inspect the analysis engine diagnostic log.';
+$lang->admin->olap->runtimeStartDiagnosis      = 'The analysis engine service failed to start. Check whether the selected port is already in use and whether the data directory is accessible, then try again. If it still fails, inspect the analysis engine diagnostic log.';
 $lang->admin->olap->recheck                    = 'Check again';
 $lang->admin->olap->table                      = 'Table';
 $lang->admin->olap->sourceType                 = 'Source';

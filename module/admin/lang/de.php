@@ -168,6 +168,7 @@ $lang->admin->olap->dataRootChangedQueued      = 'Das Datenverzeichnis wurde akt
 $lang->admin->olap->dataRootChangedQueueFailed = 'Das Datenverzeichnis wurde aktualisiert, aber der vollständige Neuaufbau konnte nicht eingereiht werden. Starten Sie ihn später manuell oder warten Sie auf den Zeitplan.';
 $lang->admin->olap->binaryMissing              = 'Der ausführbare ZenTao-Hintergrunddienst wurde nicht gefunden. Prüfen Sie, ob bin/daemon vorhanden und ausführbar ist.';
 $lang->admin->olap->runtimeStartFailed         = 'Die Analyse-Engine konnte nicht gestartet werden. Das System hat bereits versucht, sie automatisch wiederherzustellen. Prüfen Sie es später erneut; wenn das Problem weiterhin besteht, sehen Sie im Diagnoseprotokoll nach.';
+$lang->admin->olap->runtimeStartDiagnosis      = 'Der Analyse-Engine-Dienst konnte nicht gestartet werden. Prüfen Sie, ob der ausgewählte Port bereits von einem anderen Programm verwendet wird und ob das Datenverzeichnis zugänglich ist, und versuchen Sie es erneut. Wenn der Fehler weiterhin auftritt, sehen Sie im Diagnoseprotokoll der Analyse-Engine nach.';
 $lang->admin->olap->recheck                    = 'Erneut prüfen';
 $lang->admin->olap->table                      = 'Table';
 $lang->admin->olap->sourceType                 = 'Quelle';
