@@ -179,7 +179,7 @@ $lang->admin->olap->runFailed                  = '執行失敗';
 $lang->admin->olap->runRunning                 = '正在執行';
 $lang->admin->olap->runQueued                  = '等待執行';
 $lang->admin->olap->triggerType                = '觸發方式';
-$lang->admin->olap->triggerTypeList            = array('manual' => '手動執行', 'cron' => '定時任務', 'enable' => '啟用 DuckDB', 'disable' => '清理觸發器', 'trigger_disable' => '關閉表觸發器');
+$lang->admin->olap->triggerTypeList            = array('manual' => '手動執行', 'cron' => '定時任務', 'enable' => '啟用 DuckDB', 'disable' => '清理觸發器', 'on_demand' => '開啟同步', 'trigger_disable' => '關閉同步');
 $lang->admin->olap->executionTime              = '執行時間';
 $lang->admin->olap->duration                   = '耗時';
 $lang->admin->olap->node                       = '執行節點';

@@ -127,7 +127,7 @@ $lang->admin->olap->runFailed                  = 'Ausführung fehlgeschlagen';
 $lang->admin->olap->runRunning                 = 'Ausführung läuft';
 $lang->admin->olap->runQueued                  = 'Wartet auf Ausführung';
 $lang->admin->olap->triggerType                = 'Auslöser';
-$lang->admin->olap->triggerTypeList            = array('manual' => 'Manuell', 'cron' => 'Zeitplan', 'enable' => 'DuckDB aktivieren', 'disable' => 'Trigger bereinigen', 'trigger_disable' => 'Tabellentrigger deaktivieren');
+$lang->admin->olap->triggerTypeList            = array('manual' => 'Manuell', 'cron' => 'Zeitplan', 'enable' => 'DuckDB aktivieren', 'disable' => 'Trigger bereinigen', 'on_demand' => 'Synchronisierung aktivieren', 'trigger_disable' => 'Synchronisierung deaktivieren');
 $lang->admin->olap->executionTime              = 'Ausführungszeit';
 $lang->admin->olap->duration                   = 'Dauer';
 $lang->admin->olap->node                       = 'Knoten';

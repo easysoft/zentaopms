@@ -127,7 +127,7 @@ $lang->admin->olap->runFailed                  = 'Execution failed';
 $lang->admin->olap->runRunning                 = 'Execution in progress';
 $lang->admin->olap->runQueued                  = 'Waiting to execute';
 $lang->admin->olap->triggerType                = 'Trigger';
-$lang->admin->olap->triggerTypeList            = array('manual' => 'Manual', 'cron' => 'Scheduled', 'enable' => 'Enable DuckDB', 'disable' => 'Clean up triggers', 'trigger_disable' => 'Disable table triggers');
+$lang->admin->olap->triggerTypeList            = array('manual' => 'Manual', 'cron' => 'Scheduled', 'enable' => 'Enable DuckDB', 'disable' => 'Clean up triggers', 'on_demand' => 'Enable synchronization', 'trigger_disable' => 'Disable synchronization');
 $lang->admin->olap->executionTime              = 'Execution time';
 $lang->admin->olap->duration                   = 'Duration';
 $lang->admin->olap->node                       = 'Node';
