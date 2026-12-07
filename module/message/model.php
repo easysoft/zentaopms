@@ -234,14 +234,7 @@ class messageModel extends model
         if($objectType == 'auditplan') $object->title = $this->lang->auditplan->common . ' #' . $object->id;
 
         $dataID = $objectType == 'kanbancard' ? $object->kanban : $objectID;
-
-        /* TODO
-         *
-         * bug#77734 通过工单接口创建的工单，在系统消息中的链接地址不正确
-         * 无论是接口还是网页推送的消息通知，链接应该都是由html结尾，第四个参数直接传html。
-         *
-         */
-        $url    = helper::createLink($moduleName, $methodName, "id={$dataID}");
+        $url    = helper::createLink($moduleName, $methodName, "id={$dataID}", 'html');
         if(in_array($objectType, array('story', 'task')) && $this->app->tab == 'project') $url .= '#app=project'; // 无迭代项目要跳转到项目下
 
         $objectUrl   = (strpos($url, $sysURL) === 0 ? '' : $sysURL) . $url;
