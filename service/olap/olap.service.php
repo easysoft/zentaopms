@@ -49,6 +49,7 @@ class olapService
      */
     public function refreshConfiguration(): void
     {
+        $this->app->loadConfig('bi');
         olapConfig::configure($this->app->config->bi->olap ?? null);
         $syncIntervalMinutes = isset($this->app->config->bi->olap->syncInterval) ? (int)$this->app->config->bi->olap->syncInterval : 0;
         olapSyncConfig::configure(
