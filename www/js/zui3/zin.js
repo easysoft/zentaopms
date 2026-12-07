@@ -1731,7 +1731,7 @@
             return loadPage(options);
         }
 
-        if(typeof options.back === 'string') return goBack(options.back, url);
+        if(options.back) return goBack(options.back, url);
 
         return openPage(url, options.app, options);
     }
