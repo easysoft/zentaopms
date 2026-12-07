@@ -232,7 +232,7 @@ class group extends control
         $this->config->user->showDeleted = false; // 这个配置页面固定不显示已删除人员 #bug77745
         $group        = $this->group->getById($groupID);
         $groupUsers   = $this->group->getUserPairs($groupID);
-        $allUsers     = $this->loadModel('dept')->getDeptUserPairs($deptID, 'account', 'inside', '', false);
+        $allUsers     = $this->loadModel('dept')->getDeptUserPairs($deptID, 'account', 'inside', '', false, 'no');
         $otherUsers   = array_diff_assoc($allUsers, $groupUsers);
         $outsideUsers = $this->loadModel('user')->getPairs('outside|noclosed|noletter|noempty', '', 0, '', false);
 
