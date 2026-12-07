@@ -396,8 +396,7 @@ window.openOlapRunModal = function()
 window.toggleOlapEngine = function()
 {
     var engine = $('input[name="engine"]:checked').val() || 'business';
-    $('#olapRunSummary').toggleClass('hidden', engine !== 'duckdb');
-    $('.olap-sync-status-action').toggleClass('hidden', engine !== 'duckdb');
+    /* Runtime-only actions follow the persisted engine until the form is saved. */
     $('.olap-engine-business').toggleClass('hidden', engine !== 'business');
     $('.olap-engine-duckdb').toggleClass('hidden', engine !== 'duckdb');
     $('.olap-duckdb-setting').toggleClass('hidden', engine !== 'duckdb');
