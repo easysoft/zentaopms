@@ -147,6 +147,7 @@ $lang->admin->olap->selectTable                = 'Select at least one table to r
 $lang->admin->olap->selectEnableTable          = 'Sélectionnez au moins une table dont la synchronisation doit être activée.';
 $lang->admin->olap->selectDisableTable         = 'Sélectionnez au moins une table dont la synchronisation doit être désactivée.';
 $lang->admin->olap->rebuildDisabledTables      = 'Seules les tables dont la synchronisation est activée peuvent être reconstruites. Les tables suivantes n’ont pas la synchronisation activée : %s. Activez la synchronisation ou désélectionnez ces tables.';
+$lang->admin->olap->rebuildDisabledCount       = 'Seules les tables dont la synchronisation est activée peuvent être reconstruites. %d tables sélectionnées n’ont pas la synchronisation activée. Activez la synchronisation ou désélectionnez ces tables.';
 $lang->admin->olap->rebuilding                 = 'Envoi de la tâche de reconstruction. Veuillez patienter...';
 $lang->admin->olap->rebuildRequestFailed       = 'La demande de reconstruction a échoué. Veuillez réessayer plus tard.';
 $lang->admin->olap->rebuildStarted             = 'La tâche de reconstruction a démarré et synchronise les données.';

@@ -147,6 +147,7 @@ $lang->admin->olap->selectTable                = 'Select at least one table to r
 $lang->admin->olap->selectEnableTable          = 'Select at least one table to enable synchronization.';
 $lang->admin->olap->selectDisableTable         = 'Select at least one table to disable synchronization.';
 $lang->admin->olap->rebuildDisabledTables      = 'Only tables with synchronization enabled can be rebuilt. The following tables do not have synchronization enabled: %s. Enable synchronization or clear these tables first.';
+$lang->admin->olap->rebuildDisabledCount       = 'Only tables with synchronization enabled can be rebuilt. %d selected tables do not have synchronization enabled. Enable synchronization or clear these tables first.';
 $lang->admin->olap->rebuilding                 = 'Submitting the rebuild task. Please wait...';
 $lang->admin->olap->rebuildRequestFailed       = 'The rebuild request failed. Please try again later.';
 $lang->admin->olap->rebuildStarted             = 'The rebuild task has started and is synchronizing data.';

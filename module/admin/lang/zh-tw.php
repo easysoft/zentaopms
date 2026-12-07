@@ -199,6 +199,7 @@ $lang->admin->olap->selectTable                = '請選擇需要重建的表。
 $lang->admin->olap->selectEnableTable          = '請選擇需要開啟同步的資料表。';
 $lang->admin->olap->selectDisableTable         = '請選擇需要關閉同步的資料表。';
 $lang->admin->olap->rebuildDisabledTables      = '只能重建已開啟同步的資料表。以下資料表未開啟同步：%s。請先開啟同步或取消勾選這些表。';
+$lang->admin->olap->rebuildDisabledCount       = '只能重建已開啟同步的資料表。選取的表中間有 %d 張未開啟同步，請先開啟同步或取消勾選這些表。';
 $lang->admin->olap->rebuilding                 = '正在提交重建任務，請稍候…';
 $lang->admin->olap->rebuildRequestFailed       = '重建請求失敗，請稍後重試。';
 $lang->admin->olap->rebuildStarted             = '重建任務已開始，正在同步資料。';
