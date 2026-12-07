@@ -411,7 +411,9 @@ class admin extends control
     public function ajaxOlapSyncStatus()
     {
         $this->app->service('olap');
-        $selected   = array_fill_keys(olapSyncConfig::normalizeTables($_POST['enabledTables'] ?? array()), true);
+        $tables     = olapSyncConfig::normalizeTables($_POST['enabledTables'] ?? array());
+        if(!$tables) return $this->send(array('result' => 'fail', 'message' => $this->lang->admin->olap->selectEnableTable));
+        $selected   = array_fill_keys($tables, true);
         $candidates = olapSyncConfig::candidates();
         $state      = new olapSyncState($this->dao);
         $enabled    = $state->enabled();
@@ -487,7 +489,7 @@ class admin extends control
         $runTables  = array();
         $failed     = array();
         $disabledPolicy = 'disabled';
-        if(!$tables) return $this->send(array('result' => 'fail', 'message' => $this->lang->admin->olap->selectTable));
+        if(!$tables) return $this->send(array('result' => 'fail', 'message' => $this->lang->admin->olap->selectDisableTable));
 
         foreach($tables as $table)
         {
