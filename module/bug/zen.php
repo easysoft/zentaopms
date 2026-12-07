@@ -9,53 +9,45 @@ class bugZen extends bug
      * @param  object      $bug
      * @param  bool        $allowDeleted
      * @access protected
-     * @return bool
+     * @return array
      */
-    protected function checkBugAccessPriv(object $bug, bool $allowDeleted = false): bool
+    protected function checkBugAccessPriv(object $bug, bool $allowDeleted = false): array
     {
-        if(!$this->loadModel('bug')->checkPriv($bug, $allowDeleted))
+        if($this->loadModel('bug')->checkPriv($bug, $allowDeleted)) return ['result' => 'success'];
+
+        $response = ['result' => 'fail', 'message' => $this->lang->error->accessDenied];
+
+        /* API 请求直接返回失败 JSON，避免界面提示和响应内容拼接成多段 JSON。*/
+        /* For API requests, return a failure JSON directly to avoid concatenated JSON from the UI notice and the response. */
+        if($this->app->apiVersion) return $response;
+
+        $loginLink      = $this->createLink('user', 'login');
+        $isLoginReferer = $this->server->http_referer && strpos($this->server->http_referer, $loginLink) !== false;
+
+        if(isInModal() || !$this->server->http_referer)
         {
-            $accessDenied = $this->lang->error->accessDenied;
-
-            /* API 请求直接返回失败 JSON，避免界面提示和响应内容拼接成多段 JSON。*/
-            /* For API requests, return a failure JSON directly to avoid concatenated JSON from the UI notice and the response. */
-            if($this->app->apiVersion)
+            if($isLoginReferer)
             {
-                $this->send(array('result' => 'fail', 'message' => $accessDenied));
-                return false;
+                $response['load'] = $this->createLink('bug', 'index', '');
+                return $response;
             }
 
-            if(isInModal() || !$this->server->http_referer)
+            if($this->app->tab == 'my')
             {
-                echo js::alert($accessDenied);
-
-                $loginLink = $this->createLink('user', 'login');
-                if($this->server->http_referer && strpos($this->server->http_referer, $loginLink) !== false)
-                {
-                    print(js::locate($this->createLink('bug', 'index', '')));
-                    return false;
-                }
-
-                if($this->app->tab == 'my')
-                {
-                    print(js::reload('parent'));
-                    return false;
-                }
-
-                print(js::locate('back'));
-                return false;
+                $response['load'] = true;
+                return $response;
             }
-            else
-            {
-                $locate    = array('load' => true);
-                $loginLink = $this->createLink('user', 'login');
-                if($this->server->http_referer && (strpos($this->server->http_referer, $loginLink) !== false || strpos($this->server->http_referer, 'index'))) $locate = $this->createLink('bug', 'browse');
-                $this->send(array('result' => 'fail', 'load' => array('alert' => $accessDenied, 'locate' => $locate)));
-                return false;
-            }
+
+            $response['load'] = ['back' => true];
+            return $response;
         }
+        else
+        {
+            $locate = ['load' => true];
+            if($isLoginReferer || strpos($this->server->http_referer, 'index')) $locate = $this->createLink('bug', 'browse');
 
-        return true;
+            return ['result' => 'fail', 'load' => ['alert' => $this->lang->error->accessDenied, 'locate' => $locate]];
+        }
     }
 
     /**

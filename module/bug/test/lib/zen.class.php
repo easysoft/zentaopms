@@ -499,6 +499,21 @@ class bugZenTest extends baseTest
     }
 
     /**
+     * Test checkBugAccessPriv method.
+     *
+     * @param  object $bug
+     * @param  bool   $allowDeleted
+     * @access public
+     * @return array
+     */
+    public function checkBugAccessPrivTest(object $bug, bool $allowDeleted = false): array
+    {
+        $result = $this->invokeArgs('checkBugAccessPriv', [$bug, $allowDeleted]);
+        if(dao::isError()) return array('error' => dao::getError());
+        return $result;
+    }
+
+    /**
      * Test checkRquiredForEdit method.
      *
      * @param  object $bug
