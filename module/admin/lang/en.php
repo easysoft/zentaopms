@@ -121,7 +121,7 @@ $lang->admin->olap->manifestCount              = 'Dataset tables';
 $lang->admin->olap->latestRun                  = 'Latest synchronization';
 $lang->admin->olap->runResult                  = 'Last execution result';
 $lang->admin->olap->viewRunResult              = 'View last execution result';
-$lang->admin->olap->runStatusList              = array('idle' => 'Idle', 'queued' => 'Queued', 'running' => 'Running', 'ready' => 'Ready', 'success' => 'Success', 'failed' => 'Failed', 'disabled' => 'Disabled');
+$lang->admin->olap->runStatusList              = array('idle' => 'Idle', 'queued' => 'Queued', 'running' => 'Running', 'ready' => 'Ready', 'success' => 'Success', 'skipped' => 'Skipped', 'failed' => 'Failed', 'disabled' => 'Disabled');
 $lang->admin->olap->runSuccess                 = 'Execution succeeded';
 $lang->admin->olap->runFailed                  = 'Execution failed';
 $lang->admin->olap->runRunning                 = 'Execution in progress';

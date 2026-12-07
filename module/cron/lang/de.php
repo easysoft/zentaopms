@@ -43,6 +43,7 @@ $lang->cron->queueStatusList['running']   = 'Läuft';
 $lang->cron->queueStatusList['retrying']  = 'Wiederholung';
 $lang->cron->queueStatusList['succeeded'] = 'Erfolgreich';
 $lang->cron->queueStatusList['failed']    = 'Fehlgeschlagen';
+$lang->cron->queueStatusList['skipped']   = 'Übersprungen';
 $lang->cron->queueStatusList['canceled']  = 'Abgebrochen';
 
 $lang->cron->typeList['zentao'] = 'Selbstaufruf';

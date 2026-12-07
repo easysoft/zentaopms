@@ -44,6 +44,7 @@ $lang->cron->queueStatusList['running']   = '執行中';
 $lang->cron->queueStatusList['retrying']  = '等待重試';
 $lang->cron->queueStatusList['succeeded'] = '成功';
 $lang->cron->queueStatusList['failed']    = '失敗';
+$lang->cron->queueStatusList['skipped']   = '跳過';
 $lang->cron->queueStatusList['canceled']  = '已取消';
 
 $lang->cron->typeList['zentao'] = '禪道自調用';
