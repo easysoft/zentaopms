@@ -5010,6 +5010,13 @@ class storyModel extends model
      */
     public function doUpdateReviewer(int $storyID, object $story): void
     {
+        /* TODO
+         *
+         * bug#77751 孪生需求重新提交评审报错
+         * 这里查的oldStory是已经被更新后的story了，不是提交表单前的story。
+         * 将真实的oldStory通过参数传递过来，并在这里做兼容处理。
+         *
+         */
         $oldStory = $this->fetchByID($storyID);
         if(empty($oldStory)) return;
 
