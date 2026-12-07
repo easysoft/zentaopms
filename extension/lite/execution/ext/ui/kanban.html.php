@@ -28,6 +28,8 @@ foreach($kanbanList as $current => $region)
         $group['laneProps']   = array('actions' => jsRaw('window.getLaneActions'));
         $group['itemProps']   = array('actions' => jsRaw('window.getItemActions'));
 
+        $group['backgroundPattern'] = 'horizontal';
+
         if($execution->displayCards > 0)
         {
             $group['minLaneHeight'] = $execution->displayCards * 70;
