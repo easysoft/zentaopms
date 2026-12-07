@@ -438,6 +438,28 @@ class formdom
      */
     private function processZinEditors($xpath, $form, &$data)
     {
+        /*
+         * TODO【API编辑Bug-保留原重现步骤】
+         * 现状：通过 API v2 只修改 Bug 标题时，原重现步骤会被替换成默认模板，图片占位符也会丢失。
+         *       原因是 23.0 编辑器换了页面数据格式，当前程序仍按旧格式读取，导致没有取到 steps。
+         * 调用链：
+         *   processZinEditors()【现有】 -> getZuiConfigString()【新增，JSON 解析失败时】
+         *   -> readZuiConfigString()【新增】 -> addValue()【现有】
+         * 传入：
+         *   $xpath：当前页面解析上下文；$form：当前编辑表单；$data：待回填的表单数据（引用）。
+         * 获得：
+         *   无返回值；成功后向 $data 写入编辑器字段，例如 steps 和原富文本内容。
+         * 设计（伪代码）：
+         *   1. 在编辑页面中找到新版富文本编辑器。
+         *   2. 读取编辑器保存的字段名 name 和原内容 content。
+         *   3. 优先按普通数据读取；如果配置中夹带脚本函数，则只查找最外层的 name 和 content。
+         *   4. name 和 content 都有效时，把原内容回填到表单数据。
+         *   5. 不再识别旧版 zen-editor 格式。
+         * 备注：
+         *   - 页面读取出来的内容只能还原一次，否则 &amp;、&lt; 等富文本内容会被改变。
+         *   - 配置缺失或格式异常时跳过该字段，不能用空值覆盖原内容。
+         *   - 只读取数据，不执行页面配置中的 JavaScript。
+         */
         $editors = $xpath->query("//zen-editor", $form);
 
         foreach($editors as $editor)
@@ -459,6 +481,71 @@ class formdom
 
             $this->addValue($data, $name, $value);
         }
+    }
+
+    /*
+     * TODO【ZUI编辑器配置-读取顶层字段】
+     * 现状：编辑器配置中包含保存模板、上传地址等辅助信息，其中也可能出现同名 content。
+     *       例如：langData.saveTemplate 保存“保存模板”等提示文字，uploadUrl 保存图片上传地址，
+     *       这些都属于编辑器的附加能力，不是需要回填的 name 或 content。
+     *       配置里还可能夹带脚本函数，无法把整段内容直接当成普通数据读取。
+     * 调用链：
+     *   getZuiConfigString()【新增，当前方法】 -> readZuiConfigString()【新增】
+     * 传入：
+     *   $config：编辑器完整配置；$key：需要读取的字段名，例如 name 或 content。
+     * 获得：
+     *   找到合法字段时返回字符串；字段缺失或格式异常时返回 null。
+     * 设计（伪代码）：
+     *   1. 按顺序浏览配置内容。
+     *   2. 只处理最外层的字段，避免拿到模板、上传地址等嵌套数据。
+     *   3. 找到目标字段名后，确认后面的符号和格式正确。
+     *   4. 调用 readZuiConfigString() 读取这个字段的完整文本。
+     * 备注：
+     *   - 找不到字段或格式不正确时不返回内容，由调用方跳过当前编辑器。
+     *   - 只读取文本，不执行配置中的任何脚本。
+     */
+    /**
+     * Get a string value from a ZUI control configuration.
+     *
+     * @param  string $config
+     * @param  string $key
+     * @access private
+     * @return string|null
+     */
+    private function getZuiConfigString(string $config, string $key): ?string
+    {
+    }
+
+    /*
+     * TODO【ZUI编辑器配置-读取完整字符串】
+     * 现状：富文本中可能包含引号和反斜杠等特殊字符，不能简单截取到下一个引号，
+     *       否则保存下来的原内容可能不完整。
+     * 调用链：
+     *   无下游方法调用。
+     * 传入：
+     *   $config：编辑器完整配置；$start：字符串起始位置；$end：字符串结束位置（引用）。
+     * 获得：
+     *   成功时返回还原后的完整字符串，并通过 $end 返回结束位置；失败时返回 null。
+     * 设计（伪代码）：
+     *   1. 确认文本从双引号开始。
+     *   2. 向后查找真正的结束双引号，前面带反斜杠的引号不算结束。
+     *   3. 记录结束位置，方便调用方继续读取后续配置。
+     *   4. 将完整文本还原成编辑器中的原始内容。
+     * 备注：
+     *   - 文本不完整或格式错误时不返回内容，由调用方跳过当前编辑器。
+     *   - 只负责读取文本，不执行任何配置代码。
+     */
+    /**
+     * Read a JSON string from a ZUI control configuration.
+     *
+     * @param  string    $config
+     * @param  int       $start
+     * @param  int       $end
+     * @access private
+     * @return string|null
+     */
+    private function readZuiConfigString(string $config, int $start, int &$end): ?string
+    {
     }
 
     /**
