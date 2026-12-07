@@ -220,6 +220,7 @@ $lang->admin->olap->dataRootChangedQueued      = '資料目錄已更新，舊目
 $lang->admin->olap->dataRootChangedQueueFailed = '資料目錄已更新，但全量重建任務建立失敗，請稍後手動重建或等待定時任務重試。';
 $lang->admin->olap->binaryMissing              = '找不到可執行的禪道後台守護進程，請檢查 bin/daemon 是否存在且具有執行權限。';
 $lang->admin->olap->runtimeStartFailed         = '分析引擎暫時無法啟動。系統已嘗試自動恢復，請稍後重新偵測；如果持續失敗，請查看分析引擎診斷日誌。';
+$lang->admin->olap->runtimeStartDiagnosis      = '分析引擎服務啟動失敗。請檢查所選連接埠是否已被其他程式佔用，並確認資料目錄可存取後重試；如仍失敗，請查看分析引擎診斷日誌。';
 $lang->admin->olap->recheck                    = '重新偵測';
 $lang->admin->olap->table                      = '表';
 $lang->admin->olap->sourceType                 = '來源';

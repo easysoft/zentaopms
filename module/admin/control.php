@@ -270,6 +270,14 @@ class admin extends control
 
         $errorText = strtolower($error);
         if(str_contains($errorText, 'daemon_binary_missing')) return $this->lang->admin->olap->binaryMissing;
+        $serviceStartFailed = str_contains($errorText, 'olap service exited before becoming healthy')
+            || str_contains($errorText, 'olap service readiness timeout')
+            || str_contains($errorText, 'start olap service')
+            || str_contains($errorText, 'olap_port_in_use')
+            || str_contains($errorText, 'address already in use')
+            || str_contains($errorText, 'only one usage of each socket address')
+            || str_contains($errorText, 'wsaeaddrinuse');
+        if($serviceStartFailed) return $this->lang->admin->olap->runtimeStartDiagnosis;
         $startFailed = str_contains($errorText, 'connect control socket')
             || str_contains($errorText, 'daemon manager did not start')
             || str_contains($errorText, 'daemon_command_spawn_failed');

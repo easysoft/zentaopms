@@ -168,6 +168,7 @@ $lang->admin->olap->dataRootChangedQueued      = 'Le répertoire de données a �
 $lang->admin->olap->dataRootChangedQueueFailed = 'Le répertoire de données a été mis à jour, mais la reconstruction complète n’a pas pu être mise en file. Reconstruisez-la plus tard ou attendez la tâche planifiée.';
 $lang->admin->olap->binaryMissing              = 'Le service en arrière-plan ZenTao est introuvable. Vérifiez que bin/daemon existe et est exécutable.';
 $lang->admin->olap->runtimeStartFailed         = 'Le moteur d’analyse n’a pas pu démarrer. Le système a déjà tenté de le rétablir automatiquement. Vérifiez à nouveau dans quelques instants ; si le problème persiste, consultez le journal de diagnostic du moteur d’analyse.';
+$lang->admin->olap->runtimeStartDiagnosis      = 'Le service du moteur d’analyse n’a pas pu démarrer. Vérifiez si le port sélectionné est déjà utilisé et si le répertoire de données est accessible, puis réessayez. Si le problème persiste, consultez le journal de diagnostic du moteur d’analyse.';
 $lang->admin->olap->recheck                    = 'Vérifier à nouveau';
 $lang->admin->olap->table                      = 'Table';
 $lang->admin->olap->sourceType                 = 'Source';
