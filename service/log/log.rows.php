@@ -6,13 +6,18 @@ class logRows
 {
     public static function normalize(array $event): array
     {
-        $fields = isset($event['fields']) && is_array($event['fields']) ? $event['fields'] : array();
+        $fields  = isset($event['fields']) && is_array($event['fields']) ? $event['fields'] : array();
+        $topic   = (string)($event['topic'] ?? ($fields['topic'] ?? ''));
+        $account = (string)($fields['account'] ?? '');
+
+        if($topic === 'bi_sync' && ($account === '' || $account === 'guest')) $account = 'system';
+
         return array(
             'eventID'   => (string)($event['eventID'] ?? ''),
             'time'      => (string)($event['time'] ?? ''),
             'date'      => (string)($event['date'] ?? ''),
             'level'     => (string)($event['level'] ?? ''),
-            'topic'     => (string)($event['topic'] ?? ($fields['topic'] ?? '')),
+            'topic'     => $topic,
             'message'   => (string)($event['message'] ?? ''),
             'nodeID'    => (string)($event['nodeID'] ?? ''),
             'requestID' => (string)($event['requestID'] ?? ($fields['requestID'] ?? '')),
@@ -21,7 +26,7 @@ class logRows
             'statusCode'=> (string)($event['statusCode'] ?? ''),
             'module'    => (string)($fields['module'] ?? ''),
             'method'    => (string)($fields['method'] ?? ''),
-            'account'   => (string)($fields['account'] ?? ''),
+            'account'   => $account,
             'uri'       => (string)($fields['uri'] ?? ''),
             'apiVersion'=> (string)($fields['apiVersion'] ?? ''),
             'entry'     => (string)($fields['entry'] ?? ''),

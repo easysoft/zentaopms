@@ -351,10 +351,11 @@ class admin extends control
         $disabledTables = array_values(array_diff($tables, olapSyncConfig::activeTables()));
         if($disabledTables)
         {
+            $message = count($disabledTables) > 3 ? sprintf($this->lang->admin->olap->rebuildDisabledCount, count($disabledTables)) : sprintf($this->lang->admin->olap->rebuildDisabledTables, implode(', ', $disabledTables));
             return $this->send(array(
                 'result'         => 'fail',
                 'type'           => 'warning',
-                'message'        => sprintf($this->lang->admin->olap->rebuildDisabledTables, implode(', ', $disabledTables)),
+                'message'        => $message,
                 'disabledTables' => $disabledTables,
             ));
         }

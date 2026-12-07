@@ -147,6 +147,7 @@ $lang->admin->olap->selectTable                = 'Select at least one table to r
 $lang->admin->olap->selectEnableTable          = 'Wählen Sie mindestens eine Tabelle aus, deren Synchronisierung aktiviert werden soll.';
 $lang->admin->olap->selectDisableTable         = 'Wählen Sie mindestens eine Tabelle aus, deren Synchronisierung deaktiviert werden soll.';
 $lang->admin->olap->rebuildDisabledTables      = 'Nur Tabellen mit aktivierter Synchronisierung können neu aufgebaut werden. Bei den folgenden Tabellen ist die Synchronisierung nicht aktiviert: %s. Aktivieren Sie die Synchronisierung oder heben Sie die Auswahl dieser Tabellen auf.';
+$lang->admin->olap->rebuildDisabledCount       = 'Nur Tabellen mit aktivierter Synchronisierung können neu aufgebaut werden. Bei %d ausgewählten Tabellen ist die Synchronisierung nicht aktiviert. Aktivieren Sie die Synchronisierung oder heben Sie die Auswahl dieser Tabellen auf.';
 $lang->admin->olap->rebuilding                 = 'Die Neuaufbau-Aufgabe wird übermittelt. Bitte warten...';
 $lang->admin->olap->rebuildRequestFailed       = 'Die Neuaufbau-Anfrage ist fehlgeschlagen. Bitte versuchen Sie es später erneut.';
 $lang->admin->olap->rebuildStarted             = 'Die Neuaufbau-Aufgabe wurde gestartet und synchronisiert jetzt die Daten.';
