@@ -454,18 +454,7 @@ class formdom
                 $name  = $this->getZuiConfigString($editorConfig, 'name');
                 $value = $this->getZuiConfigString($editorConfig, 'content');
             }
-            if(!is_string($name) || $name === '' || !is_string($value))
-            {
-                $field = 'unknown';
-                if(is_string($name) && $name !== '') $field = preg_replace('/[^A-Za-z0-9_.\[\]-]/', '_', substr($name, 0, 100));
-
-                $reason  = !is_string($name) || $name === '' ? 'name is missing or invalid' : 'content is missing or invalid';
-                $message = "Unable to read ZUI editor field '{$field}': {$reason}.";
-
-                $this->errors[] = $message;
-                if(!empty($this->options['debug'])) error_log('[formdom] ' . $message);
-                continue;
-            }
+            if(!is_string($name) || $name === '' || !is_string($value)) continue;
 
             $this->addValue($data, $name, $value);
         }
