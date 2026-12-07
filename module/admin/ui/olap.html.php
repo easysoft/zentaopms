@@ -60,6 +60,18 @@ h::css(<<<'CSS'
 .olap-sync-status-modal-body > .alert {flex: none;}
 .olap-sync-status-table-wrap {flex: 1 1 auto; min-height: 0; overflow: auto;}
 .olap-sync-status-table-wrap thead th {position: sticky; top: -1px; z-index: 2; background: var(--table-head-bg); box-shadow: 0 -1px 0 var(--table-head-bg);}
+.olap-sync-status-table {min-width: 68rem;}
+.olap-sync-status-col-check {width: 2.5rem;}
+.olap-sync-status-col-table {width: 11rem;}
+.olap-sync-status-col-state {width: 6.5rem;}
+.olap-sync-status-col-rows,
+.olap-sync-status-col-size {width: 5.5rem;}
+.olap-sync-status-col-success {width: 9rem;}
+.olap-sync-status-col-error {width: 28rem;}
+.olap-sync-status-error {overflow-wrap: anywhere; word-break: break-word;}
+.olap-sync-error-text {display: -webkit-box; overflow: hidden; overflow-wrap: anywhere; word-break: break-word; -webkit-box-orient: vertical; -webkit-line-clamp: 2;}
+.olap-sync-error-guidance {overflow-wrap: anywhere; word-break: break-word;}
+.olap-sync-status-error pre {max-height: 8rem; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere;}
 .olap-run-modal .modal-content {overflow: hidden; border-radius: 14px;}
 .olap-run-modal .modal-header {padding-bottom: 8px;}
 .olap-run-modal .modal-content {height: 100%;}
@@ -222,14 +234,17 @@ foreach($candidateTables as $table => $item)
     $tableStatusText = zget($lang->admin->olap->runStatusList, $tableStatus, $tableStatus);
     $guidance        = $item['permissionGuidance'] ?? array();
     $lastError       = trim((string)($item['lastError'] ?? ''));
-    $errorContent    = $lastError === '' ? '-' : $lastError;
-    if(!empty($guidance['summary']))
+    if($lastError === '')
+    {
+        $errorContent = '-';
+    }
+    elseif(!empty($guidance['summary']))
     {
         $errorContent = div
         (
-            div(setClass('text-danger'), $lastError),
-            div(setClass('mt-1'), (string)$guidance['summary']),
-            !empty($guidance['sql']) ? h::pre(setClass('mt-1 text-xs'), h::code(implode("\n", (array)$guidance['sql']))) : null,
+            div(setClass('olap-sync-error-text text-danger'), set::title($lastError), $lastError),
+            div(setClass('olap-sync-error-guidance mt-1'), (string)$guidance['summary']),
+            !empty($guidance['sql']) ? h::pre(setClass('olap-sync-error-guidance mt-1 text-xs'), h::code(implode("\n", (array)$guidance['sql']))) : null,
             btn(setClass('secondary size-sm mt-1'), set('data-table', $tableName), on::click('retryOlapTrigger($(this).data("table"))'), $lang->admin->olap->retry)
         );
     }
@@ -237,9 +252,13 @@ foreach($candidateTables as $table => $item)
     {
         $errorContent = div
         (
-            div(setClass('text-danger'), $lastError),
+            div(setClass('olap-sync-error-text text-danger'), set::title($lastError), $lastError),
             btn(setClass('secondary size-sm mt-1'), set('data-table', $tableName), on::click('retryOlapTrigger($(this).data("table"))'), $lang->admin->olap->retry)
         );
+    }
+    else
+    {
+        $errorContent = div(setClass('olap-sync-error-text'), set::title($lastError), $lastError);
     }
     $statistics = $item['statistics'] ?? array();
     $rowsText   = isset($statistics['rows']) ? $formatRowCount((int)$statistics['rows']) : '-';
@@ -268,7 +287,7 @@ foreach($candidateTables as $table => $item)
         h::td($rowsText),
         h::td($sizeText),
         h::td(setData('field', 'lastSuccess'), (string)($item['lastSuccess'] ?? '')),
-        h::td($errorContent)
+        h::td(setClass('olap-sync-status-error'), $errorContent)
     );
 }
 
@@ -432,18 +451,18 @@ modal
         setClass('olap-sync-status-table-wrap'),
         h::table
         (
-            setClass('table w-full table-hover'),
+            setClass('table w-full table-hover table-fixed olap-sync-status-table'),
             h::thead
             (
                 h::tr
                 (
-                    h::th(checkbox(setID('olapSelectAllSyncTables'), $lang->selectAll)),
-                    h::th($lang->admin->olap->table),
-                    h::th($lang->admin->olap->syncStatus),
-                    h::th($lang->admin->olap->estimatedRows),
-                    h::th($lang->admin->olap->tableSize),
-                    h::th($lang->admin->olap->lastSuccess),
-                    h::th($lang->admin->olap->lastError)
+                    h::th(setClass('olap-sync-status-col-check'), checkbox(setID('olapSelectAllSyncTables'), $lang->selectAll)),
+                    h::th(setClass('olap-sync-status-col-table'), $lang->admin->olap->table),
+                    h::th(setClass('olap-sync-status-col-state'), $lang->admin->olap->syncStatus),
+                    h::th(setClass('olap-sync-status-col-rows'), $lang->admin->olap->estimatedRows),
+                    h::th(setClass('olap-sync-status-col-size'), $lang->admin->olap->tableSize),
+                    h::th(setClass('olap-sync-status-col-success'), $lang->admin->olap->lastSuccess),
+                    h::th(setClass('olap-sync-status-col-error'), $lang->admin->olap->lastError)
                 )
             ),
             h::tbody($syncRows)
