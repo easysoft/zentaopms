@@ -127,7 +127,7 @@ $lang->admin->olap->runFailed                  = 'Échec de l’exécution';
 $lang->admin->olap->runRunning                 = 'Exécution en cours';
 $lang->admin->olap->runQueued                  = 'En attente d’exécution';
 $lang->admin->olap->triggerType                = 'Déclencheur';
-$lang->admin->olap->triggerTypeList            = array('manual' => 'Manuel', 'cron' => 'Planifié', 'enable' => 'Activer DuckDB', 'disable' => 'Nettoyer les déclencheurs', 'trigger_disable' => 'Désactiver les déclencheurs de table');
+$lang->admin->olap->triggerTypeList            = array('manual' => 'Manuel', 'cron' => 'Planifié', 'enable' => 'Activer DuckDB', 'disable' => 'Nettoyer les déclencheurs', 'on_demand' => 'Activer la synchronisation', 'trigger_disable' => 'Désactiver la synchronisation');
 $lang->admin->olap->executionTime              = 'Heure d’exécution';
 $lang->admin->olap->duration                   = 'Durée';
 $lang->admin->olap->node                       = 'Nœud';
