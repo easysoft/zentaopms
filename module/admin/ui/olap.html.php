@@ -9,6 +9,8 @@ jsVar('olapTriggerDisableURL', inlink('ajaxOlapTriggerDisable'));
 jsVar('olapRebuildURL', inlink('ajaxOlapRebuild'));
 jsVar('olapTriggerRetryURL', inlink('ajaxOlapTriggerRetry'));
 jsVar('olapSelectTable', $lang->admin->olap->selectTable);
+jsVar('olapSelectEnableTable', $lang->admin->olap->selectEnableTable);
+jsVar('olapSelectDisableTable', $lang->admin->olap->selectDisableTable);
 jsVar('olapRebuilding', $lang->admin->olap->rebuilding);
 jsVar('olapRebuildRequestFailed', $lang->admin->olap->rebuildRequestFailed);
 jsVar('olapRebuildStarted', $lang->admin->olap->rebuildStarted);

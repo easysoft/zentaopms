@@ -307,7 +307,7 @@ window.submitOlapSyncAction = function(options)
     var tables = olapSelectedSyncTables();
     if(!tables.length)
     {
-        zui.Messager.show(olapSelectTable);
+        zui.Messager.show(options.emptyMessage || olapSelectTable);
         return;
     }
 
@@ -366,6 +366,7 @@ window.enableOlapSyncTriggers = function()
     submitOlapSyncAction(
     {
         url: olapSyncStatusURL,
+        emptyMessage: olapSelectEnableTable,
         loading: olapSyncStatusSaving,
         error: olapSyncStatusSaveFailed,
         success: olapSyncStatusSaved,
@@ -378,6 +379,7 @@ window.disableOlapSyncTriggers = function()
     submitOlapSyncAction(
     {
         url: olapTriggerDisableURL,
+        emptyMessage: olapSelectDisableTable,
         loading: olapSyncStatusSaving,
         error: olapSyncStatusSaveFailed,
         success: olapSyncStatusSaved,
