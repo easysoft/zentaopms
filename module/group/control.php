@@ -229,7 +229,6 @@ class group extends control
             return $this->send(array('result' => 'success', 'load' => true, 'closeModal' => true));
         }
 
-        $this->config->user->showDeleted = false; // 这个配置页面固定不显示已删除人员 #bug77745
         $group        = $this->group->getById($groupID);
         $groupUsers   = $this->group->getUserPairs($groupID);
         $allUsers     = $this->loadModel('dept')->getDeptUserPairs($deptID, 'account', 'inside', '', false, 'no');
