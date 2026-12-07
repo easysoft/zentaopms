@@ -228,6 +228,14 @@ class group extends control
             $this->group->updateUser($groupID);
             return $this->send(array('result' => 'success', 'load' => true, 'closeModal' => true));
         }
+
+        /* TODO
+         *
+         * bug#77745 护权限分组成员的时候时也列出了已删除人员
+         * 本来是按照后台配置showDeleted来判断是否显示已删除人员，现在改成固定不显示已删除人员
+         * 增加$this->config->user->showDeleted = false来固定不显示已删除人员
+         *
+         */
         $group        = $this->group->getById($groupID);
         $groupUsers   = $this->group->getUserPairs($groupID);
         $allUsers     = $this->loadModel('dept')->getDeptUserPairs($deptID, 'account', 'inside', '', false);
