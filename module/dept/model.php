@@ -356,17 +356,17 @@ class deptModel extends model
      * @param  string $type    inside|outside
      * @param  string $params  all
      * @param  bool   $followShowOutside
-     * @param  string $showDeleted
+     * @param  bool   $showDeleted
      * @access public
      * @return array
      */
-    public function getDeptUserPairs(int $deptID = 0, string $key = 'account', string $type = 'inside', string $params = '', bool $followShowOutside = true, string $showDeleted = ''): array
+    public function getDeptUserPairs(int $deptID = 0, string $key = 'account', string $type = 'inside', string $params = '', bool $followShowOutside = true, ?bool $showDeleted = null): array
     {
         $childDepts  = $this->getAllChildID($deptID);
         $keyField    = $key == 'id' ? 'id' : 'account';
         $type        = $type == 'outside' ? 'outside' : 'inside';
         $showAll     = strpos($params, 'all') !== false || ($followShowOutside && !empty($this->config->user->showOutside));
-        $showDeleted = !empty($showDeleted) ? $showDeleted == 'yes' : $this->config->user->showDeleted;
+        $showDeleted = $showDeleted === null ? !empty($this->config->user->showDeleted) : $showDeleted;
 
         return $this->dao->select("$keyField, realname")->from(TABLE_USER)
             ->where('1=1')
