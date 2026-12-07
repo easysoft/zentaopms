@@ -446,7 +446,7 @@ class formdom
             $config       = json_decode($editorConfig, true);
             if(is_array($config))
             {
-                $name  = isset($config['name']) ? $config['name'] : null;
+                $name  = array_key_exists('name', $config) ? $config['name'] : null;
                 $value = array_key_exists('content', $config) ? $config['content'] : null;
             }
             else
@@ -463,7 +463,7 @@ class formdom
                 $message = "Unable to read ZUI editor field '{$field}': {$reason}.";
 
                 $this->errors[] = $message;
-                error_log('[formdom] ' . $message);
+                if(!empty($this->options['debug'])) error_log('[formdom] ' . $message);
                 continue;
             }
 
