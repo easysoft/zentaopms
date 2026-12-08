@@ -840,7 +840,7 @@ CREATE TABLE `ops_stage_executions` (
   `finished` datetime DEFAULT NULL COMMENT '阶段结束执行时间',
   `duration` int unsigned NOT NULL DEFAULT '0' COMMENT '执行时长(s)',
   `status` varchar(50) NOT NULL DEFAULT '' COMMENT '阶段执行状态',
-  `approvalStatus` varchar(30) NOT NULL DEFAULT '' COMMENT '审批状态：""=未发起，inProgress=审批中，approved=通过，rejected=拒绝，canceled=已取消',
+  `approvalStatus` varchar(30) NOT NULL DEFAULT '' COMMENT '审批状态：=未发起，inProgress=审批中，approved=通过，rejected=拒绝，canceled=已取消',
   `approvalConfig` varchar(500) NOT NULL DEFAULT '' COMMENT '审批配置',
   `errorType` varchar(50) NOT NULL DEFAULT '' COMMENT '失败类型',
   `errorCode` int unsigned NOT NULL DEFAULT '0' COMMENT '阶段执行退出码（0=成功，非0=失败）',
@@ -894,6 +894,25 @@ CREATE TABLE `ops_triggers` (
   PRIMARY KEY (`id`),
   KEY `idx_pipelineID` (`pipelineID`)
 ) ENGINE=InnoDB COMMENT='流水线触发器表';
+CREATE TABLE `ops_variable` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT COMMENT 'ID',
+  `spaceID` int unsigned NOT NULL DEFAULT '0' COMMENT '空间ID',
+  `repoID` int unsigned NOT NULL DEFAULT '0' COMMENT '仓库ID',
+  `name` varchar(50) NOT NULL DEFAULT '' COMMENT '名称',
+  `key` varchar(50) NOT NULL DEFAULT '' COMMENT '变量键',
+  `value` text COMMENT '变量值',
+  `scope` varchar(30) NOT NULL DEFAULT 'system' COMMENT '变量作用域',
+  `type` varchar(30) NOT NULL DEFAULT 'plain' COMMENT 'plain（明文）|cipher(密文)',
+  `desc` varchar(500) NOT NULL DEFAULT '' COMMENT '详情',
+  `createdBy` varchar(30) NOT NULL DEFAULT '' COMMENT '由谁创建',
+  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
+  `editedBy` varchar(30) NOT NULL DEFAULT '' COMMENT '由谁编辑',
+  `editedDate` datetime DEFAULT NULL COMMENT '编辑时间',
+  `deleted` tinyint unsigned NOT NULL DEFAULT '0' COMMENT '是否删除',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_spaceID_repoID_name` (`spaceID`,`repoID`,`name`),
+  UNIQUE KEY `uk_key` (`key`)
+) ENGINE=InnoDB COMMENT='凭证表';
 CREATE TABLE `ops_webhook_executions` (
   `id` int unsigned NOT NULL AUTO_INCREMENT COMMENT 'Web钩子执行记录主键ID，自增',
   `webhookID` int unsigned NOT NULL DEFAULT '0' COMMENT '关联的Web钩子ID',
@@ -939,25 +958,6 @@ CREATE TABLE `ops_webhooks` (
   `deleted` tinyint unsigned NOT NULL DEFAULT '0' COMMENT '是否删除',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB COMMENT='Web钩子配置表：存储Web钩子的基本信息、触发规则、认证方式、执行状态等';
-CREATE TABLE `ops_variable` (
-  `id` int unsigned NOT NULL AUTO_INCREMENT COMMENT 'ID',
-  `spaceID` int unsigned NOT NULL DEFAULT '0' COMMENT '空间ID',
-  `repoID` int unsigned NOT NULL DEFAULT '0' COMMENT '仓库ID',
-  `name` varchar(50) NOT NULL DEFAULT '' COMMENT '名称',
-  `key` varchar(50) NOT NULL DEFAULT '' COMMENT '变量键',
-  `value` text COMMENT '变量值',
-  `scope` varchar(30) NOT NULL DEFAULT 'system' COMMENT '变量作用域',
-  `type` varchar(30) NOT NULL DEFAULT 'plain' COMMENT 'plain（明文）|cipher(密文)',
-  `desc` varchar(500) NOT NULL DEFAULT '' COMMENT '详情',
-  `createdBy` varchar(30) NOT NULL DEFAULT '' COMMENT '由谁创建',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  `editedBy` varchar(30) NOT NULL DEFAULT '' COMMENT '由谁编辑',
-  `editedDate` datetime DEFAULT NULL COMMENT '编辑时间',
-  `deleted` tinyint unsigned NOT NULL DEFAULT '0' COMMENT '是否删除',
-  PRIMARY KEY (`id`),
-  UNIQUE KEY `uk_spaceID_repoID_name` (`spaceID`,`repoID`,`name`),
-  UNIQUE KEY `uk_key` (`key`)
-) ENGINE=InnoDB COMMENT='凭证表';
 CREATE TABLE `zt_acl` (
   `id` int unsigned NOT NULL AUTO_INCREMENT,
   `account` varchar(30) NOT NULL DEFAULT '',
@@ -1505,7 +1505,7 @@ CREATE TABLE `zt_apitoken` (
   `lastUsedDate` datetime DEFAULT NULL COMMENT '最近使用时间',
   `createdBy` varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
   `createdDate` datetime NOT NULL COMMENT '创建时间',
-  `version` int unsigned NOT NULL DEFAULT 1 COMMENT '记录版本',
+  `version` int unsigned NOT NULL DEFAULT '1' COMMENT '记录版本',
   PRIMARY KEY (`id`),
   UNIQUE KEY `apitoken_hash` (`hash`),
   KEY `apitoken_account_revokedDate` (`account`,`revokedDate`)
@@ -2096,7 +2096,7 @@ CREATE TABLE `zt_chart` (
   `fields` mediumtext,
   `langs` text,
   `sql` mediumtext,
-  `prompt` text DEFAULT NULL COMMENT '生成SQL的自然语言描述',
+  `prompt` text COMMENT '生成SQL的自然语言描述',
   `duckdbSql` mediumtext,
   `version` varchar(10) NOT NULL DEFAULT '1',
   `stage` varchar(10) NOT NULL DEFAULT 'draft',
@@ -2248,7 +2248,7 @@ CREATE TABLE `zt_dataview` (
   `driver` varchar(10) NOT NULL DEFAULT 'mysql',
   `view` varchar(57) NOT NULL DEFAULT '',
   `sql` text,
-  `prompt` text DEFAULT NULL COMMENT '生成SQL的自然语言描述',
+  `prompt` text COMMENT '生成SQL的自然语言描述',
   `duckdbSql` mediumtext,
   `fields` text,
   `langs` text,
@@ -3550,6 +3550,64 @@ CREATE TABLE `zt_object` (
   `deleted` tinyint unsigned NOT NULL DEFAULT '0',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
+CREATE TABLE `zt_olapchange` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '自增主键',
+  `captureEpoch` bigint unsigned NOT NULL DEFAULT '0' COMMENT '捕获周期',
+  `sourceTable` varchar(64) NOT NULL DEFAULT '' COMMENT '同步逻辑表名',
+  `sourceID` bigint unsigned NOT NULL DEFAULT '0' COMMENT '业务行主键',
+  `operation` char(1) NOT NULL DEFAULT '' COMMENT '操作：U更新，D删除',
+  `createdAt` datetime NOT NULL COMMENT '记录创建时间',
+  PRIMARY KEY (`id`),
+  KEY `capture_source_id` (`captureEpoch`,`sourceTable`,`id`)
+) ENGINE=InnoDB COMMENT='OLAP更新删除变更队列';
+CREATE TABLE `zt_olapsync` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '自增主键',
+  `sourceTable` varchar(64) NOT NULL DEFAULT '' COMMENT '同步逻辑表名',
+  `sourceType` varchar(16) NOT NULL DEFAULT 'builtin' COMMENT '来源类型：builtin|workflow',
+  `enabledPolicy` varchar(16) NOT NULL DEFAULT 'disabled' COMMENT '启用策略：core|on_demand|disabled|forbidden',
+  `triggerState` varchar(16) NOT NULL DEFAULT 'absent' COMMENT '触发器状态：absent|requested|installed|removing|error',
+  `triggerNames` text COMMENT '触发器及函数名称 JSON',
+  `schemaVersion` int NOT NULL DEFAULT '1' COMMENT '同步结构版本',
+  `schemaHash` char(64) NOT NULL DEFAULT '' COMMENT '来源表结构哈希',
+  `watermarkID` bigint unsigned NOT NULL DEFAULT '0' COMMENT '增量同步 ID 水位',
+  `activeGeneration` bigint unsigned NOT NULL DEFAULT '0' COMMENT '当前已发布 Manifest 版本',
+  `status` varchar(16) NOT NULL DEFAULT 'idle' COMMENT '同步状态：idle|queued|running|ready|failed',
+  `leaseOwner` varchar(128) DEFAULT NULL COMMENT '当前同步租约持有者',
+  `leaseEnd` datetime DEFAULT NULL COMMENT '同步租约到期时间',
+  `lastErrorCode` varchar(64) DEFAULT NULL COMMENT '最近失败错误码',
+  `lastError` text COMMENT '最近失败错误信息',
+  `lastSuccessAt` datetime DEFAULT NULL COMMENT '最近成功同步时间',
+  `lastFullAt` datetime DEFAULT NULL COMMENT '最近全量同步时间',
+  `editedDate` datetime NOT NULL COMMENT '更新时间',
+  `version` int NOT NULL DEFAULT '1' COMMENT '乐观锁版本号',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `sourceTable` (`sourceTable`)
+) ENGINE=InnoDB;
+CREATE TABLE `zt_olapsyncrun` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '自增主键',
+  `runID` char(36) NOT NULL DEFAULT '' COMMENT '同步运行唯一标识',
+  `triggerType` varchar(16) NOT NULL DEFAULT 'manual' COMMENT '触发方式：manual|cron',
+  `status` varchar(16) NOT NULL DEFAULT 'queued' COMMENT '运行状态：queued|running|success|failed',
+  `items` text COMMENT '分表执行进度 JSON',
+  `totalTables` int NOT NULL DEFAULT '0' COMMENT '总表数',
+  `completedTables` int NOT NULL DEFAULT '0' COMMENT '已完成表数',
+  `failedTables` int NOT NULL DEFAULT '0' COMMENT '失败表数',
+  `currentTable` varchar(64) NOT NULL DEFAULT '' COMMENT '当前处理表',
+  `currentPhase` varchar(16) NOT NULL DEFAULT '' COMMENT '当前执行阶段',
+  `processedRows` bigint unsigned NOT NULL DEFAULT '0' COMMENT '已处理行数',
+  `errorCode` varchar(64) DEFAULT NULL COMMENT '失败错误码',
+  `errorMessage` text COMMENT '失败错误信息',
+  `startedBy` varchar(30) NOT NULL DEFAULT '' COMMENT '触发人',
+  `nodeID` varchar(64) NOT NULL DEFAULT '' COMMENT '执行节点标识',
+  `startedDate` datetime DEFAULT NULL COMMENT '开始时间',
+  `finishedDate` datetime DEFAULT NULL COMMENT '结束时间',
+  `createdDate` datetime NOT NULL COMMENT '创建时间',
+  `editedDate` datetime NOT NULL COMMENT '更新时间',
+  `version` int NOT NULL DEFAULT '1' COMMENT '乐观锁版本号',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `runID` (`runID`),
+  KEY `status_createdDate` (`status`,`createdDate`)
+) ENGINE=InnoDB;
 CREATE TABLE `zt_opportunity` (
   `id` int unsigned NOT NULL AUTO_INCREMENT,
   `project` int unsigned NOT NULL DEFAULT '0',
@@ -3713,7 +3771,7 @@ CREATE TABLE `zt_pivotspec` (
   `name` text,
   `desc` text,
   `sql` text,
-  `prompt` text DEFAULT NULL COMMENT '生成SQL的自然语言描述',
+  `prompt` text COMMENT '生成SQL的自然语言描述',
   `duckdbSql` mediumtext,
   `fields` text,
   `langs` text,
@@ -4156,86 +4214,6 @@ CREATE TABLE `zt_queueexec` (
   PRIMARY KEY (`id`),
   KEY `queueID_attempt` (`queueID`,`attempt`)
 ) ENGINE=InnoDB COMMENT='任务队列执行记录表';
-CREATE TABLE `zt_servernode` (
-  `id` int unsigned NOT NULL AUTO_INCREMENT COMMENT '节点记录ID，自增主键',
-  `nodeID` varchar(64) NOT NULL DEFAULT '' COMMENT '节点唯一标识，也用于控制类保留节点',
-  `nodeType` varchar(16) NOT NULL DEFAULT 'runtime' COMMENT '节点类型：runtime运行时节点，control控制节点，consumer消费节点',
-  `instanceID` varchar(64) NOT NULL DEFAULT '' COMMENT '节点实例标识',
-  `bootID` varchar(64) NOT NULL DEFAULT '' COMMENT '节点本次启动标识',
-  `tokenHash` char(64) NOT NULL DEFAULT '' COMMENT '租约持有者标识的哈希值',
-  `heartbeatTime` datetime DEFAULT NULL COMMENT '节点最近心跳时间',
-  `state` varchar(16) NOT NULL DEFAULT 'active' COMMENT '节点状态：active活动，stopped停止',
-  `role` varchar(32) NOT NULL DEFAULT '' COMMENT '节点角色：scheduler调度器，consumer消费者，web网页执行，runtime新运行时',
-  `leaderEnd` datetime DEFAULT NULL COMMENT '节点租约或领导权到期时间',
-  `profileVersion` int NOT NULL DEFAULT '0' COMMENT '节点配置版本号',
-  `profileDigest` char(64) NOT NULL DEFAULT '' COMMENT '节点配置摘要',
-  `profileData` mediumtext COMMENT '节点配置数据',
-  `profileTime` datetime DEFAULT NULL COMMENT '节点配置更新时间',
-  `startedDate` datetime DEFAULT NULL COMMENT '节点启动时间',
-  `version` varchar(32) NOT NULL DEFAULT '' COMMENT '节点记录乐观锁版本号',
-  `editedDate` datetime NOT NULL COMMENT '节点记录最后更新时间',
-  PRIMARY KEY (`id`),
-  UNIQUE KEY `nodeID` (`nodeID`),
-  KEY `nodeType_profile` (`nodeType`,`profileTime`)
-) ENGINE=InnoDB COMMENT='服务节点与任务租约表';
-CREATE TABLE `zt_olapsync` (
-  `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '自增主键',
-  `sourceTable` varchar(64) NOT NULL DEFAULT '' COMMENT '同步逻辑表名',
-  `sourceType` varchar(16) NOT NULL DEFAULT 'builtin' COMMENT '来源类型：builtin|workflow',
-  `enabledPolicy` varchar(16) NOT NULL DEFAULT 'disabled' COMMENT '启用策略：core|on_demand|disabled|forbidden',
-  `triggerState` varchar(16) NOT NULL DEFAULT 'absent' COMMENT '触发器状态：absent|requested|installed|removing|error',
-  `triggerNames` text DEFAULT NULL COMMENT '触发器及函数名称 JSON',
-  `schemaVersion` int NOT NULL DEFAULT 1 COMMENT '同步结构版本',
-  `schemaHash` char(64) NOT NULL DEFAULT '' COMMENT '来源表结构哈希',
-  `watermarkID` bigint unsigned NOT NULL DEFAULT 0 COMMENT '增量同步 ID 水位',
-  `activeGeneration` bigint unsigned NOT NULL DEFAULT 0 COMMENT '当前已发布 Manifest 版本',
-  `status` varchar(16) NOT NULL DEFAULT 'idle' COMMENT '同步状态：idle|queued|running|ready|failed',
-  `leaseOwner` varchar(128) DEFAULT NULL COMMENT '当前同步租约持有者',
-  `leaseEnd` datetime DEFAULT NULL COMMENT '同步租约到期时间',
-  `lastErrorCode` varchar(64) DEFAULT NULL COMMENT '最近失败错误码',
-  `lastError` text COMMENT '最近失败错误信息',
-  `lastSuccessAt` datetime DEFAULT NULL COMMENT '最近成功同步时间',
-  `lastFullAt` datetime DEFAULT NULL COMMENT '最近全量同步时间',
-  `editedDate` datetime NOT NULL COMMENT '更新时间',
-  `version` int NOT NULL DEFAULT 1 COMMENT '乐观锁版本号',
-  PRIMARY KEY (`id`),
-  UNIQUE KEY `sourceTable` (`sourceTable`)
-) ENGINE=InnoDB;
-CREATE TABLE `zt_olapsyncrun` (
-  `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '自增主键',
-  `runID` char(36) NOT NULL DEFAULT '' COMMENT '同步运行唯一标识',
-  `triggerType` varchar(16) NOT NULL DEFAULT 'manual' COMMENT '触发方式：manual|cron',
-  `status` varchar(16) NOT NULL DEFAULT 'queued' COMMENT '运行状态：queued|running|success|failed',
-  `items` text COMMENT '分表执行进度 JSON',
-  `totalTables` int NOT NULL DEFAULT '0' COMMENT '总表数',
-  `completedTables` int NOT NULL DEFAULT '0' COMMENT '已完成表数',
-  `failedTables` int NOT NULL DEFAULT '0' COMMENT '失败表数',
-  `currentTable` varchar(64) NOT NULL DEFAULT '' COMMENT '当前处理表',
-  `currentPhase` varchar(16) NOT NULL DEFAULT '' COMMENT '当前执行阶段',
-  `processedRows` bigint unsigned NOT NULL DEFAULT '0' COMMENT '已处理行数',
-  `errorCode` varchar(64) DEFAULT NULL COMMENT '失败错误码',
-  `errorMessage` text COMMENT '失败错误信息',
-  `startedBy` varchar(30) NOT NULL DEFAULT '' COMMENT '触发人',
-  `nodeID` varchar(64) NOT NULL DEFAULT '' COMMENT '执行节点标识',
-  `startedDate` datetime DEFAULT NULL COMMENT '开始时间',
-  `finishedDate` datetime DEFAULT NULL COMMENT '结束时间',
-  `createdDate` datetime NOT NULL COMMENT '创建时间',
-  `editedDate` datetime NOT NULL COMMENT '更新时间',
-  `version` int NOT NULL DEFAULT '1' COMMENT '乐观锁版本号',
-  PRIMARY KEY (`id`),
-  UNIQUE KEY `runID` (`runID`),
-  KEY `status_createdDate` (`status`,`createdDate`)
-) ENGINE=InnoDB;
-CREATE TABLE `zt_olapchange` (
-  `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '自增主键',
-  `captureEpoch` bigint unsigned NOT NULL DEFAULT '0' COMMENT '捕获周期',
-  `sourceTable` varchar(64) NOT NULL DEFAULT '' COMMENT '同步逻辑表名',
-  `sourceID` bigint unsigned NOT NULL DEFAULT '0' COMMENT '业务行主键',
-  `operation` char(1) NOT NULL DEFAULT '' COMMENT '操作：U更新，D删除',
-  `createdAt` datetime NOT NULL COMMENT '记录创建时间',
-  PRIMARY KEY (`id`),
-  KEY `capture_source_id` (`captureEpoch`,`sourceTable`,`id`)
-) ENGINE=InnoDB COMMENT='OLAP更新删除变更队列';
 CREATE TABLE `zt_relation` (
   `id` int unsigned NOT NULL AUTO_INCREMENT,
   `project` int unsigned NOT NULL DEFAULT '0',
@@ -4672,6 +4650,28 @@ CREATE TABLE `zt_searchindex` (
   KEY `addedDate` (`addedDate`),
   FULLTEXT KEY `title_content` (`title`,`content`)
 ) ENGINE=InnoDB;
+CREATE TABLE `zt_servernode` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT COMMENT '节点记录ID，自增主键',
+  `nodeID` varchar(64) NOT NULL DEFAULT '' COMMENT '节点唯一标识，也用于控制类保留节点',
+  `nodeType` varchar(16) NOT NULL DEFAULT 'runtime' COMMENT '节点类型：runtime运行时节点，control控制节点，consumer消费节点',
+  `instanceID` varchar(64) NOT NULL DEFAULT '' COMMENT '节点实例标识',
+  `bootID` varchar(64) NOT NULL DEFAULT '' COMMENT '节点本次启动标识',
+  `tokenHash` char(64) NOT NULL DEFAULT '' COMMENT '租约持有者标识的哈希值',
+  `heartbeatTime` datetime DEFAULT NULL COMMENT '节点最近心跳时间',
+  `state` varchar(16) NOT NULL DEFAULT 'active' COMMENT '节点状态：active活动，stopped停止',
+  `role` varchar(32) NOT NULL DEFAULT '' COMMENT '节点角色：scheduler调度器，consumer消费者，web网页执行，runtime新运行时',
+  `leaderEnd` datetime DEFAULT NULL COMMENT '节点租约或领导权到期时间',
+  `profileVersion` int NOT NULL DEFAULT '0' COMMENT '节点配置版本号',
+  `profileDigest` char(64) NOT NULL DEFAULT '' COMMENT '节点配置摘要',
+  `profileData` mediumtext COMMENT '节点配置数据',
+  `profileTime` datetime DEFAULT NULL COMMENT '节点配置更新时间',
+  `startedDate` datetime DEFAULT NULL COMMENT '节点启动时间',
+  `version` varchar(32) NOT NULL DEFAULT '' COMMENT '节点记录乐观锁版本号',
+  `editedDate` datetime NOT NULL COMMENT '节点记录最后更新时间',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `nodeID` (`nodeID`),
+  KEY `nodeType_profile` (`nodeType`,`profileTime`)
+) ENGINE=InnoDB COMMENT='服务节点与任务租约表';
 CREATE TABLE `zt_serverroom` (
   `id` int unsigned NOT NULL AUTO_INCREMENT,
   `name` varchar(128) NOT NULL DEFAULT '',
