@@ -4002,50 +4002,53 @@ class super
      */
     public function __get(string $key)
     {
-        if($this->scope == 'post')
+        if($this->scope == 'post')   return $_POST[$key]   ?? false;
+        if($this->scope == 'get')    return $_GET[$key]    ?? false;
+        if($this->scope == 'cookie') return $_COOKIE[$key] ?? false;
+        if($this->scope == 'env')    return $_ENV[$key]    ?? false;
+        if($this->scope == 'global') return $GLOBALS[$key] ?? false;
+        if($this->scope == 'server')
         {
-            if(isset($_POST[$key])) return $_POST[$key];
-            return false;
+            if($key == 'ajax') return isset($_SERVER['HTTP_X_REQUESTED_WITH']);
+            return $_SERVER[$key] ?? $_SERVER[strtoupper($key)] ?? false;
         }
-        elseif($this->scope == 'get')
-        {
-            if(isset($_GET[$key])) return $_GET[$key];
-            return false;
-        }
-        elseif($this->scope == 'server')
-        {
-            if($key == 'ajax') return isset($_SERVER['HTTP_X_REQUESTED_WITH']) ? true : false;
-            if(isset($_SERVER[$key])) return $_SERVER[$key];
-            $key = strtoupper($key);
-            if(isset($_SERVER[$key])) return $_SERVER[$key];
-            return false;
-        }
-        elseif($this->scope == 'cookie')
-        {
-            if(isset($_COOKIE[$key])) return $_COOKIE[$key];
-            return false;
-        }
-        elseif($this->scope == 'session')
+        if($this->scope == 'session')
         {
             $tab = $this->tab;
             if($tab and isset($_SESSION["app-$tab"][$key])) return $_SESSION["app-$tab"][$key];
-            if(isset($_SESSION[$key])) return $_SESSION[$key];
-            return false;
+            return $_SESSION[$key] ?? false;
         }
-        elseif($this->scope == 'env')
+        return false;
+    }
+
+    /**
+     * 超级变量的魔术方法，判断指定的超级全局变量是否已设置。
+     * The magic isset method.
+     *
+     * @param  string $key    the key
+     * @access public
+     * @return bool
+     */
+    public function __isset(string $key): bool
+    {
+        if($this->scope == 'post')   return isset($_POST[$key]);
+        if($this->scope == 'get')    return isset($_GET[$key]);
+        if($this->scope == 'cookie') return isset($_COOKIE[$key]);
+        if($this->scope == 'env')    return isset($_ENV[$key]);
+        if($this->scope == 'global') return isset($GLOBALS[$key]);
+        if($this->scope == 'server')
         {
-            if(isset($_ENV[$key])) return $_ENV[$key];
-            return false;
+            if($key == 'ajax') return isset($_SERVER['HTTP_X_REQUESTED_WITH']);
+            if(isset($_SERVER[$key])) return true;
+            return isset($_SERVER[strtoupper($key)]);
         }
-        elseif($this->scope == 'global')
+        if($this->scope == 'session')
         {
-            if(isset($GLOBALS[$key])) return $GLOBALS[$key];
-            return false;
+            $tab = $this->tab;
+            if($tab and isset($_SESSION["app-$tab"][$key])) return true;
+            return isset($_SESSION[$key]);
         }
-        else
-        {
-            return false;
-        }
+        return false;
     }
 
     /**
