@@ -361,22 +361,6 @@ class blockZen extends block
         $apiURL    = $this->config->vision == 'gitfox' || $this->config->edition == 'gitfox' ? $this->config->admin->dynamicAPIURL : sprintf($this->config->admin->dynamicAPIURL, $this->config->version);
         $result    = json_decode(preg_replace('/[[:cntrl:]]/mu', '', common::http($apiURL)));
 
-        /*
-          TODO【区块-禅道动态-接口响应防御】
-          现状：HTTP 响应只解码一次，随后直接按对象读取 data、zentaosalon、publicclass、release；远端返回双层 JSON 或字段类型异常时会产生 PHP warning，并导致动态区块为空。
-          设计（伪代码）：
-            $data = is_object($result) ? $result->data : null;
-            if(is_string($data)) $data = json_decode($data);                 // 二次解码失败时按空数据处理
-            if(is_object($data))
-            {
-                zentaosalon/publicclass 为字符串时解码为对象，非法或缺少 time 时忽略该项
-                release 为字符串时解码为数组，逐项将字符串解码为对象，非法项只跳过该项
-            }
-          备注：
-            - 解码结果不仅要判空，还要校验最终类型，避免字符串或数组继续触发属性访问警告。
-            - 单个 release 项异常不得影响其他发布动态或整个区块渲染。
-        */
-
         /* 请求超过一定时间后判断为网络请求缓慢。 */
         if(microtime(true) - $startTime > $this->config->timeout / 1000) $this->session->set('isSlowNetwork', true);
 
@@ -394,14 +378,6 @@ class blockZen extends block
             }
 
             /* 如果存在活动时间大于当前时间的禅道公开课的动态，则次优先展示此类动态。 */
-            /*
-              TODO【区块-禅道动态-公开课时间判断】
-              现状：公开课分支错误使用 zentaosalon->time 判断有效期，zentaosalon 缺失或结构异常时会产生 PHP warning。
-              设计（伪代码）：
-                ... if(publicclass 数据有效 && time() < strtotime(publicclass->time)) 展示公开课 ...
-              备注：
-                - 仅改成本项自身时间；非法时间按不展示处理。
-            */
             if(!empty($data->publicclass) && time() < strtotime($data->zentaosalon->time))
             {
                 $data->publicclass->title     = $this->lang->block->zentaodynamic->publicclass;
