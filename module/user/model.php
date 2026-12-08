@@ -206,13 +206,13 @@ class userModel extends model
      *
      * @param  string $params
      * @param  string $fields
-     * @param  bool   $followShowOutside
+     * @param  bool   $showOutside
      * @access public
      * @return array
      */
-    public function getList(string $params = 'nodeleted', string $fields = '*', bool $followShowOutside = true): array
+    public function getList(string $params = 'nodeleted', string $fields = '*', bool $showOutside = true): array
     {
-        $showAll = strpos($params, 'all') !== false || ($followShowOutside && !empty($this->config->user->showOutside));
+        $showAll = strpos($params, 'all') !== false || ($showOutside && !empty($this->config->user->showOutside));
         return $this->dao->select($fields)->from(TABLE_USER)
             ->where('1 = 1')
             ->beginIF(!$showAll)->andWhere('type')->eq('inside')->fi()
@@ -268,12 +268,12 @@ class userModel extends model
      * @param  string|array $usersToAppended  account1,account2
      * @param  int          $maxCount
      * @param  string|array $accounts
-     * @param  bool         $followShowOutside
+     * @param  bool         $showOutside
      * @param  bool         $filterVision 是否按当前vision过滤用户，无会话上下文的接口调用（如GitFox成员权限接口）需传false
      * @access public
      * @return array
      */
-    public function getPairs(string $params = '', string|array $usersToAppended = '', int $maxCount = 0, string|array $accounts = '', bool $followShowOutside = true, bool $filterVision = true)
+    public function getPairs(string $params = '', string|array $usersToAppended = '', int $maxCount = 0, string|array $accounts = '', bool $showOutside = true, bool $filterVision = true)
     {
         if(commonModel::isTutorialMode()) return $this->loadModel('tutorial')->getUserPairs();
 
@@ -292,7 +292,7 @@ class userModel extends model
         if(strpos($params, 'pmfirst') !== false) $fields .= ", INSTR(',td,pm,', role) AS roleOrder";
         if(strpos($params, 'devfirst')!== false) $fields .= ", INSTR(',td,pm,qd,qa,dev,', role) AS roleOrder";
         $type     = (strpos($params, 'outside') !== false) ? 'outside' : 'inside';
-        $showAll  = strpos($params, 'all') !== false || ($followShowOutside && !empty($this->config->user->showOutside));
+        $showAll  = strpos($params, 'all') !== false || ($showOutside && !empty($this->config->user->showOutside));
         $orderBy  = (strpos($params, 'first')   !== false) ? 'roleOrder DESC, account' : 'account';
         $keyField = (strpos($params, 'useid')   !== false) ? 'id' : "account";
 
