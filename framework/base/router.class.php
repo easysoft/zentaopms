@@ -4002,50 +4002,23 @@ class super
      */
     public function __get(string $key)
     {
-        if($this->scope == 'post')
+        if($this->scope == 'post')   return $_POST[$key]   ?? false;
+        if($this->scope == 'get')    return $_GET[$key]    ?? false;
+        if($this->scope == 'cookie') return $_COOKIE[$key] ?? false;
+        if($this->scope == 'env')    return $_ENV[$key]    ?? false;
+        if($this->scope == 'global') return $GLOBALS[$key] ?? false;
+        if($this->scope == 'server')
         {
-            if(isset($_POST[$key])) return $_POST[$key];
-            return false;
+            if($key == 'ajax') return isset($_SERVER['HTTP_X_REQUESTED_WITH']);
+            return $_SERVER[$key] ?? $_SERVER[strtoupper($key)] ?? false;
         }
-        elseif($this->scope == 'get')
-        {
-            if(isset($_GET[$key])) return $_GET[$key];
-            return false;
-        }
-        elseif($this->scope == 'server')
-        {
-            if($key == 'ajax') return isset($_SERVER['HTTP_X_REQUESTED_WITH']) ? true : false;
-            if(isset($_SERVER[$key])) return $_SERVER[$key];
-            $key = strtoupper($key);
-            if(isset($_SERVER[$key])) return $_SERVER[$key];
-            return false;
-        }
-        elseif($this->scope == 'cookie')
-        {
-            if(isset($_COOKIE[$key])) return $_COOKIE[$key];
-            return false;
-        }
-        elseif($this->scope == 'session')
+        if($this->scope == 'session')
         {
             $tab = $this->tab;
             if($tab and isset($_SESSION["app-$tab"][$key])) return $_SESSION["app-$tab"][$key];
-            if(isset($_SESSION[$key])) return $_SESSION[$key];
-            return false;
+            return $_SESSION[$key] ?? false;
         }
-        elseif($this->scope == 'env')
-        {
-            if(isset($_ENV[$key])) return $_ENV[$key];
-            return false;
-        }
-        elseif($this->scope == 'global')
-        {
-            if(isset($GLOBALS[$key])) return $GLOBALS[$key];
-            return false;
-        }
-        else
-        {
-            return false;
-        }
+        return false;
     }
 
     /**
