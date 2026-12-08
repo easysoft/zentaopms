@@ -1028,7 +1028,7 @@ class storyModel extends model
             if($story->reviewers != $oldStory->reviewers)
             {
                 $oldStatus = $story->status;
-                $this->doUpdateReviewer($storyID, $story);
+                $this->doUpdateReviewer($storyID, $story, $oldStory);
                 if($story->status != $oldStatus) $this->dao->update(TABLE_STORY)->set('status')->eq($story->status)->where('id')->eq($storyID)->exec();
                 if($story->status == 'active')   $story->finalResult = $story->status;
             }
@@ -5005,19 +5005,13 @@ class storyModel extends model
      *
      * @param  int       $storyID
      * @param  object    $story
+     * @param  object    $oldStory
      * @access protected
      * @return void
      */
-    public function doUpdateReviewer(int $storyID, object $story): void
+    public function doUpdateReviewer(int $storyID, object $story, ?object $oldStory = null): void
     {
-        /* TODO
-         *
-         * bug#77751 孪生需求重新提交评审报错
-         * 这里查的oldStory是已经被更新后的story了，不是提交表单前的story。
-         * 将真实的oldStory通过参数传递过来，并在这里做兼容处理。
-         *
-         */
-        $oldStory = $this->fetchByID($storyID);
+        $oldStory = !empty($oldStory) ? $oldStory : $this->fetchByID($storyID);
         if(empty($oldStory)) return;
 
         $oldReviewer  = $this->getReviewerPairs($storyID, $oldStory->version);
@@ -5058,6 +5052,7 @@ class storyModel extends model
             {
                 foreach($twins as $twinID)
                 {
+                    if($twinID == $storyID) continue;
                     $reviewData->story = $twinID;
                     $this->dao->insert(TABLE_STORYREVIEW)->data($reviewData)->exec();
                 }
