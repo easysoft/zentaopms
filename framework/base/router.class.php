@@ -4049,6 +4049,36 @@ class super
     }
 
     /**
+     * 超级变量的魔术方法，判断指定的超级全局变量是否已设置。
+     * The magic isset method.
+     *
+     * @param  string $key    the key
+     * @access public
+     * @return bool
+     */
+    public function __isset(string $key): bool
+    {
+        if($this->scope == 'post')   return isset($_POST[$key]);
+        if($this->scope == 'get')    return isset($_GET[$key]);
+        if($this->scope == 'cookie') return isset($_COOKIE[$key]);
+        if($this->scope == 'env')    return isset($_ENV[$key]);
+        if($this->scope == 'global') return isset($GLOBALS[$key]);
+        if($this->scope == 'server')
+        {
+            if($key == 'ajax') return isset($_SERVER['HTTP_X_REQUESTED_WITH']);
+            if(isset($_SERVER[$key])) return true;
+            return isset($_SERVER[strtoupper($key)]);
+        }
+        if($this->scope == 'session')
+        {
+            $tab = $this->tab;
+            if($tab and isset($_SESSION["app-$tab"][$key])) return true;
+            return isset($_SESSION[$key]);
+        }
+        return false;
+    }
+
+    /**
      * 打印变量的详细结构。
      * Print the structure.
      *
