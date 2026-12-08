@@ -13,7 +13,10 @@ cid=0
 - 步骤4：执行用例列表首参 @rnd-execution-testcase-6
 - 步骤5：产品需求列表视图产品 @rnd-product-browse-1
 - 步骤6：地盘 Bug 列表非 ID 首参 @rnd-my-bug-0
-- 步骤7：切换到运营界面 @lite-execution-bug-6
+- 步骤7：反馈管理页全部产品 @rnd-feedback-admin-0
+- 步骤8：反馈管理页指定产品 @rnd-feedback-admin-3
+- 步骤9：工单列表指定产品 @rnd-ticket-browse-3
+- 步骤10：切换到运营界面 @lite-execution-bug-6
 
 */
 
@@ -43,6 +46,13 @@ $app->session->product        = 2;
 r($commonTest->getPageSourceKeyTest('product', 'browse', array(0))) && p() && e('rnd-product-browse-1');
 
 r($commonTest->getPageSourceKeyTest('my', 'bug', array('browse'))) && p() && e('rnd-my-bug-0');
+
+$app->control->view->productID = 'all';
+r($commonTest->getPageSourceKeyTest('feedback', 'admin', array('wait'))) && p() && e('rnd-feedback-admin-0');
+
+$app->control->view->productID = 3;
+r($commonTest->getPageSourceKeyTest('feedback', 'admin', array('wait'))) && p() && e('rnd-feedback-admin-3');
+r($commonTest->getPageSourceKeyTest('ticket', 'browse', array('wait'))) && p() && e('rnd-ticket-browse-3');
 
 $config->vision = 'lite';
 r($commonTest->getPageSourceKeyTest('execution', 'bug', array(6))) && p() && e('lite-execution-bug-6');
