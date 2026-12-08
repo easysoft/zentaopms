@@ -13,12 +13,9 @@ namespace zin;
 
 if(!$longBlock)
 {
-    /* TODO
-     *
-     * story#85665 指派给我的需求区块，优先级的宽度需要缩减
-     * 去掉标题居左，并且设置对应的宽度
-     *
-     */
+    $config->block->story->dtable->fieldList['title']['width'] = 400;
+    $config->block->story->dtable->fieldList['pri']['width']   = 70;
+    unset($config->block->story->dtable->fieldList['title']['flex']);
     unset($config->block->story->dtable->fieldList['status']);
     unset($config->block->story->dtable->fieldList['category']);
     unset($config->block->story->dtable->fieldList['estimate']);
