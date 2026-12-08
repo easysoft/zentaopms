@@ -4193,7 +4193,7 @@ EOF;
     // 参照：commonModel::getWorkspaceInfo 中读取 $app->cookie、$app->tab 的写法
     // 处理流程（伪代码）：
     //   global $app; $view = $app->control->view ?? null;
-    //   execution -> $view->executionID；product -> $view->productID；
+    //   execution -> $view->executionID；product、feedback、ticket -> $view->productID；
     //   project -> $view->projectID；program -> $view->programID；
     //   bug、testcase -> $app->session->product；
     //   其他模块 -> 0。
@@ -4215,17 +4215,7 @@ EOF;
         $view = $app->control->view ?? null;
 
         if($module === 'execution') return (int)($view->executionID ?? 0);
-        /*
-         * TODO【反馈与工单来源键取页面生效产品】
-         * 改动：反馈列表、反馈管理页与工单列表的来源 ID 取页面生效产品，不再固定为 0。
-         * 逻辑：三个页面首参均为浏览类型，getPageSourceId() 当前只处理 product、execution 等模块，反馈与工单会落到末尾返回 0，导致不同产品共用来源键。
-         * 设计（伪代码）：
-         *   $view = $app->control->view ?? null;
-         *   if(in_array($module, array('product', 'feedback', 'ticket'), true)) return (int)($view->productID ?? 0);
-         *   // 反馈与工单控制层已将 URL 参数、会话回退与 all 合并后的产品写入 view->productID；all 经 (int) 转换得到 0。
-         * 影响：getPageSourceKey() 的反馈与工单结果、pagebase 输出的 window.config.sourceKey、X-ZIN-Source 请求头与自动保存存储键；复制、编辑、变更、批量创建不受影响。
-         */
-        if($module === 'product')   return (int)($view->productID ?? 0);
+        if(in_array($module, array('product', 'feedback', 'ticket'), true)) return (int)($view->productID ?? 0);
         if($module === 'project')   return (int)($view->projectID ?? 0);
         if($module === 'program')   return (int)($view->programID ?? 0);
         if(in_array($module, array('bug', 'testcase'), true)) return (int)($app->session->product ?? 0);
