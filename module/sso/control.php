@@ -202,23 +202,6 @@ class sso extends control
     }
 
     /**
-     * Get the link to the Feishu single sign-on configuration.
-     *
-     * @access public
-     * @return void
-     */
-    public function getFeishuSSO()
-    {
-        $httpType = ((isset($_SERVER['HTTPS']) and $_SERVER['HTTPS'] == 'on') or (isset($_SERVER['HTTP_X_FORWARDED_PROTO']) and $_SERVER['HTTP_X_FORWARDED_PROTO'] == 'https')) ? 'https://' : 'http://';
-        $applicationHome = $httpType . $_SERVER['HTTP_HOST'] . $this->createLink('sso', 'feishuAuthen');
-        $redirectLink    = $httpType . $_SERVER['HTTP_HOST'] . $this->createLink('sso', 'feishuLogin');
-
-        echo $this->lang->sso->homeURL . $applicationHome;
-        echo '<br>';
-        echo $this->lang->sso->redirectURL . $redirectLink;
-    }
-
-    /**
      * Get the pre-authorization code for Feishu code.
      *
      * @access public
