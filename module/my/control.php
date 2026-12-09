@@ -1810,23 +1810,32 @@ class my extends control
      * Ajax: 切换界面.
      * Switch vision by ajax.
      *
-     * @param  string $vision
-     * @param  string $devopsSpace
+     * @param  string $vision 界面类型：lite 运营管理界面|rnd 研发管理界面|or 需求与市场管理界面
+     * @param  string $devopsSpace DevOps空间ID
      * @access public
      * @return void
      */
     public function ajaxSwitchVision(string $vision, string $devopsSpace = '')
     {
-        $_SESSION['vision'] = $vision;
-        $this->loadModel('setting')->setItem("{$this->app->user->account}.common.global.vision", $vision);
-        if(empty($this->config->hideVisionTips)) $this->setting->setItem("{$this->app->user->account}.common.global.hideVisionTips", 1);
-        $this->setting->setItem("{$this->app->user->account}.common.global.devopsSpace", $devopsSpace);
+        $visions = getVisions();
+        if(!isset($visions[$vision]) || !in_array($vision, explode(',', (string)$this->app->user->visions), true)) return $this->sendError($this->lang->error->accessDenied);
+
+        $account     = $this->app->user->account;
+        $devopsSpace = filter_var($devopsSpace, FILTER_VALIDATE_INT, array('options' => array('min_range' => 0)));
+        if($devopsSpace === false) return $this->sendError($this->lang->error->accessDenied);
+        if($devopsSpace && !$this->loadModel('space')->canAccess($devopsSpace, $account)) return $this->sendError($this->lang->error->accessDenied);
+
+        $this->loadModel('setting')->setItem("{$account}.common.global.vision", $vision);
+        $this->setting->setItem("{$account}.common.global.devopsSpace", $devopsSpace);
+        if(empty($this->config->hideVisionTips)) $this->setting->setItem("{$account}.common.global.hideVisionTips", 1);
+
+        $this->app->user->rights = $this->user->authorize($account);
+        $this->session->set('user', $this->app->user);
+        $this->session->set('vision', $vision);
         $this->config->vision = $vision;
 
-        $_SESSION['user']->rights = $this->user->authorize($this->app->user->account);
-
-        setcookie('vision', $vision, $this->config->cookieLife, $this->config->webRoot, '', false, false);
-        setcookie('devopsSpace', $devopsSpace, $this->config->cookieLife, $this->config->webRoot, '', false, false);
+        helper::setcookie('vision', $vision);
+        helper::setcookie('devopsSpace', $devopsSpace);
 
         return $this->send(array('result' => 'success', 'load' => helper::createLink('index', 'index')));
     }
