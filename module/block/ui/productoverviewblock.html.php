@@ -197,6 +197,12 @@ if($block->width == 3)
                         $currentYear . $suffix
                     ),
                     set::placement('bottom-end'),
+                    /* TODO
+                     *
+                     * story#85661 产品总览切换年份时无遮挡
+                     * 这个70宽度无法把全部内容展示全，改成80刚好够。
+                     *
+                     */
                     set::menu(array('style' => array('minWidth' => 70, 'width' => 70))),
                     set::items($items)
                 )
