@@ -969,19 +969,7 @@ class pivotState
      */
     public function getDefaultQueryFilter()
     {
-        /*
-          TODO【透视表-查询筛选器-默认来源】
-          现状：新建查询筛选器没有 from。选下拉或多选下拉时，getFilterOptionUrl 把缺省 from 当成 result，用代号 varN 去 fieldSettings 取 type、object。代号不在结果字段配置里，报 Undefined array key "varN"、"type"、"object"。
-          设计（伪代码）：
-            $filter = 现有默认字段（field、name、type、typeOption、default、items）;
-            $filter['from'] = 'query'; // 新建查询筛选器走 typeOption 取选项
-            return $filter;
-          备注：
-            只作用于点击「添加查询筛选器」生成的 addQueryFilter。已保存的筛选器仍由 saveQueryFilter 写入 from=query。
-            handleQueryFilterDesignAction 在切换类型时把 default 写成空字符串，保持现有行为，本次不改。
-            页面上已经打开、状态里还没有 from 的那一行，重新添加后才会带上 from。
-        */
-        return array('field' => '', 'name' => '', 'type' => 'input', 'typeOption' => '', 'default' => '', 'items' => array());
+        return array('from' => 'query', 'field' => '', 'name' => '', 'type' => 'input', 'typeOption' => '', 'default' => '', 'items' => array());
     }
 
     /**
