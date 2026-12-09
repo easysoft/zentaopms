@@ -514,6 +514,33 @@
         if(nodeData.ui === undefined) nodeData.ui = {};
         nodeData.parent = parentId;
 
+        /*
+          TODO【脑图-节点文本渲染-定位修正】
+          现状：当前使用 `$node.children('.text')` 和 `$node.children('.caption')` 写入内容；
+                实际 DOM 中文本和标题位于 `$node > .wrapper > .text`、`$node > .wrapper > .caption`，不是 `$node` 的直接子元素。
+          设计（伪代码）：
+            $node = $desktop.children('.mindmap-node[data-id="' + nodeData.id + '"]');
+            if($node.length)                                      // 更新已有节点
+            {
+                保持现有 class、data-type、data-parent 更新行为；
+                $wrapper = $node.children('.wrapper');
+                $wrapper.children('.text').text(nodeData.text || '');
+                $wrapper.children('.caption').text(nodeData.caption || '');
+            }
+            else                                                  // 新建节点
+            {
+                使用 nodeTemplate 创建空文本节点并追加到 $desktop；
+                保持现有展开/折叠 class 和 mindmap-has-child 设置；
+                $wrapper = $node.children('.wrapper');
+                $wrapper.children('.text').text(nodeData.text || '');
+                $wrapper.children('.caption').text(nodeData.caption || '');
+                保持现有 bindNodeEvents() 和 nodeData.ui.element 赋值行为；
+            }
+          备注：
+            `.text` 是 `.wrapper` 的子元素，不能使用 `$node.children('.text')`。
+            优先使用 `.children('.wrapper').children('.text')`，避免 `.find('.text')` 未来误匹配节点 HTML 内容中同名的嵌套元素。
+            继续使用 `.text()` 写入纯文本，以保持安全修复后的 XSS 防护行为。
+        */
         var $node = $desktop.children('.mindmap-node[data-id="' + nodeData.id + '"]');
         if($node.length) // updated node existed
         {
