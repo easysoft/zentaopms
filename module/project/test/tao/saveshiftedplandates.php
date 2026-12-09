@@ -23,7 +23,7 @@ cid=0
 - 步骤7：返回任务超出迭代范围的提示属性message @任务5 超出所属迭代范围，已过滤。
 - 步骤8：部分保存成功时返回过滤警告及成功提示
  - 属性result @success
- - 属性warningMessage @任务5 超出所属迭代范围，已过滤。其余对象修改成功
+ - 属性warningMessage @任务5 超出所属迭代范围，已过滤。|其余对象修改成功
 - 步骤9：同批返回两条父级越界提示 @阶段2 作为父级修改后会导致子阶段越界，已过滤。,任务1 作为父级修改后会导致子任务越界，已过滤。
 
 */
@@ -93,5 +93,7 @@ r($projectTest->saveShiftedPlanDatesTest($taskState, 5, 0)) && p('result,probeBe
 r($projectTest->saveShiftedPlanDatesTest($same)) && p('message') && e('没有需要调整的计划日期。'); // 步骤5：日期没有变化
 r($projectTest->saveShiftedPlanDatesTest($extendState, 1, 0)) && p('message') && e('任务2 超出父任务范围，将同步延长父任务的起止时间。'); // 步骤6：同步延长父任务
 r($projectTest->saveShiftedPlanDatesTest($executionFiltered)) && p('message') && e('任务5 超出所属迭代范围，已过滤。'); // 步骤7：返回任务超出迭代范围的提示
-r($projectTest->saveShiftedPlanDatesTest($warningState)) && p('result,warningMessage') && e("success,任务5 超出所属迭代范围，已过滤。\n其余对象修改成功"); // 步骤8：部分保存成功时返回过滤警告及成功提示
+$warningResult = $projectTest->saveShiftedPlanDatesTest($warningState);
+$warningResult['warningMessage'] = str_replace("\n", '|', $warningResult['warningMessage']);
+r($warningResult) && p('result,warningMessage') && e('success,任务5 超出所属迭代范围，已过滤。|其余对象修改成功'); // 步骤8：部分保存成功时返回过滤警告及成功提示
 r(explode("\n", $projectTest->saveShiftedPlanDatesTest($combinedOverflow)['message'])) && p('0,1') && e('阶段2 作为父级修改后会导致子阶段越界，已过滤。,任务1 作为父级修改后会导致子任务越界，已过滤。'); // 步骤9：同批返回两条父级越界提示
