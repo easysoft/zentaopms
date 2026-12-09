@@ -162,7 +162,6 @@ class gantt extends wg
             jsVar('canViewReview',   common::hasPriv('review', 'view')),
             jsVar('canViewTaskList', common::hasPriv('execution', 'task')),
             jsVar('canViewTask',     common::hasPriv('task', 'view')),
-            jsVar('canViewTask',     common::hasPriv('task', 'view')),
             setID('ganttContainer'),
             on::click('.toggle-all-icon')->call('toggleAllTasks'),
             div
