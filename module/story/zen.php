@@ -1043,6 +1043,13 @@ class storyZen extends story
     {
         $productID  = $this->view->productID;
         $branch     = $this->view->branch;
+
+        /* TODO
+         *
+         * bug#77804 多分支产品提交业务需求、用户需求，所属模块列表显示不正确
+         * 创建需求时默认branch为空，为空的branch应该按0来处理。
+         *
+         */
         $optionMenu = $this->tree->getOptionMenu($productID, 'story', 0, $branch === 'all' ? '0' : (string)$branch, 'nodeleted');
 
         $moduleID = $moduleID ? $moduleID : (int)$this->cookie->lastStoryModule;
