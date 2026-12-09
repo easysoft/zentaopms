@@ -1387,7 +1387,8 @@ class codescan extends control
         $repo     = $this->loadModel('repo')->getByID($repoID);
         if(!$repo) $this->sendError($this->lang->codescan->notice->repoNotFound, true);
 
-        $task = $this->codescan->getScanTask($issue->createdByTaskID);
+        $taskID = empty($issue) ? 0 : (int)zget($issue, 'createdByTaskID', 0);
+        $task   = $taskID ? $this->codescan->getScanTask($taskID) : array();
         if(!empty($task)) $task = $this->codescanZen->processTaskData($task, array());
 
         $gitFoxRepos = $this->loadModel('repo')->getGitFoxRepos();
@@ -1399,7 +1400,7 @@ class codescan extends control
         $this->view->task          = empty($task) ? array() : $task;
         $this->view->repoID        = $repoID;
         $this->view->productID     = empty($repo) || empty($repo->product) ? 0 : explode(',', $repo->product)[0];
-        $this->view->fileIssueList = empty($issue) ? array() : $this->codescanZen->getFileIssueList($issue->path, $issue->repoID, $issue->createdByTaskID);
+        $this->view->fileIssueList = empty($issue) || !$taskID ? array() : $this->codescanZen->getFileIssueList($issue->path, $issue->repoID, $taskID);
         $this->view->repoPair      = array_column($gitFoxRepos, 'id', 'serviceProject');
         $this->view->gitFoxRepos   = $gitFoxRepos;
         $this->view->actions       = $issue ? $this->loadModel('action')->getList('codescanissue', $issueID) : array();

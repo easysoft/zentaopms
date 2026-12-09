@@ -59,7 +59,9 @@ if(!empty($issue->payload->snippet))
     $startCol = strlen($matches[0]) + 1;
 }
 
-$ruleContent = common::checkNotCN() ? zget($rule, 'contentEn') : zget($rule, 'content');
+$ruleContent    = common::checkNotCN() ? zget($rule, 'contentEn') : zget($rule, 'content');
+$issueCommit    = $issue->payload->location->commit ?? null;
+$hasIssueCommit = is_object($issueCommit) && !empty($issueCommit->commit_short_id);
 
 detailHeader
 (
@@ -132,7 +134,7 @@ detailBody
                     ) : null
                 )
             ),
-            empty($issue->payload) && empty($issue->payload->location && empty($issue->payload->location->commit)) ? null : div
+            !$hasIssueCommit ? null : div
             (
                 setClass('flex-none'),
                 h::table
@@ -149,14 +151,14 @@ detailBody
                     ),
                     h::tr
                     (
-                        h::td(zget($users, zget($issue->payload->location->commit, 'author', ''))),
-                        h::td(empty($issue->payload->location->commit->committer_date) ? '' : date('Y-m-d', intval($issue->payload->location->commit->committer_date) / 1000)),
+                        h::td(zget($users, zget($issueCommit, 'author', ''))),
+                        h::td(empty($issueCommit->committer_date) ? '' : date('Y-m-d', intval($issueCommit->committer_date) / 1000)),
                         h::td
                         (
                             h::a
                             (
-                                hasPriv('repo', 'revision') ? set::href(createLink('repo', 'revision', "repoID={$repoID}&objectID=0&revision=" . $issue->payload->location->commit->commit_short_id)) : null,
-                                $issue->payload->location->commit->commit_short_id
+                                hasPriv('repo', 'revision') ? set::href(createLink('repo', 'revision', "repoID={$repoID}&objectID=0&revision=" . zget($issueCommit, 'commit_short_id', ''))) : null,
+                                zget($issueCommit, 'commit_short_id', '')
                             )
                         )
                     )
