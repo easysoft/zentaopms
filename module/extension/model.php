@@ -57,7 +57,8 @@ class extensionModel extends model
      */
     public function isValidCode(string $code): bool
     {
-        return preg_match('/^[A-Za-z0-9][A-Za-z0-9_-]{0,29}$/D', $code) === 1;
+        if($code === '' || strlen($code) > 30) return false;
+        return preg_match('/^[A-Za-z0-9](?:[A-Za-z0-9_-]*(?:\.[A-Za-z0-9_-]+)*)?$/D', $code) === 1;
     }
 
     /**
