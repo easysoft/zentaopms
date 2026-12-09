@@ -2132,6 +2132,15 @@ class projectTao extends projectModel
         $extendNames = array_values(array_unique($state['extendNames']));
         if($saved > 0 && $extendNames) $messages[] = sprintf($this->lang->project->shiftExtendParent, $formatTargets($extendNames));
 
+        /*
+          TODO【项目-批量修改计划日期-部分成功提示】
+          现状：部分对象保存成功时，warningMessage 只包含过滤/附加说明，未在末尾说明其余对象已成功。
+          设计（伪代码）：
+            ... 区分 filtered 失败对象与 extendParent 附加说明；
+            saved > 0 且存在 filtered -> 在 warningMessage 最后追加 shiftPartialSuccess；
+            saved > 0 且无 filtered -> 普通成功保持 warningMessage 为空，message 继续返回 saveSuccess。
+          备注：全部过滤仍返回 fail；新增语言项中文为“其余对象修改成功”，并同步维护各语言包。
+        */
         $warningMessage = $saved > 0 ? implode("\n", $messages) : '';
         if($saved === 0)
         {
