@@ -49,26 +49,14 @@ class task extends control
         parse_str($cardPosition, $output);
 
         /*
-         * TODO【创建无执行项目任务时正确识别路由项目并自动使用内部执行】
-         * 现状：APIv2 POST /projects/:projectID/tasks 在预取创建表单时会暂时清空 $_POST，任务控制器读取 $this->post->project 得到空值，后续以 executionID=0 校验权限并跳转到创建执行页面。
-         * 设计（伪代码）：
-         *   $routeProjectID = isset($this->app->routeData['project']) ? (int)$this->app->routeData['project'] : 0;
-         *   $projectID      = (int)($this->post->project ?: $routeProjectID);
-         *   if(empty($executionID) && $projectID)
-         *   {
-         *       $project = $this->project->getByID($projectID);
-         *       if(empty($project->multiple)) $executionID = $this->execution->getNoMultipleID($project->id);
-         *       else return $this->sendError('Need execution id.');
-         *   }
-         * 备注：
-         *   - routeData 保存 APIv2 路由声明的 project=:projectID，预取清空 $_POST 后仍然可用。
-         *   - Web 端没有 routeData['project'] 时继续回退读取 POST 中的 project，保持原有行为。
-         *   - 已传 executionID 时不进入该分支；有执行项目未传 executionID 时继续返回 Need execution id.。
-         *   - 验证标准：无执行项目不传 executionID 创建成功；有执行项目显式传 executionID 创建成功；Web 表单创建保持正常。
+         * 项目创建任务时，无执行项目自动使用内部默认执行；有执行项目必须传 executionID。
+         * When creating a project task, automatically use the internal default execution for a no-execution project, and require executionID for a project with executions.
          */
-        if(empty($executionID) && $this->post->project)
+        $routeProjectID = isset($this->app->routeData['project']) ? (int)$this->app->routeData['project'] : 0;
+        $projectID      = (int)($this->post->project ?: $routeProjectID);
+        if(empty($executionID) && $projectID)
         {
-            $project = $this->project->getByID((int)$this->post->project);
+            $project = $this->project->getByID($projectID);
             if(empty($project->multiple))
             {
                 $executionID = $this->execution->getNoMultipleID($project->id);
