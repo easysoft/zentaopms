@@ -1315,6 +1315,14 @@ class storyZen extends story
 
         $now       = helper::now();
         $fields    = $this->config->story->form->edit;
+
+        /* TODO
+         *
+         * bug#77846 编辑研发需求时修改指派给后直接点变更，需求的“由谁创建”为空
+         * 正常需求编辑表单上有openedBy 并且会提交上来数据，但是这个点变更进行的保存却不提交上来这个数据。
+         * 正常需求编辑表单上的openedBy是禁用的，默认值是创建人，直接在这里将openedBy设置为$oldStory->openedBy。
+         *
+         */
         $storyData = form::data($fields, $storyID)
             ->add('id', $storyID)
             ->add('lastEditedBy', $this->app->user->account)
