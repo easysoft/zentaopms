@@ -522,8 +522,8 @@
                 .toggleClass('mindmap-has-child', !!(nodeData.children && nodeData.children.length))
                 .attr('data-type', nodeData.type)
                 .attr('data-parent', parentId || 'root');
-            $node.children('.text').text(nodeData.text);
-            $node.children('.caption').text(nodeData.caption);
+            $node.children('.wrapper').children('.text').text(nodeData.text || '');
+            $node.children('.wrapper').children('.caption').text(nodeData.caption || '');
         } else // create new node
         {
             $node = $(options.nodeTeamplate.format({
@@ -537,8 +537,8 @@
                .toggleClass('mindmap-expanded', !nodeData.collapesed).appendTo($desktop)
                .toggleClass('mindmap-has-child', !!(nodeData.children && nodeData.children.length));
 
-            $node.children('.text').text(nodeData.text || '');
-            $node.children('.caption').text(nodeData.caption || '');
+            $node.children('.wrapper').children('.text').text(nodeData.text || '');
+            $node.children('.wrapper').children('.caption').text(nodeData.caption || '');
             this.bindNodeEvents($node);
 
             nodeData.ui.element = $node;

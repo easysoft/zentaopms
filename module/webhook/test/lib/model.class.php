@@ -169,6 +169,18 @@ class webhookModelTest extends baseTest
     }
 
     /**
+     * Check if the domain is valid.
+     *
+     * @param  string $domain
+     * @access public
+     * @return bool
+     */
+    public function checkDomainTest(string $domain): bool
+    {
+        return $this->instance->checkDomain($domain);
+    }
+
+    /**
      * Bind Test
      *
      * @param  int   $webhookID

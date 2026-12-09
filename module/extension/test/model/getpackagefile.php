@@ -13,6 +13,7 @@ cid=16464
 - 步骤4：路径分隔符 @0
 - 步骤5：普通用户权限 @/apps/zentao/tmp/extension/zentaopatch.zip
 - 步骤6：超长插件代号 @0
+- 步骤7：带内部点号的插件代号 @/apps/zentao/tmp/extension/plugin.name.zip
 
 */
 
@@ -40,3 +41,6 @@ r($tester->extension->getPackageFile('zentaopatch')) && p() && e('/apps/zentao/t
 // 超长插件代号测试
 $longExtensionName = str_repeat('a', 100);
 r($tester->extension->getPackageFile($longExtensionName)) && p() && e('0'); // 步骤6：超长插件代号
+
+// 带内部点号的插件代号
+r($tester->extension->getPackageFile('plugin.name')) && p() && e('/apps/zentao/tmp/extension/plugin.name.zip'); // 步骤7：带内部点号的插件代号
