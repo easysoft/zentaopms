@@ -108,5 +108,5 @@ $lang->webhook->error = new stdclass();
 $lang->webhook->error->curl         = '需要加載php-curl擴展。';
 $lang->webhook->error->noDept       = '沒有選擇部門，請先選擇同步部門。';
 $lang->webhook->error->url          = 'webhook地址錯誤，只能以http://或https://開頭！';
-$lang->webhook->error->domain       = '請填寫禪道訪問地址，例如：https://zentao.example.com。';
+$lang->webhook->error->domain       = '請填寫正確的域名，例如：https://zentao.example.com。';
 $lang->webhook->error->requestError = '請求錯誤！';
