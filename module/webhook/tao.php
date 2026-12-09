@@ -80,12 +80,33 @@ class webhookTao extends webhookModel
 
         if(empty($webhook->feishuAppId))     dao::$errors['feishuAppId']     = sprintf($this->lang->error->notempty, $this->lang->webhook->feishuAppId);
         if(empty($webhook->feishuAppSecret)) dao::$errors['feishuAppSecret'] = sprintf($this->lang->error->notempty, $this->lang->webhook->feishuAppSecret);
+        if(!empty($webhook->domain) && !$this->checkDomain($webhook->domain)) dao::$errors['domain'] = $this->lang->webhook->error->domain;
         if(dao::isError()) return false;
 
         $webhook->secret = json_encode($webhook->secret);
         $webhook->url    = $this->config->webhook->feishuApiUrl;
 
         return $webhook;
+    }
+
+    /**
+     * 检查域名是否合法。
+     * Check if the domain is valid.
+     *
+     * @param  string $domain
+     * @access public
+     * @return bool
+     */
+    function checkDomain(string $domain): bool
+    {
+        $domain = trim((string)($domain ?? ''));
+        if($domain === '' || !filter_var($domain, FILTER_VALIDATE_URL)) return false;
+
+        $url = parse_url($domain);
+        if(empty($url['scheme']) || empty($url['host'])) return false;
+        if(!in_array(strtolower($url['scheme']), array('http', 'https'), true)) return false;
+
+        return true;
     }
 
     /**

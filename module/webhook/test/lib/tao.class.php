@@ -635,6 +635,18 @@ class webhookTaoTest extends baseTest
     }
 
     /**
+     * Check if the domain is valid.
+     *
+     * @param  string $domain
+     * @access public
+     * @return bool
+     */
+    public function checkDomainTest(string $domain): bool
+    {
+        return $this->instance->checkDomain($domain);
+    }
+
+    /**
      * Test getActionText method.
      *
      * @param  object $data
