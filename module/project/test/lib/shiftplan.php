@@ -29,10 +29,15 @@ function initShiftPlanData()
     $task->path->range('`,1,`,`,1,2,`,`,3,`,`,4,`,`,5,`,`,1,2,6,`,`,3,7,`,`,3,8,`');
     $task->name->range('任务1,任务2,任务3,任务4,任务5,任务6,任务7,任务8');
     $task->status->range('wait,wait,wait,closed,wait,wait,wait,wait');
-    $task->estStarted->range('`2026-03-02`,`2026-03-03`,`0000-00-00`,`2026-05-02`,`2026-04-02`,`2026-03-04`,`0000-00-00`,`2026-04-02`');
-    $task->deadline->range('`2026-03-10`,`2026-03-08`,`0000-00-00`,`2026-05-10`,`2026-04-10`,`2026-03-06`,`2026-04-10`,`0000-00-00`');
+    $task->estStarted->range('`2026-03-02`,`2026-03-03`,`2026-03-01`,`2026-05-02`,`2026-04-02`,`2026-03-04`,`2026-03-05`,`2026-04-02`');
+    $task->deadline->range('`2026-03-10`,`2026-03-08`,`2026-03-11`,`2026-05-10`,`2026-04-10`,`2026-03-06`,`2026-04-10`,`2026-04-11`');
     $task->deleted->range('0');
     $task->gen(8);
+
+    global $tester;
+    $tester->dao->exec('UPDATE ' . TABLE_TASK . ' SET `estStarted` = NULL, `deadline` = NULL WHERE `id` = 3');
+    $tester->dao->exec('UPDATE ' . TABLE_TASK . ' SET `estStarted` = NULL WHERE `id` = 7');
+    $tester->dao->exec('UPDATE ' . TABLE_TASK . ' SET `deadline` = NULL WHERE `id` = 8');
 }
 
 function shiftPlanState(string $taskDateLimit = 'limit', string $model = 'scrum', $parallel = 1, string $begin = '2026-01-01', string $end = '2026-12-31'): array
