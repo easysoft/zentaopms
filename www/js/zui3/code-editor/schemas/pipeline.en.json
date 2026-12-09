@@ -179,6 +179,11 @@
           "description": "Step type: run (custom script), plugin, or parallel (parallel steps)",
           "default": "run"
         },
+        "stepType": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Task type name, e.g. build_run; not required for parallel steps"
+        },
         "when": {
           "$ref": "#/definitions/condition"
         },
@@ -200,6 +205,7 @@
         }
       },
       "else": {
+        "required": ["stepType"],
         "properties": {
           "spec": {
             "$ref": "#/definitions/stepSpec"
@@ -228,7 +234,7 @@
       "type": "object",
       "title": "Parallel child step",
       "description": "A child step of a parallel step; nested parallel steps are not supported",
-      "required": ["id", "name", "type", "spec"],
+      "required": ["id", "name", "type", "stepType", "spec"],
       "properties": {
         "id": {
           "type": "string",
@@ -243,6 +249,11 @@
           "enum": ["run", "plugin"],
           "description": "Child step type: run (custom script) or plugin only",
           "default": "run"
+        },
+        "stepType": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Task type name of the parallel child step, e.g. build_run"
         },
         "when": {
           "$ref": "#/definitions/condition"
