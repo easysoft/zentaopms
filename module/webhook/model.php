@@ -224,6 +224,7 @@ class webhookModel extends model
         }
 
         if(!empty($webhook->url) && !preg_match('/^http(s)?:\/\//', $webhook->url)) dao::$errors['url'] = $this->lang->webhook->error->url;
+        if(!empty($webhook->domain) && !$this->checkDomain($webhook->domain)) dao::$errors['domain'] = $this->lang->webhook->error->domain;
         if(dao::isError()) return false;
 
         $this->dao->insert(TABLE_WEBHOOK)->data($webhook, 'agentId,appKey,appSecret,wechatCorpId,wechatCorpSecret,wechatAgentId,feishuAppId,feishuAppSecret')
@@ -265,6 +266,7 @@ class webhookModel extends model
         }
 
         if(!empty($webhook->url) && !preg_match('/^http(s)?:\/\//', $webhook->url)) dao::$errors['url'] = $this->lang->webhook->error->url;
+        if(!empty($webhook->domain) && !$this->checkDomain($webhook->domain)) dao::$errors['domain'] = $this->lang->webhook->error->domain;
         if(dao::isError()) return false;
 
         $this->dao->update(TABLE_WEBHOOK)->data($webhook, 'agentId,appKey,appSecret,wechatCorpId,wechatCorpSecret,wechatAgentId,feishuAppId,feishuAppSecret')
@@ -273,6 +275,28 @@ class webhookModel extends model
             ->where('id')->eq($id)
             ->exec();
         return !dao::isError();
+    }
+
+    /**
+     * 检查域名是否合法。
+     * Check if the domain is valid.
+     *
+     * @param  string $domain
+     * @access public
+     * @return bool
+     */
+    function checkDomain(string $domain): bool
+    {
+        $domain = trim($domain);
+        if($domain === '' || !filter_var($domain, FILTER_VALIDATE_URL)) return false;
+
+        $url = parse_url($domain);
+        if(empty($url['scheme']) || empty($url['host'])) return false;
+        if(!in_array(strtolower($url['scheme']), array('http', 'https'), true)) return false;
+        if(isset($url['user']) || isset($url['pass']) || isset($url['query']) || isset($url['fragment'])) return false;
+        if(isset($url['path']) && $url['path'] !== '') return false;
+
+        return true;
     }
 
     /**

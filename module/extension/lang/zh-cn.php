@@ -124,4 +124,4 @@ $lang->extension->errorIncompatible            = '该插件与您的禅道版本
 $lang->extension->errorUninstallDepends        = '插件“%s”依赖该插件，不能卸载';
 $lang->extension->errorExtracted               = '包文件 %s 解压缩失败，可能不是一个有效的zip文件。错误信息如下：<br />%s';
 $lang->extension->errorFileNotEmpty            = '上传文件不能为空';
-$lang->extension->errorInvalidCode             = '插件代号无效。插件代号只能包含字母、数字、下划线或中划线，且长度不能超过30个字符。';
+$lang->extension->errorInvalidCode             = '插件代号无效。插件代号可包含字母、数字、下划线、中划线及内部点号，不能以点号开头或结尾，不能有连续点号，且长度不能超过30个字符。';
