@@ -250,12 +250,6 @@ window.finishBatchPlanDate = function(res)
 
     if(res && res.result === 'success')
     {
-        /*
-          TODO【项目-批量修改计划日期-全成功提示】
-          现状：成功且没有 warningMessage 时只关闭弹窗并刷新，后端的 saveSuccess 没有显示在页面上方。
-          设计（伪代码）：warningMessage -> 保持现有警告弹窗，确认后关闭并刷新；无 warningMessage -> 关闭并刷新，再用 zui.Messager.show 显示 res.message。
-          备注：成功提示必须在 closeModal 后触发；保留 return false，避免 ajaxSubmit 重复提示或刷新。
-        */
         if(res.warningMessage)
         {
             zui.Modal.alert({message: res.warningMessage, icon: 'icon-exclamation-sign', iconClass: 'warning-pale rounded-full icon-2x'}).then(closeModal);
@@ -263,6 +257,7 @@ window.finishBatchPlanDate = function(res)
         else
         {
             closeModal();
+            zui.Messager.show({type: 'success', content: res.message});
         }
         return false;
     }
