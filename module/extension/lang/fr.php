@@ -124,4 +124,4 @@ $lang->extension->errorIncompatible            = 'Incompatible avec votre versio
 $lang->extension->errorUninstallDepends        = '“%s” est nécessaire pour cette extension. Veuillez ne pas installer.';
 $lang->extension->errorExtracted               = 'The package file %s extracted failed. The error is:<br />%s';
 $lang->extension->errorFileNotEmpty            = 'Please upload the file.';
-$lang->extension->errorInvalidCode             = "Code d'extension non valide. Il ne peut contenir que des lettres, des chiffres, des traits de soulignement ou des traits d'union, et ne doit pas dépasser 30 caractères.";
+$lang->extension->errorInvalidCode             = "Code d'extension non valide. Il peut contenir des lettres, des chiffres, des traits de soulignement, des traits d'union et des points internes, mais ne doit ni commencer ni finir par un point, ni contenir de points consécutifs, ni dépasser 30 caractères.";

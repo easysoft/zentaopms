@@ -124,4 +124,4 @@ $lang->extension->errorIncompatible            = 'Inkompatibel mit dieser Versio
 $lang->extension->errorUninstallDepends        = '“%s” benötigt für diese Erweiterung. Bitte nicht installieren.';
 $lang->extension->errorExtracted               = 'The package file %s extracted failed. The error is:<br />%s';
 $lang->extension->errorFileNotEmpty            = 'Please upload the file.';
-$lang->extension->errorInvalidCode             = 'Ungültiger Erweiterungscode. Der Code darf nur Buchstaben, Zahlen, Unterstriche oder Bindestriche enthalten und höchstens 30 Zeichen lang sein.';
+$lang->extension->errorInvalidCode             = 'Ungültiger Erweiterungscode. Der Code darf Buchstaben, Zahlen, Unterstriche, Bindestriche und interne Punkte enthalten, aber nicht mit einem Punkt beginnen oder enden, keine aufeinanderfolgenden Punkte enthalten und höchstens 30 Zeichen lang sein.';

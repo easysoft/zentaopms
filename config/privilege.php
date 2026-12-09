@@ -21,7 +21,6 @@ $config->openMethods[] = 'score.ajax';
 $config->openMethods[] = 'sso.bind';
 $config->openMethods[] = 'sso.feishuauthen';
 $config->openMethods[] = 'sso.feishulogin';
-$config->openMethods[] = 'sso.getfeishusso';
 $config->openMethods[] = 'sso.gettodolist';
 $config->openMethods[] = 'sso.login';
 $config->openMethods[] = 'sso.logout';
