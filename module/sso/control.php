@@ -213,12 +213,12 @@ class sso extends control
         parse_str($params, $params);
         $webhookID = isset($params['id']) ? (int)$params['id'] : 0;
 
-        $httpType     = ((isset($_SERVER['HTTPS']) and $_SERVER['HTTPS'] == 'on') or (isset($_SERVER['HTTP_X_FORWARDED_PROTO']) and $_SERVER['HTTP_X_FORWARDED_PROTO'] == 'https')) ? 'https://' : 'http://';
-        $redirectURI  = $httpType . $_SERVER['HTTP_HOST'] . $this->createLink('sso', 'feishuLogin');
-        if($webhookID) $redirectURI .= (strpos($redirectURI, '?') === false ? '?' : '&') . "id={$webhookID}";
-
         $feishuConfig = $this->loadModel('webhook')->getByType('feishuuser', $webhookID);
         if(empty($feishuConfig)) $this->showError($this->lang->sso->feishuConfigEmpty);
+
+        $host         = $feishuConfig->domain ?: common::getSysURL();
+        $redirectURI  = $host . $this->createLink('sso', 'feishuLogin');
+        if($webhookID) $redirectURI .= (strpos($redirectURI, '?') === false ? '?' : '&') . "id={$webhookID}";
 
         $appConfig = json_decode($feishuConfig->secret);
         $appID     = $appConfig->appId;
