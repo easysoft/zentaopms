@@ -179,6 +179,11 @@
           "description": "步骤类型：run（自定义脚本）、plugin（插件）或 parallel（并行步骤）",
           "default": "run"
         },
+        "stepType": {
+          "type": "string",
+          "minLength": 1,
+          "description": "任务类型名，例如 build_run；parallel 步骤不需要"
+        },
         "when": {
           "$ref": "#/definitions/condition"
         },
@@ -200,6 +205,7 @@
         }
       },
       "else": {
+        "required": ["stepType"],
         "properties": {
           "spec": {
             "$ref": "#/definitions/stepSpec"
@@ -228,7 +234,7 @@
       "type": "object",
       "title": "并行子步骤",
       "description": "并行步骤中的子步骤，不支持嵌套 parallel",
-      "required": ["id", "name", "type", "spec"],
+      "required": ["id", "name", "type", "stepType", "spec"],
       "properties": {
         "id": {
           "type": "string",
@@ -243,6 +249,11 @@
           "enum": ["run", "plugin"],
           "description": "子步骤类型，仅支持 run（自定义脚本）或 plugin（插件）",
           "default": "run"
+        },
+        "stepType": {
+          "type": "string",
+          "minLength": 1,
+          "description": "并行子步骤的任务类型名，例如 build_run"
         },
         "when": {
           "$ref": "#/definitions/condition"
