@@ -247,6 +247,7 @@ $lang->project->shiftNoSelection     = 'Please select a stage, sprint, kanban or
 $lang->project->shiftInvalidDays     = 'Days must be an integer greater than or equal to 0.';
 $lang->project->shiftNoChange        = 'No plan dates need to be changed.';
 $lang->project->shiftExtendParent    = '%s exceed the parent task date range. The parent task dates will be extended.';
+$lang->project->shiftPartialSuccess  = 'The remaining objects were modified successfully.';
 $lang->project->isTpl                = 'Set as template';
 $lang->project->tplWhiteList         = 'Template White List';
 $lang->project->firstEnd             = 'Planned Completion Date at Start';

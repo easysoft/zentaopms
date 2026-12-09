@@ -3284,10 +3284,10 @@ class projectModel extends model
     #       放宽后若执行超出项目、父阶段或串行冲突，则本条子任务过滤，父任务和执行都不改。
     #   全部算完再写库：更新执行 begin/end/days（calcDaysForStage），有 schedule 则 computeSchedule 重算；更新任务 estStarted/deadline。
     #   副作用：每条实际改动写 action edited + history（begin/end 或 estStarted/deadline）。不改依赖、不改评审点日期。
-    #   部分成功返回 success，message 拼接各过滤句与“将同步延长父任务的起止时间”；全部被过滤返回 fail。
+    #   部分成功返回 success，message 拼接各过滤句、附加说明与“其余对象修改成功”；全部被过滤返回 fail。
     #
     # 边界：id 不属于本项目 -> 过滤。两边天数都是 0 -> 不更新该项。取消状态不按关闭过滤。
-    # 前端：无（由 control 把 message/load 返回给弹窗）
+    # 前端：无（由 control 把 message/warningMessage/load 返回给弹窗）
     #endregion
     /**
      * 计算并保存执行与任务的计划日期平移。

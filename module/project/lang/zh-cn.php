@@ -247,6 +247,7 @@ $lang->project->shiftNoSelection     = '请选择阶段/迭代/看板或任务�
 $lang->project->shiftInvalidDays     = '天数须为大于等于 0 的整数。';
 $lang->project->shiftNoChange        = '没有需要调整的计划日期。';
 $lang->project->shiftExtendParent    = '%s 超出父任务范围，将同步延长父任务的起止时间。';
+$lang->project->shiftPartialSuccess  = '其余对象修改成功';
 $lang->project->isTpl                = '是否模板';
 $lang->project->tplWhiteList         = '模板白名单';
 $lang->project->firstEnd             = '启动时的计划完成日期';

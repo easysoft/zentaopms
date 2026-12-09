@@ -2012,7 +2012,7 @@ class projectTao extends projectModel
     #   把 widen 并入执行、extend 并入任务。已关闭对象不写。
     #   执行更新 begin、end、days，已有 schedule 时重算 schedule，记 execution/edited。
     #   任务更新 estStarted、deadline，记 task/Edited。
-    #   按类型把 id 拼成「任务#1,#2、阶段#3」，填进过滤提示和延长父任务提示。saved 为 0 返回 fail，否则 success。
+    #   按类型把 id 拼成「任务#1,#2、阶段#3」，填进过滤提示和延长父任务提示；部分成功时在提示末尾追加成功信息。saved 为 0 返回 fail，否则 success。
     # 边界：日期未变化不写库、不记历史。
     # 前端：无（由 control 刷新页面）
     #endregion
@@ -2123,24 +2123,21 @@ class projectTao extends projectModel
             return implode('、', $texts);
         };
 
-        $messages = array();
+        $messages    = array();
+        $hasFiltered = false;
         foreach(array('project', 'execution', 'parentStage', 'serial', 'parentTask', 'emptyDate', 'closed', 'childStageOverflow', 'childTaskOverflow', 'dateOrder') as $key)
         {
             $names = array_values(array_unique($state['filtered'][$key]));
-            if($names) $messages[] = sprintf($this->lang->project->shiftFiltered[$key], $formatTargets($names));
+            if($names)
+            {
+                $hasFiltered = true;
+                $messages[]  = sprintf($this->lang->project->shiftFiltered[$key], $formatTargets($names));
+            }
         }
         $extendNames = array_values(array_unique($state['extendNames']));
         if($saved > 0 && $extendNames) $messages[] = sprintf($this->lang->project->shiftExtendParent, $formatTargets($extendNames));
+        if($saved > 0 && $hasFiltered) $messages[] = $this->lang->project->shiftPartialSuccess;
 
-        /*
-          TODO【项目-批量修改计划日期-部分成功提示】
-          现状：部分对象保存成功时，warningMessage 只包含过滤/附加说明，未在末尾说明其余对象已成功。
-          设计（伪代码）：
-            ... 区分 filtered 失败对象与 extendParent 附加说明；
-            saved > 0 且存在 filtered -> 在 warningMessage 最后追加 shiftPartialSuccess；
-            saved > 0 且无 filtered -> 普通成功保持 warningMessage 为空，message 继续返回 saveSuccess。
-          备注：全部过滤仍返回 fail；新增语言项中文为“其余对象修改成功”，并同步维护各语言包。
-        */
         $warningMessage = $saved > 0 ? implode("\n", $messages) : '';
         if($saved === 0)
         {
