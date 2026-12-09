@@ -52,9 +52,11 @@ class task extends control
          * 项目创建任务时，无执行项目自动使用内部默认执行；有执行项目必须传 executionID。
          * When creating a project task, automatically use the internal default execution for a no-execution project, and require executionID for a project with executions.
          */
-        if(empty($executionID) && $this->post->project)
+        $routeProjectID = isset($this->app->routeData['project']) ? (int)$this->app->routeData['project'] : 0;
+        $projectID      = (int)($this->post->project ?: $routeProjectID);
+        if(empty($executionID) && $projectID)
         {
-            $project = $this->project->getByID((int)$this->post->project);
+            $project = $this->project->getByID($projectID);
             if(empty($project->multiple))
             {
                 $executionID = $this->execution->getNoMultipleID($project->id);

@@ -661,10 +661,10 @@ class project extends control
     #   if($this->project->hasFrozenObject($projectID, 'PP')) return $this->sendError('计划已冻结');
     #   $result = $this->project->batchShiftPlanDate($projectID, (array)$this->post->executionIDList, (array)$this->post->taskIDList, (string)$this->post->beginDirection, (int)$this->post->beginDays, (string)$this->post->endDirection, (int)$this->post->endDays, (string)$this->post->unit);
     #   if($result['result'] == 'fail') return $this->sendError($result['message']);
-    #   return $this->sendSuccess(array('message' => $result['message'], 'load' => true, 'closeModal' => true));
+    #   return $this->sendSuccess(array('message' => $result['message'], 'warningMessage' => zget($result, 'warningMessage', ''), 'load' => true, 'closeModal' => true));
     #
     # 边界：无勾选或天数非法 -> sendError，不写库。计划冻结 -> sendError。
-    # 前端：先提示，确认后关弹窗并整页刷新。过滤失败同样刷新。
+    # 前端：有 warningMessage 时先提示，确认后关弹窗并整页刷新；无 warningMessage 时关闭弹窗后显示成功提示并刷新。
     #endregion
     /**
      * 批量前移或后移执行与任务的计划日期。
