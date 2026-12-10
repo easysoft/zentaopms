@@ -1610,64 +1610,64 @@
     // 权限：无（前端内部函数）
     // 参照：addRequestIDToAjax（同文件全局请求头补充写法）
     // 处理流程（伪代码）：
-    //   request 或 headers 不存在则返回；
     //   当前页面为 index 则返回（由 getCurrentPageSource 统一判断）；
     //   创建页不读取自身 sourceKey，其他页面取 config.sourceKey；
     //   source 取 window.formAutoSaveSource 或页面来源，为空则返回；
     //   已存在 X-ZIN-Source 则返回；
-    //   按 Headers 对象与普通对象两种形态写入 X-ZIN-Source。
-    // 边界：跨域 iframe 读取 config 失败 -> 保持现状不写；来源为空 -> 不写。
-    // 前端：注册到 zui.Ajax.globalBeforeSends，补充模态等非 requestContent 请求。
+    //   写入 X-ZIN-Source
+    // 边界：来源为空 -> 不写
+    // 前端：注册到 zui.Ajax.globalBeforeSends，补充模态等非 requestContent 请求
     // #endregion
     /**
-     * 为全局 ajax 请求补充来源请求头。
+     * 为全局 ajax 请求补充来源请求头
      * Add source header to global ajax requests.
      *
-     * @param {Object} request
+     * @param {Object} request 请求对象
      * @returns {void}
      */
     function addSourceToAjax(request)
     {
-        if(!request || !request.headers) return;
-
         const source = getCurrentPageSource();
         if(!source) return;
 
-        if(typeof request.headers.has === 'function')
-        {
-            if(request.headers.has('X-ZIN-Source')) return;
-            request.headers.set('X-ZIN-Source', source);
-            return;
-        }
-
         if(Object.prototype.hasOwnProperty.call(request.headers, 'X-ZIN-Source')) return;
+
         request.headers['X-ZIN-Source'] = source;
     }
 
-    // #region
-    // 入参：types 为来源对象类型数组（string[]，取值为 feedback、ticket）
-    // 权限：无（前端内部函数）
-    // 参照：addSourceToAjax（同文件来源请求头补充）
-    // 处理流程（伪代码）：
-    //   向 zui.Ajax.globalBeforeSends 注册请求前置函数；
-    //   从 this.setting.url 解析 fromType、fromID、feedbackID；
-    //   fromType/fromID 合法时生成 {vision}-{fromType}-{fromID}；
-    //   feedbackID 合法且 types 含 feedback 时生成 {vision}-feedback-{feedbackID}；
-    //   把来源键写入 request.headers['X-ZIN-Source']。
-    // 边界：URL 不含转换参数 -> 不写；types 不含对应类型 -> 不写；来源键为空 -> 不写。
-    // 前端：仅反馈管理页调用 feedback，工单列表页调用 ticket；实现阶段挂到 zui.bindListFormAutoSaveSource。
-    // #endregion
     /**
-     * 绑定列表页转换来源。
+     * 绑定列表页转换来源
      * Bind conversion source for list pages.
      *
-     * @param {string[]} types
+     * @param {string[]} types 对象类型
      * @returns {void}
      */
     function bindListFormAutoSaveSource(types)
     {
-        // TODO: 实现阶段补全
+        const getSource = url =>
+        {
+            const vision     = window.config.vision;
+            const type       = (url.match(/(?:[-?&=,]fromType=)([a-z]+)/) || [])[1];
+            const id         = (url.match(/(?:[-?&=,]fromID=)(\d+)/) || [])[1];
+            const feedbackID = (url.match(/(?:[-?&=,]feedbackID=)(\d+)/) || [])[1];
+
+            if(types.includes(type) && id) return `${vision}-${type}-${id}`;
+            if(types.includes('feedback') && feedbackID) return `${vision}-feedback-${feedbackID}`;
+
+            return '';
+        };
+
+        zui.Ajax.globalBeforeSends.push(function(request)
+        {
+            const url    = this.setting.url;
+            const source = getSource(url);
+            if(!source) return;
+
+            request.headers['X-ZIN-Source'] = source;
+        });
     }
+
+    zui.bindListFormAutoSaveSource = bindListFormAutoSaveSource;
 
     /**
      * Open url in app.
