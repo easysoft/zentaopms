@@ -369,43 +369,16 @@ class screenModel extends model
             }
         }
 
-        /*
-         * TODO【大屏图表-分类轴布局-默认containLabel兼容】
-         * 现状：筛选刷新时前端会把组件 option 与图表默认配置做深度合并，默认配置含 containLabel:true；方案未显式保存该字段时，长分类名会撑开左侧绘图区。
-         * 设计（伪代码）：
-         *   if(component.option.grid 是对象 && grid 未设置 containLabel)
-         *   {
-         *       component.option.grid.containLabel = false; // 保持固定网格布局，由 axisLabel.width 控制标签宽度
-         *   }
-         *   else
-         *   {
-         *       // 保持现有行为：尊重方案中显式配置的 containLabel
-         *   }
-         * 备注：
-         *   - 使用 isset() 判断，显式 false 和 true 都不会被覆盖。
-         *   - 本兼容只处理 grid 已存在且为对象的图表；没有 grid 的组件保持原行为。
-         *   - 该项是全局布局兜底，具体标签宽度仍由各图表 settings[0].option 声明。
-         */
+        if(isset($component->option->grid) && is_object($component->option->grid) && !isset($component->option->grid->containLabel))
+        {
+            $component->option->grid->containLabel = false;
+        }
 
-        /*
-         * TODO【大屏图表-组件配置映射-图表option下发】
-         * 现状：图表 settings 中的 xaxis、yaxis 等字段参与数据生成，但组件级 option 未统一从 zt_chart.settings 下发，已安装大屏只能依赖 scheme 中重复保存配置。
-         * 设计（伪代码）：
-         *   settings = json_decode(chart.settings, true)
-         *   if(component.option 是对象 && settings[0].option 是非空数组)
-         *   {
-         *       foreach(settings[0].option as path => value)
-         *       {
-         *           screenModel::setValueByPath(component.option, path, value); // 支持 yAxis.axisLabel.width 等点路径
-         *       }
-         *   }
-         *   // 未声明 option 的图表保持现有行为
-         * 备注：
-         *   - setValueByPath() 会在路径不存在时创建对象节点，不覆盖兄弟配置。
-         *   - 图表定义配置后应用，优先级高于 scheme 中同路径的旧值；其他未声明字段仍保留方案原值。
-         *   - 当前函数上方已解码一次 chart.settings，后续可评估复用变量以减少重复解码，但不得改变覆盖顺序。
-         *   - 升级流程必须先把 charts.php 写入 zt_chart.settings，屏幕渲染阶段只读取和投影，不反向写数据库。
-         */
+        $settings = json_decode($chart->settings, true);
+        if(isset($component->option) && is_object($component->option) && !empty($settings[0]['option']) && is_array($settings[0]['option']))
+        {
+            foreach($settings[0]['option'] as $path => $value) $this->setValueByPath($component->option, $path, $value);
+        }
 
         return $component;
     }
