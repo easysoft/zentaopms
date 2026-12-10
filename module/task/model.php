@@ -2540,14 +2540,15 @@ class taskModel extends model
      * @param  object   $pager
      * @param  string   $orderBy
      * @param  int      $projectID
+     * @param  bool     $pendingOnly 仅获取待处理的指派任务
      * @access public
      * @return object[]
      */
-    public function getUserTasks(string $account, string $type = 'assignedTo', int $limit = 0, ?object $pager = null, string $orderBy = 'id_desc', int $projectID = 0): array
+    public function getUserTasks(string $account, string $type = 'assignedTo', int $limit = 0, ?object $pager = null, string $orderBy = 'id_desc', int $projectID = 0, bool $pendingOnly = false): array
     {
         if($type != 'myInvolved' && !$this->loadModel('common')->checkField(TABLE_TASK, $type)) return array();
 
-        $tasks = $this->taskTao->fetchUserTasksByType($account, $type, $orderBy, $projectID, $limit, $pager);
+        $tasks = $this->taskTao->fetchUserTasksByType($account, $type, $orderBy, $projectID, $limit, $pager, $pendingOnly);
 
         if(empty($tasks)) return $tasks;
 
