@@ -1998,6 +1998,12 @@ class productModel extends model
         /* Collect releases. */
         foreach($releases as $release)
         {
+            /* TODO
+             *
+             * bug#77869 产品路线图里没有显示今天发布的数据
+             * 这里想要实现过滤掉大于今天的的发布数据，但是发布日期是y-m-d h:i:s的，拿today进行对比是错误的。
+             *
+             */
             if(helper::isZeroDate($release->releasedDate) || $release->releasedDate > $today || $release->status != 'normal') continue;
             $orderedReleases[$release->releasedDate][] = $release;
         }
