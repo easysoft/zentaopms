@@ -395,8 +395,13 @@ window.openOlapRunModal = function()
 
 window.toggleOlapEngine = function()
 {
-    var engine = $('input[name="engine"]:checked').val() || 'business';
-    /* Runtime-only actions follow the persisted engine until the form is saved. */
+    const engine = $('input[name="engine"]:checked').val() || 'business';
+    const persistedEngine = olapPersistedEngine || 'business';
+    const duckdbSelected = engine === 'duckdb';
+    /* Runtime actions exist only after DuckDB is persisted; before saving, show the action but keep it disabled. */
+    const runtimeActionsEnabled = duckdbSelected && persistedEngine === 'duckdb';
+    $('#olapRunSummary').toggleClass('hidden', !duckdbSelected);
+    $('.olap-sync-status-action').toggleClass('hidden', !duckdbSelected).prop('disabled', !runtimeActionsEnabled).toggleClass('disabled', !runtimeActionsEnabled);
     $('.olap-engine-business').toggleClass('hidden', engine !== 'business');
     $('.olap-engine-duckdb').toggleClass('hidden', engine !== 'duckdb');
     $('.olap-duckdb-setting').toggleClass('hidden', engine !== 'duckdb');

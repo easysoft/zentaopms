@@ -95,7 +95,9 @@ h::css(<<<'CSS'
 @media (max-width: 50rem) {#olapLastRunModal .modal-dialog {width: calc(100vw - 1rem); height: calc(100vh - 1rem); max-height: calc(100vh - 1rem);}}
 CSS);
 
-$engine         = $settings->engine ?? 'business';
+$engine = $settings->engine ?? 'business';
+jsVar('olapPersistedEngine', $engine);
+
 $isDuckDB       = $engine === 'duckdb';
 $hiddenBusiness = $isDuckDB ? ' hidden' : '';
 $hiddenDuckDB   = $isDuckDB ? '' : ' hidden';
