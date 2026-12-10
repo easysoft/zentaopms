@@ -164,9 +164,9 @@ class deptModel extends model
      * 获取部门树形结构所需的数据。
      * Get the treemenu of departments.
      *
-     * @param  int    $rootDeptID
-     * @param  array  $userFunc
-     * @param  int    $param
+     * @param  int        $rootDeptID
+     * @param  array      $userFunc
+     * @param  int|string $param
      * @access public
      * @return array
      */
