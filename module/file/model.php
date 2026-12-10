@@ -766,10 +766,16 @@ class fileModel extends model
         $action = $this->dao->select('objectType,objectID,action')->from(TABLE_ACTION)
             ->where('id')->eq((int)$file->objectID)
             ->fetch();
-        if(empty($action) || empty($action->objectType) || empty($action->objectID) || $action->action != 'commented') return false;
+        if(empty($action) || empty($action->objectType) || empty($action->objectID)) return false;
 
-        $extra = (string)$file->extra;
-        if($extra !== "{$action->objectType}-{$action->objectID}") return false;
+        $extra                 = (string)$file->extra;
+        $expectedExtra         = "{$action->objectType}-{$action->objectID}";
+        $legacyReviewActions   = array('approvalreview', 'reviewed', 'approvalpass', 'approvalreject');
+        $isReviewAction        = in_array($action->action, $legacyReviewActions, true);
+        $allowLegacyEmptyExtra = $isReviewAction && $extra === '';
+
+        if($action->action != 'commented' && !$isReviewAction) return false;
+        if($extra !== $expectedExtra && !$allowLegacyEmptyExtra) return false;
 
         return $this->checkObjectPriv($action->objectType, (int)$action->objectID, $allowDeleted);
     }
@@ -814,6 +820,17 @@ class fileModel extends model
         /* 产品计划附件沿用历史的 plan 类型。Files created by product plans use the legacy "plan" type. */
         if($objectType == 'plan') $objectType = 'productplan';
         if($objectType == 'case') $objectType = 'testcase';
+
+        if($objectType == 'approvalnode')
+        {
+            $approvalID = $this->dao->select('approval')->from(TABLE_APPROVALNODE)->where('id')->eq($objectID)->fetch('approval');
+            if(empty($approvalID)) return false;
+
+            $approval = $this->dao->select('objectType,objectID,deleted')->from(TABLE_APPROVAL)->where('id')->eq((int)$approvalID)->fetch();
+            if(empty($approval) || (!$allowDeleted && !empty($approval->deleted)) || empty($approval->objectType) || empty($approval->objectID) || $approval->objectType == 'approvalnode') return false;
+
+            return $this->checkObjectPriv((string)$approval->objectType, (int)$approval->objectID, $allowDeleted);
+        }
 
         $table = zget($this->config->objectTables, $objectType, '');
         if(!$table) return false;

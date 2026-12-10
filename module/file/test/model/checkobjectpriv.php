@@ -24,6 +24,9 @@ cid=0
 - stepResult 按 testresult 的 case 判断授权 @1
 - 全局用例库中的用例按 caselib 查看权限判断 @1
 - 无 caselib 查看权限时拒绝全局用例库附件 @0
+- approvalnode 按 approval 关联对象判断授权 @1
+- approvalnode 关联对象不可见时拒绝 @0
+- approvalnode 关联 approval 不存在时拒绝 @0
 
 */
 
@@ -48,6 +51,17 @@ $bug->project->range('0,0,101,0,0');
 $bug->execution->range('0,0,0,201,0');
 $bug->deleted->range('0,1,0,0,1');
 $bug->gen(5);
+
+$approval = zenData('approval');
+$approval->id->range('1-2');
+$approval->objectType->range('bug{2}');
+$approval->objectID->range('1,2');
+$approval->gen(2);
+
+$approvalnode = zenData('approvalnode');
+$approvalnode->id->range('1-3');
+$approvalnode->approval->range('1,2,999');
+$approvalnode->gen(3);
 
 $plan = zenData('productplan');
 $plan->id->range('1');
@@ -124,6 +138,9 @@ r($fileTest->checkObjectPrivTest('unknown', 1)) && p() && e('0');
 r($fileTest->checkObjectPrivTest('comment', 1)) && p() && e('0');
 r($fileTest->checkObjectPrivTest('stepResult', 9)) && p() && e('1');
 r($fileTest->checkObjectPrivTest('case', 6)) && p() && e('1');
+r($fileTest->checkObjectPrivTest('approvalnode', 1)) && p() && e('1');
+r($fileTest->checkObjectPrivTest('approvalnode', 2)) && p() && e('0');
+r($fileTest->checkObjectPrivTest('approvalnode', 3)) && p() && e('0');
 
 su('user2');
 $tester->app->user->admin = false;
