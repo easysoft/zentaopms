@@ -427,11 +427,12 @@ $lang->block->typeList->scrum['doing']    = '进行中';
 $lang->block->typeList->scrum['all']      = '全部';
 $lang->block->typeList->scrum['involved'] = '我参与';
 
-$lang->block->typeList->testtask['wait']    = '待测';
-$lang->block->typeList->testtask['doing']   = '测试中';
-$lang->block->typeList->testtask['blocked'] = '阻塞';
-$lang->block->typeList->testtask['done']    = '已测';
-$lang->block->typeList->testtask['all']     = '全部';
+$lang->block->typeList->testtask['wait']       = '待测';
+$lang->block->typeList->testtask['doing']      = '测试中';
+$lang->block->typeList->testtask['blocked']    = '阻塞';
+$lang->block->typeList->testtask['done']       = '已测';
+$lang->block->typeList->testtask['myinvolved'] = '我参与的';
+$lang->block->typeList->testtask['all']        = '全部';
 
 $lang->block->typeList->risk['all']      = '全部';
 $lang->block->typeList->risk['active']   = '开放';

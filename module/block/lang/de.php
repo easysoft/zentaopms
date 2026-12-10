@@ -427,11 +427,12 @@ $lang->block->typeList->scrum['doing']    = 'Ongoing';
 $lang->block->typeList->scrum['all']      = 'All';
 $lang->block->typeList->scrum['involved'] = 'Involved';
 
-$lang->block->typeList->testtask['wait']    = 'Wartend';
-$lang->block->typeList->testtask['doing']   = 'In Arbeit';
-$lang->block->typeList->testtask['blocked'] = 'Blockiert';
-$lang->block->typeList->testtask['done']    = 'Erledigt';
-$lang->block->typeList->testtask['all']     = 'Alle';
+$lang->block->typeList->testtask['wait']       = 'Wartend';
+$lang->block->typeList->testtask['doing']      = 'In Arbeit';
+$lang->block->typeList->testtask['blocked']    = 'Blockiert';
+$lang->block->typeList->testtask['done']       = 'Erledigt';
+$lang->block->typeList->testtask['myinvolved'] = 'Involved';
+$lang->block->typeList->testtask['all']        = 'Alle';
 
 $lang->block->typeList->risk['all']      = 'All';
 $lang->block->typeList->risk['active']   = 'Active';
