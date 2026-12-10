@@ -268,6 +268,15 @@ class docTao extends docModel
             $childData->lib        = $doc->lib;
             $childData->acl        = $doc->acl;
             $childData->editedDate = helper::now();
+            /*
+             * TODO【子文档同步所属空间】
+             * 改动：在 $childData 中补充 project、product。
+             * 逻辑：移动跨产品空间或项目空间时，子文档需要跟随父文档的空间字段；字段未传入时不写入，避免影响其他调用方。
+             * 设计（伪代码）：
+             *   if(isset($doc->project)) $childData->project = $doc->project;
+             *   if(isset($doc->product)) $childData->product = $doc->product;
+             * 影响：moveDoc 跨空间移动；moveTemplate 未传 project、product 时不写入。
+             */
             if(isset($doc->groups)) $childData->groups = $doc->groups;
             if(isset($doc->users))  $childData->users  = $doc->users;
 
