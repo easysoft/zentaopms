@@ -648,6 +648,17 @@ class tutorialModel extends model
         $execution->milestone     = 0;
         $execution->workflowGroup = 0;
         $execution->deliverable   = '';
+        /*
+          TODO【新手教程-看板概况-isTpl默认值】
+          现状：getExecution() 构造的是新手教程使用的虚拟执行对象，原先未初始化
+                isTpl；看板项目概况链路读取该属性时会出现 BUG 77839 的概况页报错。
+          设计（伪代码）：
+            $execution->isTpl = 0; // 新手教程执行始终不是模板，与 getProject() 的 isTpl 默认值一致
+          备注：
+            - 该对象不经过 form 或 TABLE_EXECUTION 的默认值处理，isTpl 必须在内存对象中显式初始化。
+            - isTpl 在教程分支前赋值，看板等分支只覆盖 name/type 等字段，不再覆盖模板标识。
+            - getExecutionStats()、getResearchStageStats() 共用该对象，显式的非模板标识不会改变现有迭代/阶段数据。
+        */
 
         list($guide, $guideTask, $guideStepIndex) = empty($_SERVER['HTTP_X_ZIN_TUTORIAL']) ? array('', '', '') : explode('-', $_SERVER['HTTP_X_ZIN_TUTORIAL']);
         if($guide && strpos($guide, 'scrumProjectManage') !== false)
