@@ -16,6 +16,8 @@ cid=19604
 - $userID 参数为 admin ，通过默认字段获取，用户存在。属性account @admin
 - $userID 参数为 admin ，通过 account 字段获取，用户存在。属性account @admin
 - $userID 参数为 user1 ，通过 account 字段获取，用户不存在。属性account @0
+- 指定字段查询返回 id、account、deleted。 @1
+- 指定字段查询不返回 password 和重置令牌字段。 @0
 - $userID 参数为 admin ，通过 account 字段获取，用户存在。 @1
 - $userID 参数为 0，通过默认字段获取，用户不存在。当前用户未登录，返回游客信息。属性account @guest
 
@@ -40,6 +42,10 @@ r($userTest->getByIDTest(''))                 && p('account') && e(0);       // 
 r($userTest->getByIDTest('admin'))            && p('account') && e('admin'); // $userID 参数为 admin ，通过默认字段获取，用户存在。
 r($userTest->getByIDTest('admin', 'account')) && p('account') && e('admin'); // $userID 参数为 admin ，通过 account 字段获取，用户存在。
 r($userTest->getByIDTest('user1', 'account')) && p('account') && e(0);       // $userID 参数为 user1 ，通过 account 字段获取，用户不存在。
+
+$safeUser = $userTest->getByIDTest(1, 'id', 'id,account,deleted');
+r(isset($safeUser->id) && isset($safeUser->account) && isset($safeUser->deleted)) && p() && e(1); // 指定字段查询返回 id、account、deleted。
+r(isset($safeUser->password) || isset($safeUser->resetToken) || isset($safeUser->resetExpired)) && p() && e(0); // 指定字段查询不返回 password 和重置令牌字段。
 
 $user = $userTest->getByIDTest('admin', 'account');
 // last字段现在是datetime类型，直接比较datetime字符串

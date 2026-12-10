@@ -466,12 +466,13 @@ class userModel extends model
      * 根据指定字段的值获取一个用户。
      * Get a user by the value of the specified field.
      *
-     * @param  string  $userID
-     * @param  string  $field id|account
+     * @param  string|int $userID
+     * @param  string     $field  id|account
+     * @param  string     $fields
      * @access public
      * @return object|bool
      */
-    public function getById(string|int $userID, string $field = 'account'): object|bool
+    public function getById(string|int $userID, string $field = 'account', string $fields = '*'): object|bool
     {
         /* 如果 userID 参数为空并且当前用户是游客，返回当前用户，以确保仪表盘页面正常工作。*/
         /* If the userID param is empty and the current user is guest, return the current user to make sure the dashboard page works well. */
@@ -480,7 +481,7 @@ class userModel extends model
         if($field == 'id')      $userID = (int)$userID;
         if($field == 'account') $userID = trim($userID);
 
-        $user = $this->dao->select('*')->from(TABLE_USER)->where("`$field`")->eq($userID)->fetch();
+        $user = $this->dao->select($fields)->from(TABLE_USER)->where("`$field`")->eq($userID)->fetch();
         if(!$user) return false;
 
         return $user;
