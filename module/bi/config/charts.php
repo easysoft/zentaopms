@@ -7185,6 +7185,23 @@ EOT
     'builtin'   => '1'
 );
 
+/*
+ * TODO【BI图表-产品用例标签-截断配置设计】
+ * 现状：产品用例数量统计图表的分类轴直接展示产品名称，长名称会向左溢出并被裁切；原配置没有组件级标签宽度和截断规则。
+ * 设计（伪代码）：
+ *   settings[0].option = array(
+ *       'grid.left'                => 100,        // 为分类轴标签预留左侧空间
+ *       'yAxis.axisLabel.width'    => 80,         // 标签最大宽度，单位像素
+ *       'yAxis.axisLabel.overflow' => 'truncate', // 超宽时截断后半部分
+ *       'yAxis.axisLabel.ellipsis' => '...'       // 截断后追加省略号
+ *   )
+ *   prepareBuiltinChartSQL() 将本配置写入 zt_chart.settings
+ *   screenModel::initChartAndPivotComponent() 将 settings[0].option 按路径合并到组件 option
+ * 备注：
+ *   - width 必须与 overflow 成对配置，否则 overflow 无法按预期截断。
+ *   - grid.left 使用像素值，若后续调整字体大小，应同步复核左右绘图区比例。
+ *   - 本配置只声明默认值，不直接修改 zt_screen.scheme 中已有组件。
+ */
 $config->bi->builtin->charts[] = array
 (
     'id'        => 10215,
@@ -7244,6 +7261,23 @@ EOT
     'builtin'   => '0'
 );
 
+/*
+ * TODO【BI图表-产品Bug标签-截断配置设计】
+ * 现状：产品Bug数量统计图表与产品用例图表结构相同，分类轴为产品名称，但此前没有标签宽度和溢出策略。
+ * 设计（伪代码）：
+ *   settings[0].option = array(
+ *       'grid.left'                => 100,
+ *       'yAxis.axisLabel.width'    => 80,
+ *       'yAxis.axisLabel.overflow' => 'truncate',
+ *       'yAxis.axisLabel.ellipsis' => '...'
+ *   )
+ *   prepareBuiltinChartSQL() 更新 zt_chart.settings
+ *   大屏刷新时由 screenModel::initChartAndPivotComponent() 应用组件级 option
+ * 备注：
+ *   - 保留产品名称前半部分，避免当前只显示名称末尾。
+ *   - 不按图表 ID 写死在屏幕模型中，其他图表可按同一配置结构声明自己的 option。
+ *   - 已有大屏不必批量改写 scheme，但必须先完成 charts.php 对应的升级数据同步。
+ */
 $config->bi->builtin->charts[] = array
 (
     'id'        => 10216,
