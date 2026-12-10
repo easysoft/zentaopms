@@ -170,7 +170,7 @@ class deptModel extends model
      * @access public
      * @return array
      */
-    public function getTreeMenu(int $rootDeptID = 0, array $userFunc = array(), int $param = 0): array
+    public function getTreeMenu(int $rootDeptID = 0, array $userFunc = array(), int|string $param = 0): array
     {
         $deptMenu = array();
         $depts    = $this->getChildDepts($rootDeptID);
