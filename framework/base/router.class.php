@@ -2276,7 +2276,7 @@ class baseRouter
         if(!is_dir($mergedTargetDir))
         {
             $made = @mkdir($mergedTargetDir, 0755, true);
-            if(!$made && !is_dir($mergedTargetDir) && !empty($this->config->debug)) helper::end("ERROR: Can NOT create required directory '{$mergedTargetDir}', please create it manually with correct permission.");
+            if(!$made && !is_dir($mergedTargetDir) && !empty($this->config->debug)) helper::end("ERROR: Can not create required directory '{$mergedTargetDir}', please create it manually with correct permission.");
         }
 
         /* 判断生成的缓存文件是否需要更新。 Judge whether the merged target file needed update or not. */
