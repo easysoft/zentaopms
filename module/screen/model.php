@@ -369,15 +369,16 @@ class screenModel extends model
             }
         }
 
-        $settings = json_decode(json_encode($chart->settings), true);
-        if(!empty($settings[0]['option']) && isset($component->option->grid) && is_object($component->option->grid) && !isset($component->option->grid->containLabel))
+        $settings = is_string($chart->settings) ? json_decode($chart->settings, true) : json_decode(json_encode($chart->settings), true);
+        $chartOption = isset($settings[0]['option']) && is_array($settings[0]['option']) ? $settings[0]['option'] : array();
+        if(!empty($chartOption) && isset($component->option->grid) && is_object($component->option->grid) && !isset($component->option->grid->containLabel))
         {
             $component->option->grid->containLabel = false;
         }
 
-        if(isset($component->option) && is_object($component->option) && !empty($settings[0]['option']) && is_array($settings[0]['option']))
+        if(isset($component->option) && is_object($component->option) && !empty($chartOption))
         {
-            foreach($settings[0]['option'] as $path => $value) $this->setValueByPath($component->option, $path, $value);
+            foreach($chartOption as $path => $value) $this->setValueByPath($component->option, $path, $value);
         }
 
         return $component;
