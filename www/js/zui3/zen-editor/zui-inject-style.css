@@ -55,11 +55,7 @@
 .ci-bar_top:before {font-family: ZentaoIcon!important; content: "\e96b"!important;}
 .is-active > .ci-bar_top:before {font-family: ZentaoIcon!important; content: "\e972"!important;}
 
-/*
- * TODO: 加深 zen-editor 滚动条颜色。
- * 设计方案：
- * 1. 问题：组件内置滑块默认透明，悬停时仅使用 rgba(0, 0, 0, .1)，在 Chrome 中颜色过浅。
- * 2. 方案：通过 v1.php 将本文件注入 zen-editor 的 Shadow Root，将滑块统一调整为 #616060。
- * 3. 兼容：scrollbar-color 覆盖标准属性，::-webkit-scrollbar-thumb 覆盖 Chromium/WebKit 伪元素。
- * 4. 优先级：使用 !important 覆盖组件内部的普通和悬停规则，避免修改 zeneditor.js 构建产物。
- */
+.editor {scrollbar-color: #616060 transparent;}
+.editor ::-webkit-scrollbar-thumb,
+.editor :hover::-webkit-scrollbar-thumb,
+.editor ::-webkit-scrollbar-thumb:hover {background-color: #616060 !important;}
