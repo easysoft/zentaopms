@@ -7227,6 +7227,7 @@ EOT
             'option' => array
             (
                 'grid.left'                 => 100,
+                'grid.containLabel'         => false,
                 'yAxis.axisLabel.width'     => 80,
                 'yAxis.axisLabel.overflow'  => 'truncate',
                 'yAxis.axisLabel.ellipsis'  => '...'
@@ -7293,6 +7294,7 @@ EOT
             'option' => array
             (
                 'grid.left'                 => 100,
+                'grid.containLabel'         => false,
                 'yAxis.axisLabel.width'     => 80,
                 'yAxis.axisLabel.overflow'  => 'truncate',
                 'yAxis.axisLabel.ellipsis'  => '...'

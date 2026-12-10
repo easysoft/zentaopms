@@ -377,11 +377,6 @@ class screenModel extends model
             foreach($chartOption as $path => $value) $this->setValueByPath($component->option, $path, $value);
         }
 
-        if(!empty($chartOption) && isset($component->option->grid) && is_object($component->option->grid) && !isset($component->option->grid->containLabel))
-        {
-            $component->option->grid->containLabel = false;
-        }
-
         return $component;
     }
 
