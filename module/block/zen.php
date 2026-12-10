@@ -751,14 +751,12 @@ class blockZen extends block
             ->beginIF(!$this->app->user->admin)->andWhere('t1.product')->in($this->app->user->view->products)->fi()
             ->beginIF(!$this->app->user->admin)->andWhere('t1.execution')->in($this->app->user->view->sprints)->fi()
             ->andWhere('t1.product = t5.product')
-
-            /* TODO
-             *
-             * story#31600 测试单列表区块的类型中增加我参与的条件设置
-             * 增加type为myinvolved的选项，并且type为myinvolved时，查询负责人、参与人、抄送人是当前人员的测试单。
-             *
-             */
-            ->beginIF($block->params->type != 'all')->andWhere('t1.status')->eq($block->params->type)->fi()
+            ->beginIF($block->params->type != 'all' && $block->params->type != 'myinvolved')->andWhere('t1.status')->eq($block->params->type)->fi()
+            ->beginIF($block->params->type == 'myinvolved')
+            ->andWhere('t1.owner', true)->eq($this->app->user->account)
+            ->orWhere("FIND_IN_SET('{$this->app->user->account}', t1.members)")
+            ->markRight(1)
+            ->fi()
             ->orderBy('t1.id desc')
             ->beginIF($this->viewType != 'json')->limit((int)$block->params->count)->fi()
             ->fetchAll();
@@ -1737,7 +1735,12 @@ class blockZen extends block
             ->beginIF(!$this->app->user->admin)->andWhere('t1.execution')->in($this->app->user->view->sprints)->fi()
             ->andWhere('t1.project')->eq($this->session->project)->fi()
             ->andWhere('t1.product = t5.product')
-            ->beginIF($block->params->type != 'all')->andWhere('t1.status')->eq($block->params->type)->fi()
+            ->beginIF($block->params->type != 'all' && $block->params->type != 'myinvolved')->andWhere('t1.status')->eq($block->params->type)->fi()
+            ->beginIF($block->params->type == 'myinvolved')
+            ->andWhere('t1.owner', true)->eq($this->app->user->account)
+            ->orWhere("FIND_IN_SET('{$this->app->user->account}', t1.members)")
+            ->markRight(1)
+            ->fi()
             ->orderBy('t1.id desc')
             ->beginIF($this->viewType != 'json')->limit((int)$block->params->count)->fi()
             ->fetchAll();
