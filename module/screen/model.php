@@ -369,12 +369,12 @@ class screenModel extends model
             }
         }
 
+        $settings = json_decode(json_encode($chart->settings), true);
         if(!empty($settings[0]['option']) && isset($component->option->grid) && is_object($component->option->grid) && !isset($component->option->grid->containLabel))
         {
             $component->option->grid->containLabel = false;
         }
 
-        $settings = is_string($chart->settings) ? json_decode($chart->settings, true) : $chart->settings;
         if(isset($component->option) && is_object($component->option) && !empty($settings[0]['option']) && is_array($settings[0]['option']))
         {
             foreach($settings[0]['option'] as $path => $value) $this->setValueByPath($component->option, $path, $value);
