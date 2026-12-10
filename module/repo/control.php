@@ -814,6 +814,24 @@ class repo extends control
         $this->commonAction($repoID, $objectID);
         $repo  = $this->repo->getByID($repoID);
 
+        $isInitialCommit = false;
+        if(substr($oldRevision, -1) === '^' && substr($oldRevision, 0, -1) === $newRevision)
+        {
+            $commit = $this->loadModel('gitfox')->request("/repos/{$repoID}/commits", 'GET', array('sha' => $newRevision));
+            if($commit)
+            {
+                $newRevision = !empty($commit->sha) ? $commit->sha : $newRevision;
+                if(empty($commit->parentShas))
+                {
+                    $isInitialCommit = true;
+                }
+                else
+                {
+                    $oldRevision = $commit->parentShas[0];
+                }
+            }
+        }
+
         if($this->get->repoPath) $entry = $this->get->repoPath;
         $file  = $entry;
         $entry = $this->repo->decodePath($entry);
@@ -828,10 +846,11 @@ class repo extends control
         $arrange = $this->cookie->arrange ? $this->cookie->arrange : 'inline';
         if($this->server->request_method == 'POST') return $this->repoZen->locateDiffPage($repoID, $objectID, $arrange, $isBranchOrTag, $file);
 
-        $diffs    = array();
-        $diffText = '';
-        $encoding = empty($encoding) ? 'utf-8' : $encoding;
-        $encoding = strtolower(str_replace('_', '-', $encoding));
+        $diffs       = array();
+        $showDiffHub = false;
+        $diffUrl     = '';
+        $encoding    = empty($encoding) ? 'utf-8' : $encoding;
+        $encoding    = strtolower(str_replace('_', '-', $encoding));
 
         if($this->repo->isSvn($repo))
         {
@@ -846,8 +865,15 @@ class repo extends control
         }
         elseif($oldRevision !== '')
         {
-            $this->scm->setEngine($repo);
-            $diffText = $this->scm->diff($entry, $oldRevision, $newRevision, 'no', $isBranchOrTag ? 'isBranchOrTag': '');
+            $showDiffHub = true;
+            if($isInitialCommit)
+            {
+                $diffUrl = $this->createLink('repo', 'ajaxGetCommitDiff', "repoID={$repoID}&revision=" . helper::safe64Encode($newRevision));
+            }
+            else
+            {
+                $diffUrl = $this->createLink('repo', 'ajaxGetDiffs', "repoID={$repoID}&fromVersion=" . helper::safe64Encode($oldRevision) . "&toVersion=" . helper::safe64Encode($newRevision));
+            }
         }
 
         $this->view->entry         = urldecode($entry);
@@ -859,7 +885,8 @@ class repo extends control
         $this->view->objectID      = $objectID;
         $this->view->repo          = $repo;
         $this->view->diffs         = $diffs;
-        $this->view->diffText      = $diffText;
+        $this->view->showDiffHub   = $showDiffHub;
+        $this->view->diffUrl       = $diffUrl;
         $this->view->newRevision   = $newRevision;
         $this->view->oldRevision   = $oldRevision;
         $this->view->isBranchOrTag = $isBranchOrTag;
@@ -3167,7 +3194,30 @@ class repo extends control
 
         $fromRevision = urldecode(helper::safe64Decode($fromRevision));
         $toRevision   = urldecode(helper::safe64Decode($toRevision));
-        echo $this->loadModel('gitfox')->apiGetRepoDiffs($repoID, $fromRevision, $toRevision);
+
+        while(ob_get_level()) ob_end_clean();
+        helper::header('Content-Type', 'text/plain; charset=utf-8');
+        $this->loadModel('gitfox')->streamRepoDiffs($repoID, $fromRevision, $toRevision);
+    }
+
+    /**
+     * 流式获取单个提交的diff。
+     * Stream the diff of a single commit.
+     *
+     * @param  int    $repoID
+     * @param  string $revision
+     * @access public
+     * @return void
+     */
+    public function ajaxGetCommitDiff(int $repoID, string $revision)
+    {
+        if(empty($revision)) return '';
+
+        $revision = urldecode(helper::safe64Decode($revision));
+
+        while(ob_get_level()) ob_end_clean();
+        helper::header('Content-Type', 'text/plain; charset=utf-8');
+        $this->loadModel('gitfox')->streamCommitDiff($repoID, $revision);
     }
 
     /**

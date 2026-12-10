@@ -648,6 +648,84 @@ class gitfoxModelTest extends baseTest
     }
 
     /**
+     * Capture output and result of a streaming model method.
+     *
+     * @param  string $methodName
+     * @param  array  $arguments
+     * @access protected
+     * @return array
+     */
+    protected function captureStream(string $methodName, array $arguments): array
+    {
+        try
+        {
+            dao::$errors = array();
+            ob_start();
+            $result = $this->invokeArgs($methodName, $arguments);
+            $output = ob_get_clean();
+
+            $error = dao::isError() ? 1 : 0;
+            if($error) dao::getError();
+            dao::$errors = array();
+
+            return array(
+                'result'    => $result ? 1 : 0,
+                'length'    => strlen($output),
+                'hasOutput' => $output !== '' ? 1 : 0,
+                'hasDiff'   => strpos($output, 'diff --git') !== false ? 1 : 0,
+                'hasReadme' => stripos($output, 'readme') !== false ? 1 : 0,
+                'error'     => $error,
+            );
+        }
+        catch(Throwable $e)
+        {
+            if(ob_get_level()) ob_end_clean();
+            return array('result' => 0, 'length' => 0, 'hasOutput' => 0, 'hasDiff' => 0, 'hasReadme' => 0, 'error' => 1);
+        }
+    }
+
+    /**
+     * Test streamRepoDiffs method.
+     *
+     * @param  int    $repoID
+     * @param  string $from
+     * @param  string $to
+     * @param  array  $files
+     * @access public
+     * @return array
+     */
+    public function streamRepoDiffsTest(int $repoID, string $from, string $to, array $files = array()): array
+    {
+        return $this->captureStream('streamRepoDiffs', array($repoID, $from, $to, $files));
+    }
+
+    /**
+     * Test streamCommitDiff method.
+     *
+     * @param  int    $repoID
+     * @param  string $revision
+     * @access public
+     * @return array
+     */
+    public function streamCommitDiffTest(int $repoID, string $revision): array
+    {
+        return $this->captureStream('streamCommitDiff', array($repoID, $revision));
+    }
+
+    /**
+     * Test streamDiff method.
+     *
+     * @param  string $api
+     * @param  array  $params
+     * @access public
+     * @return array
+     */
+    public function streamDiffTest(string $api, array $params): array
+    {
+        return $this->captureStream('streamDiff', array($api, $params));
+    }
+
+    /**
      * Test apiGetRepoDiffs method.
      *
      * @access public

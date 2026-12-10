@@ -1294,4 +1294,64 @@ class gitfoxModel extends model
 
         return $result;
     }
+
+    /**
+     * 流式获取单个提交的diff。
+     * Stream the diff of a single commit.
+     *
+     * @param  int    $repoID
+     * @param  string $revision
+     * @access public
+     * @return bool
+     */
+    public function streamCommitDiff(int $repoID, string $revision): bool
+    {
+        return $this->streamDiff(sprintf("/repos/%d/commits/diff", $repoID), array('sha' => $revision));
+    }
+
+    /**
+     * 流式获取两个版本之间的diff。
+     * Stream the diff between two revisions.
+     *
+     * @param  int    $repoID
+     * @param  string $from
+     * @param  string $to
+     * @param  array  $files
+     * @access public
+     * @return bool
+     */
+    public function streamRepoDiffs(int $repoID, string $from, string $to, array $files = array()): bool
+    {
+        $params = array('range' => "{$from}...{$to}");
+        if(!empty($files)) $params['files'] = $files;
+        return $this->streamDiff(sprintf("/repos/%d/diff", $repoID), $params);
+    }
+
+    /**
+     * 流式请求diff接口。
+     * Stream a diff API request.
+     *
+     * @param  string $api
+     * @param  array  $params
+     * @access private
+     * @return bool
+     */
+    private function streamDiff(string $api, array $params): bool
+    {
+        $apiRoot = $this->getApiRoot();
+        if(!$apiRoot) return false;
+
+        $output = fopen('php://output', 'wb');
+        if(!$output) return false;
+
+        $url     = sprintf($apiRoot->url, $api);
+        $options = array(
+            CURLOPT_RETURNTRANSFER => false,
+            CURLOPT_FILE           => $output,
+        );
+        $result = common::http($url, $params, $options, $apiRoot->header, 'json');
+        fclose($output);
+
+        return $result !== false;
+    }
 }
