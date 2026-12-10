@@ -2275,7 +2275,7 @@ class baseRouter
         $mergedTargetFile = $mergedTargetDir . $moduleName . '.php';
         if(!is_dir($mergedTargetDir))
         {
-            $made = mkdir($mergedTargetDir, 0755, true);
+            $made = @mkdir($mergedTargetDir, 0755, true);
             if(!$made && !empty($this->config->debug)) helper::end("ERROR: Can NOT create required directory '{$mergedTargetDir}', please create it manually with correct permission.");
         }
 
