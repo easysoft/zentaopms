@@ -233,12 +233,13 @@ class userModelTest extends baseTest
      *
      * @param  int|string $userID
      * @param  string     $field
+     * @param  string     $fields
      * @access public
      * @return void
      */
-    public function getByIdTest($userID, $field = 'account')
+    public function getByIdTest($userID, $field = 'account', $fields = '*')
     {
-        $objects = $this->instance->getById($userID, $field);
+        $objects = $this->instance->getById($userID, $field, $fields);
         if(dao::isError())
         {
              $error = dao::getError();
