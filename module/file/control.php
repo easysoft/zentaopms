@@ -851,6 +851,16 @@ class file extends control
         {
             $finfo = finfo_open(FILEINFO_MIME_TYPE);
             $mime = finfo_file($finfo, $file->realPath);
+            /*
+             * TODO【MIME 检测移除 finfo_close】
+             * 改动：移除 finfo_close($finfo) 调用。
+             * 逻辑：finfo_close() 自 PHP 8.5 起已弃用，且 finfo 句柄在本次 MIME 检测后不再使用；移除显式关闭调用，避免弃用提示，MIME 检测结果与回退逻辑不变。
+             * 设计（伪代码）：
+             *   $finfo = finfo_open(FILEINFO_MIME_TYPE);
+             *   $mime = finfo_file($finfo, $file->realPath);
+             *   // 不调用 finfo_close($finfo)，由 PHP 自动释放句柄。
+             * 影响：仅 getMimeType 的 MIME 检测；不影响 finfo_file 失败后回退到 mime_content_type 的分支。
+             */
             finfo_close($finfo);
             if($mime && $mime !== 'application/octet-stream') return $mime;
         }
