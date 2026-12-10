@@ -1950,7 +1950,7 @@ class doc extends control
                 $basicInfoChanged = false;
                 foreach($changes as $change)
                 {
-                    if(in_array($change['field'], array('project', 'product', 'lib', 'module', 'acl', 'groups', 'users'))) $basicInfoChanged = true;
+                    if(in_array($change['field'], array('project', 'product', 'lib', 'module', 'acl', 'groups', 'users', 'readGroups', 'readUsers'))) $basicInfoChanged = true;
                 }
 
                 $this->doc->doUpdateDoc($docID, $data, $basicInfoChanged);

@@ -268,10 +268,13 @@ class docTao extends docModel
             $childData->lib        = $doc->lib;
             $childData->acl        = $doc->acl;
             $childData->editedDate = helper::now();
-            if(isset($doc->project)) $childData->project = $doc->project;
-            if(isset($doc->product)) $childData->product = $doc->product;
-            if(isset($doc->groups))  $childData->groups = $doc->groups;
-            if(isset($doc->users))   $childData->users  = $doc->users;
+
+            if(isset($doc->project))    $childData->project = $doc->project;
+            if(isset($doc->product))    $childData->product = $doc->product;
+            if(isset($doc->groups))     $childData->groups = $doc->groups;
+            if(isset($doc->users))      $childData->users  = $doc->users;
+            if(isset($doc->readGroups)) $childData->readGroups = $doc->readGroups;
+            if(isset($doc->readUsers))  $childData->readUsers  = $doc->readUsers;
 
             $this->dao->update(TABLE_DOC)->data($childData)->where("FIND_IN_SET('{$docID}', `path`)")->exec();
         }
