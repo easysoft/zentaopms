@@ -1644,6 +1644,31 @@
         request.headers['X-ZIN-Source'] = source;
     }
 
+    // #region
+    // 入参：types 为来源对象类型数组（string[]，取值为 feedback、ticket）
+    // 权限：无（前端内部函数）
+    // 参照：addSourceToAjax（同文件来源请求头补充）
+    // 处理流程（伪代码）：
+    //   向 zui.Ajax.globalBeforeSends 注册请求前置函数；
+    //   从 this.setting.url 解析 fromType、fromID、feedbackID；
+    //   fromType/fromID 合法时生成 {vision}-{fromType}-{fromID}；
+    //   feedbackID 合法且 types 含 feedback 时生成 {vision}-feedback-{feedbackID}；
+    //   把来源键写入 request.headers['X-ZIN-Source']。
+    // 边界：URL 不含转换参数 -> 不写；types 不含对应类型 -> 不写；来源键为空 -> 不写。
+    // 前端：仅反馈管理页调用 feedback，工单列表页调用 ticket；实现阶段挂到 zui.bindListFormAutoSaveSource。
+    // #endregion
+    /**
+     * 绑定列表页转换来源。
+     * Bind conversion source for list pages.
+     *
+     * @param {string[]} types
+     * @returns {void}
+     */
+    function bindListFormAutoSaveSource(types)
+    {
+        // TODO: 实现阶段补全
+    }
+
     /**
      * Open url in app.
      * @param {string} url
