@@ -201,6 +201,40 @@ class upgradeZenTest extends baseTest
     }
 
     /**
+     * 测试前置方法是否位于指定版本的主 SQL 之前。
+     * Test whether a before function precedes the main SQL of a version.
+     *
+     * @param  string $fromVersion
+     * @param  string $toVersion
+     * @param  string $method
+     * @param  string $version
+     * @param  string $edition
+     * @access public
+     * @return int
+     */
+    public function getUpgradeChangesBeforeSqlTest(string $fromVersion, string $toVersion, string $method, string $version, string $edition = 'open'): int
+    {
+        $oldVersions       = $this->setVersions('22_7', '22_7', $edition);
+        $oldGitfoxVersions = $this->instance->config->upgrade->gitfoxVersion;
+        $this->instance->config->upgrade->gitfoxVersion = array();
+
+        $changes     = $this->invokeArgs('getUpgradeChanges', array($fromVersion, $toVersion));
+        $methodIndex = -1;
+        $sqlIndex    = -1;
+        foreach($changes as $index => $change)
+        {
+            if($change['version'] !== $version) continue;
+            if($change['type'] == 'method' && $change['method'] === $method && $methodIndex < 0) $methodIndex = $index;
+            if($change['type'] == 'sql' && $sqlIndex < 0) $sqlIndex = $index;
+        }
+
+        $this->instance->config->upgrade->gitfoxVersion = $oldGitfoxVersions;
+        $this->restoreVersions($oldVersions);
+
+        return $methodIndex >= 0 && $sqlIndex >= 0 && $methodIndex < $sqlIndex ? 1 : 0;
+    }
+
+    /**
      * 测试获取升级变更中的GitFox版本。
      * Test GitFox versions in upgrade changes.
      *
