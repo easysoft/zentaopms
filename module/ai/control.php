@@ -202,23 +202,25 @@ class ai extends control
      */
     public function prompts($module = '', $status = '', $orderBy = 'id_desc', $recTotal = 0, $recPerPage = 20, $pageID = 1)
     {
-        $this->loadModel('user');
-        $users     = $this->user->getPairs('noletter');
-        $userList  = $this->user->getList('nodeleted');
-
         /* Set pager and order. */
         $this->app->loadClass('pager', true);
         $pager = new pager($recTotal, $recPerPage, $pageID);
         $order = common::appendOrder($orderBy);
 
-        $this->view->prompts    = $this->ai->getPrompts($module, $status, $order, $pager);
+        $prompts         = $this->ai->getPrompts($module, $status, $order, $pager);
+        $creatorAccounts = array_values(array_unique(array_column($prompts, 'createdBy')));
+        $userMap         = $this->loadModel('user')->getListByAccounts($creatorAccounts, 'account', false);
+        $users           = array();
+        foreach($userMap as $account => $user) $users[$account] = $user->realname ?: $account;
+
+        $this->view->prompts    = $prompts;
         $this->view->module     = $module;
         $this->view->status     = $status;
         $this->view->orderBy    = $orderBy;
         $this->view->pager      = $pager;
         $this->view->title      = $this->lang->aiapp->zentaoAgent;
         $this->view->users      = $users;
-        $this->view->userList   = $userList;
+        $this->view->userMap    = $userMap;
 
         if($this->config->edition == 'open')
         {
