@@ -400,6 +400,7 @@ window.toggleOlapEngine = function()
     $('.olap-engine-business').toggleClass('hidden', engine !== 'business');
     $('.olap-engine-duckdb').toggleClass('hidden', engine !== 'duckdb');
     $('.olap-duckdb-setting').toggleClass('hidden', engine !== 'duckdb');
+    $('.olap-duckdb-setting :input').prop('disabled', engine !== 'duckdb');
 };
 
 $(function()

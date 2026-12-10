@@ -61,26 +61,36 @@ class admin extends control
         {
             $engine   = strtolower(trim((string)($_POST['engine'] ?? '')));
             if($engine === '') $engine = !empty($_POST['enabled']) ? 'duckdb' : 'business';
-            $port     = (int)($_POST['port'] ?? 8049);
-            $dataRoot = trim((string)($_POST['dataRoot'] ?? ''));
-            $syncInterval = (int)($_POST['syncInterval'] ?? 15);
+            if(!in_array($engine, array('business', 'duckdb'), true)) return $this->send(array('result' => 'fail', 'message' => $this->lang->admin->olap->invalidEngine));
+
             $oldPort  = (int)($this->config->bi->olap->port ?? 8049);
             $oldRoot  = (string)($this->config->bi->olap->dataRoot ?? $this->admin->getOlapDefaultDataRoot());
             $oldSyncInterval = (int)($this->config->bi->olap->syncInterval ?? 15);
+            $port         = (int)($_POST['port'] ?? 8049);
+            $dataRoot     = trim((string)($_POST['dataRoot'] ?? ''));
+            $syncInterval = (int)($_POST['syncInterval'] ?? 15);
+            if($engine === 'business')
+            {
+                $port         = $oldPort;
+                $dataRoot     = $oldRoot;
+                $syncInterval = $oldSyncInterval;
+            }
             $dataRootChanged = !olapConfig::sameLexicalPath($oldRoot, $dataRoot, (string)$this->app->getBasePath());
-            if(!in_array($engine, array('business', 'duckdb'), true)) return $this->send(array('result' => 'fail', 'message' => $this->lang->admin->olap->invalidEngine));
-            if($port < 1 || $port > 65535) return $this->send(array('result' => 'fail', 'message' => $this->lang->admin->olap->invalidPort));
-            if($dataRoot === '') return $this->send(array('result' => 'fail', 'message' => $this->lang->admin->olap->invalidDataRoot));
             $olap = $this->app->service('olap');
             $previousEngine = $olap->engine();
             $switchingToDuckDB = $engine === 'duckdb' && $previousEngine !== 'duckdb';
-            $dataRootError = $olap->validateDataRoot($dataRoot);
-            if($dataRootError !== '') return $this->send(array('result' => 'fail', 'message' => $this->formatOlapError($dataRootError)));
-            if(!isset($this->lang->admin->olap->syncIntervalList[$syncInterval])) return $this->send(array('result' => 'fail', 'message' => $this->lang->admin->olap->invalidSyncInterval));
-            if($engine === 'duckdb' && !$this->bi->generateBuiltinDuckDBSQL()) return $this->send(array('result' => 'fail', 'message' => $this->lang->admin->olap->generateDuckDBSQLFailed));
+            if($engine === 'duckdb')
+            {
+                if($port < 1 || $port > 65535) return $this->send(array('result' => 'fail', 'message' => $this->lang->admin->olap->invalidPort));
+                if($dataRoot === '') return $this->send(array('result' => 'fail', 'message' => $this->lang->admin->olap->invalidDataRoot));
+                $dataRootError = $olap->validateDataRoot($dataRoot);
+                if($dataRootError !== '') return $this->send(array('result' => 'fail', 'message' => $this->formatOlapError($dataRootError)));
+                if(!isset($this->lang->admin->olap->syncIntervalList[$syncInterval])) return $this->send(array('result' => 'fail', 'message' => $this->lang->admin->olap->invalidSyncInterval));
+                if(!$this->bi->generateBuiltinDuckDBSQL()) return $this->send(array('result' => 'fail', 'message' => $this->lang->admin->olap->generateDuckDBSQLFailed));
 
-            $runtime = $olap->ensureRuntime($port, $dataRoot);
-            if(!empty($runtime['error'])) return $this->send(array('result' => 'fail', 'message' => $this->formatOlapError($runtime['error'])));
+                $runtime = $olap->ensureRuntime($port, $dataRoot);
+                if(!empty($runtime['error'])) return $this->send(array('result' => 'fail', 'message' => $this->formatOlapError($runtime['error'])));
+            }
             if(!$this->admin->updateOlapSyncCron())
             {
                 $olap->ensureRuntime($oldPort, $oldRoot);
