@@ -162,6 +162,6 @@ $lang->gitfox->upgradeGitFoxFail = 'GitFox升级尚未完成，请先在宿主�
 global $config;
 if($config->inContainer)
 {
-    $lang->gitfox->upgradeGitFoxTip  = '当前已安装的GitFox引擎版本（%s，%s）与当前禅道DevOps要求的版本（%s，%s）不一致，请在容器内执行下列升级脚本对GitFox进行升级。';
-    $lang->gitfox->upgradeGitFoxFail = 'GitFox升级尚未完成，请先在容器内执行升级脚本后再点击“我已完成升级”。';
+    $lang->gitfox->upgradeGitFoxTip  = '当前已安装的GitFox引擎版本（%s，%s）与当前禅道DevOps要求的版本（%s，%s）不一致，请更新GitFox镜像。';
+    $lang->gitfox->upgradeGitFoxFail = 'GitFox升级尚未完成，请更新完GitFox镜像后再点击“我已完成升级”。';
 }
