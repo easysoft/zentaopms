@@ -510,10 +510,6 @@ class olapService
         {
             $issues[] = array('code' => 'olap_change_backlog_too_large', 'severity' => 'warning', 'message' => 'The analytics change backlog has reached its configured limit.');
         }
-        if($activeEngine === 'duckdb' && $phase === 'active_duckdb' && (int)$summary['coreReady'] < (int)$summary['coreTotal'])
-        {
-            $issues[] = array('code' => 'olap_core_tables_not_ready', 'severity' => 'error', 'message' => 'DuckDB is active but not all core tables are ready.');
-        }
         if($activeEngine === 'business' && $phase !== 'disabling')
         {
             foreach($rows as $table => $row)
