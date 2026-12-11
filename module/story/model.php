@@ -2641,20 +2641,9 @@ class storyModel extends model
         $oldStages = $this->dao->select('*')->from(TABLE_STORYSTAGE)->where('story')->eq($storyID)->fetchAll('branch');
         $this->dao->delete()->from(TABLE_STORYSTAGE)->where('story')->eq($storyID)->exec();
 
-        /*
-          TODO【研发需求-阶段计算-手动阶段继续流转】需求#53018
-          现状：手动编辑阶段后 stagedBy 有值，非关闭需求会直接退出，任务、项目和发布变化不再参与阶段计算。
-          设计（伪代码）：
-          $manualStage = !empty($story->stagedBy) ? $story->stage : '';
-          删除 stagedBy 的提前返回，... 关闭需求和自动计算流程保持原样。
-          将 $manualStage 交给 setStageToPlanned/updateStage，作为自动阶段只进不退的最低阶段。
-          备注：
-            stagedBy 只表示当前阶段是人工设置的最低阶段，不能据此跳过自动计算。
-            关闭需求仍以 closed 覆盖最低阶段，避免影响关闭流程。
-        */
-        $product   = $this->dao->findById($story->product)->from(TABLE_PRODUCT)->fetch();
-        $hasBranch = ($product and $product->type != 'normal' and empty($story->branch));
-        if (!empty($story->stagedBy) and $story->status != 'closed') return true;
+        $product     = $this->dao->findById($story->product)->from(TABLE_PRODUCT)->fetch();
+        $hasBranch   = ($product and $product->type != 'normal' and empty($story->branch));
+        $manualStage = (!empty($story->stagedBy) and $story->status != 'closed') ? $story->stage : '';
 
         /* 获取需求关联的分支和项目。 */
         list($linkedBranches, $linkedProjects) = $this->storyTao->getLinkedBranchesAndProjects($storyID);
@@ -2674,7 +2663,7 @@ class storyModel extends model
         $stages   = $this->storyTao->computeStagesByTasks($storyID, $taskStat, $stages, $linkedProjects);
         $stages   = $this->storyTao->computeStagesByRelease($storyID, $stages);
 
-        $this->storyTao->updateStage($storyID, $stages, $oldStages, $linkedProjects, $trigger, $oldStage);
+        $this->storyTao->updateStage($storyID, $stages, $oldStages, $linkedProjects, $trigger, $oldStage, $manualStage);
         return true;
     }
 

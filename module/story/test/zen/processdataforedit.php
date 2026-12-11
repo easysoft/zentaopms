@@ -1,49 +1,41 @@
 #!/usr/bin/env php
 <?php
 
-include dirname(__FILE__, 5) . '/test/lib/init.php';
-
-error_reporting(E_ERROR);
-
-$zd_user = zenData('user');
-$zd_user->id->range('1-1');
-$zd_user->account->range('1-1');
-$zd_user->last->range('(M)-(w)')->type('timestamp')->format('YYYY-MM-DD hh:mm:ss');
-$zd_user->feedback->range('0');
-$zd_user->scoreLevel->range('0');
-$zd_user->resetExpired->range('0');
-$zd_user->jira->range('0');
-$zd_user->deleted->range('0');
-$zd_user->gen(1);
-
-su('admin');
-
-$tester->loadModel('story');
-helper::import($tester->app->getModulePath('', 'story') . 'control.php');
-helper::import($tester->app->getModulePath('', 'story') . 'zen.php');
-
-
 /**
 
-title=测试 storyModel::processDataForEdit()
+title=测试 storyZen::processDataForEdit();
 timeout=0
 cid=0
 
-- 步骤1：正常输入 @error:Error
-- 步骤2：边界值输入 @error:Error
-- 步骤3：无效输入 @error:Error
-- 步骤4：大值输入 @error:Error
-- 步骤5：业务规则验证 @error:Error
+- 步骤1：手动阶段改为研发中。属性stagedBy @admin
+- 步骤2：手动阶段改为测试完毕。属性stagedBy @admin
+- 步骤3：手动关闭需求。 @set:
+- 步骤4：阶段未发生变化。 @unset
+- 步骤5：同时修改计划和阶段。属性stagedBy @admin
 
 */
+include dirname(__FILE__, 5) . '/test/lib/init.php';
+include dirname(__FILE__, 2) . '/lib/storyzen.unittest.class.php';
+error_reporting(E_ERROR);
+su('admin');
 
-try { ob_start(); $result = callZenMethod('story', 'processDataForEdit', array(1, (object)array())); $echoed = ob_get_clean(); if($echoed !== '') $result = 'echo_yes'; if(dao::isError()) $result = 'daoError:' . json_encode(dao::getError(), JSON_UNESCAPED_UNICODE); } catch(Throwable $e) { if(ob_get_level()) ob_end_clean(); if($e instanceof EndResponseException) $result = 0; else $result = 'error:' . get_class($e); }
-r($result) && p() && e('error:Error'); // 步骤1：正常输入
-try { ob_start(); $result = callZenMethod('story', 'processDataForEdit', array(0, (object)array())); $echoed = ob_get_clean(); if($echoed !== '') $result = 'echo_yes'; if(dao::isError()) $result = 'daoError:' . json_encode(dao::getError(), JSON_UNESCAPED_UNICODE); } catch(Throwable $e) { if(ob_get_level()) ob_end_clean(); if($e instanceof EndResponseException) $result = 0; else $result = 'error:' . get_class($e); }
-r($result) && p() && e('error:Error'); // 步骤2：边界值输入
-try { ob_start(); $result = callZenMethod('story', 'processDataForEdit', array(-1, (object)array())); $echoed = ob_get_clean(); if($echoed !== '') $result = 'echo_yes'; if(dao::isError()) $result = 'daoError:' . json_encode(dao::getError(), JSON_UNESCAPED_UNICODE); } catch(Throwable $e) { if(ob_get_level()) ob_end_clean(); if($e instanceof EndResponseException) $result = 0; else $result = 'error:' . get_class($e); }
-r($result) && p() && e('error:Error'); // 步骤3：无效输入
-try { ob_start(); $result = callZenMethod('story', 'processDataForEdit', array(999999, (object)array())); $echoed = ob_get_clean(); if($echoed !== '') $result = 'echo_yes'; if(dao::isError()) $result = 'daoError:' . json_encode(dao::getError(), JSON_UNESCAPED_UNICODE); } catch(Throwable $e) { if(ob_get_level()) ob_end_clean(); if($e instanceof EndResponseException) $result = 0; else $result = 'error:' . get_class($e); }
-r($result) && p() && e('error:Error'); // 步骤4：大值输入
-try { ob_start(); $result = callZenMethod('story', 'processDataForEdit', array(2, (object)array('id' => 1, 'name' => 'test'))); $echoed = ob_get_clean(); if($echoed !== '') $result = 'echo_yes'; if(dao::isError()) $result = 'daoError:' . json_encode(dao::getError(), JSON_UNESCAPED_UNICODE); } catch(Throwable $e) { if(ob_get_level()) ob_end_clean(); if($e instanceof EndResponseException) $result = 0; else $result = 'error:' . get_class($e); }
-r($result) && p() && e('error:Error'); // 步骤5：业务规则验证
+$storyTest = new storyZenTest();
+$oldStory  = array('type' => 'story', 'status' => 'active', 'stage' => 'planned');
+
+$story = (object)array('stage' => 'developing');
+r($storyTest->processDataForEditTest(1, $story, $oldStory)) && p('stagedBy') && e('admin'); // 步骤1：手动阶段改为研发中。
+
+$story = (object)array('stage' => 'tested');
+r($storyTest->processDataForEditTest(1, $story, $oldStory)) && p('stagedBy') && e('admin'); // 步骤2：手动阶段改为测试完毕。
+
+$story = (object)array('stage' => 'closed');
+$story = $storyTest->processDataForEditTest(1, $story, $oldStory);
+r(property_exists($story, 'stagedBy') ? 'set:' . $story->stagedBy : 'unset') && p() && e('set:'); // 步骤3：手动关闭需求。
+
+$story = (object)array('stage' => 'planned');
+$story = $storyTest->processDataForEditTest(1, $story, $oldStory);
+r(property_exists($story, 'stagedBy') ? 'set:' . $story->stagedBy : 'unset') && p() && e('unset'); // 步骤4：阶段未发生变化。
+
+$_POST['plan'] = array(1, 2);
+$story = (object)array('stage' => 'developed');
+r($storyTest->processDataForEditTest(1, $story, $oldStory)) && p('stagedBy') && e('admin'); // 步骤5：同时修改计划和阶段。
