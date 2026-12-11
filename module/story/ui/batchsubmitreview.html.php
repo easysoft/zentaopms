@@ -12,9 +12,12 @@ declare(strict_types=1);
 namespace zin;
 
 /* Build form field value for batch submit review. */
-$data = array();
+$data  = array();
+$twins = array();
 foreach($stories as $story)
 {
+    if($story->twins) $twins[$story->id] = explode(',', trim($story->twins, ','));
+
     $reviewerList   = $this->story->getReviewerPairs($story->id, $story->version);
     $storyReviewers = array_keys($reviewerList);
     $rowForceReview = $this->story->checkForceReview($story->type);
@@ -43,6 +46,7 @@ foreach($stories as $story)
 
 $hasForceReview = !empty(array_filter($data, function($row) {return $row->forceReview;}));
 
+jsVar('twins', $twins);
 formBatchPanel
 (
     set::title($lang->story->batchSubmitReview),
@@ -51,6 +55,7 @@ formBatchPanel
     set::submitBtnText($lang->story->submitReview),
     set::onRenderRow(jsRaw('renderRowData')),
     on::change('input[data-name="needNotReview"]', 'toggleBatchReviewer'),
+    on::change('input[data-name="needNotReview"]', 'syncTwins'),
     formBatchItem
     (
         set::name('id'),
@@ -82,10 +87,8 @@ formBatchPanel
     (
         set::name('reviewer'),
         set::label($lang->story->reviewers),
-        set::control('picker'),
+        set::control(array('control' => 'picker', 'items' => $reviewers, 'multiple' => true, 'data-on' => 'change', 'data-call' => 'syncTwins', 'data-params' => 'event')),
         set::required($hasForceReview),
-        set::multiple(true),
-        set::items($reviewers),
         set::width('240px')
     ),
     formBatchItem
