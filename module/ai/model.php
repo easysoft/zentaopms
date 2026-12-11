@@ -1881,7 +1881,7 @@ class aiModel extends model
             ->where('id')->eq($id)
             ->fetch();
 
-        if($agent->type == 'timer')
+        if($agent && $agent->type == 'timer')
         {
             $agent->logs = $this->dao->select('*')->from(TABLE_AI_TIMERLOG)->where('agent')->eq($id)->orderBy('`createdDate`_desc')->limit(20)->fetchAll('id', false);
         }
