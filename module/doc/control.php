@@ -1947,7 +1947,13 @@ class doc extends control
             $changes = common::createChanges($doc, $data);
             if($changes)
             {
-                $this->doc->doUpdateDoc($docID, $data);
+                $basicInfoChanged = false;
+                foreach($changes as $change)
+                {
+                    if(in_array($change['field'], array('project', 'product', 'lib', 'module', 'acl', 'groups', 'users', 'readGroups', 'readUsers'))) $basicInfoChanged = true;
+                }
+
+                $this->doc->doUpdateDoc($docID, $data, $basicInfoChanged);
                 if(dao::isError()) return $this->send(array('result' => 'fail', 'message' => dao::getError()));
 
                 $actionID = $this->loadModel('action')->create('doc', $docID, 'Moved', '', json_encode(array('from' => $doc->lib, 'to' => $data->lib)));

@@ -1327,6 +1327,7 @@ class storyZen extends story
             ->setDefault('branch', $oldStory->branch)
             ->setDefault('stage', $oldStory->stage)
             ->setDefault('stagedBy', $oldStory->stagedBy)
+            ->setDefault('openedBy', $oldStory->openedBy)
             ->setIF($this->post->assignedTo   != $oldStory->assignedTo, 'assignedDate', $now)
             ->setIF($this->post->closedBy     && $oldStory->closedDate == '', 'closedDate', $now)
             ->setIF($this->post->closedReason && $oldStory->closedDate == '', 'closedDate', $now)
@@ -1486,6 +1487,16 @@ class storyZen extends story
         if($oldStory->type == 'requirement' and !isset($story->linkRequirements)) $story->linkRequirements = '';
         if($oldStory->status == 'changing' and $story->status == 'draft') $story->status = 'changing';
 
+        /*
+          TODO【研发需求-单条编辑-记录手动阶段】需求#53018
+          现状：只有部分阶段被记为 stagedBy，手动改成其他阶段后不能作为最低阶段参与后续计算。
+          设计（伪代码）：
+          if(阶段发生变化且新阶段不是 closed) $story->stagedBy = $this->app->user->account;
+          ... plan、branch 和 changing 状态的原有处理保持原样。
+          备注：
+            stagedBy 表示手动阶段最低值，后续由 setStage/updateStage 保证只进不退。
+            closed 由关闭流程处理，不作为普通手动阶段最低值。
+        */
         if(isset($_POST['plan']) and is_array($_POST['plan'])) $story->plan   = trim(implode(',', $_POST['plan']), ',');
         if(isset($_POST['branch']) and $_POST['branch'] == 0)  $story->branch = 0;
         if(isset($story->stage) and $oldStory->stage != $story->stage) $story->stagedBy = (strpos('tested|verified|rejected|pending|released|closed', $story->stage) !== false) ? $this->app->user->account : '';

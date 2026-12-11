@@ -356,6 +356,9 @@ class upgradeModel extends model
         $versions = $this->getGitfoxVersionsToUpdate($fromVersion, $toVersion);
         foreach($versions as $version => $openVersion)
         {
+            $result = $this->executeBeforeFunctions($version);
+            if(!$result) return false;
+
             $sqlFile = $this->getUpgradeFile(str_replace('_', '.', $version));
             if(is_file($sqlFile))
             {
@@ -595,6 +598,9 @@ class upgradeModel extends model
 
             /* Execute open edition. */
             $this->saveLogs("Execute $openVersion");
+            $result = $this->executeBeforeFunctions($openVersion);
+            if(!$result) return $this->recordExecutedChanges();
+
             $result = $this->execSQL($this->getUpgradeFile(str_replace('_', '.', $openVersion)), $openVersion);
             if(!$result) return $this->recordExecutedChanges();
 
@@ -606,6 +612,9 @@ class upgradeModel extends model
                 foreach($chargedVersion as $version)
                 {
                     $this->saveLogs("Execute $version");
+                    $result = $this->executeBeforeFunctions($version);
+                    if(!$result) return $this->recordExecutedChanges();
+
                     $result = $this->execSQL($this->getUpgradeFile(str_replace('_', '.', $version)),$version);
                     if(!$result) return $this->recordExecutedChanges();
 
@@ -651,6 +660,28 @@ class upgradeModel extends model
         foreach($methods as $method => $params)
         {
             $result = $this->executeUpgradeMethod($version, $method, $params);
+            if(!$result) return false;
+        }
+        return true;
+    }
+
+    /**
+     * 在主 SQL 执行前运行配置的升级方法。
+     * Execute configured upgrade methods before the main SQL.
+     *
+     * @param  string $version
+     * @access public
+     * @return bool
+     */
+    public function executeBeforeFunctions(string $version): bool
+    {
+        $execConfig = zget($this->config->upgrade->execFlow, $version, array());
+        $functions  = zget($execConfig, 'beforeFunctions', '');
+        $params     = zget($execConfig, 'params', array());
+
+        foreach(array_filter(explode(',', $functions)) as $function)
+        {
+            $result = $this->executeUpgradeMethod($version, $function, zget($params, $function, array()));
             if(!$result) return false;
         }
         return true;
@@ -14481,6 +14512,86 @@ class upgradeModel extends model
         }
 
         return true;
+    }
+
+    /**
+     * 清理 22.7 升级前不再需要的队列历史。
+     * Prune legacy queue history before the 22.7 upgrade.
+     *
+     * @param  int    $batchSize
+     * @access public
+     * @return bool
+     */
+    public function pruneQueueHistory(int $batchSize = 5000): bool
+    {
+        /* 兼容表不存在或已经完成 22.7 迁移的数据库，避免重复清理时报错。 */
+        if(!$this->dbh->tableExist(TABLE_QUEUE)) return true;
+
+        $fields = $this->dao->descTable(TABLE_QUEUE);
+        if(empty($fields) || !isset($fields['status']) || !isset($fields['cron']) || !isset($fields['createdDate'])) return !dao::isError();
+
+        /*
+         * 每次只删除有限数量的记录，避免一条大 DELETE 长时间持有锁、产生超大事务并阻塞定时任务。
+         * 下限避免批次过小导致大量数据库往返，上限避免单批对线上数据库造成过大压力。
+         */
+        $batchSize = max(100, min(100000, $batchSize));
+        $cronIDs   = $this->dao->select('id')->from(TABLE_CRON)->fetchPairs('id', 'id');
+
+        /* 旧队列只有 wait、doing、done 三种状态，这里只清理已完成的 done 历史。 */
+        $queueCrons = $this->dao->select('cron')->from(TABLE_QUEUE)
+            ->where('status')->eq('done')
+            ->groupBy('cron')
+            ->fetchPairs('cron', 'cron');
+        if(empty($queueCrons)) return !dao::isError();
+
+        $deleteBatch = function(int $cronID, int $keepID) use ($batchSize): bool
+        {
+            while(true)
+            {
+                $query = $this->dao->select('id')->from(TABLE_QUEUE)
+                    ->where('status')->eq('done')
+                    ->andWhere('cron')->eq($cronID);
+
+                /* keepID 是仍存在 cron 的最新调度记录，不能删除；cron 不存在时 keepID 为 0。 */
+                if($keepID > 0) $query->andWhere('id')->ne($keepID);
+
+                $ids = $query->orderBy('id')->limit($batchSize)->fetchPairs('id', 'id');
+                if(empty($ids)) return true;
+
+                /* 每批独立提交；中途失败后重跑时会从剩余记录继续，重复执行也是幂等的。 */
+                $this->dao->delete()->from(TABLE_QUEUE)->where('id')->in(array_keys($ids))->exec();
+                if(dao::isError()) return false;
+
+                $this->saveLogs("Prune legacy queue history, cron: {$cronID}, deleted: " . count($ids));
+                if(count($ids) < $batchSize) return true;
+
+                /* 完整批次后短暂停顿，降低主库压力并给主从复制留出追赶时间。 */
+                usleep(100000);
+            }
+        };
+
+        foreach($queueCrons as $cronID)
+        {
+            $keepID = 0;
+            if(isset($cronIDs[$cronID]))
+            {
+                /*
+                 * 调度器使用每个 cron 的 MAX(createdDate) 作为下次计算基准。
+                 * 保留最新一条，防止历史记录被全部删除后，长期停用的 cron 从 1970 年开始补调度。
+                 */
+                $latest = $this->dao->select('id')->from(TABLE_QUEUE)
+                    ->where('cron')->eq($cronID)
+                    ->orderBy('createdDate_desc,id_desc')
+                    ->limit(1)
+                    ->fetch();
+                if(!$latest) continue;
+                $keepID = (int)$latest->id;
+            }
+
+            if(!$deleteBatch((int)$cronID, $keepID)) return false;
+        }
+
+        return !dao::isError();
     }
 
     /**

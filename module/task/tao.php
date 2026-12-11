@@ -602,10 +602,11 @@ class taskTao extends taskModel
      * @param  int         $projectID
      * @param  int         $limit
      * @param  object|null $pager
+     * @param  bool        $pendingOnly 仅获取待处理的指派任务
      * @access protected
      * @return object[]
      */
-    protected function fetchUserTasksByType(string $account, string $type, string $orderBy, int $projectID, int $limit, object|null $pager): array
+    protected function fetchUserTasksByType(string $account, string $type, string $orderBy, int $projectID, int $limit, object|null $pager, bool $pendingOnly = false): array
     {
         $orderBy = str_replace('pri_', 'priOrder_', $orderBy);
         $orderBy = str_replace(array('executionName_', 'projectName_'), array('t1.execution_', 't1.project_'), $orderBy);
@@ -630,10 +631,10 @@ class taskTao extends taskModel
             ->orWhere('t5.status')->eq('done')
             ->markRight(1)
             ->fi()
-            ->beginIF($type == 'assignedTo' && ($this->app->rawModule == 'my' || $this->app->rawModule == 'block'))->andWhere('t2.status', true)->ne('suspended')->orWhere('t4.status')->ne('suspended')->markRight(1)->fi()
+            ->beginIF($type == 'assignedTo' && ($pendingOnly || $this->app->rawModule == 'my' || $this->app->rawModule == 'block'))->andWhere('t2.status', true)->ne('suspended')->orWhere('t4.status')->ne('suspended')->markRight(1)->fi()
             ->beginIF(!in_array($type, array('all', 'finishedBy', 'assignedTo', 'myInvolved')))->andWhere("t1.`$type`")->eq($account)->fi()
             ->beginIF($type == 'assignedTo')->andWhere("((t1.`assignedTo` = '{$account}') or (t1.mode = 'multi' and t5.`account` = '{$account}' and t1.status != 'closed' and t5.status != 'done') )")->fi()
-            ->beginIF($type == 'assignedTo' && $this->app->rawModule == 'my' && ($this->app->rawMethod == 'work' || $this->app->rawMethod == 'ajaxgettodolist'))->andWhere('t1.status')->notin('closed,cancel')->fi()
+            ->beginIF($type == 'assignedTo' && ($pendingOnly || ($this->app->rawModule == 'my' && ($this->app->rawMethod == 'work' || $this->app->rawMethod == 'ajaxgettodolist'))))->andWhere('t1.status')->notin('closed,cancel')->fi()
             ->beginIF($type == 'myInvolved')
             ->andWhere("((t5.`account` = '{$account}') OR t1.`assignedTo` = '{$account}' OR t1.`finishedby` = '{$account}')")
             ->fi()

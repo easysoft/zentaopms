@@ -48,9 +48,6 @@ window.updateOlapHealth = function(summary)
 JS);
 
 h::css(<<<'CSS'
-.olap-sql-coverage {display: flex; align-items: center; flex-wrap: wrap; gap: 4px 20px; min-height: 32px; color: var(--color-gray-500, #697586); font-size: 13px; line-height: 20px;}
-.olap-sql-coverage-item {display: inline-flex; align-items: baseline; gap: 4px; white-space: nowrap;}
-.olap-sql-coverage-value {font-weight: 600; color: var(--color-gray-900, #1f2937); font-variant-numeric: tabular-nums; line-height: 20px;}
 .olap-health-issues {max-width: var(--zt-panel-form-max-width, 1000px); margin: 0 auto 1rem; padding: 8px 12px; color: var(--color-danger-700, #b42318); font-size: 13px; line-height: 20px; border: 1px solid var(--color-danger-200, #fecdca); border-radius: 8px; background: #fff7f7;}
 #olapSyncStatusModal .modal-dialog {width: min(80rem, calc(100vw - 2rem)); height: min(46rem, calc(100vh - 4rem)); max-height: calc(100vh - 4rem);}
 #olapSyncStatusModal .modal-content {height: 100%; overflow: hidden;}
@@ -60,8 +57,8 @@ h::css(<<<'CSS'
 .olap-sync-status-modal-body > .alert {flex: none;}
 .olap-sync-status-table-wrap {flex: 1 1 auto; min-height: 0; overflow: auto;}
 .olap-sync-status-table-wrap thead th {position: sticky; top: -1px; z-index: 2; background: var(--table-head-bg); box-shadow: 0 -1px 0 var(--table-head-bg);}
-.olap-sync-status-table {min-width: 68rem;}
-.olap-sync-status-col-check {width: 2.5rem;}
+.olap-sync-status-table {min-width: 72rem;}
+.olap-sync-status-col-check {width: 6rem;}
 .olap-sync-status-col-table {width: 11rem;}
 .olap-sync-status-col-state {width: 6.5rem;}
 .olap-sync-status-col-rows,
@@ -95,7 +92,9 @@ h::css(<<<'CSS'
 @media (max-width: 50rem) {#olapLastRunModal .modal-dialog {width: calc(100vw - 1rem); height: calc(100vh - 1rem); max-height: calc(100vh - 1rem);}}
 CSS);
 
-$engine         = $settings->engine ?? 'business';
+$engine = $settings->engine ?? 'business';
+jsVar('olapPersistedEngine', $engine);
+
 $isDuckDB       = $engine === 'duckdb';
 $hiddenBusiness = $isDuckDB ? ' hidden' : '';
 $hiddenDuckDB   = $isDuckDB ? '' : ' hidden';
@@ -385,35 +384,8 @@ formPanel
     ),
     formGroup
     (
-        setClass('olap-duckdb-setting' . $hiddenDuckDB),
-        set::label($lang->admin->olap->duckdbSqlCoverage),
-        div
-        (
-            setClass('olap-sql-coverage'),
-            span
-            (
-                setClass('olap-sql-coverage-item'),
-                span($lang->admin->olap->chartCoverage),
-                strong(setID('olapChartCoverageValue'), setClass('olap-sql-coverage-value'), $duckdbCoverage['chart']['ready'] . '/' . $duckdbCoverage['chart']['total'])
-            ),
-            span
-            (
-                setClass('olap-sql-coverage-item'),
-                span($lang->admin->olap->pivotCoverage),
-                strong(setID('olapPivotCoverageValue'), setClass('olap-sql-coverage-value'), $duckdbCoverage['pivot']['ready'] . '/' . $duckdbCoverage['pivot']['total'])
-            ),
-            span
-            (
-                setClass('olap-sql-coverage-item'),
-                span($lang->admin->olap->dataviewCoverage),
-                strong(setID('olapDataviewCoverageValue'), setClass('olap-sql-coverage-value'), $duckdbCoverage['dataview']['ready'] . '/' . $duckdbCoverage['dataview']['total'])
-            )
-        )
-    ),
-    formGroup
-    (
         setID('olapRunSummary'),
-        setClass($isDuckDB ? '' : 'hidden'),
+        setClass('olap-duckdb-run-history' . ($isDuckDB ? '' : ' hidden')),
         set::label($lang->admin->olap->latestRun),
         div
         (

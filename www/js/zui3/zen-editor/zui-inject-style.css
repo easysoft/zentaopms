@@ -54,3 +54,8 @@
 .ci-paragraph:before {font-family: ZentaoIcon!important; content: "\ea50"!important;}
 .ci-bar_top:before {font-family: ZentaoIcon!important; content: "\e96b"!important;}
 .is-active > .ci-bar_top:before {font-family: ZentaoIcon!important; content: "\e972"!important;}
+
+.editor {scrollbar-color: #616060 transparent;}
+.editor ::-webkit-scrollbar-thumb,
+.editor :hover::-webkit-scrollbar-thumb,
+.editor ::-webkit-scrollbar-thumb:hover {background-color: #616060 !important;}

@@ -851,7 +851,6 @@ class file extends control
         {
             $finfo = finfo_open(FILEINFO_MIME_TYPE);
             $mime = finfo_file($finfo, $file->realPath);
-            finfo_close($finfo);
             if($mime && $mime !== 'application/octet-stream') return $mime;
         }
 

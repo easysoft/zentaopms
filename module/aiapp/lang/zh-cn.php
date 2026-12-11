@@ -178,7 +178,7 @@ $lang->aiapp->toolkitItems['cli']['intro']    = <<<'MARKDOWN'
 
 * 在Agent实际执行命令的环境中安装Node.js 18或更新版本，并确保该环境能访问禅道站点。
 * 禅道需为开源版22.0、企业版13.0、旗舰版8.0或IPD版5.0及以上。部分操作需要更高版本，可通过对应命令的`--help`查看。
-* 以下命令适用于zentao-cli 0.4.4及以上版本。
+* 以下命令适用于zentao-cli 0.5.3及以上版本。
 
 #### 快速开始
 
@@ -369,7 +369,7 @@ Token相当于您的禅道密码，只填写在本机的Agent配置中，不要�
 ```json
 {
   "mcpServers": {
-    "zentao-remote": {
+    "zentao-mcp": {
       "type": "http",
       "url": "https://mcp.example.com/mcp",
       "headers": { "token": "<your-zentao-token>" }
@@ -385,7 +385,7 @@ Token相当于您的禅道密码，只填写在本机的Agent配置中，不要�
 重载Agent后发送：
 
 ```text
-请通过zentao-remote MCP查询我有权访问的产品列表，只显示ID和名称。
+请通过zentao-mcp MCP查询我有权访问的产品列表，只显示ID和名称。
 ```
 
 Agent实际调用禅道工具并返回业务数据，才表示配置成功；显示“已连接”或能列出工具不能证明Token有效。未开放产品模块时，改为查询已开放的模块。

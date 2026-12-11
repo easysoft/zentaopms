@@ -54,6 +54,10 @@ cid=15407
 
 - 测试解决方案为已修复时，不输入解决版本 @『解决版本』不能为空。
 
+- 仅提交备注时生成 Commented 操作记录。
+ - 属性action @commented
+ - 属性comment @API comment
+
 */
 
 initData();
@@ -82,3 +86,13 @@ r($bug->updateObject($bugIdList[0], $t_resolution1))     && p('resolution:0')   
 r($bug->updateObject($bugIdList[0], $t_resolution2))     && p('resolution:0')    && e('『解决方案』不能为空。');          // 测试由谁关闭不为空时，不输入解决方案
 r($bug->updateObject($bugIdList[0], $t_unduplicateBug))  && p('duplicateBug:0')  && e('『重复Bug』不能为空。');           // 测试解决方案为重复Bug时，不输入重复Bug值
 r($bug->updateObject($bugIdList[0], $t_unresolvedBuild)) && p('resolvedBuild:0') && e('『解决版本』不能为空。');          // 测试解决方案为已修复时，不输入解决版本
+
+$t_comment = array('comment' => 'API comment');
+$bug->updateObject(3, $t_comment);
+$commentAction = $tester->dao->select('action,comment')->from(TABLE_ACTION)
+    ->where('objectType')->eq('bug')
+    ->andWhere('objectID')->eq(3)
+    ->andWhere('action')->eq('commented')
+    ->orderBy('id_desc')
+    ->fetch();
+r($commentAction) && p('action,comment') && e('commented,API comment'); // 仅提交备注时生成 Commented 操作记录

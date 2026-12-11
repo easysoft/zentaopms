@@ -10,7 +10,7 @@ class logRows
         $topic   = (string)($event['topic'] ?? ($fields['topic'] ?? ''));
         $account = (string)($fields['account'] ?? '');
 
-        if($topic === 'bi_sync' && ($account === '' || $account === 'guest')) $account = 'system';
+        if(in_array($topic, array('cron', 'metric', 'bi_sync'), true) && ($account === '' || $account === 'guest')) $account = 'system';
 
         return array(
             'eventID'   => (string)($event['eventID'] ?? ''),

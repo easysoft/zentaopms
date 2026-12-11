@@ -73,12 +73,6 @@ foreach($prompts as $prompt)
     }
 }
 
-$userListMap = array();
-foreach($userList as $user)
-{
-    $userListMap[$user->account] = $user;
-}
-
 $promptProcessObjectList = $lang->ai->prompts->modules;
 if(method_exists($this->ai, 'getPromptProcessObjectList')) $promptProcessObjectList = $this->ai->getPromptProcessObjectList();
 unset($promptProcessObjectList['']);
@@ -170,10 +164,10 @@ $buildDropdown = function($prompt) use ($config)
     );
 };
 
-$promptCard = function($prompt) use ($lang, $buildDropdown, $userListMap, $timerType, $timerTag)
+$promptCard = function($prompt) use ($lang, $buildDropdown, $userMap, $timerType, $timerTag)
 {
-    $creator = isset($userListMap[$prompt->createdBy]) ? $userListMap[$prompt->createdBy] : null;
-    $creatorName = $creator ? $creator->realname : $prompt->createdBy;
+    $creator = isset($userMap[$prompt->createdBy]) ? $userMap[$prompt->createdBy] : null;
+    $creatorName = $creator ? ($creator->realname ?: $creator->account) : $prompt->createdBy;
 
     $timerLabel = (!empty($prompt->type) && $prompt->type === $timerType && $timerTag !== '')
         ? span(setClass('timer-tag'), $timerTag)

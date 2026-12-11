@@ -122,7 +122,7 @@ class programplan extends control
             $this->view->ganttBaseline = $this->post->baselineVersion;
         }
 
-        $project     = $this->loadModel('project')->fetchByID($projectID);
+        $project     = common::isTutorialMode() ? $this->loadModel('tutorial')->getProject() : $this->loadModel('project')->fetchByID($projectID);
         $minBegin    = empty($plans['data']) ? $project->begin : min(array_column($plans['data'], 'begin'));
         $maxDeadline = empty($plans['data']) ? $project->end   : max(array_column($plans['data'], 'deadline'));
         $this->view->holidays    = $this->loadModel('execution')->getHolidays($project, $minBegin, $maxDeadline);
@@ -221,7 +221,7 @@ class programplan extends control
             $this->send(array('result' => 'success', 'message' => $this->lang->saveSuccess, 'load' => $locate));
         }
 
-        $project     = $this->project->fetchByID($projectID);
+        $project     = common::isTutorialMode() ? $this->loadModel('tutorial')->getProject() : $this->project->fetchByID($projectID);
         $programPlan = $this->project->fetchByID($planID);
         $productList = $this->session->hasProduct ? $this->product->getProductPairsByProject($projectID) : array();
 

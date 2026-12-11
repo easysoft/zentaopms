@@ -7223,6 +7223,14 @@ EOT
             'yaxis' => array
             (
                 array('field' => 'count', 'name' => 'count', 'valOrAgg' => 'sum')
+            ),
+            'option' => array
+            (
+                'grid.left'                 => 100,
+                'grid.containLabel'         => false,
+                'yAxis.axisLabel.width'     => 80,
+                'yAxis.axisLabel.overflow'  => 'truncate',
+                'yAxis.axisLabel.ellipsis'  => '...'
             )
         )
     ),
@@ -7282,6 +7290,14 @@ EOT
             'yaxis'   => array
             (
                 array('field' => 'bug', 'name' => 'bug', 'valOrAgg' => 'sum')
+            ),
+            'option' => array
+            (
+                'grid.left'                 => 100,
+                'grid.containLabel'         => false,
+                'yAxis.axisLabel.width'     => 80,
+                'yAxis.axisLabel.overflow'  => 'truncate',
+                'yAxis.axisLabel.ellipsis'  => '...'
             ),
             'rotateX' => 'notuse'
         )
@@ -8283,6 +8299,7 @@ EOT
         'title' => array('type' => 'text', 'name' => ''),
         'type'  => 'value'
     ),
+    'filters'   => array(),
     'stage'     => 'published',
     'builtin'   => '1'
 );

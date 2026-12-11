@@ -493,7 +493,7 @@ class taskZen extends task
 
         $this->view->title         = $this->lang->task->batchCreate;
         $this->view->execution     = $execution;
-        $this->view->project       = $this->loadModel('project')->fetchById($execution->project);
+        $this->view->project       = common::isTutorialMode() ? $this->loadModel('tutorial')->getProject() : $this->loadModel('project')->fetchById($execution->project);
         $this->view->modules       = $modules;
         $this->view->parent        = $taskID;
         $this->view->storyID       = $storyID;

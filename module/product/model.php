@@ -1992,13 +1992,13 @@ class productModel extends model
     {
         $total           = 0;
         $return          = false;
-        $today           = helper::today();
+        $now             = helper::now();
         $orderedReleases = array();
 
         /* Collect releases. */
         foreach($releases as $release)
         {
-            if(helper::isZeroDate($release->releasedDate) || $release->releasedDate > $today || $release->status != 'normal') continue;
+            if(helper::isZeroDate($release->releasedDate) || $release->releasedDate > $now || $release->status != 'normal') continue;
             $orderedReleases[$release->releasedDate][] = $release;
         }
 

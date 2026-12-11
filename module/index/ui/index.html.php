@@ -262,7 +262,8 @@ $zaiConfigUrl = createLink('zai', 'setting');
 $zaiLang->zaiConfigNotValid = str_replace('{zaiConfigUrl}', $zaiConfigUrl, $lang->aiapp->langData->zaiConfigNotValid);
 if(isset($zaiLang->unauthorizedError)) $zaiLang->unauthorizedError = str_replace('{zaiConfigUrl}', $zaiConfigUrl, $lang->aiapp->langData->unauthorizedError);
 
-$enableAITeammate = !empty($config->enableAITeammate);
+$isOpen = $config->edition == 'open';
+$enableAITeammate = !empty($config->enableAITeammate) && !$isOpen;
 h::jsVar('window.enableAITeammate', $enableAITeammate);
 if($config->edition != 'open' && $zaiConfig)
 {
@@ -281,7 +282,7 @@ if($config->edition != 'open' && $zaiConfig)
         $zaiConfig->teammateMap = $this->loadModel('aiteammate')->getMap();
     }
 }
-if($config->edition === 'open' && $zaiConfig) $zaiConfig->codingAgent = false;
+if($isOpen && $zaiConfig) $zaiConfig->codingAgent = false;
 
 to::headBefore(h::css('.icon-app-empty::before{content: "\ea6e"}'));
 

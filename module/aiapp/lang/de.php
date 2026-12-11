@@ -158,7 +158,7 @@ Mit dem ZenTao-CLI-Skill können Agents Produkte, Anforderungen, Aufgaben und Bu
 
 * Installieren Sie Node.js 18 oder neuer in der Umgebung, in der Ihr Agent Befehle ausführt. Diese Umgebung muss Ihre ZenTao-Instanz erreichen können.
 * Erforderlich ist mindestens ZenTao Open Source 22.0, Enterprise 13.0, Max 8.0 oder IPD 5.0. Manche Aktionen benötigen neuere Versionen; Einzelheiten finden Sie mit `--help` beim jeweiligen Befehl.
-* Die folgenden Befehle gelten für zentao-cli ab Version 0.4.4.
+* Die folgenden Befehle gelten für zentao-cli ab Version 0.5.3.
 
 #### Schnellstart
 
@@ -349,7 +349,7 @@ Wählen Sie **Streamable HTTP**, verwenden Sie eine Dienst-URL mit `/mcp` und au
 ```json
 {
   "mcpServers": {
-    "zentao-remote": {
+    "zentao-mcp": {
       "type": "http",
       "url": "https://mcp.example.com/mcp",
       "headers": { "token": "<your-zentao-token>" }
@@ -365,7 +365,7 @@ Behalten Sie andere bereits konfigurierte Dienste bei. Konfigurationsformate fü
 Laden Sie den Agenten neu und senden Sie:
 
 ```text
-Liste über den MCP-Dienst zentao-remote die Produkte auf, auf die ich zugreifen darf. Zeige nur IDs und Namen.
+Liste über den MCP-Dienst zentao-mcp die Produkte auf, auf die ich zugreifen darf. Zeige nur IDs und Namen.
 ```
 
 Die Einrichtung ist erst erfolgreich, wenn der Agent ein ZenTao-Tool aufruft und tatsächliche Geschäftsdaten zurückgibt. Der Status „Verbunden“ oder eine Werkzeugliste bestätigt nicht die Gültigkeit des Tokens. Ist das Produktmodul nicht aktiviert, fragen Sie stattdessen ein verfügbares Modul ab.

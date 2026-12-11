@@ -576,6 +576,125 @@ class storyModel extends model
     }
 
     /**
+     * 解析需求创建时的项目和执行上下文。
+     * Resolve the project and execution context for story creation.
+     *
+     * @param  int $contextID
+     * @param  int $executionID
+     * @param  int $projectID
+     * @access public
+     * @return array|false
+     */
+    public function resolveCreateContext(int $contextID = 0, int $executionID = 0, int $projectID = 0): array|false
+    {
+        $contextObject = false;
+        if($contextID)
+        {
+            $contextObject = $this->dao->select('id,type,project,deleted')->from(TABLE_PROJECT)->where('id')->eq($contextID)->fetch();
+            if(!$contextObject || $contextObject->deleted)
+            {
+                dao::$errors['project'] = $this->lang->notFound;
+                return false;
+            }
+        }
+
+        $contextExecutionID = 0;
+        $contextProjectID   = 0;
+        if($contextObject)
+        {
+            if($contextObject->type == 'project')
+            {
+                $contextProjectID = (int)$contextObject->id;
+            }
+            elseif(in_array($contextObject->type, array('sprint', 'stage', 'kanban')))
+            {
+                $contextExecutionID = (int)$contextObject->id;
+                $contextProjectID   = (int)$contextObject->project;
+            }
+            else
+            {
+                dao::$errors['project'] = $this->lang->notFound;
+                return false;
+            }
+        }
+
+        if(!$executionID) $executionID = $contextExecutionID;
+
+        $execution = false;
+        if($executionID)
+        {
+            $execution = $this->dao->select('id,type,project,deleted')->from(TABLE_PROJECT)->where('id')->eq($executionID)->fetch();
+            if(!$execution || $execution->deleted)
+            {
+                dao::$errors['execution'] = $this->lang->notFound;
+                return false;
+            }
+
+            /* 兼容旧调用把项目ID放在executionID参数中的情况。Normalize legacy project IDs passed as execution IDs. */
+            if($execution->type == 'project')
+            {
+                if($projectID && $projectID != $executionID)
+                {
+                    dao::$errors['execution'] = $this->lang->story->errorExecutionNotInProject;
+                    return false;
+                }
+                if($contextProjectID && $contextProjectID != $executionID)
+                {
+                    dao::$errors['execution'] = $this->lang->story->errorExecutionNotInProject;
+                    return false;
+                }
+                $projectID   = (int)$executionID;
+                $executionID = 0;
+            }
+            elseif(in_array($execution->type, array('sprint', 'stage', 'kanban')))
+            {
+                $parentProjectID = (int)$execution->project;
+                if($projectID && $projectID != $parentProjectID)
+                {
+                    dao::$errors['execution'] = $this->lang->story->errorExecutionNotInProject;
+                    return false;
+                }
+                if($contextProjectID && $contextProjectID != $parentProjectID)
+                {
+                    dao::$errors['execution'] = $this->lang->story->errorExecutionNotInProject;
+                    return false;
+                }
+
+                if(!$projectID && in_array($this->config->systemMode, array('ALM', 'PLM'))) $projectID = $parentProjectID;
+            }
+            else
+            {
+                dao::$errors['execution'] = $this->lang->notFound;
+                return false;
+            }
+        }
+        elseif($projectID && $contextProjectID && $projectID != $contextProjectID)
+        {
+            dao::$errors['project'] = $this->lang->story->errorProjectContextMismatch;
+            return false;
+        }
+
+        if(!$projectID && !$executionID) $projectID = $contextProjectID;
+        if($projectID)
+        {
+            $project = $this->dao->select('id,type,deleted')->from(TABLE_PROJECT)->where('id')->eq($projectID)->fetch();
+            if(!$project || $project->deleted || $project->type != 'project')
+            {
+                dao::$errors['project'] = $this->lang->notFound;
+                return false;
+            }
+        }
+
+        $resolvedContextID = $executionID;
+        if(!$resolvedContextID) $resolvedContextID = $contextProjectID ?: $projectID;
+        return array(
+            'contextID'   => $resolvedContextID,
+            'executionID' => $executionID,
+            'projectID'   => $projectID
+        );
+    }
+
+    /**
      * Create a story.
      *
      * @param  object $story
@@ -583,13 +702,34 @@ class storyModel extends model
      * @param  int    $bugID
      * @param  string $extra
      * @param  int    $todoID
+     * @param  int    $projectID
+     * @param  array|null $context
      *
      * @access public
      * @return int|false the id of the created story or false when error.
      */
-    public function create(object $story, int $executionID = 0, int $bugID = 0, string $extra = '', int $todoID = 0): int|false
+    public function create(object $story, int $executionID = 0, int $bugID = 0, string $extra = '', int $todoID = 0, int $projectID = 0, ?array $context = null): int|false
     {
         if(commonModel::isTutorialMode()) return false;
+
+        if($context === null)
+        {
+            $context = array('contextID' => 0, 'executionID' => 0, 'projectID' => 0);
+            if($executionID || $projectID)
+            {
+                $context = $this->resolveCreateContext($executionID ?: $projectID, $executionID, $projectID);
+                if(!$context) return false;
+            }
+        }
+
+        if(!isset($context['contextID'], $context['executionID'], $context['projectID']))
+        {
+            dao::$errors['context'] = $this->lang->story->errorInvalidCreateContext;
+            return false;
+        }
+
+        $executionID = (int)$context['executionID'];
+        $projectID   = (int)$context['projectID'];
 
         if(isset($story->estimate)) $story->estimate = round((float)$story->estimate, 2);
         $storyID = $this->storyTao->doCreateStory($story);
@@ -614,7 +754,7 @@ class storyModel extends model
         $storyFromID = isset($extraList['fromID']) ? $extraList['fromID'] : '';
         $extra       = $bugID == 0 ? $storyFromID : $bugID;
 
-        if($executionID) $this->storyTao->linkToExecutionForCreate($executionID, $storyID, $story, (string)$extra);
+        if($executionID || $projectID) $this->storyTao->linkToExecutionForCreate($executionID, $storyID, $story, (string)$extra, $projectID);
         if($bugID)       $this->storyTao->closeBugWhenToStory($bugID, $storyID);
         if(!empty($story->reviewer)) $this->storyTao->doCreateReviewer($storyID, $story->reviewer);
         if(!empty($story->parent))
@@ -674,13 +814,32 @@ class storyModel extends model
      * @param  int    $bugID
      * @param  string $extra
      * @param  int    $todoID
+     * @param  int    $projectID
+     * @param  array|null $context
      *
      * @access public
      * @return int|false
      */
-    public function createTwins(object $storyData, int $objectID, int $bugID, string $extra = '', int $todoID = 0): int|false
+    public function createTwins(object $storyData, int $objectID, int $bugID, string $extra = '', int $todoID = 0, int $projectID = 0, ?array $context = null): int|false
     {
-        if(empty($storyData->branches)) return $this->create($storyData, $objectID, $bugID, $extra, $todoID);
+        if(commonModel::isTutorialMode()) return false;
+
+        if($context === null)
+        {
+            $context = array('contextID' => 0, 'executionID' => 0, 'projectID' => 0);
+            if($objectID || $projectID)
+            {
+                $context = $this->resolveCreateContext($objectID ?: $projectID, $objectID, $projectID);
+                if(!$context) return false;
+            }
+        }
+
+        if(!isset($context['contextID'], $context['executionID'], $context['projectID']))
+        {
+            dao::$errors['context'] = $this->lang->story->errorInvalidCreateContext;
+            return false;
+        }
+        if(empty($storyData->branches)) return $this->create($storyData, 0, $bugID, $extra, $todoID, 0, $context);
 
         $storyIdList = array();
         $mainStoryID = 0;
@@ -693,7 +852,8 @@ class storyModel extends model
             $storyData->module = $storyData->modules[$key];
             $storyData->plan   = isset($storyData->plans[$key]) ? $storyData->plans[$key] : 0;
 
-            $storyID = $this->create($storyData, $objectID, $bugID, $extra, $todoID);
+            $storyID = $this->create($storyData, 0, $bugID, $extra, $todoID, 0, $context);
+            if(!$storyID) return false;
             $storyIdList[$storyID] = $storyID;
             if(empty($mainStoryID)) $mainStoryID = $storyID;
         }
@@ -2481,7 +2641,17 @@ class storyModel extends model
         $oldStages = $this->dao->select('*')->from(TABLE_STORYSTAGE)->where('story')->eq($storyID)->fetchAll('branch');
         $this->dao->delete()->from(TABLE_STORYSTAGE)->where('story')->eq($storyID)->exec();
 
-        /* 手动设置了阶段，就不需要自动计算阶段了。 */
+        /*
+          TODO【研发需求-阶段计算-手动阶段继续流转】需求#53018
+          现状：手动编辑阶段后 stagedBy 有值，非关闭需求会直接退出，任务、项目和发布变化不再参与阶段计算。
+          设计（伪代码）：
+          $manualStage = !empty($story->stagedBy) ? $story->stage : '';
+          删除 stagedBy 的提前返回，... 关闭需求和自动计算流程保持原样。
+          将 $manualStage 交给 setStageToPlanned/updateStage，作为自动阶段只进不退的最低阶段。
+          备注：
+            stagedBy 只表示当前阶段是人工设置的最低阶段，不能据此跳过自动计算。
+            关闭需求仍以 closed 覆盖最低阶段，避免影响关闭流程。
+        */
         $product   = $this->dao->findById($story->product)->from(TABLE_PRODUCT)->fetch();
         $hasBranch = ($product and $product->type != 'normal' and empty($story->branch));
         if (!empty($story->stagedBy) and $story->status != 'closed') return true;
