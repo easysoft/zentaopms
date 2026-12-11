@@ -12678,14 +12678,7 @@ class upgradeModel extends model
      */
     public function upgradeProjectDeliverable(array $deliverableList)
     {
-        /* TODO
-         *
-         * bug#77899 升级时交付物数据报错
-         * 这里过滤了deliverable为空的数据，导致12696行查询执行所属项目的项目流程无法查询到。
-         * 去掉where的过滤条件，后续的projectList循环里已经过滤了deliverable为空的情况。
-         *
-         */
-        $projectList           = $this->dao->select('id,deliverable,`workflowGroup`,type,project')->from(TABLE_PROJECT)->where('deliverable')->ne('')->fetchAll('id');
+        $projectList           = $this->dao->select('id,deliverable,`workflowGroup`,type,project')->from(TABLE_PROJECT)->fetchAll('id');
         $projectMainLibPairs   = $this->dao->select('project, id')->from(TABLE_DOCLIB)->where('main')->eq('1')->andWhere('type')->eq('project')->andWhere('project')->in(array_keys($projectList))->fetchPairs();
         $executionMainLibPairs = $this->dao->select('execution, id')->from(TABLE_DOCLIB)->where('main')->eq('1')->andWhere('type')->eq('execution')->andWhere('execution')->in(array_keys($projectList))->fetchPairs();
         $fileList              = $this->dao->select('*')->from(TABLE_FILE)->where('deleted')->eq('0')->andWhere('extra')->like('deliverable%')->fetchAll('id');
