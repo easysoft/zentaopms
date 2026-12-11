@@ -60,8 +60,8 @@ h::css(<<<'CSS'
 .olap-sync-status-modal-body > .alert {flex: none;}
 .olap-sync-status-table-wrap {flex: 1 1 auto; min-height: 0; overflow: auto;}
 .olap-sync-status-table-wrap thead th {position: sticky; top: -1px; z-index: 2; background: var(--table-head-bg); box-shadow: 0 -1px 0 var(--table-head-bg);}
-.olap-sync-status-table {min-width: 68rem;}
-.olap-sync-status-col-check {width: 2.5rem;}
+.olap-sync-status-table {min-width: 72rem;}
+.olap-sync-status-col-check {width: 6rem;}
 .olap-sync-status-col-table {width: 11rem;}
 .olap-sync-status-col-state {width: 6.5rem;}
 .olap-sync-status-col-rows,
