@@ -157,6 +157,7 @@ class zahostModel extends model
      */
     public function ping(string $address): bool
     {
+        $address = escapeshellarg($address);
         if(strcasecmp(PHP_OS, 'WINNT') === 0)
         {
             exec("ping -n 1 {$address}", $outcome, $status);

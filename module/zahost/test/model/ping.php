@@ -12,6 +12,8 @@ cid=19754
 - 步骤3：测试无效IP格式 @no
 - 步骤4：测试不可达IP地址 @no
 - 步骤5：测试空字符串输入 @no
+- 步骤6：测试命令注入地址不会执行附加命令 @no
+- 步骤7：测试命令注入地址不会创建标记文件 @1
 
 */
 
@@ -27,3 +29,9 @@ r($zahost->pingTest('localhost')) && p() && e('yes');   // 步骤2：测试local
 r($zahost->pingTest('invalid.ip.format')) && p() && e('no');  // 步骤3：测试无效IP格式
 r($zahost->pingTest('10.0.0.222')) && p() && e('no');  // 步骤4：测试不可达IP地址
 r($zahost->pingTest('')) && p() && e('no');            // 步骤5：测试空字符串输入
+
+$injectionFile = $tester->app->getTmpRoot() . 'zahost_ping_injection_' . getmypid();
+if(file_exists($injectionFile)) unlink($injectionFile);
+$injectionAddress = PHP_OS_FAMILY == 'Windows' ? "127.0.0.1 & echo injected > {$injectionFile}" : "127.0.0.1; echo injected > {$injectionFile}";
+r($zahost->pingTest($injectionAddress)) && p() && e('no'); // 步骤6：测试命令注入地址不会执行附加命令
+r(!file_exists($injectionFile)) && p() && e('1');           // 步骤7：测试命令注入地址不会创建标记文件
