@@ -465,7 +465,14 @@ class artifact extends control
     public function downloadArtifact(int $assetID, int $artifactLibID = 0)
     {
         $artifactLib = $this->artifact->fetchByID($artifactLibID);
+        if(empty($artifactLib) || !empty($artifactLib->deleted)) return $this->sendError($this->lang->notFound);
         $this->checkAccess($artifactLib->spaceID, $artifactLib->repoID);
+
+        $assetList = $this->artifact->getAssetByIdList(array($assetID));
+        if(empty($assetList)) return $this->sendError($this->lang->notFound);
+
+        $assetRow = reset($assetList);
+        if((int)$assetRow->artifactLibID !== (int)$artifactLibID) return $this->sendError($this->lang->error->accessDenied);
 
         $asset = $this->loadModel('gitfox')->request('/artifacts/assets/' . $assetID);
         if(dao::isError()) $this->sendError(dao::getError());
@@ -530,7 +537,14 @@ class artifact extends control
     public function moveArtifact(int $assetID, int $artifactLibID)
     {
         $artifactLib = $this->artifact->fetchByID($artifactLibID);
+        if(empty($artifactLib) || !empty($artifactLib->deleted)) return $this->sendError($this->lang->notFound);
         $this->checkAccess($artifactLib->spaceID, $artifactLib->repoID);
+
+        $assetList = $this->artifact->getAssetByIdList(array($assetID));
+        if(empty($assetList)) return $this->sendError($this->lang->notFound);
+
+        $assetRow = reset($assetList);
+        if((int)$assetRow->artifactLibID !== (int)$artifactLibID) return $this->sendError($this->lang->error->accessDenied);
 
         $asset = $this->loadModel('gitfox')->request('/artifacts/assets/' . $assetID);
         if(dao::isError()) $this->sendError(dao::getError());
@@ -552,12 +566,14 @@ class artifact extends control
             $fromPath = !empty($asset->metadata) && !empty($asset->metadata->group) ? $asset->metadata->group : $this->artifact->parseDirname($asset->path);
 
             $targetArtifactLib = $this->artifact->fetchByID((int)$formData->artifactID);
-            $toRepo            = empty($targetArtifactLib) ? '' : $targetArtifactLib->name;
+            if(empty($targetArtifactLib) || !empty($targetArtifactLib->deleted)) return $this->sendError($this->lang->notFound);
+            $this->checkAccess($targetArtifactLib->spaceID, $targetArtifactLib->repoID);
+            $toRepo = $targetArtifactLib->name;
 
             $targetGroupID = $formData->parent == '/' ? 0 : explode('.', $formData->parent)[1];
             $params = array();
             $params['entityID']         = 'asset.' . $assetID;
-            $params['targetArtifactID'] = $formData->artifactID;
+            $params['targetArtifactID'] = (int)$targetArtifactLib->id;
             $params['targetGroupID']    = (int)$targetGroupID;
 
             $result = $this->gitfox->request('/artifacts/entities/relocate', 'POST', $params);
