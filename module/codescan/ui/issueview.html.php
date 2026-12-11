@@ -67,7 +67,7 @@ detailHeader
 (
     to::prefix
     (
-        backBtn
+        $isInModal ? null : backBtn
         (
             set::icon('back'),
             set::type('secondary'),
