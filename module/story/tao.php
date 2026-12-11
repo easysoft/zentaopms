@@ -989,25 +989,36 @@ class storyTao extends storyModel
      * @param  int       $storyID
      * @param  object    $story
      * @param  string    $extra
+     * @param  int       $projectID
      * @access protected
      * @return void
      */
-    public function linkToExecutionForCreate(int $executionID, int $storyID, object $story, string $extra = ''): void
+    public function linkToExecutionForCreate(int $executionID, int $storyID, object $story, string $extra = '', int $projectID = 0): void
     {
-        if(empty($executionID) || empty($storyID)) return;
+        if(empty($storyID) || (!$executionID && !$projectID)) return;
 
-        $this->linkStory($executionID, $story->product, $storyID);
-        if(in_array($this->config->systemMode, array('ALM', 'PLM')) && $this->session->project && $executionID != $this->session->project) $this->linkStory((int)$this->session->project, $story->product, $storyID);
+        $object = false;
+        if($executionID)
+        {
+            $object = $this->dao->select('id,type,project,multiple')->from(TABLE_PROJECT)->where('id')->eq($executionID)->fetch();
+            if($object && $object->type == 'project')
+            {
+                $projectID   = $projectID ?: (int)$executionID;
+                $executionID = 0;
+            }
+            elseif($object && !in_array($object->type, array('sprint', 'stage', 'kanban')))
+            {
+                return;
+            }
+        }
+
+        if($executionID) $this->linkStory($executionID, $story->product, $storyID);
+        if($projectID && $projectID != $executionID) $this->linkStory($projectID, $story->product, $storyID);
 
         $this->loadModel('action');
         $extra  = $this->parseExtra($extra);
-        $object = $this->dao->findById($executionID)->from(TABLE_PROJECT)->fetch();
-        if($object->type == 'project')
-        {
-            $this->action->create('story', $storyID, 'linked2project', '', $object->id);
-            return;
-        }
-        if($object->type == 'kanban')
+        if($projectID) $this->action->create('story', $storyID, 'linked2project', '', (string)$projectID);
+        if($executionID && $object && $object->type == 'kanban')
         {
             $laneID = zget($story, 'lane', 0);
             if(empty($laneID)) $laneID = zget($extra, 'laneID', 0);
@@ -1019,9 +1030,11 @@ class storyTao extends storyModel
             if(empty($laneID)  || empty($columnID))  $this->kanban->updateLane($executionID, 'story');
         }
 
-        $actionType = $object->type == 'kanban' ? 'linked2kanban' : 'linked2execution';
-        $this->action->create('story', $storyID, 'linked2project', '', (string)$object->project);
-        if($object->multiple) $this->action->create('story', $storyID, $actionType, '', (string)$executionID);
+        if($executionID && $object)
+        {
+            $actionType = $object->type == 'kanban' ? 'linked2kanban' : 'linked2execution';
+            if($object->multiple) $this->action->create('story', $storyID, $actionType, '', (string)$executionID);
+        }
     }
 
     /**

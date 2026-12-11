@@ -307,6 +307,7 @@ class ai extends control
     public function promptEdit($id)
     {
         $prompt = $this->ai->getPromptByID($id);
+        if(empty($prompt)) return $this->send(array('result' => 'fail', 'message' => $this->lang->ai->execute->failReasons['noPrompt']));
 
         if($_POST)
         {
@@ -910,9 +911,10 @@ class ai extends control
      */
     public function promptUnpublish($id)
     {
-        $this->ai->togglePromptStatus($id, 'draft');
+        $result = $this->ai->togglePromptStatus($id, 'draft');
 
         if(dao::isError()) return $this->send(array('result' => 'fail', 'message' => dao::getError()));
+        if(!$result) return $this->send(array('result' => 'fail', 'message' => $this->lang->ai->execute->failReasons['noPrompt']));
         return $this->send(array('result' => 'success', 'message' => $this->lang->ai->prompts->action->unpublishSuccess, 'load' => true));
     }
 

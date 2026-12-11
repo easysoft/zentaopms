@@ -1257,8 +1257,6 @@ eof;
                 {
                     static::$userPrivs = array();
                     $this->resetProjectPriv(); // 项目有继承和重新定义两种权限，在此处需要重置权限。
-                    if($this->isOpenMethod($module, $method)) return true; // ajax 依赖的权限在项目权限重置后才生效，需重新判断。
-                    if(commonModel::hasPriv($module, $method)) return true;
                 }
 
                 $isGitfox = $this->config->vision == 'gitfox' || $this->config->edition == 'gitfox';
@@ -1266,8 +1264,10 @@ eof;
                 {
                     static::$userPrivs = array();
                     $this->resetDevOpsPriv(); // 项目有继承和重新定义两种权限，在此处需要重置权限。
-                    if(commonModel::hasPriv($module, $method)) return true;
                 }
+
+                if($this->isOpenMethod($module, $method)) return true;
+                if(commonModel::hasPriv($module, $method)) return true;
 
                 $this->app->user = $this->session->user;
                 if(!commonModel::hasPriv($module, $method))
@@ -4140,8 +4140,8 @@ EOF;
             $devopsSpaceRights = zget($this->app->user->rights['rights'], 'space', array());
             if(isset($devopsSpaceRights['browse']) and !isset($rights['space']['browse'])) $rights['project']['browse'] = 1;
 
-            $this->app->user->rights['rights']        = $rights;
-            $_SESSION['user']->rights['rights'] = $rights;
+            $this->app->user->rights['rights']     = $rights;
+            $this->session->user->rights['rights'] = $rights;
         }
     }
 

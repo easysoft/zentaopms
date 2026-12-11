@@ -14,6 +14,8 @@ cid=18486
  - 属性project @11
  - 属性product @1
  - 属性story @6
+- 只传入项目时，需求只关联到项目。 @11
+- 传入已解析上下文时复用该上下文创建需求。 @9,11
 - 如果传入Bug，检查Bug是否已经关闭了。 @closed
 - 测试创建时在 spec 中提到的用户发送 mention 通知
  - 属性notifyCount @1
@@ -83,12 +85,18 @@ $data->parent      = 1;
 $data->reviewer[]  = 'admin';
 
 $story = new storyModelTest();
+$tester->loadModel('story');
 $test1 = $story->createTest($data);
 $test2 = $story->createTest($data, 11);
 $test3 = $story->createTest($data, 0, 1);
+$test4 = $story->createTest($data, 0, 0, '', 11);
+$context = $tester->story->resolveCreateContext(0, 0, 11);
+$test5 = $story->createTest($data, 0, 0, '', 11, $context);
 r((array)$test1)                 && p('id,title')              && e('5,test story'); // 检查创建后的数据。
 r(count($test2->linkedProjects)) && p()                        && e('1');            // 如果传入执行，检查需求是否已经关联到执行了。
 r($test2->linkedProjects[0])     && p('project,product,story') && e('11,1,6');       // 如果传入执行，检查执行信息。
+r($test4->linkedProjects)        && p('0:project')             && e('11');           // 只传入项目时，需求只关联到项目。
+r($test5)                        && p('id;linkedProjects[0]:project') && e('9;11'); // 传入已解析上下文时复用该上下文创建需求。
 r($test3->linkedBug->status)     && p()                        && e('closed');       // 如果传入Bug，检查Bug是否已经关闭了。
 
 zenData('notify')->gen(0);

@@ -70,7 +70,38 @@ window.drillModalApi = parent.window.drillModalApi;
         });
     }
 
-    function prefetchCharts(firstBody)
+    function collectScreenFilters(components, filters)
+    {
+        if(!Array.isArray(components)) return;
+
+        components.forEach(function(component)
+        {
+            var type = component && component.type;
+            if(component && component.key === 'Select' && type && !filters[type] && Array.isArray(component.filterCharts) && component.filterCharts.length)
+            {
+                filters[type] = component;
+            }
+            if(component && Array.isArray(component.groupList)) collectScreenFilters(component.groupList, filters);
+        });
+    }
+
+    function selectFilterForChart(sourceID, screenFilters)
+    {
+        var filters = [];
+        Object.keys(screenFilters).forEach(function(type)
+        {
+            var matched = null;
+            screenFilters[type].filterCharts.forEach(function(item)
+            {
+                if(!matched && item && String(item.chart) === String(sourceID)) matched = item;
+            });
+
+            if(matched && matched.field) filters.push({type: type, field: matched.field});
+        });
+        return JSON.stringify(filters);
+    }
+
+    function prefetchCharts()
     {
         var chartData = screen.scheme;
         if(typeof chartData === 'string')
@@ -92,13 +123,15 @@ window.drillModalApi = parent.window.drillModalApi;
         collectCharts(chartData.componentList, charts, {});
         if(!charts.length) return;
 
-        var selectFilter = firstBody.get('selectFilter') || '[]';
+        var screenFilters = {};
+        collectScreenFilters(chartData.componentList, screenFilters);
         var cursor = 0;
 
         function worker()
         {
             if(cursor >= charts.length) return Promise.resolve();
             var chart = charts[cursor++];
+            var selectFilter = selectFilterForChart(chart.sourceID, screenFilters);
             var promise = loadChart(chart, selectFilter);
             chartCache.set(chart.cacheKey, promise);
             return promise.then(worker);
@@ -138,7 +171,7 @@ window.drillModalApi = parent.window.drillModalApi;
 
         var sourceID = String(init.body.get('sourceID'));
         var cacheKey = chartCacheKey(sourceID, component);
-        if(!chartCache) prefetchCharts(init.body);
+        if(!chartCache) prefetchCharts();
         if(!chartCache || !chartCache.has(cacheKey)) return nativeFetch(input, init);
 
         return chartCache.get(cacheKey).then(function(data)

@@ -1151,6 +1151,7 @@ class task extends control
     {
         if(!$this->task->checkPriv($taskID)) return $this->sendError($this->lang->execution->accessDenied, $this->createLink('execution', 'all'));
         $task = $this->task->fetchByID($taskID);
+        if(!$task) return $this->send(array('result' => 'fail', 'message' => $this->lang->notFound));
 
         /* 如果是父任务，先删除所有子任务 */
         if($task->isParent)

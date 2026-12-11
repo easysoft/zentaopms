@@ -617,7 +617,7 @@ class storyTaoTest extends baseTest
      * @access public
      * @return array
      */
-    public function linkToExecutionForCreateTest(int $executionID, int $storyID, string $extra = ''): array
+    public function linkToExecutionForCreateTest(int $executionID, int $storyID, string $extra = '', int $projectID = 0): array
     {
         $this->instance->dao->delete()->from(TABLE_PROJECTSTORY)->exec();
         $this->instance->dao->delete()->from(TABLE_ACTION)->exec();
@@ -627,9 +627,11 @@ class storyTaoTest extends baseTest
         global $app;
         $app->upgrading = true;
         ob_start();
-        $this->instance->linkToExecutionForCreate($executionID, $storyID, $story, $extra);
+        $this->instance->linkToExecutionForCreate($executionID, $storyID, $story, $extra, $projectID);
         ob_end_clean();
-        return array_filter((array)$this->instance->dao->select('*')->from(TABLE_ACTION)->orderBy('id_desc')->limit(1)->fetch());
+        $action  = $this->instance->dao->select('*')->from(TABLE_ACTION)->orderBy('id_desc')->limit(1)->fetch();
+        $project = $this->instance->dao->select('project')->from(TABLE_PROJECTSTORY)->where('story')->eq($storyID)->orderBy('project')->fetchPairs('project', 'project');
+        return array_filter(array_merge((array)$action, array('linkedProjects' => implode(',', $project))));
     }
 
     /**
