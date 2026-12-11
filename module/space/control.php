@@ -94,6 +94,10 @@ class space extends control
      */
     public function create()
     {
+        $serverHeath = $this->loadModel('gitfox')->checkHealth();
+        if(!$serverHeath) return $this->locate($this->createLink('gitfox', "installGitFox"));
+        if($serverHeath == 'upgrade') return $this->locate($this->createLink('gitfox', 'upgradeGitFox'));
+
         $this->space->setMenu();
         if($_POST)
         {
