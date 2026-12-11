@@ -344,7 +344,7 @@ class baseHelper
     {
         if(is_array($idList))
         {
-            foreach($idList as $key=>$value) $idList[$key] = addslashes((string) $value);
+            foreach($idList as $key=>$value) $idList[$key] = self::escapeDBString((string) $value);
             $idCount = count($idList);
             if($idCount == 0) return "= NULL";
             if($idCount == 1) return "= '" . current($idList) . "'";
@@ -355,10 +355,29 @@ class baseHelper
 
         if(!is_string($idList)) $idList = json_encode($idList);
 
-        $idList = str_replace(',', "','", str_replace(' ', '', addslashes($idList)));
+        $idList = str_replace(',', "','", str_replace(' ', '', self::escapeDBString($idList)));
         if(substr_count($idList, ',') != 0) return "IN ('" . $idList . "')";
 
         return $idList == '' ? '= NULL' : "= '$idList'";
+    }
+
+    /**
+     * 按当前数据库驱动转义字符串，结果需放在单引号中使用。
+     * Escape a string by the current database driver, the result should be wrapped with single quotes.
+     *
+     * @param   string $value
+     * @static
+     * @access  private
+     * @return  string
+     */
+    static private function escapeDBString(string $value): string
+    {
+        global $config;
+        $driver = $config->db->driver ?? '';
+        if(!$driver || in_array($driver, $config->mysqlDriverList ?? array('mysql'))) return addslashes($value);
+
+        /* Backslashes may be literal in non-MySQL databases and dbh rewrites \' and \\ in INSERT/UPDATE, so the result must not contain any backslash. */
+        return str_replace(array("'", '\\'), array("''", "'||CHR(92)||'"), $value);
     }
 
     /**
