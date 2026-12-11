@@ -159,6 +159,30 @@ class olapService
     }
 
     /**
+     * 获取全局同步锁状态。
+     *
+     * @access public
+     * @return string
+     */
+    public function syncLockError(): string
+    {
+        $this->lastError = '';
+        try
+        {
+            $lease  = $this->syncLease();
+            $locked = $lease->isLocked();
+            $this->lastError = $lease->lastError();
+            if($this->lastError !== '') return $this->lastError;
+            return $locked ? 'olap_sync_in_progress' : '';
+        }
+        catch(Throwable $e)
+        {
+            $this->lastError = 'olap_sync_lease_internal_error';
+            return $this->lastError;
+        }
+    }
+
+    /**
      * 获取核心表就绪详情与当前变更积压。
      *
      * @access public
