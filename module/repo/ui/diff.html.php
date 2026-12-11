@@ -142,11 +142,11 @@ featureBar
     $breadcrumbItems
 );
 
-if(!empty($diffText))
+if($showDiffHub)
 {
     zui::diffHub
     (
-        set::diffText($diffText),
+        set::diffUrl($diffUrl),
         set::enableAnnotations(false),
         set::product(0),
         set::module(''),
