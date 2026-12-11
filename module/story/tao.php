@@ -1312,28 +1312,16 @@ class storyTao extends storyModel
      * @param  array     $linkedProjects
      * @param  array     $trigger         trigger info
      * @param  string    $oldStage
+     * @param  string    $manualStage
      * @access protected
      * @return bool
      */
-    protected function updateStage(int $storyID, array $stages, array $oldStages = array(), array $linkedProjects = array(), array $trigger = array(), string $oldStage = ''): bool
+    protected function updateStage(int $storyID, array $stages, array $oldStages = array(), array $linkedProjects = array(), array $trigger = array(), string $oldStage = '', string $manualStage = ''): bool
     {
         $story = $this->dao->findById($storyID)->from(TABLE_STORY)->fetch();
         if(empty($stages) && $oldStages) $stages = array_column($oldStages, 'stage', 'branch');
         if(empty($story)) return false;
 
-        /*
-          TODO【研发需求-阶段计算-手动阶段最低值】需求#53018
-          现状：计算出的阶段会直接覆盖需求阶段，stagedBy 所代表的手动阶段没有作为只进不退的下限。
-          设计（伪代码）：
-          $stageOrder  = array_flip(array_keys($this->lang->story->stageList));
-          // 普通需求：$effectiveStage = 自动阶段与 $manualStage 中较后的阶段。
-          // 多分支需求：每个分支先与 $manualStage 和该分支 stagedBy 的旧阶段取较后者，再写 STORYSTAGE。
-          // 主需求阶段仍按各分支有效阶段中最早的非关闭阶段汇总。
-          ... 触发阶段动作、更新看板和父级阶段计算的原有逻辑保留。
-          备注：
-            比较必须使用 stageList 的业务顺序，不能按字符串比较。
-            自动结果早于手动阶段时保持手动阶段，晚于时必须正常向前更新。
-        */
         $stage   = empty($stages) ? $story->stage : current($stages);
         $product = $this->dao->findById($story->product)->from(TABLE_PRODUCT)->fetch();
         if($product and $product->type != 'normal' and empty($story->branch))
@@ -1366,6 +1354,14 @@ class storyTao extends storyModel
             $stage   = 'inroadmap';
             $roadmap = $this->loadModel('roadmap')->getByID($story->roadmap);
             if($roadmap->status == 'launched') $stage = 'incharter';
+        }
+
+        if($manualStage)
+        {
+            $stageList      = array_keys($this->lang->story->stageList);
+            $manualPosition = array_search($manualStage, $stageList, true);
+            $stagePosition  = array_search($stage, $stageList, true);
+            if($manualPosition !== false && ($stagePosition === false || $manualPosition > $stagePosition)) $stage = $manualStage;
         }
 
         $this->dao->update(TABLE_STORY)->set('stage')->eq($stage)->where('id')->eq($storyID)->exec();

@@ -9,6 +9,8 @@ cid=18584
 
 - 不传入需求; @0
 - 传入已经分解任务的需求，检查需求阶段。属性stage @testing
+- 自动计算结果早于手动阶段时，保持手动阶段。属性stage @verified
+- 自动计算结果晚于手动阶段时，正常向后流转。属性stage @testing
 - 传入已关闭的需求，检查需求阶段。属性stage @closed
 - 传入只关联的计划的需求，检查需求阶段。属性stage @planned
 - 传入只关联的项目的需求，检查需求阶段。属性stage @projected
@@ -75,6 +77,13 @@ r($storyModel->setStage(0)) && p() && e('0'); //不传入需求;
 
 $storyTest = new storyModelTest();
 r($storyTest->setStageTest(1)) && p('stage') && e('testing');   //传入已经分解任务的需求，检查需求阶段。
+
+$tester->dao->update(TABLE_STORY)->set('stage')->eq('verified')->set('stagedBy')->eq('admin')->where('id')->eq(1)->exec();
+r($storyTest->setStageTest(1)) && p('stage') && e('verified');   //自动计算结果早于手动阶段时，保持手动阶段。
+
+$tester->dao->update(TABLE_STORY)->set('stage')->eq('developing')->set('stagedBy')->eq('admin')->where('id')->eq(1)->exec();
+r($storyTest->setStageTest(1)) && p('stage') && e('testing');    //自动计算结果晚于手动阶段时，正常向后流转。
+
 r($storyTest->setStageTest(3)) && p('stage') && e('closed');    //传入已关闭的需求，检查需求阶段。
 r($storyTest->setStageTest(4)) && p('stage') && e('planned');   //传入只关联的计划的需求，检查需求阶段。
 r($storyTest->setStageTest(5)) && p('stage') && e('projected'); //传入只关联的项目的需求，检查需求阶段。
