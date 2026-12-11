@@ -2413,6 +2413,7 @@ class storyModel extends model
 
             /* Add for record released date. */
             if($story->stage == 'released') $story->releasedDate = $now;
+            if($oldStory->stage != 'verified' && $story->stage == 'verified') $story->verifiedDate = helper::now();
 
             $this->dao->update(TABLE_STORY)->data($story)->autoCheck()->where('id')->eq((int)$storyID)->exec();
             $this->dao->update(TABLE_STORYSTAGE)->set('stage')->eq($stage)->set('`stagedBy`')->eq($account)->where('story')->eq((int)$storyID)->exec();
