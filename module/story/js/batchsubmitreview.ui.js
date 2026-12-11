@@ -57,7 +57,7 @@ window.syncTwins = function(e)
     const reviewers = $row.find('[name^="reviewer"]').zui('picker').$.value;
     for(const twinID of storyTwins)
     {
-        const $twinRow = $form.find('input[data-name="id"][value="' + twinID + '"]').closest('tr');
+        const $twinRow = $form.find('input[data-name="id"]').filter(function(){return $(this).val() === String(twinID);}).closest('tr');
         if($twinRow.length == 0) continue;
 
         const $twinNeedNotReview = $twinRow.find('[name^="needNotReview"]');
