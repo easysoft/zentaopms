@@ -135,7 +135,7 @@ if(!empty($artifactLibList))
                                     $lang->artifact->repo . ' : ' . $repoName
                                 )
                             ) : null,
-                            empty($repoName) && !$inSpace && !empty($spaces[$artifactLib->spaceID]) ? div
+                            empty($artifactLib->repoID) && !$inSpace && !empty($spaces[$artifactLib->spaceID]) ? div
                             (
                                 setClass('absolute bottom-2 ml-0'),
                                 label
