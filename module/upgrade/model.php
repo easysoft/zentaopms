@@ -13923,6 +13923,7 @@ class upgradeModel extends model
      */
     public function initAIPrompts(): void
     {
+        $this->app->loadLang('ai');
         $this->app->loadConfig('ai');
         foreach($this->config->ai->initAIPrompts as $aiPrompt)
         {
