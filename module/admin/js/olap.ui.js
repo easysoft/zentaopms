@@ -147,6 +147,7 @@ window.updateOlapRun = function(run)
 window.refreshOlapStatus = function()
 {
     if(!$('#olapRunSummary').length) return;
+    if((olapPersistedEngine || 'business') !== 'duckdb') return;
     if(olapStatusRequest) return;
 
     var requestID = ++olapStatusRequestID;
@@ -167,19 +168,9 @@ window.refreshOlapStatus = function()
             return;
         }
         olapStatusFailureShown = false;
-        var coverage = response.coverage || {};
-        var coverageText = function(item)
-        {
-            item = item || {};
-            return Number(item.ready || 0) + '/' + Number(item.total || 0);
-        };
-
         updateOlapRun(response.run);
         updateOlapSyncRows(response.tables);
         if(response.summary) updateOlapHealth(response.summary);
-        $('#olapChartCoverageValue').text(coverageText(coverage.chart));
-        $('#olapPivotCoverageValue').text(coverageText(coverage.pivot));
-        $('#olapDataviewCoverageValue').text(coverageText(coverage.dataview));
     }).fail(function(xhr)
     {
         if(requestID !== olapStatusRequestID) return;
@@ -398,9 +389,9 @@ window.toggleOlapEngine = function()
     const engine = $('input[name="engine"]:checked').val() || 'business';
     const persistedEngine = olapPersistedEngine || 'business';
     const duckdbSelected = engine === 'duckdb';
-    /* Runtime actions exist only after DuckDB is persisted; before saving, show the action but keep it disabled. */
+    /* Runtime actions and run history exist only after DuckDB is persisted; before saving, show the action but keep it disabled. */
     const runtimeActionsEnabled = duckdbSelected && persistedEngine === 'duckdb';
-    $('#olapRunSummary').toggleClass('hidden', !duckdbSelected);
+    $('.olap-duckdb-run-history').toggleClass('hidden', !runtimeActionsEnabled);
     $('.olap-sync-status-action').toggleClass('hidden', !duckdbSelected).prop('disabled', !runtimeActionsEnabled).toggleClass('disabled', !runtimeActionsEnabled);
     $('.olap-engine-business').toggleClass('hidden', engine !== 'business');
     $('.olap-engine-duckdb').toggleClass('hidden', engine !== 'duckdb');

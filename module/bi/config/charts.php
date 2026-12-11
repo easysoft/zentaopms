@@ -8299,6 +8299,7 @@ EOT
         'title' => array('type' => 'text', 'name' => ''),
         'type'  => 'value'
     ),
+    'filters'   => array(),
     'stage'     => 'published',
     'builtin'   => '1'
 );

@@ -1335,20 +1335,19 @@ class api extends router
             }
 
             /* api v1. */
-            $entry    = strtolower($this->entry);
-            $filename = $this->appRoot . "api/$this->apiVersion/entries/$entry.php";
-
-            if(file_exists($filename)) include($filename);
+            $entry = strtolower($this->entry);
+            if($entry == 'error') throw EndResponseException::create(helper::response(array('error' => 'Entry not found'), 404));
 
             $entryName = $this->entry . 'Entry';
+            helper::import($this->appRoot . "api/$this->apiVersion/entries/$entry.php");
+            if(!class_exists($entryName)) throw EndResponseException::create(helper::response(array('error' => 'Entry class not found'), 404));
 
-            if($entry == 'error' && !class_exists($entryName)) include($this->appRoot . "api/v1/entries/$entry.php");
+            if($this->action == 'options') throw EndResponseException::create(helper::response('', 204));
 
-            $entry = new $entryName();
+            $entryInstance = new $entryName();
+            if(!is_callable(array($entryInstance, $this->action))) throw EndResponseException::create($entryInstance->sendError(405, 'Method Not Allowed'));
 
-            if($this->action == 'options') throw EndResponseException::create($entry->send(204));
-
-            echo call_user_func_array(array($entry, $this->action), array_values($this->params));
+            echo call_user_func_array(array($entryInstance, $this->action), array_values($this->params));
 
             $this->outputXhprof();
         }

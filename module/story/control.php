@@ -66,9 +66,10 @@ class story extends control
             if(isset($_POST['modules'])) $moduleID = reset($_POST['modules']);
             helper::setcookie('lastStoryModule', $moduleID, $this->config->cookieLife, $this->config->webRoot, '', $this->config->cookieSecure, false);
 
-            /* API will post projectID or executionID. */
-            if($this->post->project)   $objectID = (int)$this->post->project;
-            if($this->post->execution) $objectID = (int)$this->post->execution;
+            $context = $this->story->resolveCreateContext($objectID, (int)$this->post->execution, (int)$this->post->project);
+            if(!$context) return $this->send(array('result' => 'fail', 'message' => dao::getError()));
+
+            $objectID = $context['contextID'];
 
             /* API only has productID. */
             if(!isset($_POST['product'])) $_POST['product'] = $productID;
@@ -79,7 +80,7 @@ class story extends control
 
             /* Insert story data. */
             $createFunction = (!empty($storyData->branches) && $storyData->type == 'story') ? 'createTwins' : 'create'; // 只有软件需求才有孪生需求
-            $storyID        = $this->story->{$createFunction}($storyData, $objectID, $bugID, $extra, $todoID);
+            $storyID        = $this->story->{$createFunction}($storyData, $context['executionID'], $bugID, $extra, $todoID, $context['projectID'], $context);
             if(empty($storyID) || dao::isError()) return $this->send(array('result' => 'fail', 'message' => dao::getError()));
 
             if(!empty($_POST['fileList']))

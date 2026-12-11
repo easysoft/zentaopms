@@ -54,6 +54,12 @@ class taskRecordEstimateEntry extends entry
 
         $fields = 'date,consumed,left,work';
         $this->batchSetPost($fields);
+
+        foreach(explode(',', $fields) as $field)
+        {
+            if(!is_array($_POST[$field])) return $this->send400("Field '{$field}' must be an array.");
+        }
+
         $control->recordWorkhour((int)$taskID);
 
         $data = $this->getData();

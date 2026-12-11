@@ -16,17 +16,27 @@ $config->misc->featureLimit = '2024-06-14';
  * - linkItem: 可选，了解更多跳转 item；可为字符串或按 edition 的数组
  * - editionImages: 可选，按 edition 覆盖 images
  */
-$config->featureNotice = array();
-$config->featureNotice[] = array(
-    'code'     => 'aipro',
-    'images'   => array(
-        array('src' => 'static/svg/ai-chat1.svg',      'title' => $lang->misc->featureNotice['aipro']['aichat']['title'],       'desc' => $lang->misc->featureNotice['aipro']['aichat']['desc']),
-        array('src' => 'static/svg/ai-coding.svg',     'title' => $lang->misc->featureNotice['aipro']['aicode']['title'],       'desc' => $lang->misc->featureNotice['aipro']['aicode']['desc']),
-        array('src' => 'static/svg/ai-skills1.svg',    'title' => $lang->misc->featureNotice['aipro']['aiskills']['title'],     'desc' => $lang->misc->featureNotice['aipro']['aiskills']['desc']),
-        array('src' => 'static/svg/ai-agent.svg',      'title' => $lang->misc->featureNotice['aipro']['aiagent']['title'],      'desc' => $lang->misc->featureNotice['aipro']['aiagent']['desc']),
-        array('src' => 'static/svg/ai-auto.svg',       'title' => $lang->misc->featureNotice['aipro']['aiauto']['title'],       'desc' => $lang->misc->featureNotice['aipro']['aiauto']['desc']),
-        array('src' => 'static/svg/ai-digital.svg',    'title' => $lang->misc->featureNotice['aipro']['aidigital']['title'],    'desc' => $lang->misc->featureNotice['aipro']['aidigital']['desc']),
-        array('src' => 'static/svg/ai-platform.svg',   'title' => $lang->misc->featureNotice['aipro']['aiplatform']['title'],   'desc' => $lang->misc->featureNotice['aipro']['aiplatform']['desc']),
-        array('src' => 'static/svg/ai-knowledge.svg',  'title' => $lang->misc->featureNotice['aipro']['aiknowledge']['title'],  'desc' => $lang->misc->featureNotice['aipro']['aiknowledge']['desc'])
-    )
+$featureNoticeImages  = array();
+$featureNoticeSources = array(
+    'aichat'      => 'static/svg/ai-chat1.svg',
+    'aicode'      => 'static/svg/ai-coding.svg',
+    'aiskills'    => 'static/svg/ai-skills1.svg',
+    'aiagent'     => 'static/svg/ai-agent.svg',
+    'aiauto'      => 'static/svg/ai-auto.svg',
+    'aidigital'   => 'static/svg/ai-digital.svg',
+    'aiplatform'  => 'static/svg/ai-platform.svg',
+    'aiknowledge' => 'static/svg/ai-knowledge.svg'
 );
+foreach($featureNoticeSources as $name => $src)
+{
+    if(!isset($lang->misc->featureNotice['aipro'][$name]['title']) or !isset($lang->misc->featureNotice['aipro'][$name]['desc'])) continue;
+
+    $featureNoticeImages[] = array(
+        'src'   => $src,
+        'title' => $lang->misc->featureNotice['aipro'][$name]['title'],
+        'desc'  => $lang->misc->featureNotice['aipro'][$name]['desc']
+    );
+}
+
+$config->featureNotice = array();
+if($featureNoticeImages) $config->featureNotice[] = array('code' => 'aipro', 'images' => $featureNoticeImages);

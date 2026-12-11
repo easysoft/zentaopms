@@ -1512,7 +1512,7 @@ $(() =>
             tabs: [
                 {tabKey: 'RECENTS', title: zaiLang.recentChats, chatTypes: ['chat']},
                 {tabKey: 'CODING', title: zaiLang.coding, icon: 'code-block', alive: true, when: (store) => store.codingAgentID},
-                !window.enableAITeammate ? undefined : {tabKey: 'TASKS', title: zaiLang.aiTeammateTasks, chatsFetcher: (store) => store.getTasks(), onCreate: false, searchBox: {placeholder: zaiLang.searchTasks}, noChatsTip: zaiLang.noTasksTip, noSelectChatTip: zaiLang.noSelectChatTip},
+                !window.enableAITeammate ? undefined : {tabKey: 'TASKS', title: zaiLang.aiTeammateTasks, chatsFetcher: (store) => store.getTasks(), onCreate: false, searchBox: {placeholder: zaiLang.searchTasks}, noChatsTip: zaiLang.noTasksTip, noSelectChatTip: zaiLang.noSelectChatTip, refreshOnActivate: true, autoRefreshInterval: 60000},
             ].filter(Boolean),
         });
 

@@ -250,7 +250,6 @@ class admin extends control
         $this->view->database        = $this->admin->getOlapDatabaseType();
         $this->view->duckdbReady     = $this->app->service('olap')->allReady();
         $this->view->binary          = $binary;
-        $this->view->duckdbCoverage  = $this->bi->getOlapDuckDBCoverage();
         $this->view->candidateTables = $candidateTables;
         $this->view->olapSummary     = $this->app->service('olap')->statusSummary($states);
 
@@ -322,6 +321,20 @@ class admin extends control
     }
 
     /**
+     * 获取同步操作前的全局锁提示。
+     *
+     * @param  object $olap
+     * @access protected
+     * @return string
+     */
+    protected function olapSyncLockMessage(object $olap): string
+    {
+        $error = $olap->syncLockError();
+        if($error === '') return '';
+        return $this->formatOlapLeaseError($error, $this->lang->admin->olap->syncInProgress);
+    }
+
+    /**
      * AJAX: 获取 OLAP 当前状态。
      *
      * @access public
@@ -338,7 +351,6 @@ class admin extends control
             'binary'  => $this->app->service('olap')->binaryStatus(),
             'run'     => $this->bi->getLatestOlapRun(),
             'tables'  => $states,
-            'coverage' => $this->bi->getOlapDuckDBCoverage(),
         );
         if(!empty($_GET['health'])) $result['summary'] = $this->app->service('olap')->statusSummary($states);
         return $this->send($result);
@@ -354,7 +366,7 @@ class admin extends control
     {
         session_write_close();
 
-        $this->app->service('olap');
+        $olap = $this->app->service('olap');
         $this->loadModel('bi');
         $tables = olapSyncConfig::normalizeTables($_POST['tables'] ?? array());
         if(!$tables) return $this->send(array('result' => 'fail', 'message' => $this->lang->admin->olap->selectTable));
@@ -369,6 +381,8 @@ class admin extends control
                 'disabledTables' => $disabledTables,
             ));
         }
+        $lockMessage = $this->olapSyncLockMessage($olap);
+        if($lockMessage !== '') return $this->send(array('result' => 'fail', 'type' => 'warning', 'message' => $lockMessage));
 
         try
         {
@@ -429,9 +443,11 @@ class admin extends control
      */
     public function ajaxOlapSyncStatus()
     {
-        $this->app->service('olap');
+        $olap       = $this->app->service('olap');
         $tables     = olapSyncConfig::normalizeTables($_POST['enabledTables'] ?? array());
         if(!$tables) return $this->send(array('result' => 'fail', 'message' => $this->lang->admin->olap->selectEnableTable));
+        $lockMessage = $this->olapSyncLockMessage($olap);
+        if($lockMessage !== '') return $this->send(array('result' => 'fail', 'type' => 'warning', 'message' => $lockMessage));
         $selected   = array_fill_keys($tables, true);
         $candidates = olapSyncConfig::candidates();
         $state      = new olapSyncState($this->dao);
@@ -500,15 +516,18 @@ class admin extends control
      */
     public function ajaxOlapTriggerDisable()
     {
-        $this->app->service('olap');
-        $tables     = olapSyncConfig::normalizeTables($_POST['tables'] ?? array());
-        $candidates = olapSyncConfig::candidates();
-        $state      = new olapSyncState($this->dao);
-        $changed    = array();
-        $runTables  = array();
-        $failed     = array();
-        $disabledPolicy = 'disabled';
+        $olap   = $this->app->service('olap');
+        $tables = olapSyncConfig::normalizeTables($_POST['tables'] ?? array());
         if(!$tables) return $this->send(array('result' => 'fail', 'message' => $this->lang->admin->olap->selectDisableTable));
+        $lockMessage = $this->olapSyncLockMessage($olap);
+        if($lockMessage !== '') return $this->send(array('result' => 'fail', 'type' => 'warning', 'message' => $lockMessage));
+
+        $candidates      = olapSyncConfig::candidates();
+        $state           = new olapSyncState($this->dao);
+        $changed         = array();
+        $runTables       = array();
+        $failed          = array();
+        $disabledPolicy  = 'disabled';
 
         foreach($tables as $table)
         {

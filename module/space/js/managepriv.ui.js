@@ -309,7 +309,7 @@ function updatePrivTree(privList)
         selectedPrivIdList = privList;
     }
 
-    loadTarget($.createLink('group', 'ajaxGetRelatedPrivs'), '.side',
+    loadTarget($.createLink('group', 'ajaxGetRelatedPrivs', 'spaceID=' + spaceID), '.side',
     {
         method: 'post',
         data: {"selectPrivList" : privList.toString(), "recommendSelect": recommendSelect.toString(), "allPrivList": Object.values(allPrivList).toString()},
