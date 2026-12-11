@@ -143,6 +143,48 @@ class olapSyncLease
     }
 
     /**
+     * 判断全局同步租约是否被占用。
+     *
+     * @access public
+     * @return bool
+     */
+    public function isLocked(): bool
+    {
+        $this->lastError = '';
+        if($this->dao === null || !defined('TABLE_SERVERNODE'))
+        {
+            $this->lastError = 'olap_sync_lease_unavailable';
+            return false;
+        }
+        if($this->dao->inTransaction())
+        {
+            $this->lastError = 'olap_sync_lease_transaction_conflict';
+            return false;
+        }
+
+        try
+        {
+            $this->dao->clearCache();
+            $row = $this->dao->select('*')->from(TABLE_SERVERNODE)->where('nodeID')->eq(self::NODE_ID)->fetch();
+            if(!is_object($row)) return false;
+            $now = $this->databaseNow();
+        }
+        catch(olapSyncLeaseDatabaseTimeException $e)
+        {
+            $this->lastError = 'olap_database_time_failed';
+            $this->logException('lock status database time query', $e->getPrevious() ?? $e);
+            return false;
+        }
+        catch(Throwable $e)
+        {
+            $this->recordInternalFailure('lock status', $e);
+            return false;
+        }
+
+        return !empty($row->leaderEnd) && (string)$row->leaderEnd >= $now;
+    }
+
+    /**
      * 续期当前节点持有的全局同步租约。
      *
      * @param  string $owner
