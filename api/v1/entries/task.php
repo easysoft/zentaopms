@@ -136,7 +136,9 @@ class taskEntry extends entry
         $control = $this->loadController('task', 'delete');
         $control->delete((int)$taskID);
 
-        $this->getData();
+        $data = $this->getData();
+        if(!$data) return $this->sendError(400, 'error');
+        if(isset($data->status) and $data->status == 'fail') return $this->sendError(zget($data, 'code', 400), $data->message);
         return $this->sendSuccess(200, 'success');
     }
 }

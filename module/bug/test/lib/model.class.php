@@ -248,6 +248,7 @@ class bugModelTest extends baseTest
                 $bug->$field = $value;
             }
         }
+        foreach($param as $field => $value) $bug->$field = $value;
 
         $result = $this->instance->update($bug, 'Edit');
         if(dao::isError()) return dao::getError();
