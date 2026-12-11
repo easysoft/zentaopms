@@ -250,7 +250,6 @@ class admin extends control
         $this->view->database        = $this->admin->getOlapDatabaseType();
         $this->view->duckdbReady     = $this->app->service('olap')->allReady();
         $this->view->binary          = $binary;
-        $this->view->duckdbCoverage  = $this->bi->getOlapDuckDBCoverage();
         $this->view->candidateTables = $candidateTables;
         $this->view->olapSummary     = $this->app->service('olap')->statusSummary($states);
 
@@ -338,7 +337,6 @@ class admin extends control
             'binary'  => $this->app->service('olap')->binaryStatus(),
             'run'     => $this->bi->getLatestOlapRun(),
             'tables'  => $states,
-            'coverage' => $this->bi->getOlapDuckDBCoverage(),
         );
         if(!empty($_GET['health'])) $result['summary'] = $this->app->service('olap')->statusSummary($states);
         return $this->send($result);
