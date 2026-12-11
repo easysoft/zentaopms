@@ -39,6 +39,7 @@ div
             array('text' => $lang->story->doNotSubmit, 'data-status' => 'draft',  'class' => 'secondary', 'btnType' => 'submit'),
             isInModal() ? null : array('text' => $lang->goback, 'data-back' => 'APP', 'class' => 'open-url')
         )),
+        on::change('input[name="needNotReview"]', 'toggleReviewer'),
         set::fields($fields)
     ),
     h::hr(setClass('mt-6 mb-6')),
