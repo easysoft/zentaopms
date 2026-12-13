@@ -681,6 +681,10 @@ $lang->noResultsMatch     = "No results found.";
 $lang->searchMore         = "More results for this keyword:";
 $lang->chooseUsersToMail  = "Select users to notify. ";
 $lang->noticePasteImg     = "You can paste images directly into the editor.";
+$lang->editorRichText      = 'Rich text';
+$lang->editorPreview       = 'Preview';
+$lang->editorInsertDiagram = 'Insert Mermaid diagram';
+$lang->editorLoadFailed    = 'Could not load the editor. Please try again.';
 $lang->pasteImgFail       = "Failed to paste image. Please try again later.";
 $lang->pasteImgUploading  = "Uploading image, please wait...";
 
