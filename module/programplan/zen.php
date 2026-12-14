@@ -555,14 +555,12 @@ class programplanZen extends programplan
      */
     protected function buildBrowseView(int $projectID, int $productID, array $stages, string $type, string $orderBy, int $baselineID, string $browseType, int $queryID): void
     {
-        $project = $this->loadModel('project')->getByID($projectID);
-        if($project->model == 'ipd' and $this->config->edition == 'ipd')
-        {
-            $this->view->reviewPoints = $this->loadModel('review')->getReviewPointByProject($projectID);
-        }
-
+        $project     = $this->loadModel('project')->getByID($projectID);
         $stageCustom = $this->loadModel('setting')->getItem("owner={$this->app->user->account}&module=programplan&section=browse&key=stageCustom");
-        $hasSearch   = strpos(",{$stageCustom},", ',task,') !== false;
+        $showPoint   = strpos(",{$stageCustom},", ',point,') !== false;
+        if($project->model == 'ipd' && $this->config->edition == 'ipd' && $showPoint) $this->view->reviewPoints = $this->loadModel('review')->getReviewPointByProject($projectID);
+
+        $hasSearch = strpos(",{$stageCustom},", ',task,') !== false;
         if($hasSearch)
         {
             /* Build the search form. */
