@@ -754,37 +754,23 @@ class convertModelTest extends baseTest
         $originalJiraRelation = $this->instance->session->jiraRelation ?? null;
 
         // 设置测试session数据
-        if(!empty($sessionData['jiraRelation'])) {
+        if(!empty($sessionData['jiraRelation']))
+        {
             $this->instance->session->set('jiraRelation', $sessionData['jiraRelation']);
         }
 
-        try {
+        try
+        {
             $result = $this->instance->getObjectDefaultValue($step);
-            if(dao::isError()) {
+            if(dao::isError())
+            {
                 $errors = dao::getError();
-                // 恢复原始session数据
-                if($originalJiraRelation !== null) {
-                    $this->instance->session->set('jiraRelation', $originalJiraRelation);
-                } else {
-                    $this->instance->session->destroy('jiraRelation');
-                }
                 return $errors;
             }
-
-            // 恢复原始session数据
-            if($originalJiraRelation !== null) {
-                $this->instance->session->set('jiraRelation', $originalJiraRelation);
-            } else {
-                $this->instance->session->destroy('jiraRelation');
-            }
             return $result;
-        } catch (Exception $e) {
-            // 恢复原始session数据
-            if($originalJiraRelation !== null) {
-                $this->instance->session->set('jiraRelation', $originalJiraRelation);
-            } else {
-                $this->instance->session->destroy('jiraRelation');
-            }
+        }
+        catch (Exception $e)
+        {
             return 'exception: ' . $e->getMessage();
         }
     }
@@ -931,29 +917,10 @@ class convertModelTest extends baseTest
             $result = $this->instance->processJiraUser($jiraAccount, $jiraEmail);
             if(dao::isError()) return dao::getError();
 
-            // 恢复原始session数据
-            if($originalJiraUser !== null) {
-                $this->instance->session->set('jiraUser', $originalJiraUser);
-            } else {
-                $this->instance->session->destroy('jiraUser');
-            }
-
             return $result;
         } catch (Exception $e) {
-            // 恢复原始session数据
-            if(isset($originalJiraUser) && $originalJiraUser !== null) {
-                $this->instance->session->set('jiraUser', $originalJiraUser);
-            } else {
-                $this->instance->session->destroy('jiraUser');
-            }
             return 'exception: ' . $e->getMessage();
         } catch (Error $e) {
-            // 恢复原始session数据
-            if(isset($originalJiraUser) && $originalJiraUser !== null) {
-                $this->instance->session->set('jiraUser', $originalJiraUser);
-            } else {
-                $this->instance->session->destroy('jiraUser');
-            }
             return 'error: ' . $e->getMessage();
         }
     }
