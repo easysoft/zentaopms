@@ -714,21 +714,16 @@ class repo extends control
         $repo = $this->repo->getByID($repoID);
         $this->scm->setEngine($repo);
 
-        $log      = $this->scm->log('', $revision, $revision);
-        $revision = !empty($log[0]) ? $this->repo->getHistoryRevision($repoID, (string)$log[0]->revision) : '';
-
-        /* SVN 用数字前驱 revision 作 oldRevision;首个 commit(revision=1) 与自身比,无差异。
-         * git 用 sha^ 语法取父级。 */
+        $log         = $this->scm->log('', $revision, $revision);
+        $newRevision = empty($log[0]) ? '' : (string)$log[0]->revision;
         if($this->repo->isSvn($repo))
         {
-            $newRevision = (int)$log[0]->revision;
+            $newRevision = (int)$newRevision;
             $oldRevision = $newRevision > 1 ? $newRevision - 1 : $newRevision;
         }
         else
         {
-            $oldRevision = '^';
-            if($revision) $oldRevision = "{$revision}^";
-            $newRevision = empty($log[0]) ? '' : $log[0]->revision;
+            $oldRevision = $newRevision === '' ? '' : "{$newRevision}^";
         }
 
         $this->locate($this->repo->createLink('diff', "repoID=$repoID&objectID=$objectID&entry=&oldrevision=$oldRevision&newRevision={$newRevision}"));
