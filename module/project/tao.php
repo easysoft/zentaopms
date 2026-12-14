@@ -2089,7 +2089,9 @@ class projectTao extends projectModel
             $oldEnd   = $this->normalizeShiftDate($task->deadline);
             if($range['begin'] === $oldBegin && $range['end'] === $oldEnd) continue;
 
-            $this->dao->update(TABLE_TASK)->set('`estStarted`')->eq($range['begin'])->set('deadline')->eq($range['end'])->where('id')->eq($id)->exec();
+            $begin = helper::isZeroDate($range['begin']) ? null : $range['begin'];
+            $end   = helper::isZeroDate($range['end'])   ? null : $range['end'];
+            $this->dao->update(TABLE_TASK)->set('`estStarted`')->eq($begin)->set('deadline')->eq($end)->where('id')->eq($id)->exec();
 
             $old = new stdclass();
             $old->estStarted = $oldBegin;

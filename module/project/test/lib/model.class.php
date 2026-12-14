@@ -1421,8 +1421,8 @@ class projectModelTest extends baseTest
 
         $task = $this->instance->dao->select('`estStarted`,deadline')->from(TABLE_TASK)->where('id')->eq($probeTaskID)->fetch();
         $exec = $this->instance->dao->select('`begin`,`end`')->from(TABLE_PROJECT)->where('id')->eq(6)->fetch();
-        $result['task' . $probeTaskID . 'Begin'] = $task ? substr((string)$task->estStarted, 0, 10) : '';
-        $result['task' . $probeTaskID . 'End']   = $task ? substr((string)$task->deadline, 0, 10) : '';
+        $result['task' . $probeTaskID . 'Begin'] = $task ? (helper::isZeroDate($task->estStarted) ? '0000-00-00' : substr((string)$task->estStarted, 0, 10)) : '';
+        $result['task' . $probeTaskID . 'End']   = $task ? (helper::isZeroDate($task->deadline) ? '0000-00-00' : substr((string)$task->deadline, 0, 10)) : '';
         $result['exec6Begin'] = $exec ? substr((string)$exec->begin, 0, 10) : '';
         return $result;
     }

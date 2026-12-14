@@ -32,8 +32,8 @@ cid=0
  - 属性message @任务1 作为父级修改后会导致子任务越界，已过滤。
 - 步骤11：部分任务保存成功时返回父级越界警告及成功提示
  - 属性result @success
- - 属性message @阶段2 作为父级修改后会导致子阶段越界，已过滤。其余对象修改成功
- - 属性warningMessage @阶段2 作为父级修改后会导致子阶段越界，已过滤。其余对象修改成功
+ - 属性message @阶段2 作为父级修改后会导致子阶段越界，已过滤。|其余对象修改成功
+ - 属性warningMessage @阶段2 作为父级修改后会导致子阶段越界，已过滤。|其余对象修改成功
  - 属性task5Begin @2026-04-13
  - 属性task5End @2026-04-21
 - 步骤12：父阶段范围仍包住全部子项时正常保存
@@ -84,7 +84,10 @@ r($projectTest->batchShiftPlanDateTest(1, array(), array(5), 'backward', 1, 'bac
 r($projectTest->batchShiftPlanDateTest(1, array(2), array(), 'backward', 10, 'backward', 0, 'natural')) && p('result,message') && e('fail,阶段2 作为父级修改后会导致子阶段越界，已过滤。'); // 步骤8：父阶段平移导致未选中子阶段越界
 r($projectTest->batchShiftPlanDateTest(1, array(3), array(), 'backward', 5, 'backward', 0, 'natural')) && p('result,message') && e('fail,阶段3 作为父级修改后会导致子任务越界，已过滤。'); // 步骤9：父阶段平移导致未选中子任务越界
 r($projectTest->batchShiftPlanDateTest(1, array(), array(1), 'backward', 10, 'backward', 10, 'natural')) && p('result,message') && e('fail,任务1 作为父级修改后会导致子任务越界，已过滤。'); // 步骤10：父任务平移导致未选中子任务越界
-r($projectTest->batchShiftPlanDateTest(1, array(2), array(5), 'backward', 10, 'backward', 10, 'natural')) && p('result,message,warningMessage,task5Begin,task5End') && e("success,阶段2 作为父级修改后会导致子阶段越界，已过滤。\n其余对象修改成功,阶段2 作为父级修改后会导致子阶段越界，已过滤。\n其余对象修改成功,2026-04-13,2026-04-21"); // 步骤11：部分任务保存成功时返回父级越界警告及成功提示
+$partialResult = $projectTest->batchShiftPlanDateTest(1, array(2), array(5), 'backward', 10, 'backward', 10, 'natural');
+$partialResult['message']        = str_replace("\n", '|', $partialResult['message']);
+$partialResult['warningMessage'] = str_replace("\n", '|', $partialResult['warningMessage']);
+r($partialResult) && p('result,message,warningMessage,task5Begin,task5End') && e('success,阶段2 作为父级修改后会导致子阶段越界，已过滤。|其余对象修改成功,阶段2 作为父级修改后会导致子阶段越界，已过滤。|其余对象修改成功,2026-04-13,2026-04-21'); // 步骤11：部分任务保存成功时返回父级越界警告及成功提示
 r($projectTest->batchShiftPlanDateTest(1, array(2), array(), 'forward', 10, 'backward', 10, 'natural')) && p('result,warningMessage') && e('success,~~'); // 步骤12：父阶段范围仍包住全部子项时正常保存
 r($projectTest->batchShiftPlanDateTest(1, array(), array(7), 'backward', 0, 'backward', 1, 'natural', 7)) && p('result,task7Begin,task7End') && e('success,0000-00-00,2026-04-11'); // 步骤13：只有完成日期时后移完成日期并写库
 r($projectTest->batchShiftPlanDateTest(1, array(), array(7), 'backward', 0, 'forward', 1, 'natural', 7)) && p('result,task7Begin,task7End') && e('success,0000-00-00,2026-04-10'); // 步骤14：只有完成日期时前移完成日期并写库
