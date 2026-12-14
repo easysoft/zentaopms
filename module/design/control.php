@@ -462,7 +462,7 @@ class design extends control
     public function revision(int $revisionID = 0, int $projectID = 0)
     {
         $revision = $this->design->getCommitByID($revisionID);
-        $this->locate(helper::createLink('repo', 'revision', "repoID={$revision->repo}&objectID={$projectID}&revistion={$revision->revision}"));
+        $this->locate(helper::createLink('repo', 'revision', "repoID={$revision->repo}&objectID={$projectID}&revision={$revision->revision}"));
     }
 
     /**
