@@ -26,8 +26,8 @@ cid=0
  - 属性isParent @1
 - 模板执行不受 DAO 默认模板过滤影响，可以正常读取
  - 属性name @模板执行
-- 读取模板执行后关闭 DAO 模板过滤
- - 属性filterTpl @never
+- 读取模板执行后保留 DAO 模板过滤
+ - 属性filterTpl @always
 
 */
 
@@ -98,4 +98,4 @@ r($executionTest->getByIDTest(3)) && p('name,isParent') && e('迭代1,1');
 
 dao::$filterTpl = 'always';
 r($executionTest->getByIDTest(11)) && p('name') && e('模板执行');
-r(dao::$filterTpl) && p() && e('never');
+r(dao::$filterTpl) && p() && e('always');
