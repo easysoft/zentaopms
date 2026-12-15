@@ -753,6 +753,29 @@ class fileModel extends model
     }
 
     /**
+     * 检查文件读取权限。
+     *
+     * 关联了业务对象的文件沿用对象权限；没有有效对象关联的文件允许读取。
+     * 文件默认不允许读取已删除状态，调用方显式传入 $allowDeleted 时可继续读取。
+     * Check file read privilege.
+     *
+     * Files associated with objects inherit their object permissions. Files without a valid
+     * object association may be read. Deleted files are rejected unless the caller opts in.
+     *
+     * @param  object $file
+     * @param  bool   $allowDeleted Whether deleted files and their objects may be read
+     * @access public
+     * @return bool
+     */
+    public function checkReadPriv(object $file, bool $allowDeleted = false): bool
+    {
+        if(!$allowDeleted && !empty($file->deleted)) return false;
+        if($this->checkPriv($file, $allowDeleted)) return true;
+
+        return empty($file->objectType) || empty((int)$file->objectID);
+    }
+
+    /**
      * 检查当前用户是否可以访问评论附件。
      * Check whether the current user can access a comment attachment.
      *

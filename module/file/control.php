@@ -171,7 +171,7 @@ class file extends control
         /* Unset the menu. */
         if(!empty($this->lang->{$this->app->tab}->menu)) $this->lang->{$this->app->tab}->menu = array();
 
-        if(!$this->file->checkPriv($file, true))
+        if(!$this->file->checkReadPriv($file, true))
         {
             if(isInModal()) return $this->send(array('result' => 'success', 'message' => $this->lang->file->accessDenied, 'closeModal' => true, 'load' => true));
             return $this->send(array('result' => 'success', 'message' => $this->lang->file->accessDenied, 'load' => helper::createLink('my', 'index')));
@@ -562,7 +562,7 @@ class file extends control
             }
             return $this->send(array('result' => 'fail', 'message' => $this->lang->file->fileNotFound, 'load' => helper::createLink('my', 'index'), 'closeModal' => true));
         }
-        if(!$this->file->checkPriv($file, true))
+        if(!$this->file->checkReadPriv($file, true))
         {
             if($this->app->apiVersion == 'v2')
             {
@@ -627,7 +627,7 @@ class file extends control
             }
             if($file)
             {
-                if(!$this->file->checkPriv($file, true))
+                if(!$this->file->checkReadPriv($file, true))
                 {
                     if($this->app->apiVersion == 'v2')
                     {
@@ -654,7 +654,7 @@ class file extends control
         if(!empty($title)) $title = urldecode(base64_decode($title));
         $file = $this->file->query($objectType, $objectID, $title, $extra);
         if(empty($file)) return $this->send(array('result' => 'fail', 'message' => $this->lang->file->fileNotFound, 'load' => helper::createLink('my', 'index'), 'closeModal' => true));
-        if(!$this->file->checkPriv($file, true))
+        if(!$this->file->checkReadPriv($file, true))
         {
             if($this->app->apiVersion == 'v2')
             {
@@ -772,12 +772,12 @@ class file extends control
         if($file->objectType == 'doc')
         {
             if(!common::hasPriv('doc', 'view')) return false;
-            return $this->file->checkPriv($file, true);
+            return $this->file->checkReadPriv($file, true);
         }
 
-        if($mode == 'download') return common::hasPriv('file', 'download') && $this->file->checkPriv($file, true);
+        if($mode == 'download') return common::hasPriv('file', 'download') && $this->file->checkReadPriv($file, true);
 
-        return common::hasPriv('file', 'preview') && $this->file->checkPriv($file, true);
+        return common::hasPriv('file', 'preview') && $this->file->checkReadPriv($file, true);
     }
 
     /**
@@ -791,7 +791,7 @@ class file extends control
         if(!($this->app->company->guest and $this->app->user->account == 'guest') and !$this->loadModel('user')->isLogon()) return print(js::locate($this->createLink('user', 'login')));
 
         if(empty($file) or !$this->file->fileExists($file)) return $this->send(array('result' => 'fail', 'message' => $this->lang->file->fileNotFound, 'load' => helper::createLink('my', 'index'), 'closeModal' => true));
-        if(!$this->file->checkPriv($file, true)) return $this->send(array('result' => 'fail', 'load' => array('alert' => $this->lang->file->accessDenied, 'locate' => helper::createLink('my', 'index')), 'closeModal' => true));
+        if(!$this->file->checkReadPriv($file, true)) return $this->send(array('result' => 'fail', 'load' => array('alert' => $this->lang->file->accessDenied, 'locate' => helper::createLink('my', 'index')), 'closeModal' => true));
 
         $obLevel = ob_get_level();
         for($i = 0; $i < $obLevel; $i++) ob_end_clean();
