@@ -374,6 +374,17 @@ class productModel extends model
      */
     public function create(object $product, string $lineName = ''): int|false
     {
+        if(!empty($lineName))
+        {
+            /* 创建产品前检查已删除的同名产品线，避免创建产品线失败后残留未正确关联产品线的产品数据。 */
+            $existedLine = $this->productTao->fetchLineByName((int)zget($product, 'program', 0), $lineName);
+            if(!empty($existedLine) && $existedLine->deleted)
+            {
+                dao::$errors['lineName'] = sprintf($this->lang->product->nameIsDuplicated, htmlSpecialString($lineName));
+                return false;
+            }
+        }
+
         /* Insert product and get the product ID. */
         $this->lang->error->unique = $this->lang->error->repeat;
         $this->dao->insert(TABLE_PRODUCT)->data($product)->autoCheck()
@@ -1228,23 +1239,28 @@ class productModel extends model
 
         /* Filter latest executions. */
         $projectLatestExecutions = array();
-        $latestExecutionList     = array();
-        $today                   = helper::today();
+        foreach($executionList as $projectID => $productExecutions)
+        {
+            foreach($productExecutions as $productID => $executions)
+            {
+                $projectLatestExecutions[$projectID][$productID] = current($executions);
+            }
+        }
 
         /* Get workingDays. */
-        $earliestEnd = $today;
-        foreach($executionList as $executions)
+        $earliestEnd = $today = helper::today();
+        foreach($projectLatestExecutions as $productExecution)
         {
-            foreach($executions as $execution)
+            foreach($productExecution as $execution)
             {
                 if(!empty($execution->end) && !helper::isZeroDate($execution->end) && $execution->end < $earliestEnd) $earliestEnd = $execution->end;
             }
         }
         $workingDays = $this->loadModel('holiday')->getActualWorkingDays($earliestEnd, $today);
 
-        foreach($executionList as $projectID => $executions)
+        foreach($projectLatestExecutions as $productExecution)
         {
-            foreach($executions as &$execution)
+            foreach($productExecution as $execution)
             {
                 /* Calculate delayed execution. */
                 if($execution->status != 'done' && $execution->status != 'closed' && $execution->status != 'suspended')
@@ -1258,12 +1274,6 @@ class productModel extends model
                     }
                 }
             }
-
-            /* Used to computer execution progress. */
-            $latestExecutionList[key($executions)] = current($executions);
-
-            /* Used for display in page. */
-            $projectLatestExecutions[$projectID] = current($executions);
         }
 
         /* Build result. */
@@ -1982,13 +1992,13 @@ class productModel extends model
     {
         $total           = 0;
         $return          = false;
-        $today           = helper::today();
+        $now             = helper::now();
         $orderedReleases = array();
 
         /* Collect releases. */
         foreach($releases as $release)
         {
-            if(helper::isZeroDate($release->releasedDate) || $release->releasedDate > $today || $release->status != 'normal') continue;
+            if(helper::isZeroDate($release->releasedDate) || $release->releasedDate > $now || $release->status != 'normal') continue;
             $orderedReleases[$release->releasedDate][] = $release;
         }
 

@@ -251,4 +251,55 @@ class ppmModelTest extends ppmBaseTest
     {
         return $this->invokeMethod('execJob', array($ppmID, $jobID));
     }
+
+    public function getStaticScanIssuesTest(int $repoID, object $pager, int $ppmID = 0, string $status = '')
+    {
+        return $this->invokeMethod('getStaticScanIssues', array($repoID, $pager, $ppmID, $status));
+    }
+
+    public function getStaticScanIssueTotalTest(int $repoID, int $ppmID = 0)
+    {
+        return $this->invokeMethod('getStaticScanIssueTotal', array($repoID, $ppmID));
+    }
+
+    public function getIssueListTest(int $repoID, int $ppmID, string $type, string $status, object $pager)
+    {
+        return $this->invokeMethod('getIssueList', array($repoID, $ppmID, $type, $status, $pager));
+    }
+
+    public function getIssueTotalTest(int $repoID, int $ppmID, array $issueTypes)
+    {
+        return $this->invokeMethod('getIssueTotal', array($repoID, $ppmID, $issueTypes));
+    }
+
+    public function getIssueBadgeCountTest(string $type, int $repoID, int $ppmID)
+    {
+        return $this->invokeMethod('getIssueBadgeCount', array($type, $repoID, $ppmID));
+    }
+
+    public function getBugsByCommitsTotalTest(int $repoID, int $ppmID)
+    {
+        return $this->invokeMethod('getBugsByCommitsTotal', array($repoID, $ppmID));
+    }
+
+    public function getMRCommitsCachedTest(int $repoID, int $ppmID)
+    {
+        return $this->invokeMethod('getMRCommitsCached', array($repoID, $ppmID));
+    }
+
+    public function mapIssueStatusTest(string $type, string $status)
+    {
+        return $this->invokeMethod('mapIssueStatus', array($type, $status));
+    }
+
+    public function resolveIssueStatusTest(string $type, string $status)
+    {
+        return $this->invokeMethod('resolveIssueStatus', array($type, $status));
+    }
+
+    public function applyIssueStatusConditionTest(object $query, string $status, string $type)
+    {
+        return $this->invokeMethod('applyIssueStatusCondition', array($query, $status, $type));
+    }
+
 }

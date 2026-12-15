@@ -1078,13 +1078,17 @@ class projectTao extends projectModel
             include $this->app->getModulePath('', 'execution') . 'lang/' . $this->app->getClientLang() . '.php';
 
             $lang->execution->typeList['sprint'] = $executionCommonLang;
-
-            if($app->rawModule == 'project' && $app->rawMethod == 'executionreport') $lang->waterfall->menu->execution['subModule'] .= ',project';
         }
         elseif($projectModel == 'kanban')
         {
             $model = 'kanbanProject';
             $lang->executionCommon = $lang->project->kanban;
+        }
+
+        if($app->rawModule == 'project' && $app->rawMethod == 'executionreport' && isset($lang->{$model}->menu->execution))
+        {
+            $subModules = zget($lang->{$model}->menu->execution, 'subModule', '');
+            if(!str_contains(",{$subModules},", ',project,')) $lang->{$model}->menu->execution['subModule'] = trim("{$subModules},project", ',');
         }
 
         if(isset($lang->$model))
@@ -1220,5 +1224,929 @@ class projectTao extends projectModel
         $this->dao->insert(TABLE_DOC)->data($report)->exec();
 
         return !dao::isError();
+    }
+
+    #region
+    # 入参：date（Y-m-d）、days（>=0）、direction（forward|backward）、unit（natural|workday）、project、execution（取 schedule；任务用所属执行，执行自身用自己的 schedule，空则用项目 schedule）
+    # 权限：无（内部方法）
+    # 参照：project::getWorkingDays、project::computeSchedule（workDays 1=周六上班 2=周日上班）
+    #
+    # 处理流程（伪代码）：
+    #   if(days==0 或零日期) return date;
+    #   if(unit==natural) return date ± days 个自然日;
+    #   schedule = execution.schedule 非空 ? execution : project; 再叠加 holiday 的休息日/补班
+    #   节假日和补班按已加载区间复用；propose 会先按全部选中日期预加载一次
+    #   按 direction 逐日走动，只数工作日，走满 days 后返回该日
+    #
+    # 边界：目标日落在休息日时继续走到下一个工作日（提前则向前）。days=0 原样返回。
+    # 前端：无（纯后端）
+    #endregion
+    /**
+     * 按自然日或工作日平移一个日期。
+     * Shift a date by natural days or working days.
+     *
+     * @param  string $date
+     * @param  int    $days
+     * @param  string $direction
+     * @param  string $unit
+     * @param  object $project
+     * @param  object $execution
+     * @access protected
+     * @return string
+     */
+    protected function shiftDate(string $date, int $days, string $direction, string $unit, object $project, object $execution): string
+    {
+        if($days <= 0 || helper::isZeroDate($date)) return helper::isZeroDate($date) ? '0000-00-00' : substr($date, 0, 10);
+
+        $date = substr($date, 0, 10);
+        $step = $direction === 'forward' ? -1 : 1;
+        if($unit !== 'workday')
+        {
+            $sign = $step > 0 ? '+' : '-';
+            return date('Y-m-d', strtotime("{$date} {$sign}{$days} day"));
+        }
+
+        $scheduleRaw = '';
+        if(!empty($execution->schedule))   $scheduleRaw = (string)$execution->schedule;
+        elseif(!empty($project->schedule)) $scheduleRaw = (string)$project->schedule;
+
+        $schedule = array();
+        if($scheduleRaw !== '')
+        {
+            $decoded = json_decode(htmlspecialchars_decode($scheduleRaw), true);
+            if(is_array($decoded)) $schedule = $decoded;
+        }
+
+        $useFlags     = array_key_exists('workDays', $schedule);
+        $workDayFlags = array();
+        if($useFlags)
+        {
+            foreach(explode(',', (string)$schedule['workDays']) as $flag)
+            {
+                if($flag === '1' || $flag === '2') $workDayFlags[$flag] = true;
+            }
+        }
+
+        $span = max($days * 4 + 30, 60);
+        $from = date('Y-m-d', strtotime($date . " -{$span} day"));
+        $to   = date('Y-m-d', strtotime($date . " +{$span} day"));
+        list($holidayMap, $workingMap) = $this->loadShiftHolidayMaps($from, $to);
+
+        $cursor = $date;
+        $moved  = 0;
+        $guard  = 0;
+        while($moved < $days && $guard < 3660)
+        {
+            $guard++;
+            $cursor = date('Y-m-d', strtotime($cursor . ($step > 0 ? ' +1 day' : ' -1 day')));
+            if($this->isPlanWorkday($cursor, $workDayFlags, $holidayMap, $workingMap, $useFlags)) $moved++;
+        }
+        return $cursor;
+    }
+
+    /**
+     * 已加载的节假日区间。from/to 覆盖本次请求时直接复用。
+     *
+     * @var array
+     */
+    private array $shiftHolidayCache = array('from' => '', 'to' => '', 'holiday' => array(), 'working' => array());
+
+    /**
+     * 读取并缓存一段日期内的节假日和补班日。
+     * Load holidays and extra working days for a date span, reusing a wider cached span.
+     *
+     * @param  string $from
+     * @param  string $to
+     * @access private
+     * @return array
+     */
+    private function loadShiftHolidayMaps(string $from, string $to): array
+    {
+        $cache = $this->shiftHolidayCache;
+        if($cache['from'] !== '' && $cache['from'] <= $from && $cache['to'] >= $to) return array($cache['holiday'], $cache['working']);
+
+        if($cache['from'] !== '' && $cache['from'] < $from) $from = $cache['from'];
+        if($cache['to'] !== '' && $cache['to'] > $to)       $to   = $cache['to'];
+
+        $this->loadModel('holiday');
+        $this->shiftHolidayCache = array(
+            'from'    => $from,
+            'to'      => $to,
+            'holiday' => array_flip($this->holiday->getHolidays($from, $to)),
+            'working' => array_flip($this->holiday->getWorkingDays($from, $to)),
+        );
+        return array($this->shiftHolidayCache['holiday'], $this->shiftHolidayCache['working']);
+    }
+
+    /**
+     * 按全部选中日期预加载一次节假日和补班日。
+     * Preload holidays once for every selected plan date.
+     *
+     * @param  array $executionList
+     * @param  array $taskList
+     * @param  array $executionIdList
+     * @param  array $taskIdList
+     * @param  int   $beginDays
+     * @param  int   $endDays
+     * @access private
+     * @return void
+     */
+    private function preloadShiftHolidays(array $executionList, array $taskList, array $executionIdList, array $taskIdList, int $beginDays, int $endDays): void
+    {
+        $dates = array();
+        foreach($executionIdList as $id)
+        {
+            if(!isset($executionList[$id])) continue;
+            foreach(array($executionList[$id]->begin, $executionList[$id]->end) as $date)
+            {
+                $date = $this->normalizeShiftDate((string)$date);
+                if(!helper::isZeroDate($date)) $dates[] = $date;
+            }
+        }
+        foreach($taskIdList as $id)
+        {
+            if(!isset($taskList[$id])) continue;
+            foreach(array($taskList[$id]->estStarted, $taskList[$id]->deadline) as $date)
+            {
+                $date = $this->normalizeShiftDate((string)$date);
+                if(!helper::isZeroDate($date)) $dates[] = $date;
+            }
+        }
+        if(!$dates) return;
+
+        sort($dates);
+        $span = max(max($beginDays, $endDays) * 4 + 30, 60);
+        $from = date('Y-m-d', strtotime($dates[0] . " -{$span} day"));
+        $to   = date('Y-m-d', strtotime($dates[count($dates) - 1] . " +{$span} day"));
+        $this->loadShiftHolidayMaps($from, $to);
+    }
+
+    /**
+     * 判断某一天是否按项目/执行日历工作。
+     * Check whether a day is a working day for plan shifting.
+     *
+     * @param  string $date
+     * @param  array  $workDayFlags
+     * @param  array  $holidayMap
+     * @param  array  $workingMap
+     * @param  bool   $useFlags
+     * @access private
+     * @return bool
+     */
+    private function isPlanWorkday(string $date, array $workDayFlags, array $holidayMap, array $workingMap, bool $useFlags): bool
+    {
+        if(isset($workingMap[$date])) return true;
+        if(isset($holidayMap[$date])) return false;
+
+        $week = date('w', strtotime($date));
+        if($useFlags)
+        {
+            if($week == '6') return isset($workDayFlags['1']);
+            if($week == '0') return isset($workDayFlags['2']);
+            return true;
+        }
+
+        $weekend = (string)zget($this->config->execution, 'weekend', '2');
+        $restDay = (string)zget($this->config->execution, 'restDay', '0');
+        if($weekend == '2' && ($week == '0' || $week == '6')) return false;
+        if($weekend == '1' && $week == $restDay) return false;
+        return true;
+    }
+
+    #region
+    # 入参：日期字符串
+    # 权限：无（内部方法）
+    # 参照：batchShiftPlanDate 内 $norm
+    # 处理流程（伪代码）：
+    #   零日期返回 0000-00-00，否则取前 10 位。
+    # 边界：空串按零日期处理。
+    # 前端：无
+    #endregion
+    /**
+     * 把计划日期规范成 Y-m-d。
+     * Normalize a plan date to Y-m-d.
+     *
+     * @param  string $date
+     * @access protected
+     * @return string
+     */
+    protected function normalizeShiftDate(string $date): string
+    {
+        if(helper::isZeroDate($date)) return '0000-00-00';
+        return substr((string)$date, 0, 10);
+    }
+
+    #region
+    # 入参：begin、end、允许范围 min、max
+    # 权限：无（内部方法）
+    # 参照：batchShiftPlanDate 内 $outOf
+    # 处理流程（伪代码）：
+    #   非零 begin、end 分别与 min、max 比较，任一越界返回 true。
+    # 边界：任一侧为零日期则该侧不比较。
+    # 前端：无
+    #endregion
+    /**
+     * 判断已设置的开始或完成日期是否超出允许范围。
+     * Check whether each set date falls outside the allowed range.
+     *
+     * @param  string $begin
+     * @param  string $end
+     * @param  string $min
+     * @param  string $max
+     * @access protected
+     * @return bool
+     */
+    protected function isShiftDateOutOf(string $begin, string $end, string $min, string $max): bool
+    {
+        if(!helper::isZeroDate($begin) && !helper::isZeroDate($min) && $begin < $min) return true;
+        if(!helper::isZeroDate($begin) && !helper::isZeroDate($max) && $begin > $max) return true;
+        if(!helper::isZeroDate($end)   && !helper::isZeroDate($min) && $end   < $min) return true;
+        if(!helper::isZeroDate($end) && !helper::isZeroDate($max) && $end > $max) return true;
+        return false;
+    }
+
+    #region
+    # 入参：left、right，均为 array{begin,end}
+    # 权限：无（内部方法）
+    # 参照：batchShiftPlanDate 内 $envelope
+    # 处理流程（伪代码）：
+    #   begin 取更早的非零日期，end 取更晚的非零日期。
+    # 边界：一侧为零日期时采用另一侧。
+    # 前端：无
+    #endregion
+    /**
+     * 合并两段起止，得到能包住两者的范围。
+     * Merge two date ranges into the enclosing range.
+     *
+     * @param  array $left
+     * @param  array $right
+     * @access protected
+     * @return array
+     */
+    protected function envelopeShiftDate(array $left, array $right): array
+    {
+        $begin = $this->normalizeShiftDate($left['begin']);
+        $end   = $this->normalizeShiftDate($left['end']);
+        if(helper::isZeroDate($begin) || (!helper::isZeroDate($right['begin']) && $right['begin'] < $begin)) $begin = $right['begin'];
+        if(helper::isZeroDate($end) || (!helper::isZeroDate($right['end']) && $right['end'] > $end))         $end   = $right['end'];
+        return array('begin' => $begin, 'end' => $end);
+    }
+
+    #region
+    # 入参：$state（propose 产出，按引用修改）；id；type 为 execution 或 task
+    # 权限：无（内部方法）
+    # 参照：batchShiftPlanDate 内 $execRange、$taskRange
+    # 处理流程（伪代码）：
+    #   已在 execProposed 或 taskProposed 中则用新日期，否则用库里的原日期。
+    # 边界：id 不存在时返回两个零日期。
+    # 前端：无
+    #endregion
+    /**
+     * 取执行或任务当前参与计算的起止。
+     * Get the current begin and end used while shifting.
+     *
+     * @param  array  $state
+     * @param  string $type
+     * @param  int    $id
+     * @access protected
+     * @return array
+     */
+    protected function shiftPlanRange(array $state, string $type, int $id): array
+    {
+        $empty = array('begin' => '0000-00-00', 'end' => '0000-00-00');
+        if($type == 'task')
+        {
+            if(isset($state['taskProposed'][$id])) return $state['taskProposed'][$id];
+            if(!isset($state['taskList'][$id])) return $empty;
+
+            $task = $state['taskList'][$id];
+            return array('begin' => $this->normalizeShiftDate($task->estStarted), 'end' => $this->normalizeShiftDate($task->deadline));
+        }
+
+        if(isset($state['execProposed'][$id])) return $state['execProposed'][$id];
+        if(!isset($state['executionList'][$id])) return $empty;
+
+        $exec = $state['executionList'][$id];
+        return array('begin' => $this->normalizeShiftDate($exec->begin), 'end' => $this->normalizeShiftDate($exec->end));
+    }
+
+    #region
+    # 入参：任务 id；taskList
+    # 权限：无（内部方法）
+    # 参照：batchShiftPlanDate 内 $taskDepth
+    # 处理流程（伪代码）：
+    #   沿 parent 向上数层，最多 20 层。
+    # 边界：无父任务返回 0。
+    # 前端：无
+    #endregion
+    /**
+     * 计算任务在父子链上的深度。
+     * Count how deep a task is in its parent chain.
+     *
+     * @param  int   $id
+     * @param  array $taskList
+     * @access protected
+     * @return int
+     */
+    protected function shiftTaskDepth(int $id, array $taskList): int
+    {
+        $depth = 0;
+        $guard = 0;
+        while($guard < 20 && !empty($taskList[$id]->parent) && isset($taskList[$taskList[$id]->parent]))
+        {
+            $id = (int)$taskList[$id]->parent;
+            $depth++;
+            $guard++;
+        }
+        return $depth;
+    }
+
+    /**
+     * 计算选中执行和任务平移后的日期。
+     * Propose shifted dates for the selected executions and tasks.
+     *
+     * @param  int    $projectID
+     * @param  array  $executionIdList
+     * @param  array  $taskIdList
+     * @param  string $beginDirection
+     * @param  int    $beginDays
+     * @param  string $endDirection
+     * @param  int    $endDays
+     * @param  string $unit
+     * @access protected
+     * @return array
+     */
+    protected function proposeShiftedPlanDates(int $projectID, array $executionIdList, array $taskIdList, string $beginDirection, int $beginDays, string $endDirection, int $endDays, string $unit): array
+    {
+        $project = $this->fetchByID($projectID);
+        if(empty($project)) return array('result' => 'fail', 'message' => $this->lang->project->accessDenied);
+
+        $executionList = $this->dao->select('id,type,parent,grade,status,`begin`,`end`,schedule,`order`,enabled')->from(TABLE_PROJECT)
+            ->where('project')->eq($projectID)
+            ->andWhere('type')->in('stage,sprint,kanban')
+            ->andWhere('deleted')->eq('0')
+            ->fetchAll('id');
+
+        $taskList = $this->dao->select('id,status,parent,execution,`estStarted`,deadline')->from(TABLE_TASK)
+            ->where('project')->eq($projectID)
+            ->andWhere('deleted')->eq('0')
+            ->fetchAll('id');
+
+        if($unit === 'workday') $this->preloadShiftHolidays($executionList, $taskList, $executionIdList, $taskIdList, $beginDays, $endDays);
+
+        $filtered     = array('project' => array(), 'execution' => array(), 'parentStage' => array(), 'serial' => array(), 'parentTask' => array(), 'emptyDate' => array(), 'closed' => array(), 'childStageOverflow' => array(), 'childTaskOverflow' => array(), 'dateOrder' => array());
+        $execProposed = array();
+        $taskProposed = array();
+
+        foreach($executionIdList as $id)
+        {
+            if(!isset($executionList[$id])) continue;
+
+            $exec = $executionList[$id];
+            if($exec->status == 'closed')
+            {
+                $filtered['closed'][] = $exec->type . ':' . $id;
+                continue;
+            }
+
+            $begin = $this->shiftDate($this->normalizeShiftDate($exec->begin), $beginDays, $beginDirection, $unit, $project, $exec);
+            $end   = $this->shiftDate($this->normalizeShiftDate($exec->end), $endDays, $endDirection, $unit, $project, $exec);
+            if(!helper::isZeroDate($begin) && !helper::isZeroDate($end) && $begin > $end)
+            {
+                $filtered['dateOrder'][] = $exec->type . ':' . $id;
+                continue;
+            }
+            if($begin === $this->normalizeShiftDate($exec->begin) && $end === $this->normalizeShiftDate($exec->end)) continue;
+            $execProposed[$id] = array('begin' => $begin, 'end' => $end);
+        }
+
+        foreach($taskIdList as $id)
+        {
+            if(!isset($taskList[$id])) continue;
+
+            $task = $taskList[$id];
+            if($task->status == 'closed')
+            {
+                $filtered['closed'][] = 'task:' . $id;
+                continue;
+            }
+            if(helper::isZeroDate($task->estStarted) && helper::isZeroDate($task->deadline))
+            {
+                $filtered['emptyDate'][] = 'task:' . $id;
+                continue;
+            }
+
+            $execution = isset($executionList[$task->execution]) ? $executionList[$task->execution] : $project;
+            $begin = $this->shiftDate($this->normalizeShiftDate($task->estStarted), $beginDays, $beginDirection, $unit, $project, $execution);
+            $end   = $this->shiftDate($this->normalizeShiftDate($task->deadline), $endDays, $endDirection, $unit, $project, $execution);
+            if(!helper::isZeroDate($begin) && !helper::isZeroDate($end) && $begin > $end)
+            {
+                $filtered['dateOrder'][] = 'task:' . $id;
+                continue;
+            }
+            if($begin === $this->normalizeShiftDate($task->estStarted) && $end === $this->normalizeShiftDate($task->deadline)) continue;
+            $taskProposed[$id] = array('begin' => $begin, 'end' => $end);
+        }
+
+        return array('project' => $project, 'executionList' => $executionList, 'taskList' => $taskList, 'filtered' => $filtered, 'execProposed' => $execProposed, 'taskProposed' => $taskProposed, 'extend' => array(), 'widen' => array(), 'widenTasks' => array(), 'extendNames' => array());
+    }
+
+    #region
+    # 入参：$state（按引用修改）
+    # 权限：无（内部方法）
+    # 参照：project::batchShiftPlanDate 内层 while
+    # 处理流程（伪代码）：
+    #   最多 20 轮，直到本轮没有剔除：
+    #   父执行包不住未选中子阶段，写入 childStageOverflow 并剔除该执行。
+    #   limitTaskDate 开启时，父执行包不住未选中顶级任务，写入 childTaskOverflow 并剔除该执行。
+    #   父任务包不住未选中子任务，写入 childTaskOverflow 并剔除该任务。
+    #   子阶段超出父阶段、执行超出项目，剔除。
+    #   limitTaskDate 开启时，任务超出所属迭代/阶段，剔除。
+    #   taskDateLimit 为 limit 时，子任务超出父任务则剔除。
+    # 边界：被剔除项写入 filtered，不再进入后续延长。
+    # 前端：无
+    #endregion
+    /**
+     * 剔除平移后越界的执行和任务。
+     * Drop shifted executions and tasks that break date constraints.
+     *
+     * @param  array $state
+     * @access protected
+     * @return void
+     */
+    protected function filterShiftedPlanConflicts(array &$state): void
+    {
+        $project       = $state['project'];
+        $executionList = $state['executionList'];
+        $taskList      = $state['taskList'];
+        $changed       = true;
+        $guard         = 0;
+        while($changed && $guard < 20)
+        {
+            $guard++;
+            $changed = false;
+
+            foreach(array_keys($state['execProposed']) as $id)
+            {
+                $range       = $state['execProposed'][$id];
+                $overflowKey = '';
+                foreach($executionList as $child)
+                {
+                    if((int)$child->parent !== (int)$id || isset($state['execProposed'][$child->id])) continue;
+                    if($this->isShiftDateOutOf($this->normalizeShiftDate($child->begin), $this->normalizeShiftDate($child->end), $range['begin'], $range['end']))
+                    {
+                        $overflowKey = 'childStageOverflow';
+                        break;
+                    }
+                }
+                if(!$overflowKey && !empty($this->config->limitTaskDate))
+                {
+                    foreach($taskList as $task)
+                    {
+                        if((int)$task->execution !== (int)$id || (int)$task->parent !== 0 || isset($state['taskProposed'][$task->id])) continue;
+                        if(helper::isZeroDate($task->estStarted) && helper::isZeroDate($task->deadline)) continue;
+                        if($this->isShiftDateOutOf($this->normalizeShiftDate($task->estStarted), $this->normalizeShiftDate($task->deadline), $range['begin'], $range['end']))
+                        {
+                            $overflowKey = 'childTaskOverflow';
+                            break;
+                        }
+                    }
+                }
+                if(!$overflowKey) continue;
+
+                $state['filtered'][$overflowKey][] = $executionList[$id]->type . ':' . (int)$id;
+                unset($state['execProposed'][$id]);
+                $changed = true;
+            }
+
+            foreach(array_keys($state['taskProposed']) as $id)
+            {
+                $overflow = false;
+                foreach($taskList as $child)
+                {
+                    if((int)$child->parent !== (int)$id || isset($state['taskProposed'][$child->id])) continue;
+                    if(helper::isZeroDate($child->estStarted) && helper::isZeroDate($child->deadline)) continue;
+                    if($this->isShiftDateOutOf($this->normalizeShiftDate($child->estStarted), $this->normalizeShiftDate($child->deadline), $state['taskProposed'][$id]['begin'], $state['taskProposed'][$id]['end'])) $overflow = true;
+                }
+                if(!$overflow) continue;
+
+                $state['filtered']['childTaskOverflow'][] = 'task:' . (int)$id;
+                unset($state['taskProposed'][$id]);
+                $changed = true;
+            }
+
+            foreach(array_keys($state['execProposed']) as $id)
+            {
+                $parentID = (int)$executionList[$id]->parent;
+                if(!isset($executionList[$parentID])) continue;
+                $parentRange = $this->shiftPlanRange($state, 'execution', $parentID);
+                if(!$this->isShiftDateOutOf($state['execProposed'][$id]['begin'], $state['execProposed'][$id]['end'], $parentRange['begin'], $parentRange['end'])) continue;
+
+                $state['filtered']['parentStage'][] = $executionList[$id]->type . ':' . (int)$id;
+                unset($state['execProposed'][$id]);
+                $changed = true;
+            }
+
+            foreach(array_keys($state['execProposed']) as $id)
+            {
+                if(!$this->isShiftDateOutOf($state['execProposed'][$id]['begin'], $state['execProposed'][$id]['end'], $this->normalizeShiftDate($project->begin), $this->normalizeShiftDate($project->end))) continue;
+
+                $state['filtered']['project'][] = $executionList[$id]->type . ':' . (int)$id;
+                unset($state['execProposed'][$id]);
+                $changed = true;
+            }
+
+            if(!empty($this->config->limitTaskDate))
+            {
+                foreach(array_keys($state['taskProposed']) as $id)
+                {
+                    $executionRange = $this->shiftPlanRange($state, 'execution', (int)$taskList[$id]->execution);
+                    if(!$this->isShiftDateOutOf($state['taskProposed'][$id]['begin'], $state['taskProposed'][$id]['end'], $executionRange['begin'], $executionRange['end'])) continue;
+
+                    $state['filtered']['execution'][] = 'task:' . (int)$id;
+                    unset($state['taskProposed'][$id]);
+                    $changed = true;
+                }
+            }
+
+            if($project->taskDateLimit === 'limit')
+            {
+                foreach(array_keys($state['taskProposed']) as $id)
+                {
+                    $parentID = (int)$taskList[$id]->parent;
+                    if(!isset($taskList[$parentID])) continue;
+                    $parentRange = $this->shiftPlanRange($state, 'task', $parentID);
+                    if(!$this->isShiftDateOutOf($state['taskProposed'][$id]['begin'], $state['taskProposed'][$id]['end'], $parentRange['begin'], $parentRange['end'])) continue;
+
+                    $state['filtered']['parentTask'][] = 'task:' . (int)$id;
+                    unset($state['taskProposed'][$id]);
+                    $changed = true;
+                }
+            }
+        }
+    }
+
+    #region
+    # 入参：$state（按引用修改）
+    # 权限：无（内部方法）
+    # 参照：project::batchShiftPlanDate 中 taskDateLimit 为 auto 的分支
+    # 处理流程（伪代码）：
+    #   非 auto 直接返回 false。
+    #   按任务深度从深到浅延长未关闭父任务。
+    #   limitTaskDate 开启时，延长后超出所属执行则放宽执行；放宽超出项目或父阶段则本任务失败并剔除。
+    #   limitTaskDate 关闭时，只延长父任务，不校验或放宽执行。
+    #   有失败任务时清空本轮 extend/widen 并返回 true，调用方重试。
+    # 边界：已关闭父任务或执行不延长。
+    # 前端：无
+    #endregion
+    /**
+     * 自动延长父任务，并在需要时放宽所属执行。
+     * Extend parent tasks and widen executions when task dates are auto-adjusted.
+     *
+     * @param  array $state
+     * @access protected
+     * @return bool
+     */
+    protected function extendShiftedParentTasks(array &$state): bool
+    {
+        $state['extend']      = array();
+        $state['widen']       = array();
+        $state['widenTasks']  = array();
+        $state['extendNames'] = array();
+        if($state['project']->taskDateLimit !== 'auto') return false;
+
+        $project       = $state['project'];
+        $executionList = $state['executionList'];
+        $taskList      = $state['taskList'];
+        $orderedTasks  = array_keys($state['taskProposed']);
+        usort($orderedTasks, function($left, $right) use ($taskList)
+        {
+            return $this->shiftTaskDepth((int)$right, $taskList) <=> $this->shiftTaskDepth((int)$left, $taskList);
+        });
+
+        $failed = array();
+        foreach($orderedTasks as $taskID)
+        {
+            $task = $taskList[$taskID];
+            if((int)$task->parent <= 0 || !isset($taskList[$task->parent])) continue;
+
+            $localExt  = array();
+            $nodeID    = (int)$taskID;
+            $nodeRange = $state['taskProposed'][$taskID];
+            $reason    = '';
+            while((int)$taskList[$nodeID]->parent > 0 && isset($taskList[$taskList[$nodeID]->parent]))
+            {
+                $parent = $taskList[$taskList[$nodeID]->parent];
+                if(isset($localExt[$parent->id]))                  $parentRange = $localExt[$parent->id];
+                elseif(isset($state['extend'][$parent->id]))       $parentRange = $state['extend'][$parent->id];
+                elseif(isset($state['taskProposed'][$parent->id])) $parentRange = $state['taskProposed'][$parent->id];
+                else $parentRange = array('begin' => $this->normalizeShiftDate($parent->estStarted), 'end' => $this->normalizeShiftDate($parent->deadline));
+
+                if(!$this->isShiftDateOutOf($nodeRange['begin'], $nodeRange['end'], $parentRange['begin'], $parentRange['end'])) break;
+                if($parent->status == 'closed')
+                {
+                    $reason = 'closed';
+                    $state['filtered']['closed'][] = 'task:' . (int)$parent->id;
+                    break;
+                }
+
+                $localExt[$parent->id] = $this->envelopeShiftDate($parentRange, $nodeRange);
+                $nodeID    = (int)$parent->id;
+                $nodeRange = $localExt[$parent->id];
+            }
+            if($reason)
+            {
+                $failed[$taskID] = $reason;
+                $state['filtered'][$reason][] = 'task:' . (int)$taskID;
+                continue;
+            }
+            if(!$localExt) continue;
+
+            if(!empty($this->config->limitTaskDate))
+            {
+                $exec = isset($executionList[$task->execution]) ? $executionList[$task->execution] : null;
+                if($exec)
+                {
+                    if(isset($state['widen'][$exec->id]))            $execRangeNow = $state['widen'][$exec->id];
+                    elseif(isset($state['execProposed'][$exec->id])) $execRangeNow = $state['execProposed'][$exec->id];
+                    else $execRangeNow = array('begin' => $this->normalizeShiftDate($exec->begin), 'end' => $this->normalizeShiftDate($exec->end));
+
+                    if($this->isShiftDateOutOf($nodeRange['begin'], $nodeRange['end'], $execRangeNow['begin'], $execRangeNow['end']))
+                    {
+                        if($exec->status == 'closed')
+                        {
+                            $failed[$taskID] = 'closed';
+                            $state['filtered']['closed'][] = $exec->type . ':' . (int)$exec->id;
+                            $state['filtered']['closed'][] = 'task:' . (int)$taskID;
+                            continue;
+                        }
+
+                        $newExec = $this->envelopeShiftDate($execRangeNow, $nodeRange);
+                        if($this->isShiftDateOutOf($newExec['begin'], $newExec['end'], $this->normalizeShiftDate($project->begin), $this->normalizeShiftDate($project->end)))
+                        {
+                            $failed[$taskID] = 'project';
+                            $state['filtered']['project'][] = $exec->type . ':' . (int)$exec->id;
+                            $state['filtered']['project'][] = 'task:' . (int)$taskID;
+                            continue;
+                        }
+
+                        $parentStageID = (int)$exec->parent;
+                        if(isset($executionList[$parentStageID]))
+                        {
+                            if(isset($state['widen'][$parentStageID]))            $stageRange = $state['widen'][$parentStageID];
+                            elseif(isset($state['execProposed'][$parentStageID])) $stageRange = $state['execProposed'][$parentStageID];
+                            else $stageRange = array('begin' => $this->normalizeShiftDate($executionList[$parentStageID]->begin), 'end' => $this->normalizeShiftDate($executionList[$parentStageID]->end));
+                            if($this->isShiftDateOutOf($newExec['begin'], $newExec['end'], $stageRange['begin'], $stageRange['end']))
+                            {
+                                $failed[$taskID] = 'parentStage';
+                                $state['filtered']['parentStage'][] = $exec->type . ':' . (int)$exec->id;
+                                $state['filtered']['parentStage'][] = 'task:' . (int)$taskID;
+                                continue;
+                            }
+                        }
+
+                        $state['widen'][$exec->id] = $newExec;
+                        $state['widenTasks'][$exec->id][$taskID] = $taskID;
+                    }
+                }
+            }
+
+            foreach($localExt as $parentID => $range) $state['extend'][$parentID] = $range;
+            $state['extendNames'][] = 'task:' . (int)$taskID;
+        }
+
+        if(!$failed) return false;
+
+        foreach($failed as $taskID => $reason) unset($state['taskProposed'][$taskID]);
+        $state['extend']      = array();
+        $state['widen']       = array();
+        $state['widenTasks']  = array();
+        $state['extendNames'] = array();
+        return true;
+    }
+
+    #region
+    # 入参：$state（按引用修改）
+    # 权限：无（内部方法）
+    # 参照：programplan::isSerialStageConflict
+    # 处理流程（伪代码）：
+    #   仅 edition、model 都是 ipd 且 parallel 为空时检查一级阶段。
+    #   冲突由放宽执行引起则剔除对应任务，否则剔除冲突的已选执行。
+    #   有剔除返回 true。
+    # 边界：非串行项目返回 false。
+    # 前端：无
+    #endregion
+    /**
+     * 按IPD阶段是否允许并行规则剔除引起冲突的任务或阶段。
+     * Drop tasks or stages that break the IPD stage parallel rule.
+     *
+     * @param  array $state
+     * @access protected
+     * @return bool
+     */
+    protected function filterSerialShiftConflicts(array &$state): bool
+    {
+        $project       = $state['project'];
+        $executionList = $state['executionList'];
+        $taskList      = $state['taskList'];
+        if($this->config->edition != 'ipd' || $project->model != 'ipd' || !empty($project->parallel)) return false;
+
+        $mergedExec = $state['execProposed'];
+        foreach($state['widen'] as $id => $range) $mergedExec[$id] = isset($mergedExec[$id]) ? $this->envelopeShiftDate($mergedExec[$id], $range) : $range;
+
+        $stages = array();
+        foreach($executionList as $exec)
+        {
+            if((int)$exec->grade !== 1) continue;
+            if($exec->enabled === 'off' || $exec->enabled === '0') continue;
+
+            $range = isset($mergedExec[$exec->id]) ? $mergedExec[$exec->id] : $this->shiftPlanRange($state, 'execution', (int)$exec->id);
+            $stage = new stdclass();
+            $stage->id    = (int)$exec->id;
+            $stage->begin = $range['begin'];
+            $stage->end   = $range['end'];
+            $stage->order = $exec->order;
+            $stages[] = $stage;
+        }
+        $conflict = $this->loadModel('programplan')->isSerialStageConflict($project, $stages);
+
+        $blame   = array();
+        $hitExec = array();
+        foreach($conflict as $id)
+        {
+            if(!empty($state['widenTasks'][$id]))
+            {
+                foreach($state['widenTasks'][$id] as $taskID) $blame[$taskID] = $taskID;
+            }
+            elseif(isset($state['execProposed'][$id]))
+            {
+                $hitExec[$id] = $id;
+            }
+        }
+        if($blame)
+        {
+            foreach($blame as $taskID)
+            {
+                unset($state['taskProposed'][$taskID]);
+                $state['filtered']['serial'][] = 'task:' . (int)$taskID;
+                $executionID = (int)$taskList[$taskID]->execution;
+                if(isset($executionList[$executionID])) $state['filtered']['serial'][] = $executionList[$executionID]->type . ':' . $executionID;
+            }
+            return true;
+        }
+        if(!$hitExec) return false;
+
+        foreach($hitExec as $id)
+        {
+            unset($state['execProposed'][$id]);
+            $state['filtered']['serial'][] = $executionList[$id]->type . ':' . (int)$id;
+        }
+        return true;
+    }
+
+    #region
+    # 入参：$state
+    # 权限：无（内部方法）
+    # 参照：project::batchShiftPlanDate 写库段
+    # 处理流程（伪代码）：
+    #   把 widen 并入执行、extend 并入任务。已关闭对象不写。
+    #   执行更新 begin、end、days，已有 schedule 时重算 schedule，记 execution/edited。
+    #   任务更新 estStarted、deadline，记 task/Edited。
+    #   按类型把 id 拼成「任务#1,#2、阶段#3」，填进过滤提示和延长父任务提示；部分成功时在提示末尾追加成功信息。saved 为 0 返回 fail，否则 success。
+    # 边界：日期未变化不写库、不记历史。
+    # 前端：无（由 control 刷新页面）
+    #endregion
+    /**
+     * 保存平移后的日期并生成提示。
+     * Save shifted plan dates and build the result message.
+     *
+     * @param  array $state
+     * @access protected
+     * @return array
+     */
+    protected function saveShiftedPlanDates(array $state): array
+    {
+        $project       = $state['project'];
+        $executionList = $state['executionList'];
+        $taskList      = $state['taskList'];
+        $finalExec     = $state['execProposed'];
+        foreach($state['widen'] as $id => $range)
+        {
+            if(!isset($executionList[$id]) || $executionList[$id]->status == 'closed') continue;
+            $finalExec[$id] = isset($finalExec[$id]) ? $this->envelopeShiftDate($finalExec[$id], $range) : $range;
+        }
+        $finalTask = $state['taskProposed'];
+        foreach($state['extend'] as $id => $range)
+        {
+            if(!isset($taskList[$id]) || $taskList[$id]->status == 'closed') continue;
+            $base = isset($finalTask[$id]) ? $finalTask[$id] : array('begin' => $this->normalizeShiftDate($taskList[$id]->estStarted), 'end' => $this->normalizeShiftDate($taskList[$id]->deadline));
+            $finalTask[$id] = $this->envelopeShiftDate($base, $range);
+        }
+
+        $saved = 0;
+        $this->loadModel('action');
+        $this->loadModel('programplan');
+        foreach($finalExec as $id => $range)
+        {
+            $exec     = $executionList[$id];
+            $oldBegin = $this->normalizeShiftDate($exec->begin);
+            $oldEnd   = $this->normalizeShiftDate($exec->end);
+            if($range['begin'] === $oldBegin && $range['end'] === $oldEnd) continue;
+
+            $data = new stdclass();
+            $data->begin = $range['begin'];
+            $data->end   = $range['end'];
+            if(!helper::isZeroDate($range['begin']) && !helper::isZeroDate($range['end']))
+            {
+                $data->days = $this->programplan->calcDaysForStage($range['begin'], $range['end']);
+                if(!empty($exec->schedule))
+                {
+                    $schedule = json_decode(htmlspecialchars_decode((string)$exec->schedule), true);
+                    if(is_array($schedule)) $data->schedule = json_encode($this->computeSchedule($range['begin'], $range['end'], $schedule, $project));
+                }
+            }
+            $this->dao->update(TABLE_PROJECT)->data($data)->where('id')->eq($id)->exec();
+
+            $old = new stdclass();
+            $old->begin = $oldBegin;
+            $old->end   = $oldEnd;
+            $new = new stdclass();
+            $new->begin = $range['begin'];
+            $new->end   = $range['end'];
+            $changes = common::createChanges($old, $new);
+            if($changes)
+            {
+                $actionID = $this->action->create('execution', (int)$id, 'edited');
+                $this->action->logHistory($actionID, $changes);
+            }
+            $saved++;
+        }
+
+        foreach($finalTask as $id => $range)
+        {
+            $task     = $taskList[$id];
+            $oldBegin = $this->normalizeShiftDate($task->estStarted);
+            $oldEnd   = $this->normalizeShiftDate($task->deadline);
+            if($range['begin'] === $oldBegin && $range['end'] === $oldEnd) continue;
+
+            $begin = helper::isZeroDate($range['begin']) ? null : $range['begin'];
+            $end   = helper::isZeroDate($range['end'])   ? null : $range['end'];
+            $this->dao->update(TABLE_TASK)->set('`estStarted`')->eq($begin)->set('deadline')->eq($end)->where('id')->eq($id)->exec();
+
+            $old = new stdclass();
+            $old->estStarted = $oldBegin;
+            $old->deadline   = $oldEnd;
+            $new = new stdclass();
+            $new->estStarted = $range['begin'];
+            $new->deadline   = $range['end'];
+            $changes = common::createChanges($old, $new);
+            if($changes)
+            {
+                $actionID = $this->action->create('task', (int)$id, 'Edited');
+                $this->action->logHistory($actionID, $changes);
+            }
+            $saved++;
+        }
+
+        $formatTargets = function(array $marks)
+        {
+            $groups = array();
+            foreach($marks as $mark)
+            {
+                $parts = explode(':', (string)$mark, 2);
+                if(count($parts) < 2) continue;
+
+                $label = $parts[0] == 'task' ? $this->lang->task->common : zget($this->lang->execution->typeList, $parts[0], $this->lang->execution->common);
+                $groups[$label][(int)$parts[1]] = (int)$parts[1];
+            }
+
+            $texts = array();
+            foreach($groups as $label => $ids) $texts[] = $label . '#' . implode(',#', $ids);
+            return implode('、', $texts);
+        };
+
+        $messages    = array();
+        $hasFiltered = false;
+        foreach(array('project', 'execution', 'parentStage', 'serial', 'parentTask', 'emptyDate', 'closed', 'childStageOverflow', 'childTaskOverflow', 'dateOrder') as $key)
+        {
+            $names = array_values(array_unique($state['filtered'][$key]));
+            if($names)
+            {
+                $hasFiltered = true;
+                $messages[]  = sprintf($this->lang->project->shiftFiltered[$key], $formatTargets($names));
+            }
+        }
+        $extendNames = array_values(array_unique($state['extendNames']));
+        if($saved > 0 && $extendNames) $messages[] = sprintf($this->lang->project->shiftExtendParent, $formatTargets($extendNames));
+        if($saved > 0 && $hasFiltered) $messages[] = $this->lang->project->shiftPartialSuccess;
+
+        $warningMessage = $saved > 0 ? implode("\n", $messages) : '';
+        if($saved === 0)
+        {
+            if(!$messages) return array('result' => 'fail', 'message' => $this->lang->project->shiftNoChange);
+            return array('result' => 'fail', 'message' => implode("\n", $messages));
+        }
+        if(!$messages) $messages[] = $this->lang->saveSuccess;
+        return array('result' => 'success', 'message' => implode("\n", $messages), 'warningMessage' => $warningMessage);
     }
 }

@@ -77,6 +77,50 @@ class kanbanTaoTest extends baseTest
     }
 
     /**
+     * Test saveGroupOrder method.
+     *
+     * @param  int    $executionID
+     * @param  int    $regionID
+     * @param  string $groups
+     * @param  string $browseType
+     * @param  string $account
+     * @access public
+     * @return bool
+     */
+    public function saveGroupOrderTest(int $executionID, int $regionID, string $groups, string $browseType, string $account): bool
+    {
+        return $this->invokeArgs('saveGroupOrder', [$executionID, $regionID, $groups, $browseType, $account]);
+    }
+
+    /**
+     * Test saveTaskKanbanLaneOrder method.
+     *
+     * @param  object $execution
+     * @param  string $groups
+     * @param  string $browseType
+     * @param  string $account
+     * @access public
+     * @return bool
+     */
+    public function saveTaskKanbanLaneOrderTest(object $execution, string $groups, string $browseType, string $account): bool
+    {
+        return $this->invokeArgs('saveTaskKanbanLaneOrder', [$execution, $groups, $browseType, $account]);
+    }
+
+    /**
+     * Test deleteGroupOrderIfEmpty method.
+     *
+     * @param  int $groupID
+     * @param  int $laneID
+     * @access public
+     * @return void
+     */
+    public function deleteGroupOrderIfEmptyTest(int $groupID, int $laneID = 0): void
+    {
+        $this->invokeArgs('deleteGroupOrderIfEmpty', [$groupID, $laneID]);
+    }
+
+    /**
      * Test getStoryCardMenu method.
      *
      * @param  object $execution 执行对象

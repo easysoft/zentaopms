@@ -15,6 +15,7 @@ $lang->artifact->moveArtifact        = '移动制品';
 $lang->artifact->deleteArtifact      = '删除制品';
 $lang->artifact->batchDeleteArtifact = '批量删除制品';
 $lang->artifact->copyCMD             = '复制命令';
+$lang->artifact->copyDownloadLink    = '复制下载链接';
 $lang->artifact->copied              = '复制成功';
 $lang->artifact->copyFail            = '复制失败，请手动复制';
 $lang->artifact->allSpace            = '所有空间';
@@ -65,9 +66,15 @@ $lang->artifact->selectHandleType = '请选择处理方式';
 $lang->artifact->renameTip        = '有重复名字，请重命名';
 $lang->artifact->overwrite        = '覆盖';
 $lang->artifact->fileName         = '文件名称';
+$lang->artifact->downloadAddress  = '下载地址';
 $lang->artifact->nameExists       = '当前名称已存在';
 $lang->artifact->nameRequired     = '请输入文件名称';
 $lang->artifact->renameExists     = '已存在相同内容的同名文件 请修改名字再次尝试';
+$lang->artifact->batchUploadTip   = '可一次选择多个文件，系统将按顺序逐个上传；重名文件需分别选择覆盖或重命名。';
+$lang->artifact->uploadLimit      = '一次最多上传%s个文件。';
+$lang->artifact->uploadingFile    = '正在上传第%s个文件，共%s个文件：%s';
+$lang->artifact->uploadComplete   = '全部文件上传完成，共%s个文件。';
+$lang->artifact->uploadError      = '文件上传失败，请重试。';
 
 $lang->artifact->countArtifact = '共%s个制品';
 
@@ -109,6 +116,6 @@ $lang->artifact->formatList['container'] = '镜像仓库';
 $lang->artifact->pushImageNotice = '如何推送镜像';
 
 $lang->artifact->pushImageTip   = array();
-$lang->artifact->pushImageTip[] = array('title' => '1. 登录仓库',                             'content' => 'docker login GITFOXURL');
+$lang->artifact->pushImageTip[] = array('title' => '1. 登录仓库', 'content' => 'docker login GITFOXURL', 'manual' => array('text' => '查看手册', 'url' => 'https://www.gitfox.net/book/open-source/72.html#3'));
 $lang->artifact->pushImageTip[] = array('title' => '2. 标记镜像(自行替换本地镜像名称与版本)', 'content' => 'docker tag image-name:tag GITFOXURL/TYPECODE/LIBCODE/{image-name:tag}');
 $lang->artifact->pushImageTip[] = array('title' => '3. 推送镜像',                             'content' => 'docker push GITFOXURL/TYPECODE/LIBCODE/{image-name:tag}');

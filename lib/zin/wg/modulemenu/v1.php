@@ -137,7 +137,7 @@ class moduleMenu extends wg
         if($modules) array_map(function($module) use(&$moduleName, $activeKey) { if($module->id == $activeKey || $module->id == 'product-' . $activeKey) $moduleName = $module->name; }, $modules);
         if(!empty($modules) && empty($moduleName))
         {
-            $module = $app->control->loadModel('tree')->getByID($activeKey);
+            $module = $app->control->loadModel('tree')->getByID((int)$activeKey);
             if($module) $moduleName = $module->name;
         }
 

@@ -10,6 +10,7 @@ declare(strict_types=1);
  */
 namespace zin;
 modalHeader(set::title($lang->kanban->createLane), set::titleClass('text-lg font-bold'));
+
 $mode = empty($lanes) ? 'independent' : 'sameAsOther';
 
 jsVar('regionID', $regionID);
@@ -81,14 +82,15 @@ formPanel
     ),
     formRow
     (
+        setID('laneBackgroundColor'),
         formGroup
         (
             set::label($lang->kanbanlane->color),
-            colorPicker
+            checkColorGroup
             (
                 set::name('color'),
-                set::items($config->kanban->laneColorList),
-                set::value('#3C4353')
+                set::items(array_flip($config->kanban->laneColorList)),
+                set::value('#c9c9ca')
             )
         )
     )

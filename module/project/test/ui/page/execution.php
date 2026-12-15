@@ -14,8 +14,8 @@ class executionPage extends page
             'editBtn'    => "//*[@id='table-project-execution']/div[2]/div[3]/div/div/div/nav/a[3]/i",
             'submitBtn'  => "//*[@id='zin_programplan_edit_form']/div[9]/div/button/span",
             'addSprint'  => "//*[@id='actionBar']/a[2]/span",
-            'sprintName' => "//*[@id='table-project-execution']/div[2]/div[1]/div/div[2]/div/a",
-            'planEnd'    => "//*[@id='table-project-execution']/div[2]/div[2]/div/div[6]/div",
+            'sprintName' => "//*[@id='table-project-execution']/div[3]/div[1]/div/div[2]/div/a",
+            'planEnd'    => "//*[@id='table-project-execution']/div[3]/div[2]/div/div[6]/div",
             /* 运营界面元素 */
             'allTab'       => "//*[@id='featureBar']/menu/li[1]/a/span[1]",
             'undoneTab'    => "//*[@id='featureBar']/menu/li[2]/a/span[1]",
@@ -26,7 +26,7 @@ class executionPage extends page
             'closedTab'    => "//*[@id='featureBar']/menu/li[7]/a/span[1]",
             'num'          => "//*[@id='featureBar']/menu/li[1]/a/span[2]",
             /* 研发界面元素 */
-            'numDom'       => "//*[@id='table-project-execution']/div[3]/div[2]/strong[1]",
+            'numDom'       => "//*[@id='table-project-execution']/div[4]/div[2]/strong[1]",
         );
         $this->dom->xpath = array_merge($this->dom->xpath, $xpath);
     }

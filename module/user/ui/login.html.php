@@ -10,7 +10,7 @@ declare(strict_types=1);
  */
 namespace zin;
 
-if(empty($config->notMd5Pwd)) h::import($config->webRoot . 'js/md5.js', 'js');
+if(empty($config->notMd5Pwd)) h::import($app->getWebRoot() . 'js/md5.js', 'js');
 
 $resetLink     = empty($this->config->resetPWDByMail) ? inlink('reset') : inlink('forgetPassword');
 $zentaoDirName = basename($this->app->getBasePath());
@@ -66,7 +66,7 @@ if($unsafeSites and !empty($unsafeSites[$zentaoDirName]))
 }
 jsVar('loginTimeoutTip', $lang->user->error->loginTimeoutTip);
 
-$imgBasePath        = $config->webRoot . 'theme/default/images/main/';
+$imgBasePath        = $app->getWebRoot() . 'theme/default/images/main/';
 $logoVerticalMargin = !empty($config->safe->loginCaptcha) ? '80px' : '60px';
 $aiVerticalMargin   = !empty($config->safe->loginCaptcha) ? '64px' : '48px';
 

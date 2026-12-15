@@ -77,7 +77,11 @@
         else request.headers['X-ZIN-Request-ID'] = generateRequestID();
     }
 
-    if(zui.Ajax && zui.Ajax.globalBeforeSends) zui.Ajax.globalBeforeSends.push(addRequestIDToAjax);
+    if(zui.Ajax && zui.Ajax.globalBeforeSends)
+    {
+        zui.Ajax.globalBeforeSends.push(addRequestIDToAjax);
+        zui.Ajax.globalBeforeSends.push(addSourceToAjax);
+    }
 
     const fetchedErrorLogIDs = new Set();
 
@@ -96,7 +100,7 @@
 
         /* requestID 含 '-'，与 PATH_INFO 模式的参数分隔符冲突，按 safe64（base64 后把 / + 换成 . _）编码后再放进链接，服务端用 helper::safe64Decode 还原。The requestID contains '-', which conflicts with the param separator of PATH_INFO mode, encode it with safe64 before putting it in the link. */
         const encodedID = btoa(requestID).replace(/\//g, '.').replace(/\+/g, '_');
-        const logURL    = $.createLink('errorlog', 'ajaxGetLog', 'requestID=' + encodedID);
+        const logURL    = $.createLink('syslog', 'ajaxGetLog', 'requestID=' + encodedID);
         fetch(logURL, {headers: {'X-Zin-Request-ID': requestID, 'X-Requested-With': 'XMLHttpRequest'}}).then(res => res.json()).then(data =>
         {
             if(data && data.result === 'success' && data.data) showErrorLog(data.data);
@@ -303,9 +307,9 @@
         {
             if(!log) return;
 
-            console.groupCollapsed(`%c ZIN %c errorlog %c ${log.requestID}`, 'color:#fff;font-weight:bold;background:#dc2626', 'color:#dc2626;font-weight:bold', 'font-weight:bold');
-            console.log('[ErrorLog]', {level: log.levelName || log.level, module: log.module, method: log.method, message: log.message, file: log.file, line: log.line, url: log.url, account: log.account, createdDate: log.createdDate});
-            console.log('[ErrorLog] trace', log.trace);
+            console.groupCollapsed(`%c ZIN %c log %c ${log.requestID}`, 'color:#fff;font-weight:bold;background:#dc2626', 'color:#dc2626;font-weight:bold', 'font-weight:bold');
+            console.log('[Log]', {level: log.levelName || log.level, topic: log.topicName || log.topic, module: log.module, method: log.method, message: log.message, file: log.file, line: log.line, url: log.uri || log.url, account: log.account, time: log.time || log.createdDate});
+            console.log('[Log] trace', log.trace);
             console.groupEnd();
         });
     }
@@ -666,6 +670,8 @@
             'X-ZIN-UID': zui.uid ? zui.uid() : ''
         };
         if(options.modal) headers['X-Zui-Modal'] = 'true';
+        const source = options.source || window.formAutoSaveSource || '';
+        if(source) headers['X-ZIN-Source'] = source;
         if(isTutorial && top.getCurrentStepID) headers['X-ZIN-Tutorial'] = top.getCurrentStepID();
         const requestMethod = (options.method || 'GET').toUpperCase();
         if(!options.cache && options.cache !== false) options.cache = !!(requestMethod === 'GET' && config.clientCache && !options.partial);
@@ -987,20 +993,23 @@
         if(task && !options.partial && task.url === url)
         {
             if(DEBUG) showLog('Request', [`success:same request ${task.rid}`, url], {task, options});
-            return;
+            return task.promise;
         }
 
         options = $.extend({}, options, {url: url, selectors: selectors, id: id, isDiffPage: isDiffPage(url), pageID: getUrlID(url)});
+        let resolveTask;
+        const taskPromise = new Promise(function(resolve) { resolveTask = resolve; });
         const dispatchTask = () =>
         {
             if(task)
             {
+                if(task.resolve) task.resolve();
                 if(task.xhr)     task.xhr.abort();
                 if(task.timerID) clearTimeout(task.timerID);
                 if(task.rid)     ridSet.delete(task.rid);
             }
             const rid = $.guid++;
-            task = {url: url, selectors: selectors, options: options, rid: rid};
+            task = {url: url, selectors: selectors, options: options, rid: rid, promise: taskPromise, resolve: resolveTask};
             options.rid = rid;
             fetchTasks.set(id, task);
             ridSet.add(rid);
@@ -1018,20 +1027,30 @@
                     }
                     fetchTasks.delete(id);
                     ridSet.delete(rid);
+                    resolveTask();
                 });
             }, options.delayTime || 0);
         };
         if(window.beforeRequestContent)
         {
             const result = window.beforeRequestContent(options, task);
-            if(result === false) return;
+            if(result === false)
+            {
+                resolveTask();
+                return taskPromise;
+            }
             if(result instanceof Promise)
             {
-                result.then((result) => result && dispatchTask());
-                return;
+                result.then(function(result)
+                {
+                    if(result) dispatchTask();
+                    else resolveTask();
+                }, resolveTask);
+                return taskPromise;
             }
         }
         dispatchTask();
+        return taskPromise;
     }
 
     /** Load an old page. */
@@ -1125,7 +1144,7 @@
      * @param {function} [options.error]
      * @param {function} [options.complete]
      * @param {string}   [selector]
-     * @returns {void}
+     * @returns {Promise<void>}
      */
     async function loadPage(options, selector)
     {
@@ -1153,7 +1172,7 @@
             if(result) $.extend(options, result);
         }
         if(DEBUG) showLog('Load', getUrlID(options.url), options);
-        fetchContent(options.url, options.selector, options);
+        return fetchContent(options.url, options.selector, options);
     }
 
     function loadPartial(url, selector, options)
@@ -1344,8 +1363,8 @@
         }
         if(!options.data || !(options.data instanceof FormData || Object.keys(options.data).length)) return;
 
-        if(options.app) openPage(url, options.app, options);
-        else            loadPage(options);
+        if(options.app) return openPage(url, options.app, options);
+        return loadPage(options);
     }
 
     function loadCurrentPage(options)
@@ -1523,6 +1542,13 @@
             return;
         }
         if(getUrlID(url) === 'index-index') return top.location.href = url;
+
+        options = options || {};
+        if(!options.source)
+        {
+            const source = getCurrentPageSource();
+            if(source) options = $.extend({}, options, {source: source});
+        }
         return $.apps.openApp(url, $.extend({code: appCode, forceReload: true}, options));
     }
 
@@ -1562,6 +1588,88 @@
     }
 
     /**
+     * 获取当前页面的来源键。
+     * Get the source key of the current page.
+     *
+     * @returns {string}
+     */
+    function getCurrentPageSource()
+    {
+        const currentConfig = window.config || config;
+
+        /* index 页不作为来源。 */
+        if(currentConfig.currentModule === 'index') return '';
+
+        /* 创建页的 sourceKey 标识表单自身，不作为入口来源向下传递。 */
+        const pageSource = currentConfig.currentMethod === 'create' ? '' : currentConfig.sourceKey;
+        return window.formAutoSaveSource || pageSource || '';
+    }
+
+    // #region
+    // 入参：request 为 zui.Ajax 全局发送前钩子传入的请求对象
+    // 权限：无（前端内部函数）
+    // 参照：addRequestIDToAjax（同文件全局请求头补充写法）
+    // 处理流程（伪代码）：
+    //   当前页面为 index 则返回（由 getCurrentPageSource 统一判断）；
+    //   创建页不读取自身 sourceKey，其他页面取 config.sourceKey；
+    //   source 取 window.formAutoSaveSource 或页面来源，为空则返回；
+    //   已存在 X-ZIN-Source 则返回；
+    //   写入 X-ZIN-Source
+    // 边界：来源为空 -> 不写
+    // 前端：注册到 zui.Ajax.globalBeforeSends，补充模态等非 requestContent 请求
+    // #endregion
+    /**
+     * 为全局 ajax 请求补充来源请求头
+     * Add source header to global ajax requests.
+     *
+     * @param {Object} request 请求对象
+     * @returns {void}
+     */
+    function addSourceToAjax(request)
+    {
+        const source = getCurrentPageSource();
+        if(!source) return;
+
+        if(Object.prototype.hasOwnProperty.call(request.headers, 'X-ZIN-Source')) return;
+
+        request.headers['X-ZIN-Source'] = source;
+    }
+
+    /**
+     * 绑定列表页转换来源
+     * Bind conversion source for list pages.
+     *
+     * @param {string[]} types 对象类型
+     * @returns {void}
+     */
+    function bindListFormAutoSaveSource(types)
+    {
+        const getSource = url =>
+        {
+            const vision     = window.config.vision;
+            const type       = (url.match(/(?:[-?&=,]fromType=)([a-z]+)/) || [])[1];
+            const id         = (url.match(/(?:[-?&=,]fromID=)(\d+)/) || [])[1];
+            const feedbackID = (url.match(/(?:[-?&=,]feedbackID=)(\d+)/) || [])[1];
+
+            if(types.includes(type) && id) return `${vision}-${type}-${id}`;
+            if(types.includes('feedback') && feedbackID) return `${vision}-feedback-${feedbackID}`;
+
+            return '';
+        };
+
+        zui.Ajax.globalBeforeSends.push(function(request)
+        {
+            const url    = this.setting.url;
+            const source = getSource(url);
+            if(!source) return;
+
+            request.headers['X-ZIN-Source'] = source;
+        });
+    }
+
+    zui.bindListFormAutoSaveSource = bindListFormAutoSaveSource;
+
+    /**
      * Open url in app.
      * @param {string} url
      * @param {Object} options
@@ -1583,6 +1691,8 @@
             options = options || {};
             options.url = url;
         }
+
+        if(!options.source) options.source = getCurrentPageSource();
 
         if(typeof url === 'string' && url.includes('#'))
         {
@@ -1628,6 +1738,14 @@
                 }
                 if(load === 'modal')
                 {
+                    if(options.source)
+                    {
+                        options.request = $.extend({}, options.request, {
+                            headers: $.extend({'X-ZUI-Modal': 'true'}, options.request && options.request.headers, {
+                                'X-ZIN-Source': options.source
+                            })
+                        });
+                    }
                     if(!options.target && event) options.target = $(event.target).closest('.modal').attr('id');
                     return loadModal(options);
                 }
@@ -1638,9 +1756,9 @@
             return loadPage(options);
         }
 
-        if(typeof options.back === 'string') return goBack(options.back, url);
+        if(options.back) return goBack(options.back, url);
 
-        return openPage(url, options.app);
+        return openPage(url, options.app, options);
     }
 
     /**
@@ -2087,8 +2205,9 @@
         {
             return zui.Modal.alert(data.alert).then(function()
             {
-                if(data.modal)  loadModal(data.modal);
-                if(data.locate) openUrl(data.locate);
+                if(data.modal) loadModal(data.modal);
+                if(data.locate === true) return loadCurrentPage();
+                if(data.locate) return openUrl(data.locate);
             });
         }
         if(data.modal) return loadModal(data.modal);
@@ -2125,7 +2244,12 @@
 
         initZinbar();
 
-        if(window.defaultAppUrl) loadPage(window.defaultAppUrl);
+        if(window.defaultAppUrl)
+        {
+            const defaultSource = window.defaultAppSource || '';
+            window.defaultAppSource = '';
+            loadPage(window.defaultAppUrl, defaultSource ? {source: defaultSource} : {});
+        }
         if(isInAppTab)
         {
             const frameElement = window.frameElement;

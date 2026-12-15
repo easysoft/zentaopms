@@ -20,7 +20,8 @@ class ssoTao extends ssoModel
      */
     protected function bindZTUser(object $data): object|false
     {
-        if(empty($data->bindPassword))
+        $bindPassword = isset($data->bindPassword) ? trim((string)$data->bindPassword) : '';
+        if($bindPassword === '')
         {
             dao::$errors[] = $this->lang->sso->bindNoPassword;
             return false;
@@ -28,7 +29,7 @@ class ssoTao extends ssoModel
 
         $user = $this->dao->select('*')->from(TABLE_USER)
             ->where('account')->eq($data->bindUser)
-            ->andWhere('password')->eq(md5($data->bindPassword))
+            ->andWhere('password')->eq(md5($bindPassword))
             ->andWhere('deleted')->eq('0')
             ->fetch();
         if(empty($user))
@@ -53,6 +54,7 @@ class ssoTao extends ssoModel
     protected function addZTUser(object $data): object|false
     {
         $data->passwordPlain = isset($data->password1) ? trim((string)$data->password1) : '';
+        $data->password      = md5($data->passwordPlain);
         if(!$this->loadModel('user')->checkPassword($data)) return false;
         $user = $this->dao->select('*')->from(TABLE_USER)->where('account')->eq($data->account)->fetch();
         if($user)
@@ -63,7 +65,7 @@ class ssoTao extends ssoModel
 
         $user = new stdclass();
         $user->account  = $data->account;
-        $user->password = md5($data->password1);
+        $user->password = $data->password;
         $user->realname = $data->realname;
         $user->gender   = isset($data->gender) ? $data->gender : '';
         $user->email    = $data->email;

@@ -7,10 +7,9 @@ zenData('entry')->loadYaml('entry', false, 2)->gen(1, true, false);
 $zd_company = zenData('company');
 $zd_company->id->range('1');
 $zd_company->name->range('禅道软件');
-$zd_company->admins->range('admin');
+$zd_company->admins->prefix(',')->range('admin')->postfix(',');
 $zd_company->guest->range('0');
 $zd_company->gen(1);
-$dbh->exec("UPDATE zt_company SET admins = ',admin,' WHERE id = 1");
 global $app;
 $app->company = $dbh->query('SELECT * FROM zt_company WHERE id = 1')->fetch(PDO::FETCH_OBJ);
 
@@ -30,8 +29,8 @@ title=测试 codescanModel->updateScanRulesetStatus();
 timeout=0
 cid=0
 
-- 更新第一个规则集为禁用状态
-- 更新第二个规则集传 enabled 实际仍为 disabled
+- 更新第一个规则集为禁用状态 @1
+- 更新第二个规则集传 enabled 实际仍为 disabled @1
 - 更新 0 号规则集状态失败 @0
 - 更新不存在的规则集状态失败 @0
 - 更新另一个不存在的规则集状态失败 @0

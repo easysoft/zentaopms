@@ -102,9 +102,19 @@ class aiAgentEntry extends wg
         $objectVarName = $this->getObjectVarName($module, $method, $config);
         if($this->prop('showAgent') && !empty($availablePrompts))
         {
-            if(count($availablePrompts) === 1)
+            $singlePrompt = count($availablePrompts) === 1 ? $availablePrompts[0] : null;
+            if($singlePrompt && $config->edition === 'open' && ($singlePrompt->type ?? '') === 'coding')
             {
-                $singlePrompt  = $availablePrompts[0];
+                $children[] = btn
+                (
+                    setClass('btn ai-styled size-sm font-medium'),
+                    set::icon('lightning'),
+                    set::disabled(true),
+                    $singlePrompt->name,
+                );
+            }
+            elseif($singlePrompt)
+            {
                 $clickHandler  = $type === 'form'
                     ? "executeWithFormContext({$singlePrompt->id})"
                     : "callZentaoAgent({$singlePrompt->id}, {$objectID})";

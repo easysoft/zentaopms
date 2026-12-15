@@ -50,12 +50,31 @@ $lang->misc->zentao->service['zentaotrain'] = '禅道使用培训';
 $lang->misc->zentao->service['idc']         = '禅道在线托管';
 $lang->misc->zentao->service['custom']      = '禅道定制开发';
 
-global $config;
-$lang->misc->zentao->others['chanzhi']  = "<img src='{$config->webRoot}theme/default/images/main/chanzhi.ico' /> 蝉知门户";
-$lang->misc->zentao->others['zdoo']     = "<img src='{$config->webRoot}theme/default/images/main/zdoo.ico' /> ZDOO协同";
-$lang->misc->zentao->others['xuanxuan'] = "<img src='{$config->webRoot}theme/default/images/main/xuanxuan.ico' /> 喧喧聊天";
-$lang->misc->zentao->others['ydisk']    = "<img src='{$config->webRoot}theme/default/images/main/ydisk.ico' /> 悦库网盘";
-$lang->misc->zentao->others['meshiot' ] = "<img src='{$config->webRoot}theme/default/images/main/meshiot.ico' /> 易天物联";
+$lang->misc->featureNotice['aipro']['aichat']['title']      = '智能会话';
+$lang->misc->featureNotice['aipro']['aichat']['desc']       = '<ul><li><strong>上下文引用与数据访问</strong>@引用需求、任务、Bug、当前页面、选中内容、知识库；实时访问和操作禅道数据。</li><li><strong>多轮对话与内容处理</strong>多轮对话承接上下文；支持翻译、润色、总结、图文生成等内容智能处理。</li><li><strong>结果写回与后续审计</strong>对话结果确认后直接写回禅道对象，不用复制粘贴；后续还可通过历史记录追溯。</li><li><strong>模型切换与技能调用</strong>支持选择/切换语言模型；可调用技能完成特定任务。</li></ul>';
+$lang->misc->featureNotice['aipro']['aicode']['title']      = 'AI 编码';
+$lang->misc->featureNotice['aipro']['aicode']['desc']       = '<ul><li><strong>一键分派代码智能体</strong>一键将任务、Bug 分配给代码生成智能体，从任务 / Bug 直接进入编码流程。</li><li><strong>沙盒自动编码测试</strong>自动在后台沙盒中制定计划、生成代码、运行测试并生成 PR，全流程自动化。</li><li><strong>人工审查与结果回写</strong>开发人员审查 PR、人工确认后合并提交，结果回写任务 / Bug 状态，闭环可追溯。</li><li><strong>扩展能力</strong>查看代码仓库文件、评审 AI 修改、连接更多编码工具，与智能工作台及研发流程衔接。</li></ul>';
+$lang->misc->featureNotice['aipro']['aiskills']['title']    = 'Skills 技能';
+$lang->misc->featureNotice['aipro']['aiskills']['desc']     = '<ul><li><strong>把好方法留下来</strong>把专业经验固化为可执行技能，按需加载，避免每次临时写提示词，结果稳定可复现。</li><li><strong>一人沉淀全队复用</strong>上架技能广场，成员一键添加；方法更新只改一处，全员同步。</li><li><strong>结果稳定</strong>对话里随选随用，也能交给智能体、数字员工和工作台工序，输出始终不走样。</li></ul>';
+$lang->misc->featureNotice['aipro']['aiagent']['title']     = '禅道智能体';
+$lang->misc->featureNotice['aipro']['aiagent']['desc']      = '<ul><li><strong>内置智能体开箱即用</strong>需求润色、需求评审、需求转任务、一键拆用例、编写发布新闻稿、自动化测试脚本等。</li><li><strong>自定义智能体</strong>设定角色定位与工作目标，挂载知识库与技能，结合禅道数据与系统操作，固定输出方式，打造专属 AI 角色。</li><li><strong>知识库与技能挂载</strong>智能体可挂载 AI 知识库与技能，让输出贴合业务规范；可在对话或智能体中调用。</li><li><strong>管理与设计增强</strong>设计步骤优化、表单智能体配置、工作流自定义对象可创建智能体、智能体支持调用技能。</li></ul>';
+$lang->misc->featureNotice['aipro']['aiauto']['title']      = '定时智能体';
+$lang->misc->featureNotice['aipro']['aiauto']['desc']       = '<ul><li><strong>设定执行时间</strong>为智能体设定执行时间，支持一次性触发或周期性触发（每日 / 每周 / 每月等）。</li><li><strong>到点自动执行</strong>到点自动执行智能体任务，结合角色定位、禅道项目数据、技能、知识库完成一类工作。</li><li><strong>执行结果通知与汇总</strong>执行完成后自动通知相关成员，结果可汇总查看，人工审阅确认后使用。</li><li><strong>多模块配合使用</strong>可与禅道智能体、通用智能体、技能、知识库配合使用，形成持续运行的工作机制。</li></ul>';
+$lang->misc->featureNotice['aipro']['aidigital']['title']   = '数字员工';
+$lang->misc->featureNotice['aipro']['aidigital']['desc']    = '<ul><li><strong>内置专业角色</strong>内置产品经理、项目经理、开发主管、测试主管等专业角色，也支持自定义岗位角色。</li><li><strong>一键委派与异步执行</strong>在需求 / 任务 / Bug / 用例 / 计划详情页一键委派；任务队列异步处理，后台静默执行。</li><li><strong>通知回调与结果追溯</strong>系统通知与 Webhook 回调；任务结果查看、上下文追溯与验收归档，过程透明可控。</li><li><strong>知识库技能智能体挂载</strong>数字员工可挂载知识库、技能与智能体，企业可按岗位自定义角色，形成专属数字员工。</li></ul>';
+$lang->misc->featureNotice['aipro']['aiplatform']['title']  = '智能工作台与工序';
+$lang->misc->featureNotice['aipro']['aiplatform']['desc']   = '<ul><li><strong>工序设计器</strong>把一类任务拆成标准步骤，为每一步配置智能体与工具；工序可复用、可配置。</li><li><strong>智能工作台</strong>执行者按组织约定的工序调用智能体与工具，在关键步骤完成验收，过程透明可控。</li><li><strong>内置工序模板</strong>需求工序（完善 → 检查 → 估算 → 评估）、Bug 工序（分析 → 方案 → 修改 → 自测）等模板。</li><li><strong>过程沉淀与持续改进</strong>执行过程沉淀记录，可追溯、可复用；步骤失败可在当前节点补充修正后重试。</li></ul>';
+$lang->misc->featureNotice['aipro']['aiknowledge']['title'] = 'AI 知识库';
+$lang->misc->featureNotice['aipro']['aiknowledge']['desc']  = '<ul><li><strong>组织级与个人级知识库</strong>支持组织级知识库与个人知识库；创建后可编辑、发布、下架，权限由管理员配置。</li><li><strong>多源数据导入</strong>导入禅道核心数据（需求、用例、Bug、任务、工单等）或本地文件，也支持手动编辑沉淀。</li><li><strong>@知识库精准问答</strong>在智能会话中 @知识库提问，AI 检索并回答、附来源，人核对采用，答案可追溯。</li></ul>';
+
+global $app, $config;
+$webRoot = (isset($app) && method_exists($app, 'getWebRoot')) ? $app->getWebRoot() : $config->webRoot;
+
+$lang->misc->zentao->others['chanzhi']  = "<img src='{$webRoot}theme/default/images/main/chanzhi.ico' /> 蝉知门户";
+$lang->misc->zentao->others['zdoo']     = "<img src='{$webRoot}theme/default/images/main/zdoo.ico' /> ZDOO协同";
+$lang->misc->zentao->others['xuanxuan'] = "<img src='{$webRoot}theme/default/images/main/xuanxuan.ico' /> 喧喧聊天";
+$lang->misc->zentao->others['ydisk']    = "<img src='{$webRoot}theme/default/images/main/ydisk.ico' /> 悦库网盘";
+$lang->misc->zentao->others['meshiot' ] = "<img src='{$webRoot}theme/default/images/main/meshiot.ico' /> 易天物联";
 
 $lang->misc->mobile      = "手机访问";
 $lang->misc->noGDLib     = "请用手机浏览器访问：<strong>%s</strong>";
@@ -115,7 +134,8 @@ $lang->misc->feature->promptExecImage   = 'theme/default/images/main/prompt_exec
 $lang->misc->feature->promptLearnMore   = 'https://www.zentao.net/book/zentaopms/1097.html';
 
 /* Release Date. */
-$lang->misc->releaseDate['22.7']        = '2026-10-17';
+$lang->misc->releaseDate['23.0']        = '2026-11-30';
+$lang->misc->releaseDate['22.7']        = '2026-11-06';
 $lang->misc->releaseDate['22.6']        = '2026-09-17';
 $lang->misc->releaseDate['22.5']        = '2026-07-23';
 $lang->misc->releaseDate['22.4']        = '2026-07-24';
@@ -267,6 +287,7 @@ $lang->misc->releaseDate['7.1.stable']  = '2015-03-07';
 $lang->misc->releaseDate['6.3.stable']  = '2014-11-07';
 
 /* Release Detail. */
+$lang->misc->feature->all['23.0'][]        = array('title' => '看板优化,任务相关优化',  'desc' => '');
 $lang->misc->feature->all['22.7'][]        = array('title' => '优化看板，项目预警功能', 'desc' => '');
 $lang->misc->feature->all['22.6'][]        = array('title' => '功能优化。规划功能兼容旗舰版。', 'desc' => '');
 $lang->misc->feature->all['22.5'][]        = array('title' => '细节功能完善支持在禅道智能会话中实时访问和操作禅道数据。禅道智能体优化、skills管理。功能优化兼容旗舰版。', 'desc' => '');

@@ -601,6 +601,31 @@ class screenModelTest extends baseTest
     }
 
     /**
+     * 测试按指标准备图表序列。
+     * Test preparing chart series by metrics.
+     *
+     * @param  array  $defaultSeries
+     * @param  array  $dimensions
+     * @param  string $type
+     * @param  bool   $rateChart
+     * @access public
+     * @return array
+     */
+    public function getChartSeriesTest(array $defaultSeries, array $dimensions, string $type = '', bool $rateChart = false): array
+    {
+        $errorLevel = error_reporting();
+        error_reporting($errorLevel & ~E_DEPRECATED);
+        try
+        {
+            return $this->invokeArgs('getChartSeries', [$defaultSeries, $dimensions, $type, $rateChart]);
+        }
+        finally
+        {
+            error_reporting($errorLevel);
+        }
+    }
+
+    /**
      * 测试genFilterCommponent。
      * Test genFilterComponent.
      *
@@ -822,25 +847,13 @@ class screenModelTest extends baseTest
      *
      * @param  int $screenID
      * @access public
-     * @return mixed
+     * @return bool|array
      */
-    public function checkAccessTest(int $screenID): mixed
+    public function checkAccessTest(int $screenID): bool|array
     {
-        try {
-            // 实际调用checkAccess方法
-            $result = $this->instance->checkAccess($screenID);
-            if(dao::isError()) return dao::getError();
-
-            // checkAccess方法没有明确返回值时，表示权限验证通过
-            return $result ?? 'access_granted';
-        } catch (EndResponseException $e) {
-            // checkAccess方法通过抛出EndResponseException来拒绝访问
-            return 'access_denied';
-        } catch (Exception $e) {
-            return 'access_denied';
-        } catch (Error $e) {
-            return 'access_denied';
-        }
+        $result = $this->instance->checkAccess($screenID);
+        if(dao::isError()) return dao::getError();
+        return $result;
     }
 
     /**
@@ -2277,42 +2290,10 @@ class screenModelTest extends baseTest
      */
     public function buildPieChartTest($component, $chart)
     {
-        // 简化的buildPieChart逻辑测试，避免复杂的数据库依赖
-        if(!$chart->settings)
-        {
-            $component->request     = json_decode('{"requestDataType":0,"requestHttpType":"get","requestUrl":"","requestIntervalUnit":"second","requestContentType":0,"requestParamsBodyType":"none","requestSQLContent":{"sql":"select * from  where"},"requestParams":{"Body":{"form-data":{},"x-www-form-urlencoded":{},"json":"","xml":""},"Header":{},"Params":{}}}');
-            $component->events      = json_decode('{"baseEvent":{},"advancedEvents":{}}');
-            $component->key         = "PieCommon";
-            $component->chartConfig = json_decode('{"key":"PieCommon","chartKey":"VPieCommon","conKey":"VCPieCommon","title":"饼图","category":"Pies","categoryName":"饼图","package":"Charts","chartFrame":"echarts","image":"/static/png/pie-9620f191.png"}');
-            $component->option      = json_decode('{"type":"nomal","series":[{"type":"pie","radius":"70%","roseType":false}],"backgroundColor":"rgba(0,0,0,0)"}');
+        $result = $this->invokeArgs('buildPieChart', [$component, $chart]);
+        if(dao::isError()) return dao::getError();
 
-            return $this->setComponentDefaultsTest($component);
-        }
-        else
-        {
-            if($chart->sql)
-            {
-                $dimensions = array();
-                $sourceData = array();
-
-                $settings = json_decode($chart->settings);
-                if($settings and isset($settings->metric))
-                {
-                    $dimensions = array($settings->group[0]->name, $settings->metric[0]->field);
-
-                    // 简化的数据处理，避免实际数据库查询
-                    $sourceData = array(
-                        array($settings->group[0]->name => 'sample1', $settings->metric[0]->field => 10),
-                        array($settings->group[0]->name => 'sample2', $settings->metric[0]->field => 20)
-                    );
-                }
-
-                $component->option->dataset->dimensions = $dimensions;
-                $component->option->dataset->source     = $sourceData;
-            }
-
-            return $this->setComponentDefaultsTest($component);
-        }
+        return $result;
     }
 
     /**

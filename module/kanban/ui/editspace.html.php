@@ -13,6 +13,7 @@ modalHeader(set::title($lang->kanban->editSpace), set::entityText($space->name),
 
 formPanel
 (
+    setStyle(array('--form-horz-label-width' => common::checkNotCN() ? '150px' : '100px')),
     on::change('[name="type"]', 'changeSpaceType'),
     formRow
     (

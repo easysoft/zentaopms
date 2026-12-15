@@ -20,6 +20,7 @@ cid=19708
 - 修改products为空属性products @~~
 - 修改execution为空属性executions @~~
 - 修改desc为空属性desc @~~
+- 保存右侧带斜杠的域名后自动去除斜杠属性domain @http://www.zentaopms.com
 
 */
 
@@ -73,3 +74,8 @@ r($result5) && p('domain')     && e('~~');                 //修改domain为空
 r($result6) && p('products')   && e('~~');                 //修改products为空
 r($result7) && p('executions') && e('~~');                 //修改execution为空
 r($result8) && p('desc')       && e('~~');                 //修改desc为空
+
+$webhook9 = clone $webhook;
+$webhook9->domain = 'http://www.zentaopms.com/';
+$result9 = $webhookTest->updateTest(1, $webhook9);
+r($result9) && p('domain') && e('http://www.zentaopms.com'); // 保存右侧带斜杠的域名后自动去除斜杠

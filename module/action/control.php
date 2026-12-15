@@ -56,76 +56,19 @@ class action extends control
         /* Save url into session. */
         $this->actionZen->saveUrlIntoSession();
 
-        /* 保存用于替换搜索语言项的对象名称。 */
-        /* Save the object name used to replace the search language item. */
-        $this->session->set('objectName', zget($this->lang->action->objectTypes, $browseType, ''), 'admin');
-
         /* 生成表单搜索数据。 */
         /* Build the search form. */
         $actionURL = $this->createLink('action', 'trash', "browseType=$browseType&type=$type&byQuery=true&queryID=myQueryID");
-        $this->action->buildTrashSearchForm($queryID, $actionURL);
 
         /* 分页初始化。 */
         /* Load paper. */
         $this->app->loadClass('pager', true);
         $pager = pager::init($recTotal, $recPerPage, $pageID);
 
-        /* 生成排序规则。 */
-        /* Generate the sort rules.  */
-        $sort           = common::appendOrder($orderBy);
-        $trashes        = $byQuery ? $this->action->getTrashesBySearch($browseType, $type, $queryID, $sort, $pager) : $this->action->getTrashes($browseType, $type, $sort, $pager);
-        $objectTypeList = array_keys($this->action->getTrashObjectTypes($type));
+        /* 构建回收站页面的数据。 */
+        /* Build the data of the trash page. */
+        $this->actionZen->buildTrashData($browseType, $type, $byQuery, $queryID, $orderBy, $pager, $actionURL);
 
-        /* 获取头部模块标题导航。 */
-        /* Build the header navigation title. */
-        $preferredType = $this->actionZen->getTrashesHeaderNavigation($objectTypeList);
-
-        /* 初始化项目、产品、执行列表。 */
-        /* Initialize the project, product, execution list. */
-        $projectList   = array();
-        $productList   = array();
-        $executionList = array();
-
-        /* 获取执行所属的项目名称。 */
-        /* Get the projects name of executions. */
-        if($browseType == 'execution') $this->view->projectList = $projectList = $this->loadModel('project')->getByIdList(array_column($trashes, 'project'), 'all');
-
-        /* 获取用户故事所属的产品名称。 */
-        /* Get the products name of story. */
-        if(in_array($browseType, array('story', 'requirement')))
-        {
-            $storyIdList = array();
-            foreach($trashes as $trash) $storyIdList[] = $trash->objectID;
-            $this->view->productList = $this->loadModel('story')->getByList($storyIdList, 'all');
-        }
-
-        /* 获取任务的执行名称。 */
-        /* Get the executions name of task. */
-        $executionIdList = array();
-        if($browseType == 'task' || $browseType == 'all')
-        {
-            foreach($trashes as $trash)
-            {
-                if($trash->objectType != 'task' || isset($executionIdList[$trash->execution])) continue;
-                $executionIdList[$trash->execution] = $trash->execution;
-            }
-        }
-        if($browseType == 'task' || $browseType == 'all') $this->view->executionList = $executionList = $this->loadModel('execution')->getByIdList($executionIdList, 'all');
-
-        /* 补充操作记录的信息。 */
-        /* Supplement the information recorded by the operation. */
-        foreach($trashes as $trash) $this->actionZen->processTrash($trash, $projectList, $productList, $executionList);
-
-        $this->view->title             = $this->lang->action->trash;
-        $this->view->trashes           = $trashes;
-        $this->view->type              = $type;
-        $this->view->currentObjectType = $browseType;
-        $this->view->orderBy           = $orderBy;
-        $this->view->pager             = $pager;
-        $this->view->users             = $this->loadModel('user')->getPairs('noletter');
-        $this->view->preferredType     = $preferredType;
-        $this->view->byQuery           = $byQuery;
-        $this->view->queryID           = $queryID;
         $this->display();
     }
 
@@ -141,10 +84,11 @@ class action extends control
      */
     public function undelete(int $actionID, string $browseType = 'all', string $confirmChange = 'no')
     {
-        $result = $this->actionZen->checkActionExist($actionID);
+        $result = $this->actionZen->checkActionExist($actionID, 'undelete');
         if(is_array($result) && $result['result'] == 'fail') return $this->send($result);
 
-        $oldAction = $result;
+        $moduleName = $this->app->tab == 'my' ? 'my' : 'action';
+        $oldAction  = $result;
         /* 当对象类型为program、project、execution、product时，需要检查是否有重复的对象。 */
         /* When the object type is program, project, execution, product, you need to check if there are duplicate objects. */
         if(in_array($oldAction->objectType, array('program', 'project', 'execution', 'product', 'build')))
@@ -160,7 +104,7 @@ class action extends control
                     $message = $this->actionZen->getConfirmNoMessage($repeatObject, $object, $oldAction, $replaceName, $replaceCode);
                     if($message)
                     {
-                        $url = $this->createLink('action', 'undelete', "action={$actionID}&browseType={$browseType}&confirmChange=yes");
+                        $url = $this->createLink($moduleName, 'undelete', "action={$actionID}&browseType={$browseType}&confirmChange=yes");
                         return $this->send(array('result' => 'fail', 'callback' => "zui.Modal.confirm({message: '{$message}', icon: 'icon-exclamation-sign', iconClass: 'warning-pale rounded-full icon-2x'}).then((res) => {if(res) $.ajaxSubmit({url: '{$url}'});     });"));
                     }
                 }
@@ -173,7 +117,7 @@ class action extends control
             if($oldAction->objectType == 'execution')
             {
                 $confirmLang = $this->actionZen->restoreStages($oldAction, $confirmChange);
-                $url         = $this->createLink('action', 'undelete', "action={$actionID}&browseType={$browseType}&confirmChange=yes");
+                $url         = $this->createLink($moduleName, 'undelete', "action={$actionID}&browseType={$browseType}&confirmChange=yes");
                 if($confirmLang !== true) return $this->send(array('result' => 'fail', 'callback' => "zui.Modal.confirm({message: '{$confirmLang}', icon: 'icon-exclamation-sign', iconClass: 'warning-pale rounded-full icon-2x'}).then((res) => {if(res) $.ajaxSubmit({url: '{$url}'});});"));
             }
         }
@@ -197,7 +141,7 @@ class action extends control
                 }
                 if($isDeletedParent)
                 {
-                    $url = $this->createLink('action', 'undelete', "action={$actionID}&browseType={$browseType}&confirmChange=yes");
+                    $url = $this->createLink($moduleName, 'undelete', "action={$actionID}&browseType={$browseType}&confirmChange=yes");
                     return $this->send(array('result' => 'fail', 'callback' => "zui.Modal.confirm({message: '{$this->lang->action->undeleteModuleTip}', icon: 'icon-exclamation-sign', iconClass: 'warning-pale rounded-full icon-2x'}).then((res) => {if(res) $.ajaxSubmit({url: '{$url}'});});"));
                 }
             }
@@ -209,14 +153,14 @@ class action extends control
             if(!empty($childStage)) return $this->send(array('result' => 'fail', 'message' => $this->lang->action->taskHasParentStage));
 
             $isDeleted = $this->dao->select('deleted')->from(TABLE_EXECUTION)->where('id')->eq($task->execution)->fetch('deleted');
-            $url       = $this->createLink('action', 'undelete', "action={$actionID}&browseType={$browseType}&confirmChange=yes");
+            $url       = $this->createLink($moduleName, 'undelete', "action={$actionID}&browseType={$browseType}&confirmChange=yes");
             if($isDeleted) return $this->send(array('result' => 'fail', 'callback' => "zui.Modal.confirm({message: '{$this->lang->action->undeleteTaskTip}'}).then((res) => {if(res) $.ajaxSubmit({url: '{$url}'});});"));
         }
         elseif($oldAction->objectType == 'board')
         {
             $board     = $this->loadModel('board')->getCanvas($oldAction->objectID);
             $isDeleted = $this->dao->select('deleted')->from(TABLE_BOARD_LIB)->where('id')->eq($board->lib)->fetch('deleted');
-            $url       = $this->createLink('action', 'trash', "browseType=boardspace");
+            $url       = $this->createLink($moduleName, 'trash', "browseType=boardspace");
             if($isDeleted) return $this->send(array('result' => 'fail', 'callback' => "zui.Modal.confirm({message: '{$this->lang->action->undeleteBoardTip}'}).then((res) => {if(res) loadPage('{$url}');});"));
         }
         elseif($oldAction->objectType == 'doctemplate')
@@ -231,7 +175,7 @@ class action extends control
 
                 if($isDeletedType == '1' || $isDeletedScope == '1')
                 {
-                    $url = $this->createLink('action', 'undelete', "action={$actionID}&browseType={$browseType}&confirmChange=yes");
+                    $url = $this->createLink($moduleName, 'undelete', "action={$actionID}&browseType={$browseType}&confirmChange=yes");
                     return $this->send(array('result' => 'fail', 'callback' => "zui.Modal.confirm({message: '{$this->lang->action->undeleteTemplateTip}', icon: 'icon-exclamation-sign', iconClass: 'warning-pale rounded-full icon-2x'}).then((res) => {if(res) $.ajaxSubmit({url: '{$url}'});});"));
                 }
             }
@@ -244,6 +188,10 @@ class action extends control
                 if(!empty($parentType)) $this->dao->update(TABLE_MODULE)->set('deleted')->eq('0')->where('id')->eq($parentType)->exec();
             }
         }
+        elseif($oldAction->objectType == 'kanbancard')
+        {
+            if(!$this->loadModel('kanban')->checkRestoreCard($oldAction->objectID)) return $this->send(array('result' => 'fail', 'message' => dao::getError(true)));
+        }
 
         $result = $this->action->undelete($actionID);
         if(true !== $result) return $this->send(array('result' => 'fail', 'load' => array('confirm' => $result)));
@@ -252,7 +200,7 @@ class action extends control
         $sameTypeObjects = $this->action->getTrashes($oldAction->objectType, $extra, 'id_desc', null);
         $browseType      = ($sameTypeObjects && $browseType != 'all') ? $oldAction->objectType : 'all';
 
-        return $this->send(array('result' => 'success', 'load' => $this->createLink('action', 'trash', "browseType=$browseType&type=$extra")));
+        return $this->send(array('result' => 'success', 'load' => $this->createLink($moduleName, 'trash', "browseType=$browseType&type=$extra")));
     }
 
     /**
@@ -266,7 +214,7 @@ class action extends control
      */
     public function hideOne(int $actionID, string $browseType = 'all')
     {
-        $result = $this->actionZen->checkActionExist($actionID);
+        $result = $this->actionZen->checkActionExist($actionID, 'hide');
         if(is_array($result) && isset($result['result']) && $result['result'] == 'fail') return $this->send($result);
 
         $this->action->hideOne($actionID);
@@ -275,7 +223,8 @@ class action extends control
         $sameTypeObjects = $this->action->getTrashes($oldAction->objectType, 'all', 'id_desc', null);
         $browseType      = ($sameTypeObjects && $browseType != 'all') ? $oldAction->objectType : 'all';
 
-        return $this->send(array('result' => 'success', 'load' => $this->createLink('action', 'trash', "browseType={$browseType}")));
+        $moduleName = $this->app->tab == 'my' ? 'my' : 'action';
+        return $this->send(array('result' => 'success', 'load' => $this->createLink($moduleName, 'trash', "browseType={$browseType}")));
     }
 
     /**

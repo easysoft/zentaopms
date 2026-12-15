@@ -73,14 +73,12 @@ $execution = array(
         'project'  => '敏捷项目',
         'begin'    => date('Y-m-d'),
         'end'      => date('Y-m-d', strtotime('+2 days')),
-        'products' => '',
     ),
     '1' => array(
         'name'     => '测试看板1',
         'project'  => '看板项目',
         'begin'    => date('Y-m-d'),
         'end'      => date('Y-m-d', strtotime('+2 days')),
-        'products' => '',
     ),
     '2' => array(
         'name'    => '',
@@ -129,14 +127,12 @@ $execution = array(
         'project'  => '敏捷项目',
         'begin'    => date('Y-m-d', strtotime('-2 years')),
         'end'      => date('Y-m-d', strtotime('+2 days')),
-        'products' => '',
     ),
     '10' => array(
         'name'     => '测试执行5',
         'project'  => '敏捷项目',
         'begin'    => date('Y-m-d'),
         'end'      => date('Y-m-d', strtotime('+2 years')),
-        'products' => '',
     ),
 );
 

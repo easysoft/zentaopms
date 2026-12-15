@@ -202,23 +202,25 @@ class ai extends control
      */
     public function prompts($module = '', $status = '', $orderBy = 'id_desc', $recTotal = 0, $recPerPage = 20, $pageID = 1)
     {
-        $this->loadModel('user');
-        $users     = $this->user->getPairs('noletter');
-        $userList  = $this->user->getList('nodeleted');
-
         /* Set pager and order. */
         $this->app->loadClass('pager', true);
         $pager = new pager($recTotal, $recPerPage, $pageID);
         $order = common::appendOrder($orderBy);
 
-        $this->view->prompts    = $this->ai->getPrompts($module, $status, $order, $pager);
+        $prompts         = $this->ai->getPrompts($module, $status, $order, $pager);
+        $creatorAccounts = array_values(array_unique(array_column($prompts, 'createdBy')));
+        $userMap         = $this->loadModel('user')->getListByAccounts($creatorAccounts, 'account', false);
+        $users           = array();
+        foreach($userMap as $account => $user) $users[$account] = $user->realname ?: $account;
+
+        $this->view->prompts    = $prompts;
         $this->view->module     = $module;
         $this->view->status     = $status;
         $this->view->orderBy    = $orderBy;
         $this->view->pager      = $pager;
         $this->view->title      = $this->lang->aiapp->zentaoAgent;
         $this->view->users      = $users;
-        $this->view->userList   = $userList;
+        $this->view->userMap    = $userMap;
 
         if($this->config->edition == 'open')
         {
@@ -305,6 +307,7 @@ class ai extends control
     public function promptEdit($id)
     {
         $prompt = $this->ai->getPromptByID($id);
+        if(empty($prompt)) return $this->send(array('result' => 'fail', 'message' => $this->lang->ai->execute->failReasons['noPrompt']));
 
         if($_POST)
         {
@@ -775,12 +778,20 @@ class ai extends control
             $response['formConfig']['submitBtnText'] = $this->lang->ai->prompts->formSubmitBtnText;
         }
 
+        $response['type']         = !empty($prompt->type) ? $prompt->type : 'normal';
         $response['objectID']     = $objectId;
         $response['objectType']   = $prompt->module;
         $response['knowledgeLib'] = $prompt->knowledgeLib;
         $response['object']       = $objectData;
         $response['formLocation'] = $location;
         $response['model']        = $prompt->model;
+
+        $scope = $this->ai->getPromptObjectScope($prompt->module, $objectId, $rawObject);
+        if($scope)
+        {
+            $response['scope']     = $scope;
+            $response['scopeName'] = $this->ai->getPromptObjectScopeName($scope, $rawObject);
+        }
 
         $skills = ($this->config->edition != 'open' && method_exists($this->ai, 'getPromptSkillIDs')) ? $this->ai->getPromptSkillIDs($prompt) : [];
         if($skills) $response['skills'] = $skills;
@@ -900,9 +911,10 @@ class ai extends control
      */
     public function promptUnpublish($id)
     {
-        $this->ai->togglePromptStatus($id, 'draft');
+        $result = $this->ai->togglePromptStatus($id, 'draft');
 
         if(dao::isError()) return $this->send(array('result' => 'fail', 'message' => dao::getError()));
+        if(!$result) return $this->send(array('result' => 'fail', 'message' => $this->lang->ai->execute->failReasons['noPrompt']));
         return $this->send(array('result' => 'success', 'message' => $this->lang->ai->prompts->action->unpublishSuccess, 'load' => true));
     }
 

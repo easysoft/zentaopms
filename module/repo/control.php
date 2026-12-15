@@ -401,85 +401,6 @@ class repo extends control
     }
 
     /**
-     * 用编辑器查看代码库文件。
-     * View repo file with monaco editor.
-     *
-     * @param  int    $repoID
-     * @param  int    $objectID
-     * @param  string $entry
-     * @param  string $revision
-     * @param  int    $showBug
-     * @param  string $encoding
-     * @access public
-     * @return void
-     */
-    public function monaco(int $repoID, int $objectID = 0, string $entry = '', string $revision = 'HEAD', int $showBug = 0, string $encoding = '')
-    {
-        $this->commonAction($repoID, $objectID);
-
-        $file  = $entry;
-        $entry = $this->repo->decodePath($entry);
-        $lines = '';
-        if(strpos($entry, '#'))
-        {
-            $bugData = explode('#', $entry);
-            $entry   = $bugData[0];
-            $lines   = $bugData[1];
-        }
-        $selectNode  = empty($entry) ? false : new stdclass();
-        $keyPath     = '';
-        $currentPath = '';
-        if($entry)
-        {
-            $path = dirname($entry);
-            $path = str_replace('\\', '/', $path);
-            $path = trim($path, '/');
-
-            $selectPathList = explode('/', $path);
-            if(!empty($selectPathList))
-            {
-                foreach($selectPathList as $dir)
-                {
-                    $currentPath .= '/' . $dir;
-                    $currentPath = ltrim($currentPath, '/');
-                    $pathKey = $this->repo->encodePath($currentPath);
-                    $keyPath = empty($keyPath) ? $pathKey : "{$keyPath}:{$pathKey}";
-                    $selectNode->$keyPath = true;
-                }
-            }
-        }
-
-        $entry    = urldecode($entry);
-        $pathInfo = helper::mbPathinfo($entry);
-
-        $repo = $this->repo->getByID($repoID);
-
-        $branchID  = (string)$this->cookie->repoBranch;
-        $dropMenus = array();
-        $dropMenus = $this->repoZen->getBranchAndTagItems($repo, $branchID);
-
-        if($this->app->tab == 'execution') $this->view->executionID = $objectID;
-        $this->view->title      = $this->lang->repo->common . $this->lang->hyphen . $this->lang->repo->view;
-        $this->view->dropMenus  = $dropMenus;
-        $this->view->type       = 'view';
-        $this->view->branchID   = $branchID;
-        $this->view->showBug    = $showBug;
-        $this->view->encoding   = $encoding;
-        $this->view->repoID     = $repoID;
-        $this->view->objectID   = $objectID;
-        $this->view->repo       = $repo;
-        $this->view->revision   = $revision;
-        $this->view->file       = $file;
-        $this->view->lines      = $lines;
-        $this->view->entry      = $entry;
-        $this->view->pathInfo   = $pathInfo;
-        $this->view->selectNode = $selectNode;
-        $this->view->tree       = $this->repoZen->getViewTree($repo, '', $revision, $file);
-
-        $this->display();
-    }
-
-    /**
      * 查看代码文件。
      * View repo file.
      *
@@ -495,13 +416,19 @@ class repo extends control
     public function view(int $repoID, int $objectID = 0, string $entry = '', string $revision = 'HEAD', int $showBug = 0, string $encoding = '')
     {
         set_time_limit(0);
-        if($this->get->repoPath) $entry = $this->get->repoPath;
         if($repoID == 0) $repoID = $this->session->repoID;
 
-        /* 链接中的版本是编码过的，取出后需要转码。 */
-        $urlRevision = $revision;
-        if($revision != 'HEAD') $revision = urldecode(helper::safe64Decode($revision));
-        if($revision != 'HEAD')
+        $viewParams = $this->repoZen->resolveViewParams($repoID, $objectID, $entry, $revision, $showBug, $encoding);
+        if($viewParams['redirect']) return helper::header('location', $viewParams['redirect']);
+
+        $path      = $viewParams['path'];
+        $urlBranch = $viewParams['branch'];
+        $repo      = $this->repo->getByID($repoID);
+        $isSvn     = !empty($repo) && $this->repo->isSvn($repo);
+
+        /* 设置当前分支或标签。 */
+        if($urlBranch) $revision = $urlBranch;
+        if(!$isSvn && $revision != 'HEAD')
         {
             helper::setCookie("repoBranch", $revision, $this->config->cookieLife, $this->config->webRoot, '', false, false);
             $this->cookie->set('repoBranch', $revision);
@@ -509,9 +436,42 @@ class repo extends control
 
         $this->commonAction($repoID, $objectID);
         $this->repoZen->setBackSession('view', true);
-        $this->session->set('storyList', inlink('view',  "repoID=$repoID&objectID=$objectID&entry=$entry&revision=$urlRevision&showBug=$showBug&encoding=$encoding"), 'product');
+        $extraParams = array();
+        if($showBug)   $extraParams['showBug']  = $showBug;
+        if($encoding)  $extraParams['encoding'] = $encoding;
+        $this->session->set('storyList', $this->repo->createViewLink($repoID, $path, $urlBranch, $objectID, $extraParams), 'product');
 
-        return print($this->fetch('repo', 'monaco', "repoID=$repoID&objectID=$objectID&entry=$entry&revision=$revision&showBug=$showBug&encoding=$encoding"));
+        $historyParams = $extraParams;
+        if($this->get->onlybody) $historyParams['onlybody'] = $this->get->onlybody;
+        $viewUrl = $this->repo->createViewLink($repoID, $path, $urlBranch, $objectID, $historyParams);
+
+        $branchID = (string)$this->cookie->repoBranch;
+        if($isSvn)
+        {
+            $currentRef = $urlBranch !== '' ? $urlBranch : 'HEAD';
+        }
+        else
+        {
+            $currentRef = $revision != 'HEAD' ? $revision : $branchID;
+            if(!$currentRef) $currentRef = zget($repo, 'defaultBranch', '');
+        }
+
+        if($this->app->tab == 'execution') $this->view->executionID = $objectID;
+        $this->view->title          = $this->lang->repo->common . $this->lang->hyphen . $this->lang->repo->view;
+        $this->view->type           = 'view';
+        $this->view->repoID         = $repoID;
+        $this->view->objectID       = $objectID;
+        $this->view->repo           = $repo;
+        $this->view->entry          = $path;
+        $this->view->isSvn          = $isSvn;
+        $this->view->currentRef     = $currentRef;
+        $this->view->viewUrl        = $viewUrl;
+        $this->view->encoding       = $encoding;
+        $this->view->canDownload    = common::hasPriv('repo', 'download');
+        $this->view->canViewHistory = common::hasPriv('repo', 'blame');
+        $this->view->canViewCommit  = common::hasPriv('repo', 'revision');
+
+        $this->display();
     }
 
     /**
@@ -754,21 +714,16 @@ class repo extends control
         $repo = $this->repo->getByID($repoID);
         $this->scm->setEngine($repo);
 
-        $log      = $this->scm->log('', $revision, $revision);
-        $revision = !empty($log[0]) ? $this->repo->getHistoryRevision($repoID, (string)$log[0]->revision) : '';
-
-        /* SVN 用数字前驱 revision 作 oldRevision;首个 commit(revision=1) 与自身比,无差异。
-         * git 用 sha^ 语法取父级。 */
+        $log         = $this->scm->log('', $revision, $revision);
+        $newRevision = empty($log[0]) ? '' : (string)$log[0]->revision;
         if($this->repo->isSvn($repo))
         {
-            $newRevision = (int)$log[0]->revision;
+            $newRevision = (int)$newRevision;
             $oldRevision = $newRevision > 1 ? $newRevision - 1 : $newRevision;
         }
         else
         {
-            $oldRevision = '^';
-            if($revision) $oldRevision = "{$revision}^";
-            $newRevision = empty($log[0]) ? '' : $log[0]->revision;
+            $oldRevision = $newRevision === '' ? '' : "{$newRevision}^";
         }
 
         $this->locate($this->repo->createLink('diff', "repoID=$repoID&objectID=$objectID&entry=&oldrevision=$oldRevision&newRevision={$newRevision}"));
@@ -854,6 +809,24 @@ class repo extends control
         $this->commonAction($repoID, $objectID);
         $repo  = $this->repo->getByID($repoID);
 
+        $isInitialCommit = false;
+        if(substr($oldRevision, -1) === '^' && substr($oldRevision, 0, -1) === $newRevision)
+        {
+            $commit = $this->loadModel('gitfox')->request("/repos/{$repoID}/commits", 'GET', array('sha' => $newRevision));
+            if($commit)
+            {
+                $newRevision = !empty($commit->sha) ? $commit->sha : $newRevision;
+                if(empty($commit->parentShas))
+                {
+                    $isInitialCommit = true;
+                }
+                else
+                {
+                    $oldRevision = $commit->parentShas[0];
+                }
+            }
+        }
+
         if($this->get->repoPath) $entry = $this->get->repoPath;
         $file  = $entry;
         $entry = $this->repo->decodePath($entry);
@@ -868,10 +841,11 @@ class repo extends control
         $arrange = $this->cookie->arrange ? $this->cookie->arrange : 'inline';
         if($this->server->request_method == 'POST') return $this->repoZen->locateDiffPage($repoID, $objectID, $arrange, $isBranchOrTag, $file);
 
-        $diffs    = array();
-        $diffText = '';
-        $encoding = empty($encoding) ? 'utf-8' : $encoding;
-        $encoding = strtolower(str_replace('_', '-', $encoding));
+        $diffs       = array();
+        $showDiffHub = false;
+        $diffUrl     = '';
+        $encoding    = empty($encoding) ? 'utf-8' : $encoding;
+        $encoding    = strtolower(str_replace('_', '-', $encoding));
 
         if($this->repo->isSvn($repo))
         {
@@ -886,8 +860,15 @@ class repo extends control
         }
         elseif($oldRevision !== '')
         {
-            $this->scm->setEngine($repo);
-            $diffText = $this->scm->diff($entry, $oldRevision, $newRevision, 'no', $isBranchOrTag ? 'isBranchOrTag': '');
+            $showDiffHub = true;
+            if($isInitialCommit)
+            {
+                $diffUrl = $this->createLink('repo', 'ajaxGetCommitDiff', "repoID={$repoID}&revision=" . helper::safe64Encode($newRevision));
+            }
+            else
+            {
+                $diffUrl = $this->createLink('repo', 'ajaxGetDiffs', "repoID={$repoID}&fromVersion=" . helper::safe64Encode($oldRevision) . "&toVersion=" . helper::safe64Encode($newRevision));
+            }
         }
 
         $this->view->entry         = urldecode($entry);
@@ -899,7 +880,8 @@ class repo extends control
         $this->view->objectID      = $objectID;
         $this->view->repo          = $repo;
         $this->view->diffs         = $diffs;
-        $this->view->diffText      = $diffText;
+        $this->view->showDiffHub   = $showDiffHub;
+        $this->view->diffUrl       = $diffUrl;
         $this->view->newRevision   = $newRevision;
         $this->view->oldRevision   = $oldRevision;
         $this->view->isBranchOrTag = $isBranchOrTag;
@@ -927,8 +909,8 @@ class repo extends control
         $entry = $this->repo->decodePath($path);
         $repo  = $this->repo->getByID($repoID);
 
-        $fromRevision = urldecode(helper::safe64Decode($fromRevision));
-        $toRevision   = urldecode(helper::safe64Decode($toRevision));
+        $fromRevision = helper::safe64Decode($fromRevision);
+        $toRevision   = helper::safe64Decode($toRevision);
 
         $this->commonAction($repoID);
         $this->scm->setEngine($repo);
@@ -1291,83 +1273,6 @@ class repo extends control
 
         $this->view->showLinkObject = $showLinkObject;
         $this->display('repo', 'ajaxgeteditorcontent');
-    }
-
-    /**
-     * 获取代码详情的编辑器内容。
-     * Get editor content by ajax.
-     *
-     * @param  int    $repoID
-     * @param  int    $objectID
-     * @param  string $entry
-     * @param  string $revision
-     * @param  int    $showBug
-     * @param  string $encoding
-     * @param  int    $showLinkObject
-     * @access public
-     * @return void
-     */
-    public function ajaxGetEditorContent(int $repoID, int $objectID = 0, string $entry = '', string $revision = 'HEAD', int $showBug = 0, string $encoding = '', int $showLinkObject = 1)
-    {
-        $this->app->loadConfig('misc');
-        if(!$entry) $entry = (string) $this->cookie->repoCodePath;
-
-        $file     = $entry;
-        $repo     = $this->repo->getByID($repoID);
-        $entry    = urldecode($this->repo->decodePath($entry));
-        $revision = str_replace('*', '-', $revision);
-        $lines    = '';
-        if(strpos($entry, '#'))
-        {
-            $bugData = explode('#', $entry);
-            $entry   = $bugData[0];
-            $lines   = $bugData[1];
-            $file    = $this->repo->encodePath($entry);
-        }
-
-        $this->scm->setEngine($repo);
-        $info = $this->scm->info($entry, $revision);
-        $path = $entry ? $info->path : '';
-        if($info->kind == 'dir') $this->locate($this->repo->createLink('browse', "repoID=$repoID&branchID=&objectID=$objectID&path=" . $this->repo->encodePath($path) . "&revision=$revision"));
-
-        $content  = $this->scm->cat($entry, $revision);
-        $entry    = urldecode($entry);
-        $pathInfo = pathinfo($entry);
-        $encoding = empty($encoding) ? 'utf-8' : $encoding;
-        $encoding = strtolower(str_replace('_', '-', $encoding));
-
-        $suffix   = '';
-        if(isset($pathInfo["extension"])) $suffix = strtolower($pathInfo["extension"]);
-        if(!$suffix or (!array_key_exists($suffix, $this->config->repo->program->suffix) and strpos($this->config->repo->images, "|$suffix|") === false)) $suffix = $this->repoZen->isBinary($content, $suffix) ? 'binary' : 'c';
-
-        if(strpos($this->config->repo->images, "|$suffix|") !== false)
-        {
-            $content = base64_encode($content);
-        }
-        elseif($encoding != 'utf-8')
-        {
-            $content = helper::convertEncoding($content, $encoding);
-        }
-
-        $this->view->title       = $this->lang->repo->common . $this->lang->hyphen . $this->lang->repo->view;
-        $this->view->type        = 'view';
-        $this->view->showBug     = $showBug;
-        $this->view->repoID      = $repoID;
-        $this->view->repo        = $repo;
-        $this->view->revision    = base64_encode($revision);
-        $this->view->oldRevision = '';
-        $this->view->file        = $file;
-        $this->view->lines       = $lines;
-        $this->view->entry       = $entry;
-        $this->view->suffix      = $suffix;
-        $this->view->content     = $content ? $content : '';
-        $this->view->pathInfo    = $pathInfo;
-        $this->view->objectID    = $objectID;
-        $this->view->showEditor  = (strpos($this->config->repo->images, "|$suffix|") === false and $suffix != 'binary') ? true : false;
-        $this->view->canReview   = true;
-
-        $this->view->showLinkObject = $showLinkObject;
-        $this->display();
     }
 
     /**
@@ -1778,10 +1683,15 @@ class repo extends control
     public function ajaxGetCommitInfo()
     {
         $repo  = $this->repo->getByID((int)$this->post->repoID);
+        if(empty($repo)) return $this->send(array('result' => 'fail', 'blames' => array()));
         $entry = $this->repo->decodePath($this->post->entry);
 
-        $revision       = $this->post->revision == 'HEAD' ? 'HEAD' : $this->decodeEditorRevision((string)$this->post->revision);
-        $sourceRevision = $this->post->sourceRevision == 'HEAD' ? 'HEAD' : $this->decodeEditorRevision((string)$this->post->sourceRevision);
+        $revision       = (string)$this->post->revision;
+        $sourceRevision = (string)$this->post->sourceRevision;
+        if($revision === '')       $revision       = 'HEAD';
+        if($sourceRevision === '') $sourceRevision = 'HEAD';
+        if($revision !== 'HEAD')       $revision       = $this->decodeEditorRevision($revision);
+        if($sourceRevision !== 'HEAD') $sourceRevision = $this->decodeEditorRevision($sourceRevision);
 
         $this->scm->setEngine($repo);
 
@@ -1804,13 +1714,14 @@ class repo extends control
      */
     protected function decodeEditorRevision(string $revision): string
     {
-        $revision = urldecode($revision);
         if($revision === '') return $revision;
+        if($this->repo->isCommitRevision($revision)) return $revision;
 
         $decoded = helper::safe64Decode($revision);
         if($decoded === false || $decoded === '') return $revision;
+        if(!mb_check_encoding($decoded, 'UTF-8')) return $revision;
 
-        if(helper::safe64Encode($decoded) === $revision || base64_encode($decoded) === $revision) return urldecode($decoded);
+        if(helper::safe64Encode($decoded) === $revision || base64_encode($decoded) === $revision) return $decoded;
 
         return $revision;
     }
@@ -1828,10 +1739,98 @@ class repo extends control
      */
     public function ajaxGetFiles(int $repoID, string $branch = '', string $path = '', string $selectFile = '')
     {
+        if(!$branch)     $branch     = (string)$this->get->branch;
+        if(!$path)       $path       = (string)$this->get->path;
+        if(!$selectFile) $selectFile = (string)$this->get->selectFile;
+
         $repo = $this->repo->getByID($repoID);
-        if($path) $path = helper::safe64Decode($path);
+        if(empty($repo)) return print(json_encode(array()));
+        if($branch)     $branch     = (string)helper::safe64Decode($branch);
+        if($path)       $path       = (string)helper::safe64Decode($path);
+        if($selectFile) $selectFile = (string)helper::safe64Decode($selectFile);
+        if($this->repo->isSvn($repo) && $branch === '') $branch = 'HEAD';
 
         return print(json_encode($this->repoZen->getViewTree($repo, $path, $branch, $selectFile)));
+    }
+
+    /**
+     * 获取 editor-hub 文件内容。
+     * Get editor hub file content.
+     *
+     * @param  int    $repoID
+     * @param  string $branch
+     * @param  string $path
+     * @access public
+     * @return void
+     */
+    public function ajaxGetFileContent(int $repoID, string $branch = '', string $path = '')
+    {
+        if(!$branch) $branch = (string)$this->get->branch;
+        if(!$path)   $path   = (string)$this->get->path;
+
+        $repo = $this->repo->getByID($repoID);
+        if(empty($repo))
+        {
+            http_response_code(404);
+            return print(json_encode(null));
+        }
+
+        if($branch) $branch = (string)helper::safe64Decode($branch);
+        $entry = $path ? helper::safe64Decode($path) : '';
+        if($entry === false) return print(json_encode(null));
+        $entry = trim($entry, '/');
+
+        $this->scm->setEngine($repo);
+        $content = $this->scm->cat($entry, $branch ? $branch : 'HEAD');
+        if($content === false) return print(json_encode(null));
+
+        return print(json_encode($this->repoZen->buildEditorFileData($content, pathinfo($entry, PATHINFO_EXTENSION))));
+    }
+
+    /**
+     * 内联预览代码库文件。
+     * Preview repo file inline.
+     *
+     * @param  int    $repoID
+     * @param  string $branch
+     * @param  string $path
+     * @access public
+     * @return void
+     */
+    public function ajaxGetFilePreview(int $repoID, string $branch = '', string $path = '')
+    {
+        if(!$branch) $branch = (string)$this->get->branch;
+        if(!$path)   $path   = (string)$this->get->path;
+
+        $repo = $this->repo->getByID($repoID);
+        if(empty($repo))
+        {
+            http_response_code(404);
+            return;
+        }
+
+        if($branch) $branch = (string)helper::safe64Decode($branch);
+        $entry = $path ? helper::safe64Decode($path) : '';
+        if($entry === false)
+        {
+            http_response_code(404);
+            return;
+        }
+        $entry = trim($entry, '/');
+
+        $this->scm->setEngine($repo);
+        $content = $this->scm->cat($entry, $branch ? $branch : 'HEAD');
+        if($content === false)
+        {
+            http_response_code(404);
+            return;
+        }
+
+        $suffix = pathinfo($entry, PATHINFO_EXTENSION);
+        helper::header('Content-Type', $this->repoZen->getEditorFileMimeType($suffix));
+        helper::header('Content-Disposition', 'inline');
+        helper::header('X-Content-Type-Options', 'nosniff');
+        helper::end($content);
     }
 
     /**
@@ -1905,6 +1904,9 @@ class repo extends control
     public function ajaxGetBranchesAndTags(int $repoID)
     {
         $repo = $this->repo->getByID($repoID);
+        if(empty($repo)) return print(json_encode(array('branches' => array(), 'tags' => array())));
+        if($this->repo->isSvn($repo)) return print(json_encode(array('branches' => array(), 'tags' => array())));
+
         $scm  = $this->app->loadClass('scm');
         $scm->setEngine($repo);
 
@@ -2407,8 +2409,11 @@ class repo extends control
      */
     public function ajaxGetSpaceMembers(int $spaceID)
     {
+        $space = $this->loadModel('space');
+        if(!$space->canAccess($spaceID)) return print(json_encode(array()));
+
         $users     = $this->loadModel('user')->getPairs('noletter');
-        $spaceUser = $this->loadModel('space')->getSpaceUsers($spaceID);
+        $spaceUser = $space->getSpaceUsers($spaceID);
 
         $userList = array();
         foreach($spaceUser as $user) $userList[] = array('text' => $users[$user], 'value' => $user);
@@ -2476,7 +2481,7 @@ class repo extends control
             $changeFile = $this->repo->encodePath("{$file}#{$begin},{$end}");
             if(empty($v1))
             {
-                $link = $this->repo->createLink('view', "repoID=$repoID&objectID=0&entry={$changeFile}&revision=" . helper::safe64Encode($v2) . "&showBug=1", '', true) . "#L{$begin}";
+                $link = $this->repo->createViewLink($repoID, $file, $v2, 0, array('showBug' => 1, 'onlybody' => 'yes')) . "#L{$begin}";
             }
             else
             {
@@ -2700,58 +2705,45 @@ class repo extends control
      * @access public
      * @return void
      */
-    public function review(int $repoID = 0, string $browseType = '', int $objectID = 0, string $orderBy = 'id_desc', int $recTotal = 0, int $recPerPage = 20, int $pageID = 1)
+    public function review(int $repoID = 0, string $browseType = '', int $objectID = 0, string $orderBy = 'id_desc', int $recTotal = 0, int $recPerPage = 20, int $pageID = 1, int $allRepo = 0)
     {
         /* Save the original $repoID to this variable to check if $repoID is 0. */
-        $isAllRepo = !$repoID;
+        $isAllRepo = !$repoID || $allRepo;
 
         if($repoID) $repoID = $this->repo->saveState($repoID);
         $this->commonAction($repoID, (int)$objectID);
 
-        $firstOpen  = empty($browseType);
-        $browseType = strtolower($browseType ? $browseType : 'assigntome');
-        $this->app->loadLang('bug');
+        $browseType = strtolower($browseType ? $browseType : 'wait');
+        if(!in_array($browseType, array('all', 'wait', 'solved', 'closed', 'converted'))) $browseType = 'wait';
         $this->repoZen->setBackSession('list', true);
 
         /* Load pager. */
         $this->app->loadClass('pager', true);
         $pager = new pager($recTotal, $recPerPage, $pageID);
 
-        $bugs = $this->repo->getBugsByRepo($repoID, $browseType, $objectID, array(), $orderBy, $pager);
-        if($firstOpen && empty($bugs)) return $this->locate(inLink('review', "repoID={$repoID}&browseType=all"));
-
-        $repo = $this->repo->getById($repoID);
-        $revisions = array();
-        foreach($bugs as $bug)
-        {
-            $revisions[] = $bug->v2;
-            if(!empty($bug->v1)) $revisions[] = $bug->v1;
-        }
-        $this->view->historys = $this->dao->select('revision,commit')->from(TABLE_REPOHISTORY)->where('revision')->in($revisions)->beginIF($repoID)->andWhere('repo')->eq($repoID)->fi()->fetchPairs('revision', 'commit');
+        $manualIssues = $this->loadModel('codescan')->getManualIssues(0, $repoID, $pager, $browseType);
+        $repo         = $repoID ? $this->repo->getById($repoID) : null;
 
         if($this->app->tab == 'execution') $this->view->executionID = $objectID;
 
         $repoList  = $this->loadModel('repo')->getList($objectID);
         $repoPairs = array();
-        foreach($repoList as $repo)
+        foreach($repoList as $repoItem)
         {
-            $repoPairs[$repo->id] = $repo->name;
+            $repoPairs[$repoItem->id] = $repoItem->name;
         }
 
-        foreach($bugs as $bug) $bug->type = $bug->repoType ? $bug->repoType : $bug->type;
-
-        $this->view->allRepo    = $isAllRepo;
-        $this->view->repoPairs  = $repoPairs;
-        $this->view->repos      = $this->repo->getList($objectID);
-        $this->view->orderBy    = $orderBy;
-        $this->view->repoID     = $repoID;
-        $this->view->objectID   = $objectID;
-        $this->view->repo       = $repo;
-        $this->view->bugs       = $bugs;
-        $this->view->pager      = $pager;
-        $this->view->users      = $this->loadModel('user')->getPairs('noletter');
-        $this->view->title      = $this->lang->repo->review;
-        $this->view->browseType = $browseType;
+        $this->view->allRepo      = $isAllRepo;
+        $this->view->repoPairs    = $repoPairs;
+        $this->view->repos        = $this->repo->getList($objectID);
+        $this->view->orderBy      = $orderBy;
+        $this->view->repoID       = $repoID;
+        $this->view->objectID     = $objectID;
+        $this->view->repo         = $repo;
+        $this->view->manualIssues = $manualIssues;
+        $this->view->pager        = $pager;
+        $this->view->title        = $this->lang->repo->reviewAction;
+        $this->view->browseType   = $browseType;
         $this->display();
     }
 
@@ -3034,11 +3026,11 @@ class repo extends control
 
         /* set query */
         $query = new stdClass();
-        $query->begin = '';
-        $query->end = '';
+        $query->begin     = '';
+        $query->end       = '';
         $query->committer = '';
-        $query->commit = !empty($search) ? $search : '';
-        $commits    = $this->repo->getCommits($repo, '', $branchID, 'dir', $pager, '', '', $query);
+        $query->commit    = !empty($search) ? $search : '';
+        $commits          = $this->repo->getCommits($repo, '', $branchID, 'dir', $pager, '', '', $query);
 
         /* packaging commits */
         $retCommits = array();
@@ -3048,7 +3040,7 @@ class repo extends control
             {
                 $shortID      = substr($item->revision, 0, 10);
                 $commitDate   = isset($item->committed_date) ? date('Y-m-d H:i:s', strtotime($item->committed_date)) : '';
-                $commitDetail = sprintf($this->lang->repo->commitDetail, "{$shortID} {$item->message}", $commitDate, $item->committer);
+                $commitDetail = sprintf($this->lang->repo->commitDetail, "{$shortID} {$item->title}", $commitDate, $item->committer);
                 array_push($retCommits, [
                     'text'  => array('html' => "<div class='tagCommit font-mono' title='{$commitDetail}'><div class='commit'>" . $shortID . "</div><div class='message'>" . $item->message . "</div></div>"),
                     'value' => $item->revision,
@@ -3195,8 +3187,162 @@ class repo extends control
     {
         if(empty($fromRevision) || empty($toRevision)) return '';
 
-        $fromRevision = helper::safe64Decode($fromRevision);
-        $toRevision   = helper::safe64Decode($toRevision);
-        echo $this->loadModel('gitfox')->apiGetRepoDiffs($repoID, $fromRevision, $toRevision);
+        $fromRevision = urldecode(helper::safe64Decode($fromRevision));
+        $toRevision   = urldecode(helper::safe64Decode($toRevision));
+
+        while(ob_get_level()) ob_end_clean();
+        helper::header('Content-Type', 'text/plain; charset=utf-8');
+        $this->loadModel('gitfox')->streamRepoDiffs($repoID, $fromRevision, $toRevision);
+    }
+
+    /**
+     * 流式获取单个提交的diff。
+     * Stream the diff of a single commit.
+     *
+     * @param  int    $repoID
+     * @param  string $revision
+     * @access public
+     * @return void
+     */
+    public function ajaxGetCommitDiff(int $repoID, string $revision)
+    {
+        if(empty($revision)) return '';
+
+        $revision = urldecode(helper::safe64Decode($revision));
+
+        while(ob_get_level()) ob_end_clean();
+        helper::header('Content-Type', 'text/plain; charset=utf-8');
+        $this->loadModel('gitfox')->streamCommitDiff($repoID, $revision);
+    }
+
+    /**
+     * 创建缺陷。
+     * Create issue.
+     *
+     * @param  int $repoID
+     * @access public
+     * @return void
+     */
+    public function addIssue(int $repoID)
+    {
+        if(!empty($_POST))
+        {
+            $formData = form::data($this->config->repo->form->addIssue)
+                ->add('repoID', $repoID)
+                ->add('createdBy', $this->app->user->account)
+                ->add('scanMethod', 'manual')
+                ->get();
+            $ref      = $this->post->ref ? trim((string)$this->post->ref) : '';
+            $commitID = $this->post->commitID ? trim((string)$this->post->commitID) : '';
+            if($ref !== '')      $formData->repoBranch = $ref;
+            if($commitID !== '') $formData->commit     = $commitID;
+
+            $formData->title    = $this->repoZen->generateTitleFromSteps($formData->content); ;
+            $formData->issueKey = time();
+
+            $issueID = $this->loadModel('codescan')->createIssue($formData);
+            if(dao::isError()) return $this->send(array('result' => 'fail', 'message' => dao::getError()));
+
+            $ppmID       = zget($formData, 'ppmID', 0);
+            $actionExtra = '';
+            if(!empty($ppmID))
+            {
+                $link        = $this->createLink('ppm', "view", "ppmID={$ppmID}&type=files");
+                $location    = sprintf($this->lang->repo->ppmLocation, $ppmID);
+                $actionExtra = html::a($link, $location, '', "class='iframe'");
+            }
+            $this->loadModel('action')->create('scanissue', $issueID, 'created', '', $actionExtra);
+
+            $issue = $this->codescan->processIssueData($this->codescan->getIssueByID($issueID));
+            $user  = $this->loadModel('user')->getListByAccounts(array($issue->createdBy), 'account');
+            $issue->user    = zget($user, $issue->createdBy);
+            $issue->content = empty($issue->content) ? '' : htmlspecialchars_decode($issue->content);
+
+            $issueList = $this->repoZen->buildIssueActions(array($issue));
+            $this->sendSuccess(array('data' => reset($issueList)));
+        }
+
+        return $this->send(array('result' => 'success', 'data' => array()));
+    }
+
+    /**
+     * 获取问题列表。
+     * Ajax get issues.
+     *
+     * @param  int $repoID
+     * @param  int $ppmID
+     * @access public
+     * @return void
+     */
+    public function ajaxGetIssues(int $repoID = 0, int $ppmID = 0)
+    {
+        $issues = $this->loadModel('codescan')->getIssues($repoID, $ppmID);
+        $users  = empty($issues) ? array() : array_column($issues, 'createdBy');
+        $users  = $this->loadModel('user')->getListByAccounts($users, 'account');
+
+        $issueList = array();
+        foreach($issues as $issue)
+        {
+            if(!in_array($issue->status, array('wait', 'solved'))) continue;
+            $issue = $this->codescan->processIssueData($issue);
+            $issue->content = empty($issue->content) ? '' : htmlspecialchars_decode($issue->content);
+
+            if(!empty($issue->createdBy) && isset($users[$issue->createdBy]))
+            {
+                $issue->user = zget($users, $issue->createdBy, array());
+            }
+            $issueList[] = $issue;
+        }
+        $issueList = $this->repoZen->buildIssueActions($issueList);
+
+        $this->send(array('result' => 'success', 'data' => $issueList));
+    }
+
+    /**
+     * 获取问题详情。
+     * Ajax get issue.
+     *
+     * @param  int    $issueID
+     * @access public
+     * @return void
+     */
+    public function ajaxGetIssue(int $issueID = 0)
+    {
+        $issue = $this->loadModel('codescan')->getIssueByID($issueID);
+        if(empty($issue)) return $this->send(array('result' => 'fail', 'message' => $this->lang->notFound));
+
+        $issue = $this->codescan->processIssueData($issue);
+        $user = $this->loadModel('user')->getListByAccounts(array($issue->createdBy), 'account');
+        $issue->user    = zget($user, $issue->createdBy);
+        $issue->content = empty($issue->content) ? '' : htmlspecialchars_decode($issue->content);
+
+        $issueList = $this->repoZen->buildIssueActions(array($issue));
+        $this->send(array('result' => 'success', 'data' => reset($issueList)));
+    }
+
+    /**
+     * 下载diff.
+     * Download diff.
+     *
+     * @param  int $repoID
+     * @param  string $fromRevision
+     * @param  string $toRevision
+     * @param  string $filePath
+     * @access public
+     * @return void
+     */
+    public function ajaxDownloadDiff(int $repoID, string $fromRevision, string $toRevision, string $filePath = '')
+    {
+        $fromRevision = urldecode(helper::safe64Decode($fromRevision));
+        $toRevision   = urldecode(helper::safe64Decode($toRevision));
+        $filePath     = $this->repo->decodePath($filePath);
+        $files        = array(array('path' => $filePath));
+
+        $diffContent = $this->loadModel('gitfox')->apiGetRepoDiffs($repoID, $fromRevision, $toRevision, $files);
+
+        $fileName  = substr($fromRevision, 0, 7) . ".." . substr($toRevision, 0, 7) . ".patch";
+        $extension = strpos($fileName, '.') ? strrchr($fileName, '.') : '';
+        $extension = ltrim($extension, '.');
+        $this->fetch('file', 'sendDownHeader', array("fileName" => $fileName, "fileType" => $extension, "content" => $diffContent));
     }
 }

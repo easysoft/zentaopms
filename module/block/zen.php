@@ -419,11 +419,13 @@ class blockZen extends block
 
         $usageDays = '';
         $dateUsed  = $this->loadModel('admin')->genDateUsed();
+        $isZh      = strpos($this->app->getClientLang(), 'zh') !== false;
+        $monthDesc = $isZh ? $this->lang->number . $this->lang->month : $this->lang->month;
         if(!empty($dateUsed->year))  $usageDays .= $dateUsed->year  . ' ' . $this->lang->year  . ' ';
-        if(!empty($dateUsed->month)) $usageDays .= $dateUsed->month . ' ' . $this->lang->month . ' ';
+        if(!empty($dateUsed->month)) $usageDays .= $dateUsed->month . ' ' . $monthDesc . ' ';
         if(!empty($dateUsed->day))   $usageDays .= $dateUsed->day   . ' ' . $this->lang->day   . ' ';
         if(!$usageDays) $usageDays = "0 {$this->lang->day}";
-        if(strpos($this->app->getClientLang(), 'zh') !== false) $usageDays = str_replace(' ', '', $usageDays);
+        if($isZh) $usageDays = str_replace(' ', '', $usageDays);
 
         /* GitFox独立版本不存在任务相关功能，欢迎总览区域展示代码评审相关的统计数据。 */
         if($this->config->edition == 'gitfox' || $this->config->vision == 'gitfox')
@@ -749,7 +751,12 @@ class blockZen extends block
             ->beginIF(!$this->app->user->admin)->andWhere('t1.product')->in($this->app->user->view->products)->fi()
             ->beginIF(!$this->app->user->admin)->andWhere('t1.execution')->in($this->app->user->view->sprints)->fi()
             ->andWhere('t1.product = t5.product')
-            ->beginIF($block->params->type != 'all')->andWhere('t1.status')->eq($block->params->type)->fi()
+            ->beginIF($block->params->type != 'all' && $block->params->type != 'myinvolved')->andWhere('t1.status')->eq($block->params->type)->fi()
+            ->beginIF($block->params->type == 'myinvolved')
+            ->andWhere('t1.owner', true)->eq($this->app->user->account)
+            ->orWhere("FIND_IN_SET('{$this->app->user->account}', t1.members)")
+            ->markRight(1)
+            ->fi()
             ->orderBy('t1.id desc')
             ->beginIF($this->viewType != 'json')->limit((int)$block->params->count)->fi()
             ->fetchAll();
@@ -1243,9 +1250,9 @@ class blockZen extends block
         $execution   = $executions[$executionID];
 
         $this->loadModel('metric');
-        $estimateGroup       = $this->metric->getResultByCodeWithArray('estimate_of_task_in_execution',              array('execution' => $executionID), 'cron'); // 从度量项获取执行的预计工时。
-        $consumeGroup        = $this->metric->getResultByCodeWithArray('consume_of_task_in_execution',               array('execution' => $executionID), 'cron'); // 从度量项获取执行的消耗工时。
-        $leftGroup           = $this->metric->getResultByCodeWithArray('left_of_task_in_execution',                  array('execution' => $executionID), 'cron'); // 从度量项获取执行的剩余工时。
+        $estimateGroup       = $this->metric->getResultByCodeWithArray('estimate_of_task_in_execution',              array('execution' => $executionID), 'cron', null, $this->config->vision); // 从度量项获取执行的预计工时。
+        $consumeGroup        = $this->metric->getResultByCodeWithArray('consume_of_task_in_execution',               array('execution' => $executionID), 'cron', null, $this->config->vision); // 从度量项获取执行的消耗工时。
+        $leftGroup           = $this->metric->getResultByCodeWithArray('left_of_task_in_execution',                  array('execution' => $executionID), 'cron', null, $this->config->vision); // 从度量项获取执行的剩余工时。
         $developedStoryGroup = $this->metric->getResultByCodeWithArray('count_of_developed_story_in_execution',      array('execution' => $executionID), 'cron'); // 从度量项获取执行的已完成需求。
         $totalStoryGroup     = $this->metric->getResultByCodeWithArray('count_of_story_in_execution',                array('execution' => $executionID), 'cron'); // 从度量项获取执行的总需求数量。
         $yesterday           = strtotime("-1 day");
@@ -1728,7 +1735,12 @@ class blockZen extends block
             ->beginIF(!$this->app->user->admin)->andWhere('t1.execution')->in($this->app->user->view->sprints)->fi()
             ->andWhere('t1.project')->eq($this->session->project)->fi()
             ->andWhere('t1.product = t5.product')
-            ->beginIF($block->params->type != 'all')->andWhere('t1.status')->eq($block->params->type)->fi()
+            ->beginIF($block->params->type != 'all' && $block->params->type != 'myinvolved')->andWhere('t1.status')->eq($block->params->type)->fi()
+            ->beginIF($block->params->type == 'myinvolved')
+            ->andWhere('t1.owner', true)->eq($this->app->user->account)
+            ->orWhere("FIND_IN_SET('{$this->app->user->account}', t1.members)")
+            ->markRight(1)
+            ->fi()
             ->orderBy('t1.id desc')
             ->beginIF($this->viewType != 'json')->limit((int)$block->params->count)->fi()
             ->fetchAll();
@@ -2190,10 +2202,13 @@ class blockZen extends block
         {
             foreach($executions as $execution)
             {
-                $execution->totalEstimate  = !empty($execution->hours) ? $execution->hours->totalEstimate : 0;
-                $execution->totalLeft      = !empty($execution->hours) ? $execution->hours->totalLeft : 0;
-                $execution->progress       = !empty($execution->hours) ? $execution->hours->progress : 0;
-                $execution->burns          = !empty($execution->burns) ? join(',', $execution->burns) : array();
+                if(!empty($execution->hours) && is_object($execution->hours))
+                {
+                    $execution->totalEstimate = $execution->hours->totalEstimate;
+                    $execution->totalLeft     = $execution->hours->totalLeft;
+                    $execution->progress      = $execution->hours->progress;
+                }
+                $execution->burns = !empty($execution->burns) ? join(',', $execution->burns) : array();
             }
         }
         $this->view->executions = $executions ? $executions : array();
@@ -2243,7 +2258,7 @@ class blockZen extends block
 
         if(common::hasPriv('todo',  'view'))                                                                      $hasViewPriv['todo']        = true;
         if(common::hasPriv('demand', 'view') && $this->config->edition == 'ipd' && $this->config->vision == 'or') $hasViewPriv['demand']      = true;
-        if((common::hasPriv('task',  'view') && $this->config->vision == 'rnd') || (common::hasPriv('researchtask', 'view') && $this->config->vision == 'or')) $hasViewPriv['task'] = true;
+        if(common::hasPriv('task',  'view') || (common::hasPriv('researchtask', 'view') && $this->config->vision == 'or')) $hasViewPriv['task'] = true;
         if(common::hasPriv('story', 'view') && $this->config->vision != 'lite')                                   $hasViewPriv['story']       = true;
         if($this->config->URAndSR && common::hasPriv('story', 'view') && $this->config->vision != 'lite')         $hasViewPriv['requirement'] = true;
         if($this->config->enableER && common::hasPriv('story', 'view') && $this->config->vision != 'lite')        $hasViewPriv['epic']        = true;
@@ -2332,18 +2347,22 @@ class blockZen extends block
                 {
                     if(in_array($task->status, array('closed', 'cancel'))) unset($objects[$k]);
                     if($task->deadline) $task->deadline = date('m-d', strtotime($task->deadline));
-                    $task->estimate .= 'h';
-                    $task->left     .= 'h';
+                    $task->estimate = helper::formatEffort((float)$task->estimate);
+                    $task->left     = helper::formatEffort((float)$task->left);
                 }
                 if($limitCount > 0) $objects = array_slice($objects, 0, $limitCount);
             }
 
-            if($objectType == 'story')
+            if($objectType == 'story' || $objectType == 'requirement')
             {
                 foreach($objects as $key => $story)
                 {
-                    $story->isShadowProduct = isset($shadowProducts[$story->product]) ? 1 : 0;
-                    $story->storyType       = $story->type;
+                    if($objectType == 'story')
+                    {
+                        $story->isShadowProduct = isset($shadowProducts[$story->product]) ? 1 : 0;
+                        $story->storyType       = $story->type;
+                    }
+                    $story->estimate = helper::formatHours((float)$story->estimate) . $this->config->hourUnit;
                 }
             }
 

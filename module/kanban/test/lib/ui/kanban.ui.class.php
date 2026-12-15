@@ -66,6 +66,7 @@ class kanbanTester extends tester
     public function closeKanban()
     {
         $form = $this->initForm('kanban', 'space', ['browseType' => 'cooperation'], 'appIframe-kanban');
+        $form->dom->showClosed->click();
         $form->dom->moreBtn->click();
         $form->dom->btn($this->lang->kanban->close)->click();
         $form->wait(2);

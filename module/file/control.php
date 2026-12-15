@@ -69,6 +69,7 @@ class file extends control
         $_FILES = validater::filterFiles();
 
         /* extra 只允许空值或 editor，editor 由文档应用(docApp)编辑器图片上传使用，禁止客户端写入其他值。Only allow empty or editor extra. */
+        if($this->app->apiVersion == 'v2' && empty($extra)) $extra = zget($this->app->rawGet, 'extra', '');
         if(!in_array($extra, array('', 'editor'))) $extra = '';
 
         $file = $this->file->getUpload($field);
@@ -76,6 +77,18 @@ class file extends control
         if(!isset($file[0]) or strpos(",{$this->config->file->allowed},", ",{$file[0]['extension']},") === false) return $this->send(array('result' => 'fail', 'message' => $this->lang->file->errorFileFormat));
 
         $file = $file[0];
+        if($objectType || $objectID)
+        {
+            $objectTable  = zget($this->config->objectTables, $objectType, '');
+            $targetObject = $objectTable ? $this->dao->findById($objectID)->from($objectTable)->fetch() : false;
+            $targetFile   = new stdclass();
+            $targetFile->objectType = $objectType;
+            $targetFile->objectID   = $objectID;
+            $targetFile->extra      = $extra;
+            $targetFile->addedBy    = $this->app->user->account;
+            if(empty($targetObject) || !$this->file->checkPriv($targetFile)) return $this->send(array('result' => 'fail', 'message' => $this->lang->file->accessDenied));
+        }
+
         if($file)
         {
             if($file['size'] == 0)
@@ -158,7 +171,7 @@ class file extends control
         /* Unset the menu. */
         if(!empty($this->lang->{$this->app->tab}->menu)) $this->lang->{$this->app->tab}->menu = array();
 
-        if(!$this->file->checkPriv($file))
+        if(!$this->file->checkPriv($file, true))
         {
             if(isInModal()) return $this->send(array('result' => 'success', 'message' => $this->lang->file->accessDenied, 'closeModal' => true, 'load' => true));
             return $this->send(array('result' => 'success', 'message' => $this->lang->file->accessDenied, 'load' => helper::createLink('my', 'index')));
@@ -334,6 +347,7 @@ class file extends control
             }
             if(!$canDelete) return $this->send(array('result' => 'fail',  'message' => $this->lang->file->accessDenied));
 
+            $this->loadModel('search')->deleteIndex('file', $fileID);
             $this->dao->delete()->from(TABLE_FILE)->where('id')->eq($fileID)->exec();
             $this->loadModel('action')->create($file->objectType, $file->objectID, 'deletedFile', '', $extra=$file->title);
 
@@ -384,6 +398,10 @@ class file extends control
      */
     public function edit(int $fileID)
     {
+        $file = $this->file->getById($fileID);
+        if(empty($file)) return $this->send(array('result' => 'fail', 'code' => 404, 'message' => $this->lang->file->fileNotFound));
+        if(!$this->file->checkPriv($file)) return $this->send(array('result' => 'fail', 'message' => $this->lang->file->accessDenied));
+
         if($_POST)
         {
             $result = $this->fileZen->updateFileName($fileID);
@@ -398,7 +416,6 @@ class file extends control
 
         if($this->app->clientDevice == 'mobile')
         {
-            $file = $this->file->getById($fileID);
             if(strrpos($file->title, '.') !== false)
             {
                 /* Fix the file name exe.exe */
@@ -527,6 +544,7 @@ class file extends control
      * Read file.
      *
      * @param  int    $fileID
+     * @param  int    $stream
      * @access public
      * @return void
      */
@@ -535,14 +553,31 @@ class file extends control
         if(!($this->app->company->guest and $this->app->user->account == 'guest') and !$this->loadModel('user')->isLogon()) return print(js::locate($this->createLink('user', 'login')));
 
         $file = $this->file->getById($fileID);
-        if(empty($file) or !$this->file->fileExists($file)) return $this->send(array('result' => 'fail', 'message' => $this->lang->file->fileNotFound, 'load' => helper::createLink('my', 'index'), 'closeModal' => true));
-        if(!$this->file->checkPriv($file)) return $this->send(array('result' => 'fail', 'load' => array('alert' => $this->lang->file->accessDenied, 'locate' => helper::createLink('my', 'index')), 'closeModal' => true));
+        if(empty($file) or !$this->file->fileExists($file))
+        {
+            if($this->app->apiVersion == 'v2')
+            {
+                http_response_code(404);
+                return $this->sendError($this->lang->file->fileNotFound);
+            }
+            return $this->send(array('result' => 'fail', 'message' => $this->lang->file->fileNotFound, 'load' => helper::createLink('my', 'index'), 'closeModal' => true));
+        }
+        if(!$this->file->checkPriv($file, true))
+        {
+            if($this->app->apiVersion == 'v2')
+            {
+                http_response_code(403);
+                return $this->sendError($this->lang->file->accessDenied);
+            }
+            return $this->send(array('result' => 'fail', 'load' => array('alert' => $this->lang->file->accessDenied, 'locate' => helper::createLink('my', 'index')), 'closeModal' => true));
+        }
 
         $obLevel = ob_get_level();
         for($i = 0; $i < $obLevel; $i++) ob_end_clean();
 
         $mime = (isset($file->extension) and in_array($file->extension, $this->config->file->imageExtensions)) ? "image/{$file->extension}" : $this->config->file->mimes['default'];
         if(!$stream) helper::header('Content-type', $mime);
+        elseif($this->app->apiVersion == 'v2') helper::header('Content-type', 'text/plain; charset=UTF-8');
 
         $cacheMaxAge = 10 * 365 * 24 * 3600;
         helper::header('Cache-Control', "private, max-age=$cacheMaxAge");
@@ -592,9 +627,19 @@ class file extends control
             }
             if($file)
             {
+                if(!$this->file->checkPriv($file, true))
+                {
+                    if($this->app->apiVersion == 'v2')
+                    {
+                        http_response_code(403);
+                        return $this->sendError($this->lang->file->accessDenied);
+                    }
+                    return $this->send(array('result' => 'fail', 'message' => $this->lang->file->accessDenied));
+                }
+
                 if($this->viewType === 'json')
                 {
-                    $this->send(array('result' => 'success', 'file' => array('id' => $file->id, 'title' => $file->title, 'extension' => $file->extension, 'size' => $file->size, 'realPath' => $file->realPath, 'gid' => $file->gid, 'addedBy' => $file->addedBy, 'addedDate' => $file->addedDate, 'objectType' => $file->objectType, 'objectID' => $file->objectID)));
+                    $this->send(array('result' => 'success', 'file' => array('id' => $file->id, 'title' => $file->title, 'extension' => $file->extension, 'size' => $file->size, 'gid' => $file->gid, 'addedBy' => $file->addedBy, 'addedDate' => $file->addedDate, 'objectType' => $file->objectType, 'objectID' => $file->objectID)));
                     return;
                 }
 
@@ -609,6 +654,15 @@ class file extends control
         if(!empty($title)) $title = urldecode(base64_decode($title));
         $file = $this->file->query($objectType, $objectID, $title, $extra);
         if(empty($file)) return $this->send(array('result' => 'fail', 'message' => $this->lang->file->fileNotFound, 'load' => helper::createLink('my', 'index'), 'closeModal' => true));
+        if(!$this->file->checkPriv($file, true))
+        {
+            if($this->app->apiVersion == 'v2')
+            {
+                http_response_code(403);
+                return $this->sendError($this->lang->file->accessDenied);
+            }
+            return $this->send(array('result' => 'fail', 'message' => $this->lang->file->accessDenied));
+        }
 
         if($this->viewType === 'json')
         {
@@ -718,12 +772,12 @@ class file extends control
         if($file->objectType == 'doc')
         {
             if(!common::hasPriv('doc', 'view')) return false;
-            return $this->file->checkPriv($file);
+            return $this->file->checkPriv($file, true);
         }
 
-        if($mode == 'download') return common::hasPriv('file', 'download') && $this->file->checkPriv($file);
+        if($mode == 'download') return common::hasPriv('file', 'download') && $this->file->checkPriv($file, true);
 
-        return common::hasPriv('file', 'preview') && $this->file->checkPriv($file);
+        return common::hasPriv('file', 'preview') && $this->file->checkPriv($file, true);
     }
 
     /**
@@ -737,7 +791,7 @@ class file extends control
         if(!($this->app->company->guest and $this->app->user->account == 'guest') and !$this->loadModel('user')->isLogon()) return print(js::locate($this->createLink('user', 'login')));
 
         if(empty($file) or !$this->file->fileExists($file)) return $this->send(array('result' => 'fail', 'message' => $this->lang->file->fileNotFound, 'load' => helper::createLink('my', 'index'), 'closeModal' => true));
-        if(!$this->file->checkPriv($file)) return $this->send(array('result' => 'fail', 'load' => array('alert' => $this->lang->file->accessDenied, 'locate' => helper::createLink('my', 'index')), 'closeModal' => true));
+        if(!$this->file->checkPriv($file, true)) return $this->send(array('result' => 'fail', 'load' => array('alert' => $this->lang->file->accessDenied, 'locate' => helper::createLink('my', 'index')), 'closeModal' => true));
 
         $obLevel = ob_get_level();
         for($i = 0; $i < $obLevel; $i++) ob_end_clean();
@@ -797,7 +851,6 @@ class file extends control
         {
             $finfo = finfo_open(FILEINFO_MIME_TYPE);
             $mime = finfo_file($finfo, $file->realPath);
-            finfo_close($finfo);
             if($mime && $mime !== 'application/octet-stream') return $mime;
         }
 

@@ -153,8 +153,10 @@ class testcaseModel extends model
                 ->leftJoin(TABLE_CASE)->alias('t2')->on('t1.case = t2.id')
                 ->leftJoin(TABLE_STORY)->alias('t3')->on('t2.story = t3.id')
                 ->leftJoin(TABLE_MODULE)->alias('t4')->on('t2.module = t4.id')
+                ->leftJoin(TABLE_PRODUCT)->alias('t5')->on('t2.product = t5.id')
                 ->where('t1.project')->eq($executionID)
                 ->andWhere('t2.deleted')->eq('0')
+                ->andWhere('t5.deleted')->eq('0')
                 ->andWhere('t3.version > t2.`storyVersion`')
                 ->andWhere("t3.status")->eq('active')
                 ->beginIF($productID)->andWhere('t1.product')->eq($productID)->fi()
@@ -171,8 +173,10 @@ class testcaseModel extends model
         $cases = $this->dao->select('distinct t1.*, t2.*')->from(TABLE_PROJECTCASE)->alias('t1')
             ->leftJoin(TABLE_CASE)->alias('t2')->on('t1.case = t2.id')
             ->leftJoin(TABLE_MODULE)->alias('t3')->on('t2.module = t3.id')
+            ->leftJoin(TABLE_PRODUCT)->alias('t5')->on('t2.product = t5.id')
             ->where('t1.project')->eq($executionID)
             ->andWhere('t2.deleted')->eq('0')
+            ->andWhere('t5.deleted')->eq('0')
             ->beginIF($browseType != 'all' && $browseType != 'byModule')->andWhere('t2.status')->eq($browseType)->fi()
             ->beginIF($productID)->andWhere('t1.product')->eq($productID)->fi()
             ->beginIF($productID && $branchID !== 'all')->andWhere('t2.branch')->eq($branchID)->fi()
@@ -389,6 +393,7 @@ class testcaseModel extends model
         /* Search criteria under compatible project. */
         $sql = $this->dao->select('DISTINCT t1.*,t3.title as `storyTitle`')->from(TABLE_CASE)->alias('t1');
         if($this->app->tab == 'project') $sql->leftJoin(TABLE_PROJECTCASE)->alias('t2')->on('t1.id = t2.case');
+        $sql->leftJoin(TABLE_PRODUCT)->alias('t4')->on('t1.product = t4.id');
         $sql->leftJoin(TABLE_STORY)->alias('t3')->on('t1.story = t3.id');
         return $sql->where($caseQuery)
             ->beginIF($this->app->tab == 'project' && $this->config->systemMode == 'ALM')->andWhere('t2.project')->eq($this->session->project)->fi()
@@ -397,6 +402,7 @@ class testcaseModel extends model
             ->beginIF($auto == 'auto' || $auto == 'unit')->andWhere('t1.auto')->eq($auto)->fi()
             ->beginIF($auto != 'auto' && $auto != 'unit')->andWhere('t1.auto')->ne('unit')->fi()
             ->andWhere('t1.deleted')->eq('0')
+            ->andWhere('t4.deleted')->eq('0')
             ->orderBy($orderBy)
             ->page($pager, 't1.id')
             ->fetchAll('id', false);
@@ -2284,22 +2290,6 @@ class testcaseModel extends model
     }
 
     /**
-     * 获取 xmind 文件内容。
-     * Get xmind file content.
-     *
-     * @param  string $fileName
-     * @access public
-     * @return string
-     */
-    public function getXmindImport(string $fileName): string
-    {
-        $xmlNode  = simplexml_load_file($fileName);
-        $testData = $this->xmlToArray($xmlNode);
-
-        return json_encode($testData);
-    }
-
-    /**
      * 保存 xmind 文件内容。
      * Save xmind file content to database.
      *
@@ -2610,10 +2600,10 @@ class testcaseModel extends model
      *
      * @param  object  $xml
      * @param  array   $options
-     * @access private
+     * @access public
      * @return array
      */
-    private function xmlToArray(object $xml, array $options = array()): array
+    public function xmlToArray(object $xml, array $options = array()): array
     {
         $defaults = array(
             'namespaceRecursive' => false, // Get XML doc namespaces recursively
@@ -3128,7 +3118,13 @@ class testcaseModel extends model
         }
 
         $testtaskCases = $this->dao->select('id')->from(TABLE_TESTRUN)->where('case')->eq($caseID)->andWhere('task')->ne(0)->fetchPairs();
-        if(!empty($testtaskCases)) $this->dao->update(TABLE_TESTRUN)->set('`caseVersion`')->eq($version)->where('id')->in($testtaskCases)->exec();
+        if(!empty($testtaskCases))
+        {
+            $this->dao->update(TABLE_TESTRUN)
+                ->set('`caseVersion`')->eq($version)
+                ->where('id')->in($testtaskCases)
+                ->exec();
+        }
 
         $testsuiteCases = $this->dao->select('id')->from(TABLE_SUITECASE)->where('case')->eq($caseID)->andWhere('suite')->ne(0)->fetchPairs();
         if(!empty($testsuiteCases)) $this->dao->update(TABLE_SUITECASE)->set('`caseVersion`')->eq($version)->where('id')->in($testsuiteCases)->exec();

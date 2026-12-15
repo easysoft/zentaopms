@@ -91,10 +91,11 @@ class aiModel extends model
      * 获取数据源列表。
      * Get data source list.
      *
+     * @param  array $selectedFields  Prompt source fields grouped by object.
      * @access public
      * @return array
      */
-    public function getDataSource(): array
+    public function getDataSource(array $selectedFields = array()): array
     {
         $dataSource = array();
         $fieldCache = array();
@@ -121,11 +122,29 @@ class aiModel extends model
         }
 
         $hasWorkflowField = !empty($this->workflowfield) && method_exists($this->workflowfield, 'getList');
+        $moduleFields     = $this->config->ai->moduleFields;
+        if($this->config->edition == 'open' && !$hasWorkflowField)
+        {
+            /* Resolve the saved prompt's input fields from the built-in module labels. */
+            foreach($selectedFields as $module => $fields)
+            {
+                if(!empty($moduleFields[$module]) || empty($this->lang->ai->moduleList[$module])) continue;
+
+                $sourceModule = zget($moduleMap, $module, $module);
+                $labels       = $this->lang->ai->moduleList[$module] + $this->getFormFieldLabels($sourceModule);
+                $labels       = array_intersect_key($labels, array_flip($fields));
+                unset($labels['common'], $labels['deleted'], $labels['version'], $labels['subStatus']);
+
+                $moduleFields[$module] = array_keys($labels);
+                $this->lang->ai->moduleList[$module] += $labels;
+            }
+        }
+
         foreach($moduleGroup as $group => $modules)
         {
             foreach($modules as $module)
             {
-                $dataSource[$group][$module] = zget($this->config->ai->moduleFields, $module, array());
+                $dataSource[$group][$module] = zget($moduleFields, $module, array());
                 if(!empty($dataSource[$group][$module])) continue;
                 if(!$hasWorkflowField) continue;
 
@@ -162,9 +181,55 @@ class aiModel extends model
                 $fieldCache[$cacheKey]       = $fields;
                 $dataSource[$group][$module] = $fields;
             }
+
+            $this->applyStoryTypeFieldLabels($group);
         }
 
         return $dataSource;
+    }
+
+    #region
+    # 入参：$group（数据源分组，来自 config->ai->moduleGroup 的键，epic 或 requirement）
+    # 权限：无（内部方法）
+    # 参照：storyModel::replaceURLang（按需求类型替换 SRCommon）
+    # 处理流程（伪代码）：
+    #   if($group 不是 epic/requirement) return;
+    #   $storyLabels = moduleList.story; 空则 return;
+    #   $replacement = requirement 用 URCommon，epic 用 ERCommon，空则 epic 再取 epic->common;
+    #   $labels['common'] = $replacement;
+    #   其余字符串字段：SRCommon 为空则原样复制，否则 str_replace(SRCommon, replacement);
+    #   moduleList[$group] = $labels;
+    #   副作用：只改当前请求的语言项，不写库。
+    # 边界：story 文案不存在或 SRCommon 为空 -> 不替换字段名，对象名仍写入 replacement。
+    # 前端：设置输入字段页通过 moduleList 读取对象名和字段名。
+    #endregion
+    /**
+     * 为业务需求和用户需求复制需求字段文案。
+     * Copy story field labels for epic and requirement.
+     *
+     * @param  string $group
+     * @access protected
+     * @return void
+     */
+    protected function applyStoryTypeFieldLabels(string $group): void
+    {
+        if(!in_array($group, array('epic', 'requirement'), true)) return;
+
+        $storyLabels = $this->lang->ai->moduleList['story'] ?? array();
+        if(empty($storyLabels) || !is_array($storyLabels)) return;
+
+        $replacement = $group == 'requirement' ? ($this->lang->URCommon ?? '') : ($this->lang->ERCommon ?? '');
+        if($replacement === '' && $group != 'requirement') $replacement = $this->lang->epic->common ?? '';
+        $sourceName  = (string)($this->lang->SRCommon ?? '');
+
+        $labels = array('common' => (string)$replacement);
+        foreach($storyLabels as $field => $name)
+        {
+            if($field === 'common' || !is_string($name)) continue;
+            $labels[$field] = $sourceName === '' ? $name : str_replace($sourceName, (string)$replacement, $name);
+        }
+
+        $this->lang->ai->moduleList[$group] = $labels;
     }
 
     /**
@@ -184,14 +249,15 @@ class aiModel extends model
      * Build localized prompt data source definition for a module.
      *
      * @param  string $module
+     * @param  array  $selectedFields
      * @access protected
      * @return array
      */
-    protected function getPromptDataSourceDefinition(string $module): array
+    protected function getPromptDataSourceDefinition(string $module, array $selectedFields = array()): array
     {
         if(empty($module)) return array();
 
-        $dataSource = $this->getDataSource();
+        $dataSource = $this->getDataSource($selectedFields);
         $moduleData = zget($dataSource, $module, array());
         if(empty($moduleData)) return array();
 
@@ -199,6 +265,10 @@ class aiModel extends model
         foreach($moduleData as $objectName => $fields)
         {
             $moduleList = zget($this->lang->ai->moduleList, $objectName, array());
+            if(in_array($module, array('epic', 'requirement'), true) && !empty($this->lang->ai->moduleList[$module]))
+            {
+                $moduleList = $this->lang->ai->moduleList[$module];
+            }
             if(empty($moduleList)) continue;
 
             $definition[$objectName] = array('common' => zget($moduleList, 'common', ''));
@@ -662,7 +732,7 @@ class aiModel extends model
                 $response = new stdclass();
                 $response->result  = 'fail';
                 $response->message = curl_error($ch);
-                curl_close($ch);
+                helper::closeCurl($ch);
                 return $response;
             }
             $result = json_decode($result);
@@ -671,7 +741,7 @@ class aiModel extends model
                 $response = new stdclass();
                 $response->result  = 'fail';
                 $response->message = 'JSON decode error: ' . json_last_error_msg();
-                curl_close($ch);
+                helper::closeCurl($ch);
                 return $response;
             }
             if(empty($result->access_token)) return (object)array('result' => 'fail', 'message' => $this->lang->ai->models->authFailure);
@@ -702,16 +772,17 @@ class aiModel extends model
         if(isset($this->config->debug) && $this->config->debug >= 1)
         {
             global $app;
-            $logFile = $app->getLogRoot() . 'saas.' . date('Ymd') . '.log.php';
-            if(!file_exists($logFile)) file_put_contents($logFile, '<?php die(); ?' . '>');
-            $fh = @fopen($logFile, 'a');
-            if($fh)
-            {
-                fwrite($fh, date('Ymd H:i:s') . ": " . $app->getURI() . ' AI Request' . "\n");
-                fwrite($fh, "postData:    " . print_r($data, true) . "\n");
-                fwrite($fh, "results:" . print_r($result, true) . "\n");
-                fclose($fh);
-            }
+            $app->service('log')->send('AI request', array(
+                'topic'  => 'http_client',
+                'level'  => 'debug',
+                'fields' => array(
+                    'requestType' => 'AI',
+                    'client'      => 'ai',
+                    'url'         => $url,
+                    'data'        => $data,
+                    'results'     => $result === false ? '' : $result,
+                ),
+            ));
         }
 
         $response = new stdclass();
@@ -727,7 +798,7 @@ class aiModel extends model
             $response->content = $result;
         }
 
-        curl_close($ch);
+        helper::closeCurl($ch);
         return $response;
     }
 
@@ -1810,7 +1881,7 @@ class aiModel extends model
             ->where('id')->eq($id)
             ->fetch();
 
-        if($agent->type == 'timer')
+        if($agent && $agent->type == 'timer')
         {
             $agent->logs = $this->dao->select('*')->from(TABLE_AI_TIMERLOG)->where('agent')->eq($id)->orderBy('`createdDate`_desc')->limit(20)->fetchAll('id', false);
         }
@@ -2096,7 +2167,12 @@ class aiModel extends model
         $supplement = '';
         $supplementTypes = array();
 
-        $dataSourceDefinition = $this->getPromptDataSourceDefinition($module);
+        $selectedFields = array();
+        foreach($sources as $source)
+        {
+            if(is_array($source) && isset($source[0], $source[1])) $selectedFields[$source[0]][] = $source[1];
+        }
+        $dataSourceDefinition = $this->getPromptDataSourceDefinition($module, $selectedFields);
         foreach($sources as $source)
         {
             if(!is_array($source) || count($source) < 2) continue;
@@ -2421,6 +2497,8 @@ class aiModel extends model
             return isset($this->lang->ai->prompts->noRedirect) ? $this->lang->ai->prompts->noRedirect : '';
         }
 
+        if($targetForm === 'coding') return isset($this->lang->ai->prompts->typeList['coding']) ? $this->lang->ai->prompts->typeList['coding'] : 'Coding';
+
         $targetFormPath = explode('.', $targetForm, 2);
         if(count($targetFormPath) != 2) return $targetForm;
 
@@ -2655,6 +2733,65 @@ class aiModel extends model
         }
 
         return array($objectData, $object);
+    }
+
+    /**
+     * Get one scope of a prompt object, prioritizing product, project, then execution.
+     *
+     * @param  string $module
+     * @param  int    $objectID
+     * @param  object $rawObject
+     * @access public
+     * @return array
+     */
+    public function getPromptObjectScope(string $module, int $objectID, object $rawObject): array
+    {
+        $sourceModule = $this->getPromptSampleModule($module);
+        $object       = $rawObject->$module ?? $rawObject->$sourceModule ?? null;
+        if($object === null)
+        {
+            /* The prompt may only include related lists in its data sources. */
+            $rawObject = $this->getObjectByModuleAndSourceGroups($module, array($sourceModule => array()), $objectID);
+            $object    = $rawObject->$module ?? $rawObject->$sourceModule ?? null;
+        }
+        if(!is_object($object)) return array();
+
+        foreach(array('product', 'project', 'execution') as $field)
+        {
+            $value = $field == $module ? $objectID : ($object->$field ?? null);
+            if($module == 'task' && $field == 'product' && empty($value) && !empty($object->story))
+            {
+                /* Tasks inherit their missing product from the linked story. */
+                $story = $this->loadModel('story')->fetchByID((int)$object->story);
+                $value = $story->product ?? null;
+            }
+            if(!is_int($value) && !is_string($value)) continue;
+
+            $id = filter_var($value, FILTER_VALIDATE_INT, array('options' => array('min_range' => 1)));
+            if($id !== false) return array($field => $id);
+        }
+
+        return array();
+    }
+
+    /**
+     * Get the name of the selected prompt object scope.
+     *
+     * @param  array  $scope
+     * @param  object $rawObject
+     * @access public
+     * @return string
+     */
+    public function getPromptObjectScopeName(array $scope, object $rawObject): string
+    {
+        if(!$scope) return '';
+
+        $scopeType = key($scope);
+        $scopeID   = $scope[$scopeType];
+        $object    = $rawObject->$scopeType ?? null;
+        if(!is_object($object) || ($object->id ?? 0) != $scopeID || !isset($object->name)) $object = $this->fetchByID($scopeID, $scopeType);
+
+        return $object->name ?? '';
     }
 
     /**
@@ -3666,10 +3803,6 @@ class aiModel extends model
         $source       = explode(',', (string)$promptSource);
         $source       = array_filter($source, function($value) {return !empty($value);});
 
-        $titleData = $this->getPromptDataSourceDefinition($module);
-        $testData  = $this->lang->ai->prompts->testData[$sampleModule] ?? array();
-        if(empty($module) || empty($source) || empty($titleData) || empty($testData)) return array($testData, '');
-
         $categorized = array();
         foreach($source as $value)
         {
@@ -3681,6 +3814,10 @@ class aiModel extends model
             if(!isset($categorized[$prefix])) $categorized[$prefix] = array();
             $categorized[$prefix][] = $column;
         }
+
+        $titleData = $this->getPromptDataSourceDefinition($module, $categorized);
+        $testData  = $this->lang->ai->prompts->testData[$sampleModule] ?? array();
+        if(empty($module) || empty($source) || empty($titleData) || empty($testData)) return array($testData, '');
 
         $result = $this->buildTestPromptDataPreview($module, $categorized, $titleData, $testData);
 
@@ -4355,10 +4492,10 @@ class aiModel extends model
         if(curl_errno($curl))
         {
             dao::$errors[] = sprintf($this->lang->zai->callZaiAPIFailed, $url, curl_error($curl));
-            curl_close($curl);
+            helper::closeCurl($curl);
             return false;
         }
-        curl_close($curl);
+        helper::closeCurl($curl);
 
         if($httpCode < 200 || $httpCode >= 300)
         {

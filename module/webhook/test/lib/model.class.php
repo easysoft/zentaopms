@@ -169,6 +169,18 @@ class webhookModelTest extends baseTest
     }
 
     /**
+     * Check if the domain is valid.
+     *
+     * @param  string $domain
+     * @access public
+     * @return bool
+     */
+    public function checkDomainTest(string $domain): bool
+    {
+        return $this->instance->checkDomain($domain);
+    }
+
+    /**
      * Bind Test
      *
      * @param  int   $webhookID
@@ -368,7 +380,8 @@ class webhookModelTest extends baseTest
 
         if($result)
         {
-            return $this->instance->dao->select('*')->from(TABLE_LOG)->where('objectID')->eq($webhook->id)->andWhere('objectType')->eq('webhook')->andWhere('action')->eq($actionID)->orderBy('id_desc')->limit(1)->fetch();
+            $logs = $this->instance->loadModel('syslog')->getList(array('fields' => array('objectType' => 'webhook', 'objectID' => (string)$webhook->id, 'action' => (string)$actionID)), 0, 1, 'time_desc');
+            return $logs['list'][0] ?? false;
         }
 
         return false;

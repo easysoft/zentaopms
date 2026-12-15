@@ -233,7 +233,7 @@ $lang->userSelector->emptyText     = '暂无可选用户';
 $lang->common->common       = '公有模块';
 $lang->common->story        = '需求';
 $lang->cache->common        = '缓存';
-$lang->errorlog->common     = '错误日志';
+$lang->syslog->common       = '日志';
 $lang->my->common           = '地盘';
 $lang->todo->common         = '待办';
 $lang->block->common        = '区块';
@@ -388,7 +388,10 @@ $lang->devops->execution        = '执行历史';
 $lang->artifact->common         = '制品库';
 $lang->ssh->common              = 'SSH密钥';
 $lang->codeReview->common       = '代码评审';
-$lang->runner->common           = 'Runner';
+$lang->ppm->common              = '评审请求';
+$lang->runner->common           = '执行器';
+$lang->runner->browse           = '执行器列表';
+$lang->reporeviewflow->common   = '评审流程';
 $lang->repobranchrule->common   = '分支规则';
 
 $lang->dashboard       = '仪表盘';
@@ -494,6 +497,7 @@ $lang->devops->scanPlan     = '扫描计划';
 $lang->devops->scanTask     = '扫描任务';
 $lang->devops->reviewIssue  = '人工审查问题';
 $lang->devops->scanIssue    = '静态扫描问题';
+$lang->devops->issue        = '问题';
 $lang->devops->ruleSet      = '规则设置';
 $lang->devops->system       = '应用';
 $lang->systemManage->common = '应用';
@@ -504,11 +508,19 @@ $lang->scanplan->common     = '扫描计划';
 $lang->scantask->common     = '扫描任务';
 $lang->scanissue->common    = '扫描问题';
 $lang->scanOverview->common = '扫描概况';
-$lang->provider->common     = '服务';
+$lang->provider->common     = '第三方服务';
+$lang->variable->common     = '变量';
+$lang->codescan->common     = '扫描';
+
+$lang->resourceManage->common = '资源';
 
 $lang->admin->module      = '功能配置';
 $lang->admin->system      = '系统';
 $lang->admin->entry       = '接入禅道';
+
+$lang->admin->entryApp      = '应用';
+$lang->admin->entryApiToken = 'API凭证';
+
 $lang->admin->data        = '数据';
 $lang->admin->cron        = '定时';
 $lang->admin->buildIndex  = '重建索引';
@@ -745,5 +757,14 @@ $lang->aiapp->toolkit      = '智能工具';
 if(!helper::hasFeature('program')) unset($lang->searchObjects['program'], $lang->createObjects['program']);
 if(!helper::hasFeature('caselib')) unset($lang->searchObjects['caselib']);
 if(!helper::hasFeature('kanban') ) unset($lang->createObjects['kanban'], $lang->createObjects['kanbanspace']);
+
+$lang->formAutoSave = new stdclass();
+$lang->formAutoSave->indicatorText  = '已于 %s 自动保存';
+$lang->formAutoSave->restoreContent = '系统检查到您之前有未正常保存的内容，是否恢复？';
+$lang->formAutoSave->restore        = '恢复';
+$lang->formAutoSave->ignore         = '忽略';
+$lang->formAutoSave->expiredContent = '系统检查到 {x} 天前您有未正常保存的内容，是否恢复？';
+$lang->formAutoSave->lastSavedHint  = '已自动保存';
+$lang->formAutoSave->tips           = '为避免异常情况发生，系统已自动将表单数据保存到本地浏览器，如因异常情况未正常保存数据，下次进入当前表单系统可以帮助您恢复数据。';
 
 include(dirname(__FILE__) . '/menu.php');

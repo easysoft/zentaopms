@@ -20,7 +20,7 @@ class codescan extends control
 
         $spaceID = 0;
         $repoID  = (int)zget($this->app->params, 'repoID', 0);
-        if($repoID)
+        if($repoID && !commonModel::isDevopsHomeMenuPage())
         {
             $repo = $this->loadModel('repo')->fetchByID($repoID);
             if($repo && !empty($repo->spaceID)) $spaceID = (int)$repo->spaceID;
@@ -858,12 +858,11 @@ class codescan extends control
 
         $planList    = $this->codescan->getScanPlans($repoID, (array)$params);
         $repoList    = $this->repo->getRepoPairs();
-        $repoMap     = $repoList;
         $gitFoxRepos = $this->repo->getGitFoxRepos();
+        $repoMap     = array_replace($repoList, array_column($gitFoxRepos, 'name', 'id'));
         foreach($gitFoxRepos as $repo)
         {
-            if(empty($repo->serviceProject) || !isset($repoList[$repo->id])) continue;
-            $repoMap[$repo->serviceProject] = $repo->name;
+            if(!empty($repo->serviceProject)) $repoMap[$repo->serviceProject] = $repo->name;
         }
 
         $pager->recTotal = empty($planList->pager) ? 0 : (int)zget($planList->pager, 'total', 0);
@@ -1011,25 +1010,36 @@ class codescan extends control
             $repo = $this->repo->fetchByID($repoID);
         }
 
-        $pager = $this->codescanZen->setPager($recPerPage, $pageID);
-        $this->view->repoList = $this->repo->getRepoPairs();
+        $pager       = $this->codescanZen->setPager($recPerPage, $pageID);
+        $repoList    = $this->repo->getRepoPairs();
+        $gitFoxRepos = $this->repo->getGitFoxRepos();
+
+        $this->view->repoList = $repoList;
+        $this->view->repoMap  = array_replace($repoList, array_column($gitFoxRepos, 'name', 'id'));
+
+        foreach($gitFoxRepos as $gitFoxRepo)
+        {
+            if(!empty($gitFoxRepo->serviceProject)) $this->view->repoMap[$gitFoxRepo->serviceProject] = $gitFoxRepo->name;
+        }
         $this->view->planList = array_column($this->codescanZen->getListByQuery('plan'), 'name', 'id');
 
         $queryID   = $type == 'bySearch' ? $queryID : 0;
         $actionURL = $this->createLink('codescan', 'task', "repoID={$repoID}&serviceRepoID={$serviceRepoID}&planID={$planID}&type=bySearch&queryID=myQueryID&orderBy={$orderBy}&recPerPage={$pager->recPerPage}&pageID={$pager->pageID}");
         $this->codescanZen->buildSearchForm($this->config->codescan->task->search, $queryID, $actionURL);
 
-        $params   = $this->codescanZen->buildParams($type, '', (int)$queryID, $orderBy, $pager->recPerPage, $pager->pageID);
-        $taskList = $this->codescan->getScanTasks(!empty($repo) ? (int)$repo->id : 0, (int)$planID, (array)$params);
+        $scanRepoID = $serviceRepoID ?: $repoID;
+        $params     = $this->codescanZen->buildParams($type, '', (int)$queryID, $orderBy, $pager->recPerPage, $pager->pageID);
+        $taskList   = $this->codescan->getScanTasks((int)$scanRepoID, (int)$planID, (array)$params);
 
         $pager->recTotal = empty($taskList->pager) ? 0 : zget($taskList->pager, 'total', 0);
 
         $taskList = empty($taskList) ? array() : zget($taskList, 'data', array());
-        foreach($taskList as $task) $task = $this->codescanZen->processTaskData($task, $this->view->repoList);
+        foreach($taskList as &$task) $task = $this->codescanZen->processTaskData($task, $this->view->repoList);
+        unset($task);
 
         $this->view->title    = $this->lang->codescan->task;
         $this->view->repoID   = $repoID;
-        $this->view->plan     = $this->codescan->getScanPlan($planID, $serviceRepoID);
+        $this->view->plan     = empty($planID) ? array() : $this->codescan->getScanPlan((int)$planID, (int)$scanRepoID);
         $this->view->planID   = $planID;
         $this->view->tasks    = empty($taskList) ? array() : $taskList;
         $this->view->type     = $type;
@@ -1037,7 +1047,7 @@ class codescan extends control
         $this->view->pager    = $pager;
         $this->view->orderBy  = $orderBy;
 
-        $this->view->serviceRepoID = $serviceRepoID;
+        $this->view->serviceRepoID = $scanRepoID;
         $this->display();
     }
 
@@ -1244,7 +1254,7 @@ class codescan extends control
      * @access public
      * @return void
      */
-    public function issue(int $repoID = 0, int $taskID = 0, int $serviceRepoID = 0, string $type = 'wait', string $queryID = '', string  $severity = '', string $extras = '', string $orderBy = 'id_desc', int $recPerPage = 20, int $pageID = 1)
+    public function issue(int $repoID = 0, int $taskID = 0, int $serviceRepoID = 0, string $type = 'wait', string $queryID = '', string  $severity = '', string $extras = '', string $orderBy = 'id_desc', int $recPerPage = 20, int $pageID = 1, int $allRepo = 0)
     {
         $decodeExtras = str_replace(array(',', ' ', '*'), array('&', '', '-'), trim($extras, ','));
         parse_str($decodeExtras, $params);
@@ -1329,7 +1339,7 @@ class codescan extends control
         $taskListRepoID = $repoID ? (int)$serviceRepoID : 0;
         $taskList = $this->codescanZen->getListByQuery('task', $taskListRepoID);
         foreach($taskList as &$repoTask) $repoTask = $this->codescanZen->processTaskData($repoTask, $repoList);
-        if(isset($issueList->data) && is_array($issueList->data)) foreach($issueList->data as &$issue) $issue = $this->codescanZen->processIssueData($issue);
+        if(isset($issueList->data) && is_array($issueList->data)) foreach($issueList->data as &$issue) $issue = $this->codescan->processIssueData($issue);
 
         $this->view->title         = $this->lang->codescan->issue;
         $this->view->type          = 'issue';
@@ -1373,11 +1383,12 @@ class codescan extends control
         if(isset($this->config->codescan->issue->actionList)) $this->config->codescan->actionList = $this->config->codescan->issue->actionList;
 
         $issue = $this->codescan->getScanIssue($issueID);
-        if($issue) $issue = $this->codescanZen->processIssueData($issue);
+        if($issue) $issue = $this->codescan->processIssueData($issue);
         $repo     = $this->loadModel('repo')->getByID($repoID);
         if(!$repo) $this->sendError($this->lang->codescan->notice->repoNotFound, true);
 
-        $task = $this->codescan->getScanTask($issue->createdByTaskID);
+        $taskID = empty($issue) ? 0 : (int)zget($issue, 'createdByTaskID', 0);
+        $task   = $taskID ? $this->codescan->getScanTask($taskID) : array();
         if(!empty($task)) $task = $this->codescanZen->processTaskData($task, array());
 
         $gitFoxRepos = $this->loadModel('repo')->getGitFoxRepos();
@@ -1389,12 +1400,235 @@ class codescan extends control
         $this->view->task          = empty($task) ? array() : $task;
         $this->view->repoID        = $repoID;
         $this->view->productID     = empty($repo) || empty($repo->product) ? 0 : explode(',', $repo->product)[0];
-        $this->view->fileIssueList = empty($issue) ? array() : $this->codescanZen->getFileIssueList($issue->path, $issue->repoID, $issue->createdByTaskID);
+        $this->view->fileIssueList = empty($issue) || !$taskID ? array() : $this->codescanZen->getFileIssueList($issue->path, $issue->repoID, $taskID);
         $this->view->repoPair      = array_column($gitFoxRepos, 'id', 'serviceProject');
         $this->view->gitFoxRepos   = $gitFoxRepos;
         $this->view->actions       = $issue ? $this->loadModel('action')->getList('codescanissue', $issueID) : array();
         $this->view->users         = $this->loadModel('user')->getPairs('noletter');
         $this->display();
+    }
+
+    /**
+     * 人工审查问题详情。
+     * Manual review issue view.
+     *
+     * @param  int $issueID
+     * @param  int $repoID
+     * @access public
+     * @return void
+     */
+    public function manualIssueView(int $issueID, int $repoID = 0)
+    {
+        $issue = $this->codescan->getIssueByID($issueID);
+        if(empty($issue)) return $this->sendError($this->lang->notFound, true);
+
+        $repoID = $repoID ?: (int)$issue->repoID;
+        if($repoID)
+        {
+            $this->lang->devops->menu->review['subModule'] .= ',codescan';
+            $this->lang->devops->menu->review['subMenu']->review['subModule'] .= ',codescan';
+            $this->lang->devops->menu->repoCodeScan['subModule'] = '';
+
+            $this->loadModel('ci')->setMenu($repoID);
+        }
+
+        $repo = $repoID ? $this->loadModel('repo')->fetchByID($repoID) : null;
+        if(!$repo) return $this->sendError($this->lang->codescan->notice->repoNotFound, true);
+
+        /* GitFox 独立版本：根据当前 App 保持人工审查问题的二级导航。 */
+        if($this->config->edition == 'gitfox' || $this->config->vision == 'gitfox')
+        {
+            if($this->app->tab == 'repo')
+            {
+                $this->lang->repo->menu->issue['subMenu']->review['subModule'] .= ',codescan';
+            }
+            else
+            {
+                $this->lang->issue->menu->review['subModule'] .= ',codescan';
+            }
+        }
+
+        $issue = $this->codescan->processManualIssueData($issue, $repoID);
+        $ppm   = !empty($issue->ppmID) ? $this->loadModel('ppm')->fetchByID((int)$issue->ppmID) : null;
+
+        if(isset($this->config->codescan->manualIssue->dtable->fieldList['actions']['list']))
+        {
+            $this->config->codescan->actionList = $this->config->codescan->manualIssue->dtable->fieldList['actions']['list'];
+        }
+        elseif(isset($this->config->codescan->issue->actionList))
+        {
+            $this->config->codescan->actionList = $this->config->codescan->issue->actionList;
+        }
+
+        $this->view->title   = $this->lang->codescan->manualIssueView;
+        $this->view->issueID = $issueID;
+        $this->view->issue   = $issue;
+        $this->view->repoID  = $repoID;
+        $this->view->repo    = $repo;
+        $this->view->ppm     = $ppm;
+        $this->view->actions = $this->loadModel('action')->getList('scanissue', $issueID);
+        $this->display();
+    }
+
+    /**
+     * 解决代码评审问题。
+     * Resolve scan issue.
+     *
+     * @param  int    $issueID
+     * @param  string $callBack
+     * @access public
+     * @return void
+     */
+    public function resolveIssue(int $issueID = 0, string $callBack = '')
+    {
+        if(empty($issueID) && $this->post->issueIdList) $issueID = $this->post->issueIdList;
+
+        $result = $this->codescan->changeIssueState($issueID, 'solved', '', helper::now());
+        if(!$result) $this->responseError($this->lang->codescan->notice->changeStateFailed);
+
+        $response = array();
+        $response['message'] = $this->lang->saveSuccess;
+        if($callBack)
+        {
+            $response['callback'] = array('name' => $callBack, 'params' => array((int)$issueID));
+        }
+        else
+        {
+            $response['load'] = true;
+        }
+        $this->sendSuccess($response);
+    }
+
+    /**
+     * 关闭代码评审问题。
+     * Close scan issue.
+     *
+     * @param  int    $issueID
+     * @param  string $from
+     * @param  string $callBack
+     * @access public
+     * @return void
+     */
+    public function closeIssue(int $issueID = 0, string $from = '', string $callBack = '')
+    {
+        if($this->server->request_method == 'POST')
+        {
+            $issueIdList = $this->resolveCloseIssueIds($issueID);
+            if(empty($issueIdList)) $this->sendError($this->lang->codescan->notice->changeStateFailed);
+
+            /* 关闭必须填写原因，原因记入操作历史。 */
+            $reason = trim((string)$this->post->reason);
+            if($reason === '') $this->sendError(array('reason' => sprintf($this->lang->error->notempty, $this->lang->codescan->closeReason)));
+
+            $result = $this->codescan->changeIssueState($issueIdList, 'closed', '', '', 0, $reason);
+            if(!$result) $this->responseError($this->lang->codescan->notice->changeStateFailed);
+
+            $response = array();
+            $response['message'] = $this->lang->saveSuccess;
+            if($callBack)
+            {
+                $response['callback'] = array('name' => $callBack, 'params' => array((int)$issueID));
+            }
+            else
+            {
+                $response['load'] = true;
+            }
+            $this->sendSuccess($response);
+        }
+        $this->view->issueIdList = $this->resolveCloseIssueIds($issueID);
+        $this->view->title       = $this->lang->codescan->closeIssueTitle;
+        $this->display();
+    }
+
+    /**
+     * 解决人工审查问题。
+     * Resolve manual review issue.
+     *
+     * 与代码评审问题共用同一套解决逻辑，独立成方法仅为使用独立权限。
+     *
+     * @param  int    $issueID
+     * @param  string $callBack
+     * @access public
+     * @return void
+     */
+    public function resolveManualIssue(int $issueID = 0, string $callBack = '')
+    {
+        $this->resolveIssue($issueID, $callBack);
+    }
+
+    /**
+     * 解析关闭问题时的 ID 列表。
+     * Resolve issue IDs for closing.
+     *
+     * @param  int $issueID
+     * @access protected
+     * @return array
+     */
+    protected function resolveCloseIssueIds(int $issueID = 0): array
+    {
+        $sources = array(
+            $this->post->issueIdList,
+            isset($_GET['issueIdList']) ? $_GET['issueIdList'] : null,
+            $issueID,
+        );
+
+        foreach($sources as $source)
+        {
+            if($source === null || $source === '' || $source === 0 || $source === '0') continue;
+            if(is_string($source)) $source = preg_split('/[|,]/', $source);
+
+            $ids = array();
+            foreach((array)$source as $id)
+            {
+                $id = (int)$id;
+                if($id > 0 && !in_array($id, $ids, true)) $ids[] = $id;
+            }
+            if(!empty($ids)) return $ids;
+        }
+        return array();
+    }
+
+    /**
+     * 关闭人工审查问题。
+     * Close manual review issue.
+     *
+     * 关闭逻辑与代码评审问题一致，独立成方法仅为使用独立权限。
+     *
+     * @param  int    $issueID
+     * @param  string $from
+     * @param  string $callBack
+     * @access public
+     * @return void
+     */
+    public function closeManualIssue(int $issueID = 0, string $from = '', string $callBack = '')
+    {
+        if($this->server->request_method == 'POST')
+        {
+            $issueIdList = $this->resolveCloseIssueIds($issueID);
+            if(empty($issueIdList)) $this->sendError($this->lang->codescan->notice->changeStateFailed);
+
+            $reason = trim((string)$this->post->reason);
+            if($reason === '') $this->sendError(array('reason' => sprintf($this->lang->error->notempty, $this->lang->codescan->closeReason)));
+
+            $result = $this->codescan->changeIssueState($issueIdList, 'closed', '', '', 0, $reason);
+            if(!$result) $this->responseError($this->lang->codescan->notice->changeStateFailed);
+
+            $response = array();
+            $response['message'] = $this->lang->saveSuccess;
+            if($callBack)
+            {
+                $response['callback'] = array('name' => $callBack, 'params' => array((int)$issueID));
+            }
+            else
+            {
+                $response['load'] = true;
+            }
+            $this->sendSuccess($response);
+        }
+
+        $this->view->issueIdList = $this->resolveCloseIssueIds($issueID);
+        $this->view->title = $from == 'manual' ? $this->lang->codescan->closeManualIssue : $this->lang->codescan->closeIssueTitle;
+        $this->display('codescan', 'closeissue');
     }
 
     /**

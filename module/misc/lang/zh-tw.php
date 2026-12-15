@@ -50,12 +50,31 @@ $lang->misc->zentao->service['idc']        = '禪道在綫託管';
 $lang->misc->zentao->service['custom']     = '禪道定製開發';
 $lang->misc->zentao->service['servicemore']= '更多服務...';
 
-global $config;
-$lang->misc->zentao->others['chanzhi']  = "<img src='{$config->webRoot}theme/default/images/main/chanzhi.ico' /> 蟬知門戶";
-$lang->misc->zentao->others['zdoo']     = "<img src='{$config->webRoot}theme/default/images/main/zdoo.ico' /> ZDOO協同";
-$lang->misc->zentao->others['xuanxuan'] = "<img src='{$config->webRoot}theme/default/images/main/xuanxuan.ico' /> 喧喧聊天";
-$lang->misc->zentao->others['ydisk']    = "<img src='{$config->webRoot}theme/default/images/main/ydisk.ico' /> 悅庫網盤";
-$lang->misc->zentao->others['meshiot' ] = "<img src='{$config->webRoot}theme/default/images/main/meshiot.ico' /> 易天物聯";
+$lang->misc->featureNotice['aipro']['aichat']['title'] = '智能會話';
+$lang->misc->featureNotice['aipro']['aichat']['desc']  = '<ul><li><strong>上下文引用與數據訪問</strong>@引用需求、任務、Bug、當前頁面、選中內容、知識庫；實時訪問和操作禪道數據。</li><li><strong>多輪對話與內容處理</strong>多輪對話承接上下文；支持翻譯、潤色、總結、圖文生成等內容智能處理。</li><li><strong>結果寫回與後續審計</strong>對話結果確認後直接寫回禪道對象，不用複製粘貼；後續還可通過歷史記錄追溯。</li><li><strong>模型切換與技能調用</strong>支持選擇/切換語言模型；可調用技能完成特定任務。</li></ul>';
+$lang->misc->featureNotice['aipro']['aicode']['title'] = 'AI 編碼';
+$lang->misc->featureNotice['aipro']['aicode']['desc']  = '<ul><li><strong>一鍵分派代碼智能體</strong>一鍵將任務、Bug 分配給代碼生成智能體，從任務 / Bug 直接進入編碼流程。</li><li><strong>沙盒自動編碼測試</strong>自動在後台沙盒中制定計劃、生成代碼、執行測試並生成 PR，全流程自動化。</li><li><strong>人工審查與結果回寫</strong>開發人員審查 PR、人工確認後合併提交，結果回寫任務 / Bug 狀態，閉環可追溯。</li><li><strong>擴展能力</strong>查看代碼倉庫檔案、評審 AI 修改、連接更多編碼工具，與智能工作台及研發流程銜接。</li></ul>';
+$lang->misc->featureNotice['aipro']['aiskills']['title'] = 'Skills 技能';
+$lang->misc->featureNotice['aipro']['aiskills']['desc']  = '<ul><li><strong>把好方法留下來</strong>把專業經驗固化為可執行技能，按需加載，避免每次臨時寫提示詞，結果穩定可復現。</li><li><strong>一人沉澱全隊復用</strong>上架技能廣場，成員一鍵添加；方法更新只改一處，全員同步。</li><li><strong>結果穩定</strong>對話裡隨選隨用，也能交給智能體、數字員工和工作台工序，輸出始終不走樣。</li></ul>';
+$lang->misc->featureNotice['aipro']['aiagent']['title'] = '禪道智能體';
+$lang->misc->featureNotice['aipro']['aiagent']['desc']  = '<ul><li><strong>內置智能體開箱即用</strong>需求潤色、需求評審、需求轉任務、一鍵拆用例、編寫發布新聞稿、自動化測試腳本等。</li><li><strong>自定義智能體</strong>設定角色定位與工作目標，掛載知識庫與技能，結合禪道數據與系統操作，固定輸出方式，打造專屬 AI 角色。</li><li><strong>知識庫與技能掛載</strong>智能體可掛載 AI 知識庫與技能，讓輸出貼合業務規範；可在對話或智能體中調用。</li><li><strong>管理與設計增強</strong>設計步驟優化、表單智能體配置、工作流自定義對象可創建智能體、智能體支持調用技能。</li></ul>';
+$lang->misc->featureNotice['aipro']['aiauto']['title'] = '定時智能體';
+$lang->misc->featureNotice['aipro']['aiauto']['desc']  = '<ul><li><strong>設定執行時間</strong>為智能體設定執行時間，支持一次性觸發或週期性觸發（每日 / 每週 / 每月等）。</li><li><strong>到點自動執行</strong>到點自動執行智能體任務，結合角色定位、禪道項目數據、技能、知識庫完成一類工作。</li><li><strong>執行結果通知與匯總</strong>執行完成後自動通知相關成員，結果可匯總查看，人工審閱確認後使用。</li><li><strong>多模塊配合使用</strong>可與禪道智能體、通用智能體、技能、知識庫配合使用，形成持續運行的工作機制。</li></ul>';
+$lang->misc->featureNotice['aipro']['aidigital']['title'] = '數字員工';
+$lang->misc->featureNotice['aipro']['aidigital']['desc']  = '<ul><li><strong>內置專業角色</strong>內置產品經理、項目經理、開發主管、測試主管等專業角色，也支持自定義崗位角色。</li><li><strong>一鍵委派與異步執行</strong>在需求 / 任務 / Bug / 用例 / 計劃詳情頁一鍵委派；任務隊列異步處理，後台靜默執行。</li><li><strong>通知回調與結果追溯</strong>系統通知與 Webhook 回調；任務結果查看、上下文追溯與驗收歸檔，過程透明可控。</li><li><strong>知識庫技能智能體掛載</strong>數字員工可掛載知識庫、技能與智能體，企業可按崗位自定義角色，形成專屬數字員工。</li></ul>';
+$lang->misc->featureNotice['aipro']['aiplatform']['title'] = '智能工作台與工序';
+$lang->misc->featureNotice['aipro']['aiplatform']['desc']  = '<ul><li><strong>工序設計器</strong>把一類任務拆成標準步驟，為每一步配置智能體與工具；工序可復用、可配置。</li><li><strong>智能工作台</strong>執行者按組織約定的工序調用智能體與工具，在關鍵步驟完成驗收，過程透明可控。</li><li><strong>內置工序模板</strong>需求工序（完善 → 檢查 → 估算 → 評估）、Bug 工序（分析 → 方案 → 修改 → 自測）等模板。</li><li><strong>過程沉澱與持續改進</strong>執行過程沉澱記錄，可追溯、可復用；步驟失敗可在當前節點補充修正後重試。</li></ul>';
+$lang->misc->featureNotice['aipro']['aiknowledge']['title'] = 'AI 知識庫';
+$lang->misc->featureNotice['aipro']['aiknowledge']['desc']  = '<ul><li><strong>組織級與個人級知識庫</strong>支持組織級知識庫與個人知識庫；創建後可編輯、發布、下架，權限由管理員配置。</li><li><strong>多源數據導入</strong>導入禪道核心數據（需求、用例、Bug、任務、工單等）或本地文件，也支持手動編輯沉澱。</li><li><strong>@知識庫精準問答</strong>在智能會話中 @知識庫提問，AI 檢索並回答、附來源，人核對採用，答案可追溯。</li></ul>';
+
+global $app, $config;
+$webRoot = (isset($app) && method_exists($app, 'getWebRoot')) ? $app->getWebRoot() : $config->webRoot;
+
+$lang->misc->zentao->others['chanzhi']  = "<img src='{$webRoot}theme/default/images/main/chanzhi.ico' /> 蟬知門戶";
+$lang->misc->zentao->others['zdoo']     = "<img src='{$webRoot}theme/default/images/main/zdoo.ico' /> ZDOO協同";
+$lang->misc->zentao->others['xuanxuan'] = "<img src='{$webRoot}theme/default/images/main/xuanxuan.ico' /> 喧喧聊天";
+$lang->misc->zentao->others['ydisk']    = "<img src='{$webRoot}theme/default/images/main/ydisk.ico' /> 悅庫網盤";
+$lang->misc->zentao->others['meshiot' ] = "<img src='{$webRoot}theme/default/images/main/meshiot.ico' /> 易天物聯";
 
 $lang->misc->mobile      = "手機訪問";
 $lang->misc->noGDLib     = "請用手機瀏覽器訪問：<strong>%s</strong>";

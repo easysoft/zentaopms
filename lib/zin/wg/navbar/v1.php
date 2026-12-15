@@ -295,7 +295,9 @@ class navbar extends wg
         $activeMenuID     = data('activeMenuID');
         $items            = array();
         $flows            = $config->edition != 'open' ? $app->control->loadModel('my')->getFlowPairs() : array();
-        $projectModel     = '';
+        $projectID        = (int)zget($_SESSION, 'project', 0);
+        $project          = $tab == 'project' && $projectID ? $app->control->loadModel('project')->fetchByID($projectID) : null;
+        $projectModel     = $project ? $project->model : '';
         $navbarInMainMenu = [];
         $activeInMainMenu = '';
         $getMenuIcon      = function($menuItem) use ($lang)

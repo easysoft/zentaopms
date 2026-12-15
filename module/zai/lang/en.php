@@ -5,9 +5,15 @@ $lang->zai->host       = 'Host';
 $lang->zai->port       = 'Port';
 $lang->zai->token      = 'App Secret';
 $lang->zai->adminToken = 'Admin Secret';
+$lang->zai->apiKey     = 'API Key';
 $lang->zai->addSetting = 'Add ZAI Setting';
 
 $lang->zai->testConnection           = 'Test Connection';
+$lang->zai->serverConnection         = 'ZenTao server connection to ZAI';
+$lang->zai->serverConnectionSuccess  = 'Connected to ZAI version %s.';
+$lang->zai->serverConnectionFailed   = 'The ZenTao server could not connect to the ZAI server to read its version. Make sure the ZenTao server can also reach the ZAI server.';
+$lang->zai->checkNoResult            = 'Could not retrieve the test result. Please try again.';
+$lang->zai->invalidServerAddress     = 'Enter a valid host and port. The port is optional.';
 $lang->zai->configurationUnavailable = 'ZAI configuration unavailable.';
 $lang->zai->illegalZentaoUser        = 'Illegal Zentao user!';
 $lang->zai->onlyPostRequest          = 'This operation only supports POST requests.';
@@ -32,6 +38,7 @@ $lang->zai->vectorized                = 'Data Vectorization';
 $lang->zai->vectorizedIntro           = 'Data vectorization will convert data generated in the Zentao system into vectors for reference in AI conversations, allowing AI to answer questions more accurately.';
 $lang->zai->vectorizedUnavailableHint = 'Please configure ZAI application first and ensure ZAI service is available.';
 $lang->zai->callZaiAPIFailed          = 'Failed to call ZAI API (%s): %s';
+
 
 $lang->zai->vectorizedStatus = 'Status';
 $lang->zai->syncProgress     = 'Sync Progress';

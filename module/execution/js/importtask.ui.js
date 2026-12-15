@@ -34,6 +34,8 @@ window.renderCell = function(result, info)
         if(html) result.unshift({html});
     }
 
+    if(['estimate', 'consumed', 'left'].includes(info.col.name) && result) result[0] = {html: typeof window.formatEffort == 'function' ? window.formatEffort(result[0]) : result[0]};
+
     return result;
 }
 

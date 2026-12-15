@@ -2,7 +2,7 @@
 $filter                    = new stdclass();
 $filter->rules             = new stdclass();
 $filter->rules->md5        = '/^[a-z0-9]{32}$/';
-$filter->rules->base64     = '/^[a-zA-Z0-9\+\/\=\.]+$/';
+$filter->rules->base64     = '/^[a-zA-Z0-9\+\/\=\.\_]+$/';
 $filter->rules->checked    = '/^[0-9,\-]+$/';
 $filter->rules->idList     = '/^[0-9\|]+$/';
 $filter->rules->lang       = '/^[a-zA-Z_\-]+$/';
@@ -216,6 +216,7 @@ $filter->gitlab->webhook                 = new stdclass();
 $filter->gitlab->importissue             = new stdclass();
 $filter->ppm->diff                       = new stdclass();
 $filter->ppm->browse                     = new stdclass();
+$filter->ppm->view                       = new stdclass();
 $filter->ci->checkCompileStatus          = new stdclass();
 $filter->execution->export               = new stdclass();
 $filter->tree->browse                    = new stdclass();
@@ -540,6 +541,7 @@ $filter->repo->view    = new stdclass();
 
 $filter->repo->default->get['repoPath'] = 'reg::base64';
 $filter->repo->default->get['path']     = 'reg::base64';
+$filter->repo->default->get['branch']   = 'reg::base64';
 $filter->repo->default->get['entry']    = 'reg::base64';
 
 $filter->repo->apigetrepobyurl->get['url'] = 'reg::any';
@@ -573,6 +575,8 @@ $filter->ppm->diff->cookie['arrange']   = 'reg::word';
 $filter->ppm->browse->get['mode']  = 'string';
 $filter->ppm->browse->get['param'] = 'string';
 
+$filter->ppm->view->cookie['issueTab'] = 'reg::word';
+
 $filter->ci->checkCompileStatus->get['gitlabOnly'] = 'string';
 
 $filter->tree->browse->cookie['preProductID'] = 'int';
@@ -601,10 +605,15 @@ $filter->admin->sendcode->cookie['zentaosid']    = 'reg::any';
 $filter->admin->giftpackage->cookie['zentaosid'] = 'reg::any';
 
 $filter->codescan = new stdclass();
-$filter->codescan->issue       = new stdclass();
-$filter->codescan->ignoreissue = new stdclass();
-$filter->codescan->issue->cookie['issueFile']         = 'string';
-$filter->codescan->ignoreissue->cookie['issueIdList'] = 'reg::any';
+$filter->codescan->issue        = new stdclass();
+$filter->codescan->resolveissue = new stdclass();
+$filter->codescan->closeissue   = new stdclass();
+$filter->codescan->issue->cookie['issueFile']        = 'string';
+$filter->codescan->resolveissue->post['issueIdList'] = 'array';
+$filter->codescan->closeissue->get['issueIdList']    = 'string';
+
+$filter->codescan->closemanualissue = new stdclass();
+$filter->codescan->closemanualissue->get['issueIdList'] = 'string';
 
 $filter->bug->batchcreate->cookie['issueIdList']      = 'reg::any';
 

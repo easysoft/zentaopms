@@ -164,7 +164,7 @@ $config->ppm->commitLogs->dtable->fieldList['id']['name']     = 'id';
 $config->ppm->commitLogs->dtable->fieldList['id']['title']    = $lang->repo->revisions;
 $config->ppm->commitLogs->dtable->fieldList['id']['type']     = 'text';
 $config->ppm->commitLogs->dtable->fieldList['id']['data-app'] = $app->tab;
-$config->ppm->commitLogs->dtable->fieldList['id']['link']     = helper::createLink('repo', 'diff', "repoID={repoID}&objectID=0&entry=&oldrevision=^&newRevision={sha}");
+$config->ppm->commitLogs->dtable->fieldList['id']['link']     = helper::createLink('repo', 'diff', "repoID={repoID}&objectID=0&entry=&oldrevision={sha}^&newRevision={sha}");
 $config->ppm->commitLogs->dtable->fieldList['id']['minWidth'] = 40;
 
 $config->ppm->commitLogs->dtable->fieldList['authorName']['name']     = 'authorName';
@@ -191,7 +191,7 @@ $config->ppm->createCheck->commit->dtable->fieldList['id']['name']     = 'id';
 $config->ppm->createCheck->commit->dtable->fieldList['id']['title']    = $lang->repo->revisions;
 $config->ppm->createCheck->commit->dtable->fieldList['id']['type']     = 'text';
 $config->ppm->createCheck->commit->dtable->fieldList['id']['data-app'] = $app->tab;
-$config->ppm->createCheck->commit->dtable->fieldList['id']['link']     = helper::createLink('repo', 'diff', "repoID={repoID}&objectID=0&entry=&oldrevision=^&newRevision={id}");
+$config->ppm->createCheck->commit->dtable->fieldList['id']['link']     = helper::createLink('repo', 'diff', "repoID={repoID}&objectID=0&entry=&oldrevision={sha}^&newRevision={sha}");
 $config->ppm->createCheck->commit->dtable->fieldList['id']['minWidth'] = 40;
 
 $config->ppm->createCheck->commit->dtable->fieldList['authorName']['name']  = 'authorName';

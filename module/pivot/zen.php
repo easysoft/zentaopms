@@ -192,9 +192,9 @@ class pivotZen extends pivot
      * @access public
      * @return void
      */
-    public function show(int $groupID, int $pivotID, string $mark = '', ?string $version = null): void
+    public function show(int $groupID, int $pivotID, string $mark = '', ?string $version = null)
     {
-        $this->pivot->checkAccess($pivotID, 'preview');
+        if(!$this->pivot->checkAccess($pivotID)) return $this->sendError($this->lang->pivot->accessDenied, $this->createLink('pivot', 'preview'));
 
         if(is_null($version))
         {
@@ -204,6 +204,7 @@ class pivotZen extends pivot
         {
             $pivot = $this->pivot->getPivotSpec($pivotID, $version, true);
         }
+        $pivot  = olapSqlResolver::resolveObject($pivot, (string)($pivot->driver ?: $this->config->db->driver), (string)$this->config->db->prefix, $this->app->service('olap')->engine());
         $driver = $pivot->driver;
 
         $this->pivot->isVersionChange($pivot);

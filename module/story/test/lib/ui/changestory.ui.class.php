@@ -13,114 +13,57 @@ include dirname(__FILE__, 6).'/test/lib/ui.php';
 class changeStoryTester extends tester
 {
     /**
-     *  change a story.
+     * 变更研发需求、业务需求或用户需求。
      *
-     * @param  string $storyName $reviewer
+     * @param  string $module     story|epic|requirement
+     * @param  int    $id         需求ID
+     * @param  string $storyName  变更后的需求名称
+     * @param  array  $reviewer   评审人
      * @access public
      * @return object
      */
-    public function changeStory($storyName, $reviewer)
+    public function change($module, $id, $storyName, $reviewer)
     {
-        $form = $this->initForm('story', 'change', array('id' => 1), 'appIframe-product');
+        $typeNames = array('story' => '研发需求', 'epic' => '业务需求', 'requirement' => '用户需求');
+        $typeName  = zget($typeNames, $module, '研发需求');//zget() 是禅道框架的辅助函数，作用相当于“安全地取数组值”，用法是 zget($数组, $键, $默认值)。
+
+        $form = $this->initForm($module, 'change', array('id' => $id), 'appIframe-product');
+        $form->wait(1);
+
+        if($form->dom->driver->executeScript('return $(".modal-alert .modal-footer button").length > 0;'))
+        {
+            $form->dom->alertModal('dismiss');
+            $form->wait(1);
+        }
+
         $form->dom->title->setValue($storyName);
         $form->wait(1);
         $form->dom->{'reviewer[]'}->multiPicker($reviewer);
         $form->dom->btn($this->lang->save)->click();
         $form->wait(1);
 
-        if($this->response('method') != 'view' and $reviewer == array())
+        if($this->response('method') != 'view')
         {
-            if($form->dom->reviewerTip->getText() == '『评审人员』不能为空。') return $this->success('变更需求表单页面评审人不为空提示信息正确');
-            return $this->failed('变更需求表单页面提示信息不正确');
-        }
+            if($reviewer == array())
+            {
+                if($form->dom->reviewerTip->getText() == '『评审人员』不能为空。') return $this->success('变更需求表单页面评审人不为空提示信息正确');
+                return $this->failed('变更需求表单页面提示信息不正确');
+            }
 
-        if($this->response('method') != 'view' and $storyName == null)
-        {
-            if($form->dom->titleTip->getText() == '『研发需求名称』不能为空。') return $this->success('变更需求表单页面需求名称不为空提示信息正确');
-            return $this->failed('变更需求表单页面提示信息不正确');
-        }
-
-        /* 跳转到需求列表页面搜索创建需求并进入该需求详情页。 */
-
-        $viewPage = $this->initForm('story', 'view', array('id' => 1), 'appIframe-product');
-
-        if($viewPage->dom->storyName->getText() != $storyName) return $this->failed('需求名称不正确');
-        if($viewPage->dom->status->getText()    != '评审中') return $this->failed('需求状态不正确');
-
-        return $this->success('变更研发需求成功');
-    }
-
-    /**
-     *  change an epic.
-     *
-     * @param  string $storyName
-     * @param  array $reviewer
-     * @access public
-     * @return object
-     */
-    public function changeEpic($storyName, $reviewer)
-    {
-        $form = $this->initForm('epic', 'change', array('id' => 3), 'appIframe-product');
-        $form->dom->title->setValue($storyName);
-        $form->wait(1);
-        $form->dom->{'reviewer[]'}->multiPicker($reviewer);
-        $form->dom->btn($this->lang->save)->click();
-        $form->wait(1);
-
-        if($this->response('method') != 'view' and $reviewer == array())
-        {
-            if($form->dom->reviewerTip->getText() == '『评审人员』不能为空。') return $this->success('变更需求表单页面评审人不为空提示信息正确');
-            return $this->failed('变更需求表单页面提示信息不正确');
-        }
-        if($this->response('method') != 'view' and $storyName == null)
-        {
-            if($form->dom->titleTip->getText() == '『业务需求名称』不能为空。') return $this->success('变更需求表单页面需求名称不为空提示信息正确');
-            return $this->failed('变更需求表单页面提示信息不正确');
+            if($storyName == null)
+            {
+                if($form->dom->titleTip->getText() == '『' . $typeName . '名称』不能为空。') return $this->success('变更需求表单页面需求名称不为空提示信息正确');
+                return $this->failed('变更需求表单页面提示信息不正确');
+            }
         }
 
         /* 跳转到需求列表页面搜索创建需求并进入该需求详情页。 */
 
-        $viewPage = $this->initForm('epic', 'view', array('id' => 3), 'appIframe-product');
+        $viewPage = $this->initForm($module, 'view', array('id' => $id), 'appIframe-product');
         if($viewPage->dom->storyName->getText() != $storyName) return $this->failed('需求名称不正确');
         if($viewPage->dom->status->getText()    != '评审中') return $this->failed('需求状态不正确');
 
-        return $this->success('变更业务需求成功');
+        return $this->success('变更' . $typeName . '成功');
     }
 
-/**
-     *  change a requirement.
-     *
-     * @param  string $storyName
-     * @param  array $reviewer
-     * @access public
-     * @return object
-     */
-    public function changeRequirement($storyName, $reviewer)
-    {
-        $form = $this->initForm('requirement', 'change', array('id' => 2), 'appIframe-product');
-        $form->wait(1);
-        $form->dom->{'reviewer[]'}->multiPicker($reviewer);
-        $form->dom->title->setValue($storyName);
-        $form->dom->btn($this->lang->save)->click();
-        $form->wait(1);
-
-        if($this->response('method') != 'view' and $reviewer == array())
-        {
-            if($form->dom->reviewerTip->getText() == '『评审人员』不能为空。') return $this->success('变更需求表单页面评审人不为空提示信息正确');
-            return $this->failed('变更需求表单页面提示信息不正确');
-        }
-        if($this->response('method') != 'view' and $storyName == null)
-        {
-            if($form->dom->titleTip->getText() == '『用户需求名称』不能为空。') return $this->success('变更需求表单页面需求名称不为空提示信息正确');
-            return $this->failed('变更需求表单页面提示信息不正确');
-        }
-
-        /* 跳转到需求列表页面搜索创建需求并进入该需求详情页。 */
-
-        $viewPage = $this->initForm('requirement', 'view', array('id' => 2), 'appIframe-product');
-        if($viewPage->dom->storyName->getText() != $storyName) return $this->failed('需求名称不正确');
-        if($viewPage->dom->status->getText()    != '评审中') return $this->failed('需求状态不正确');
-
-        return $this->success('变更用户需求成功');
-    }
 }

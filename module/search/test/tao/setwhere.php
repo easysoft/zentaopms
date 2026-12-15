@@ -22,6 +22,11 @@ cid=18346
 - 测试下拉空值等于 @ and (`story` = '' OR `story` = '0')
 - 测试下拉null等于 @ and (`story` = '' OR `story` = '0')
 - 测试下拉空值不等于 @ and (`story` != '' AND `story` != '0')
+- 测试人天模式下工时等值搜索取范围 @ and `estimate` BETWEEN '12.44' AND '12.52'
+- 测试人天模式下工时不等搜索取反向范围 @ or `estimate` NOT BETWEEN '12.44' AND '12.52'
+- 测试人天模式下工时大于按人天换算 @ and `estimate` > '12.48'
+- 测试人天模式下工时小于等于按人天换算 @ and `estimate` <= '16'
+- 测试小时模式下工时字段保持精确匹配 @ and `estimate` = '1.56'
 */
 
 include dirname(__FILE__, 5) . '/test/lib/init.php';
@@ -50,3 +55,14 @@ r($search->setWhereTest('title', '=', 'a,b,c', 'and', 'input')) && p() && e(" an
 r($search->setWhereTest('story', '=', '', 'and', 'select')) && p() && e(" and (`story` = '' OR `story` = '0')");                                                           //测试下拉空值等于
 r($search->setWhereTest('story', '=', 'null', 'and', 'select')) && p() && e(" and (`story` = '' OR `story` = '0')");                                                       //测试下拉null等于
 r($search->setWhereTest('story', '!=', '', 'and', 'select')) && p() && e(" and (`story` != '' AND `story` != '0')");                                                       //测试下拉空值不等于
+
+/* 人天模式下工时字段需要把页面上的人天换算回库内小时，并按展示精度取范围命中。*/
+$config->execution->effortUnit       = 'day';
+$config->execution->defaultWorkhours = 8;
+$effortParams = array('unit' => 'effort');
+r($search->setWhereTest('estimate', '=', '1.56', 'and', 'input', $effortParams)) && p() && e(" and `estimate` BETWEEN '12.44' AND '12.52' "); //测试人天模式下工时等值搜索取范围
+r($search->setWhereTest('estimate', '!=', '1.56', 'or', 'input', $effortParams)) && p() && e(" or `estimate` NOT BETWEEN '12.44' AND '12.52' "); //测试人天模式下工时不等搜索取反向范围
+r($search->setWhereTest('estimate', '>', '1.56', 'and', 'input', $effortParams)) && p() && e(" and `estimate` > '12.48' ");                  //测试人天模式下工时大于按人天换算
+r($search->setWhereTest('estimate', '<=', '2', 'and', 'input', $effortParams)) && p() && e(" and `estimate` <= '16' ");                       //测试人天模式下工时小于等于按人天换算
+$config->execution->effortUnit = 'hour';
+r($search->setWhereTest('estimate', '=', '1.56', 'and', 'input', $effortParams)) && p() && e(" and `estimate` = '1.56' ");                    //测试小时模式下工时字段保持精确匹配

@@ -38,6 +38,7 @@ $lang->custom->editStoryConcept     = "Edit Story Concept";
 $lang->custom->setStoryConcept      = "Set Story Concept";
 $lang->custom->setDefaultConcept    = "Set Default Concept";
 $lang->custom->browseStoryConcept   = "List of story concepts";
+$lang->custom->storyUnit            = "Story Unit";
 $lang->custom->deleteStoryConcept   = "Delete story Concept";
 $lang->custom->ERConcept            = "ER Concept";
 $lang->custom->URConcept            = "UR Concept";
@@ -76,6 +77,7 @@ $lang->custom->gradeRuleList['stepwise'] = 'No';
 $lang->custom->unitList['efficiency'] = 'Working Hours/';
 $lang->custom->unitList['manhour']    = 'Man-hour/';
 $lang->custom->unitList['cost']       = 'Yuan/Hour';
+$lang->custom->unitList['costDay']    = 'Yuan/Day';
 $lang->custom->unitList['hours']      = 'Hours';
 $lang->custom->unitList['days']       = 'Days';
 $lang->custom->unitList['loc']        = 'KLOC';
@@ -124,6 +126,7 @@ $lang->custom->execution->fields['execution'] = 'Close Setting';
 $lang->custom->product = new stdClass();
 $lang->custom->product->fields['required']           = $lang->custom->required;
 $lang->custom->product->fields['browsestoryconcept'] = 'Story Concept';
+$lang->custom->product->fields['storyunit']          = 'Story Unit';
 $lang->custom->product->fields['product']            = 'Close Setting';
 
 $lang->custom->story = new stdClass();
@@ -267,11 +270,15 @@ $lang->custom->setHours       = 'Setting Hours';
 $lang->custom->setWeekend     = 'Setting Weekend';
 $lang->custom->setHoliday     = 'Setting Holiday';
 $lang->custom->workingHours   = 'Heures/Jour';
+$lang->custom->effortUnit     = 'Unité de temps';
 $lang->custom->weekendRole    = 'Role';
 $lang->custom->weekendList[1] = '1-Jour';
 $lang->custom->weekendList[2] = '2-Jour';
 $lang->custom->restDayList[6] = 'Saturday rest';
 $lang->custom->restDayList[0] = 'Sunday rest';
+
+$lang->custom->effortUnitList['day']  = 'Jour-personne (d)';
+$lang->custom->effortUnitList['hour'] = 'Heure de travail (h)';
 
 global $config;
 $lang->custom->sprintConceptList[0] = 'Project Product Iteration';
@@ -361,9 +368,10 @@ $lang->custom->conceptOptions->URAndSR['1'] = 'Yes';
 $lang->custom->conceptOptions->URAndSR['0'] = 'No';
 
 $lang->custom->conceptOptions->hourPoint      = array();
-$lang->custom->conceptOptions->hourPoint['0'] = 'Heures';
-$lang->custom->conceptOptions->hourPoint['1'] = 'Story Point';
-$lang->custom->conceptOptions->hourPoint['2'] = 'Function Point';
+$lang->custom->conceptOptions->hourPoint['3'] = 'Jours-personnes (d)';
+$lang->custom->conceptOptions->hourPoint['0'] = 'Heures de travail (h)';
+$lang->custom->conceptOptions->hourPoint['1'] = 'Story Point (SP)';
+$lang->custom->conceptOptions->hourPoint['2'] = 'Function Point (FP)';
 
 $lang->custom->scrum = new stdclass();
 $lang->custom->scrum->setConcept = 'Set concept';

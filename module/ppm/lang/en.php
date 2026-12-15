@@ -24,7 +24,7 @@ $lang->ppm->createAction      = '%s, <strong>%s</strong> submitted a <a href="%s
 $lang->ppm->editAction        = '%s, <strong>%s</strong> edited <a href="%s">Merge Request</a>。';
 $lang->ppm->removeAction      = '%s, <strong>%s</strong> deleted <a href="%s">Merge Request</a>。';
 $lang->ppm->submitType        = 'Submit type';
-$lang->ppm->linkedObject      = 'Linked items';
+$lang->ppm->linkedObject      = 'Changed items';
 $lang->ppm->object            = 'Object';
 $lang->ppm->mergeInfo         = 'Check Info';
 $lang->ppm->locateView        = 'View';
@@ -60,6 +60,7 @@ $lang->ppm->assignedTo        = 'Assigned To';
 $lang->ppm->space             = 'Space';
 $lang->ppm->allSpace          = 'All Space';
 $lang->ppm->allRepo           = 'All Repos';
+$lang->ppm->downloadDiff      = 'Download Diff';
 
 $lang->ppm->opinionPlaceholder = 'Enter Review Opinion';
 
@@ -153,6 +154,7 @@ $lang->ppm->mergeStatusList['cannot_be_merged']     = 'cannot be merged';
 $lang->ppm->mergeStatusList['cannot_merge_by_fail'] = 'Cannot be merged, check failed';
 
 $lang->ppm->description       = 'Description';
+$lang->ppm->desc              = 'Desc';
 $lang->ppm->confirmDelete     = 'Are you sure to delete this merge request?';
 $lang->ppm->sourceProject     = 'Source repository';
 $lang->ppm->sourceBranch      = 'Source branch';
@@ -339,27 +341,12 @@ $lang->ppm->issueSourceList = array();
 $lang->ppm->issueSourceList['code']  = 'Code';
 $lang->ppm->issueSourceList['scan']  = 'Scan';
 
-$lang->ppm->diffHub = new stdclass();
-$lang->ppm->diffHub->labels['files']                   = 'Files';
-$lang->ppm->diffHub->labels['close']                   = 'Close';
-$lang->ppm->diffHub->labels['product']                 = 'Product';
-$lang->ppm->diffHub->labels['module']                  = 'Module';
-$lang->ppm->diffHub->labels['save']                    = 'Save';
-$lang->ppm->diffHub->labels['unified-view']            = 'Switch to unified view';
-$lang->ppm->diffHub->labels['split-view']              = 'Switch to split view';
-$lang->ppm->diffHub->labels['collapse-all']            = 'Collapse all files';
-$lang->ppm->diffHub->labels['expand-all']              = 'Expand all files';
-$lang->ppm->diffHub->labels['collapse-diff']           = 'Collapse diff';
-$lang->ppm->diffHub->labels['expand-diff']             = 'Expand diff';
-$lang->ppm->diffHub->labels['content-placeholder']     = 'Enter review comments. Markdown is supported';
-$lang->ppm->diffHub->labels['edit-range']              = 'Click to edit range';
-$lang->ppm->diffHub->labels['range-start']             = 'Start line';
-$lang->ppm->diffHub->labels['range-end']               = 'End line';
-$lang->ppm->diffHub->labels['range-not-visible']       = 'Line %s is not in the visible range';
-$lang->ppm->diffHub->labels['status-active']           = 'Activated';
-$lang->ppm->diffHub->labels['status-resolved']         = 'Resolved';
-$lang->ppm->diffHub->labels['status-closed']           = 'Closed';
-$lang->ppm->diffHub->labels['status-active-confirmed'] = 'Activated';
-$lang->ppm->diffHub->labels['operate-confirm']         = 'Confirm';
-$lang->ppm->diffHub->labels['operate-assign']          = 'Assign';
-$lang->ppm->diffHub->labels['operate-resolve']         = 'Resolve';
+
+$lang->ppm->staticScanIssueList   = 'Static Scan Issues';
+$lang->ppm->manualReviewIssueList = 'Manual Review Issues';
+
+$lang->ppm->issueStatusTabs           = array();
+$lang->ppm->issueStatusTabs['wait']   = 'Active';
+$lang->ppm->issueStatusTabs['solved'] = 'Resolved';
+$lang->ppm->issueStatusTabs['ignore'] = 'Ignored';
+$lang->ppm->issueStatusTabs['closed'] = 'Closed';

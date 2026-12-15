@@ -56,7 +56,7 @@ class kanbanTao extends kanbanModel
             $cols  = zget($columnGroup, $group->id, array());
             $items = zget($cardGroup, $group->id, array());
 
-            /* 计算各个列上的卡片数量。 */
+            /* 计算各个列上的卡片数量，来源数据已删除的导入卡片不计入在制品数量。 */
             $columnCount = array();
             $parentCols  = array();
             foreach($cols as $col) $parentCols[$col['id']] = $col['parent'];
@@ -64,13 +64,20 @@ class kanbanTao extends kanbanModel
             {
                 foreach($colGroup as $colID => $cards)
                 {
+                    $cardCount = 0;
+                    foreach($cards as $card)
+                    {
+                        if(!empty($card['fromType']) && !empty($card['deleted'])) continue;
+                        $cardCount ++;
+                    }
+
                     if(!isset($columnCount[$colID])) $columnCount[$colID] = 0;
-                    $columnCount[$colID] += count($cards);
+                    $columnCount[$colID] += $cardCount;
 
                     if(isset($parentCols[$colID]) && $parentCols[$colID] > 0)
                     {
                         if(!isset($columnCount[$parentCols[$colID]])) $columnCount[$parentCols[$colID]] = 0;
-                        $columnCount[$parentCols[$colID]] += count($cards);
+                        $columnCount[$parentCols[$colID]] += $cardCount;
                     }
                 }
             }
@@ -145,6 +152,207 @@ class kanbanTao extends kanbanModel
         {
             $this->dao->update(TABLE_KANBANCOLUMN)->set('`order`')->eq($order)->where('id')->eq($columnID)->andWhere('region')->eq($regionID)->exec();
             $order ++;
+        }
+    }
+
+    /**
+     * 保存用户泳道组顺序。
+     * Save user lane group order.
+     *
+     * @param  int    $executionID
+     * @param  int    $regionID
+     * @param  string $groups
+     * @param  string $browseType
+     * @param  string $account
+     * @access protected
+     * @return bool
+     */
+    protected function saveGroupOrder(int $executionID, int $regionID, string $groups, string $browseType, string $account): bool
+    {
+        if(empty($account)) return false;
+        if(!in_array($browseType, $this->config->kanban->sortableBrowseTypes, true)) return false;
+
+        $groupIDs = array_values(array_unique(array_filter(array_map('intval', explode(',', trim($groups, ','))))));
+        if(empty($groupIDs)) return false;
+
+        $lanes = $this->dao->select('g.id, l.type')->from(TABLE_KANBANGROUP)->alias('g')
+            ->leftJoin(TABLE_KANBANLANE)->alias('l')->on('l.`group` = g.id AND l.deleted = 0')
+            ->where('g.region')->eq($regionID)
+            ->andWhere('g.kanban')->eq($executionID)
+            ->andWhere('l.id')->gt(0)
+            ->orderBy('g.`order`_asc')
+            ->fetchAll();
+
+        $regionGroupIDs  = array();
+        $visibleGroupIDs = array();
+        foreach($lanes as $lane)
+        {
+            $groupID = (int)$lane->id;
+            $regionGroupIDs[$groupID] = $groupID;
+            if($browseType !== 'all' && $lane->type !== $browseType) continue;
+            $visibleGroupIDs[$groupID] = $groupID;
+        }
+        if(empty($regionGroupIDs) || empty($visibleGroupIDs)) return false;
+        if(array_diff($groupIDs, $visibleGroupIDs) || array_diff($visibleGroupIDs, $groupIDs)) return false;
+
+        $regionOrder = $this->getRegionGroupOrder($regionID, $account);
+        $fullOrder   = $this->sortGroupIDsByOrder(array_values($regionGroupIDs), $regionOrder);
+
+        $visiblePositions = array();
+        foreach($fullOrder as $position => $groupID)
+        {
+            if(isset($visibleGroupIDs[$groupID])) $visiblePositions[] = $position;
+        }
+
+        foreach($groupIDs as $index => $groupID) $fullOrder[$visiblePositions[$index]] = $groupID;
+
+        $orders = implode(',', $fullOrder);
+        if(strlen($orders) > 255) return false;
+
+        $this->dao->replace(TABLE_KANBANGROUPORDER)->data(array(
+            'account'    => $account,
+            'region'     => $regionID,
+            'orders'     => $orders,
+            'editedDate' => helper::now(),
+        ))->exec();
+
+        return !dao::isError();
+    }
+
+    /**
+     * 保存用户在任务看板的泳道顺序。
+     * Save the user lane order of the execution task kanban.
+     *
+     * @param  object $execution
+     * @param  string $groups
+     * @param  string $browseType
+     * @param  string $account
+     * @access protected
+     * @return bool
+     */
+    protected function saveTaskKanbanLaneOrder(object $execution, string $groups, string $browseType, string $account): bool
+    {
+        if(empty($account)) return false;
+        if(!in_array($browseType, $this->config->kanban->sortableBrowseTypes, true)) return false;
+
+        $laneIDs = array_values(array_unique(array_filter(array_map('intval', explode(',', trim($groups, ','))))));
+        if(empty($laneIDs)) return false;
+
+        $laneMap = $this->getTaskKanbanLaneMap($execution, $browseType);
+        if(empty($laneMap['visible'])) return false;
+
+        $visibleIDs = array_keys($laneMap['visible']);
+        if(array_diff($laneIDs, $visibleIDs) || array_diff($visibleIDs, $laneIDs)) return false;
+
+        $fullOrder = $this->sortGroupIDsByOrder(
+            array_keys($laneMap['all']),
+            $this->getExecutionLaneOrder($execution->id, $account)
+        );
+
+        $visiblePositions = array();
+        foreach($fullOrder as $position => $laneID)
+        {
+            if(isset($laneMap['visible'][$laneID])) $visiblePositions[] = $position;
+        }
+
+        foreach($laneIDs as $index => $laneID) $fullOrder[$visiblePositions[$index]] = $laneID;
+
+        $orders = implode(',', $fullOrder);
+        if(strlen($orders) > 255) return false;
+
+        $this->dao->replace(TABLE_KANBANLANEORDER)->data(array(
+            'account'    => $account,
+            'execution'  => $execution->id,
+            'orders'     => $orders,
+            'editedDate' => helper::now(),
+        ))->exec();
+
+        return !dao::isError();
+    }
+
+    /**
+     * 删除泳道后更新缓存时间并在组为空时清理用户顺序。
+     * Update the lane edit time and delete user order when the lane group is empty.
+     *
+     * @param  int $groupID
+     * @param  int $laneID
+     * @access protected
+     * @return void
+     */
+    protected function deleteGroupOrderIfEmpty(int $groupID, int $laneID = 0): void
+    {
+        try
+        {
+            $this->dao->begin();
+
+            if($laneID)
+            {
+                $this->dao->update(TABLE_KANBANLANE)
+                    ->set('lastEditedTime')->eq(helper::now())
+                    ->where('id')->eq($laneID)
+                    ->exec();
+            }
+
+            $count = $this->dao->select('COUNT(id) AS count')->from(TABLE_KANBANLANE)
+                ->where('deleted')->eq('0')
+                ->andWhere('`group`')->eq($groupID)
+                ->beginIF($laneID)->andWhere('id')->ne($laneID)->fi()
+                ->fetch('count');
+            if($count)
+            {
+                $this->dao->commit();
+                return;
+            }
+
+            $group = $this->dao->select('region')->from(TABLE_KANBANGROUP)->where('id')->eq($groupID)->fetch();
+            if(empty($group))
+            {
+                $this->dao->commit();
+                return;
+            }
+
+            $ordersList = $this->dao->select('id,orders')->from(TABLE_KANBANGROUPORDER)
+                ->where('region')->eq($group->region)
+                ->fetchAll();
+            if(empty($ordersList))
+            {
+                $this->dao->commit();
+                return;
+            }
+
+            foreach($ordersList as $order)
+            {
+                $oldGroupIDs = array_map('intval', explode(',', trim((string)$order->orders, ',')));
+                $oldGroupIDs = array_values(array_filter($oldGroupIDs));
+                $groupIDs    = array_values(array_diff($oldGroupIDs, array($groupID)));
+                if($groupIDs === $oldGroupIDs) continue;
+
+                if(empty($groupIDs))
+                {
+                    $this->dao->delete()->from(TABLE_KANBANGROUPORDER)->where('id')->eq($order->id)->exec();
+                }
+                else
+                {
+                    $this->dao->update(TABLE_KANBANGROUPORDER)
+                        ->set('orders')->eq(implode(',', $groupIDs))
+                        ->set('editedDate')->eq(helper::now())
+                        ->where('id')->eq($order->id)
+                        ->exec();
+                }
+
+                if(dao::isError())
+                {
+                    $this->dao->rollBack();
+                    return;
+                }
+            }
+
+            $this->dao->commit();
+        }
+        catch(Throwable $e)
+        {
+            if($this->dao->inTransaction()) $this->dao->rollBack();
+            throw $e;
         }
     }
 
@@ -301,9 +509,54 @@ class kanbanTao extends kanbanModel
             $objectCard->children = !empty($children) ? $children : 0;
         }
 
-        $objectCard->originDesc   = str_replace(array('<p>', '</p>'), "\n", $object->desc);
-        $objectCard->originDesc   = strip_tags($objectCard->originDesc);
-        $objectCard->desc         = strip_tags(htmlspecialchars_decode($object->desc));
+        if($fromType == 'program')
+        {
+            if($object->status != 'closed' and $object->status != 'suspended')
+            {
+                $delay = helper::diffDate(helper::today(), $object->end);
+                if($delay > 0) $objectCard->delay = $delay;
+            }
+        }
+
+        if($fromType == 'project')
+        {
+            if($object->status != 'closed' and $object->status != 'suspended' and $object->status != 'done')
+            {
+                $delay = helper::diffDate(helper::today(), $object->end);
+                if($delay > 0) $objectCard->delay = $delay;
+            }
+        }
+
+        if($fromType == 'story') $objectCard->storyType = $object->type;
+
+        if($fromType == 'task')
+        {
+            if($object->status != 'done' and $object->status != 'cancel' and $object->status != 'closed' and !helper::isZeroDate($object->deadline))
+            {
+                $delay = helper::diffDate(helper::today(), $object->deadline);
+                if($delay > 0) $objectCard->delay = $delay;
+            }
+
+            if($object->consumed == 0 && $object->left == 0)
+            {
+                $objectCard->progress = 0;
+            }
+            elseif($object->consumed != 0 && $object->left == 0)
+            {
+                $objectCard->progress = 100;
+            }
+            else
+            {
+                $objectCard->progress = round($object->consumed / ((float)$object->consumed + (float)$object->left), 2) * 100;
+            }
+
+            $objectCard->begin = $object->estStarted;
+            $objectCard->end   = $object->deadline;
+        }
+
+        $originDesc = zget($object, 'desc', '');
+        $objectCard->originDesc   = strip_tags(str_replace(array('<p>', '</p>'), "\n", $originDesc));
+        $objectCard->desc         = strip_tags(htmlspecialchars_decode($originDesc));
         $objectCard->objectStatus = $objectCard->status;
         $objectCard->status       = $objectCard->progress == 100 ? 'done' : 'doing';
 
@@ -500,6 +753,9 @@ class kanbanTao extends kanbanModel
         $item['estimate']     = !empty($card->estimate) ? $card->estimate : 0;
         $item['deadline']     = !empty($card->deadline) ? $card->deadline : '';
         $item['severity']     = !empty($card->severity) ? $card->severity : '';
+        $item['stage']        = !empty($card->stage) ? $card->stage : '';
+        $item['storyType']    = !empty($card->storyType) ? $card->storyType : '';
+        $item['PM']           = !empty($card->PM) ? $card->PM : '';
         $item['cardType']     = $cell->type;
         $item['avatarList']   = array();
         $item['realnames']    = '';
@@ -557,7 +813,7 @@ class kanbanTao extends kanbanModel
             $item['module']     = $card->module;
 
             $dbPrivs = array();
-            $actions = array('edit', 'restart', 'pause', 'recordworkhour', 'activate', 'delete', 'cancel', 'assignto');
+            $actions = array('edit', 'start', 'restart', 'pause', 'finish', 'recordworkhour', 'activate', 'delete', 'cancel', 'assignto');
             foreach($actions as $action)
             {
                 $dbPrivs[$action] = common::hasDBPriv($card, 'task', $action);

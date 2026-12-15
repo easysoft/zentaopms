@@ -324,7 +324,7 @@ Bug status distribution: Distribution of Bug data in different states. The creat
 Monthly Bug operations: Sum the number of Bug operations. The operation time is a year and the operation user is the selected user.';
 
 $lang->report->tips->case['company'] = '
-Case result distribution: The distribution of use case data for different execution results is required to be created in a certain year.<br>
+Case result distribution: The distribution of use case data for different execution results is required to be run in a certain year.<br>
 Monthly case operations: Sum the number of operations of the use case. The operation time must be a certain year.';
 $lang->report->tips->case['dept'] = '
 Case status distribution: Use case data distribution with different execution results. The creation time must be a year and the run user must be a user in the selected department.<br>

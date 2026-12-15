@@ -48,7 +48,7 @@ class productRoadmapBox extends wg
     protected function initProductsBox(): array
     {
         global $lang;
-        list($preProducts, $products, $branchGroups, $roadmapPlanGroups, $storyGrades) = $this->prop(array('preProducts', 'products', 'branchGroups', 'roadmapPlanGroups', 'storyGrades'));
+        list($preProducts, $products, $branchGroups, $roadmapPlanGroups, $storyGrades, $users) = $this->prop(array('preProducts', 'products', 'branchGroups', 'roadmapPlanGroups', 'storyGrades', 'users'));
 
         $productsBox = array();
         foreach(array_values($preProducts) as $index => $productID)
@@ -58,13 +58,20 @@ class productRoadmapBox extends wg
             $defaultBranch = !empty($branches) ? key($branches) : 0;
             $roadmapPlans  = !empty($roadmapPlanGroups[$productID][$defaultBranch]) ? $roadmapPlanGroups[$productID][$defaultBranch] : array();
 
+            $storyGradeList = isset($storyGrades[$productID]) ? $storyGrades[$productID] : array();
+            $defaultGrade   = key($storyGradeList);
+            if(is_string($defaultGrade) && strpos($defaultGrade, 'story-') === 0)
+            {
+                $roadmapPlans = array_filter($roadmapPlans, function($key){return strpos((string)$key, 'plan-') === 0;}, ARRAY_FILTER_USE_KEY);
+            }
+
             /* Add label for options. */
             $roadmapPlanItems = array();
             foreach($roadmapPlans as $value => $text)
             {
                 $type      = strpos($value, '-') !== false ? substr($value, 0, strpos($value, '-')) : 'roadmap';
                 $labelName = $type == 'roadmap' ? $lang->roadmap->common : $lang->productplan->shortCommon;
-                $roadmapPlanItems[] = array('value' => $value, 'text' => $text, 'leading' => array('html' => "<span class='label gray-pale rounded-xl clip'>{$labelName}</span> "));
+                $roadmapPlanItems[] = array('value' => $value, 'text' => $text, 'leading' => array('html' => "<span class='label gray-pale rounded-xl clip roadmap-plan-label'>{$labelName}</span> "));
             }
 
             $productsBox[] = div
@@ -90,6 +97,7 @@ class productRoadmapBox extends wg
                                 set::value($productID),
                                 set::items($products),
                                 set::last($productID),
+                                set::shareSelections(true),
                                 $hasBranch ? set::lastBranch($branches ? 0 : implode(',', $branches)) : null,
                             ),
                             input
@@ -144,6 +152,19 @@ class productRoadmapBox extends wg
                                 set::items($roadmapPlanItems)
                             )
                         )
+                    )
+                ),
+                formGroup
+                (
+                    set::className('assignedToBox'),
+                    set::width('1/5'),
+                    set::label($lang->demand->assignTo),
+                    $index != 0 ? set::labelClass('hidden') : null,
+                    picker
+                    (
+                        set::className('assignedTo'),
+                        set::name("assignedTo[$index]"),
+                        set::items($users)
                     )
                 ),
                 count($products) ? formGroup

@@ -15,6 +15,10 @@ namespace zin;
 jsVar('typeList', $lang->execution->typeList);
 jsVar('delayWarning', $lang->task->delayWarning);
 jsVar('confirmBatchCloseExecution', $lang->execution->confirmBatchCloseExecution);
+jsVar('effortUnit',      zget($config->execution, 'effortUnit', 'hour'));
+jsVar('effortWorkhours', !empty($config->execution->defaultWorkhours) ? (float)$config->execution->defaultWorkhours : 8);
+jsVar('effortUnitShort', helper::getEffortUnit('short'));
+jsVar('effortUnitLong',  helper::getEffortUnit('long'));
 
 $footToolbar = array();
 $canBatchEdit         = common::hasPriv('execution', 'batchEdit');

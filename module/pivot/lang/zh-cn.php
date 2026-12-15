@@ -30,6 +30,8 @@ $lang->pivot->new          = '新';
 $lang->pivot->newVersion   = '新版本';
 $lang->pivot->version      = '当前版本';
 $lang->pivot->viewVersion  = '查看版本列表';
+$lang->pivot->versions     = '版本列表';
+$lang->pivot->drillModal   = '数据下钻';
 
 $lang->pivot->accessDenied  = '您无权访问该透视表';
 $lang->pivot->acl = '访问控制';

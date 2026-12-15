@@ -828,6 +828,7 @@ class api extends router
             $_GET['field']      = 'file';
             $_GET['objectType'] = zget($_POST, 'objectType', '');
             $_GET['objectID']   = zget($_POST, 'objectID', '');
+            $_GET['extra']      = zget($_POST, 'extra', zget($_GET, 'extra', ''));
         }
 
         if(isset($this->originRouteInfo['rawModule'])) $this->rawModule = (string)$this->originRouteInfo['rawModule'];
@@ -1334,20 +1335,19 @@ class api extends router
             }
 
             /* api v1. */
-            $entry    = strtolower($this->entry);
-            $filename = $this->appRoot . "api/$this->apiVersion/entries/$entry.php";
-
-            if(file_exists($filename)) include($filename);
+            $entry = strtolower($this->entry);
+            if($entry == 'error') throw EndResponseException::create(helper::response(array('error' => 'Entry not found'), 404));
 
             $entryName = $this->entry . 'Entry';
+            helper::import($this->appRoot . "api/$this->apiVersion/entries/$entry.php");
+            if(!class_exists($entryName)) throw EndResponseException::create(helper::response(array('error' => 'Entry class not found'), 404));
 
-            if($entry == 'error' && !class_exists($entryName)) include($this->appRoot . "api/v1/entries/$entry.php");
+            if($this->action == 'options') throw EndResponseException::create(helper::response('', 204));
 
-            $entry = new $entryName();
+            $entryInstance = new $entryName();
+            if(!is_callable(array($entryInstance, $this->action))) throw EndResponseException::create($entryInstance->sendError(405, 'Method Not Allowed'));
 
-            if($this->action == 'options') throw EndResponseException::create($entry->send(204));
-
-            echo call_user_func_array(array($entry, $this->action), array_values($this->params));
+            echo call_user_func_array(array($entryInstance, $this->action), array_values($this->params));
 
             $this->outputXhprof();
         }
@@ -1465,13 +1465,15 @@ class api extends router
      */
     public function setFormData()
     {
+        $uploadUID   = $this->moduleName == 'file' && $this->action == 'post' ? ($_POST['uid'] ?? null) : null;
         $requestBody = $this->getRequestBody();
         $postData = json_decode($requestBody, true);
         $_POST    = is_array($postData) ? $postData : array();
         $this->normalizeBatchPostData();
 
-        /* Avoid empty post body. */
-        $_POST['uid'] = '1';
+        /* 保留客户端传入的上传 uid，缺省回落为 apiv2，同时避免 POST 为空。Keep the client upload uid, fall back to apiv2 and avoid an empty post body. */
+        $uid = $_POST['uid'] ?? $uploadUID ?? $this->rawGet['uid'] ?? '';
+        $_POST['uid'] = is_string($uid) && preg_match('/^[A-Za-z0-9_-]+$/', $uid) ? $uid : 'apiv2';
 
         /*
          * API 没有真实密码，只有 user/my 等密码相关逻辑需要 verifyPassword。
@@ -1553,16 +1555,16 @@ class api extends router
         if(!isset($_GET['dataID']) || !is_numeric($_GET['dataID'])) return;
         if($this->config->edition == 'open') return;
 
-        $flow = $this->loadModel('workflow', 'flow')->getByModule($this->rawModule);
+        $flow = $this->loadModel('workflow')->getByModule($this->rawModule);
         if(empty($flow) || empty($flow->table)) return;
 
-        $action = $this->loadModel('workflowaction', 'flow')->getByModuleAndAction($flow->module, $this->rawMethod);
+        $action = $this->loadModel('workflowaction')->getByModuleAndAction($flow->module, $this->rawMethod);
         if(empty($action) || $action->extensionType != 'override') return;
 
-        $fieldControls = $this->loadModel('workflowfield', 'flow')->getControlPairs($flow->module);
+        $fieldControls = $this->loadModel('workflowfield')->getControlPairs($flow->module);
         if(empty($fieldControls)) return;
 
-        $currentData = $this->loadModel('flow', 'flow')->getDataByID($flow, (int)$_GET['dataID']);
+        $currentData = $this->loadModel('flow')->getDataByID($flow, (int)$_GET['dataID']);
         if(empty($currentData)) return;
 
         $_POST = $this->mergeWorkflowMissingFields($_POST, $currentData, $fieldControls);

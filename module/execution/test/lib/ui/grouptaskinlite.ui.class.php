@@ -64,12 +64,12 @@ class grouptaskTester extends tester
         $form = $this->initForm('execution', 'grouptask', array('execution' => '2', 'groupBy' => 'story' ), 'appIframe-project');
         $form->dom->collapseBtn->click();
         $form->wait(1);
-        if($form->dom->rtask->getText() != $nums['tasks'])          return $this->failed('总任务数目错误');
-        if($form->dom->rdoing->getText() != $nums['doing'])         return $this->failed('进行中任务数目错误');
-        if($form->dom->rwaiting->getText() != $nums['waiting'])     return $this->failed('未开始任务数目错误');
-        if($form->dom->restimates->getText() != $nums['estimates']) return $this->failed('总预计工时错误');
-        if($form->dom->rcost->getText() != $nums['cost'])           return $this->failed('已消耗工时错误');
-        if($form->dom->rleft->getText() != $nums['left'])           return $this->failed('剩余工时错误');
+        if($form->dom->rtask->getText() != $nums['tasks'])                                                                return $this->failed('总任务数目错误');
+        if($form->dom->rdoing->getText() != $nums['doing'])                                                               return $this->failed('进行中任务数目错误');
+        if($form->dom->rwaiting->getText() != $nums['waiting'])                                                           return $this->failed('未开始任务数目错误');
+        if(preg_replace('/\D+/', '', $form->dom->restimates->getText()) != preg_replace('/\D+/', '', $nums['estimates'])) return $this->failed('总预计工时错误');
+        if(preg_replace('/\D+/', '', $form->dom->rcost->getText()) != preg_replace('/\D+/', '', $nums['cost']))           return $this->failed('已消耗工时错误');
+        if(preg_replace('/\D+/', '', $form->dom->rleft->getText()) != preg_replace('/\D+/', '', $nums['left']))           return $this->failed('剩余工时错误');
         return $this->success('数据正确');
     }
 }

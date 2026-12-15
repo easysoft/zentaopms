@@ -234,7 +234,7 @@ class messageModel extends model
         if($objectType == 'auditplan') $object->title = $this->lang->auditplan->common . ' #' . $object->id;
 
         $dataID = $objectType == 'kanbancard' ? $object->kanban : $objectID;
-        $url    = helper::createLink($moduleName, $methodName, "id={$dataID}");
+        $url    = helper::createLink($moduleName, $methodName, "id={$dataID}", 'html');
         if(in_array($objectType, array('story', 'task')) && $this->app->tab == 'project') $url .= '#app=project'; // 无迭代项目要跳转到项目下
 
         $objectUrl   = (strpos($url, $sysURL) === 0 ? '' : $sysURL) . $url;
@@ -375,8 +375,21 @@ class messageModel extends model
             }
         }
 
-        $action         = $this->loadModel('action')->getById($actionID);
-        $actorName      = $action->actor == 'guest' ? 'guest' : zget($users, $action->actor);
+        $this->loadModel('action');
+        $action = $actionID ? $this->action->getById($actionID) : false;
+        if($action)
+        {
+            $actorName = $action->actor == 'guest' ? 'guest' : zget($users, $action->actor);
+            if($action->actor == 'system') $actorName = $this->lang->action->system;
+        }
+        else
+        {
+            $actorName = zget($users, $this->app->user->account);
+            $action    = new stdclass();
+            $action->extra   = '';
+            $action->comment = '';
+        }
+
         $objectTypeName = zget($this->lang->action->objectTypes, $objectType);
         $actionName     = zget($this->lang->action->label, $actionType);
 

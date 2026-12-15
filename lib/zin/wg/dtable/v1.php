@@ -294,6 +294,163 @@ class dtable extends wg
     }
 
     /**
+     * 获取列表中批量委派数字员工对应的对象类型。
+     * Get the object type for batch assigning AI teammates in a list.
+     *
+     * @param  string $moduleName
+     * @param  string $methodName
+     * @access protected
+     * @return string
+     */
+    protected function getAITeammateBatchObjectType(string $moduleName, string $methodName): string
+    {
+        if($methodName == 'browse') return $moduleName;
+
+        $methodObjectMap = array();
+        $methodObjectMap['story']     = 'story';
+        $methodObjectMap['task']      = 'task';
+        $methodObjectMap['bug']       = 'bug';
+        $methodObjectMap['leftBug']   = 'bug';
+        $methodObjectMap['testcase']  = 'testcase';
+        $methodObjectMap['execution'] = 'execution';
+
+        if(!isset($methodObjectMap[$methodName])) return '';
+
+        $containerModules = array('my', 'project', 'execution', 'productplan', 'release');
+        if(in_array($moduleName, $containerModules)) return $methodObjectMap[$methodName];
+
+        $objectModules = array('story', 'requirement', 'epic', 'task', 'bug', 'testcase', 'execution');
+        if(in_array($moduleName, $objectModules)) return $moduleName;
+
+        return '';
+    }
+
+    /**
+     * 获取当前列表数据中的对象类型。
+     * Get object types from the current list data.
+     *
+     * @param  string $objectType
+     * @access protected
+     * @return array
+     */
+    protected function getAITeammateBatchObjectTypes(string $objectType): array
+    {
+        $storyTypes = array('all', 'epic', 'requirement', 'story');
+        if(!in_array($objectType, $storyTypes)) return empty($objectType) ? array() : array($objectType);
+
+        $objectTypes = array();
+        $collectTypes = function($rows) use (&$collectTypes, &$objectTypes, $storyTypes)
+        {
+            if(!is_array($rows)) return;
+
+            foreach($rows as $row)
+            {
+                $rowType = (string)zget($row, 'type', '');
+                if(in_array($rowType, $storyTypes) && $rowType !== 'all') $objectTypes[$rowType] = $rowType;
+
+                $children = zget($row, 'children', array());
+                if(!empty($children)) $collectTypes($children);
+            }
+        };
+        $collectTypes($this->prop('data'));
+
+        if(empty($objectTypes) && $objectType !== 'all') $objectTypes[$objectType] = $objectType;
+        return array_values($objectTypes);
+    }
+
+    /**
+     * 构建批量委派数字员工的底部工具栏菜单。
+     * Build the batch AI teammate menu for the table footer.
+     *
+     * @param  string $objectType
+     * @access protected
+     * @return array|null
+     */
+    protected function buildAITeammateBatchItem(string $objectType): ?array
+    {
+        global $app, $config, $lang;
+
+        if($app->rawModule == 'execution' && $app->rawMethod == 'importtask') return null;
+        if(empty($objectType) || empty($config->enableAITeammate)) return null;
+        if(in_array($config->edition, array('open', 'gitfox'))) return null;
+        if(!hasPriv('aiteammate', 'assignagent') || isAjaxRequest('modal')) return null;
+
+        $from = (string)data('from');
+        if(in_array($from, array('doc', 'ai'))) return null;
+
+        static $zaiConfigured = null;
+        if($zaiConfigured === null) $zaiConfigured = (bool)$app->control->loadModel('zai')->getSetting();
+        if(!$zaiConfigured) return null;
+
+        $aiModel             = $app->control->loadModel('ai');
+        $promptIDs           = array();
+        $promptObjectTypeMap = array();
+        foreach($this->getAITeammateBatchObjectTypes($objectType) as $currentObjectType)
+        {
+            $prompts = $aiModel->getPromptsForEntryPage($currentObjectType, 'view', 'detail');
+            foreach($prompts as $prompt)
+            {
+                if(!empty($prompt->unauthorized)) continue;
+
+                $promptID = (int)$prompt->id;
+                $promptIDs[$promptID] = $promptID;
+                $promptObjectTypeMap[(string)$promptID][$currentObjectType] = $currentObjectType;
+                if(!empty($prompt->code)) $promptObjectTypeMap[$prompt->code][$currentObjectType] = $currentObjectType;
+            }
+        }
+        if(empty($promptIDs)) return null;
+
+        $teammateModel = $app->control->loadModel('aiteammate');
+        if(!method_exists($teammateModel, 'getAvailableByPromptIDs')) return null;
+
+        $teammates = $teammateModel->getAvailableByPromptIDs(array_values($promptIDs));
+        if(empty($teammates)) return null;
+
+        $app->loadLang('ai');
+        $app->loadLang('aiteammate');
+
+        $tableSelector = '#' . $this->prop('id');
+        $menuItems     = array();
+        foreach($teammates as $teammate)
+        {
+            $teammateObjectTypes = array();
+            foreach(explode(',', $teammate->agents) as $agent)
+            {
+                $agent = trim($agent);
+                if(isset($promptObjectTypeMap[$agent])) $teammateObjectTypes = arrayUnion($teammateObjectTypes, $promptObjectTypeMap[$agent]);
+            }
+
+            $avatar = html::avatar(array(
+                'avatar'  => $teammate->avatar,
+                'account' => $teammate->name
+            ), '20', 'rounded-full', '', 'span');
+            $name = sprintf($lang->ai->promptMenu->assignedTo, $teammate->name);
+            $url  = helper::createLink('aiteammate', 'assignagent', "teammateID={$teammate->id}&objectType={$objectType}&objectID=0&pageInfo={$objectType},view&from=batch");
+
+            $menuItems[] = array(
+                'text'              => array('html' => $avatar . $name, 'class' => 'flex items-center gap-1'),
+                'innerClass'        => 'ai-teammate-batch-btn',
+                'data-url'          => $url,
+                'data-table'        => $tableSelector,
+                'data-object-type'  => $objectType,
+                'data-object-types' => implode(',', $teammateObjectTypes)
+            );
+        }
+
+        return array(
+            'caret'            => 'up',
+            'text'             => sprintf($lang->ai->promptMenu->assignedTo, $lang->aiteammate->common),
+            'type'             => 'dropdown',
+            'className'        => 'secondary ai-teammate-batch-toggle',
+            'items'            => $menuItems,
+            'data-table'       => $tableSelector,
+            'data-object-type' => $objectType,
+            'data-placement'   => 'top-start',
+            'data-menu'        => array('searchBox' => true, 'class' => 'ai-teammate-menu')
+        );
+    }
+
+    /**
      * 格式化表格底部工具栏配置。
      * Format table bottom toolbar configuration.
      *
@@ -350,6 +507,16 @@ class dtable extends wg
                     $footToolbar['items'][] = current($flowFooterBar);
                 }
             }
+        }
+
+        $moduleName = $this->prop('moduleName') ? $this->prop('moduleName') : $app->moduleName;
+        $methodName = $this->prop('methodName') ? $this->prop('methodName') : $app->methodName;
+        $objectType = $this->getAITeammateBatchObjectType($moduleName, $methodName);
+        $aiTeammateBatchItem = $this->buildAITeammateBatchItem($objectType);
+        if($aiTeammateBatchItem)
+        {
+            if(empty($footToolbar)) $footToolbar = array('items' => array());
+            $footToolbar['items'][] = $aiTeammateBatchItem;
         }
 
         if(!empty($footToolbar))

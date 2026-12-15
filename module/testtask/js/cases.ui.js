@@ -95,3 +95,57 @@ window.onRenderCell = function(result, {row, col})
 
     return result;
 }
+
+/**
+ * 是否允许在这两个位置之间拖拽排序。
+ * Whether a case can be sorted between the two positions.
+ *
+ * @param  from   被拿起的元素
+ * @param  to     放下时的目标元素
+ * @access public
+ * @return bool
+ */
+window.isSortable = function(from, to)
+{
+    if(!from || !to) return false;
+    if(from.data.isScene || to.data.isScene) return false;
+    if(from.data.parent !== to.data.parent) return false;
+    return true;
+}
+
+/**
+ * 拖拽用例。
+ * Drag case.
+ *
+ * @param  from   被拿起的元素
+ * @param  to     放下时的目标元素
+ * @param  type   放在目标元素的上方还是下方
+ * @access public
+ * @return bool
+ */
+window.onSortEnd = function(from, to, type)
+{
+    if(!isSortable(from, to)) return false;
+
+    const url  = $.createLink('testtask', 'ajaxUpdateOrder');
+    const form = new FormData();
+    form.append('sourceID', from.data.id);
+    form.append('targetID', to.data.id);
+    form.append('type', type);
+    $.ajaxSubmit({url, data:form});
+    return true;
+}
+
+/**
+ * 拖拽的用例是否允许放下。
+ * Is it allowed to drop the dragged case.
+ *
+ * @param  from   被拿起的元素
+ * @param  to     放下时的目标元素
+ * @access public
+ * @return bool
+ */
+window.canSortTo = function(from, to)
+{
+    return isSortable(from, to);
+}

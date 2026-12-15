@@ -21,24 +21,67 @@ $(document).off('click', '#showStage').on('click', '#showStage', function()
     reloadPage();
 });
 
+/**
+ * 将选中的行拆分成执行ID和任务ID
+ *
+ * @param {*} dtable
+ * @return {Object} {execIDs, taskIDs}
+ */
+window.splitCheckedRows = function(dtable)
+{
+    const execIDs = [];
+    const taskIDs = [];
+    dtable.$.getChecks().forEach(function(id)
+    {
+        const info = dtable.$.getRowInfo(id);
+        const data = info && info.data ? info.data : {};
+        if(data.type == 'point') return;
+
+        const text = String(id);
+        if(text.indexOf('pid') === 0)
+        {
+            execIDs.push(text.replace('pid', ''));
+        }
+        else if(text.indexOf('tid') === 0)
+        {
+            taskIDs.push(text.replace('tid', ''));
+        }
+    });
+
+    return {execIDs, taskIDs};
+};
+
 $(document).off('click','.batch-btn').on('click', '.batch-btn', function()
 {
     const dtable = zui.DTable.query($(this).target);
     const checkedList = dtable.$.getChecks();
     if(!checkedList.length) return;
 
-    const url  = $(this).data('url');
-    const form = new FormData();
-    checkedList.forEach((id) => form.append('executionIDList[]', id.replace("pid", '')));
+    const picked    = window.splitCheckedRows(dtable);
+    const openBatch = function()
+    {
+        if(!picked.execIDs.length) return;
 
-    if($(this).hasClass('ajax-btn'))
+        const url  = $(this).data('url');
+        const form = new FormData();
+        picked.execIDs.forEach((id) => form.append('executionIDList[]', id));
+        const button = this;
+        if ($(button).hasClass('ajax-btn'))
+        {
+            $.ajaxSubmit({ url, data: form });
+        }
+        else
+        {
+            postAndLoadPage(url, form);
+        }
+    }.bind(this);
+
+    if(picked.taskIDs.length)
     {
-        $.ajaxSubmit({url, data:form});
+        zui.Modal.alert(batchTaskFilteredTip).then(openBatch);
+        return;
     }
-    else
-    {
-        postAndLoadPage(url, form);
-    }
+    openBatch();
 });
 
 const today = zui.formatDate(new Date(), 'yyyy-MM-dd');
@@ -93,7 +136,7 @@ window.onRenderCell = function(result, {col, row})
         return result;
     }
     if(col.name == 'rawID' && data.parent && !data.isExecution) result.push({className: 'ml-5'});
-    if(['estimate', 'consumed', 'left', 'totalEstimate', 'totalConsumed', 'totalLeft'].includes(col.name) && result && typeof result[0] != 'undefined') result[0] = data.type == 'point' ? '' : {html: result[0] + ' h'};
+    if(['estimate', 'consumed', 'left', 'totalEstimate', 'totalConsumed', 'totalLeft'].includes(col.name) && result && typeof result[0] != 'undefined') result[0] = data.type == 'point' ? '' : {html: window.formatEffort(result[0])};
     if(col.name == 'progress' && data.type == 'point') result[0] = '';
     if(col.name == 'taskSchedule' && row.data.taskSchedule == 'exception') result[0] = {html: '<span class="text-warning">' + result[0].props.children + '</span>'};
 
@@ -149,7 +192,18 @@ window.footerSummary = function(element, checkedIdList)
             left     += Number(row.data.left) || 0;
         });
 
-        return {html: checkedExecSummary.replace('%total%', totalCount).replace('%estimate%', formatExecHour(estimate)).replace('%consumed%', formatExecHour(consumed)).replace('%left%', formatExecHour(left))};
+        var taskCount = 0;
+        rows.forEach(function(row)
+        {
+            if(!checkedSet[row.id]) return;
+            if(String(row.id).indexOf('tid') !== 0) return;
+            if(row.data && row.data.type == 'point') return;
+            taskCount++;
+        });
+
+        var html = checkedExecSummary.replace('%total%', totalCount).replace('%estimate%', formatExecHour(estimate)).replace('%consumed%', formatExecHour(consumed)).replace('%left%', formatExecHour(left));
+        html += ' ' + checkedTaskSummary.replace('%task%', taskCount);
+        return {html: html};
     }
 
     var totalCount = 0;
@@ -165,6 +219,109 @@ window.footerSummary = function(element, checkedIdList)
 
     return {html: pageExecSummary.replace('%total%', totalCount).replace('%wait%', waitCount).replace('%doing%', doingCount)};
 };
+
+$(document).off('input', '#beginDays,#endDays').on('input', '#beginDays,#endDays', function()
+{
+    const raw = String($(this).val());
+    if(raw === '') return;
+
+    const days = raw.replace(/\D/g, '');
+    if(days !== raw) $(this).val(days);
+});
+
+$(document).off('click', '.batch-change-plan-date').on('click', '.batch-change-plan-date', function()
+{
+    if(planDateFrozen || $(this).hasClass('disabled') || $(this).prop('disabled')) return;
+
+    const dtable = zui.DTable.query($(this).target);
+    const picked = window.splitCheckedRows(dtable);
+    if(!picked.execIDs.length && !picked.taskIDs.length) return;
+
+    zui.Modal.open({id: 'batchChangePlanDateModal'});
+});
+
+window.finishBatchPlanDate = function(res)
+{
+    const closeModal = function()
+    {
+        zui.Modal.hide('#batchChangePlanDateModal');
+        loadCurrentPage();
+    };
+
+    if(res && res.result === 'success')
+    {
+        if(res.warningMessage)
+        {
+            zui.Modal.alert({message: res.warningMessage, icon: 'icon-exclamation-sign', iconClass: 'warning-pale rounded-full icon-2x'}).then(closeModal);
+        }
+        else
+        {
+            closeModal();
+            zui.Messager.show({type: 'success', content: res.message});
+        }
+        return false;
+    }
+
+    $('#submitBatchChangePlanDate').prop('disabled', false).removeClass('disabled');
+    if(res && res.message)
+    {
+        zui.Modal.alert(res.message);
+    }
+
+    return false;
+};
+
+window.submitBatchChangePlanDate = function()
+{
+    const $submit = $('#submitBatchChangePlanDate');
+    if($submit.prop('disabled')) return;
+
+    const beginDays = String($('#beginDays').val());
+    const endDays   = String($('#endDays').val());
+    if(!/^\d+$/.test(beginDays) || !/^\d+$/.test(endDays))
+    {
+        zui.Modal.alert(shiftInvalidDays);
+        return;
+    }
+
+    const table = zui.DTable.query('.dtable');
+    if(!table) return;
+
+    const picked = window.splitCheckedRows(table);
+    if(!picked.execIDs.length && !picked.taskIDs.length) return;
+
+    const form = new FormData($('#batchChangePlanDateForm').get(0));
+    picked.execIDs.forEach((id) => form.append('executionIDList[]', id));
+    picked.taskIDs.forEach((id) => form.append('taskIDList[]', id));
+
+    $submit.prop('disabled', true).addClass('disabled');
+    const restoreSubmit = function()
+    {
+        $submit.prop('disabled', false).removeClass('disabled');
+    };
+
+    const done = function(res)
+    {
+        return window.finishBatchPlanDate(res);
+    };
+
+    $.ajaxSubmit({
+        url: $.createLink('project', 'batchChangePlanDate', 'projectID=' + projectID),
+        data: form,
+        onSuccess: done,
+        onFail: done,
+        onError: function(error)
+        {
+            restoreSubmit();
+            if(error && error.message) zui.Modal.alert(error.message);
+        }
+    });
+};
+
+$(document).off('click', '#submitBatchChangePlanDate').on('click', '#submitBatchChangePlanDate', function()
+{
+    window.submitBatchChangePlanDate();
+});
 
 window.confirmCreateStage = function(projectID, productID, executionID, hasChild)
 {

@@ -217,6 +217,19 @@ class actionTaoTest extends baseTest
     }
 
     /**
+     * Test processRelationActionExtra method.
+     *
+     * @param  object $action
+     * @access public
+     * @return object
+     */
+    public function processRelationActionExtraTest(object $action): object
+    {
+        $this->instance->processRelationActionExtra($action);
+        return $action;
+    }
+
+    /**
      * Test processStoryGradeActionExtra method.
      *
      * @param  int $storyID
@@ -523,6 +536,24 @@ class actionTaoTest extends baseTest
         $action->extra = $extra;
 
         $this->instance->processChangedStoryStageActionExtra($action);
+        if(dao::isError()) return dao::getError();
+
+        return $action->extra;
+    }
+
+    /**
+     * Test processConfirmStoryChangeActionExtra method.
+     *
+     * @param  string $extra objectType|objectID
+     * @access public
+     * @return string
+     */
+    public function processConfirmStoryChangeActionExtraTest(string $extra): string
+    {
+        $action = new stdclass();
+        $action->extra = $extra;
+
+        $this->instance->processConfirmStoryChangeActionExtra($action);
         if(dao::isError()) return dao::getError();
 
         return $action->extra;

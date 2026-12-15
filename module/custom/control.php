@@ -350,6 +350,78 @@ class custom extends control
         $this->display();
     }
 
+#region
+# 入参：POST hourPoint（规模单位，取值 0 工时小时 / 1 故事点 / 2 功能点 / 3 工时天）、POST scaleFactor（换算系数，仅单位变化时必填）
+# 权限：custom:storyUnit（module/group/lang/resource.php；权限包 productSetting）
+# 参照：custom::flow 里原 hourPoint 保存与换算段；页面侧栏参照 custom::product
+# 处理流程（伪代码）：
+#   $this->app->loadConfig('execution');
+#   if($_POST)
+#   {
+#       $oldHourPoint = (string)zget($this->config->custom, 'hourPoint', '0');
+#       $newHourPoint = (string)$this->post->hourPoint;
+#       $scaleFactor  = $this->post->scaleFactor;
+#       if($oldHourPoint !== $newHourPoint && (empty($scaleFactor) || !is_numeric($scaleFactor) || (float)$scaleFactor <= 0))
+#           return $this->sendError(sprintf($this->lang->error->float, $this->lang->custom->convertFactor));
+#       $this->loadModel('setting')->setItem('system.custom.hourPoint', $newHourPoint);
+#       if($oldHourPoint !== $newHourPoint)
+#       {
+#           $this->setting->setItem('system.custom.scaleFactor', $scaleFactor);
+#           if(!$this->custom->convertStoryEstimate((float)$scaleFactor)) return $this->sendError(dao::getError());
+#           if(!$this->custom->convertWorkestimationScale((float)$scaleFactor)) return $this->sendError(dao::getError());
+#       }
+#       return $this->sendSuccess(array('load' => true));
+#   }
+#   视图变量 hourPoint / scaleFactor / defaultWorkhours / hourCommonList 从 flow() 原样搬来，module=product
+# 边界：单位未变 -> 不校验系数、不换算，直接保存成功。系数空、非数字或 <=0 且单位变了 -> sendError，不写配置、不换算。
+# 前端：换算弹窗点确认后把系数写入隐藏域并提交 #storyUnitForm，成功后 load 刷新；取消则还原单选。
+#endregion
+    /**
+     * 设置需求单位。
+     * Set story estimation unit.
+     *
+     * @access public
+     * @return void
+     */
+    public function storyUnit()
+    {
+        $this->app->loadConfig('execution');
+
+        if($_POST)
+        {
+            $oldHourPoint = (string)zget($this->config->custom, 'hourPoint', '0');
+            $newHourPoint = (string)$this->post->hourPoint;
+            $scaleFactor  = $this->post->scaleFactor;
+
+            if($oldHourPoint !== $newHourPoint && (empty($scaleFactor) || !is_numeric($scaleFactor) || (float)$scaleFactor <= 0))
+            {
+                return $this->sendError(sprintf($this->lang->error->float, $this->lang->custom->convertFactor));
+            }
+
+            $this->loadModel('setting')->setItem('system.custom.hourPoint', $newHourPoint);
+
+            if($oldHourPoint !== $newHourPoint)
+            {
+                $this->setting->setItem('system.custom.scaleFactor', $scaleFactor);
+                if(!$this->custom->convertStoryEstimate((float)$scaleFactor)) return $this->sendError(dao::getError());
+                if(!$this->custom->convertWorkestimationScale((float)$scaleFactor)) return $this->sendError(dao::getError());
+            }
+
+            return $this->sendSuccess(array('load' => true));
+        }
+
+        $clientLang = $this->app->getClientLang();
+
+        $this->view->title            = $this->lang->custom->storyUnit;
+        $this->view->module           = 'product';
+        $this->view->hourPoint        = (string)zget($this->config->custom, 'hourPoint', '0');
+        $this->view->scaleFactor      = (string)zget($this->config->custom, 'scaleFactor', '');
+        $this->view->defaultWorkhours = !empty($this->config->execution->defaultWorkhours) ? (float)$this->config->execution->defaultWorkhours : 8.0;
+        $this->view->hourCommonList   = $this->config->hourPointCommonList[$clientLang] ?? $this->config->hourPointCommonList['en'];
+
+        $this->display();
+    }
+
     /**
      * 流程设置。
      * Set flow.
@@ -362,13 +434,10 @@ class custom extends control
         if($_POST)
         {
             $this->custom->setConcept($_POST['sprintConcept']);
-            $this->loadModel('setting')->setItem('system.custom.hourPoint', $this->post->hourPoint);
-
             return $this->sendSuccess(array('load' => true));
         }
 
         $this->view->title = $this->lang->custom->flow;
-
         $this->display();
     }
 
@@ -562,21 +631,72 @@ class custom extends control
             if($data['weekend'] != 1) unset($data['restDay']);
 
             if($type == 'hours' && ($data['defaultWorkhours'] < 0 || $data['defaultWorkhours'] > 24)) $this->sendError($this->lang->custom->hoursError);
+            if($type == 'hours' && !empty($data['effortUnit']) && !in_array($data['effortUnit'], array('hour', 'day'), true)) $data['effortUnit'] = 'hour';
+
+            $this->app->loadConfig('execution');
+            $oldEffortUnit = zget($this->config->execution, 'effortUnit', 'hour');
 
             $this->loadModel('setting')->setItems('system.execution', $data);
+
+            if($type == 'hours' && isset($data['effortUnit']) && $data['effortUnit'] != $oldEffortUnit)
+            {
+                if(!$this->custom->convertWorkestimationEffort($oldEffortUnit, $data['effortUnit'])) return $this->sendError(dao::getError());
+            }
+
             return $this->sendSuccess(array('load' => inLink('hours', "type={$type}")));
         }
 
         $this->app->loadConfig('execution');
 
-        $this->view->title     = $this->lang->workingHour;
-        $this->view->type      = $type;
-        $this->view->weekend   = $this->config->execution->weekend;
-        $this->view->workhours = $this->config->execution->defaultWorkhours;
-        $this->view->restDay   = zget($this->config->execution, 'restDay', 0);
-        $this->view->module    = 'setDate';
+        $this->view->title      = $this->lang->workingHour;
+        $this->view->type       = $type;
+        $this->view->weekend    = $this->config->execution->weekend;
+        $this->view->workhours  = $this->config->execution->defaultWorkhours;
+        $this->view->effortUnit = zget($this->config->execution, 'effortUnit', 'hour');
+        $this->view->restDay    = zget($this->config->execution, 'restDay', 0);
+        $this->view->module     = 'setDate';
 
         $this->display();
+    }
+
+    #region
+    #
+    # 入参：无。
+    # 权限：仅登录态（config/privilege.php 的 logonMethods 增加 custom.getworkhours；不开放 custom.hours，避免普通用户调用后台写接口）。
+    # 参照：custom::hours() 的配置读取；config/apiv2.php 中 response => '*' 的 API2 路由。
+    #
+    # 处理流程（伪代码）：
+    #   $this->app->loadConfig('execution');
+    #   $dailyWorkHours = (float)zget($this->config->execution, 'defaultWorkhours', 8.0);
+    #   $effortUnit     = zget($this->config->execution, 'effortUnit', 'hour');
+    #   if(!in_array($effortUnit, array('hour', 'day'), true)) $effortUnit = 'hour';
+    #   return $this->send(array('dailyWorkHours' => $dailyWorkHours, 'effortUnit' => $effortUnit));
+    #
+    # 边界：未配置每日工时时使用 execution 配置默认值 8.0；effortUnit 非 hour/day 时回退 hour；不写任何配置或业务数据。
+    # 前端：GET /api.php/v2/settings/workhours 返回 status、dailyWorkHours、effortUnit；effortUnit=day 表示人天，hour 表示小时。
+    #endregion
+    /**
+     * 获取后台设置的每天可用工时和任务工时单位。
+     * Get the configured daily work hours and task effort unit.
+     *
+     * @access public
+     * @return void
+     */
+    public function getWorkHours()
+    {
+        $this->app->loadConfig('execution');
+
+        $dailyWorkHours = zget($this->config->execution, 'defaultWorkhours', 8.0);
+        if($dailyWorkHours === '') $dailyWorkHours = 8.0;
+        $dailyWorkHours = (float)$dailyWorkHours;
+
+        $effortUnit = zget($this->config->execution, 'effortUnit', 'hour');
+        if(!in_array($effortUnit, array('hour', 'day'), true)) $effortUnit = 'hour';
+
+        return $this->send(array(
+            'dailyWorkHours' => $dailyWorkHours,
+            'effortUnit'     => $effortUnit
+        ));
     }
 
     /**

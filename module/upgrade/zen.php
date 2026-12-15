@@ -191,6 +191,7 @@ class upgradeZen extends upgrade
             if(version_compare($openVersion, $toOpenVersion, '>='))  continue;
 
             $sqlFile = $this->upgrade->getUpgradeFile(str_replace('_', '.', $openVersion));
+            $changes = array_merge($changes, $this->getChangesByBeforeConfig($openVersion));
             $changes = array_merge($changes, $this->getChangesBySql($openVersion, $sqlFile));
             $changes = array_merge($changes, $this->getChangesByConfig($openVersion));
 
@@ -199,23 +200,53 @@ class upgradeZen extends upgrade
                 foreach($chargedVersion as $version)
                 {
                     $sqlFile = $this->upgrade->getUpgradeFile(str_replace('_', '.', $version));
+                    $changes = array_merge($changes, $this->getChangesByBeforeConfig($version));
                     $changes = array_merge($changes, $this->getChangesBySql($version, $sqlFile));
                     $changes = array_merge($changes, $this->getChangesByConfig($version));
                 }
             }
         }
 
+        $gitfoxVersions = $this->upgrade->getGitfoxVersionsToUpdate($fromVersion, $toVersion);
+        foreach($gitfoxVersions as $gitfoxVersion => $openVersion)
+        {
+            $sqlFile = $this->upgrade->getUpgradeFile(str_replace('_', '.', $gitfoxVersion));
+            $changes = array_merge($changes, $this->getChangesByBeforeConfig($gitfoxVersion));
+            $changes = array_merge($changes, $this->getChangesBySql($gitfoxVersion, $sqlFile));
+            $changes = array_merge($changes, $this->getChangesByConfig($gitfoxVersion));
+        }
+
         /* 如果此次升级到最终版本，则执行额外的数据处理流程。*/
         if(version_compare($toVersion, $this->config->version, '='))
         {
             $edition = $this->upgrade->getUpgradeFromEdition($fromVersion);
-            $methods = $this->upgrade->getOtherMethods($edition);
+            $methods = $this->upgrade->getOtherMethods($edition, $fromVersion);
             foreach(array_keys($methods) as $method)
             {
                 $changes[] = $this->getChangesByMethod($currentVersion, $method);
             }
         }
 
+        return $changes;
+    }
+
+    /**
+     * 获取主 SQL 前执行的配置方法。
+     * Get configured methods executed before the main SQL.
+     *
+     * @param  string $version
+     * @access protected
+     * @return array[]
+     */
+    protected function getChangesByBeforeConfig(string $version): array
+    {
+        $changes   = [];
+        $functions = $this->config->upgrade->execFlow[$version]['beforeFunctions'] ?? '';
+
+        foreach(array_filter(explode(',', $functions)) as $function)
+        {
+            $changes[] = $this->getChangesByMethod($version, $function);
+        }
         return $changes;
     }
 

@@ -45,7 +45,7 @@ class artifactModel extends model
         return $this->dao->select('*')->from(TABLE_ARTIFACT)
             ->where('deleted')->eq(0)
             ->beginIF($scope != 'all')->andWhere('scope')->eq($scope)->fi()
-            ->beginIF($this->app->tab != 'artifact' || $spaceID != 0)->andWhere('`spaceID`')->eq($spaceID)->fi()
+            ->beginIF($spaceID != 0)->andWhere('`spaceID`')->eq($spaceID)->fi()
             ->beginIF($repoID && $scope != 'all')->andWhere('`repoID`')->eq($repoID)->fi()
             ->beginIF(!empty($privCondition))->andWhere($privCondition)->fi()
             ->orderBy($orderBy)
@@ -129,6 +129,92 @@ class artifactModel extends model
         $apiRoot = $this->loadModel('gitfox')->getApiRoot();
         $result  = json_decode(common::http(sprintf($apiRoot->url, "/artifacts/upload/{$artifactLib->type}"), $param, array(), $apiRoot->header, 'data', 'POST', 3000));
         return $this->gitfox->getResponse($result);
+    }
+
+    /**
+     * 获取目录内下一个可用的制品文件名。
+     * Get the next available artifact file name in a directory.
+     *
+     * @param  int    $artifactLibID
+     * @param  string $path
+     * @param  string $name
+     * @access public
+     * @return string
+     */
+    public function getNextArtifactName(int $artifactLibID, string $path, string $name): string
+    {
+        $artifactLib = $this->fetchByID($artifactLibID);
+        if(empty($artifactLib)) return '';
+
+        $groups = $this->dao->select('id,parentID,name')->from(TABLE_ARTIFACTGROUPS)
+            ->where('artifactLibID')->eq($artifactLibID)
+            ->andWhere('type')->eq($artifactLib->type)
+            ->andWhere('deleted')->eq(0)
+            ->fetchAll();
+
+        $groupChildren = array();
+        foreach($groups as $group)
+        {
+            $parentID = (int)$group->parentID;
+            if(!isset($groupChildren[$parentID])) $groupChildren[$parentID] = array();
+            $groupChildren[$parentID][$group->name] = (int)$group->id;
+        }
+
+        $groupID  = 0;
+        $pathList = array_values(array_filter(explode('/', trim($path, '/')), function($part) { return $part !== ''; }));
+        foreach($pathList as $groupName)
+        {
+            if(!isset($groupChildren[$groupID][$groupName])) return '';
+            $groupID = $groupChildren[$groupID][$groupName];
+        }
+
+        $existingAssets = $this->dao->select('basename')->from(TABLE_ARTIFACTASSET)
+            ->where('artifactLibID')->eq($artifactLibID)
+            ->andWhere('groupID')->eq($groupID)
+            ->andWhere('deleted')->eq(0)
+            ->fetchAll();
+
+        $usedNames = array();
+        foreach($existingAssets as $asset) $usedNames[strtolower((string)$asset->basename)] = true;
+
+        $name = basename(str_replace('\\', '/', $name));
+        list($stem, $extension) = $this->splitArtifactFileName($name);
+        for($index = 1; $index <= 1000; $index++)
+        {
+            $candidate = $stem . '(' . $index . ')' . $extension;
+            if(!isset($usedNames[strtolower($candidate)])) return $candidate;
+        }
+
+        return '';
+    }
+
+    /**
+     * 拆分文件名和扩展名，保留常见的复合扩展名。
+     * Split a file name and extension while preserving common compound extensions.
+     *
+     * @param  string $name
+     * @access protected
+     * @return array
+     */
+    protected function splitArtifactFileName(string $name): array
+    {
+        $compoundExtensions = array('.tar.gz', '.tar.bz2', '.tar.xz', '.tar.zst', '.min.js', '.min.css', '.spec.ts', '.test.ts', '.d.ts');
+        $leadingDots        = 0;
+        while($leadingDots < strlen($name) && $name[$leadingDots] === '.') $leadingDots++;
+        $scanName = substr($name, $leadingDots);
+
+        foreach($compoundExtensions as $extension)
+        {
+            if(strlen($scanName) > strlen($extension) && substr_compare(strtolower($scanName), $extension, -strlen($extension)) === 0)
+            {
+                $cutPosition = strlen($name) - strlen($extension);
+                return array(substr($name, 0, $cutPosition), substr($name, $cutPosition));
+            }
+        }
+
+        $dotPosition = strrpos($name, '.');
+        if($dotPosition === false || $dotPosition === 0) return array($name, '');
+        return array(substr($name, 0, $dotPosition), substr($name, $dotPosition));
     }
 
     /**

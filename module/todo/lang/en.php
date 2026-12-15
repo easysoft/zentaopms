@@ -144,6 +144,7 @@ $lang->todo->unfinishedTodo = 'To-do D%s is not completed and cannot be closed.'
 $lang->todo->today          = 'To-do for Today';
 $lang->todo->selectProduct  = "Please select a {$lang->productCommon}.";
 $lang->todo->privateTip     = 'Only To-dos that I created and assigned to myself can be set as private. Once private, they are visible only to me.';
+$lang->todo->noDataToUpdate = 'No data to update.';
 
 $lang->todo->periods['all']             = 'Assigned to Me';
 $lang->todo->periods['before']          = 'Uncompleted';

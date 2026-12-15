@@ -31,15 +31,12 @@ class pivotModel extends model
      *
      * @param  int    $pivotID
      * @access public
-     * @return array
+     * @return bool
      */
-    public function checkAccess($pivotID, $method = 'preview')
+    public function checkAccess(int $pivotID): bool
     {
         $viewableObjects = $this->bi->getViewableObject('pivot');
-        if(!in_array($pivotID, $viewableObjects))
-        {
-            return $this->app->control->sendError($this->lang->pivot->accessDenied, helper::createLink('pivot', $method));
-        }
+        return in_array($pivotID, $viewableObjects);
     }
 
     /**
@@ -328,11 +325,8 @@ class pivotModel extends model
         /* 检测sql是否有效。 */
         /* Check if the sql is valid. */
         $querySQL = $this->loadModel('bi')->parseSqlVars($sql, $filters);
-        $this->dbh->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_SILENT);
-        $stmt = $this->dbh->query($querySQL);
-        if(!$stmt) return;
-
-        $columns      = $this->bi->getColumnsType($querySQL);
+        $columns      = $this->bi->getColumnsType($querySQL, (string)$this->config->db->driver);
+        if(!$columns || !get_object_vars($columns)) return;
         $columnFields = array();
         foreach(array_keys(get_object_vars($columns)) as $type) $columnFields[$type] = $type;
 
@@ -2008,8 +2002,16 @@ class pivotModel extends model
         /* Validate the executable sql as genSheet does through queryWithDriver. */
         $this->bi->checkExecutableSql($sql);
 
-        $dbh          = $this->app->loadDriver($driver);
-        $rows         = $dbh->query($sql)->fetchAll();
+        $driver = $this->app->service('olap')->resolveQueryDriverForSQL($driver, $sql);
+        if($driver === 'duckdb')
+        {
+            $rows = $this->bi->queryWithDriver('duckdb', $sql);
+        }
+        else
+        {
+            $dbh  = $this->app->loadDriver($driver);
+            $rows = $dbh->query($sql)->fetchAll();
+        }
         $rows         = $this->filterSpecialChars($rows);
         $fieldOptions = $this->getFieldsOptions($fields, $rows);
 
@@ -2211,6 +2213,7 @@ class pivotModel extends model
     public function getTableHeader($columnRows, $column, $fields, $cols, $sql, $langs = array(), $driver = 'mysql')
     {
         $stat       = zget($column, 'stat', '');
+        $showStat   = (int)zget($column, 'showStat', 1);
         $showMode   = zget($column, 'showMode', 'default');
         $monopolize = $showMode == 'default' ? '' : zget($column, 'monopolize', '');
         $showOrigin = (bool)zget($column, 'showOrigin', 0);
@@ -2233,8 +2236,11 @@ class pivotModel extends model
 
         if(!$showOrigin)
         {
-            $colLabel = str_replace('{$field}', $colLabel, $this->lang->pivot->colLabel);
-            $colLabel = str_replace('{$stat}', zget($this->lang->pivot->stepDesign->statList, $stat), $colLabel);
+            if($showStat)
+            {
+                $colLabel = str_replace('{$field}', $colLabel, $this->lang->pivot->colLabel);
+                $colLabel = str_replace('{$stat}', zget($this->lang->pivot->stepDesign->statList, $stat), $colLabel);
+            }
             if($showMode != 'default') $colLabel .= sprintf($this->lang->pivot->colShowMode, zget($this->lang->pivot->stepDesign->showModeList, $showMode));
         }
         $col->label = $colLabel;

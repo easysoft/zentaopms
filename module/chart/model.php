@@ -31,15 +31,12 @@ class chartModel extends model
      *
      * @param  int    $chartID
      * @access public
-     * @return array
+     * @return bool
      */
-    public function checkAccess($chartID, $method = 'preview')
+    public function checkAccess(int $chartID): bool
     {
         $viewableObjects = $this->bi->getViewableObject('chart');
-        if(!in_array($chartID, $viewableObjects))
-        {
-            return $this->app->control->sendError($this->lang->chart->accessDenied, helper::createLink('chart', $method));
-        }
+        return in_array($chartID, $viewableObjects);
     }
 
     /**
@@ -229,6 +226,7 @@ class chartModel extends model
      */
     public function getEchartOptions(object $chart): array
     {
+        $chart    = olapSqlResolver::resolveObject($chart, (string)($chart->driver ?: $this->config->db->driver), (string)$this->config->db->prefix, $this->app->service('olap')->engine());
         $settings = current($chart->settings);
         $type     = $settings['type'];
         $driver   = $chart->driver;
@@ -575,6 +573,35 @@ class chartModel extends model
             $xLabels = array_unique($xLabels);
         }
 
+        $groupField  = strtolower($group);
+        $isYearMonth = $isMonth = $isNumeric = !empty($xLabels);
+        foreach($xLabels as $xLabel)
+        {
+            $xLabel = (string)$xLabel;
+            if(!preg_match('/^\d{4}-\d{1,2}(-\d{1,2})?$/', $xLabel)) $isYearMonth = false;
+            if(!preg_match('/^\d{1,2}月$/u', $xLabel))               $isMonth     = false;
+            if(!is_numeric($xLabel))                                 $isNumeric   = false;
+        }
+
+        if($date == 'YEARWEEK')
+        {
+            $weekKey = function($label)
+            {
+                preg_match_all('/\d+/', (string)$label, $matches);
+                list($first, $second) = array_pad($matches[0], 2, 0);
+                return strlen($first) == 4 ? array((int)$first, (int)$second) : array((int)$second, (int)$first);
+            };
+            usort($xLabels, function($a, $b) use ($weekKey) { return $weekKey($a) <=> $weekKey($b); });
+        }
+        elseif(!empty($date) || $isYearMonth || $isMonth)
+        {
+            sort($xLabels, SORT_NATURAL);
+        }
+        elseif($isNumeric && strpos($groupField, 'month') !== false)
+        {
+            sort($xLabels, SORT_NUMERIC);
+        }
+
         return array($group, $metrics, $aggs, $xLabels, $yStats);
     }
 
@@ -685,7 +712,23 @@ class chartModel extends model
             $options = $this->bi->getOptionsFromSql($sql, $driver, $field, $saveAs);
         }
 
-        return array_filter($options);
+        $options     = array_filter($options);
+        $isYearField = strtolower($field) == 'year';
+        if(!$isYearField && stripos($field, 'date') !== false)
+        {
+            $isYearField = true;
+            foreach(array_keys($options) as $date)
+            {
+                if(!is_numeric($date) || strlen($date) != 4)
+                {
+                    $isYearField = false;
+                    break;
+                }
+            }
+        }
+        if($isYearField) ksort($options, SORT_NUMERIC);
+
+        return $options;
     }
 
     /**

@@ -448,6 +448,39 @@ class baseRouter
     public $requestID = '';
 
     /**
+     * 当前是否正在执行 Cron 队列任务。
+     * Whether the current request is executing a cron queue task.
+     *
+     * @var bool
+     * @access public
+     */
+    public $inCronTask = false;
+
+    /**
+     * 当前请求的 JSONL 日志服务。
+     *
+     * @var logService|null
+     * @access protected
+     */
+    protected $logServiceInstance = null;
+
+    /**
+     * 当前请求的 OLAP 服务实例。
+     *
+     * @var olapService|null
+     * @access protected
+     */
+    protected $olapServiceInstance = null;
+
+    /**
+     * 当前请求的长期 API Token 服务实例。
+     *
+     * @var apiTokenService|null
+     * @access protected
+     */
+    protected $apiTokenServiceInstance = null;
+
+    /**
      * 是否正在保存错误日志，防止递归记录。
      * Whether is saving error log, prevent recursion.
      *
@@ -456,16 +489,7 @@ class baseRouter
     public $savingErrorLog = false;
 
     /**
-     * 当前请求已写入主表的错误签名，避免对同一错误本体重复发起插入。
-     * The md5 list of error bodies written in current request, avoid duplicate inserts of the same error body.
-     *
-     * @var array
-     */
-    public $savedErrorLogBodies = array();
-
-    /**
-     * 当前请求已写入关联表的记录，key为requestID|md5，同请求同错误只记录一次。
-     * The records written in current request, key is requestID|md5.
+     * 当前请求已写入的错误签名，key 为 requestID|md5。
      *
      * @var array
      */
@@ -545,6 +569,12 @@ class baseRouter
         $this->setWwwRoot();
         $this->setThemeRoot();
         $this->setDataRoot();
+        require_once $this->basePath . 'service/log/service.loader.php';
+        logServiceLoader::register();
+        require_once $this->basePath . 'service/olap/service.loader.php';
+        olapServiceLoader::register();
+        require_once $this->basePath . 'service/apitoken/service.loader.php';
+        apiTokenServiceLoader::register();
         $this->loadMainConfig();
 
         $this->loadClass('front',  $static = true);
@@ -1262,16 +1292,42 @@ class baseRouter
     {
         if(defined('SESSION_STARTED')) return;
 
-        /* API session use tmp/apisession directory. */
-        $apiMode = $this->apiVersion && !isset($_GET[$this->config->sessionVar]);
+        $requestApiToken = $this->getRequestApiToken();
+        $isLongApiToken  = str_starts_with($requestApiToken, 'at_');
+        $apiMode         = $this->apiVersion && !isset($_GET[$this->config->sessionVar]);
+        $isSessionToken  = str_starts_with($requestApiToken, 'ss_');
+        $isRejectedToken = $apiMode && $requestApiToken !== '' && !$isLongApiToken && !$isSessionToken;
 
-        /* If token has ss_, auth by session, not token. */
-        $useToken = $apiMode && (!isset($_SERVER['HTTP_TOKEN']) || substr($_SERVER['HTTP_TOKEN'], 0, 3) !== 'ss_');
-
-        if(ini_get('session.save_handler') == 'files' || $useToken)
+        /* API 仅支持 at_ 长期 Token 和 ss_ Session Token；其他 Token 不进行 Session 认证。 */
+        if($isRejectedToken)
         {
-            $sessionPathEnv = $useToken ? 'ZT_APISESSION_PATH' : 'ZT_SESSION_PATH';
-            $savePath       = getenv($sessionPathEnv) ?: $this->getTmpRoot() . ($useToken ? 'apisession' : 'session');
+            $_SESSION        = array();
+            $this->sessionID = '';
+            define('SESSION_STARTED', true);
+            return;
+        }
+
+        /* 长期 API Token 使用数据库认证和请求级用户上下文，不启动 PHP Session。 */
+        if($isLongApiToken)
+        {
+            $authentication = $this->service('apitoken')->authenticate($requestApiToken);
+
+            $_SESSION = array();
+            if($authentication && isset($authentication->user))
+            {
+                $_SESSION['user']       = $authentication->user;
+                $_SESSION['authSource'] = 'api_token';
+            }
+
+            $this->sessionID = '';
+            define('SESSION_STARTED', true);
+            return;
+        }
+
+        /* API login and ss_ session tokens use the standard Session handler. */
+        if(ini_get('session.save_handler') == 'files')
+        {
+            $savePath = getenv('ZT_SESSION_PATH') ?: $this->getTmpRoot() . 'session';
             if(!is_dir($savePath)) mkdir($savePath, 0777, true);
 
             if(is_writable($savePath))
@@ -1289,13 +1345,14 @@ class baseRouter
         $sessionName = $this->config->sessionVar;
         session_name($sessionName);
         session_set_cookie_params(0, $this->config->webRoot, '', $this->config->cookieSecure, true);
+
         if(!session_id()) session_start();
 
         $this->sessionID = isset($ztSessionHandler) ? $ztSessionHandler->getSessionID() : session_id();
 
-        if(isset($_SERVER['HTTP_TOKEN'])) // If request header has token, use it as session for authentication.
+        if($requestApiToken !== '') // If request header has token, use it as session for authentication.
         {
-            $tokenSession = $_SERVER['HTTP_TOKEN'];
+            $tokenSession = $requestApiToken;
             if(substr($tokenSession, 0, 3) === 'ss_') $tokenSession = substr($tokenSession, 3);
 
             helper::restartSession($tokenSession);
@@ -1307,6 +1364,23 @@ class baseRouter
         }
 
         define('SESSION_STARTED', true);
+    }
+
+    /**
+     * 读取请求头中的 API Token。
+     * Get API token.
+     *
+     * @access public
+     * @return string
+     */
+    public function getRequestApiToken(): string
+    {
+        $token = isset($_SERVER['HTTP_TOKEN']) && is_string($_SERVER['HTTP_TOKEN']) ? trim($_SERVER['HTTP_TOKEN']) : '';
+        if($token !== '') return $token;
+
+        $authorization = $_SERVER['HTTP_AUTHORIZATION'] ?? $_SERVER['REDIRECT_HTTP_AUTHORIZATION'] ?? '';
+        if(!is_string($authorization) || stripos($authorization, 'Bearer ') !== 0) return '';
+        return trim(substr($authorization, 7));
     }
 
     /**
@@ -2201,8 +2275,8 @@ class baseRouter
         $mergedTargetFile = $mergedTargetDir . $moduleName . '.php';
         if(!is_dir($mergedTargetDir))
         {
-            $made = mkdir($mergedTargetDir, 0755, true);
-            if(!$made && !empty($this->config->debug)) helper::end("ERROR: Can NOT create required directory '{$mergedTargetDir}', please create it manually with correct permission.");
+            $made = @mkdir($mergedTargetDir, 0755, true);
+            if(!$made && !is_dir($mergedTargetDir) && !empty($this->config->debug)) helper::end("ERROR: Can not create required directory '{$mergedTargetDir}', please create it manually with correct permission.");
         }
 
         /* 判断生成的缓存文件是否需要更新。 Judge whether the merged target file needed update or not. */
@@ -2340,7 +2414,7 @@ class baseRouter
         /* 合并Hook文件。Cycle the hook methods and merge hook codes. */
         $hookedMethods     = array_keys($hookCodes);
         $mainTargetCodes   = file($mainTargetFile);
-        $mergedTargetCodes = file($tmpTargetFile);
+        $mergedTargetCodes = is_file($tmpTargetFile) ? file($tmpTargetFile) : false;
 
         /* 如果已经合并，不需要再合并了。 If merged by other thread, return directly. */
         if(!$mergedTargetCodes) return;
@@ -2367,7 +2441,7 @@ class baseRouter
         /* 保存最终的Target文件。Save the last merged target file. */
         $targetLines = str_replace($tmpTargetClass, $extTargetClass, $targetLines);
         file_put_contents($mergedTargetFile, $targetLines);
-        unlink($tmpTargetFile);
+        if(is_file($tmpTargetFile)) unlink($tmpTargetFile);
     }
 
     /**
@@ -2824,6 +2898,66 @@ class baseRouter
         if(!class_exists($className)) $this->triggerError("the class $className not found in $classFile", __FILE__, __LINE__, true);
         if(!is_object(${$className})) ${$className} = new $className();
         return ${$className};
+    }
+
+    /**
+     * 获取某个 service。
+     *
+     * @param  string $name
+     * @access public
+     * @return object
+     */
+    public function service(string $name): object
+    {
+        if(strtolower($name) === 'log')  return $this->logService();
+        if(strtolower($name) === 'olap') return $this->olapService();
+        if(strtolower($name) === 'apitoken') return $this->apiTokenService();
+        throw new RuntimeException("Unknown service: {$name}");
+    }
+
+    /**
+     * 获取当前请求日志服务。
+     *
+     * @access public
+     * @return logService
+     */
+    public function logService(): logService
+    {
+        if(!$this->logServiceInstance instanceof logService)
+        {
+            $this->logServiceInstance = new logService(logContext::fromApp($this));
+        }
+        return $this->logServiceInstance;
+    }
+
+    /**
+     * 获取当前请求的 OLAP 服务。
+     *
+     * @access public
+     * @return olapService
+     */
+    public function olapService(): olapService
+    {
+        if(!$this->olapServiceInstance instanceof olapService)
+        {
+            $this->olapServiceInstance = new olapService($this);
+        }
+        return $this->olapServiceInstance;
+    }
+
+    /**
+     * 获取当前请求的长期 API Token 服务。
+     *
+     * @access public
+     * @return apiTokenService
+     */
+    public function apiTokenService(): apiTokenService
+    {
+        if(!$this->apiTokenServiceInstance instanceof apiTokenService)
+        {
+            $this->apiTokenServiceInstance = new apiTokenService($this->dao);
+        }
+        return $this->apiTokenServiceInstance;
     }
 
     /**
@@ -3324,7 +3458,6 @@ class baseRouter
         if($error)
         {
             $this->saveError($error['type'], $error['message'], $error['file'], $error['line']);
-            if(!empty($this->config->debug) && (!is_dir($this->logRoot) || !is_writable($this->logRoot))) helper::end('ERROR: ' . $error['message']);
         }
     }
 
@@ -3350,18 +3483,15 @@ class baseRouter
         $message = htmlSpecialString($message);
         if(preg_match('/[^\x00-\x80]/', $message)) $message = helper::convertEncoding($message, 'gbk');
 
-        /**
-         * 框架级的错误不会产生 PHP 错误：debug 关闭时下面直接 die；$exit 为 true 时抛出的 EndResponseException 会被 www/index.php 吞掉。
-         * 这两种情况都在这里显式落库，前端才能按 requestID 拉到错误日志。debug 打开且 $exit 为 false 时，下面的
-         * trigger_error(E_USER_WARNING) 会由错误处理句柄落库，无需重复记录。
-         * Framework errors never become PHP errors: the code dies when debug is off, and the $exit branch throws an
-         * EndResponseException which is swallowed by www/index.php. Save them here so the frontend can fetch the log by
-         * requestID. When debug is on and $exit is false, trigger_error() below is recorded by the error handler.
-         */
-        if(!$this->config->debug or $exit) $this->saveErrorLog(E_USER_ERROR, $rawMessage, $file, $line, (new Exception())->getTraceAsString());
+        /* 框架错误不会产生 PHP 错误，需在结束请求前直接写入统一日志。 */
+        if(!$this->config->debug or $exit) $this->logError(E_USER_ERROR, $rawMessage, $file, $line, (new Exception())->getTraceAsString());
 
-        /* Only show error when debug is open. */
-        if(!$this->config->debug) die;
+        /* Only show error when debug is open. Framework errors still unwind normally so callers can record the failure. */
+        if(!$this->config->debug)
+        {
+            if($exit) throw EndResponseException::create('', true);
+            die;
+        }
 
         $log  = (new Exception())->getTraceAsString(); /* Print a backtrace like debug_print_backtrace(). */
         $log  = str_replace($this->basePath, '', $log); /* Remove the base path from the backtrace. */
@@ -3376,7 +3506,8 @@ class baseRouter
         $log = str_replace($this->basePath, '', $log);
 
         /* 触发错误(Trigger the error) */
-        $exit ? helper::end($log) : trigger_error($log, E_USER_WARNING);
+        if($exit) throw EndResponseException::create($log, true);
+        trigger_error($log, E_USER_WARNING);
     }
 
     /**
@@ -3412,26 +3543,9 @@ class baseRouter
             $trace = (new Exception())->getTraceAsString();
         }
 
-        /* 保存错误信息到错误日志表。Save error info to the errorlog table. */
-        $this->saveErrorLog($level, $dbMessage, $file, $line, $trace);
+        $this->logError($level, $dbMessage, $file, $line, $trace);
 
         if(empty($this->config->debug))   return true;
-        if(!is_dir($this->logRoot))       return true;
-        if(!is_writable($this->logRoot))  return true;
-
-        /*
-         * 删除设定时间之前的日志。
-         * Delete the log before the set time.
-         **/
-        if(mt_rand(0, 10) == 1)
-        {
-            $logDays = $this->config->framework->logDays ?? 14;
-            $dayTime = time() - $logDays * 24 * 3600;
-            foreach(glob($this->getLogRoot() . '*') as $logFile)
-            {
-                if(filemtime($logFile) <= $dayTime) unlink($logFile);
-            }
-        }
 
         /*
          * 忽略该错误：Redefining already defined constructor。
@@ -3459,14 +3573,6 @@ class baseRouter
             $errorLog  = str_replace($this->getBasePath(), '', $errorLog);
         }
 
-        /* 保存到日志文件(Save to log file) */
-        $runMode = PHP_SAPI == 'cli' ? '_cli' : '';
-        $errorFile = $this->logRoot . "php$runMode." . date('Ymd') . '.log.php';
-        if(!is_file($errorFile)) file_put_contents($errorFile, "<?php\n die();\n?" . ">\n");
-
-        $fh = fopen($errorFile, 'a');
-        if($fh) fwrite($fh, strip_tags(htmlspecialchars_decode($errorLog))) and fclose($fh);
-
         /*
          * 如果debug > 1，直接在页面显示非严重错误。
          * If the debug > 1, show non-serious errors on page directly.
@@ -3489,6 +3595,13 @@ class baseRouter
             /* Show non-serious errors to classic page. */
             if($level == E_NOTICE or $level == E_WARNING or $level == 8192)
             {
+                /*
+                 * API 请求的响应体必须是纯 JSON，调试信息只写入日志，不能输出到页面。
+                 * The response of an API request must be pure JSON, so only write the debug info to the log.
+                 **/
+                $isApiRequest = $this->apiVersion || (defined('RUN_MODE') and RUN_MODE == 'api');
+                if($isApiRequest) return true;
+
                 $cmd  = "vim +$line $file";
                 $size = strlen($cmd);
 
@@ -3521,33 +3634,22 @@ class baseRouter
     }
 
     /**
-     * 保存错误信息到错误日志表。
-     * Save error info to the errorlog tables.
-     *
-     * 错误本体（file/line/level/message）以 md5 为唯一键存入 zt_errorlog，
-     * 请求入口属性（requestID/module/method/account/url）存入 zt_errorlogreq。
-     * The error body is saved to zt_errorlog keyed by md5 of file/line/level/message,
-     * while the request entry attributes are saved to zt_errorlogreq.
-     *
-     * @param  int    $level
-     * @param  string $message
-     * @param  string $file
-     * @param  int    $line
-     * @access public
-     * @return void
+     * 兼容旧调用名，将错误写入统一 JSONL 日志。
      */
     public function saveErrorLog(int $level, string $message, string $file, int $line, string $trace = '')
     {
-        $enabled = isset($this->config->errorlog->enabled) ? $this->config->errorlog->enabled : true;
-        if(!$enabled)                       return;
-        if($this->savingErrorLog)           return;
-        if($this->moduleName == 'errorlog') return;
-        if(empty($this->dbh))               return;
+        $this->logError($level, $message, $file, $line, $trace);
+        return;
+    }
 
-        $account = isset($_SESSION['user']->account) ? $_SESSION['user']->account : '';
+    /**
+     * 写入框架或 PHP 错误。
+     */
+    protected function logError(int $level, string $message, string $file, int $line, string $trace = '')
+    {
+        if($this->savingErrorLog) return;
         if(empty($this->requestID)) $this->requestID = 'sid-' . md5(uniqid('', true));
 
-        /* 隐藏安装目录的绝对路径，统一保存为相对路径。Hide absolute base path, store relative paths. */
         $basePath = $this->getBasePath();
         if($basePath)
         {
@@ -3556,50 +3658,21 @@ class baseRouter
             $trace   = str_replace($basePath, '', $trace);
         }
 
-        /* 错误本体签名，不含请求入口属性和堆栈。Signature of the error body, without request entry attributes and trace. */
-        $md5 = md5(implode("\n", array($file, (string)$line, (string)$level, $message)));
-
-        /* 同请求同错误只记录一次，命中后不再发起任何SQL。Skip duplicates in the same request without SQL. */
-        $recordKey = $this->requestID . '|' . $md5;
-        if(isset($this->savedErrorLogRecords[$recordKey])) return;
+        $signature = $this->requestID . '|' . md5(implode("\n", array($file, (string)$line, (string)$level, $message)));
+        if(isset($this->savedErrorLogRecords[$signature])) return;
+        $this->savedErrorLogRecords[$signature] = true;
 
         $this->savingErrorLog = true;
         try
         {
-            if(!isset($this->savedErrorLogBodies[$md5]))
-            {
-                try
-                {
-                    $sql  = $this->dbh->formatSQL('INSERT INTO ' . TABLE_ERRORLOG . ' (`md5`, `file`, `line`, `level`, `message`, `trace`) VALUES (?, ?, ?, ?, ?, ?)');
-                    $stmt = $this->dbh->prepare($sql);
-                    $stmt->execute(array($md5, $file, $line, $level, $message, $trace));
-                    $this->savedErrorLogBodies[$md5] = true;
-                }
-                catch(Throwable $e)
-                {
-                    /* 主键冲突或写库失败均忽略，错误本体可能已由其他请求写入。Ignore duplicate keys and other failures. */
-                }
-            }
-
-            $sql  = $this->dbh->formatSQL('INSERT INTO ' . TABLE_ERRORLOGREQ . ' (`requestID`, `md5`, `module`, `method`, `account`, `url`, `createdDate`) VALUES (?, ?, ?, ?, ?, ?, ?)');
-            $stmt = $this->dbh->prepare($sql);
-            /* module/method 在路由解析之前可能为空，插入 NULL 会因表的 NOT NULL 约束失败（关联记录写不进去，前端就按 requestID 查不到日志），统一转成字符串。module/method may be empty before the router resolves the request; inserting NULL would break the NOT NULL constraint so the request record is lost and the log cannot be fetched by requestID, cast them to string. */
-            $stmt->execute(array((string)$this->requestID, $md5, (string)$this->moduleName, (string)$this->rawMethod, (string)$account, substr((string)$this->getURI(), 0, 255), helper::now()));
-            $this->savedErrorLogRecords[$recordKey] = true;
-
-            /**
-             * 错误日志是直接走 PDO 写库的，不会像 DAO 的写方法那样刷新表缓存时间；这里按 DAO 的约定补一次。
-             * 否则开启 DAO 缓存（后台 → 系统设置 → 缓存）的站点会一直读到写入前的旧快照，表现为「分页计数是新的、列表还是旧的」。
-             * setTableCache() 会按 SQL 里出现的表逐个刷新，所以这里一次把两张表都刷了（多刷只是让这两张表的缓存多失效一次，不会误刷别人的表）。
-             * The error log rows are written with raw PDO, which never refreshes the DAO table cache time; refresh it here,
-             * otherwise sites with the DAO cache enabled keep reading the list as it was before the new logs were saved.
-             * setTableCache() refreshes every table found in the given SQL, so one call covers both tables.
-             */
-            if(!empty($this->dao)) $this->dao->setTableCache('SELECT 1 FROM ' . TABLE_ERRORLOGREQ . ', ' . TABLE_ERRORLOG);
+            $this->logService()->send($message, array(
+                'topic'  => 'error',
+                'level'  => $level,
+                'fields' => array('file' => $file, 'line' => (string)$line, 'trace' => $trace),
+            ));
         }
-        catch(Throwable $e)
+        catch(Throwable $exception)
         {
-            /* 记录失败不影响主流程。If failed to save, do not affect the main flow. */
         }
         finally
         {
@@ -3619,23 +3692,21 @@ class baseRouter
         if(!$this->config->debug) return true;
         if(!class_exists('dao')) return;
 
-        $runMode = PHP_SAPI == 'cli' ? '_cli' : '';
-        $sqlLog = $this->getLogRoot() . "sql$runMode." . date('Ymd') . '.log.php';
-        if(!is_file($sqlLog)) file_put_contents($sqlLog, "<?php\n die();\n?" . ">\n");
-
-        if(!is_writable($sqlLog)) return false;
-
-        $fh = fopen($sqlLog, 'a');
-        fwrite($fh, date('Ymd H:i:s') . ": " . $this->getURI() . "\n");
+        $log = $this->logService();
         foreach(dbh::$queries as $key => $query)
         {
-            if(!empty(dbh::$flags))     fwrite($fh, '  #Flag: '         . (dbh::$flags[$key]     ?? '') . "\n");
-            if(!empty(dbh::$durations)) fwrite($fh, '  #Query_time: '   . (dbh::$durations[$key] ?? '') . "\n");
-            if(!empty(dbh::$traces))    fwrite($fh, '  #Trigger_code: ' . (dbh::$traces[$key]    ?? '') . "\n");
-            fwrite($fh, "  $query\n");
+            $log->send((string)$query, array(
+                'topic' => 'sql',
+                'level' => 'debug',
+                'fields' => array(
+                    'queryIndex'  => (string)$key,
+                    'queryTime'   => (string)(dbh::$durations[$key] ?? ''),
+                    'triggerCode' => (string)(dbh::$traces[$key] ?? ''),
+                    'flag'        => (string)(dbh::$flags[$key] ?? ''),
+                ),
+            ));
         }
-        fwrite($fh, "\n");
-        fclose($fh);
+        return true;
     }
 
     /**
@@ -3931,50 +4002,53 @@ class super
      */
     public function __get(string $key)
     {
-        if($this->scope == 'post')
+        if($this->scope == 'post')   return $_POST[$key]   ?? false;
+        if($this->scope == 'get')    return $_GET[$key]    ?? false;
+        if($this->scope == 'cookie') return $_COOKIE[$key] ?? false;
+        if($this->scope == 'env')    return $_ENV[$key]    ?? false;
+        if($this->scope == 'global') return $GLOBALS[$key] ?? false;
+        if($this->scope == 'server')
         {
-            if(isset($_POST[$key])) return $_POST[$key];
-            return false;
+            if($key == 'ajax') return isset($_SERVER['HTTP_X_REQUESTED_WITH']);
+            return $_SERVER[$key] ?? $_SERVER[strtoupper($key)] ?? false;
         }
-        elseif($this->scope == 'get')
-        {
-            if(isset($_GET[$key])) return $_GET[$key];
-            return false;
-        }
-        elseif($this->scope == 'server')
-        {
-            if($key == 'ajax') return isset($_SERVER['HTTP_X_REQUESTED_WITH']) ? true : false;
-            if(isset($_SERVER[$key])) return $_SERVER[$key];
-            $key = strtoupper($key);
-            if(isset($_SERVER[$key])) return $_SERVER[$key];
-            return false;
-        }
-        elseif($this->scope == 'cookie')
-        {
-            if(isset($_COOKIE[$key])) return $_COOKIE[$key];
-            return false;
-        }
-        elseif($this->scope == 'session')
+        if($this->scope == 'session')
         {
             $tab = $this->tab;
             if($tab and isset($_SESSION["app-$tab"][$key])) return $_SESSION["app-$tab"][$key];
-            if(isset($_SESSION[$key])) return $_SESSION[$key];
-            return false;
+            return $_SESSION[$key] ?? false;
         }
-        elseif($this->scope == 'env')
+        return false;
+    }
+
+    /**
+     * 超级变量的魔术方法，判断指定的超级全局变量是否已设置。
+     * The magic isset method.
+     *
+     * @param  string $key    the key
+     * @access public
+     * @return bool
+     */
+    public function __isset(string $key): bool
+    {
+        if($this->scope == 'post')   return isset($_POST[$key]);
+        if($this->scope == 'get')    return isset($_GET[$key]);
+        if($this->scope == 'cookie') return isset($_COOKIE[$key]);
+        if($this->scope == 'env')    return isset($_ENV[$key]);
+        if($this->scope == 'global') return isset($GLOBALS[$key]);
+        if($this->scope == 'server')
         {
-            if(isset($_ENV[$key])) return $_ENV[$key];
-            return false;
+            if($key == 'ajax') return isset($_SERVER['HTTP_X_REQUESTED_WITH']);
+            if(isset($_SERVER[$key])) return true;
+            return isset($_SERVER[strtoupper($key)]);
         }
-        elseif($this->scope == 'global')
+        if($this->scope == 'session')
         {
-            if(isset($GLOBALS[$key])) return $GLOBALS[$key];
-            return false;
+            $tab = $this->tab;
+            if($tab and isset($_SESSION["app-$tab"][$key])) return true;
+            return isset($_SESSION[$key]);
         }
-        else
-        {
-            return false;
-        }
+        return false;
     }
 
     /**
@@ -4006,15 +4080,23 @@ class EndResponseException extends \Exception
     private $content;
 
     /**
+     * 是否为框架错误终止。
+     *
+     * @var bool
+     */
+    private $error = false;
+
+    /**
      * @param string $content
      *
      * @return self
      */
-    public static function create($content = '')
+    public static function create($content = '', bool $error = false)
     {
         $exception = new self($content);
 
         $exception->content = $content;
+        $exception->error   = $error;
 
         return $exception;
     }
@@ -4027,6 +4109,17 @@ class EndResponseException extends \Exception
     public function getContent()
     {
         return $this->content;
+    }
+
+    /**
+     * 是否为错误终止。
+     *
+     * @access public
+     * @return bool
+     */
+    public function isError(): bool
+    {
+        return $this->error;
     }
 }
 
@@ -4179,10 +4272,6 @@ class ztSessionHandler implements SessionHandlerInterface
     #[\ReturnTypeWillChange]
     public function gc($maxlifeTime): int|false
     {
-        /* API session never expires. */
-        global $config;
-        if((helper::isApiRequest()) || isset($_GET[$config->sessionVar])) return 0;
-
         $time  = time();
         $count = 0;
         foreach(glob("{$this->sessSavePath}/sess_*") as $fileName)

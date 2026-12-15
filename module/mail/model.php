@@ -114,7 +114,7 @@ class mailModel extends model
         }
         elseif(strpos(PHP_OS, 'WIN') !== false)
         {
-            $result = `nslookup -q=mx {$domain} 2>nul`;
+            $result = shell_exec("nslookup -q=mx {$domain} 2>nul") ?? '';
             $lines  = explode("\n", $result);
             foreach($lines as $line)
             {
@@ -620,7 +620,7 @@ class mailModel extends model
         $includeMe = $objectType == 'aitask';
         $this->send((string)$toList, (string)$subject, (string)$mailContent, (string)$ccList, (bool)$includeMe, (array)$emails);
 
-        if($this->isError()) error_log(implode("\n", $this->getError()));
+        if($this->isError()) $this->app->service('log')->send(implode("\n", $this->getError()), array('topic' => 'error', 'level' => 'error'));
     }
 
     /**

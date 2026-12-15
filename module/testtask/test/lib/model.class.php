@@ -1114,4 +1114,34 @@ class testtaskModelTest extends baseTest
         if(dao::isError()) return dao::getError();
         return $result;
     }
+
+    /**
+     * 测试拖拽更新测试单中用例的顺序。
+     * Test update the order of cases in a testtask.
+     *
+     * @param  int    $sourceID
+     * @param  int    $targetID
+     * @param  string $type
+     * @access public
+     * @return string
+     */
+    public function updateOrderTest(int $sourceID, int $targetID, string $type): string
+    {
+        /* 每步从固定顺序开始，避免前面的拖拽影响后续断言。 */
+        foreach(array(1 => 1, 2 => 2, 3 => 3, 4 => 4, 5 => 5) as $id => $order)
+        {
+            $this->instance->dao->update(TABLE_TESTRUN)->set('`order`')->eq($order)->where('id')->eq($id)->exec();
+        }
+
+        $result = $this->instance->updateOrder($sourceID, $targetID, $type);
+
+        $runs    = $this->instance->dao->select('id, task')->from(TABLE_TESTRUN)->orderBy('task_asc,order_asc,id_asc')->fetchAll();
+        $grouped = array();
+        foreach($runs as $run) $grouped[$run->task][] = $run->id;
+
+        $text = array();
+        foreach($grouped as $task => $idList) $text[] = $task . ':' . implode('-', $idList);
+
+        return ($result ? '1' : '0') . '|' . implode(',', $text);
+    }
 }

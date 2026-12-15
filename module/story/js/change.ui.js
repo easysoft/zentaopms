@@ -1,11 +1,3 @@
-$(function()
-{
-    $(document).on('change', '#needNotReview', function()
-    {
-        toggleReviewer();
-    });
-});
-
 function toggleReviewer()
 {
     var $this     = $('#needNotReview');

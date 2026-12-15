@@ -14,7 +14,7 @@ class batchEditTester extends tester
     {
         $form = $this->initForm('execution', 'all', '', 'appIframe-execution');
         $form->wait(3);
-        $form->dom->firstCheckbox->click();
+        $form->dom->allCheckbox->click();
         $form->wait(1);
         $form->dom->btn($this->lang->edit)->click();
         $form->wait(1);
@@ -43,17 +43,18 @@ class batchEditTester extends tester
     public function checkName($execution)
     {
         $this->inputFields($execution);
-        $form = $this->loadPage();
+        $form = $this->loadPage('execution', 'batchEdit');
         $form->wait(1);
 
-        $text = $form->dom->alertModal('text');
+        $form->dom->waitElement($form->dom->xpath['nameTip'], 5);
+        $text = $form->dom->nameTip->getText();
         if(!$execution['name'])
         {
             $info = sprintf($this->lang->error->notempty, $this->lang->execution->name);
             if($text == $info) return $this->success('执行名称为空提示信息正确');
             return $this->failed('执行名称为空提示信息错误');
         }
-        $info = sprintf($this->lang->error->repeat, $this->lang->execution->name, $execution['name']);
+        $info = $this->lang->programplan->error->sameName;
         if($text == $info) return $this->success('执行名称重复提示信息正确');
         return $this->failed('执行名称重复提示信息错误');
     }
@@ -86,16 +87,14 @@ class batchEditTester extends tester
      */
     public function checkDate($execution, $type)
     {
-        $id   = $this->inputFields($execution);
-        $form = $this->loadPage();
+        $this->inputFields($execution);
+        $form = $this->loadPage('execution', 'batchEdit');
         $form->wait(1);
-
-        $beginTipDom = "begin[{$id}]Tip";
-        $endTipDom   = "end[{$id}]Tip";
 
         if($type == 'begin')
         {
-            $beginText = $form->dom->$beginTipDom->getText();
+            $form->dom->waitElement($form->dom->xpath['beginTip'], 5);
+            $beginText = $form->dom->beginTip->getText();
             /* 检查计划开始日期为空报错 */
             if(!$execution['begin'])
             {
@@ -110,7 +109,8 @@ class batchEditTester extends tester
         }
         if($type == 'end')
         {
-            $endText = $form->dom->$endTipDom->getText();
+            $form->dom->waitElement($form->dom->xpath['endTip'], 5);
+            $endText = $form->dom->endTip->getText();
             /* 检查计划结束日期为空报错 */
             if(!$execution['end'])
             {
@@ -124,7 +124,8 @@ class batchEditTester extends tester
             return $this->failed('执行结束日期大于项目结束日期提示信息错误');
         }
         /* 检查计划开始日期大于计划结束日期报错 */
-        $endText = $form->dom->$endTipDom->getText();
+        $form->dom->waitElement($form->dom->xpath['endTip'], 5);
+        $endText = $form->dom->endTip->getText();
         $endInfo = sprintf($this->lang->execution->errorLesserPlan, $execution['end'], $execution['begin']);
         if($endInfo == $endText) return $this->success('执行结束日期小于执行开始日期提示信息正确');
         return $this->failed('执行结束日期小于执行开始日期提示信息错误');
@@ -141,8 +142,8 @@ class batchEditTester extends tester
     public function batchEdit($execution)
     {
         $this->inputFields($execution);
-        $form = $this->loadPage();
-        $form->wait(1);
+        $form = $this->initForm('execution', 'all', '', 'appIframe-execution');
+        $form->wait(2);
         if($form->dom->firstName->getText() != $execution['name']) return $this->failed('批量编辑后执行名称错误');
         if($form->dom->firstBegin->getText() != $execution['begin']) return $this->failed('批量编辑后执行开始日期错误');
         if($form->dom->firstEnd->getText() != $execution['end']) return $this->failed('批量编辑后执行结束日期错误');

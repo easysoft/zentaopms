@@ -18,6 +18,73 @@ class fileModelTest extends baseTest
         $this->objectTao   = $this->getInstance($this->moduleName, 'tao');
     }
 
+    /**
+     * 测试 checkCommentPriv 方法。
+     * Test checkCommentPriv method.
+     *
+     * @param  object $file
+     * @access public
+     * @return bool
+     */
+    public function checkCommentPrivTest(object $file): bool
+    {
+        return $this->invokeArgs('checkCommentPriv', [$file]);
+    }
+
+    /**
+     * 测试 checkTestreportPriv 方法。
+     * Test checkTestreportPriv method.
+     *
+     * @param  int  $reportID
+     * @param  bool $allowDeleted
+     * @access public
+     * @return bool
+     */
+    public function checkTestreportPrivTest(int $reportID, bool $allowDeleted = false): bool
+    {
+        return $this->invokeArgs('checkTestreportPriv', [$reportID, $allowDeleted]);
+    }
+
+    /**
+     * 测试 checkObjectPriv 方法。
+     * Test checkObjectPriv method.
+     *
+     * @param  string $objectType
+     * @param  int    $objectID
+     * @access public
+     * @return bool
+     */
+    public function checkObjectPrivTest(string $objectType, int $objectID, bool $allowDeleted = false): bool
+    {
+        return $this->invokeArgs('checkObjectPriv', [$objectType, $objectID, $allowDeleted]);
+    }
+
+    /**
+     * 测试 checkCaseLibPriv 方法。
+     * Test checkCaseLibPriv method.
+     *
+     * @param  int $libID
+     * @access public
+     * @return bool
+     */
+    public function checkCaseLibPrivTest(int $libID): bool
+    {
+        return $this->invokeArgs('checkCaseLibPriv', [$libID]);
+    }
+
+    /**
+     * 测试 checkAclObjectPriv 方法。
+     * Test checkAclObjectPriv method.
+     *
+     * @param  object $object
+     * @access public
+     * @return bool
+     */
+    public function checkAclObjectPrivTest(object $object): bool
+    {
+        return $this->invokeArgs('checkAclObjectPriv', [$object]);
+    }
+
     private function normalizeWebPath(string $webPath): string
     {
         foreach(array('/data/course/', '/data/upload/', 'data/course/', 'data/upload/') as $marker)
@@ -1451,6 +1518,107 @@ class fileModelTest extends baseTest
     public function getUploadSavePathTest(string $uid): string
     {
         return $this->instance->getUploadSavePath($uid);
+    }
+
+    /**
+     * 测试更新文件搜索索引。
+     * Test update search index of a file.
+     *
+     * @param  int    $fileID
+     * @param  string $title
+     * @param  string $addedDate
+     * @access public
+     * @return bool
+     */
+    public function updateSearchIndexTest(int $fileID, string $title, string $addedDate = ''): bool
+    {
+        return $this->instance->updateSearchIndex($fileID, $title, $addedDate);
+    }
+
+    /**
+     * 测试处理编辑器图片地址。
+     * Test processing editor image URLs.
+     *
+     * @param  object       $data
+     * @param  string|array $editorList
+     * @param  string       $uid
+     * @param  array        $albums
+     * @param  string       $contentField
+     * @access public
+     * @return array
+     */
+    public function processImgURLTest(object $data, string|array $editorList, string $uid, array $albums, string $contentField = 'spec'): array
+    {
+        $_SESSION['album'] = $albums;
+        $failure = array();
+        try
+        {
+            $this->instance->processImgURL($data, $editorList, $uid);
+        }
+        catch(EndResponseException $response)
+        {
+            $failure = json_decode($response->getContent(), true);
+            if(!is_array($failure)) $failure = array();
+        }
+
+        return array(
+            'result'  => $failure['result'] ?? 'success',
+            'code'    => $failure['code'] ?? '',
+            'content' => $data->$contentField,
+            'used'    => empty($_SESSION['album']['used'][$uid]) ? '0' : implode(',', $_SESSION['album']['used'][$uid]),
+            'album'   => empty($_SESSION['album'][$uid]) ? '0' : implode(',', $_SESSION['album'][$uid]),
+            'albums'  => $_SESSION['album']
+        );
+    }
+
+    /**
+     * 测试编辑器图片解析失败响应。
+     * Test editor image parsing failure response.
+     *
+     * @param  string $editorID
+     * @param  bool   $api
+     * @access public
+     * @return array
+     */
+    public function sendEditorImageErrorTest(string $editorID, bool $api = false): array
+    {
+        global $app;
+        $originalApp = $app;
+        if($api)
+        {
+            require_once dirname(__FILE__, 5) . '/framework/api/router.class.php';
+            $app = (new ReflectionClass('api'))->newInstanceWithoutConstructor();
+        }
+
+        $response            = array();
+        $originalOutputLevel = ob_get_level();
+        ob_start();
+        http_response_code(200);
+        $httpCode = 200;
+        try
+        {
+            $this->invokeArgs('sendEditorImageError', array($editorID));
+        }
+        catch(EndResponseException $exception)
+        {
+            $response = json_decode($exception->getContent(), true);
+            if(!is_array($response)) $response = array();
+        }
+        finally
+        {
+            $httpCode = http_response_code();
+            while(ob_get_level() > $originalOutputLevel) ob_end_clean();
+            $app = $originalApp;
+        }
+
+        return array(
+            'result'    => $response['result'] ?? '',
+            'status'    => $response['status'] ?? '',
+            'code'      => $response['code'] ?? '',
+            'error'     => isset($response['error']) ? 1 : 0,
+            'httpCode'  => $httpCode,
+            'hasRetry'  => str_contains((string)($response['message'] ?? $response['error'] ?? ''), 'retry') ? 1 : 0
+        );
     }
 
 }

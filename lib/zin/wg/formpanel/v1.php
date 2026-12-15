@@ -67,7 +67,8 @@ class formPanel extends panel
         'customBtn?: array|bool',                      // 是否显示表单自定义按钮。
         'customFields?: array=[]',                     // @deprecated 自定义表单项。
         'showExtra?: bool=true',                       // 是否显示工作流字段。
-        'autoAIEntry?: bool=true'                      // 是否自动注入 AI 入口。
+        'autoAIEntry?: bool=true',                     // 是否自动注入 AI 入口。
+        'autoSave?: bool|array'                        // 是否启用表单自动保存，可为 bool 或配置数组。
     );
 
     public static function getPageJS(): ?string
@@ -101,6 +102,13 @@ class formPanel extends panel
         global $app;
         $moduleName = $app->rawModule;
         $methodName = $app->rawMethod;
+
+        /* 项目需求批量编辑复用 story 页面，研发需求要按 story 工作流取扩展字段。 */
+        if($moduleName == 'projectstory' && $methodName == 'batchedit')
+        {
+            $storyType = (string)data('storyType');
+            if($storyType === '' || $storyType === 'story') $moduleName = 'story';
+        }
 
         /* 项目发布和项目版本用自己的工作流。 */
         if($moduleName == 'projectrelease') $moduleName = 'release';
@@ -501,6 +509,7 @@ class formPanel extends panel
         global $app;
 
         list($moduleName, $methodName) = $this->getModuleAndMethodForExtend();
+
         return div
         (
             setClass('panel-body ' . $this->prop('bodyClass')),
@@ -514,4 +523,5 @@ class formPanel extends panel
             html($app->control->appendExtendCssAndJS($moduleName, $methodName, $this->getData()))
         );
     }
+
 }

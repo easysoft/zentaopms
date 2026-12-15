@@ -160,7 +160,7 @@ class designModelTest extends baseTest
      * @access public
      * @return array|string
      */
-    public function getCommitTest($designID = 0, int $recPerPage = 20, int $pageID = 1): array|string
+    public function getCommitTest($designID = 0, int $recPerPage = 20, int $pageID = 1, string $field = 'id'): array|string
     {
         global $app;
 
@@ -183,7 +183,7 @@ class designModelTest extends baseTest
         {
             foreach($design->commit as $commit)
             {
-                $commits .= $commit->id . ';';
+                $commits .= zget($commit, $field, '') . ';';
             }
         }
         return $commits;

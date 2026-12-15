@@ -221,6 +221,8 @@ class testreport extends control
     public function edit(int $reportID, string $begin = '', string $end ='')
     {
         $oldReport = $this->testreport->getById($reportID);
+        if(!$oldReport || !$this->testreport->checkPriv($oldReport)) return $this->send(array('result' => 'fail', 'message' => $this->lang->error->accessDenied, 'load' => array('alert' => $this->lang->error->accessDenied, 'locate' => array('load' => true))));
+
         if($_POST)
         {
             $report  = $this->testreportZen->prepareTestreportForEdit($reportID);
@@ -278,6 +280,7 @@ class testreport extends control
     {
         $report = $this->testreport->getById($reportID);
         if(!$report) return $this->send(array('result' => 'fail', 'load' => array('alert' => $this->lang->notFound)));
+        if(!$this->testreport->checkPriv($report)) return $this->send(array('result' => 'fail', 'message' => $this->lang->error->accessDenied, 'load' => array('alert' => $this->lang->error->accessDenied, 'locate' => array('load' => true))));
 
         /* Set session. */
         $this->session->project = $report->project;
@@ -330,6 +333,8 @@ class testreport extends control
     public function delete(int $reportID)
     {
         $testreport = $this->testreport->getByID($reportID);
+        if(!$testreport || !$this->testreport->checkPriv($testreport)) return $this->send(array('result' => 'fail', 'message' => $this->lang->error->accessDenied));
+
         $locateLink = $this->session->reportList ? $this->session->reportList : inlink('browse', "productID={$testreport->product}");
 
         $this->testreport->delete(TABLE_TESTREPORT, $reportID);

@@ -51,7 +51,8 @@ class artifact extends control
      */
     public function commonAction(int $spaceID = 0, int $repoID = 0)
     {
-        $this->loadModel('space')->setMenu($spaceID);
+        $menuSpaceID = empty($this->app->params['allRepo']) ? $spaceID : 0;
+        $this->loadModel('space')->setMenu($menuSpaceID);
         if($repoID)
         {
             $repoID = $this->loadModel('repo')->saveState($repoID);
@@ -64,7 +65,7 @@ class artifact extends control
 
         $this->view->spaceID = $spaceID;
         $this->view->repoID  = $repoID;
-        $this->view->inSpace = !empty($spaceID);
+        $this->view->inSpace = !empty($menuSpaceID);
     }
 
     /**
@@ -77,7 +78,7 @@ class artifact extends control
      * @access public
      * @return void
      */
-    public function browse(int $space = 0, int $repoID = 0, string $type = 'space', int $recTotal = 0, int $recPerPage = 20, int $pageID = 1)
+    public function browse(int $space = 0, int $repoID = 0, string $type = 'space', int $recTotal = 0, int $recPerPage = 20, int $pageID = 1, int $allRepo = 0)
     {
         $this->commonAction($space, $repoID);
         $this->app->loadClass('pager', true);
@@ -464,7 +465,14 @@ class artifact extends control
     public function downloadArtifact(int $assetID, int $artifactLibID = 0)
     {
         $artifactLib = $this->artifact->fetchByID($artifactLibID);
+        if(empty($artifactLib) || !empty($artifactLib->deleted)) return $this->sendError($this->lang->notFound);
         $this->checkAccess($artifactLib->spaceID, $artifactLib->repoID);
+
+        $assetList = $this->artifact->getAssetByIdList(array($assetID));
+        if(empty($assetList)) return $this->sendError($this->lang->notFound);
+
+        $assetRow = reset($assetList);
+        if((int)$assetRow->artifactLibID !== (int)$artifactLibID) return $this->sendError($this->lang->error->accessDenied);
 
         $asset = $this->loadModel('gitfox')->request('/artifacts/assets/' . $assetID);
         if(dao::isError()) $this->sendError(dao::getError());
@@ -529,7 +537,14 @@ class artifact extends control
     public function moveArtifact(int $assetID, int $artifactLibID)
     {
         $artifactLib = $this->artifact->fetchByID($artifactLibID);
+        if(empty($artifactLib) || !empty($artifactLib->deleted)) return $this->sendError($this->lang->notFound);
         $this->checkAccess($artifactLib->spaceID, $artifactLib->repoID);
+
+        $assetList = $this->artifact->getAssetByIdList(array($assetID));
+        if(empty($assetList)) return $this->sendError($this->lang->notFound);
+
+        $assetRow = reset($assetList);
+        if((int)$assetRow->artifactLibID !== (int)$artifactLibID) return $this->sendError($this->lang->error->accessDenied);
 
         $asset = $this->loadModel('gitfox')->request('/artifacts/assets/' . $assetID);
         if(dao::isError()) $this->sendError(dao::getError());
@@ -551,12 +566,14 @@ class artifact extends control
             $fromPath = !empty($asset->metadata) && !empty($asset->metadata->group) ? $asset->metadata->group : $this->artifact->parseDirname($asset->path);
 
             $targetArtifactLib = $this->artifact->fetchByID((int)$formData->artifactID);
-            $toRepo            = empty($targetArtifactLib) ? '' : $targetArtifactLib->name;
+            if(empty($targetArtifactLib) || !empty($targetArtifactLib->deleted)) return $this->sendError($this->lang->notFound);
+            $this->checkAccess($targetArtifactLib->spaceID, $targetArtifactLib->repoID);
+            $toRepo = $targetArtifactLib->name;
 
             $targetGroupID = $formData->parent == '/' ? 0 : explode('.', $formData->parent)[1];
             $params = array();
             $params['entityID']         = 'asset.' . $assetID;
-            $params['targetArtifactID'] = $formData->artifactID;
+            $params['targetArtifactID'] = (int)$targetArtifactLib->id;
             $params['targetGroupID']    = (int)$targetGroupID;
 
             $result = $this->gitfox->request('/artifacts/entities/relocate', 'POST', $params);
@@ -660,11 +677,14 @@ class artifact extends control
             $result = $this->artifact->uploadArtifact($artifactLibID, $file, $path, $overwrite);
             if(dao::isError())
             {
-                $error = dao::getError();
+                $error       = dao::getError();
+                $apiMessage  = isset($error['apiMessage']) ? $error['apiMessage'] : '';
+                $isDuplicate = strpos($apiMessage, '文件已存在') !== false || strpos($apiMessage, 'File already exists') !== false || strpos($apiMessage, '已存在相同内容') !== false || strpos($apiMessage, 'same name and identical content') !== false;
                 /* 制品服务对同名文件会跳过上传并返回固定提示，此处交回前端弹覆盖/重命名处理区。 */
-                if(isset($error['apiMessage']) && strpos($error['apiMessage'], '已存在相同内容') !== false)
+                if($isDuplicate)
                 {
-                    return $this->send(array('result' => 'exists', 'message' => $error['apiMessage']));
+                    $availableName = $this->artifact->getNextArtifactName($artifactLibID, $path, $file['name']);
+                    return $this->send(array('result' => 'exists', 'message' => $apiMessage, 'availableName' => $availableName));
                 }
                 $this->sendError($error);
             }

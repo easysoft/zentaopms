@@ -12,6 +12,10 @@ declare(strict_types=1);
 
 namespace zin;
 
+jsVar('effortUnit',      zget($config->execution, 'effortUnit', 'hour'));
+jsVar('effortWorkhours', !empty($config->execution->defaultWorkhours) ? (float)$config->execution->defaultWorkhours : 8);
+jsVar('effortUnitShort', helper::getEffortUnit('short'));
+jsVar('effortUnitLong',  helper::getEffortUnit('long'));
 jsVar('browseType', $browseType);
 jsVar('projectID', $projectID);
 jsVar('orderBy',   $orderBy);
@@ -21,15 +25,20 @@ jsVar('delayed', $lang->execution->delayed);
 jsVar('delayWarning', $lang->task->delayWarning);
 jsVar('pageExecSummary', $lang->execution->pageExecSummary);
 jsVar('checkedExecSummary', $lang->execution->checkedExecSummary);
+jsVar('checkedTaskSummary', $lang->project->checkedTaskSummary);
+jsVar('batchTaskFilteredTip', $lang->project->batchTaskFilteredTip);
+jsVar('shiftInvalidDays', $lang->project->shiftInvalidDays);
+jsVar('planDateFrozen', !empty($hasFrozenExecutions));
 jsVar('confirmCreateStage', $lang->project->confirmCreateStage);
 
 $searchTask = strtolower($browseType) == 'bysearch';
 
 $footToolbar = array();
 $canModify            = common::canModify('project', $project);
-$canBatchEdit         = hasPriv('execution', 'batchEdit');
-$canBatchChangeStatus = hasPriv('execution', 'batchChangeStatus');
-$canBatchAction       = $canModify && ($canBatchEdit || $canBatchChangeStatus);
+$canBatchEdit           = hasPriv('execution', 'batchEdit');
+$canBatchChangeStatus   = hasPriv('execution', 'batchChangeStatus');
+$canBatchChangePlanDate = hasPriv('project', 'batchChangePlanDate');
+$canBatchAction         = $canModify && ($canBatchEdit || $canBatchChangeStatus || $canBatchChangePlanDate);
 if($canBatchAction)
 {
     if($canBatchEdit && empty($hasFrozenExecutions))
@@ -53,6 +62,17 @@ if($canBatchAction)
         }
 
         $footToolbar['items'][] = array('caret' => 'up', 'text' => $lang->statusAB,   'className' => 'btn btn-caret size-sm secondary', 'items' => $statusItems, 'type' => 'dropdown', 'data-placement' => 'top-start');
+    }
+
+    if($canBatchChangePlanDate)
+    {
+        $footToolbar['items'][] = array
+        (
+            'text'      => $lang->project->batchChangePlanDate,
+            'className' => 'secondary size-sm batch-change-plan-date' . (!empty($hasFrozenExecutions) ? ' disabled' : ''),
+            'btnType'   => 'primary',
+            'disabled'  => !empty($hasFrozenExecutions)
+        );
     }
 }
 
@@ -199,7 +219,7 @@ dtable
     set::customCols(true),
     set::checkable($canBatchAction),
     set::onRenderCell(jsRaw('window.onRenderCell')),
-    set::canRowCheckable(jsRaw("function(rowID){return this.getRowInfo(rowID).data.id.indexOf('pid') > -1;}")),
+    set::canRowCheckable(jsRaw("function(rowID){var data = this.getRowInfo(rowID).data; if(data.type == 'point') return false; var id = String(data.id); return id.indexOf('pid') > -1 || id.indexOf('tid') > -1;}")),
     set::checkInfo(jsRaw("function(checkedIDList){ return window.footerSummary(this, checkedIDList);}")),
     set::footToolbar($footToolbar),
     set::orderBy($orderBy),
@@ -210,5 +230,109 @@ dtable
     set::createLink($canCreateExecution && !$searchTask && !$hasFrozenExecutions ? $createLink : ''),
     set::createAttr($isStage ? 'data-app="project"' : 'data-app="execution"')
 );
+
+if($canBatchChangePlanDate)
+{
+    modal
+    (
+        setID('batchChangePlanDateModal'),
+        set::title($lang->project->batchChangePlanDate),
+        set::size('md'),
+        form
+        (
+            setID('batchChangePlanDateForm'),
+            set::actions(false),
+            formRow
+            (
+                formGroup
+                (
+                    set::label($lang->project->planBegin),
+                    set::width('full'),
+                    div
+                    (
+                        setClass('flex items-center gap-2'),
+                        radioList
+                        (
+                            set::name('beginDirection'),
+                            set::items($lang->project->dateShiftDirectionList),
+                            set::value('backward'),
+                            set::inline(true)
+                        ),
+                        input
+                        (
+                            setClass('ml-5'),
+                            set::type('number'),
+                            set::name('beginDays'),
+                            set::id('beginDays'),
+                            set::value(0),
+                            set::min(0),
+                            set::step(1),
+                            set::style(array('width' => '5rem'))
+                        ),
+                        span($lang->execution->day)
+                    )
+                )
+            ),
+            formRow
+            (
+                formGroup
+                (
+                    set::label($lang->project->planEnd),
+                    set::width('full'),
+                    div
+                    (
+                        setClass('flex items-center gap-2'),
+                        radioList
+                        (
+                            set::name('endDirection'),
+                            set::items($lang->project->dateShiftDirectionList),
+                            set::value('backward'),
+                            set::inline(true)
+                        ),
+                        input
+                        (
+                            setClass('ml-5'),
+                            set::type('number'),
+                            set::name('endDays'),
+                            set::id('endDays'),
+                            set::value(0),
+                            set::min(0),
+                            set::step(1),
+                            set::style(array('width' => '5rem'))
+                        ),
+                        span($lang->execution->day)
+                    )
+                )
+            ),
+            formRow
+            (
+                formGroup
+                (
+                    set::label($lang->project->adjustUnit),
+                    set::width('full'),
+                    radioList
+                    (
+                        set::name('unit'),
+                        set::items($lang->project->dateShiftUnitList),
+                        set::value('natural'),
+                        set::inline(true)
+                    )
+                )
+            ),
+            div
+            (
+                setClass('alert mb-4'),
+                icon('info-sign', setClass('text-primary mr-1')),
+                $lang->project->planDateTip
+            ),
+            div
+            (
+                setClass('form-actions text-center'),
+                btn(set::type('button'), setID('submitBatchChangePlanDate'), setClass('primary'), $lang->save),
+                btn(set::type('button'), set('data-dismiss', 'modal'), $lang->cancel)
+            )
+        )
+    );
+}
 
 render();

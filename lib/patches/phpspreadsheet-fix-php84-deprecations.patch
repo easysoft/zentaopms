@@ -3,12 +3,12 @@
 @@ -2200,7 +2200,7 @@ class Calculation
          ],
      ];
- 
+
 -    public function __construct(Spreadsheet $spreadsheet = null)
 +    public function __construct(?Spreadsheet $spreadsheet = null)
      {
          $this->delta = 1 * pow(10, 0 - ini_get('precision'));
- 
+
 @@ -2228,7 +2228,7 @@ class Calculation
       *
       * @return Calculation
@@ -53,7 +53,7 @@
 +    public function _calculateFormulaValue($formula, $cellID = null, ?Cell $pCell = null)
      {
          $cellValue = null;
- 
+
 @@ -3294,7 +3294,7 @@ class Calculation
       *
       * @return bool
@@ -187,7 +187,7 @@
 +    public function setWorksheet(?Worksheet $pValue = null)
      {
          $this->worksheet = $pValue;
- 
+
 --- a/vendor/phpoffice/phpspreadsheet/src/PhpSpreadsheet/Chart/Legend.php
 +++ b/vendor/phpoffice/phpspreadsheet/src/PhpSpreadsheet/Chart/Legend.php
 @@ -55,7 +55,7 @@ class Legend
@@ -255,9 +255,9 @@
 --- a/vendor/phpoffice/phpspreadsheet/src/PhpSpreadsheet/Reader/Xlsx/ColumnAndRowAttributes.php
 +++ b/vendor/phpoffice/phpspreadsheet/src/PhpSpreadsheet/Reader/Xlsx/ColumnAndRowAttributes.php
 @@ -12,7 +12,7 @@ class ColumnAndRowAttributes extends BaseParserClass
- 
+
      private $worksheetXml;
- 
+
 -    public function __construct(Worksheet $workSheet, \SimpleXMLElement $worksheetXml = null)
 +    public function __construct(Worksheet $workSheet, ?\SimpleXMLElement $worksheetXml = null)
      {
@@ -275,9 +275,9 @@
 --- a/vendor/phpoffice/phpspreadsheet/src/PhpSpreadsheet/Reader/Xlsx/PageSetup.php
 +++ b/vendor/phpoffice/phpspreadsheet/src/PhpSpreadsheet/Reader/Xlsx/PageSetup.php
 @@ -11,7 +11,7 @@ class PageSetup extends BaseParserClass
- 
+
      private $worksheetXml;
- 
+
 -    public function __construct(Worksheet $workSheet, \SimpleXMLElement $worksheetXml = null)
 +    public function __construct(Worksheet $workSheet, ?\SimpleXMLElement $worksheetXml = null)
      {
@@ -286,9 +286,9 @@
 --- a/vendor/phpoffice/phpspreadsheet/src/PhpSpreadsheet/Reader/Xlsx/SheetViewOptions.php
 +++ b/vendor/phpoffice/phpspreadsheet/src/PhpSpreadsheet/Reader/Xlsx/SheetViewOptions.php
 @@ -10,7 +10,7 @@ class SheetViewOptions extends BaseParserClass
- 
+
      private $worksheetXml;
- 
+
 -    public function __construct(Worksheet $workSheet, \SimpleXMLElement $worksheetXml = null)
 +    public function __construct(Worksheet $workSheet, ?\SimpleXMLElement $worksheetXml = null)
      {
@@ -299,7 +299,7 @@
 @@ -31,7 +31,7 @@ class Styles extends BaseParserClass
          $this->styleXml = $styleXml;
      }
- 
+
 -    public function setStyleBaseData(Theme $theme = null, $styles = [], $cellStyles = [])
 +    public function setStyleBaseData(?Theme $theme = null, $styles = [], $cellStyles = [])
      {
@@ -326,7 +326,7 @@
 +    public function setFont(?Font $pFont = null)
      {
          $this->font = $pFont;
- 
+
 --- a/vendor/phpoffice/phpspreadsheet/src/PhpSpreadsheet/Shared/Font.php
 +++ b/vendor/phpoffice/phpspreadsheet/src/PhpSpreadsheet/Shared/Font.php
 @@ -223,7 +223,7 @@ class Font
@@ -364,7 +364,7 @@
 +    public function getNamedRange($namedRange, ?Worksheet $pSheet = null)
      {
          $returnValue = null;
- 
+
 @@ -957,7 +957,7 @@ class Spreadsheet
       *
       * @return Spreadsheet
@@ -384,7 +384,7 @@
 +    public function setStyle(?Style $pValue = null)
      {
          $this->style = $pValue;
- 
+
 --- a/vendor/phpoffice/phpspreadsheet/src/PhpSpreadsheet/Worksheet/AutoFilter.php
 +++ b/vendor/phpoffice/phpspreadsheet/src/PhpSpreadsheet/Worksheet/AutoFilter.php
 @@ -38,7 +38,7 @@ class AutoFilter
@@ -404,7 +404,7 @@
 +    public function setParent(?Worksheet $pSheet = null)
      {
          $this->workSheet = $pSheet;
- 
+
 --- a/vendor/phpoffice/phpspreadsheet/src/PhpSpreadsheet/Worksheet/AutoFilter/Column.php
 +++ b/vendor/phpoffice/phpspreadsheet/src/PhpSpreadsheet/Worksheet/AutoFilter/Column.php
 @@ -94,7 +94,7 @@ class Column
@@ -424,7 +424,7 @@
 +    public function setParent(?AutoFilter $pParent = null)
      {
          $this->parent = $pParent;
- 
+
 --- a/vendor/phpoffice/phpspreadsheet/src/PhpSpreadsheet/Worksheet/AutoFilter/Column/Rule.php
 +++ b/vendor/phpoffice/phpspreadsheet/src/PhpSpreadsheet/Worksheet/AutoFilter/Column/Rule.php
 @@ -240,7 +240,7 @@ class Rule
@@ -444,7 +444,7 @@
 +    public function setParent(?Column $pParent = null)
      {
          $this->parent = $pParent;
- 
+
 --- a/vendor/phpoffice/phpspreadsheet/src/PhpSpreadsheet/Worksheet/BaseDrawing.php
 +++ b/vendor/phpoffice/phpspreadsheet/src/PhpSpreadsheet/Worksheet/BaseDrawing.php
 @@ -207,7 +207,7 @@ class BaseDrawing implements IComparable
@@ -464,7 +464,7 @@
 +    public function setShadow(?Drawing\Shadow $pValue = null)
      {
          $this->shadow = $pValue;
- 
+
 @@ -522,7 +522,7 @@ class BaseDrawing implements IComparable
      /**
       * @param null|Hyperlink $pHyperlink
@@ -506,7 +506,7 @@
 +    public function setColor(?Color $pValue = null)
      {
          $this->color = $pValue;
- 
+
 --- a/vendor/phpoffice/phpspreadsheet/src/PhpSpreadsheet/Worksheet/Row.php
 +++ b/vendor/phpoffice/phpspreadsheet/src/PhpSpreadsheet/Worksheet/Row.php
 @@ -24,7 +24,7 @@ class Row
@@ -640,7 +640,7 @@
 @@ -115,6 +115,27 @@ class Xf
       */
      private $rightBorderColor;
- 
+
 +    /**
 +     * Diagonal border line style.
 +     *
@@ -702,7 +702,7 @@
 +    private function writeDataLabels(XMLWriter $objWriter, ?Layout $chartLayout = null)
      {
          $objWriter->startElement('c:dLbls');
- 
+
 @@ -1421,7 +1421,7 @@ class Chart extends WriterPart
       * @param XMLWriter $objWriter XML Writer
       * @param Layout $layout
@@ -711,4 +711,3 @@
 +    private function writeLayout(XMLWriter $objWriter, ?Layout $layout = null)
      {
          $objWriter->startElement('c:layout');
- 

@@ -123,6 +123,7 @@ $lang->todo->noAssignedTo   = '被指派人不能為空';
 $lang->todo->unfinishedTodo = '待辦ID %s 不是完成狀態，不能關閉。';
 $lang->todo->today          = '今日待辦';
 $lang->todo->privateTip     = '指派給我的待辦才能設為私人事務，設為私人事務後只有被指派人可以看到';
+$lang->todo->noDataToUpdate = '沒有需要更新的資料';
 
 $lang->todo->periods['all']             = '所有';
 $lang->todo->periods['before']          = '未完';

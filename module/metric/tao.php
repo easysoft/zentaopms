@@ -502,13 +502,20 @@ class metricTao extends metricModel
         if(empty($intersect)) $fields[] = 'DATE(date)';
         $table = TABLE_METRICLIB;
 
+        $quotedCode = $this->dao->sqlobj->quote($code);
+
+        /*
+         * 外层同步过滤 metricCode，命中 metricCode 首列索引，避免 MariaDB/MySQL 扫描 PRIMARY 索引。
+         * Filter the outer update by metricCode so MariaDB/MySQL can use the metricCode-leading index instead of scanning PRIMARY.
+         */
         $sql  = " UPDATE $table AS t1";
-        $sql .= " SET t1.deleted = '0'";
-        $sql .= " WHERE id IN (";
+        /* 不限定表别名，兼容 MySQL 和 PostgreSQL 的 UPDATE 语法。 */
+        $sql .= " SET `deleted` = '0'";
+        $sql .= " WHERE t1.`metricCode` = $quotedCode AND t1.id IN (";
         $sql .= "    SELECT maxid FROM (";
         $sql .= "        SELECT MAX(id) AS maxid";
         $sql .= "        FROM $table";
-        $sql .= "        WHERE `metricCode` = '$code'";
+        $sql .= "        WHERE `metricCode` = $quotedCode";
         $sql .= "        GROUP BY ". implode(',', $fields);
         $sql .= "    ) AS tmp";
         $sql .= " )";

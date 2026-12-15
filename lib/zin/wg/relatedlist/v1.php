@@ -113,7 +113,7 @@ class relatedList extends wg
                 'title'      => $title,
                 'titleAttrs' => array('title' => $title),
                 'items'      => $groupItems,
-                'content'    => $showCount ? array('html' => '<span class="label gray-pale rounded-full size-sm">' . count($groupItems) . '</span>' . $content) : null
+                'content'    => $showCount ? array('html' => '<span class="label gray-pale rounded-full size-sm relation-count">' . count($groupItems) . '</span>' . $content) : null
             );
         }
 

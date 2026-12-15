@@ -59,6 +59,13 @@ if(!empty($lang->custom->{$module}->fields) && $module != 'reviewcl')
             $params        = '';
         }
 
+        if($module == 'charter' && $key == 'charterList')
+        {
+            $method = 'setCharterInfo';
+            $params = '';
+            $active = $app->rawMethod == 'setcharterinfo' ? 'selected' : '';
+        }
+
         if(common::hasPriv($currentModule, $method))
         {
             $menuItems[] = li

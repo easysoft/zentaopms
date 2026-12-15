@@ -93,12 +93,10 @@ $fields->field('left')
     ->hidden(data('task.isParent') != '0')
     ->control(function()
     {
-        global $lang;
-        return inputControl
+        return effortInput
         (
-            input(set::name('left')),
-            to::suffix($lang->task->suffixHour),
-            set::suffixWidth(20)
+            set::name('left'),
+            set::value((float)data('task.left'))
         );
     });
 

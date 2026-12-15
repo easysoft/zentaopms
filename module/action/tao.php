@@ -488,6 +488,83 @@ class actionTao extends actionModel
     }
 
     /**
+     * 处理关联关系操作历史的 extra。
+     * Process relation action extra.
+     *
+     * @param  object $action
+     * @access public
+     * @return void
+     */
+    public function processRelationActionExtra(object $action): void
+    {
+        $extra = json_decode((string)$action->extra);
+        if(!is_object($extra) || empty($extra->objectID)) return;
+
+        /* 解析关联对象信息并转义展示文本。 */
+        /* Parse the relation object and escape its display text. */
+        $objectID    = (int)$extra->objectID;
+        $objectTitle = isset($extra->objectTitle) ? (string)$extra->objectTitle : '';
+        $objectURL   = isset($extra->objectURL) ? (string)$extra->objectURL : '';
+        $objectText  = '#' . $objectID . ($objectTitle === '' ? '' : ' ' . $objectTitle);
+        $objectText  = htmlspecialchars($objectText, ENT_QUOTES, 'UTF-8');
+
+        /* 仅允许 HTTP(S) 或站内相对地址，避免不安全协议和畸形链接。 */
+        /* Only allow HTTP(S) or internal relative URLs to avoid unsafe schemes and malformed links. */
+        $objectURL     = trim($objectURL);
+        $hasUnsafeChar = preg_match('/[\x00-\x20\x7f]/', $objectURL);
+        $isHttpURL     = preg_match('#^https?://#i', $objectURL);
+        $hasScheme     = preg_match('#^[a-z][a-z0-9+.-]*:#i', $objectURL);
+        $isRelativeURL = !$hasScheme && strpos($objectURL, '//') !== 0 && strpos($objectURL, '\\') !== 0;
+        if($objectURL !== '' && !$hasUnsafeChar && ($isHttpURL || $isRelativeURL)) $objectText = html::a(htmlspecialchars($objectURL, ENT_QUOTES, 'UTF-8'), $objectText);
+        $action->extra = $objectText;
+        if(isset($extra->relationName))
+        {
+            /* 规范对象类型并从对应语言项中获取对象类型名称。 */
+            /* Normalize the object type and resolve its name from the corresponding language item. */
+            $relationName = (string)$extra->relationName;
+            $objectType   = isset($extra->objectType) ? strtolower((string)$extra->objectType) : '';
+            if($objectType == 'testcase') $objectType = 'case';
+            if($objectType == 'commit') $objectType = 'repocommit';
+
+            $this->app->loadLang('action');
+            if($objectType == 'repocommit')
+            {
+                $this->app->loadLang('repo');
+                $objectTypeName = zget($this->lang->repo, 'commit', '');
+            }
+            elseif($objectType == 'external')
+            {
+                $this->app->loadLang('custom');
+                $objectTypeName = zget($this->lang->custom, 'externalData', '');
+            }
+            elseif(strpos($objectType, 'workflow_') === 0)
+            {
+                $module         = substr($objectType, 9);
+                $objectTypeName = '';
+                if($module !== '' && $this->app->checkModuleName($module, false))
+                {
+                    $this->app->loadLang($module);
+                    $moduleLang     = isset($this->lang->{$module}) ? $this->lang->{$module} : new stdclass();
+                    $objectTypeName = zget($moduleLang, 'common', $module);
+                }
+            }
+            else
+            {
+                $objectTypeName = zget($this->lang->action->objectTypes, $objectType, '');
+            }
+
+            /* 关系名称尚未包含对象类型时补充类型名称，并兼顾中英文间距。 */
+            /* Append the object type when absent and preserve the spacing rules for each language. */
+            if($objectTypeName !== '' && stripos($relationName, $objectTypeName) === false)
+            {
+                $connector    = strpos($this->app->getClientLang(), 'zh') === 0 ? '' : ' ';
+                $relationName = $relationName . $connector . $objectTypeName;
+            }
+            $action->relationName = $relationName;
+        }
+    }
+
+    /**
      * 处理changedstorystage action的extra字段。
      * Process changedstorystage action extra.
      *
@@ -561,6 +638,35 @@ class actionTao extends actionModel
             $objectLink = "<strong>{$objectLink}</strong>";
             $action->extra = sprintf($this->lang->action->changedStoryStage->commonWithLink, $actionText, $objectLink, $stageName);
         }
+    }
+
+    /**
+     * 处理confirmchange action的extra字段。
+     * Process confirmchange action extra.
+     *
+     * @param  object $action
+     * @access public
+     * @return void
+     */
+    public function processConfirmStoryChangeActionExtra(object $action)
+    {
+        $params = explode('|', $action->extra);
+        if(count($params) < 2) return;
+
+        $objectType = $params[0];
+        $objectID   = (int)$params[1];
+        $table      = $this->config->objectTables[$objectType];
+        $object     = $this->fetchObjectInfoByID($table, $objectID, 'title');
+        if(empty($object) || empty($object->title)) return;
+
+        $objectLink = '';
+        if(common::hasPriv($objectType, 'view') && ($objectType != 'demand' || $this->config->vision == 'or'))
+        {
+            $objectLink = html::a(helper::createLink($objectType, 'view', "objectID={$objectID}"), $object->title);
+            $objectLink = "<strong>{$objectLink}</strong>";
+        }
+
+        $action->extra = !empty($objectLink) ? $objectLink : "<strong>{$object->title}</strong>";
     }
 
     /**
@@ -646,6 +752,9 @@ class actionTao extends actionModel
                 break;
             case 'demand':
                 $paramString = "demandID={$action->extra}";
+                break;
+            case 'issue':
+                $paramString = "issueID={$action->extra}";
                 break;
             case 'epic':
                 $paramString = "storyID={$action->extra}";
@@ -883,7 +992,8 @@ class actionTao extends actionModel
         {
             $objectType  = str_replace('imported', '', $action->action);
             $objectTable = zget($this->config->objectTables, $objectType, '');
-            $objectName  = ($objectType == 'productplan' || $objectType == 'ticket') ? 'title' : 'name';
+            $defaultName = in_array($objectType, array('productplan', 'ticket')) ? 'title' : 'name';
+            $objectName  = zget($this->config->action->objectNameFields, $objectType, $defaultName);
             if($objectTable) $action->objectName = $this->dao->select($objectName)->from($objectTable)->where('id')->eq($action->extra)->fetch($objectName);
         }
         elseif(strpos(',module,chartgroup,', ",$action->objectType,") !== false && !empty($action->extra) && $action->action != 'deleted')

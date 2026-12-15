@@ -284,7 +284,7 @@ $lang->install->groupList['DEVOPSADMIN']['name']     = 'DevOps管理员';
 $lang->install->groupList['DEVOPSINSPECTOR']['name'] = 'DevOps巡视员';
 $lang->install->groupList['DEVOPSUSER']['name']      = 'DevOps开发者';
 
-$lang->install->cronList[''] = '监控定时任务';
+$lang->install->cronList['']                                            = '监控定时任务';
 $lang->install->cronList['moduleName=execution&methodName=computeBurn'] = '更新燃尽图';
 $lang->install->cronList['moduleName=report&methodName=remind']         = '每日任务提醒';
 $lang->install->cronList['moduleName=svn&methodName=run']               = '同步SVN';
@@ -293,8 +293,9 @@ $lang->install->cronList['moduleName=backup&methodName=backup']         = '备�
 $lang->install->cronList['moduleName=mail&methodName=asyncSend']        = '异步发信';
 $lang->install->cronList['moduleName=webhook&methodName=asyncSend']     = '异步发送Webhook';
 $lang->install->cronList['moduleName=admin&methodName=deleteLog']       = '删除过期日志';
-$lang->install->cronList['moduleName=errorlog&methodName=deleteLog']    = '删除过期错误日志';
+$lang->install->cronList['moduleName=syslog&methodName=deleteExpired']  = '删除过期日志';
 $lang->install->cronList['moduleName=todo&methodName=createCycle']      = '生成周期性待办';
+$lang->install->cronList['moduleName=cron&methodName=pruneQueueHistory'] = '清理定时任务执行历史';
 $lang->install->cronList['moduleName=ci&methodName=initQueue']          = '创建周期性任务';
 $lang->install->cronList['moduleName=ci&methodName=checkCompileStatus'] = '同步Jenkins任务状态';
 $lang->install->cronList['moduleName=ci&methodName=exec']               = '执行Jenkins任务';

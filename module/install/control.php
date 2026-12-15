@@ -459,12 +459,16 @@ class install extends control
         if($oldRequestType == 'PATH_INFO') $this->config->requestType = 'PATH_INFO';
 
         $sendEventLink = helper::createLink('misc', 'ajaxSendEvent', 'step=success');
-        $devopsLink    = helper::createLink('gitfox', 'installGitFox', 'inPage=install&skipInstall=0&fromVersion=');
-        $devopsLink    .= $oldRequestType != 'PATH_INFO' ? '&_single=1' : '?_single=1';
+        $nextLink      = helper::createLink('index');
+        if($this->config->edition == 'gitfox')
+        {
+            $nextLink  = helper::createLink('gitfox', 'installGitFox', 'inPage=install&skipInstall=0&fromVersion=');
+            $nextLink .= $oldRequestType != 'PATH_INFO' ? '&_single=1' : '?_single=1';
+        }
         if($oldRequestType != 'PATH_INFO')
         {
             $sendEventLink = str_replace('install.php', 'index.php', $sendEventLink);
-            $devopsLink    = str_replace('install.php', 'index.php', $devopsLink);
+            $nextLink      = str_replace('install.php', 'index.php', $nextLink);
         }
 
         $this->config->requestType = 'GET';
@@ -473,7 +477,7 @@ class install extends control
         $this->view->installFileDeleted = $installFileDeleted;
         $this->view->title              = $this->lang->install->success;
         $this->view->sendEventLink      = $sendEventLink;
-        $this->view->devopsLink         = $devopsLink;
+        $this->view->nextLink           = $nextLink;
         $this->display();
     }
 }

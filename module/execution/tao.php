@@ -12,6 +12,28 @@ declare(strict_types=1);
 class executionTao extends executionModel
 {
     /**
+     * 处理团队列表排序字段。
+     * Process the order by field of the team list.
+     *
+     * @param  string $orderBy
+     * @access protected
+     * @return string
+     */
+    protected function processTeamOrderBy(string $orderBy): string
+    {
+        if(empty($orderBy)) return '';
+
+        $orders = explode(',', $orderBy);
+        return implode(',', array_map(function($order)
+        {
+            if(strpos($order, 'realname') === 0 || strpos($order, 'userID') === 0) return $order;
+            if(strpos($order, 'total') === 0) return str_replace('total', 'totalHours', $order);
+            return "t1.{$order}";
+
+        }, $orders));
+    }
+
+    /**
      * 根据给定条件构建执行键值对。
      * Build execution id:name pairs through the conditions.
      *
@@ -81,12 +103,12 @@ class executionTao extends executionModel
      * 构造批量更新执行的数据。
      * Build bathc update execution data.
      *
-     * @param  object $postData
+     * @param  array  $data
      * @param  array  $oldExecutions
      * @access public
      * @return array
      */
-    public function buildBatchUpdateExecutions(object $postData, array $oldExecutions): array
+    public function buildBatchUpdateExecutions(array $data, array $oldExecutions): array
     {
         $this->loadModel('user');
         $this->loadModel('project');
@@ -121,43 +143,46 @@ class executionTao extends executionModel
 
         $this->lang->error->unique = $this->lang->error->repeat;
         $extendFields = $this->getFlowExtendFields();
-        foreach($postData->id as $executionID)
+        foreach($data as $row)
         {
-            $executionName = $postData->name[$executionID];
-            if(isset($postData->code)) $executionCode = $postData->code[$executionID];
+            $executionID = (int)zget($row, 'id', 0);
+            if(empty($executionID) || empty($oldExecutions[$executionID])) continue;
 
-            $executionID = (int)$executionID;
+            $oldExecution = $oldExecutions[$executionID];
+
+            $executionName = zget($row, 'name', $oldExecution->name);
+            $executionCode = zget($row, 'code', $oldExecution->code);
+
             $executions[$executionID] = new stdClass();
             $executions[$executionID]->id             = $executionID;
             $executions[$executionID]->name           = $executionName;
-            $executions[$executionID]->PM             = $postData->PM[$executionID];
-            $executions[$executionID]->PO             = $postData->PO[$executionID];
-            $executions[$executionID]->QD             = $postData->QD[$executionID];
-            $executions[$executionID]->RD             = $postData->RD[$executionID];
-            $executions[$executionID]->begin          = $postData->begin[$executionID];
-            $executions[$executionID]->end            = $postData->end[$executionID];
-            $executions[$executionID]->team           = $postData->team[$executionID];
-            $executions[$executionID]->desc           = htmlspecialchars_decode($postData->desc[$executionID]);
-            $executions[$executionID]->days           = $postData->days[$executionID];
+            $executions[$executionID]->PM             = zget($row, 'PM', $oldExecution->PM);
+            $executions[$executionID]->PO             = zget($row, 'PO', $oldExecution->PO);
+            $executions[$executionID]->QD             = zget($row, 'QD', $oldExecution->QD);
+            $executions[$executionID]->RD             = zget($row, 'RD', $oldExecution->RD);
+            $executions[$executionID]->begin          = zget($row, 'begin', $oldExecution->begin);
+            $executions[$executionID]->end            = zget($row, 'end', $oldExecution->end);
+            $executions[$executionID]->team           = zget($row, 'team', $oldExecution->team);
+            $executions[$executionID]->lifetime       = zget($row, 'lifetime', $oldExecution->lifetime);
+            $executions[$executionID]->days           = zget($row, 'days', $oldExecution->days);
             $executions[$executionID]->lastEditedBy   = $this->app->user->account;
             $executions[$executionID]->lastEditedDate = helper::now();
 
-            if(isset($postData->code))                    $executions[$executionID]->code      = $executionCode;
-            if(isset($postData->project))                 $executions[$executionID]->project   = zget($postData->project, $executionID, 0);
-            if(isset($postData->attribute[$executionID])) $executions[$executionID]->attribute = zget($postData->attribute, $executionID, '');
-            if(isset($postData->lifetime[$executionID]))  $executions[$executionID]->lifetime  = $postData->lifetime[$executionID];
-            if(isset($postData->schedule[$executionID]))  $executions[$executionID]->schedule  = $postData->schedule[$executionID];
+            if(isset($row->desc))      $executions[$executionID]->desc      = htmlspecialchars_decode($row->desc);
+            if(isset($row->code))      $executions[$executionID]->code      = $executionCode;
+            if(isset($row->project))   $executions[$executionID]->project   = $row->project;
+            if(isset($row->attribute)) $executions[$executionID]->attribute = $row->attribute;
+            if(isset($row->schedule))  $executions[$executionID]->schedule  = $row->schedule;
 
-            $oldExecution = $oldExecutions[$executionID];
-            $projectID    = isset($executions[$executionID]->project) ? (int)$executions[$executionID]->project : (int)$oldExecution->project;
-            $project      = dao::isError() ? '' : $this->project->getByID($projectID);
+            $projectID = isset($executions[$executionID]->project) ? (int)$executions[$executionID]->project : (int)$oldExecution->project;
+            $project   = dao::isError() ? '' : $this->project->getByID($projectID);
 
             /* Check unique code for edited executions. */
-            if(isset($postData->code) && empty($executionCode) && strpos(",{$this->config->execution->edit->requiredFields},", ',code,') !== false)
+            if(isset($row->code) && empty($executionCode) && strpos(",{$this->config->execution->edit->requiredFields},", ',code,') !== false)
             {
                 dao::$errors["code[$executionID]"] = sprintf($this->lang->error->notempty, $this->lang->execution->execCode);
             }
-            elseif(isset($postData->code) and $executionCode)
+            elseif(isset($row->code) and $executionCode)
             {
                 if(isset($codeList[$executionCode]))
                 {
@@ -184,7 +209,7 @@ class executionTao extends executionModel
             $nameList[$executionName][] = $executionID;
 
             /* Attribute check. */
-            if(isset($postData->attribute) && isset($project->model) && in_array($project->model, array('waterfall', 'waterfallplus')))
+            if(isset($row->attribute) && isset($project->model) && in_array($project->model, array('waterfall', 'waterfallplus')))
             {
                 $this->app->loadLang('stage');
                 $attribute = isset($executions[$executionID]->attribute) ? $executions[$executionID]->attribute : $oldExecution->attribute;
@@ -208,8 +233,8 @@ class executionTao extends executionModel
             }
 
             /* Judge workdays is legitimate. */
-            $workdays = helper::diffDate($postData->end[$executionID], $postData->begin[$executionID]) + 1;
-            if(isset($postData->days[$executionID]) and $postData->days[$executionID] > $workdays)
+            $workdays = helper::diffDate($executions[$executionID]->end, $executions[$executionID]->begin) + 1;
+            if(isset($row->days) and $row->days > $workdays)
             {
                 $this->app->loadLang('project');
                 dao::$errors["days[{$executionID}]"] = sprintf($this->lang->project->workdaysExceed, $workdays);
@@ -236,8 +261,8 @@ class executionTao extends executionModel
 
             foreach($extendFields as $extendField)
             {
-                $executions[$executionID]->{$extendField->field} = $postData->{$extendField->field}[$executionID];
-                if(in_array($extendField->type, array('date', 'datetime')) && empty($postData->{$extendField->field}[$executionID]))
+                $executions[$executionID]->{$extendField->field} = zget($row, $extendField->field, '');
+                if(in_array($extendField->type, array('date', 'datetime')) && empty($executions[$executionID]->{$extendField->field}))
                 {
                     $executions[$executionID]->{$extendField->field} = null;
                     continue;

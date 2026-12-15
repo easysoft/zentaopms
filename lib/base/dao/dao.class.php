@@ -219,6 +219,26 @@ class baseDAO
     public static $realTimeFile = '';
 
     /**
+     * 将升级期间实时执行的 SQL 写入统一日志。
+     */
+    protected static function logRealtime(string $sql): void
+    {
+        $app = $GLOBALS['app'] ?? null;
+        if(!is_object($app) || !method_exists($app, 'service')) return;
+        try
+        {
+            $app->service('log')->send($sql, array(
+                'topic'  => 'upgrade',
+                'level'  => 'info',
+                'fields' => array('source' => 'dao_realtime'),
+            ));
+        }
+        catch(Throwable $exception)
+        {
+        }
+    }
+
+    /**
      * 缓存已经查询过的表结构。
      * Cache desc tables.
      *
@@ -386,6 +406,30 @@ class baseDAO
     }
 
     /**
+     * 检查缓存是否有效。
+     * Check if the cache is valid.
+     *
+     * @param  mixed $cache
+     * @access private
+     * @return bool
+     */
+    private function checkCache(mixed $cache): bool
+    {
+        if(!is_array($cache)) return false;
+        if(count($cache) < 3) return false;
+
+        for($index = 0; $index < 3; $index++)
+        {
+            if(!isset($cache[$index])) return false;
+        }
+
+        if(!is_float($cache[0])) return false;
+        if(!is_string($cache[1])) return false;
+
+        return true;
+    }
+
+    /**
      * 获取缓存。
      * Get the cache.
      *
@@ -398,8 +442,8 @@ class baseDAO
         if(!$this->app->isServing() || empty($this->cache)) return self::CACHE_MISS;
 
         $cache = $this->cache->getByKey($key);
-        if($cache === null)   return self::CACHE_MISS;
-        if(count($cache) < 3) return self::CACHE_MISS;
+        if($cache === null)            return self::CACHE_MISS;
+        if(!$this->checkCache($cache)) return self::CACHE_MISS;
 
         /* 解析缓存的更新时间和值到变量中。 */
         /* Parse the cache time and value to variables. */
@@ -432,7 +476,8 @@ class baseDAO
             $tableCache = $this->cache->getByKey($tableKey);
             if($tableCache === null) continue;
 
-            if($tableCache[0] > $cachedTime) return self::CACHE_MISS;
+            if(!$this->checkCache($tableCache)) return self::CACHE_MISS;
+            if($tableCache[0] > $cachedTime)    return self::CACHE_MISS;
         }
 
         /* 检查是否可以使用客户端缓存。*/
@@ -1056,7 +1101,7 @@ class baseDAO
         try
         {
             /* Real-time save log. */
-            if(dao::$realTimeLog && dao::$realTimeFile) file_put_contents(dao::$realTimeFile, $sql . "\n", FILE_APPEND);
+            if(dao::$realTimeLog) self::logRealtime($sql);
 
             $method = $this->method;
             $this->reset();
@@ -1243,7 +1288,7 @@ class baseDAO
         try
         {
             /* Real-time save log. */
-            if(dao::$realTimeLog && dao::$realTimeFile) file_put_contents(dao::$realTimeFile, $sql . "\n", FILE_APPEND);
+            if(dao::$realTimeLog) self::logRealtime($sql);
 
             $table  = $this->table;
             $method = $this->method;
@@ -1275,18 +1320,6 @@ class baseDAO
             if(in_array($table, $this->config->userview->relatedTables))
             {
                 $this->dbh->exec('UPDATE ' . TABLE_CONFIG . " SET `value` = '" . time() . "' WHERE `owner` = 'system' AND `module` = 'common' AND `section` = 'userview' AND `key` = 'relatedTablesUpdateTime'");
-            }
-
-            if($this->config->enableDuckdb)
-            {
-                $queueTable = TABLE_DUCKDBQUEUE;
-                if(!empty($table) && $table != $queueTable)
-                {
-                    $now    = helper::now();
-                    $object = trim($table, '`');
-                    $this->dbh->exec("UPDATE {$queueTable} SET updatedTime = '$now' WHERE object = '$object'");
-                    $this->dbh->exec("INSERT INTO {$queueTable} (`object`, `updatedTime`, `syncTime`) SELECT '$object', '$now', NULL WHERE NOT EXISTS (SELECT 1 FROM {$queueTable} WHERE `object` = '$object' );");
-                }
             }
 
             return $result;
@@ -3014,7 +3047,7 @@ class baseSQL
 
         /* Add "`" in order string. */
         /* When order has limit string. */
-        $pos    = stripos($order, 'limit');
+        $pos    = stripos($order, ' limit ');
         $orders = $pos !== false ? substr($order, 0, $pos) : $order;
         $limit  = $pos !== false ? $this->normalizeLimit(substr($order, $pos)) : '';
 

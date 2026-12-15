@@ -11,11 +11,9 @@ class resultsTester extends tester
      * @access public
      * @return void
      */
-    public function checkResults($num = 1, $task)
+    public function checkResults($num, $task)
     {
         $form = $this->initForm('testtask', 'cases', array('taskID'=> '1'), 'appIframe-qa');
-        /* 测试单下第一个用例后的结果按钮 */
-        $form->dom->xpath['resultsBtn']= "(//*[@id='table-testtask-cases']//nav[@class='toolbar'])[1]/a[@title='{$this->lang->testtask->results}']";
         /* 测试结果弹窗中结果和具体信息 */
         $form->dom->xpath['item']       = "//*[@class='modal-content']//tbody/tr[" . (2 * $num - 1) . "]";
         $form->dom->xpath['results']    = $form->dom->xpath['item'] . "/td";
@@ -24,7 +22,7 @@ class resultsTester extends tester
         $form->dom->xpath['stepReal']   = $form->dom->xpath['detail'] . "/div[2]/div/div[5]";
         $form->dom->xpath['bug']        = $form->dom->xpath['detail'] . "//button/span";
 
-        $form->dom->resultsBtn->click();
+        $form->dom->lastresultsBtn->click();
         $form->wait(1);
         /* 结果弹窗默认打开第一个结果详情，其他结构详情手动点击展开 */
         if($num !=1) $form->dom->item->click();

@@ -338,7 +338,11 @@ class executionModelTest extends baseTest
         foreach($createFields as $field => $defaultValue) $_POST[$field] = $defaultValue;
         foreach($param as $key => $value) $_POST[$key] = $value;
 
-        $object = $this->instance->batchUpdate((object)$_POST);
+        /* 批量更新按执行 id 索引的行数据传参。 */
+        $data = array($executionID => new stdclass());
+        foreach($_POST as $field => $values) $data[$executionID]->{$field} = is_array($values) ? current($values) : $values;
+
+        $object = $this->instance->batchUpdate($data);
 
         unset($_POST);
 
@@ -351,6 +355,19 @@ class executionModelTest extends baseTest
             $object = $object[$executionID];
             return $object;
         }
+    }
+
+    /**
+     * 测试批量更新多条执行。
+     * Test batch updating multiple executions.
+     *
+     * @param  array $data
+     * @access public
+     * @return array|false
+     */
+    public function batchUpdateDataTest(array $data): array|false
+    {
+        return $this->instance->batchUpdate($data);
     }
 
     /**
@@ -1419,6 +1436,20 @@ class executionModelTest extends baseTest
     }
 
     /**
+     * 测试检查执行所属项目变更权限。
+     * Test check execution project change privilege.
+     *
+     * @param  object $oldExecution
+     * @param  object $execution
+     * @access public
+     * @return bool
+     */
+    public function checkProjectChangePrivTest(object $oldExecution, object $execution): bool
+    {
+        return $this->invokeArgs('checkProjectChangePriv', [$oldExecution, $execution]);
+    }
+
+    /**
      * function linkStory test by execution
      *
      * @param  int    $executionID
@@ -1796,6 +1827,22 @@ class executionModelTest extends baseTest
     }
 
     /**
+     * Test batch unlink members.
+     *
+     * @param  int    $executionID
+     * @param  array  $accounts
+     * @access public
+     * @return array|bool
+     */
+    public function batchUnlinkMembersTest(int $executionID, array $accounts): array|bool
+    {
+        $result = $this->instance->batchUnlinkMembers($executionID, $accounts);
+        if(dao::isError()) return dao::getError();
+
+        return $result;
+    }
+
+    /**
      * function computeBurn test by execution
      *
      * @param  string $count
@@ -1968,7 +2015,7 @@ class executionModelTest extends baseTest
 
         if(dao::isError()) return dao::getError();
 
-        return $result;
+        return preg_replace("/<i class='icon icon-help.*<\/i>$/u", '', $result);
     }
 
     /**
@@ -2335,6 +2382,29 @@ class executionModelTest extends baseTest
     }
 
     /**
+     * Test formatBurnChartData method.
+     *
+     * @param  array  $chartData
+     * @param  string $burnBy
+     * @param  string $effortUnit
+     * @param  float  $workhours
+     * @access public
+     * @return array
+     */
+    public function formatBurnChartDataTest(array $chartData, string $burnBy = 'left', string $effortUnit = 'hour', float $workhours = 8): array
+    {
+        global $config;
+        $config->execution->effortUnit        = $effortUnit;
+        $config->execution->defaultWorkhours = $workhours;
+        $this->instance->config->execution->effortUnit        = $effortUnit;
+        $this->instance->config->execution->defaultWorkhours = $workhours;
+
+        $result = $this->instance->formatBurnChartData($chartData, $burnBy);
+        if(dao::isError()) return dao::getError();
+        return $result;
+    }
+
+    /**
      * 通过产品的ID列表获取计划数据。
      * Get plan data from the ID list of the product.
      *
@@ -2691,6 +2761,28 @@ class executionModelTest extends baseTest
 
         global $lang;
         return $lang->execution->menu;
+    }
+
+    /**
+     * Test set menu access control.
+     *
+     * @param  int    $executionID
+     * @access public
+     * @return string
+     */
+    public function setMenuAccessTest(int $executionID): string
+    {
+        try
+        {
+            $this->instance->setMenu($executionID);
+        }
+        catch(EndResponseException $exception)
+        {
+            $result = json_decode($exception->getContent(), true);
+            return zget($result, 'result', 'invalid');
+        }
+
+        return 'allowed';
     }
 
     /**
@@ -3312,6 +3404,21 @@ class executionModelTest extends baseTest
     }
 
     /**
+     * Test buildExecutionAction method.
+     *
+     * @param  object $execution
+     * @param  string $actionKey
+     * @param  array  $flowActionConditions
+     * @param  bool   $canModify
+     * @access public
+     * @return array
+     */
+    public function buildExecutionActionTest(object $execution, string $actionKey, array $flowActionConditions = array(), bool $canModify = false): array
+    {
+        return $this->instance->buildExecutionAction($execution, $actionKey, $flowActionConditions, $canModify);
+    }
+
+    /**
      * Test appendTasks method.
      *
      * @access public
@@ -3531,17 +3638,24 @@ class executionModelTest extends baseTest
     /**
      * Test buildBatchUpdateExecutions method.
      *
-     * @param  object $postData
+     * @param  array  $data
      * @param  array  $oldExecutions
      * @access public
      * @return array
      */
-    public function buildBatchUpdateExecutionsTest($postData = null, $oldExecutions = array())
+    public function buildBatchUpdateExecutionsTest($data = null, $oldExecutions = array())
     {
         global $tester, $app, $config, $lang;
 
-        if(empty($postData) || empty($oldExecutions)) {
+        if(empty($data) || empty($oldExecutions)) {
             return array('error' => '参数不能为空');
+        }
+
+        /* 入参为「执行 id => 行数据」，转换为列数据后按原逻辑校验。 */
+        $postData = new stdclass();
+        foreach($data as $executionID => $row)
+        {
+            foreach(get_object_vars($row) as $field => $value) $postData->{$field}[$executionID] = $value;
         }
 
         // 模拟dao::$errors

@@ -132,15 +132,24 @@ class userModel extends model
         /* 服务端根据明文重新计算密码强度与长度，避免信任客户端提交的 passwordStrength/passwordLength 字段。*/
         /* Recompute the password strength and length on the server, never trust the client submitted fields. */
         $passwordPlain = isset($user->passwordPlain) ? trim((string)$user->passwordPlain) : '';
-        if($passwordPlain === '' && isset($this->post->passwordPlain)) $passwordPlain = trim((string)$this->post->passwordPlain);
+        unset($user->passwordPlain);
         if($passwordPlain === '')
         {
             dao::$errors['password1'][] = $this->lang->user->error->password;
             return !dao::isError();
         }
+
+        /* 明文必须是最终入库密码哈希的来源，避免用强明文为弱密码通过强度校验。*/
+        /* The plaintext must match the password hash that will be stored. */
+        $passwordHash = isset($user->password) ? strtolower((string)$user->password) : '';
+        if(!hash_equals($passwordHash, md5($passwordPlain)))
+        {
+            dao::$errors['password1'][] = $this->lang->user->error->passwordMismatch;
+            return !dao::isError();
+        }
+
         $user->passwordLength   = strlen($passwordPlain);
         $user->passwordStrength = $this->computePasswordStrength($passwordPlain);
-        unset($user->passwordPlain);
 
         /* 检查密码强度是否符合安全设置。*/
         /* Check if the password strength meets the security settings. */
@@ -197,13 +206,13 @@ class userModel extends model
      *
      * @param  string $params
      * @param  string $fields
-     * @param  bool   $followShowOutside
+     * @param  bool   $showOutside
      * @access public
      * @return array
      */
-    public function getList(string $params = 'nodeleted', string $fields = '*', bool $followShowOutside = true): array
+    public function getList(string $params = 'nodeleted', string $fields = '*', bool $showOutside = true): array
     {
-        $showAll = strpos($params, 'all') !== false || ($followShowOutside && !empty($this->config->user->showOutside));
+        $showAll = strpos($params, 'all') !== false || ($showOutside && !empty($this->config->user->showOutside));
         return $this->dao->select($fields)->from(TABLE_USER)
             ->where('1 = 1')
             ->beginIF(!$showAll)->andWhere('type')->eq('inside')->fi()
@@ -237,15 +246,17 @@ class userModel extends model
      *
      * @param  array  $accounts
      * @param  string $keyField
+     * @param  bool   $showDeleted
      * @access public
      * @return array
      */
-    public function getListByAccounts(array $accounts, string $keyField = 'id'): array
+    public function getListByAccounts(array $accounts, string $keyField = 'id', bool $showDeleted = true): array
     {
         if(empty($accounts)) return array();
 
         return $this->dao->select('id,account,realname,avatar,role')->from(TABLE_USER)
             ->where('account')->in($accounts)
+            ->beginIF(!$showDeleted)->andWhere('`deleted`')->eq('0')->fi()
             ->fetchAll($keyField);
     }
 
@@ -257,12 +268,12 @@ class userModel extends model
      * @param  string|array $usersToAppended  account1,account2
      * @param  int          $maxCount
      * @param  string|array $accounts
-     * @param  bool         $followShowOutside
+     * @param  bool         $showOutside
      * @param  bool         $filterVision 是否按当前vision过滤用户，无会话上下文的接口调用（如GitFox成员权限接口）需传false
      * @access public
      * @return array
      */
-    public function getPairs(string $params = '', string|array $usersToAppended = '', int $maxCount = 0, string|array $accounts = '', bool $followShowOutside = true, bool $filterVision = true)
+    public function getPairs(string $params = '', string|array $usersToAppended = '', int $maxCount = 0, string|array $accounts = '', bool $showOutside = true, bool $filterVision = true)
     {
         if(commonModel::isTutorialMode()) return $this->loadModel('tutorial')->getUserPairs();
 
@@ -281,7 +292,7 @@ class userModel extends model
         if(strpos($params, 'pmfirst') !== false) $fields .= ", INSTR(',td,pm,', role) AS roleOrder";
         if(strpos($params, 'devfirst')!== false) $fields .= ", INSTR(',td,pm,qd,qa,dev,', role) AS roleOrder";
         $type     = (strpos($params, 'outside') !== false) ? 'outside' : 'inside';
-        $showAll  = strpos($params, 'all') !== false || ($followShowOutside && !empty($this->config->user->showOutside));
+        $showAll  = strpos($params, 'all') !== false || ($showOutside && !empty($this->config->user->showOutside));
         $orderBy  = (strpos($params, 'first')   !== false) ? 'roleOrder DESC, account' : 'account';
         $keyField = (strpos($params, 'useid')   !== false) ? 'id' : "account";
 
@@ -455,12 +466,13 @@ class userModel extends model
      * 根据指定字段的值获取一个用户。
      * Get a user by the value of the specified field.
      *
-     * @param  string  $userID
-     * @param  string  $field id|account
+     * @param  string|int $userID
+     * @param  string     $field  id|account
+     * @param  string     $fields
      * @access public
      * @return object|bool
      */
-    public function getById(string|int $userID, string $field = 'account'): object|bool
+    public function getById(string|int $userID, string $field = 'account', string $fields = '*'): object|bool
     {
         /* 如果 userID 参数为空并且当前用户是游客，返回当前用户，以确保仪表盘页面正常工作。*/
         /* If the userID param is empty and the current user is guest, return the current user to make sure the dashboard page works well. */
@@ -469,7 +481,7 @@ class userModel extends model
         if($field == 'id')      $userID = (int)$userID;
         if($field == 'account') $userID = trim($userID);
 
-        $user = $this->dao->select('*')->from(TABLE_USER)->where("`$field`")->eq($userID)->fetch();
+        $user = $this->dao->select($fields)->from(TABLE_USER)->where("`$field`")->eq($userID)->fetch();
         if(!$user) return false;
 
         return $user;
@@ -509,7 +521,7 @@ class userModel extends model
      */
     public function create(object $user): bool|int
     {
-        $this->checkBeforeCreateOrEdit($user);
+        if(!$this->checkBeforeCreateOrEdit($user)) return false;
 
         $this->dao->begin();
 
@@ -660,8 +672,17 @@ class userModel extends model
     public function update(object $user): bool
     {
         $oldUser = $this->getById($user->id, 'id');
+        if(!$oldUser)
+        {
+            dao::$errors['id'][] = $this->lang->user->error->noUser;
+            return false;
+        }
 
-        $this->checkBeforeCreateOrEdit($user, true);
+        /* 用户名不可编辑，始终使用数据库中的值，避免只读字段被伪造。*/
+        /* The account is immutable while editing, so always use the stored value. */
+        $user->account = $oldUser->account;
+
+        if(!$this->checkBeforeCreateOrEdit($user, true)) return false;
 
         $this->dao->begin();
 
@@ -696,9 +717,8 @@ class userModel extends model
             ->exec();
         if(dao::isError()) return $this->rollBack();
 
-        /* 更新用户组和用户视图并记录积分和日志。*/
-        /* Update user group and user view, and save log and score. */
-        $this->checkAccountChange($oldUser->account, $user->account);
+        /* 更新用户组并记录积分和日志。*/
+        /* Update user group, and save log and score. */
         $this->checkGroupChange($user);
         $this->loadModel('score')->create('user', 'editProfile');
         $changes = common::createChanges($oldUser, $user);
@@ -723,37 +743,6 @@ class userModel extends model
         }
 
         return true;
-    }
-
-    /**
-     * 检查用户名是否发生变化。
-     * Check if the account changed.
-     *
-     * @param  string $oldAccount
-     * @param  string $newAccount
-     * @access public
-     * @return bool
-     */
-    public function checkAccountChange(string $oldAccount, string $newAccount): bool
-    {
-        if($oldAccount == $newAccount) return false;
-
-        /* 更新用户组和用户视图。*/
-        /* Update the user group and user view. */
-        $this->dao->update(TABLE_USERGROUP)->set('account')->eq($newAccount)->where('account')->eq($oldAccount)->exec();
-        $this->dao->update(TABLE_USERVIEW)->set('account')->eq($newAccount)->where('account')->eq($oldAccount)->exec();
-
-        /* 如果旧用户名是公司管理员，则更新公司管理员。*/
-        /* If the old account is company admin, update the company admin. */
-        if(strpos($this->app->company->admins, ',' . $oldAccount . ',') !== false)
-        {
-            $admins = str_replace(',' . $oldAccount . ',', ',' . $newAccount . ',', $this->app->company->admins);
-            $this->dao->update(TABLE_COMPANY)->set('admins')->eq($admins)->where('id')->eq($this->app->company->id)->exec();
-            if(dao::isError()) return false;
-
-            $this->app->company->admins = $admins;
-        }
-        return !dao::isError();
     }
 
     /**
@@ -792,20 +781,44 @@ class userModel extends model
      *
      * @param  array  $users
      * @param  string $verifyPassword
+     * @param  array  $userIdList
      * @access public
      * @return bool
      */
-    public function batchUpdate(array $users, string $verifyPassword): bool
+    public function batchUpdate(array $users, string $verifyPassword, array $userIdList = []): bool
     {
-        if(!$users) return false;
+        if(!$users)
+        {
+            dao::$errors[] = $this->lang->user->error->noUser;
+            return false;
+        }
 
         $this->checkBeforeBatchUpdate($users, $verifyPassword);
         if(dao::isError()) return false;
 
-        $this->loadModel('action');
+        if(empty($userIdList)) $userIdList = array_keys($users);
 
-        $accounts = array_map(function($user){return $user->account;}, $users);
-        $oldUsers = $this->dao->select('*')->from(TABLE_USER)->where('account')->in($accounts)->fetchAll('id');
+        $oldUsers = $this->getListByIdList($userIdList);
+        foreach($users as $id => $user)
+        {
+            if(!isset($oldUsers[$id]))
+            {
+                dao::$errors["account[{$id}]"][] = $this->lang->user->error->noUser;
+                return false;
+            }
+
+            if(isset($user->account) && $user->account !== $oldUsers[$id]->account)
+            {
+                dao::$errors["account[{$id}]"][] = $this->lang->error->editedByOther;
+                return false;
+            }
+
+            /* 用户名不可编辑，始终使用数据库中的值，避免只读字段被伪造。*/
+            /* The account is immutable while batch editing, so always use the stored value. */
+            $user->account = $oldUsers[$id]->account;
+        }
+
+        $this->loadModel('action');
 
         $this->dao->begin();
 
@@ -850,7 +863,7 @@ class userModel extends model
      */
     public function updatePassword(object $user): bool
     {
-        $this->checkPassword($user);
+        if(!$this->checkPassword($user)) return false;
 
         if($user->originalPassword != md5($this->app->user->password . $this->session->rand)) dao::$errors['originalPassword'][] = $this->lang->user->error->originalPassword;
         if(dao::isError()) return false;
@@ -887,7 +900,7 @@ class userModel extends model
             return false;
         }
 
-        $this->checkPassword($user);
+        if(!$this->checkPassword($user)) return false;
 
         $this->dao->update(TABLE_USER)->set('password')->eq($user->password)->where('account')->eq($user->account)->exec();
 
@@ -1215,6 +1228,7 @@ class userModel extends model
     {
         if(empty($user->account)) return false;
 
+        /* 登录成功后清空锁定时间和失败次数。 */
         if($user->fails || $user->locked) $this->cleanLocked($user->account);
 
         /* 获取用户所属权限组、权限和视图，判断用户是否是管理员。*/
@@ -1383,7 +1397,7 @@ class userModel extends model
             }
 
             $projectStory = zget($projectStoryCountAndEstimate, $project->id, '');
-            $project->storyPoints    = $projectStory ? round($projectStory->estimate, 1) : 0;
+            $project->storyPoints    = ($projectStory ? round($projectStory->estimate, 1) : 0) . $this->config->hourUnit;
             $project->storyCount     = $projectStory ? $projectStory->count : 0;
             $project->executionCount = zget($projectExecutionCount, $project->id, 0);
         }
@@ -1442,24 +1456,32 @@ class userModel extends model
         if(!validater::checkAccount($account)) return 0;
 
         /* Save session fails. */
+        $failTimes     = $this->config->user->failTimes;
         $sessionFails  = (int)$this->session->loginFails;
         $sessionFails += 1;
         $this->session->set('loginFails', $sessionFails);
-        if($sessionFails >= $this->config->user->failTimes) $this->session->set("{$account}.loginLocked", date('Y-m-d H:i:s'));
+        if($sessionFails >= $failTimes) $this->session->set("{$account}.loginLocked", date('Y-m-d H:i:s'));
 
         $user = $this->dao->select('fails')->from(TABLE_USER)->where('account')->eq($account)->fetch();
         if(empty($user)) return 0;
 
-        $fails = $user->fails;
-        $fails ++;
-        if($fails < $this->config->user->failTimes)
-        {
-            $this->dao->update(TABLE_USER)->set('fails')->eq($fails)->set('locked = NULL')->where('account')->eq($account)->exec();
-            return $fails;
-        }
+        /*
+         * 1、只要用户登录失败就累加失败次数。
+         * 2、当前失败次数大于系统允许的失败次数时更新用户锁定时间。
+         * 4、用户登录成功或解除锁定时会清空fails和locked。
+         */
+        $now = date('Y-m-d H:i:s');
+        $this->dao->update(TABLE_USER)
+            ->set("locked = CASE WHEN fails + 1 >= {$failTimes} THEN '{$now}' END")
+            ->set("fails = fails + 1")
+            ->where('account')->eq($account)
+            ->exec();
 
-        $this->dao->update(TABLE_USER)->set('fails')->eq(0)->set('locked')->eq(date('Y-m-d H:i:s'))->where('account')->eq($account)->exec();
-        return $fails;
+        $user = $this->dao->select('fails,locked')->from(TABLE_USER)->where('account')->eq($account)->fetch();
+
+        /* 没有锁定时返回当前失败次数，锁定后返回系统允许的失败次数。*/
+        if(empty($user->locked)) return (int)$user->fails;
+        return $failTimes;
     }
 
     /**
@@ -1477,7 +1499,12 @@ class userModel extends model
 
         if($this->session->{"{$account}.loginLocked"} && (time() - strtotime($this->session->{"{$account}.loginLocked"})) <= $this->config->user->lockMinutes * 60) return true;
 
-        if((time() - strtotime($user->locked)) > $this->config->user->lockMinutes * 60) return false;
+        if((time() - strtotime($user->locked)) > $this->config->user->lockMinutes * 60)
+        {
+            /* 如果用户锁定过，并且过了锁定时间，对用户进行解锁操作。*/
+            $this->cleanLocked($account);
+            return false;
+        }
 
         return true;
     }
@@ -1523,7 +1550,7 @@ class userModel extends model
      */
     public function uploadAvatar(): array
     {
-        $uploadResult = $this->loadModel('file')->saveUpload('avatar');
+        $uploadResult = $this->loadModel('file')->saveUpload('avatar', (int)$this->app->user->id);
         if(!$uploadResult) return array('result' => 'fail', 'message' => $this->lang->fail);
 
         $fileIdList = array_keys($uploadResult);
@@ -1974,10 +2001,10 @@ class userModel extends model
      */
     public function computeUserView(string $account = '', bool $force = false): object
     {
-        if(empty($account))
+        if(empty($account) || $account == 'guest')
         {
             $account = $this->session->user->account;
-            if(empty($account))
+            if(empty($account) || $account == 'guest')
             {
                 $userView = new stdclass();
                 $userView->products = $userView->programs = $userView->projects = $userView->sprints = '';
@@ -2684,6 +2711,8 @@ class userModel extends model
         /* 如果是迭代并且是私有的，则检查所属项目的权限。 */
         if(($project->type == 'sprint' || $project->type == 'stage' || $project->type == 'kanban') && $project->acl == 'private')
         {
+            if(empty($project->project)) return false;
+
             $project = $this->mao->select('`openedBy`,`PM`')->from(TABLE_PROJECT)->where('id')->eq($project->project)->fetch();
             if(empty($project)) return false;
 
@@ -2811,6 +2840,8 @@ class userModel extends model
         /* 如果是迭代类型并且是私有的，则所属项目的PM和创建者是关系人。 */
         if(($project->type == 'sprint' || $project->type == 'stage' || $project->type == 'kanban') && $project->acl == 'private')
         {
+            if(empty($project->project)) return $users;
+
             $parent = $this->mao->select('`openedBy`,`PM`')->from(TABLE_PROJECT)->where('id')->eq($project->project)->fetch();
             if($parent)
             {

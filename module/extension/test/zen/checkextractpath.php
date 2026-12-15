@@ -7,7 +7,7 @@ title=测试 extensionZen::checkExtractPath();
 timeout=0
 cid=16479
 
-- 执行extensionTest模块的checkExtractPathTest方法，参数是'', $checkResult1 属性result @ok
+- 执行extensionTest模块的checkExtractPathTest方法，参数是'', $checkResult1 属性result @fail
 - 执行extensionTest模块的checkExtractPathTest方法，参数是'nonexistent_plugin', $checkResult2 属性result @ok
 - 执行extensionTest模块的checkExtractPathTest方法，参数是'test_plugin', $checkResult3 属性result @ok
 - 执行extensionTest模块的checkExtractPathTest方法，参数是'test_plugin', $checkResult4 属性errors @Previous error<br />
@@ -62,7 +62,7 @@ $checkResult5->mkdirCommands = '';
 $checkResult5->chmodCommands = '';
 $checkResult5->dirs2Created  = array('test_dir1', 'test_dir2');
 
-r($extensionTest->checkExtractPathTest('', $checkResult1)) && p('result') && e('ok');
+r($extensionTest->checkExtractPathTest('', $checkResult1)) && p('result') && e('fail');
 r($extensionTest->checkExtractPathTest('nonexistent_plugin', $checkResult2)) && p('result') && e('ok');
 r($extensionTest->checkExtractPathTest('test_plugin', $checkResult3)) && p('result') && e('ok');
 r($extensionTest->checkExtractPathTest('test_plugin', $checkResult4)) && p('errors') && e('Previous error<br />');

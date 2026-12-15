@@ -10,15 +10,24 @@ declare(strict_types=1);
  */
 namespace zin;
 
-$cardItems = array();
-$CRKanban  = !(isset($this->config->CRKanban) and $this->config->CRKanban == '0' and $kanban->status == 'closed');
+$app->loadLang('project');
+$app->loadLang('program');
+
+$cardItems  = array();
+$CRKanban   = !(isset($this->config->CRKanban) and $this->config->CRKanban == '0' and $kanban->status == 'closed');
+$noPriTypes = array('execution', 'program', 'project', 'build', 'release', 'productplan', 'ticket');
 foreach($cards as $card)
 {
     if($card->fromType == '')          $assignedToList = explode(',', $card->assignedTo);
     if($card->fromType == 'execution') $assignedToList = $card->PM;
+    if($card->fromType == 'program')   $assignedToList = $card->PM;
+    if($card->fromType == 'project')   $assignedToList = $card->PM;
     if($card->fromType == 'build')     $assignedToList = $card->builder;
     if($card->fromType == 'release' or $card->fromType == 'productplan') $assignedToList = $card->createdBy;
     if($card->fromType == 'ticket')    $assignedToList = $card->assignedTo;
+    if($card->fromType == 'task')      $assignedToList = $card->assignedTo;
+    if($card->fromType == 'story')     $assignedToList = $card->assignedTo;
+    if($card->fromType == 'bug')       $assignedToList = $card->assignedTo;
 
     $members       = '';
     $count         = 0;
@@ -58,7 +67,12 @@ foreach($cards as $card)
         }
     }
 
-    if($card->begin < '1970-01-01' && $card->end > '1970-01-01')
+    if(in_array($card->fromType, array('program', 'project')) && str_contains($card->end, LONG_TIME))
+    {
+        $longTimeText = $card->fromType == 'program' ? $lang->program->longTime : $lang->project->longTime;
+        $beginAndEnd  = $card->begin > '1970-01-01' ? date("m-d", strtotime($card->begin)) . ' ~ ' . $longTimeText : $longTimeText;
+    }
+    else if($card->begin < '1970-01-01' && $card->end > '1970-01-01')
     {
         $beginAndEnd = date("m/d", strtotime($card->end)) . $lang->kanbancard->deadlineAB;
     }
@@ -102,7 +116,7 @@ foreach($cards as $card)
                 div
                 (
                     setClass('flex items-center'),
-                    !empty($lang->kanbancard->priList[$card->pri]) ? span(setClass("pri-{$card->pri}"), $lang->kanbancard->priList[$card->pri]) : null,
+                    in_array($card->fromType, $noPriTypes) ? null : span(setClass("pri-{$card->pri}"), $lang->kanbancard->priList[$card->pri]),
                     span(setClass('date ml-1'), $beginAndEnd),
                     div
                     (
@@ -112,7 +126,7 @@ foreach($cards as $card)
                     )
                 )
             ),
-            ($kanban->performable and ($card->fromType == 'execution' or empty($card->fromType))) ? div
+            ($kanban->performable and ($card->fromType == 'execution' or $card->fromType == 'task' or empty($card->fromType))) ? div
             (
                 setClass('card-footer'),
                 div

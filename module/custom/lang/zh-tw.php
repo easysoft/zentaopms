@@ -41,6 +41,7 @@ $lang->custom->editStoryConcept     = "編輯需求概念";
 $lang->custom->setStoryConcept      = "設置需求概念";
 $lang->custom->setDefaultConcept    = "設置預設概念";
 $lang->custom->browseStoryConcept   = "需求概念列表";
+$lang->custom->storyUnit            = "需求單位";
 $lang->custom->deleteStoryConcept   = "刪除需求概念";
 $lang->custom->URConcept            = "用需概念";
 $lang->custom->SRConcept            = "軟需概念";
@@ -54,6 +55,7 @@ $lang->custom->execution            = '執行';
 $lang->custom->unitList['efficiency'] = '工時/';
 $lang->custom->unitList['manhour']    = '人時/';
 $lang->custom->unitList['cost']       = '元/小時';
+$lang->custom->unitList['costDay']    = '元/天';
 $lang->custom->unitList['hours']      = '小時';
 $lang->custom->unitList['days']       = '天';
 $lang->custom->unitList['loc']        = 'KLOC';
@@ -200,6 +202,9 @@ $lang->custom->weekend        = '休息日';
 $lang->custom->weekendList[2] = '雙休';
 $lang->custom->weekendList[1] = '單休';
 
+$lang->custom->effortUnitList['day']  = '人天 (d)';
+$lang->custom->effortUnitList['hour'] = '工時 (h)';
+
 global $config;
 $lang->custom->sprintConceptList[0] = '產品 - 項目';
 $lang->custom->sprintConceptList[1] = '產品 - 迭代';
@@ -239,9 +244,10 @@ $lang->custom->conceptOptions->URAndSR['1'] = '是';
 $lang->custom->conceptOptions->URAndSR['0'] = '否';
 
 $lang->custom->conceptOptions->hourPoint      = array();
-$lang->custom->conceptOptions->hourPoint['0'] = '工時';
-$lang->custom->conceptOptions->hourPoint['1'] = '故事點';
-$lang->custom->conceptOptions->hourPoint['2'] = '功能點';
+$lang->custom->conceptOptions->hourPoint['3'] = '人天(d)';
+$lang->custom->conceptOptions->hourPoint['0'] = '工時(h)';
+$lang->custom->conceptOptions->hourPoint['1'] = '故事點(SP)';
+$lang->custom->conceptOptions->hourPoint['2'] = '功能點(FP)';
 
 $lang->custom->scrum = new stdclass();
 $lang->custom->scrum->setConcept = '設置項目概念';

@@ -67,6 +67,168 @@ class entryModel extends model
     }
 
     /**
+     * 获取API凭证列表。
+     * Get API token list.
+     *
+     * @param  string $browseType
+     * @param  string $orderBy
+     * @param  string $searchQuery
+     * @param  object|null $pager
+     * @access public
+     * @return array
+     */
+    public function getApiTokenList(string $browseType = 'all', string $orderBy = 'id_desc', string $searchQuery = '', ?object $pager = null): array
+    {
+        $orderFields = array('id', 'account', 'prefix', 'expiresDate', 'lastUsedDate', 'createdBy', 'createdDate');
+        list($orderField, $orderDirection) = array_pad(explode('_', $orderBy, 2), 2, 'desc');
+        if(!in_array($orderField, $orderFields)) $orderField = 'id';
+        $orderDirection = strtolower($orderDirection) === 'asc' ? 'asc' : 'desc';
+
+        $query = $this->dao->select('id,account,prefix,expiresDate,revokedDate,lastUsedDate,createdBy,createdDate')->from(TABLE_APITOKEN)->where('1=1');
+        if($browseType === 'active')
+        {
+            $now = date(DT_DATETIME1);
+            $query->andWhere("`revokedDate` IS NULL AND (`expiresDate` IS NULL OR `expiresDate` > '{$now}')");
+        }
+        elseif($browseType === 'expired')
+        {
+            $now = date(DT_DATETIME1);
+            $query->andWhere("`revokedDate` IS NULL AND `expiresDate` IS NOT NULL AND `expiresDate` <= '{$now}'");
+        }
+        elseif($browseType === 'revoked')
+        {
+            $query->andWhere('`revokedDate` IS NOT NULL');
+        }
+        if($searchQuery !== '') $query->andWhere($searchQuery);
+
+        $tokens = $query
+            ->orderBy("`{$orderField}` {$orderDirection}")
+            ->page($pager)
+            ->fetchAll();
+
+        foreach($tokens as $token) $this->prepareApiToken($token);
+        return $tokens;
+    }
+
+    /**
+     * 构建API凭证列表的搜索表单。
+     * Build the search form of API tokens.
+     *
+     * @param  int    $queryID
+     * @param  string $actionURL
+     * @access public
+     * @return void
+     */
+    public function buildApiTokenSearchForm(int $queryID, string $actionURL): void
+    {
+        $searchConfig = $this->config->entry->apiTokenSearch;
+        $searchConfig['queryID']   = $queryID;
+        $searchConfig['actionURL'] = $actionURL;
+        $searchConfig['onMenuBar'] = 'no';
+
+        $users = $this->loadModel('user')->getPairs('noletter|noclosed');
+        if(isset($searchConfig['params']['account']))   $searchConfig['params']['account']['values']   = $users;
+        if(isset($searchConfig['params']['createdBy'])) $searchConfig['params']['createdBy']['values'] = $users;
+
+        $this->loadModel('search')->setSearchParams($searchConfig);
+    }
+
+    /**
+     * 获取API凭证列表的搜索条件。
+     * Get the search query of API tokens.
+     *
+     * @param  string $browseType
+     * @param  int    $queryID
+     * @access public
+     * @return string
+     */
+    public function getApiTokenSearchQuery(string $browseType, int $queryID): string
+    {
+        if($browseType !== 'bysearch') return '';
+
+        if(!$this->session->entryApiTokenQuery) $this->session->set('entryApiTokenQuery', ' 1 = 1');
+        if($queryID)
+        {
+            $this->session->set('entryApiTokenQuery', ' 1 = 1');
+            $query = $this->loadModel('search')->getQuery($queryID);
+            if($query)
+            {
+                $this->session->set('entryApiTokenQuery', $query->sql);
+                $this->session->set('entryApiTokenForm', $query->form);
+            }
+        }
+
+        return (string)$this->session->entryApiTokenQuery;
+    }
+
+    /**
+     * 通过ID获取API凭证。
+     * Get an API token by ID.
+     *
+     * @param  int $tokenID
+     * @access public
+     * @return object|false
+     */
+    public function getApiTokenByID(int $tokenID): object|false
+    {
+        if($tokenID < 1) return false;
+
+        $token = $this->dao->select('id,account,prefix,expiresDate,revokedDate,lastUsedDate,createdBy,createdDate')
+            ->from(TABLE_APITOKEN)
+            ->where('id')->eq($tokenID)
+            ->fetch();
+        if(!$token) return false;
+
+        return $this->prepareApiToken($token);
+    }
+
+    /**
+     * 撤销API凭证。
+     * Revoke an API token.
+     *
+     * @param  int $tokenID
+     * @access public
+     * @return bool
+     */
+    public function revokeApiToken(int $tokenID): bool
+    {
+        $token = $this->getApiTokenByID($tokenID);
+        if(!$token || $token->status !== 'active') return false;
+
+        return $this->app->service('apitoken')->revoke($tokenID, (string)$this->app->user->account);
+    }
+
+    /**
+     * 计算API凭证状态。
+     * Prepare API token status.
+     *
+     * @param  object $token
+     * @access protected
+     * @return object
+     */
+    protected function prepareApiToken(object $token): object
+    {
+        $revokedDate = (string)($token->revokedDate ?? '');
+        $expiresDate = (string)($token->expiresDate ?? '');
+        $expiresTime = $expiresDate !== '' && !helper::isZeroDate($expiresDate) ? strtotime($expiresDate) : false;
+
+        if($revokedDate !== '' && !helper::isZeroDate($revokedDate))
+        {
+            $token->status = 'revoked';
+        }
+        elseif($expiresTime !== false && $expiresTime <= time())
+        {
+            $token->status = 'expired';
+        }
+        else
+        {
+            $token->status = 'active';
+        }
+
+        return $token;
+    }
+
+    /**
      * 获取应用的日志列表。
      * Get log list of an entry .
      *
@@ -78,12 +240,13 @@ class entryModel extends model
      */
     public function getLogs(int $id, string $orderBy = 'date_desc', ?object $pager = null): array
     {
-        return $this->dao->select('*')->from(TABLE_LOG)
-            ->where('`objectType`')->eq('entry')
-            ->andWhere('`objectID`')->eq($id)
-            ->orderBy($orderBy)
-            ->page($pager)
-            ->fetchAll('id');
+        $limit  = $pager ? (int)$pager->recPerPage : 20;
+        $offset = $pager ? max(0, ((int)$pager->pageID - 1) * $limit) : 0;
+        $result = $this->loadModel('syslog')->getList(array('fields' => array('objectType' => 'entry', 'objectID' => (string)$id)), $offset, $limit, $orderBy);
+        if($pager) $pager->recTotal = $result['total'];
+        $logs = array();
+        foreach($result['list'] as $log) $logs[$log->id] = $log;
+        return $logs;
     }
 
     /**
@@ -162,14 +325,11 @@ class entryModel extends model
      */
     public function saveLog(int $entryID, string $url): bool
     {
-        $log = new stdclass();
-        $log->objectType = 'entry';
-        $log->objectID   = $entryID;
-        $log->url        = $url;
-        $log->date       = helper::now();
-
-        $this->dao->insert(TABLE_LOG)->data($log)->exec();
-        return !dao::isError();
+        return $this->loadModel('syslog')->save(array(
+            'objectType' => 'entry',
+            'objectID'   => $entryID,
+            'url'        => $url,
+        ));
     }
 
     /**

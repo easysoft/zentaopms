@@ -26,7 +26,7 @@ function loadExecutionBuilds(event)
 
 function setOpenedBuilds(link, $currentRow)
 {
-    $.getJSON(link, function(builds)
+    loadCachedRequest(link, function(builds)
     {
         if(!builds) return;
 
@@ -51,8 +51,8 @@ function setLane(event)
     const $currentRow = $target.closest('tr');
     const regionID    = $target.val();
 
-    laneLink = $.createLink('kanban', 'ajaxGetLanes', 'regionID=' + regionID + '&type=bug&field&pageType=batch');
-    $.getJSON(laneLink, function(lanes)
+    const laneLink = $.createLink('kanban', 'ajaxGetLanes', `regionID=${regionID}&type=bug&field&pageType=batch`);
+    loadCachedRequest(laneLink, function(lanes)
     {
         if(!lanes) return;
 
@@ -85,7 +85,8 @@ function loadProductExecutionsByProject(event)
     const branch      = $currentRow.find('.form-batch-control[data-name="branch"] input').val() || '0'; // Branch ID (from same row).
 
     /* Get executions with ajax request. */
-    $.getJSON($.createLink('product', 'ajaxGetExecutionsByProject', 'productID=' + productID + '&projectID=' + projectID + '&branch=' + branch), function(data)
+    const executionLink = $.createLink('product', 'ajaxGetExecutionsByProject', `productID=${productID}&projectID=${projectID}&branch=${branch}`);
+    loadCachedRequest(executionLink, function(data)
     {
         /* Return if server do not return any data. */
         if(!data || !data.executions) return;
@@ -123,3 +124,52 @@ function loadProductExecutionsByProject(event)
 
     setOpenedBuilds(link, $currentRow);
 }
+
+// #region
+// 入参：formData（Array，缓存恢复后的批量表单行数据，来源 afterFormRestore 钩子）
+// 权限：无（页面级缓存恢复钩子，仅登录态）
+// 参照：task/js/batchcreate.ui.js 的 afterFormRestore
+//       zui_exts/zentao/lib/form/src/form-helper/form-helper.ts 的 fillBatchFormData
+// 处理流程（伪代码）：
+//   非数组入参直接返回
+//   按 tbody tr 顺序遍历 formData
+//   缓存行 project 为空时，取当前行 project picker 并静默 setValue('')
+//   缓存行 execution 为空时，取当前行 execution picker 并静默 setValue('')
+// 边界：行或 picker 不存在 -> 跳过；缓存字段缺失 -> 保持页面原值；非数组 -> 直接返回
+// 前端：项目、执行恢复为空；静默赋值，不额外触发联动请求
+// #endregion
+/**
+ * 恢复缓存后清空未保存的项目与执行
+ * @param formData - 缓存的批量表单行数据
+ */
+window.afterFormRestore = function(formData)
+{
+    if(!Array.isArray(formData)) return;
+
+    const rows = $('form.form-batch .form-batch-table tbody tr');
+    formData.forEach(function(rowData, index)
+    {
+        if(!rowData || typeof rowData !== 'object') return;
+
+        const row = rows.eq(index);
+        if(!row.length) return;
+
+        if(rowData.project === '')
+        {
+            const projectPicker = row.find('.form-batch-control[data-name="project"] .picker').zui('picker');
+            if(projectPicker)
+            {
+                projectPicker.$.setValue('', true);
+            }
+        }
+
+        if(rowData.execution === '')
+        {
+            const executionPicker = row.find('.form-batch-control[data-name="execution"] .picker').zui('picker');
+            if(executionPicker)
+            {
+                executionPicker.$.setValue('', true);
+            }
+        }
+    });
+};

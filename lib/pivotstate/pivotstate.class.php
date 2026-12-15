@@ -369,6 +369,15 @@ class pivotState
     public $sqlbuilder = array();
 
     /**
+     * 生成 SQL 的自然语言描述。
+     * Natural language description used to generate SQL.
+     *
+     * @var string
+     * @access public
+     */
+    public $prompt = '';
+
+    /**
      * __construct method.
      *
      * @param  pivot      object
@@ -390,6 +399,7 @@ class pivotState
         $this->names     = $pivot->names;
         $this->descs     = $pivot->descs;
         $this->sql       = $pivot->sql;
+        $this->prompt = $pivot->prompt ?? '';
         $this->step      = 'query';
         $this->stage     = $pivot->stage;
         $this->version   = $pivot->version;
@@ -959,7 +969,7 @@ class pivotState
      */
     public function getDefaultQueryFilter()
     {
-        return array('field' => '', 'name' => '', 'type' => 'input', 'typeOption' => '', 'default' => '', 'items' => array());
+        return array('from' => 'query', 'field' => '', 'name' => '', 'type' => 'input', 'typeOption' => '', 'default' => '', 'items' => array());
     }
 
     /**

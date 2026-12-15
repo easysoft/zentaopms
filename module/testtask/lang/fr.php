@@ -69,6 +69,7 @@ $lang->testtask->reportAction           = 'Rapport CasTests';
 $lang->testtask->ignoreCaseChange       = 'Ignore Case Change';
 $lang->testtask->batchConfirmCaseChange = 'Batch Confirm Case Change';
 $lang->testtask->batchIgnoreCaseChange  = 'Batch Ingore Case Change';
+$lang->testtask->updateOrder            = 'Drag Sort';
 
 $lang->testtask->id                = 'ID';
 $lang->testtask->common            = 'Recette';
@@ -168,7 +169,7 @@ $lang->testtask->noImportData      = "Le XML importé ne parse pas les données.
 $lang->testtask->unitXMLFormat     = 'Veuillez sélectionner un fichier au format XML JUnit.';
 $lang->testtask->titleOfAuto       = "%s tests automatisés";
 $lang->testtask->cannotBeParsed    = 'The content of the imported XML file is in the wrong format and cannot be parsed.';
-$lang->testtask->finishedDateLess  = 'Actual Finished Date cannot be <= Begin Date %s';
+$lang->testtask->finishedDateLess  = 'Actual Finished Date cannot be < Actual Start Date %s';
 $lang->testtask->finishedDateMore  = 'Actual Finished Date cannot be > Today';
 $lang->testtask->emptyUnitTip      = 'No unit test results.';
 $lang->testtask->caseChangeTip     = 'The content of this test case will be synchronized to version #%s in the test case list. Do you want to continue?';

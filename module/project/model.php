@@ -194,6 +194,9 @@ class projectModel extends model
         global $config;
         $action = strtolower($action);
 
+        /* 后台关闭设置为「禁止修改」时，已关闭项目的编辑按钮不可用：列表/卡片/项目集列表置灰，详情页隐藏。 */
+        if($action == 'edit' && !commonModel::canModify('project', $project)) return false;
+
         if($action == 'publishtemplate')   return $project->status == 'wait' || $project->status == 'closed';
         if($action == 'disabletemplate')   return $project->status == 'doing';
         if($action == 'deletedeliverable') return !$project->review && empty($project->systemList) && $project->status == 'draft';
@@ -1476,13 +1479,15 @@ class projectModel extends model
         $projectID  = (int)$oldProject->id;
         $oldMembers = $this->loadModel('user')->getTeamMemberPairs($projectID, 'project');
 
-        if(empty($newMembers)) $newMembers = array_keys($oldMembers);
+        /* 未提交 teamMembers 的入口（API、批处理等）沿用旧成员；无迭代项目编辑页会带 syncTeamMembers 标记，此时按提交结果处理。 */
+        $hasPostMembers = !empty($_POST['teamMembers']) || !empty($_POST['syncTeamMembers']);
+        if(empty($newMembers) && !$hasPostMembers) $newMembers = array_keys($oldMembers);
         array_push($newMembers, $project->PM);
         $newMembers = array_unique($newMembers);
         $roles      = $this->loadModel('user')->getUserRoles(array_values($newMembers));
 
-        /* Delete members while old model is kanban. */
-        if($oldProject->model == 'kanban')
+        /* 看板项目与无迭代项目按提交结果删除成员（deleteMembers 内部保留 openedBy）。 */
+        if($oldProject->model == 'kanban' || empty($oldProject->multiple))
         {
             $deleteMembers = array_diff(array_keys($oldMembers), array_values($newMembers));
             $this->projectTao->deleteMembers($projectID, $oldProject->openedBy, $deleteMembers);
@@ -2032,6 +2037,37 @@ class projectModel extends model
         return !dao::isError();
     }
 
+    #region
+    #
+    # 1. 职责：批量移除项目团队成员。
+    # 2. 处理流程: 参考单行移除逻辑，实现批量移除成员。并更新移除成员项目访问权限。
+    #    基本逻辑：1. 在zt_team表中删除传入项目团队成员(accounts为用户名数组)。 2. 更新移除成员项目访问权限。
+    # 3. 参数：$accounts 账号集合；（不联动移除执行成员，与单行移除默认一致）。
+    #
+    #region
+    /**
+     * 批量移除项目成员。
+     * Batch unlink members.
+     *
+     * @param  int    $projectID
+     * @param  array  $accounts
+     * @access public
+     * @return bool
+     */
+    public function batchUnlinkMembers(int $projectID, array $accounts): bool
+    {
+        if(empty($accounts)) return true;
+
+        $this->dao->delete()->from(TABLE_TEAM)->where('root')->eq($projectID)->andWhere('type')->eq('project')->andWhere('account')->in($accounts)->exec();
+
+        $this->loadModel('user')->updateUserView(array($projectID), 'project', $accounts);
+
+        $linkedProducts = $this->loadModel('product')->getProductPairsByProject($projectID);
+        if(!empty($linkedProducts)) $this->user->updateUserView(array_keys($linkedProducts), 'product', $accounts);
+
+        return !dao::isError();
+    }
+
     /**
      * 维护项目团队成员。
      * Manage team members.
@@ -2316,22 +2352,25 @@ class projectModel extends model
      * Get team members.
      *
      * @param  int    $projectID
+     * @param  string $orderBy
      * @access public
      * @return array
      */
-    public function getTeamMembers(int $projectID): array
+    public function getTeamMembers(int $projectID, string $orderBy = ''): array
     {
         if(commonModel::isTutorialMode()) return $this->loadModel('tutorial')->getTeamMembers();
 
         $project = $this->projectTao->fetchProjectInfo($projectID);
         if(empty($project)) return array();
 
-        return $this->dao->select("t1.*, t1.hours * t1.days AS `totalHours`, t2.id as `userID`, if(t2.deleted='0', t2.realname, t1.account) as realname")->from(TABLE_TEAM)->alias('t1')
+        $orderBy = $this->loadModel('execution')->processTeamOrderBy($orderBy);
+        return $this->dao->select("t1.*, t1.hours * t1.days AS `totalHours`, t2.id AS `userID`, if(t2.deleted='0', t2.realname, t1.account) AS realname")->from(TABLE_TEAM)->alias('t1')
             ->leftJoin(TABLE_USER)->alias('t2')->on('t1.account = t2.account')
             ->where('t1.root')->eq((int)$projectID)
             ->andWhere('t1.type')->eq($project->type)
             ->andWhere('t2.deleted')->eq('0')
             ->beginIF($this->config->vision)->andWhere("CONCAT(',', t2.visions, ',')")->like("%,{$this->config->vision},%")->fi()
+            ->beginIF($orderBy)->orderBy($orderBy)->fi()
             ->fetchAll('account');
     }
 
@@ -2863,9 +2902,8 @@ class projectModel extends model
 
         $project->budget      = $project->budget != 0 ? zget($this->lang->project->currencySymbol, $project->budgetUnit) . ' ' . $projectBudget : $this->lang->project->future;
         $project->statusTitle = $this->processStatus('project', $project);
-        $project->estimate    = $project->estimate . $this->lang->project->workHourUnit;
-        $project->consume     = $project->consumed . $this->lang->project->workHourUnit;
-        $project->surplus     = $project->left     . $this->lang->project->workHourUnit;
+        if(!isset($project->consume)) $project->consume = $project->consumed;
+        if(!isset($project->surplus)) $project->surplus = $project->left;
         $project->progress    = $project->progress;
         $project->end         = $project->end == LONG_TIME ? $this->lang->project->longTime : $project->end;
         $project->invested    = !empty($this->config->execution->defaultWorkhours) ? round($project->consumed / $this->config->execution->defaultWorkhours, 2) : 0;
@@ -2877,6 +2915,14 @@ class projectModel extends model
             $project->PMName   = !empty($realname) ? $realname : $project->PM;
             $project->PMAvatar = zget($user, 'avatar', '');
             $project->PMUserID = (int)zget($user, 'id', 0);
+        }
+
+        if(!empty($project->actions))
+        {
+            foreach($project->actions as $key => $action)
+            {
+                if(is_array($action) && $action['name'] == 'edit' && !empty($action['disabled']) && $project->status == 'closed') $project->actions[$key]['hint'] = $this->lang->project->closedTip;
+            }
         }
 
         return $project;
@@ -2925,11 +2971,8 @@ class projectModel extends model
             return $output;
         }
 
-        $this->app->loadConfig('index');
-        $dropMenuMethod = in_array("{$this->app->moduleName}-{$this->app->methodName}", $this->config->index->oldPages) ? 'ajaxGetOldDropMenu' : 'ajaxGetDropMenu';
-        $dataRide       = in_array("{$this->app->moduleName}-{$this->app->methodName}", $this->config->index->oldPages) ? 'searchList'         : 'dropmenu' ;
-        $dropMenuLink   = helper::createLink('project', $dropMenuMethod, "objectID=$projectID&module=$currentModule&method=$currentMethod");
-        $output  = "<div class='btn-group header-btn' id='swapper'><button data-toggle='dropdown' type='button' class='btn' id='currentItem' title='{$currentProjectName}'><span class='text'>{$currentProjectName}</span> <span class='caret' style='margin-bottom: -1px'></span></button><div id='dropMenu' class='dropdown-menu search-list' data-ride='{$dataRide}' data-url='$dropMenuLink'>";
+        $dropMenuLink = helper::createLink('project', 'ajaxGetDropMenu', "objectID=$projectID&module=$currentModule&method=$currentMethod");
+        $output  = "<div class='btn-group header-btn' id='swapper'><button data-toggle='dropdown' type='button' class='btn' id='currentItem' title='{$currentProjectName}'><span class='text'>{$currentProjectName}</span> <span class='caret' style='margin-bottom: -1px'></span></button><div id='dropMenu' class='dropdown-menu search-list' data-ride='dropmenu' data-url='$dropMenuLink'>";
         $output .= '<div class="input-control search-box has-icon-left has-icon-right search-example"><input type="search" class="form-control search-input" /><label class="input-control-icon-left search-icon"><i class="icon icon-search"></i></label><a class="input-control-icon-right search-clear-btn"><i class="icon icon-close icon-sm"></i></a></div>';
         $output .= "</div></div>";
 
@@ -3222,5 +3265,66 @@ class projectModel extends model
         }
 
         return $actualDays;
+    }
+
+    #region
+    # 入参：projectID；executionIdList[]、taskIdList[]；beginDirection、beginDays、endDirection、endDays、unit。均来自 POST。
+    # 权限：无（由 control 校验 project:batchChangePlanDate）
+    # 参照：execution::checkBeginAndEndDate；task::computeBeginAndEnd（仅参考，本方法不调用它，避免改到未选中子任务）；IPD 串行见 programplan::isSerialStageConflict
+    #
+    # 处理流程（伪代码）：
+    #   读取项目、选中执行、选中任务、未选中的子阶段/子任务。评审点直接丢弃。
+    #   先算每个选中项的新 begin/end（执行 begin/end，任务 estStarted/deadline），days=0 的一侧不动。
+    #   过滤且不落库：已关闭；任务起止有空日期；调完后 begin>end；执行超出项目起止；子阶段超出父阶段（父级本次仍保存则用新日期）；
+    #   limitTaskDate 开启时，任务超出所属迭代/阶段起止则过滤（迭代本次仍保存则用新日期）；平移执行时也检查未选中顶级任务是否仍在执行范围内。
+    #     父级新范围包不住未选中子阶段/子任务则过滤该父级；
+    #     edition==ipd 且 model==ipd 且 parallel 为空：grade=1 与相邻一级阶段（对方仍保存则用新日期）重叠则过滤，调用 programplan::isSerialStageConflict；
+    #     taskDateLimit==limit：子任务超出父任务则过滤；
+    #     taskDateLimit==auto：子任务超出父任务则延长父任务（已关闭的父任务不延长，改过滤子任务）；limitTaskDate 开启时，延长后超出所属执行则放宽该执行。
+    #       放宽后若执行超出项目、父阶段或串行冲突，则本条子任务过滤，父任务和执行都不改。
+    #   全部算完再写库：更新执行 begin/end/days（calcDaysForStage），有 schedule 则 computeSchedule 重算；更新任务 estStarted/deadline。
+    #   副作用：每条实际改动写 action edited + history（begin/end 或 estStarted/deadline）。不改依赖、不改评审点日期。
+    #   部分成功返回 success，message 拼接各过滤句、附加说明与“其余对象修改成功”；全部被过滤返回 fail。
+    #
+    # 边界：id 不属于本项目 -> 过滤。两边天数都是 0 -> 不更新该项。取消状态不按关闭过滤。
+    # 前端：无（由 control 把 message/warningMessage/load 返回给弹窗）
+    #endregion
+    /**
+     * 计算并保存执行与任务的计划日期平移。
+     * Shift and save plan dates for executions and tasks.
+     *
+     * @param  int    $projectID
+     * @param  array  $executionIdList
+     * @param  array  $taskIdList
+     * @param  string $beginDirection
+     * @param  int    $beginDays
+     * @param  string $endDirection
+     * @param  int    $endDays
+     * @param  string $unit
+     * @access public
+     * @return array
+     */
+    public function batchShiftPlanDate(int $projectID, array $executionIdList, array $taskIdList, string $beginDirection, int $beginDays, string $endDirection, int $endDays, string $unit): array
+    {
+        $state = $this->projectTao->proposeShiftedPlanDates($projectID, $executionIdList, $taskIdList, $beginDirection, $beginDays, $endDirection, $endDays, $unit);
+        if(isset($state['result'])) return $state;
+
+        for($round = 0; $round < 8; $round++)
+        {
+            $this->projectTao->filterShiftedPlanConflicts($state);
+            if($this->projectTao->extendShiftedParentTasks($state)) continue;
+            if($this->projectTao->filterSerialShiftConflicts($state)) continue;
+
+            $state['stable'] = true;
+            break;
+        }
+        if(empty($state['stable']))
+        {
+            $state['extend']      = array();
+            $state['widen']       = array();
+            $state['extendNames'] = array();
+        }
+
+        return $this->projectTao->saveShiftedPlanDates($state);
     }
 }

@@ -14,6 +14,8 @@ cid=17958
 - 步骤5:瀑布模型项目,projectplan资源应被移除 @0
 - 步骤6:Scrum模型项目,projectstory.track应被移除 @0
 - 步骤7:无迭代且无产品的项目,story资源应存在 @1
+- 步骤8:敏捷项目的修改计划日期应归入执行维护包 @1,0
+- 步骤9:瀑布项目的修改计划日期应保留在项目阶段包 @0,1
 
 */
 
@@ -72,3 +74,17 @@ $project7->model = 'scrum';
 $project7->multiple = 0;
 $result7 = $projectTest->processGroupPrivsTest($project7);
 r(property_exists($result7, 'story')) && p() && e('1'); // 步骤7:无迭代且无产品的项目,story资源应存在
+
+$project8 = new stdclass();
+$project8->hasProduct = 1;
+$project8->model = 'scrum';
+$project8->multiple = 1;
+$packages8 = $projectTest->processGroupPrivsTest($project8, 'package');
+r((int)isset($packages8->manageExecution->privs['project-batchChangePlanDate']) . ',' . (int)isset($packages8->programPlan->privs['project-batchChangePlanDate'])) && p() && e('1,0'); // 步骤8:敏捷项目的修改计划日期应归入执行维护包
+
+$project9 = new stdclass();
+$project9->hasProduct = 1;
+$project9->model = 'waterfall';
+$project9->multiple = 1;
+$packages9 = $projectTest->processGroupPrivsTest($project9, 'package');
+r((int)isset($packages9->manageExecution->privs['project-batchChangePlanDate']) . ',' . (int)isset($packages9->programPlan->privs['project-batchChangePlanDate'])) && p() && e('0,1'); // 步骤9:瀑布项目的修改计划日期应保留在项目阶段包

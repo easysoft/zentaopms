@@ -20,6 +20,8 @@ class cronModelTest extends baseTest
         global $tester, $app;
         $appPath = $app->getAppRoot();
         $sqlFile = $appPath . 'test/data/cron.sql';
+        $queueSQLFile = $appPath . 'test/data/cronqueue.sql';
+        $tester->dbh->exec(file_get_contents($queueSQLFile));
         $tester->dbh->exec(file_get_contents($sqlFile));
     }
 
@@ -96,9 +98,9 @@ class cronModelTest extends baseTest
      * @access public
      * @return void
      */
-    public function logCronTest($log)
+    public function logCronTest($log, array $options = array())
     {
-        $objects = $this->instance->logCron($log);
+        $objects = $this->instance->logCron($log, false, 'info', $options);
 
         if(dao::isError()) return dao::getError();
 
@@ -118,6 +120,21 @@ class cronModelTest extends baseTest
         if(dao::isError()) return dao::getError();
 
         return $objects;
+    }
+
+    /**
+     * Get active execution mode test.
+     *
+     * @access public
+     * @return string
+     */
+    public function getExecutionModeTest()
+    {
+        $mode = $this->instance->getExecutionMode();
+
+        if(dao::isError()) return dao::getError();
+
+        return $mode;
     }
 
     /**
@@ -236,23 +253,160 @@ class cronModelTest extends baseTest
      * Restart cron test.
      *
      * @param  mixed $execId
+     * @param  bool  $keepMode
      * @access public
      * @return array
      */
-    public function restartCronTest($execId)
+    public function restartCronTest($execId, bool $keepMode = false)
     {
-        $this->instance->restartCron($execId);
+        $this->instance->restartCron($execId, $keepMode);
 
         if(dao::isError()) return dao::getError();
 
-        // Get updated execId in config
-        $configAfter = $this->instance->dao->select('value')->from(TABLE_CONFIG)
-            ->where('owner')->eq('system')
-            ->andWhere('module')->eq('cron')
-            ->andWhere('section')->eq('scheduler')
-            ->andWhere('`key`')->eq('execId')
-            ->fetch('value');
+        $schedulerState = $this->instance->dao->select('state')->from(TABLE_SERVERNODE)->where('nodeID')->eq('__runtime_scheduler__')->fetch('state');
+        $modeState      = $this->instance->dao->select('state')->from(TABLE_SERVERNODE)->where('nodeID')->eq('__cron_mode__')->fetch('state');
+        $consumerCount  = $this->instance->dao->select('COUNT(1) AS count')->from(TABLE_SERVERNODE)->where('nodeID')->like('consumer:%')->fetch('count');
 
-        return array('configAfter' => $configAfter);
+        return array('schedulerState' => $schedulerState, 'modeState' => $modeState, 'consumerCount' => (int)$consumerCount);
+    }
+
+    /**
+     * Acquire scheduler lease test.
+     *
+     * @param  string $owner
+     * @param  int    $leaseSeconds
+     * @access public
+     * @return bool
+     */
+    public function acquireSchedulerLeaseTest(string $owner, int $leaseSeconds = 90): bool
+    {
+        return $this->instance->acquireSchedulerLease($owner, $leaseSeconds);
+    }
+
+    /**
+     * Acquire execution mode test.
+     *
+     * @param  string $mode
+     * @param  string $owner
+     * @access public
+     * @return bool
+     */
+    public function acquireExecutionModeTest(string $mode, string $owner): bool
+    {
+        return $this->instance->acquireExecutionMode($mode, $owner, 30);
+    }
+
+    /**
+     * Check execution mode test.
+     *
+     * @param  string $mode
+     * @access public
+     * @return bool
+     */
+    public function executionModeActiveTest(string $mode): bool
+    {
+        return $this->instance->executionModeActive($mode);
+    }
+
+    /**
+     * Test executionModeGroup method.
+     *
+     * @param  string $mode
+     * @access public
+     * @return string
+     */
+    public function executionModeGroupTest(string $mode): string
+    {
+        return $this->invokeArgs('executionModeGroup', array($mode));
+    }
+
+    /**
+     * Test executionModePriority method.
+     *
+     * @param  string $mode
+     * @access public
+     * @return int
+     */
+    public function executionModePriorityTest(string $mode): int
+    {
+        return $this->invokeArgs('executionModePriority', array($mode));
+    }
+
+    /**
+     * Acquire consumer lease test.
+     *
+     * @param  string $owner
+     * @param  int    $maxConsumers
+     * @param  int    $leaseSeconds
+     * @access public
+     * @return bool
+     */
+    public function acquireConsumerLeaseTest(string $owner, int $maxConsumers = 4, int $leaseSeconds = 90): bool
+    {
+        return $this->instance->acquireConsumerLease($owner, $maxConsumers, $leaseSeconds);
+    }
+
+    /**
+     * Enqueue one cron occurrence test.
+     *
+     * @param  int    $cronID
+     * @param  string $command
+     * @param  string $scheduledAt
+     * @access public
+     * @return bool
+     */
+    public function enqueueCronTaskTest(int $cronID, string $command, string $scheduledAt): bool
+    {
+        $cron = (object)array('id' => $cronID, 'type' => 'zentao', 'timeout' => 60);
+        return $this->instance->enqueueCronTask($cron, $command, $scheduledAt, date(DT_DATETIME1));
+    }
+
+    /**
+     * Enqueue one OLAP occurrence test.
+     *
+     * @param  string $runID
+     * @access public
+     * @return bool
+     */
+    public function enqueueOlapTaskTest(string $runID): bool
+    {
+        return $this->instance->enqueueOlapTask($runID, 'test');
+    }
+
+    /**
+     * Claim one task test.
+     *
+     * @param  string $owner
+     * @access public
+     * @return object|false
+     */
+    public function claimNextTaskTest(string $owner)
+    {
+        return $this->instance->claimNextTask($owner, 90);
+    }
+
+    /**
+     * Finish one task test.
+     *
+     * @param  object $task
+     * @param  string $result
+     * @access public
+     * @return bool
+     */
+    public function finishTaskTest(object $task, string $result): bool
+    {
+        $code = $result === 'success' ? '' : 'test_retry';
+        return $this->instance->finishTask($task, $result, $code, 'test result', 10);
+    }
+
+    /**
+     * Reap expired tasks test.
+     *
+     * @access public
+     * @return int
+     */
+    public function reapExpiredTasksTest(): int
+    {
+        return $this->instance->reapExpiredTasks(100);
     }
 }

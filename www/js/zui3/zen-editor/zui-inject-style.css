@@ -1,7 +1,7 @@
 @font-face {
     font-family: ZentaoIcon;
-    src: url("/exts/zentao/icons/public/ZentaoIcon.eot?v=1.74");
-    src: url("/exts/zentao/icons/public/ZentaoIcon.woff?v=1.74") format("woff"), url("/exts/zentao/icons/public/ZentaoIcon.ttf?v=1.74") format("truetype"), url("/exts/zentao/icons/public/ZentaoIcon.svg?v=1.74#regular") format("svg");
+    src: url("../icons/ZentaoIcon.eot?v=1.74");
+    src: url("../icons/ZentaoIcon.woff?v=1.74") format("woff"), url("../icons/ZentaoIcon.ttf?v=1.74") format("truetype"), url("../icons/ZentaoIcon.svg?v=1.74#regular") format("svg");
     font-weight: normal;font-style: normal;
 }
 
@@ -54,3 +54,8 @@
 .ci-paragraph:before {font-family: ZentaoIcon!important; content: "\ea50"!important;}
 .ci-bar_top:before {font-family: ZentaoIcon!important; content: "\e96b"!important;}
 .is-active > .ci-bar_top:before {font-family: ZentaoIcon!important; content: "\e972"!important;}
+
+.editor {scrollbar-color: #616060 transparent;}
+.editor ::-webkit-scrollbar-thumb,
+.editor :hover::-webkit-scrollbar-thumb,
+.editor ::-webkit-scrollbar-thumb:hover {background-color: #616060 !important;}

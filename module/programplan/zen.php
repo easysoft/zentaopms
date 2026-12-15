@@ -79,6 +79,8 @@ class programplanZen extends programplan
         $group        = 0;
         $levelGroup   = array();
         $prevLevel    = 0;
+
+        ksort($plans);
         foreach($plans as $rowID => $plan)
         {
             if(empty($parentID) and empty($oldPlans)) $plan->id = '';
@@ -88,7 +90,20 @@ class programplanZen extends programplan
             $plan->hasProduct = $project->hasProduct;
             $plan->parent     = $parentID ? $parentID : $projectID;
             $plan->isTpl      = $project->isTpl;
-            if($plan->id && isset($oldPlans[$plan->id])) $plan->parent = $oldPlans[$plan->id]->parent;
+            if($plan->id && isset($oldPlans[$plan->id]))
+            {
+                $oldPlan      = $oldPlans[$plan->id];
+                $plan->parent = $oldPlan->parent;
+
+                /* 关闭后禁止修改的执行，用库中原值覆盖提交值，防止手改 POST 绕过。 */
+                if(!common::canModify('execution', $oldPlan))
+                {
+                    foreach(explode(',', $this->config->programplan->readonlyFields) as $field)
+                    {
+                        if(isset($plan->$field) && isset($oldPlan->$field)) $plan->$field = $oldPlan->$field;
+                    }
+                }
+            }
             if($plan->type != 'stage' || empty($plan->percent)) $plan->percent = 0; // 非阶段类型，工作量占比为0
 
             if(empty($plan->days)) $plan->days = helper::diffDate($plan->end, $plan->begin) + 1;
@@ -175,6 +190,11 @@ class programplanZen extends programplan
         list($visibleFields, $requiredFields, $customFields, $showFields, $defaultFields) = $this->computeFieldsCreateView($viewData);
 
         $stages = empty($viewData->planID) ? $this->loadModel('stage')->getStages('order_asc', 0, $viewData->project->workflowGroup) : array();
+        if(!empty($viewData->copyPlans))
+        {
+            $copyParallel = $viewData->project->model == 'ipd' ? (int)$viewData->project->parallel : null;
+            $viewData->plans = $this->prepareCopyPlansForCreate($viewData->plans, (int)zget($viewData, 'copyDateOffset', 0), $copyParallel);
+        }
 
         if($viewData->project->model == 'ipd')
         {
@@ -194,9 +214,13 @@ class programplanZen extends programplan
         $this->view->programPlan        = $viewData->programPlan;
         $this->view->plans              = $viewData->plans;
         $this->view->planID             = $viewData->planID;
+        $this->view->from               = zget($viewData, 'from', '');
         $this->view->syncData           = $viewData->syncData;
         $this->view->type               = 'lists';
         $this->view->executionType      = $viewData->executionType;
+        $this->view->copyProjectID      = zget($viewData, 'copyProjectID', 0);
+        $this->view->copyFrom           = zget($viewData, 'copyFrom', '');
+        $this->view->canParallel        = !empty($viewData->canParallel);
         $this->view->PMUsers            = $this->loadModel('user')->getPairs('noclosed|nodeleted|pmfirst',  $viewData->project->PM);
         $this->view->custom             = $viewData->executionType == 'stage' ? 'custom' : 'customAgilePlus';
         $this->view->customFields       = $customFields;
@@ -206,6 +230,86 @@ class programplanZen extends programplan
         $this->view->defaultFields      = $defaultFields;
         $this->view->colspan            = count($visibleFields) + 3;
         $this->view->enableOptionalAttr = empty($viewData->programPlan) || (!empty($viewData->programPlan) && $viewData->programPlan->attribute == 'mix');
+    }
+
+    /**
+     * 准备复制阶段作为新建行展示。
+     * Prepare copied stages as new rows for create view.
+     *
+     * @param  array    $plans
+     * @param  int      $dateOffset
+     * @param  int|null $parallel
+     * @access public
+     * @return array
+     */
+    public function prepareCopyPlansForCreate(array $plans, int $dateOffset = 0, ?int $parallel = null): array
+    {
+        $copyPlans = array();
+        foreach($plans as $plan)
+        {
+            $copyPlan = clone $plan;
+
+            if($parallel !== null) $copyPlan->parallel = $parallel;
+            $copyPlan->sourceID = isset($copyPlan->id) ? (int)$copyPlan->id : 0;
+            if(!isset($copyPlan->stageID)) $copyPlan->stageID = isset($copyPlan->id) ? $copyPlan->id : 0;
+            if(!isset($copyPlan->enabled) || $copyPlan->enabled == '') $copyPlan->enabled = 'on';
+            if(!isset($copyPlan->acl)     || $copyPlan->acl == '')     $copyPlan->acl     = 'open';
+
+            $copyPlan->status       = 'wait';
+            $copyPlan->setMilestone = false;
+            if(!empty($copyPlan->enabledPoints)) $copyPlan->pointItems = $copyPlan->enabledPoints;
+            foreach(array('begin', 'end') as $field)
+            {
+                if(empty($copyPlan->{$field}) || helper::isZeroDate($copyPlan->{$field})) continue;
+                $copyPlan->{$field} = $this->shiftCopyDate($copyPlan->{$field}, $dateOffset);
+            }
+            if($dateOffset && !empty($copyPlan->schedule))
+            {
+                $schedule = json_decode((string)$copyPlan->schedule, true);
+                if(is_array($schedule))
+                {
+                    foreach(array('begin', 'end') as $field)
+                    {
+                        if(empty($schedule[$field]) || helper::isZeroDate($schedule[$field])) continue;
+                        $schedule[$field] = $this->shiftCopyDate($schedule[$field], $dateOffset);
+                    }
+
+                    if(!empty($schedule['calendar']) && is_array($schedule['calendar']))
+                    {
+                        $calendar = array();
+                        foreach($schedule['calendar'] as $date => $value)
+                        {
+                            $newDate = $this->shiftCopyDate($date, $dateOffset);
+                            $calendar[$newDate] = $this->shiftCopyDate($value, $dateOffset);
+                        }
+                        $schedule['calendar'] = $calendar;
+                        $copyPlan->days       = count($calendar);
+                    }
+                    $copyPlan->schedule = json_encode($schedule);
+                }
+            }
+
+            unset($copyPlan->id);
+            unset($copyPlan->hasDeliverable);
+
+            $copyPlans[] = $copyPlan;
+        }
+
+        return $copyPlans;
+    }
+
+    /**
+     * Shift copied date by offset days.
+     *
+     * @param  mixed  $date
+     * @param  int    $dateOffset
+     * @access protected
+     * @return string
+     */
+    protected function shiftCopyDate($date, int $dateOffset): string
+    {
+        $time = strtotime((string)$date);
+        return $time === false ? (string)$date : date('Y-m-d', $time + $dateOffset * 24 * 3600);
     }
 
     /**
@@ -230,6 +334,16 @@ class programplanZen extends programplan
 
             if(dao::isError()) return false;
         }
+
+        $children = $this->loadModel('execution')->getChildExecutions($planID);
+        if(!empty($children))
+        {
+            $childBegin = min(array_column($children, 'begin'));
+            $childEnd   = max(array_column($children, 'end'));
+            if(!helper::isZeroDate($plan->begin) && $plan->begin > $childBegin) dao::$errors['begin'] = sprintf($this->lang->programplan->error->parentBeginLaterChild, $childBegin);
+            if(!helper::isZeroDate($plan->end)   && $plan->end   < $childEnd)   dao::$errors['end']   = sprintf($this->lang->programplan->error->parentEndEarlierChild, $childEnd);
+        }
+        if(dao::isError()) return false;
 
         if(!is_numeric($plan->percent) || $plan->percent < 0) dao::$errors['percent'] = $this->lang->programplan->error->percentNumber;
 
@@ -405,6 +519,7 @@ class programplanZen extends programplan
         $selectCustom = $this->loadModel('setting')->getItem("owner={$owner}&module=programplan&section=browse&key=stageCustom");
         $dateDetails  = strpos($selectCustom, 'date') !== false ? false : true; // Gantt chart detail date display.
 
+        $this->programplan->applyGanttEffortLang();
         foreach(explode(',', $this->config->programplan->custom->customGanttFields) as $field) $customFields[$field] = $this->lang->programplan->ganttCustom[$field];
         $this->view->customFields = $customFields;
         $this->view->showFields   = $this->config->programplan->ganttCustom->ganttFields;
@@ -440,14 +555,12 @@ class programplanZen extends programplan
      */
     protected function buildBrowseView(int $projectID, int $productID, array $stages, string $type, string $orderBy, int $baselineID, string $browseType, int $queryID): void
     {
-        $project = $this->loadModel('project')->getByID($projectID);
-        if($project->model == 'ipd' and $this->config->edition == 'ipd')
-        {
-            $this->view->reviewPoints = $this->loadModel('review')->getReviewPointByProject($projectID);
-        }
-
+        $project     = $this->loadModel('project')->getByID($projectID);
         $stageCustom = $this->loadModel('setting')->getItem("owner={$this->app->user->account}&module=programplan&section=browse&key=stageCustom");
-        $hasSearch   = strpos(",{$stageCustom},", ',task,') !== false;
+        $showPoint   = strpos(",{$stageCustom},", ',point,') !== false;
+        if($project->model == 'ipd' && $this->config->edition == 'ipd' && $showPoint) $this->view->reviewPoints = $this->loadModel('review')->getReviewPointByProject($projectID);
+
+        $hasSearch = strpos(",{$stageCustom},", ',task,') !== false;
         if($hasSearch)
         {
             /* Build the search form. */

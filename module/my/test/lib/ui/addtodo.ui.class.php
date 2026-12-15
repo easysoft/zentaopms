@@ -13,8 +13,8 @@ class addTodoTester extends tester
      */
     public function addTodo($todoTitle, $todoStatus)
     {
-        $this->openUrl('my', 'todo', array('type' => 'all'));
-        $todoList = $this->loadPage('my', 'todo', array('type' => 'all'));
+        $this->openUrl('my', 'todo', array('browseType' => 'all'));
+        $todoList = $this->loadPage('my', 'todo', array('browseType' => 'all'));
         $todoList->dom->addTodo->click();
         $todoList->wait(1);
         $todoList->dom->name->setValue($todoTitle->name);
@@ -24,8 +24,8 @@ class addTodoTester extends tester
         $todoList->dom->switchTime->click();
         $todoList->dom->addTodoBtn->click();
 
-        $this->openUrl('my', 'todo', array('type' => 'all'));
-        $todoList = $this->loadPage('my', 'todo', array('type' => 'all'));
+        $this->openUrl('my', 'todo', array('browseType' => 'all'));
+        $todoList = $this->loadPage('my', 'todo', array('browseType' => 'all'));
         if($todoList->dom->fstTodoTitle->getText() != $todoTitle->name) return $this->failed('添加待办失败');
         return $this->success('添加待办成功');
     }
@@ -40,8 +40,8 @@ class addTodoTester extends tester
      */
     public function batchAddTodo($todoTitle)
     {
-        $this->openUrl('my', 'todo', array('type' => 'all'));
-        $todoList = $this->loadPage('my', 'todo', array('type' => 'all'));
+        $this->openUrl('my', 'todo', array('browseType' => 'all'));
+        $todoList = $this->loadPage('my', 'todo', array('browseType' => 'all'));
         $todoList->dom->moreBtn->click();
         $todoList->dom->batchAddBtn->click();
         $todoList->wait(1);
@@ -57,8 +57,8 @@ class addTodoTester extends tester
         $secTodo = $todoList->dom->secTodoTitle->getText();
         $trdTodo = $todoList->dom->trdTodoTitle->getText();
 
-        $this->openUrl('my', 'todo', array('type' => 'all'));
-        $todoList = $this->loadPage('my', 'todo', array('type' => 'all'));
+        $this->openUrl('my', 'todo', array('browseType' => 'all'));
+        $todoList = $this->loadPage('my', 'todo', array('browseType' => 'all'));
         $nameList    = [$todoTitle->first, $todoTitle->second, $todoList->third];
         $nameToCheck = [$fstTodo, $secTodo, $trdTodo];
         foreach ($nameToCheck as $name)

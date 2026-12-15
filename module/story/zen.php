@@ -649,6 +649,7 @@ class storyZen extends story
         $storyBranch    = $story->branch > 0 ? $story->branch : '0';
         $branch         = $product->type == 'branch' ? $storyBranch : 'all';
         $productStories = $this->story->getProductStoryPairs($story->product, $branch, 0, 'all', 'id_desc', 0, '', $story->type);
+        unset($productStories[$storyID]);
 
         /* 追加字段的name、title属性，展开user数据。 */
         foreach($fields as $field => $attr)
@@ -1042,7 +1043,7 @@ class storyZen extends story
     {
         $productID  = $this->view->productID;
         $branch     = $this->view->branch;
-        $optionMenu = $this->tree->getOptionMenu($productID, 'story', 0, $branch === 'all' ? '0' : (string)$branch, 'nodeleted');
+        $optionMenu = $this->tree->getOptionMenu($productID, 'story', 0, $branch === 'all' || $branch === '' ? '0' : (string)$branch, 'nodeleted');
 
         $moduleID = $moduleID ? $moduleID : (int)$this->cookie->lastStoryModule;
         $moduleID = $moduleID ? $moduleID : $fields['module']['default'];
@@ -1283,6 +1284,7 @@ class storyZen extends story
         $storyPlan = array();
         $oldStory  = $this->story->getByID($storyID);
         if(!$oldStory) return false;
+        if(!isset($_POST['reviewer']) || !is_array($_POST['reviewer'])) $_POST['reviewer'] = array();
 
         if(!empty($_POST['lastEditedDate']) and $oldStory->lastEditedDate != $this->post->lastEditedDate) dao::$errors[] = $this->lang->error->editedByOther;
         if(strpos('draft,changing', $oldStory->status) !== false and $this->story->checkForceReview($oldStory->type) and empty($_POST['reviewer'])) dao::$errors[] = $this->lang->story->notice->reviewerNotEmpty;
@@ -1325,6 +1327,7 @@ class storyZen extends story
             ->setDefault('branch', $oldStory->branch)
             ->setDefault('stage', $oldStory->stage)
             ->setDefault('stagedBy', $oldStory->stagedBy)
+            ->setDefault('openedBy', $oldStory->openedBy)
             ->setIF($this->post->assignedTo   != $oldStory->assignedTo, 'assignedDate', $now)
             ->setIF($this->post->closedBy     && $oldStory->closedDate == '', 'closedDate', $now)
             ->setIF($this->post->closedReason && $oldStory->closedDate == '', 'closedDate', $now)
@@ -1486,7 +1489,7 @@ class storyZen extends story
 
         if(isset($_POST['plan']) and is_array($_POST['plan'])) $story->plan   = trim(implode(',', $_POST['plan']), ',');
         if(isset($_POST['branch']) and $_POST['branch'] == 0)  $story->branch = 0;
-        if(isset($story->stage) and $oldStory->stage != $story->stage) $story->stagedBy = (strpos('tested|verified|rejected|pending|released|closed', $story->stage) !== false) ? $this->app->user->account : '';
+        if(isset($story->stage) and $oldStory->stage != $story->stage) $story->stagedBy = $story->stage == 'closed' ? '' : $this->app->user->account;
     }
 
     /**
@@ -1767,7 +1770,22 @@ class storyZen extends story
         if($this->app->tab == 'product')
         {
             if($planID > 0) return $this->createLink('productplan', 'view', "planID=$planID");
-            $storyProductID = $this->story->fetchByID($storyID)->product;
+
+            $story = $this->story->fetchByID($storyID);
+            $storyProductID = $story ? (int)$story->product : $productID;
+
+            $storyList = (string)$this->session->storyList;
+            $sameProduct = $storyList && (preg_match('/(?:^|[?&])(?:productID|product)=' . $storyProductID . '(?:&|$)/', $storyList) || preg_match('/(?:^|\/)(?:product-)?browse-' . $storyProductID . '(?:-|\.)/', $storyList));
+            if($sameProduct)
+            {
+                if(!empty($_POST['branches']) && count($_POST['branches']) > 1)
+                {
+                    $storyList = preg_replace('/branch=(\d+|[A-Za-z]+)/', 'branch=all', $storyList);
+                    $storyList = preg_replace('/((?:\/|^)(?:product-)?browse-' . $storyProductID . '-)(?:[^-.\/?]+)/', '${1}all', $storyList);
+                }
+                return $storyList;
+            }
+
             return $this->createLink('product', 'browse', "productID=$storyProductID&branch=$branch&browseType=unclosed&param=0&storyType=$storyType");
         }
 
@@ -1932,13 +1950,22 @@ class storyZen extends story
         if($hiddenPlan) unset($customFields['plan']);
         if($this->app->tab == 'project' || $this->app->tab == 'execution') unset($customFields['parent']);
 
+        $batchCreateFields = $config->{$storyType}->custom->batchCreateFields ?? '';
+        if(empty($batchCreateFields)) $batchCreateFields = $config->story->custom->batchCreateFields;
+
+        $hasBranchField = strpos(",{$batchCreateFields},", ",{$product->type},") !== false;
+        if($product->type != 'normal' && strpos($batchCreateFields, '%s') === false && !$hasBranchField)
+        {
+            $batchCreateFields = $product->type . ',' . $batchCreateFields;
+        }
+
         if($product->type != 'normal')
         {
-            $config->{$storyType}->custom->batchCreateFields = sprintf($config->story->custom->batchCreateFields, $product->type);
+            $config->{$storyType}->custom->batchCreateFields = sprintf($batchCreateFields, $product->type);
         }
         else
         {
-            $config->{$storyType}->custom->batchCreateFields = trim(sprintf($config->story->custom->batchCreateFields, ''), ',');
+            $config->{$storyType}->custom->batchCreateFields = trim(sprintf($batchCreateFields, ''), ',');
         }
 
         return $customFields;

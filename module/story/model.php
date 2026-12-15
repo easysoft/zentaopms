@@ -103,6 +103,32 @@ class storyModel extends model
     }
 
     /**
+     * Get the latest linked execution ID of a story.
+     *
+     * @param  int    $storyID
+     * @param  int    $projectID
+     * @access public
+     * @return int
+     */
+    public function getLatestExecutionID(int $storyID, int $projectID = 0): int
+    {
+        if(empty($storyID)) return 0;
+
+        return (int)$this->dao->select('t1.project')->from(TABLE_PROJECTSTORY)->alias('t1')
+            ->leftJoin(TABLE_EXECUTION)->alias('t2')->on('t1.project = t2.id')
+            ->where('t1.story')->eq($storyID)
+            ->andWhere('t2.type')->in('sprint,stage,kanban')
+            ->andWhere('t2.deleted')->eq(0)
+            ->andWhere('t2.isTpl')->eq(0)
+            ->andWhere('t2.status')->ne('closed')
+            ->beginIF($projectID)->andWhere('t2.project')->eq($projectID)->fi()
+            ->beginIF(!$this->app->user->admin)->andWhere('t2.id')->in($this->app->user->view->sprints)->fi()
+            ->orderBy('t1.id_desc')
+            ->limit(1)
+            ->fetch('project');
+    }
+
+    /**
      * Get story pairs.
      *
      * @param  int    $productID
@@ -262,10 +288,11 @@ class storyModel extends model
      * @param  string       $storyType
      * @param  array|string $excludeStories
      * @param  object|null  $pager
+     * @param  bool         $onlyLinkable
      * @access public
      * @return array
      */
-    public function getExecutionStories(int|array $executionID = 0, int $productID = 0, string $orderBy = 't1.`order`_desc', string $browseType = 'byModule', string $param = '0', string $storyType = 'story', array|string $excludeStories = '', ?object $pager = null): array
+    public function getExecutionStories(int|array $executionID = 0, int $productID = 0, string $orderBy = 't1.`order`_desc', string $browseType = 'byModule', string $param = '0', string $storyType = 'story', array|string $excludeStories = '', ?object $pager = null, bool $onlyLinkable = false): array
     {
         if(commonModel::isTutorialMode()) return $this->loadModel('tutorial')->getExecutionStories();
 
@@ -307,7 +334,12 @@ class storyModel extends model
         $browseType = strtolower($browseType);
         if(is_string($excludeStories)) $excludeStories = array_filter(explode(',', $excludeStories));
 
+        /* 仅查询可关联的需求：激活状态，或已关闭且关闭原因为已完成。 */
+        $linkableCondition = '';
+        if($onlyLinkable) $linkableCondition = "(t2.`status` = 'active' OR (t2.`status` = 'closed' AND t2.`closedReason` = 'done'))";
+
         /* 获取需求。 */
+        if($browseType == 'bysearch' && $linkableCondition) $sqlCondition = $sqlCondition ? $sqlCondition . ' AND ' . $linkableCondition : $linkableCondition;
         if($browseType == 'bysearch') $stories = $this->storyTao->getExecutionStoriesBySearch($executionID, (int)$param, $productID, $orderBy, $storyType, $sqlCondition, $excludeStories, $pager);
         if($browseType != 'bysearch')
         {
@@ -319,6 +351,7 @@ class storyModel extends model
 
             /* 设置查询需求的公共 DAO 变量。 */
             $browseType = (!empty($browseType) and strpos('bymodule|byproduct', $browseType) !== false and $this->session->storyBrowseType) ? $this->session->storyBrowseType : $browseType;
+
             $storyDAO = $this->dao->select("DISTINCT t1.*, t2.*, t2.`path`, t2.`plan`, IF(t2.`pri` = 0, {$this->config->maxPriValue}, t2.`pri`) as `priOrder`, t3.type as `productType`, t2.version as version, " . $this->storyTao->getStageOrderSQL('t2') . " as `stageOrder`")->from(TABLE_PROJECTSTORY)->alias('t1')
                 ->leftJoin(TABLE_STORY)->alias('t2')->on('t1.story = t2.id')
                 ->leftJoin(TABLE_PRODUCT)->alias('t3')->on('t2.product = t3.id')
@@ -327,6 +360,7 @@ class storyModel extends model
                 ->andWhere('t3.deleted')->eq(0)
                 ->beginIF(strpos('withoutparent', $browseType) !== false)->andWhere('t2.`isParent`')->eq('0')->fi()
                 ->beginIF($storyType != 'all')->andWhere('t2.type')->in($storyType)->fi()
+                ->beginIF($linkableCondition)->andWhere($linkableCondition)->fi()
                 ->beginIF($sqlCondition)->andWhere($sqlCondition)->fi()
                 ->beginIF($excludeStories)->andWhere('t2.id')->notIN($excludeStories)->fi()
                 ->beginIF($this->session->storyBrowseType and strpos('changing|', $this->session->storyBrowseType) !== false)->andWhere('t2.status')->in($this->storyTao->getUnclosedStatusKeys())->fi()
@@ -542,6 +576,125 @@ class storyModel extends model
     }
 
     /**
+     * 解析需求创建时的项目和执行上下文。
+     * Resolve the project and execution context for story creation.
+     *
+     * @param  int $contextID
+     * @param  int $executionID
+     * @param  int $projectID
+     * @access public
+     * @return array|false
+     */
+    public function resolveCreateContext(int $contextID = 0, int $executionID = 0, int $projectID = 0): array|false
+    {
+        $contextObject = false;
+        if($contextID)
+        {
+            $contextObject = $this->dao->select('id,type,project,deleted')->from(TABLE_PROJECT)->where('id')->eq($contextID)->fetch();
+            if(!$contextObject || $contextObject->deleted)
+            {
+                dao::$errors['project'] = $this->lang->notFound;
+                return false;
+            }
+        }
+
+        $contextExecutionID = 0;
+        $contextProjectID   = 0;
+        if($contextObject)
+        {
+            if($contextObject->type == 'project')
+            {
+                $contextProjectID = (int)$contextObject->id;
+            }
+            elseif(in_array($contextObject->type, array('sprint', 'stage', 'kanban')))
+            {
+                $contextExecutionID = (int)$contextObject->id;
+                $contextProjectID   = (int)$contextObject->project;
+            }
+            else
+            {
+                dao::$errors['project'] = $this->lang->notFound;
+                return false;
+            }
+        }
+
+        if(!$executionID) $executionID = $contextExecutionID;
+
+        $execution = false;
+        if($executionID)
+        {
+            $execution = $this->dao->select('id,type,project,deleted')->from(TABLE_PROJECT)->where('id')->eq($executionID)->fetch();
+            if(!$execution || $execution->deleted)
+            {
+                dao::$errors['execution'] = $this->lang->notFound;
+                return false;
+            }
+
+            /* 兼容旧调用把项目ID放在executionID参数中的情况。Normalize legacy project IDs passed as execution IDs. */
+            if($execution->type == 'project')
+            {
+                if($projectID && $projectID != $executionID)
+                {
+                    dao::$errors['execution'] = $this->lang->story->errorExecutionNotInProject;
+                    return false;
+                }
+                if($contextProjectID && $contextProjectID != $executionID)
+                {
+                    dao::$errors['execution'] = $this->lang->story->errorExecutionNotInProject;
+                    return false;
+                }
+                $projectID   = (int)$executionID;
+                $executionID = 0;
+            }
+            elseif(in_array($execution->type, array('sprint', 'stage', 'kanban')))
+            {
+                $parentProjectID = (int)$execution->project;
+                if($projectID && $projectID != $parentProjectID)
+                {
+                    dao::$errors['execution'] = $this->lang->story->errorExecutionNotInProject;
+                    return false;
+                }
+                if($contextProjectID && $contextProjectID != $parentProjectID)
+                {
+                    dao::$errors['execution'] = $this->lang->story->errorExecutionNotInProject;
+                    return false;
+                }
+
+                if(!$projectID && in_array($this->config->systemMode, array('ALM', 'PLM'))) $projectID = $parentProjectID;
+            }
+            else
+            {
+                dao::$errors['execution'] = $this->lang->notFound;
+                return false;
+            }
+        }
+        elseif($projectID && $contextProjectID && $projectID != $contextProjectID)
+        {
+            dao::$errors['project'] = $this->lang->story->errorProjectContextMismatch;
+            return false;
+        }
+
+        if(!$projectID && !$executionID) $projectID = $contextProjectID;
+        if($projectID)
+        {
+            $project = $this->dao->select('id,type,deleted')->from(TABLE_PROJECT)->where('id')->eq($projectID)->fetch();
+            if(!$project || $project->deleted || $project->type != 'project')
+            {
+                dao::$errors['project'] = $this->lang->notFound;
+                return false;
+            }
+        }
+
+        $resolvedContextID = $executionID;
+        if(!$resolvedContextID) $resolvedContextID = $contextProjectID ?: $projectID;
+        return array(
+            'contextID'   => $resolvedContextID,
+            'executionID' => $executionID,
+            'projectID'   => $projectID
+        );
+    }
+
+    /**
      * Create a story.
      *
      * @param  object $story
@@ -549,13 +702,34 @@ class storyModel extends model
      * @param  int    $bugID
      * @param  string $extra
      * @param  int    $todoID
+     * @param  int    $projectID
+     * @param  array|null $context
      *
      * @access public
      * @return int|false the id of the created story or false when error.
      */
-    public function create(object $story, int $executionID = 0, int $bugID = 0, string $extra = '', int $todoID = 0): int|false
+    public function create(object $story, int $executionID = 0, int $bugID = 0, string $extra = '', int $todoID = 0, int $projectID = 0, ?array $context = null): int|false
     {
         if(commonModel::isTutorialMode()) return false;
+
+        if($context === null)
+        {
+            $context = array('contextID' => 0, 'executionID' => 0, 'projectID' => 0);
+            if($executionID || $projectID)
+            {
+                $context = $this->resolveCreateContext($executionID ?: $projectID, $executionID, $projectID);
+                if(!$context) return false;
+            }
+        }
+
+        if(!isset($context['contextID'], $context['executionID'], $context['projectID']))
+        {
+            dao::$errors['context'] = $this->lang->story->errorInvalidCreateContext;
+            return false;
+        }
+
+        $executionID = (int)$context['executionID'];
+        $projectID   = (int)$context['projectID'];
 
         if(isset($story->estimate)) $story->estimate = round((float)$story->estimate, 2);
         $storyID = $this->storyTao->doCreateStory($story);
@@ -580,7 +754,7 @@ class storyModel extends model
         $storyFromID = isset($extraList['fromID']) ? $extraList['fromID'] : '';
         $extra       = $bugID == 0 ? $storyFromID : $bugID;
 
-        if($executionID) $this->storyTao->linkToExecutionForCreate($executionID, $storyID, $story, (string)$extra);
+        if($executionID || $projectID) $this->storyTao->linkToExecutionForCreate($executionID, $storyID, $story, (string)$extra, $projectID);
         if($bugID)       $this->storyTao->closeBugWhenToStory($bugID, $storyID);
         if(!empty($story->reviewer)) $this->storyTao->doCreateReviewer($storyID, $story->reviewer);
         if(!empty($story->parent))
@@ -640,13 +814,32 @@ class storyModel extends model
      * @param  int    $bugID
      * @param  string $extra
      * @param  int    $todoID
+     * @param  int    $projectID
+     * @param  array|null $context
      *
      * @access public
      * @return int|false
      */
-    public function createTwins(object $storyData, int $objectID, int $bugID, string $extra = '', int $todoID = 0): int|false
+    public function createTwins(object $storyData, int $objectID, int $bugID, string $extra = '', int $todoID = 0, int $projectID = 0, ?array $context = null): int|false
     {
-        if(empty($storyData->branches)) return $this->create($storyData, $objectID, $bugID, $extra, $todoID);
+        if(commonModel::isTutorialMode()) return false;
+
+        if($context === null)
+        {
+            $context = array('contextID' => 0, 'executionID' => 0, 'projectID' => 0);
+            if($objectID || $projectID)
+            {
+                $context = $this->resolveCreateContext($objectID ?: $projectID, $objectID, $projectID);
+                if(!$context) return false;
+            }
+        }
+
+        if(!isset($context['contextID'], $context['executionID'], $context['projectID']))
+        {
+            dao::$errors['context'] = $this->lang->story->errorInvalidCreateContext;
+            return false;
+        }
+        if(empty($storyData->branches)) return $this->create($storyData, 0, $bugID, $extra, $todoID, 0, $context);
 
         $storyIdList = array();
         $mainStoryID = 0;
@@ -659,7 +852,8 @@ class storyModel extends model
             $storyData->module = $storyData->modules[$key];
             $storyData->plan   = isset($storyData->plans[$key]) ? $storyData->plans[$key] : 0;
 
-            $storyID = $this->create($storyData, $objectID, $bugID, $extra, $todoID);
+            $storyID = $this->create($storyData, 0, $bugID, $extra, $todoID, 0, $context);
+            if(!$storyID) return false;
             $storyIdList[$storyID] = $storyID;
             if(empty($mainStoryID)) $mainStoryID = $storyID;
         }
@@ -982,6 +1176,8 @@ class storyModel extends model
         unset($oldStory->parent, $story->parent);
         if($this->config->edition != 'open' && $oldStory->feedback) $this->loadModel('feedback')->updateStatus('story', $oldStory->feedback, $story->status, $oldStory->status, $storyID);
 
+        $oldReviewersForHistory = $this->getReviewerPairs($storyID, $oldStory->version);
+        $oldReviewersForHistory = !empty($oldReviewersForHistory) ? implode(',', array_keys($oldReviewersForHistory)) : $oldStory->prevReviewers;
         if(!empty($story->reviewer))
         {
             if(strpos(',draft,changing,', ",{$oldStory->status},") !== false && $story->status == 'reviewing') $this->dao->delete()->from(TABLE_STORYREVIEW)->where('story')->eq($storyID)->andWhere('version')->eq($oldStory->version)->exec();
@@ -992,7 +1188,7 @@ class storyModel extends model
             if($story->reviewers != $oldStory->reviewers)
             {
                 $oldStatus = $story->status;
-                $this->doUpdateReviewer($storyID, $story);
+                $this->doUpdateReviewer($storyID, $story, $oldStory);
                 if($story->status != $oldStatus) $this->dao->update(TABLE_STORY)->set('status')->eq($story->status)->where('id')->eq($storyID)->exec();
                 if($story->status == 'active')   $story->finalResult = $story->status;
             }
@@ -1002,6 +1198,11 @@ class storyModel extends model
             $this->dao->delete()->from(TABLE_STORYREVIEW)->where('story')->eq($storyID)->andWhere('version')->eq($oldStory->version)->exec(); // 勾选了不需要评审，要将评审人删除。
         }
 
+        if(isset($story->reviewer))
+        {
+            $oldStory->reviewers = $oldReviewersForHistory;
+            $story->reviewers    = implode(',', array_filter($story->reviewer));
+        }
         unset($story->prevReviewers);
 
         $story   = $this->loadModel('file')->replaceImgURL($story, 'spec,verify');
@@ -1042,6 +1243,9 @@ class storyModel extends model
         if(isset($story->closedReason) and $story->closedReason == 'done') $this->loadModel('score')->create('story', 'close');
         if(!empty($oldStory->twins)) $this->syncTwins($oldStory->id, $oldStory->twins, $changes, 'Edited');
 
+        /* 重复目标或关闭原因变更时同步「重复」关联对象。*/
+        $duplicateID = isset($story->closedReason) && $story->closedReason == 'duplicate' ? (int)zget($story, 'duplicateStory', 0) : 0;
+        if($duplicateID || $oldStory->closedReason == 'duplicate') $this->loadModel('custom')->syncDuplicateRelation($oldStory->type, $storyID, $duplicateID);
         return !empty($actionID) ? $actionID : false;
     }
 
@@ -1298,6 +1502,10 @@ class storyModel extends model
                 $feedbacks[$oldStory->feedback] = $oldStory->feedback;
                 $this->loadModel('feedback')->updateStatus('story', $oldStory->feedback, $story->status, $oldStory->status, $storyID);
             }
+
+            /* 重复目标或关闭原因变更时同步「重复」关联对象。*/
+            $duplicateID = isset($story->closedReason) && $story->closedReason == 'duplicate' ? (int)zget($story, 'duplicateStory', 0) : 0;
+            if($duplicateID || $oldStory->closedReason == 'duplicate') $this->loadModel('custom')->syncDuplicateRelation($oldStory->type, $storyID, $duplicateID);
         }
 
         $this->loadModel('score')->create('ajax', 'batchEdit');
@@ -1366,6 +1574,8 @@ class storyModel extends model
 
         if(!empty($oldStory->twins)) $this->syncTwins($oldStory->id, $oldStory->twins, $changes, 'Reviewed');
 
+        /* 驳回为重复时建立「重复」关联对象。*/
+        if(isset($story->closedReason) && $story->closedReason == 'duplicate') $this->loadModel('custom')->syncDuplicateRelation($oldStory->type, $storyID, (int)zget($story, 'duplicateStory', 0));
         return true;
     }
 
@@ -1486,8 +1696,9 @@ class storyModel extends model
         $twinsIdList = $storyID . ($oldStory->twins ? ",{$oldStory->twins}" : '');
 
         $story = new stdclass();
-        $story->status = $isChanged ? 'changing' : 'draft';
-        $this->dao->update(TABLE_STORY)->set('status')->eq($story->status)->where('id')->in($twinsIdList)->exec();
+        $story->status     = $isChanged ? 'changing' : 'draft';
+        $story->reviewedBy = '';
+        $this->dao->update(TABLE_STORY)->data($story)->where('id')->in($twinsIdList)->exec();
 
         $this->dao->delete()->from(TABLE_STORYREVIEW)->where('story')->in($twinsIdList)->andWhere('version')->eq($oldStory->version)->exec();
 
@@ -1508,7 +1719,7 @@ class storyModel extends model
         if(empty($oldStory)) return;
 
         /* Update story title and version and status. */
-        $twinsIdList = $storyID . ($oldStory->twins ? ",{$oldStory->twins}" : '');
+        $twinsIdList = $storyID . ($oldStory->twins ? ',' . trim($oldStory->twins, ',') : '');
         $titleList   = $this->dao->select('story,title')->from(TABLE_STORYSPEC)->where('story')->in($twinsIdList)->andWHere('version')->eq($oldStory->version - 1)->fetchAll('story');
 
         foreach(explode(',', $twinsIdList) as $twinID)
@@ -1684,6 +1895,7 @@ class storyModel extends model
             ->exec();
         if(dao::isError()) return false;
 
+        if($this->config->vision == 'lite') unset($story->stage);
         $changes = common::createChanges($oldStory, $story);
         if($changes && empty($postData->retractedReason))
         {
@@ -1712,6 +1924,9 @@ class storyModel extends model
             if(!dao::isError()) $this->loadModel('action')->create('story', $storyID, 'relieved');
         }
         if(!empty($oldStory->twins) and empty($postData->closeSync)) $this->syncTwins($storyID, $oldStory->twins, $changes, 'Closed');
+
+        /* 关闭原因是重复时建立「重复」关联对象。*/
+        if(!empty($story->closedReason) && $story->closedReason == 'duplicate') $this->loadModel('custom')->syncDuplicateRelation($oldStory->type, $storyID, (int)zget($story, 'duplicateStory', 0));
         return $changes;
     }
 
@@ -1771,6 +1986,9 @@ class storyModel extends model
             }
 
             $this->loadModel('score')->create('story', 'close', $storyID);
+
+            /* 关闭原因是重复时建立「重复」关联对象。*/
+            if(!empty($story->closedReason) && $story->closedReason == 'duplicate') $this->loadModel('custom')->syncDuplicateRelation($oldStory->type, $storyID, (int)zget($story, 'duplicateStory', 0));
         }
         return true;
     }
@@ -2195,6 +2413,7 @@ class storyModel extends model
 
             /* Add for record released date. */
             if($story->stage == 'released') $story->releasedDate = $now;
+            if($oldStory->stage != 'verified' && $story->stage == 'verified') $story->verifiedDate = helper::now();
 
             $this->dao->update(TABLE_STORY)->data($story)->autoCheck()->where('id')->eq((int)$storyID)->exec();
             $this->dao->update(TABLE_STORYSTAGE)->set('stage')->eq($stage)->set('`stagedBy`')->eq($account)->where('story')->eq((int)$storyID)->exec();
@@ -2383,6 +2602,9 @@ class storyModel extends model
         if(!empty($oldStory->twins)) $this->syncTwins($storyID, $oldStory->twins, $changes, 'Activated');
         if($this->config->edition != 'open' && $oldStory->feedback) $this->loadModel('feedback')->updateStatus('story', $oldStory->feedback, $story->status, $oldStory->status, $storyID);
 
+        /* 激活后不再是重复，清掉自动建立的「重复」关联对象。*/
+        if($oldStory->closedReason == 'duplicate') $this->loadModel('custom')->syncDuplicateRelation($oldStory->type, $storyID, 0);
+
         if($this->config->edition == 'ipd' and $oldStory->demand)
         {
             $this->loadModel('demand')->changeDemandStatus($oldStory->demand, '0', true);
@@ -2420,10 +2642,9 @@ class storyModel extends model
         $oldStages = $this->dao->select('*')->from(TABLE_STORYSTAGE)->where('story')->eq($storyID)->fetchAll('branch');
         $this->dao->delete()->from(TABLE_STORYSTAGE)->where('story')->eq($storyID)->exec();
 
-        /* 手动设置了阶段，就不需要自动计算阶段了。 */
-        $product   = $this->dao->findById($story->product)->from(TABLE_PRODUCT)->fetch();
-        $hasBranch = ($product and $product->type != 'normal' and empty($story->branch));
-        if (!empty($story->stagedBy) and $story->status != 'closed') return true;
+        $product     = $this->dao->findById($story->product)->from(TABLE_PRODUCT)->fetch();
+        $hasBranch   = ($product and $product->type != 'normal' and empty($story->branch));
+        $manualStage = (!empty($story->stagedBy) and $story->status != 'closed') ? $story->stage : '';
 
         /* 获取需求关联的分支和项目。 */
         list($linkedBranches, $linkedProjects) = $this->storyTao->getLinkedBranchesAndProjects($storyID);
@@ -2443,7 +2664,7 @@ class storyModel extends model
         $stages   = $this->storyTao->computeStagesByTasks($storyID, $taskStat, $stages, $linkedProjects);
         $stages   = $this->storyTao->computeStagesByRelease($storyID, $stages);
 
-        $this->storyTao->updateStage($storyID, $stages, $oldStages, $linkedProjects, $trigger, $oldStage);
+        $this->storyTao->updateStage($storyID, $stages, $oldStages, $linkedProjects, $trigger, $oldStage, $manualStage);
         return true;
     }
 
@@ -2460,6 +2681,7 @@ class storyModel extends model
      */
     public function createStageChangeAction(int $storyID, string $oldStage, string $newStage, array $trigger): void
     {
+        if($this->config->vision == 'lite') return;
         if($oldStage == $newStage) return;
         if(empty($trigger['type'])) return;
 
@@ -2912,10 +3134,11 @@ class storyModel extends model
      * @param  string      $excludeStories
      * @param  string      $excludeStatus
      * @param  object      $pager
+     * @param  bool        $onlyLinkable
      * @access public
      * @return array
      */
-    public function getBySearch(int|string $productID, int|string $branch = '', int $queryID = 0, string $orderBy = '', int|array $executionID = 0, string $type = 'story', array|string $excludeStories = '', string $excludeStatus = '', ?object $pager = null): array
+    public function getBySearch(int|string $productID, int|string $branch = '', int $queryID = 0, string $orderBy = '', int|array $executionID = 0, string $type = 'story', array|string $excludeStories = '', string $excludeStatus = '', ?object $pager = null, bool $onlyLinkable = false): array
     {
         $this->loadModel('product');
         $executionID = empty($executionID) ? 0 : $executionID;
@@ -2962,6 +3185,8 @@ class storyModel extends model
         if($excludeStatus) $storyQuery = $storyQuery . ' AND `status` NOT ' . helper::dbIN($excludeStatus);
         if($this->app->moduleName == 'productplan') $storyQuery .= " AND `status` NOT IN ('closed') AND `parent` >= 0 ";
         if(in_array($this->app->rawModule, array('build', 'release', 'projectrelease')) && $this->app->rawMethod == 'linkstory') $storyQuery .= " AND `parent` != '-1'";
+        if($onlyLinkable) $storyQuery .= " AND (`status` = 'active' OR (`status` = 'closed' AND `closedReason` = 'done'))";
+
         $allBranch = "`branch` = 'all'";
         if(!empty($executionID))
         {
@@ -4940,12 +5165,13 @@ class storyModel extends model
      *
      * @param  int       $storyID
      * @param  object    $story
+     * @param  object    $oldStory
      * @access protected
      * @return void
      */
-    public function doUpdateReviewer(int $storyID, object $story): void
+    public function doUpdateReviewer(int $storyID, object $story, ?object $oldStory = null): void
     {
-        $oldStory = $this->fetchByID($storyID);
+        $oldStory = !empty($oldStory) ? $oldStory : $this->fetchByID($storyID);
         if(empty($oldStory)) return;
 
         $oldReviewer  = $this->getReviewerPairs($storyID, $oldStory->version);
@@ -4986,6 +5212,7 @@ class storyModel extends model
             {
                 foreach($twins as $twinID)
                 {
+                    if($twinID == $storyID) continue;
                     $reviewData->story = $twinID;
                     $this->dao->insert(TABLE_STORYREVIEW)->data($reviewData)->exec();
                 }
@@ -5827,5 +6054,24 @@ class storyModel extends model
             ->andWhere('t1.repo')->eq($repoID)
             ->andWhere('t3.id')->notNULL()
             ->fetchGroup('revision', 'id');
+    }
+
+    /**
+     * 需求父需求变更时，更新子需求的父版本号。
+     * Update child story parent version when parent story changed.
+     *
+     * @param  int    $storyID
+     * @param  int    $parentID
+     * @access public
+     * @return bool
+     */
+    public function processStoryChange(int $storyID = 0, int $parentID = 0): bool
+    {
+        if(empty($storyID) || empty($parentID)) return true;
+        $parent = $this->fetchByID($parentID);
+
+        $this->dao->update(TABLE_STORY)->set('`parentVersion`')->eq($parent->version)->where('id')->eq($storyID)->exec();
+        $this->loadModel('action')->create('story', $storyID, 'confirmStoryChange', '', "{$parent->type}|{$parentID}");
+        return !dao::isError();
     }
 }

@@ -44,7 +44,19 @@ featureBar
     div(searchToggle(set::module('pipelineexec'), set::open($type == 'bySearch')))
 );
 if(isset($config->pipeline->execution->dtable->fieldList['repo'])) $config->pipeline->execution->dtable->fieldList['repo']['map'] = $repos;
-$config->pipeline->execution->dtable->fieldList['actions']['list']['view']['url'] = array('module' => 'pipeline', 'method' => 'execview', 'params' => "id={id}&spaceID={$spaceID}&repoID={$repoID}&type={$type}");
+$canViewExecution = hasPriv('pipeline', 'execView');
+if($canViewExecution)
+{
+    $execViewUrl = array('module' => 'pipeline', 'method' => 'execview', 'params' => "id={id}&spaceID={$spaceID}&repoID={$repoID}&type={$type}");
+    $config->pipeline->execution->dtable->fieldList['actions']['list']['view']['url'] = $execViewUrl;
+    $config->pipeline->execution->dtable->fieldList['name']['link'] = $execViewUrl;
+}
+else
+{
+    unset($config->pipeline->execution->dtable->fieldList['name']['link']);
+    unset($config->pipeline->execution->dtable->fieldList['actions']['list']['view']);
+    $config->pipeline->execution->dtable->fieldList['actions']['menu'] = array_values(array_diff($config->pipeline->execution->dtable->fieldList['actions']['menu'], array('view')));
+}
 $tableData = initTableData($executionList, $config->pipeline->execution->dtable->fieldList, $this->pipeline);
 if(!$canCancel)
 {

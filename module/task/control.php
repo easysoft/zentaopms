@@ -52,9 +52,11 @@ class task extends control
          * 项目创建任务时，无执行项目自动使用内部默认执行；有执行项目必须传 executionID。
          * When creating a project task, automatically use the internal default execution for a no-execution project, and require executionID for a project with executions.
          */
-        if(empty($executionID) && !empty($this->post->project))
+        $routeProjectID = isset($this->app->routeData['project']) ? (int)$this->app->routeData['project'] : 0;
+        $projectID      = (int)($this->post->project ?: $routeProjectID);
+        if(empty($executionID) && $projectID)
         {
-            $project = $this->project->getByID($this->post->project);
+            $project = $this->project->getByID($projectID);
             if(empty($project->multiple))
             {
                 $executionID = $this->execution->getNoMultipleID($project->id);
@@ -63,6 +65,14 @@ class task extends control
             {
                 return $this->sendError('Need execution id.');
             }
+        }
+
+        if(empty($executionID) && $storyID > 0)
+        {
+            $executionID = $this->story->getLatestExecutionID($storyID);
+            $execution   = $this->execution->getByID($executionID);
+            $canModify   = !empty($execution) && common::canModify('execution', $execution);
+            if(!$canModify || !$this->execution->checkPriv($executionID) || $this->taskZen->isLimitedInExecution($executionID)) $executionID = 0;
         }
 
         $this->session->set('executionStoryList', $this->app->getURI(true), 'execution');
@@ -264,6 +274,7 @@ class task extends control
         {
             /* Batch edit tasks. */
             $taskData = form::batchData()->get();
+            if(!empty($taskData) && !$this->task->checkPrivList(array_keys($taskData))) return $this->sendError($this->lang->execution->accessDenied, $this->createLink('execution', 'all'));
             $oldTasks = $taskData ? $this->task->getByIdList(array_keys($taskData)) : array();
             $taskData = $this->taskZen->buildTasksForBatchEdit($taskData, $oldTasks);
             if(dao::isError()) return $this->send(array('result' => 'fail', 'message' => dao::getError()));
@@ -284,6 +295,7 @@ class task extends control
             $url = !empty($this->session->taskList) ? $this->session->taskList : $this->createLink('execution', 'all');
             $this->locate($url);
         }
+        if(!$this->task->checkPrivList((array)$this->post->taskIdList)) return $this->sendError($this->lang->execution->accessDenied, $this->createLink('execution', 'all'));
 
         if($this->app->tab == 'my' && $this->config->vision == 'rnd')
         {
@@ -333,6 +345,8 @@ class task extends control
             return $this->send($response);
         }
 
+        if(!empty($task->rawStatus)) $task->status = $task->rawStatus;
+
         $this->view->task  = $task;
         $this->view->title = $this->view->execution->name . $this->lang->hyphen . $this->lang->task->assign;
         $this->taskZen->buildUsersAndMembersToForm($executionID, $taskID);
@@ -352,6 +366,7 @@ class task extends control
         if($this->post->taskIdList)
         {
             $taskIdList = array_unique($this->post->taskIdList);
+            if(!$this->task->checkPrivList($taskIdList)) return $this->sendError($this->lang->execution->accessDenied, $this->createLink('execution', 'all'));
             $this->task->batchChangeModule($taskIdList, $moduleID);
 
             if(!dao::isError()) $this->loadModel('score')->create('ajax', 'batchOther');
@@ -375,7 +390,9 @@ class task extends control
     {
         if($this->post->taskIdList)
         {
-            $taskData = $this->taskZen->buildTasksForBatchAssignTo($this->post->taskIdList, $assignedTo);
+            $taskIdList = (array)$this->post->taskIdList;
+            if(!$this->task->checkPrivList($taskIdList)) return $this->sendError($this->lang->execution->accessDenied, $this->createLink('execution', 'all'));
+            $taskData = $this->taskZen->buildTasksForBatchAssignTo($taskIdList, $assignedTo);
             foreach($taskData as $task)
             {
                 $this->task->assign($task);
@@ -406,7 +423,7 @@ class task extends control
 
         /* 为视图设置常用的公共变量和设置菜单为任务所属执行. Set common variables to view and set menu to the execution of the task. */
         $this->session->project = $task->project;
-        $this->taskZen->commonAction($taskID, $vision = 'all');
+        $this->taskZen->commonAction($taskID, $vision = 'all', true);
 
         $this->session->set('executionList', $this->app->getURI(true), 'execution'); // This allow get var of session as `$_SESSION['app-execution']['executionList']`.
 
@@ -468,6 +485,7 @@ class task extends control
      */
     public function confirmStoryChange(int $taskID)
     {
+        if(!$this->task->checkPriv($taskID)) return $this->sendError($this->lang->execution->accessDenied, $this->createLink('execution', 'all'));
         $this->task->confirmStoryChange($taskID);
         $message = $this->executeHooks($taskID);
 
@@ -565,6 +583,65 @@ class task extends control
         }
 
         $this->taskZen->buildRecordForm($taskID, $from, $orderBy);
+    }
+
+    /**
+     * 批量记录工时。
+     * Batch record workhour.
+     *
+     * @param  int    $executionID
+     * @access public
+     * @return void
+     */
+    public function batchRecordWorkhour(int $executionID = 0)
+    {
+        if($this->post->consumed)
+        {
+            /* 构造批量记录工时的数据。 Build the workhour data to batch record. */
+            $workhourList = form::batchData($this->config->task->form->batchRecordWorkhour)->get();
+            if(dao::isError()) return $this->send(array('result' => 'fail', 'message' => dao::getError()));
+
+            foreach($workhourList as $taskID => $workhour)
+            {
+                if(empty($workhour->work) && empty($workhour->consumed) && empty($workhour->left)) unset($workhourList[$taskID]);
+            }
+            if(empty($workhourList)) return $this->send(array('result' => 'fail', 'message' => $this->lang->task->error->consumedThisTime));
+            if(!$this->task->checkPrivList(array_keys($workhourList))) return $this->sendError($this->lang->execution->accessDenied, $this->createLink('execution', 'all'));
+
+            $this->task->batchRecordWorkhour($workhourList);
+            if(dao::isError()) return $this->send(array('result' => 'fail', 'message' => dao::getError()));
+
+            return $this->send(array('result' => 'success', 'message' => $this->lang->saveSuccess, 'load' => true, 'closeModal' => true));
+        }
+
+        $taskIdList = (array)$this->post->taskIdList;
+        if(!$this->task->checkPrivList($taskIdList)) return $this->sendError($this->lang->execution->accessDenied, $this->createLink('execution', 'all'));
+        $tasks     = $this->task->getByIdList($taskIdList);
+        $taskTeams = $this->task->getTeamMembersByIdList($taskIdList);
+
+        $canRecordTasks = array();
+        $filtered       = false;
+        foreach($tasks as $taskID => $task)
+        {
+            $task->team = zget($taskTeams, $taskID, array());
+
+            /* 父任务、未指派给当前用户的多人任务不能记录工时。 Parent tasks and multi-user tasks not assigned to the current user cannot record workhour. */
+            if($task->isParent || !$this->task->canOperateEffort($task))
+            {
+                $filtered = true;
+                continue;
+            }
+
+            unset($task->consumed);
+            unset($task->left);
+            $canRecordTasks[$taskID] = $task;
+        }
+
+        $this->view->tasks       = $canRecordTasks;
+        $this->view->filtered    = $filtered;
+        $this->view->executionID = $executionID;
+
+        $this->display();
     }
 
     /**
@@ -902,6 +979,7 @@ class task extends control
         if($taskIdList) $taskIdList = array_filter(array_unique($taskIdList));
         if($taskIdList)
         {
+            if(!$this->task->checkPrivList($taskIdList)) return $this->sendError($this->lang->execution->accessDenied, $this->createLink('execution', 'all'));
             foreach($taskIdList as $taskID)
             {
                 $task = $this->task->fetchById((int)$taskID);
@@ -927,6 +1005,7 @@ class task extends control
     {
         $skipTasks  = array();
         $taskIdList = $this->post->taskIdList ? array_unique($this->post->taskIdList) : array();
+        if(!empty($taskIdList) && !$this->task->checkPrivList($taskIdList)) return $this->sendError($this->lang->execution->accessDenied, $this->createLink('execution', 'all'));
         $taskList   = $this->task->getByIdList($taskIdList);
 
         if($confirm == 'no')
@@ -1070,7 +1149,9 @@ class task extends control
      */
     public function delete(int $taskID, string $from = '')
     {
+        if(!$this->task->checkPriv($taskID)) return $this->sendError($this->lang->execution->accessDenied, $this->createLink('execution', 'all'));
         $task = $this->task->fetchByID($taskID);
+        if(!$task) return $this->send(array('result' => 'fail', 'message' => $this->lang->notFound));
 
         /* 如果是父任务，先删除所有子任务 */
         if($task->isParent)
@@ -1164,6 +1245,25 @@ class task extends control
     }
 
     /**
+     * AJAX：获取执行的父任务候选列表。
+     * AJAX: return parent task options of an execution.
+     *
+     * @param  int    $executionID
+     * @param  int    $taskID
+     * @access public
+     * @return string
+     */
+    public function ajaxGetParentTasks(int $executionID, int $taskID = 0)
+    {
+        if(!$executionID) return print(json_encode(array()));
+        if(!$this->execution->checkPriv($executionID)) return $this->send(array('result' => 'fail', 'message' => $this->lang->error->accessDenied));
+
+        $taskPairs = $this->task->getParentTaskPairs($executionID, '', $taskID);
+
+        return print(json_encode($this->task->addTaskLabel($taskPairs)));
+    }
+
+    /**
      * 禅道客户端获取任务动态。
      * AJAX: get the actions of a task. for web app.
      *
@@ -1189,6 +1289,7 @@ class task extends control
     public function report(int $executionID, string $browseType = 'all', string $chartType = 'default')
     {
         $this->loadModel('report');
+        $this->taskZen->applyEffortDayReportLang();
         $this->view->charts = array();
         $this->execution->setMenu($executionID);
 
@@ -1425,10 +1526,12 @@ class task extends control
     public function ajaxGetTaskEstStartedAndDeadline(int $taskID)
     {
         $task = $this->task->fetchById($taskID);
+        $estStarted               = !empty($task) && !helper::isZeroDate($task->estStarted) ? $task->estStarted : '';
+        $deadline                 = !empty($task) && !helper::isZeroDate($task->deadline)   ? $task->deadline   : '';
         $overParentEstStartedLang = !empty($task) ? sprintf($this->lang->task->overParentEsStarted, $task->estStarted) : '';
-        $overParentDeadlineLang   = !empty($task) ? sprintf($this->lang->task->overParentDeadline, $task->deadline) : '';
+        $overParentDeadlineLang   = !empty($task) ? sprintf($this->lang->task->overParentDeadline, $task->deadline)    : '';
 
-        return print(json_encode(array('estStarted' => $task->estStarted, 'deadline' => $task->deadline, 'overParentEstStartedLang' => $overParentEstStartedLang, 'overParentDeadlineLang' => $overParentDeadlineLang)));
+        return print(json_encode(array('estStarted' => $estStarted, 'deadline' => $deadline, 'overParentEstStartedLang' => $overParentEstStartedLang, 'overParentDeadlineLang' => $overParentDeadlineLang)));
     }
 
     /**
@@ -1455,5 +1558,62 @@ class task extends control
     public function unlinkBranch()
     {
         return print($this->fetch('repo', 'unlinkBranch'));
+    }
+
+    /**
+     * 批量确认需求变更。
+     * Batch confirm story change.
+     *
+     * @param  string $skipTask
+     * @access public
+     * @return void
+     */
+    public function batchConfirmStoryChange(string $skipTask = 'no')
+    {
+        $taskIdList = $this->post->taskIdList ? array_unique($this->post->taskIdList) : array();
+        if(!empty($taskIdList) && !$this->task->checkPrivList($taskIdList)) return $this->sendError($this->lang->execution->accessDenied, $this->createLink('execution', 'all'));
+
+        if($skipTask == 'no')
+        {
+            $taskList  = $this->task->getNeedConfirmList($taskIdList);
+            $skipTasks = '';
+
+            /* 判断当前用户是否有权限确认需求变更。*/
+            foreach($taskList as $taskID => $task)
+            {
+                if($task->mode != 'multi' && !empty($task->assignedTo) && $task->assignedTo != $this->app->user->account)
+                {
+                    $skipTasks .= "#{$taskID}、";
+                    unset($taskList[$taskID]);
+                }
+
+                if($task->mode == 'multi' && !empty($task->team))
+                {
+                    $taskMembers = !empty($task->team) ? array_column($task->team, 'account') : array();
+                    if(!in_array($this->app->user->account, $taskMembers))
+                    {
+                        $skipTasks .= "#{$taskID}、";
+                        unset($taskList[$taskID]);
+                    }
+                }
+            }
+
+            /* 如果有无法确认需求变更的任务，则提示。*/
+            $skipTasks = trim($skipTasks, '、');
+            $message   = sprintf($this->lang->task->skipConfirmStoryChange, $skipTasks);
+            $callback  = "zui.Modal.alert({message: '{$message}', closeBtn: false})";
+            if(!empty($taskList))
+            {
+                $data['url']  = $this->createLink('task', 'batchConfirmStoryChange', 'skipTask=yes');
+                $data['data'] = array('taskIdList[]' => array_keys($taskList));
+                $data         = json_encode($data);
+                $callback    .= ".then((res) => {if(res) $.ajaxSubmit($data);})";
+            }
+            if(!empty($skipTasks)) return $this->send(array('result' => 'fail', 'callback' => "$callback;"));
+            if(empty($taskList)) return $this->send(array('result' => 'success', 'load' => true, 'message' => $this->lang->saveSuccess));
+        }
+
+        foreach($taskIdList as $taskID) $this->task->confirmStoryChange((int)$taskID);
+        return $this->send(array('result' => 'success', 'load' => true, 'message' => $this->lang->saveSuccess));
     }
 }

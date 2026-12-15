@@ -9,7 +9,7 @@ $config->repo->dtable->fieldList['id']['type']  = 'id';
 
 $config->repo->dtable->fieldList['name']['name']  = 'name';
 $config->repo->dtable->fieldList['name']['title'] = $lang->repo->name;
-$config->repo->dtable->fieldList['name']['type']  = 'title';
+$config->repo->dtable->fieldList['name']['type']  = 'shortTitle';
 $config->repo->dtable->fieldList['name']['hint']  = '{desc}';
 
 $config->repo->dtable->fieldList['space']['name']     = 'spaceID';
@@ -36,6 +36,12 @@ $config->repo->dtable->fieldList['acl']['sortType'] = false;
 $config->repo->dtable->fieldList['acl']['width']    = '136';
 $config->repo->dtable->fieldList['acl']['hint']     = true;
 $config->repo->dtable->fieldList['acl']['map']      = $lang->repo->showAclList;
+
+$config->repo->dtable->fieldList['desc']['name']     = 'desc';
+$config->repo->dtable->fieldList['desc']['title']    = $lang->repo->desc;
+$config->repo->dtable->fieldList['desc']['type']     = 'desc';
+$config->repo->dtable->fieldList['desc']['sortType'] = false;
+$config->repo->dtable->fieldList['desc']['hint']     = true;
 
 $config->repo->dtable->fieldList['path']['name']  = 'codePath';
 $config->repo->dtable->fieldList['path']['title'] = $lang->repo->path;

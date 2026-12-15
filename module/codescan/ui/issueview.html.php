@@ -11,7 +11,9 @@ declare(strict_types=1);
 namespace zin;
 jsVar('codescanLang', $lang->codescan);
 $app->loadLang('bug');
-if(!empty($repoID)) dropmenu(set::objectID($repoID), set::tab('repo'));
+$isInModal   = isInModal();
+if($isInModal) set::size('xl');
+if(!$isInModal && !empty($repoID)) dropmenu(set::objectID($repoID), set::tab('repo'));
 $canViewRule = hasPriv('codescan', 'view');
 $canViewBug  = hasPriv('bug', 'view');
 
@@ -34,6 +36,7 @@ if(!empty($fileIssueList))
                 $fileIssue->id == $issueID ? setClass('secondary-pale') : null,
                 set('data-id', $fileIssue->id),
                 set('data-url', inLink('issueview', "issueID={$fileIssue->id}&repoID={$issueRepoID}")),
+                $isInModal ? setData('load', 'modal') : null,
                 div
                 (
                     p
@@ -56,17 +59,19 @@ if(!empty($issue->payload->snippet))
     $startCol = strlen($matches[0]) + 1;
 }
 
-$ruleContent = common::checkNotCN() ? zget($rule, 'contentEn') : zget($rule, 'content');
+$ruleContent    = common::checkNotCN() ? zget($rule, 'contentEn') : zget($rule, 'content');
+$issueCommit    = $issue->payload->location->commit ?? null;
+$hasIssueCommit = is_object($issueCommit) && !empty($issueCommit->commit_short_id);
 
 detailHeader
 (
     to::prefix
     (
-        backBtn
+        $isInModal ? null : backBtn
         (
             set::icon('back'),
             set::type('secondary'),
-            set::back('codescan-issue,codescan-taskview'),
+            set::back('codescan-issue,codescan-taskview,ppm-view'),
             $lang->goback
         ),
         label(setClass('flex-none'), $issue->id),
@@ -79,12 +84,12 @@ detailHeader
     )
 );
 
-div
+detailBody
 (
+    setID('issueDetailBody'),
     sectionList
     (
         setID('basicInfo'),
-        setClass('border-r'),
         set::title($lang->basicInfo),
         div
         (
@@ -129,7 +134,7 @@ div
                     ) : null
                 )
             ),
-            empty($issue->payload) && empty($issue->payload->location && empty($issue->payload->location->commit)) ? null : div
+            !$hasIssueCommit ? null : div
             (
                 setClass('flex-none'),
                 h::table
@@ -146,14 +151,14 @@ div
                     ),
                     h::tr
                     (
-                        h::td(zget($users, zget($issue->payload->location->commit, 'author', ''))),
-                        h::td(empty($issue->payload->location->commit->committer_date) ? '' : date('Y-m-d', intval($issue->payload->location->commit->committer_date) / 1000)),
+                        h::td(zget($users, zget($issueCommit, 'author', ''))),
+                        h::td(empty($issueCommit->committer_date) ? '' : date('Y-m-d', intval($issueCommit->committer_date) / 1000)),
                         h::td
                         (
                             h::a
                             (
-                                hasPriv('repo', 'revision') ? set::href(createLink('repo', 'revision', "repoID={$repoID}&objectID=0&revision=" . $issue->payload->location->commit->commit_short_id)) : null,
-                                $issue->payload->location->commit->commit_short_id
+                                hasPriv('repo', 'revision') ? set::href(createLink('repo', 'revision', "repoID={$repoID}&objectID=0&revision=" . zget($issueCommit, 'commit_short_id', ''))) : null,
+                                zget($issueCommit, 'commit_short_id', '')
                             )
                         )
                     )
@@ -275,34 +280,33 @@ div
             )
         )
     ),
-);
-
-$setItems ? sidebar
-(
-    set::side('right'),
-    set::width(370),
-    set::maxWidth(370),
-    set::preserve(false),
-    div
+    $setItems ? detailSide
     (
-        setClass('issue-view-list overflow-scroll px-2 pb-2 overflow-x-hidden canvas'),
+        setStyle(array(
+            'height'         => 'auto',
+            'min-height'     => '0',
+            'align-self'     => 'stretch',
+            'display'        => 'flex',
+            'flex-direction' => 'column',
+            'border-left'    => '1px solid var(--color-border-strong)'
+        )),
         div
         (
-            setClass('mx-2 h-12'),
+            setClass('issue-view-list flex-auto min-h-0 overflow-y-auto overflow-x-hidden px-2 pb-2'),
             div
             (
-                setClass('absolute font-bold issue-file-title text-md clip canvas w-full h-12 px-2 pt-4'),
+                setClass('sticky top-0 z-10 font-bold issue-file-title text-md clip canvas h-12 px-2 pt-4'),
                 basename($issue->path) . $lang->codescan->fileIssueList,
                 label(setClass('size-sm rounded-full ml-1'), count($setItems))
             ),
-        ),
-        div
-        (
-            setClass('flex flex-wrap solution-block'),
-            $setItems
+            div
+            (
+                setClass('flex flex-wrap solution-block'),
+                $setItems
+            )
         )
-    )
-) : null;
+    ) : null
+);
 
 $actionList = $this->loadModel('common')->buildOperateMenu($issue);
 div
@@ -311,7 +315,7 @@ div
     floatToolbar
     (
         set::object($issue),
-        isAjaxRequest('modal') ? null : to::prefix(backBtn(set::icon('back'), set::back('codescan-issue,codescan-taskview'), $lang->goback)),
+        isAjaxRequest('modal') ? null : to::prefix(backBtn(set::icon('back'), set::back('codescan-issue,codescan-taskview,ppm-view'), $lang->goback)),
         empty($actionList['mainActions']) ? null : set::main($actionList['mainActions'])
     )
 );

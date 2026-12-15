@@ -1,11 +1,14 @@
 #!/usr/bin/env php
 <?php
 include dirname(__FILE__, 5) . '/test/lib/init.php';
-include dirname(__FILE__, 2) . '/lib/model.class.php';
 
-zenData('product')->gen(1);
-zenData('lang')->gen(0);
-su('admin');
+global $lang;
+$lang->SRCommon = '研发需求';
+$lang->URCommon = '用户需求';
+if(!isset($lang->story)) $lang->story = new stdclass();
+$lang->story->title = $lang->SRCommon . '名称';
+
+include dirname(__FILE__, 2) . '/lib/model.class.php';
 
 /**
 
@@ -46,9 +49,9 @@ cid=15942
 
 */
 
-global $lang;
-$lang->SRCommon = '研发需求';
-$lang->URCommon = '用户需求';
+zenData('product')->gen(1);
+zenData('lang')->gen(0);
+su('admin');
 
 $datatable = new datatableModelTest();
 r($datatable->getFieldListTest('product', 'browse'))  && p('id:title;id:width;title:title;title:width')    && e('ID,80,研发需求名称,0.44');  //获取产品模块browse方法自定义列

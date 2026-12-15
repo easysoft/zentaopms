@@ -1105,9 +1105,10 @@ class productZen extends product
 
                         if($columnKey == 'doingProject')
                         {
-                            if(!empty($latestExecutions[$card->id]))
+                            /* Only display the latest execution which belongs to the current product. */
+                            if(!empty($latestExecutions[$card->id][$laneKey]))
                             {
-                                $execution = $latestExecutions[$card->id];
+                                $execution = $latestExecutions[$card->id][$laneKey];
                                 $items[$laneKey]['doingExecution'][] = array('id' => $execution->id, 'name' => $execution->id, 'title' => $execution->name, 'status' => $execution->status, 'cardType' => 'doingExecution', 'delay' => !empty($execution->delay) ? $execution->delay : 0, 'progress' => $execution->progress, 'begin' => !helper::isZeroDate($execution->begin) ? $execution->begin : '', 'end' => !helper::isZeroDate($execution->end) ? $execution->end : '');
 
                                 if(!isset($columnCards['doingExecution'])) $columnCards['doingExecution'] = 0;
@@ -1527,6 +1528,12 @@ class productZen extends product
         foreach($projectList as $project)
         {
             $project = $this->project->formatDataForList($project, $userList);
+            if(helper::isEffortDay())
+            {
+                $project->estimate = helper::formatEffort((float)$project->estimate);
+                $project->consume  = helper::formatEffort((float)$project->consumed);
+                $project->left     = helper::formatEffort((float)$project->left);
+            }
 
             $projectStories = $this->story->getExecutionStories($project->id);
             $project->storyCount  = count($projectStories);

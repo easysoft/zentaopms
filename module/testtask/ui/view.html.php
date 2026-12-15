@@ -114,6 +114,7 @@ detailBody
                     item(set::name($lang->testtask->pri), priLabel($task->pri, set::text($lang->testtask->priList))),
                     item(set::name($lang->testtask->begin), $task->begin),
                     item(set::name($lang->testtask->end), $task->end),
+                    item(set::name($lang->testtask->realBegan), helper::isZeroDate($task->realBegan) ? '' : $task->realBegan),
                     item(set::name($lang->testtask->realFinishedDate), !helper::isZeroDate($task->realFinishedDate) ? $task->realFinishedDate : ''),
                     item(set::name($lang->testtask->status), $this->processStatus('testtask', $task)),
                     item

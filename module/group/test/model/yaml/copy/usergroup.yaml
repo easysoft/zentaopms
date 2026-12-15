@@ -1,0 +1,16 @@
+---
+title: 用户分组表数据配置 - copy方法测试
+desc: 为测试 groupModel::copy() 方法提供独立的用户分组数据
+author: Codex
+version: 1.0
+
+fields:
+- field: account
+  note: 用户账号
+  range: 'user2,user7'
+- field: group
+  note: 分组ID
+  range: '2,2'
+- field: project
+  note: 项目ID
+  range: ''

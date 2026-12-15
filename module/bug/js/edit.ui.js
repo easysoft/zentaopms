@@ -34,3 +34,51 @@ function linkBug()
 
     openUrl(link, {load: 'modal', size: 'lg'});
 }
+
+/**
+ * 自动保存恢复后加载全部构建并回填影响版本
+ * @param formData - 缓存的表单数据
+ */
+window.afterFormRestore = function(formData)
+{
+    const productID   = $('[name="product"]').val();
+    const openedBuild = formData && formData['openedBuild[]'] ? formData['openedBuild[]'] : '';
+
+    loadProductBuilds(productID, 'all', 'openedBuild');
+
+    const applyValue = function()
+    {
+        const picker = $('[name^="openedBuild"]').zui('picker');
+        if(!picker || !picker.$) return;
+
+        const items  = picker.$.props.items || [];
+        const values = Array.isArray(openedBuild) ? openedBuild : [openedBuild];
+        const ready  = values.every(function(value)
+        {
+            return value === '' || items.some(function(item){return String(item.value) === String(value);});
+        });
+        if(!ready && retry++ < 10) return setTimeout(applyValue, 500);
+
+        picker.$.setValue(openedBuild);
+    };
+    let retry = 0;
+    setTimeout(applyValue, 500);
+
+    window.restoreAssignedToLinkage(formData);
+};
+
+/**
+ * 恢复指派给并加载全部用户
+ * @param formData - 缓存的表单数据
+ */
+window.restoreAssignedToLinkage = function(formData)
+{
+    const assignedTo = formData && formData.assignedTo ? formData.assignedTo : '';
+    if(!assignedTo) return;
+
+    loadAllUsers(null, function()
+    {
+        const picker = $('[name^="assignedTo"]').zui('picker');
+        if(picker) picker.$.setValue(assignedTo);
+    });
+};

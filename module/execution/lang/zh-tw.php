@@ -38,8 +38,9 @@ $lang->execution->realEnd          = '實際完成日期';
 $lang->execution->to               = '至';
 $lang->execution->days             = '可用工作日';
 $lang->execution->day              = '天';
-$lang->execution->workHour         = '工時';
+$lang->execution->workHour         = '小時';
 $lang->execution->workHourUnit     = 'h';
+$lang->execution->workDay          = '人天';
 $lang->execution->totalHours       = '可用工時';
 $lang->execution->totalDays        = '可用工日';
 $lang->execution->status           = $lang->executionCommon . '狀態';
@@ -94,7 +95,8 @@ $lang->execution->average          = '平均值';
 $lang->execution->relatedMember    = '相關成員';
 $lang->execution->watermark        = '由禪道導出';
 $lang->execution->burnXUnit        = '(日期)';
-$lang->execution->burnYUnit        = '(工時)';
+$lang->execution->burnYUnit        = '(小時)';
+$lang->execution->burnYUnitDays    = '(人天)';
 $lang->execution->waitTasks        = '待處理';
 $lang->execution->viewByUser       = '按用戶查看';
 $lang->execution->oneProduct       = "階段只能關聯一個{$lang->productCommon}";
@@ -162,11 +164,14 @@ global $config;
 $lang->execution->aclList['private'] = "私有（團隊成員和項目負責人、干係人可訪問）";
 $lang->execution->aclList['open']    = "繼承項目訪問權限（能訪問當前項目，即可訪問）";
 
-$lang->execution->storyPoint = '故事點';
+$lang->execution->storyPoint = '需求規模';
 
 $lang->execution->burnByList['left']       = '按剩餘工時查看';
 $lang->execution->burnByList['estimate']   = "按計劃工時查看";
-$lang->execution->burnByList['storyPoint'] = '按故事點查看';
+$lang->execution->burnByList['storyPoint'] = '按需求規模查看';
+$lang->execution->burnByListDays['left']       = '按剩餘人天查看';
+$lang->execution->burnByListDays['estimate']   = '按計劃人天查看';
+$lang->execution->burnByListDays['storyPoint'] = '按需求規模查看';
 
 /* 方法列表。*/
 $lang->execution->index             = "{$lang->execution->common}主頁";
@@ -184,6 +189,7 @@ $lang->execution->burn              = '燃盡圖';
 $lang->execution->computeBurn       = '更新燃盡圖';
 $lang->execution->burnData          = '燃盡圖數據';
 $lang->execution->fixFirst          = '修改首天工時';
+$lang->execution->fixFirstDays      = '修改首天工作量';
 $lang->execution->team              = '團隊成員';
 $lang->execution->doc               = '文檔列表';
 $lang->execution->doclib            = '文檔庫列表';
@@ -284,10 +290,10 @@ $lang->execution->linkStoryByPlanTips = "此操作會將所選計划下面的{$l
 $lang->execution->selectExecution     = "請選擇{$lang->execution->common}";
 $lang->execution->beginAndEnd         = '起止時間';
 $lang->execution->lblStats            = '工時統計';
-$lang->execution->stats               = '可用工時 <strong>%s</strong> 工時，總共預計 <strong>%s</strong> 工時，已經消耗 <strong>%s</strong> 工時，預計剩餘 <strong>%s</strong> 工時';
-$lang->execution->taskSummary         = "本頁共 <strong>%s</strong> 個任務，未開始 <strong>%s</strong>，進行中 <strong>%s</strong>，總預計 <strong>%s</strong> 工時，已消耗 <strong>%s</strong> 工時，剩餘 <strong>%s</strong> 工時。";
-$lang->execution->pageSummary         = "本頁共 <strong>%total%</strong> 個任務，未開始 <strong>%wait%</strong>，進行中 <strong>%doing%</strong>，總預計 <strong>%estimate%</strong> 工時，已消耗 <strong>%consumed%</strong> 工時，剩餘 <strong>%left%</strong> 工時。";
-$lang->execution->checkedSummary      = "選中 <strong>%total%</strong> 個任務，未開始 <strong>%wait%</strong>，進行中 <strong>%doing%</strong>，總預計 <strong>%estimate%</strong> 工時，已消耗 <strong>%consumed%</strong> 工時，剩餘 <strong>%left%</strong> 工時。";
+$lang->execution->stats               = '可用工時 <strong>%s</strong> 小時，總共預計 <strong>%s</strong> 小時，已經消耗 <strong>%s</strong> 小時，預計剩餘 <strong>%s</strong> 小時';
+$lang->execution->taskSummary         = "本頁共 <strong>%s</strong> 個任務，未開始 <strong>%s</strong>，進行中 <strong>%s</strong>，總預計 <strong>%s</strong>，已消耗 <strong>%s</strong>，剩餘 <strong>%s</strong>。";
+$lang->execution->pageSummary         = "本頁共 <strong>%total%</strong> 個任務，未開始 <strong>%wait%</strong>，進行中 <strong>%doing%</strong>，總預計 <strong>%estimate%</strong> %unit%，已消耗 <strong>%consumed%</strong> %unit%，剩餘 <strong>%left%</strong> %unit%。";
+$lang->execution->checkedSummary      = "選中 <strong>%total%</strong> 個任務，未開始 <strong>%wait%</strong>，進行中 <strong>%doing%</strong>，總預計 <strong>%estimate%</strong> %unit%，已消耗 <strong>%consumed%</strong> %unit%，剩餘 <strong>%left%</strong> %unit%。";
 $lang->execution->checkedExecSummary  = "選中 <strong>%total%</strong> 個{$lang->executionCommon}，預計 <strong>%estimate%</strong> {$lang->execution->workHourUnit}，已消耗 <strong>%consumed%</strong> {$lang->execution->workHourUnit}，剩餘 <strong>%left%</strong> {$lang->execution->workHourUnit}。";
 $lang->execution->memberHoursAB       = "<div>%s有 <strong>%s</strong> 工時</div>";
 $lang->execution->memberHours         = '<div class="table-col"><div class="clearfix segments"><div class="segment"><div class="segment-title">%s可用工時</div><div class="segment-value">%s</div></div></div></div>';
@@ -333,6 +339,8 @@ $lang->execution->errorSameProducts           = "{$lang->executionCommon}不能�
 $lang->execution->errorSameBranches           = "{$lang->executionCommon}不能關聯多個相同的分支。";
 $lang->execution->errorBegin                  = "{$lang->executionCommon}的開始時間不能小於所屬項目的開始時間%s。";
 $lang->execution->errorEnd                    = "{$lang->executionCommon}的截止時間不能大於所屬項目的結束時間%s。";
+$lang->execution->projectNotFound             = '項目 #%s 不存在。';
+$lang->execution->projectAccessDenied         = '沒有項目 #%s 的訪問權限。';
 $lang->execution->accessDenied                = "您無權訪問該{$lang->executionCommon}！";
 $lang->execution->tips                        = '提示';
 $lang->execution->afterInfo                   = "{$lang->executionCommon}添加成功，您現在可以進行以下操作：";
@@ -344,6 +352,7 @@ $lang->execution->noweekend                   = '去除周末';
 $lang->execution->withweekend                 = '顯示周末';
 $lang->execution->interval                    = '間隔';
 $lang->execution->fixFirstWithLeft            = '修改剩餘工時';
+$lang->execution->fixFirstWithLeftDays        = '修改剩餘人天';
 $lang->execution->unfinishedExecution         = "該{$lang->executionCommon}下還有";
 $lang->execution->unfinishedTask              = "[%s]個未完成的任務，";
 $lang->execution->unresolvedBug               = "[%s]個未解決的bug，";
@@ -368,7 +377,8 @@ $lang->execution->charts->burn->graph->actuality    = '實際';
 
 $lang->execution->placeholder = new stdclass();
 $lang->execution->placeholder->code      = '團隊內部的簡稱';
-$lang->execution->placeholder->totalLeft = "{$lang->executionCommon}開始時的總預計工時";
+$lang->execution->placeholder->totalLeft     = "{$lang->executionCommon}開始時的總預計工時";
+$lang->execution->placeholder->totalLeftDays = "{$lang->executionCommon}開始時的總預計人天";
 
 $lang->execution->selectGroup = new stdclass();
 $lang->execution->selectGroup->done = '(已結束)';

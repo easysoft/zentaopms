@@ -1,18 +1,18 @@
 {
   "pkg": {
      "xuanxuan": {
-      "gitVersion": "ed1a63c762e0a7804aa3cf6b0810fae09bba88fc",
+      "gitVersion": "51194b808c83ba26564ad100493c7bae72174d7a",
       "version": "9.6"
     },
     "zentaoext": {
       "gitRepo": "zentao/zentaoext",
-      "gitVersion": "release/13.7"
+      "gitVersion": "release/14.0"
     },
     "zentaomax": {
-      "gitVersion": "release/8.7"
+      "gitVersion": "release/9.0"
     },
     "zentaoipd": {
-      "gitVersion": "release/5.7"
+      "gitVersion": "release/6.0"
     },
     "devops": {
       "gitRepo": "zentao/devops"

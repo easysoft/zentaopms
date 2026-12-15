@@ -279,29 +279,35 @@ class projectZenTest extends baseTest
     /**
      * Test processGroupPrivs method.
      *
-     * @param  object $project 项目对象
+     * @param  object $project    项目对象
+     * @param  string $returnType 返回类型
      * @access public
      * @return object
      */
-    public function processGroupPrivsTest($project = null)
+    public function processGroupPrivsTest($project = null, string $returnType = 'resource')
     {
         global $tester;
 
-        /* 备份原始lang资源配置 */
+        $tester->loadModel('group');
+
+        /* 备份原始lang资源和权限包配置 */
         $originalResource = clone $tester->lang->resource;
+        $originalPackages = serialize($tester->config->group->package);
 
         ob_start();
         $result = $this->invokeArgs('processGroupPrivs', [$project]);
         ob_end_clean();
 
-        /* 获取修改后的lang资源 */
+        /* 获取修改后的lang资源和权限包配置 */
         $modifiedResource = $tester->lang->resource;
+        $modifiedPackages = unserialize(serialize($tester->config->group->package));
 
         /* 恢复原始配置 */
         $tester->lang->resource = $originalResource;
+        $tester->config->group->package = unserialize($originalPackages);
 
         if(dao::isError()) return dao::getError();
-        return $modifiedResource;
+        return $returnType == 'package' ? $modifiedPackages : $modifiedResource;
     }
 
     /**
@@ -435,7 +441,6 @@ class projectZenTest extends baseTest
         }
     }
 
-
     /**
      * Test buildMembers method.
      *
@@ -461,4 +466,17 @@ class projectZenTest extends baseTest
         }
     }
 
+    /**
+     * Test filterUnmodifiableProjects method.
+     *
+     * @param  array $projects 项目对象数组
+     * @access public
+     * @return array
+     */
+    public function filterUnmodifiableProjectsTest($projects = array())
+    {
+        $result = $this->invokeArgs('filterUnmodifiableProjects', [$projects]);
+        if(dao::isError()) return dao::getError();
+        return $result;
+    }
 }

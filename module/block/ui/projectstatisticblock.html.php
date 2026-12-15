@@ -106,12 +106,25 @@ if($project)
             $cellItems = array();
             foreach($moduleItems as $item)
             {
-                $field   = $item['field'];
-                $unit    = $item['unit'];
+                $field    = $item['field'];
+                $unit     = $item['unit'];
+                $value    = (float)zget($project, $field, 0);
+                $name     = $lang->block->projectstatistic->{$field};
+                $unitText = $field == 'storyPoints' ? $config->block->storyUnitList[$config->custom->hourPoint] : zget($lang->block->projectstatistic, $unit, '');
+                if(in_array($field, array('consumed', 'remainder'), true))
+                {
+                    if(helper::isEffortDay() && $field == 'consumed') $name = zget($lang->block->projectstatistic, 'consumedDay', $name);
+                    $value    = helper::formatEffort($value, 'short', true);
+                    $unitText = helper::getEffortUnit();
+                }
+                else
+                {
+                    $value = round($value, 2);
+                }
 
                 $cellItems[] = item
                 (
-                    set::name($lang->block->projectstatistic->{$field}),
+                    set::name($name),
                     to::suffixName
                     (
                         isset($lang->block->tooltips[$field]) ? icon
@@ -133,12 +146,12 @@ if($project)
                     span
                     (
                         setClass('font-bold text-black mr-0.5'),
-                        round(zget($project, $field, 0), 2)
+                        $value
                     ),
                     span
                     (
                         setClass('text-gray'),
-                        $field == 'storyPoints' ? $config->block->storyUnitList[$config->custom->hourPoint] : zget($lang->block->projectstatistic, $unit, '')
+                        $unitText
                     )
                 );
             }

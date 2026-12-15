@@ -50,12 +50,31 @@ $lang->misc->zentao->service['zentaotrain'] = 'ZenTao Training';
 $lang->misc->zentao->service['idc']         = 'ZenTao Cloud';
 $lang->misc->zentao->service['custom']      = 'ZenTao Custom';
 
-global $config;
-$lang->misc->zentao->others['chanzhi']  = "<img src='{$config->webRoot}theme/default/images/main/chanzhi.ico' /> Zsite";
-$lang->misc->zentao->others['zdoo']     = "<img src='{$config->webRoot}theme/default/images/main/zdoo.ico' /> ZDOO";
+$lang->misc->featureNotice['aipro']['aichat']['title']      = 'AI Chat';
+$lang->misc->featureNotice['aipro']['aichat']['desc']       = '<ul><li><strong>Context and data access</strong>@mention stories, tasks, bugs, the current page, selected content, and knowledge bases, and access or update ZenTao data in real time.</li><li><strong>Multi-turn conversation</strong>Keep context across turns, and translate, polish, summarize, or generate text and images.</li><li><strong>Write-back and audit</strong>Confirmed results are written back to ZenTao objects without copy and paste, and can be traced in history.</li><li><strong>Model switching and skills</strong>Switch language models and call skills for specific tasks.</li></ul>';
+$lang->misc->featureNotice['aipro']['aicode']['title']      = 'KI-Programmierung';
+$lang->misc->featureNotice['aipro']['aicode']['desc']       = '<ul><li><strong>Ein-Klick-Zuweisung an Programmieragenten</strong>Weisen Sie Aufgaben und Bugs mit einem Klick Programmieragenten zur Codegenerierung zu und gelangen Sie direkt aus der Aufgabe oder dem Bug in den Programmierablauf.</li><li><strong>Automatisiertes Programmieren und Testen in der Sandbox</strong>Das System erstellt im Hintergrund automatisch einen Plan in einer Sandbox, generiert Code, führt Tests aus und erstellt einen PR – der gesamte Ablauf ist automatisiert.</li><li><strong>Manuelle Prüfung und Ergebnisrückschreibung</strong>Entwickler prüfen den PR und führen nach manueller Bestätigung Merge und Commit durch. Das Ergebnis wird in den Status der Aufgabe oder des Bugs zurückgeschrieben, sodass ein nachvollziehbarer geschlossener Kreislauf entsteht.</li><li><strong>Erweiterbarkeit</strong>Repository-Dateien anzeigen, KI-Änderungen prüfen, weitere Programmierwerkzeuge anbinden und eine Verbindung zur KI-Workbench und zum Entwicklungsprozess herstellen.</li></ul>';
+$lang->misc->featureNotice['aipro']['aiskills']['title']    = 'Skills';
+$lang->misc->featureNotice['aipro']['aiskills']['desc']     = '<ul><li><strong>Keep proven methods</strong>Turn expertise into executable skills that load on demand, so prompts do not need to be rewritten each time and results stay reproducible.</li><li><strong>One author, whole team</strong>Publish skills to the marketplace for one-click install. Update once and everyone stays in sync.</li><li><strong>Stable output</strong>Use a skill in chat, or hand it to an agent, a digital employee, or a workbench procedure. The output stays consistent.</li></ul>';
+$lang->misc->featureNotice['aipro']['aiagent']['title']     = 'ZenTao Agents';
+$lang->misc->featureNotice['aipro']['aiagent']['desc']      = '<ul><li><strong>Built-in agents</strong>Polish stories, review stories, turn stories into tasks, split test cases, write release notes, and generate automated test scripts.</li><li><strong>Custom agents</strong>Set the role and goal, attach knowledge bases and skills, use ZenTao data and system actions, and lock the output style for a dedicated AI role.</li><li><strong>Knowledge and skills</strong>Agents can mount AI knowledge bases and skills so output follows business rules, and they can be called from chat or from an agent.</li><li><strong>Management and design</strong>Improved design steps, form agent settings, agents on custom workflow objects, and skill calls from agents.</li></ul>';
+$lang->misc->featureNotice['aipro']['aiauto']['title']      = 'Scheduled Agents';
+$lang->misc->featureNotice['aipro']['aiauto']['desc']       = '<ul><li><strong>Set a schedule</strong>Run once, or on a daily, weekly, or monthly cycle.</li><li><strong>Run on time</strong>When the time comes, the agent works from its role, ZenTao project data, skills, and knowledge bases.</li><li><strong>Notify and summarize</strong>Related members are notified when it finishes. Results can be reviewed before use.</li><li><strong>Works with other modules</strong>Combine ZenTao agents, general agents, skills, and knowledge bases into a running workflow.</li></ul>';
+$lang->misc->featureNotice['aipro']['aidigital']['title']   = 'Digital Employees';
+$lang->misc->featureNotice['aipro']['aidigital']['desc']    = '<ul><li><strong>Built-in roles</strong>Product manager, project manager, development lead, test lead, and custom roles.</li><li><strong>One-click assignment</strong>Assign from a story, task, bug, case, or plan page. The queue runs in the background.</li><li><strong>Notify and trace</strong>System notices and webhook callbacks. Review results, trace context, and archive acceptance.</li><li><strong>Knowledge, skills, and agents</strong>A digital employee can mount all three, so each role can be tailored.</li></ul>';
+$lang->misc->featureNotice['aipro']['aiplatform']['title']  = 'AI Workbench and Procedures';
+$lang->misc->featureNotice['aipro']['aiplatform']['desc']   = '<ul><li><strong>Procedure designer</strong>Split a type of work into standard steps, and set an agent and tools for each step. Procedures are reusable and configurable.</li><li><strong>AI workbench</strong>Executors follow the agreed procedure, call agents and tools, and accept key steps. The process stays visible.</li><li><strong>Built-in templates</strong>Story procedure (refine, check, estimate, evaluate) and bug procedure (analyze, plan, fix, self-test).</li><li><strong>Record and improve</strong>Execution records can be traced and reused. A failed step can be corrected and retried at that node.</li></ul>';
+$lang->misc->featureNotice['aipro']['aiknowledge']['title'] = 'AI Knowledge Base';
+$lang->misc->featureNotice['aipro']['aiknowledge']['desc']  = '<ul><li><strong>Organization and personal bases</strong>Create, edit, publish, and unpublish them. Administrators set the permissions.</li><li><strong>Multi-source import</strong>Import ZenTao data such as stories, cases, bugs, tasks, and tickets, or local files. Entries can also be edited by hand.</li><li><strong>Ask with @knowledge</strong>In AI Chat, mention a knowledge base. The answer includes sources for people to check and adopt.</li></ul>';
 
-$lang->misc->zentao->others['ydisk']    = "<img src='{$config->webRoot}theme/default/images/main/ydisk.ico' /> Y Disk";
-$lang->misc->zentao->others['meshiot' ] = "<img src='{$config->webRoot}theme/default/images/main/meshiot.ico' /> MeshioT";
+global $app, $config;
+$webRoot = (isset($app) && method_exists($app, 'getWebRoot')) ? $app->getWebRoot() : $config->webRoot;
+
+$lang->misc->zentao->others['chanzhi']  = "<img src='{$webRoot}theme/default/images/main/chanzhi.ico' /> Zsite";
+$lang->misc->zentao->others['zdoo']     = "<img src='{$webRoot}theme/default/images/main/zdoo.ico' /> ZDOO";
+
+$lang->misc->zentao->others['ydisk']    = "<img src='{$webRoot}theme/default/images/main/ydisk.ico' /> Y Disk";
+$lang->misc->zentao->others['meshiot' ] = "<img src='{$webRoot}theme/default/images/main/meshiot.ico' /> MeshioT";
 
 $lang->misc->mobile      = "Mobile Access";
 $lang->misc->noGDLib     = "Please visit <strong>%s</strong> in the browser of your phone.";
@@ -115,6 +134,7 @@ $lang->misc->feature->promptExecImage   = 'theme/default/images/main/prompt_exec
 $lang->misc->feature->promptLearnMore   = 'https://www.zentao.net/book/zentaopms/1097.html';
 
 /* Release Date. */
+$lang->misc->releaseDate['23.0']        = '2026-11-10';
 $lang->misc->releaseDate['22.7']        = '2026-10-17';
 $lang->misc->releaseDate['22.6']        = '2026-08-24';
 $lang->misc->releaseDate['22.5']        = '2026-07-23';

@@ -43,7 +43,7 @@ div
         (
             setClass('absolute right-0 top-0'),
             style::marginTop('-8px'),
-            set::src($config->webRoot . $current['image']),
+            set::src($app->getWebRoot() . $current['image']),
             set::width(214)
         ),
         h3(setClass('text-aurora mb-2'), style::animationDuration('10s'), $current['title']),
@@ -51,8 +51,9 @@ div
         hr(),
         markdown
         (
-            set::assetBaseUrl($config->webRoot),
-            $current['intro']
+            set::assetBaseUrl($app->getWebRoot()),
+            set::fixQuote(false),
+            set::content($current['intro'])
         )
     )
 );

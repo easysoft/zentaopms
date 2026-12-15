@@ -4,15 +4,17 @@
 /**
 
 title=测试 cronModel::parseCron();
+timeout=0
 cid=15885
 
-- 测试正常cron表达式解析功能获取id为2的command属性 >> 期望返回执行命令
-- 测试正常cron表达式解析功能获取id为3的command属性 >> 期望返回执行命令
-- 测试正常cron表达式解析功能获取id为1的command属性 >> 期望返回空值
-- 测试空数组输入的边界值处理 >> 期望返回空数组
-- 测试无效cron表达式的异常处理 >> 期望正确跳过无效表达式
-- 测试解析结果的结构完整性验证 >> 期望包含必要字段
-- 测试包含多个有效任务的解析结果 >> 期望正确解析所有有效任务
+- 执行$parse第2条的command属性 @moduleName=execution&methodName=computeburn
+- 执行$parse第3条的command属性 @moduleName=execution&methodName=computecfd
+- 执行$parse[1]) ? 1 : 0 @1
+- 执行$parse第1条的command属性 @~~
+- 执行cron模块的parseCronTest方法，参数是array  @1
+- 执行cron模块的parseCronTest方法，参数是$invalidCron)) === 0 ? 1 : 0  @1
+- 执行$validResult第100条的schema属性 @30 23 * * *
+- 执行$parse) > 0 @1
 
 */
 

@@ -159,7 +159,7 @@ $routes['/projects/viewDeliverable']    = array('response' => 'deliverable,revie
 
 $routes['/projects/:projectID']         = array('response' => 'project');
 $routes['/projects/:projectID/close']   = array('post' => array('response' => '*'));
-$routes['/projects/:projectID/tasks']   = array('post' => array('redirect' => '/task/create?executionID=0', 'data' => 'project=:projectID'));
+$routes['/projects/:projectID/tasks']   = array('post' => array('redirect' => '/task/create?executionID=0', 'data' => 'project=:projectID&execution=0'));
 
 $routes['/executions']                      = array('method' => 'all', 'response' => 'executionStats(array)|executions,pager', 'search' => array('enabled' => true, 'searchModule' => 'execution', 'querySessionKey' => 'execution'));
 $routes['/projects/:projectID/executions']  = array('redirect' => '/projects/execution?projectID=:projectID');
@@ -341,6 +341,7 @@ $routes['/relations/:relationID']                                         = arra
 $routes['/todos/my']      = array('redirect' => '/my/todo', 'response' => 'todos(array),pager');
 $routes['/todos/:todoID'] = array('response' => 'todo');
 
+$routes['/my/profile']      = array('get' => array('response' => 'user:{id(int),dept(int),account,realname,nickname,avatar,role,type}'));
 $routes['/my/todos']        = array('redirect' => '/my/todo',                   'response' => 'todos(array),pager');
 $routes['/my/tasks']        = array('redirect' => '/my/task',                   'response' => 'tasks(array),pager',         'rawMethod' => 'work', 'mode' => 'task', 'search' => array('enabled' => true, 'searchModule' => 'my', 'querySessionKey' => 'workTask'));
 $routes['/my/bugs']         = array('redirect' => '/my/work?mode=bug',          'response' => 'bugs(array),pager',          'search' => array('enabled' => true, 'searchModule' => 'my', 'querySessionKey' => 'workBug'));
@@ -451,7 +452,12 @@ $routes['/depts/:deptID'] = array('redirect' => '/depts/browse?deptID=:deptID', 
 $routes['/users']         = array('redirect' => '/companies/browse', 'response' => 'users,pager', 'search' => array('enabled' => true, 'searchModule' => 'user', 'querySessionKey' => 'user'));
 $routes['/users/:userID'] = array('redirect' => '/users/:userID/profile', 'response' => 'user');
 
-$routes['/files/:fileID'] = array('redirect' => '/files/:fileID/ajaxQuery');
+$routes['/settings/workhours'] = array(
+    'get' => array('redirect' => '/custom/getWorkHours', 'response' => '*')
+);
+
+$routes['/files/:fileID/'] = array('get' => array('redirect' => '/file/ajaxQuery'));
+$routes['/files/:fileID/read'] = array('get' => array('redirect' => '/file/read'));
 $routes['/files/:fileID/download'] = array('method' => 'download');
 
 /* Modules. */

@@ -41,9 +41,22 @@ class createStoryTester extends tester
             'param'      => '0',
             'storyType'  => $storyType
         );
+        /*获取当前用户的真实姓名*/
+        global $uiTester;
+        $account  = $this->config->uitest->defaultAccount;
+        $realname = $uiTester->dao->select('realname')->from(TABLE_USER)->where('account')->eq($account)->fetch('realname');
+
         $form = $this->initForm('product', 'browse', $browseStoryParam, 'appIframe-product');  //由于创建需求后会跳转到记录了session的页面，所以先进入一次对应需求的列表页面
         $form->wait(3);
         $form = $this->initForm($storyType, 'create', $createStoryParam, 'appIframe-product'); //再进入创建需求页面
+        $form->wait(1);
+
+        if($form->dom->driver->executeScript('return $(".modal-alert .modal-footer button").length > 0;'))
+        {
+            $form->dom->alertModal('dismiss');
+            $form->wait(1);
+        }
+
         $form->dom->title->setValue($storyName);
         $form->dom->assignedTo->picker('admin');
         $form->dom->reviewer->multiPicker(array('admin'));
@@ -81,7 +94,7 @@ class createStoryTester extends tester
         if($viewPage->dom->storyName->getText() != $storyName) return $this->failed('需求名称不正确');
         if($viewPage->dom->status->getText() != $this->lang->story->statusList->reviewing) return $this->failed('需求状态不正确');
         $viewPage->dom->btn($this->lang->story->legendLifeTime)->click();
-        if(strpos($viewPage->dom->openedBy->getText() , 'admin') === false) return $this->failed('创建人不正确');
+        if(strpos($viewPage->dom->openedBy->getText() , $realname) === false) return $this->failed('创建人不正确');
 
         return $this->success('创建'.$storyName.'成功');
     }
@@ -112,9 +125,21 @@ class createStoryTester extends tester
             'plan'      => '0',
             'storyType' => $storyType
         );
+        /*获取当前用户的真实姓名*/
+        global $uiTester;
+        $account  = $this->config->uitest->defaultAccount;
+        $realname = $uiTester->dao->select('realname')->from(TABLE_USER)->where('account')->eq($account)->fetch('realname');
+
         /* 跳转到列表记录session，然后再次进入批量创建需求页面。*/
         $form = $this->initForm('product', 'browse', $browseStoryParam, 'appIframe-product');
         $form = $this->initForm($storyType, 'batchCreate', $createStoryParam, 'appIframe-product');
+
+        if($form->dom->driver->executeScript('return $(".modal-alert .modal-footer button").length > 0;'))
+        {
+            $form->dom->alertModal('dismiss');
+            $form->wait(1);
+        }
+
         $form->dom->name->setValue($storyName);
         $form->dom->reviewer->multiPicker(array('admin'));
         if($storyName == '批量创建业务需求')
@@ -162,7 +187,7 @@ class createStoryTester extends tester
         if($viewPage->dom->storyName->getText() != $storyName) return $this->failed('需求名称不正确');
         if($viewPage->dom->status->getText()    != $this->lang->story->statusList->reviewing) return $this->failed('需求状态不正确');
         $viewPage->dom->btn($this->lang->story->legendLifeTime)->click();
-        if(strpos($viewPage->dom->openedBy->getText() , 'admin') === false) return $this->failed('创建人不正确');
+        if(strpos($viewPage->dom->openedBy->getText() , $realname) === false) return $this->failed('创建人不正确');
 
         return $this->success($storyName.'成功');
     }

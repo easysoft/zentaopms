@@ -6,6 +6,9 @@
 title=测试 storyModel->recallChange();
 cid=18576
 
+- 操作需求的真实孪生字段为 ,30, @1
+- 孪生需求的真实孪生字段为 ,28, @1
+- 真实孪生字段在旧拼接方式下产生 28,,30, @1
 - 执行$storyList[28]
  - 属性title @用户需求版本二89
  - 属性status @active
@@ -31,7 +34,7 @@ $story->linkStories->range('0,6,0{100}');
 $story->linkRequirements->range('3,0{100}');
 $story->toBug->range('0{9},1,0{100}');
 $story->parent->range('0{19},18,0{100}');
-$story->twins->range('``{27},30,``,28');
+$story->twins->range('``{27},`,30,`,``,`,28,`');
 $story->version->range('3');
 $story->gen(30);
 
@@ -48,6 +51,11 @@ $storyReview->gen(30);
 
 global $tester;
 $tester->loadModel('story');
+
+$twins = $tester->dao->select('id,twins')->from(TABLE_STORY)->where('id')->in('28,30')->fetchPairs('id', 'twins');
+r((int)($twins[28] === ',30,')) && p() && e('1');
+r((int)($twins[30] === ',28,')) && p() && e('1');
+r((int)('28,' . $twins[28] === '28,,30,')) && p() && e('1');
 
 $tester->story->recallChange(28);
 $storyList       = $tester->story->dao->select('*')->from(TABLE_STORY)->where('id')->in('28,30')->fetchAll('id');

@@ -74,17 +74,18 @@ class execution extends control
      *
      * @param  int          $executionID
      * @param  string       $extra
+     * @param  string       $teamOrderBy
      * @access public
      * @return object|false
      */
-    public function commonAction(int $executionID = 0, string $extra = ''): object|false
+    public function commonAction(int $executionID = 0, string $extra = '', string $teamOrderBy = ''): object|false
     {
         /* Get executions and products info. */
         $executionID     = $this->execution->checkAccess($executionID, $this->executions);
         $execution       = $this->execution->getById($executionID);
         $products        = $this->loadModel('product')->getProducts($executionID);
         $childExecutions = $this->execution->getChildExecutions($executionID);
-        $teamMembers     = $this->execution->getTeamMembers($executionID);
+        $teamMembers     = $this->execution->getTeamMembers($executionID, $teamOrderBy);
         $actions         = $this->loadModel('action')->getList($this->objectType, $executionID);
         $project         = $this->loadModel('project')->fetchByID($execution->project);
 
@@ -741,7 +742,7 @@ class execution extends control
         $this->loadModel('build');
         if($browseType == 'bysearch')
         {
-            $builds = $this->loadModel('build')->getExecutionBuildsBySearch($executionID, (int)$param, $pager);
+            $builds = $this->loadModel('build')->getExecutionBuildsBySearch($executionID, (int)$param, $orderBy, $pager);
         }
         else
         {
@@ -832,6 +833,7 @@ class execution extends control
      */
     public function burn(int $executionID = 0, string $type = 'noweekend', string $interval = '', string $burnBy = 'left')
     {
+        $this->loadModel('custom');
         $execution   = $this->commonAction($executionID);
         $executionID = $execution->id;
 
@@ -850,7 +852,7 @@ class execution extends control
 
         $executionEnd = strpos($type, 'withdelay') !== false ? $execution->end : '';
         $burnBy       = $this->cookie->burnBy ? $this->cookie->burnBy : $burnBy;
-        $chartData    = $this->execution->buildBurnData($executionID, $dateList, $burnBy, $executionEnd);
+        $chartData    = $this->execution->formatBurnChartData($this->execution->buildBurnData($executionID, $dateList, $burnBy, $executionEnd), $burnBy);
 
         $allDateList = date::getDateList($execution->begin, $endDate, 'Y-m-d', $type, $this->config->execution->weekend);
         $dayList     = array_fill(1, (int)floor(count($allDateList) / $this->config->execution->maxBurnDay) + 5, '');
@@ -1015,19 +1017,20 @@ class execution extends control
      * Browse team of a execution.
      *
      * @param  int    $executionID
+     * @param  string $orderBy
      * @access public
      * @return void
      */
-    public function team(int $executionID = 0)
+    public function team(int $executionID = 0, string $orderBy = '')
     {
-        $execution   = $this->commonAction($executionID);
+        $execution   = $this->commonAction($executionID, '', $orderBy);
         $deptID      = $this->app->user->admin ? 0 : $this->app->user->dept;
         $teamMembers = array();
         foreach($this->view->teamMembers as $member)
         {
             $member->days    = $member->days . $this->lang->execution->day;
             $member->hours   = helper::formatHours($member->hours) . $this->lang->execution->workHour;
-            $member->total   = helper::formatHours($member->totalHours) . $this->lang->execution->workHour;
+            $member->total   = helper::formatEffort((float)$member->totalHours);
             $member->actions = array();
             if(common::hasPriv('execution', 'unlinkMember', $member) && common::canModify('execution', $execution)) $member->actions = array('unlink');
 
@@ -1037,7 +1040,8 @@ class execution extends control
         $this->view->title        = $execution->name . $this->lang->hyphen . $this->lang->execution->team;
         $this->view->deptUsers    = $this->loadModel('dept')->getDeptUserPairs($deptID, 'id');
         $this->view->canBeChanged = common::canModify('execution', $execution); // Determines whether an object is editable.
-        $this->view->recTotal     = count($this->view->teamMembers);
+        $this->view->orderBy      = $orderBy;
+        $this->view->recTotal     = count($teamMembers);
         $this->view->teamMembers  = $teamMembers;
 
         $this->display();
@@ -1192,6 +1196,8 @@ class execution extends control
      */
     public function edit(int $executionID, string $action = 'edit', string $extra = '', string $newPlans = '', string $confirm = 'no')
     {
+        if(!$this->loadModel('common')->checkPrivByObject('execution', $executionID)) return $this->execution->accessDenied();
+
         /* Update linked plans if confirmed and new plans added. */
         $this->executionZen->updateLinkedPlans($executionID, $newPlans, $confirm);
 
@@ -1214,6 +1220,9 @@ class execution extends control
             $oldProducts  = $this->product->getProducts($executionID, 'all', '', true, $linkedProductIdList);
             $oldPlans     = $this->dao->select('plan')->from(TABLE_PROJECTPRODUCT)->where('project')->eq($executionID)->andWhere('plan')->ne(0)->fetchPairs('plan');
             $oldExecution = $this->dao->findById($executionID)->from(TABLE_EXECUTION)->fetch();
+
+            /* 关闭后禁止修改时，详情页会隐藏编辑按钮，这里再校验一次，避免手改 URL 绕过。 */
+            if(!empty($oldExecution) && !common::canModify('execution', $oldExecution)) return $this->send(array('result' => 'fail', 'message' => $this->lang->execution->errorReadonly));
 
             /* Get the data from the post. */
             $formData = form::data(null, $executionID)
@@ -1387,8 +1396,16 @@ class execution extends control
 
         if($this->post->name)
         {
-            $postData   = fixer::input('post')->get();
-            $allChanges = $this->execution->batchUpdate($postData);
+            $fields = $this->config->execution->form->batchedit;
+            if(isset($project) && $project->model == 'scrum' && $project->hasProduct) $fields['project'] = array('type' => 'int', 'required' => false);
+
+            $executions = form::batchData($fields)->get();
+
+            /* 表单只渲染可编辑执行，这里再过滤一次，防止「打开批量编辑页后，管理员把关闭设置改成禁止修改」的竞态。 */
+            list($executions, $filteredIdList) = $this->executionZen->filterUnmodifiableExecutions($executions);
+            if(empty($executions) && !empty($filteredIdList)) return $this->send(array('result' => 'fail', 'message' => sprintf($this->lang->execution->batchEditFiltered, '#' . implode($this->lang->comma . '#', $filteredIdList))));
+
+            $allChanges = $this->execution->batchUpdate($executions);
             if(dao::isError()) return $this->send(array('result' => 'fail', 'message' => dao::getError()));
 
             $this->executeHooks(key($this->post->id));
@@ -1405,7 +1422,7 @@ class execution extends control
 
             if(in_array($this->config->edition, array('max', 'ipd')))
             {
-                $conflictExecutions = $this->execution->checkDateConflict($postData->id);
+                $conflictExecutions = $this->execution->checkDateConflict(array_keys($executions));
                 if(!empty($conflictExecutions))
                 {
                     $taskScheduleLink = $this->createLink('task', 'autoSchedule', 'executionID=' . current($conflictExecutions));
@@ -1431,6 +1448,13 @@ class execution extends control
         $relatedProjects = $this->dao->select('id,project')->from(TABLE_PROJECT)->where('id')->in($executionIDList)->fetchPairs(); /* 获取执行所属的项目列表。*/
         $projects        = $this->dao->select('*')->from(TABLE_PROJECT)->where('id')->in($relatedProjects)->fetchAll('id');        /* 获取执行所属的项目列表中每个项目的项目信息。*/
 
+        /* 关闭后禁止修改的执行不参与批量编辑，判定与编辑按钮的禁用规则保持一致。 */
+        list($executions, $filteredIdList) = $this->executionZen->filterUnmodifiableExecutions($executions);
+
+        /* 全部被过滤：弹提示后不进入批量编辑页。 */
+        $filteredTip = empty($filteredIdList) ? '' : sprintf($this->lang->execution->batchEditFiltered, '#' . implode($this->lang->comma . '#', $filteredIdList));
+        if(empty($executions) && $filteredTip) return $this->send(array('result' => 'fail', 'load' => array('alert' => $filteredTip, 'load' => true)));
+
         $frozenStages = '';
         $hasStage     = false;
         foreach($executions as $key => $execution)
@@ -1447,8 +1471,11 @@ class execution extends control
         list($pmUsers, $poUsers, $qdUsers, $rdUsers) = $this->executionZen->setUserMoreLink($executions);
 
         /* Set custom fields. */
+        $customFields = array();
+        $showFields   = $this->config->execution->custom->batchEditFields;
         foreach(explode(',', $this->config->execution->list->customBatchEditFields) as $field)
         {
+            if(strpos(",{$this->config->execution->edit->requiredFields},", ",{$field},") !== false) $showFields .= ",{$field}";
             $fieldTitle = $this->app->tab == 'execution' ? str_replace($this->lang->executionCommon, $this->lang->execution->common, $this->lang->execution->$field) : $this->lang->execution->$field;
             if($field == 'lifetime') $fieldTitle = $this->app->tab == 'execution' ? $this->lang->execution->execType : $this->lang->execution->type;
             if($field == 'team') $fieldTitle = $this->lang->execution->teamName;
@@ -1463,7 +1490,7 @@ class execution extends control
         }
 
         $this->view->customFields = $customFields;
-        $this->view->showFields   = $this->config->execution->custom->batchEditFields;
+        $this->view->showFields   = $showFields;
         $this->view->title        = $this->lang->execution->batchEdit;
         $this->view->executions   = $executions;
         $this->view->allProjects  = $allProjects;
@@ -1475,6 +1502,7 @@ class execution extends control
         $this->view->from         = $this->app->tab;
         $this->view->parents      = $this->execution->getByIdList($parentIdList);
         $this->view->frozenStages = $frozenStages;
+        $this->view->filteredTip  = $filteredTip;
         $this->view->hasStage     = $hasStage;
         $this->display();
     }
@@ -2188,7 +2216,7 @@ class execution extends control
 
             $this->view->hasBurn     = $this->post->content == 'all';
             $this->view->datas       = $dataList;
-            $this->view->chartData   = $this->post->content == 'all' ? $this->execution->buildBurnData($executionID, $dateList) : array();
+            $this->view->chartData   = $this->post->content == 'all' ? $this->execution->formatBurnChartData($this->execution->buildBurnData($executionID, $dateList)) : array();
             $this->view->storySpecs  = $storySpecs;
             $this->view->realnames   = $this->loadModel('user')->getRealNameAndEmails($users);
             $this->view->executionID = $executionID;
@@ -2444,6 +2472,52 @@ class execution extends control
         return $this->sendSuccess(array('message' => '', 'load' => helper::createLink('execution', 'team', "executionID={$executionID}")));
     }
 
+    #region
+    #
+    # 入参：POST accountList[]（勾选成员的账号数组）
+    # 参照：project::batchUnlinkMember（项目模块同类实现）。
+    #
+    # 处理流程：
+    #   1、获取勾选成员的账号数组。
+    #   2、执行批量移除团队成员。
+    #   3、更新受限执行列表。
+    #
+    # 边界：$accountList 为空 -> 不删除、不写历史、直接返回成功。
+    # 前端：成功后通过返回的 load 链接刷新团队列表，并弹出成功提示。
+    #region
+    /**
+     * 批量移除执行团队成员。
+     * Batch unlink execution team members.
+     *
+     * @param  int    $executionID
+     * @access public
+     * @return void
+     */
+    public function batchUnlinkMember(int $executionID)
+    {
+        $accountList = $this->post->accountList;
+        $realnames   = array();
+        if(!empty($accountList))
+        {
+            $this->execution->batchUnlinkMembers($executionID, $accountList);
+            if(dao::isError()) return $this->sendError(dao::getError());
+
+            $users = $this->loadModel('user')->getPairs('noletter');
+            foreach($accountList as $account) $realnames[] = zget($users, $account);
+        }
+
+        $this->execution->getLimitedExecution();
+
+        /* 记录维护团队成员历史。 */
+        if(!empty($realnames))
+        {
+            $actionID = $this->loadModel('action')->create('execution', $executionID, 'managedTeam');
+            $this->action->logHistory($actionID, array(array('field' => 'removeDiff', 'old' => '', 'new' => '', 'diff' => implode(',', $realnames))));
+        }
+
+        return $this->sendSuccess(array('message' => $this->lang->saveSuccess, 'load' => true));
+    }
+
     /**
      * 在迭代中关联需求。
      * Link stories in the execution.
@@ -2573,7 +2647,7 @@ class execution extends control
                 $modules[$story->module] = $productName . zget($storyModule, $story->module, '');
             }
 
-            $story->estimate = $story->estimate . $this->config->hourUnit;
+            $story->estimate = helper::formatHours((float)$story->estimate) . $this->config->hourUnit;
         }
 
         $gradeGroup = array();
@@ -3206,6 +3280,10 @@ class execution extends control
                 if(isset($executionStats[$execution->parent])) $execution->name = $executionStats[$execution->parent]->name . '/' . $execution->name;
                 if($this->app->tab == 'project' and ($project->model == 'agileplus' or $project->model == 'waterfallplus')) $execution->method = zget($executionLang->typeList, $execution->type);
 
+                $execution->estimate = helper::formatEffort((float)zget($execution, 'estimate', 0));
+                $execution->consumed = helper::formatEffort((float)zget($execution, 'consumed', 0));
+                $execution->left     = helper::formatEffort((float)zget($execution, 'left', 0));
+
                 $rows[] = $execution;
 
                 if(empty($execution->tasks)) continue;
@@ -3222,10 +3300,13 @@ class execution extends control
 
                     $task->type          = $this->lang->task->common;
                     $task->status        = zget($this->lang->task->statusList, $task->status);
+                    $task->progress      = (($task->consumed + $task->left) == 0 ? 0 : round($task->consumed / ($task->consumed + $task->left), 4) * 100) . '%';
+                    $task->estimate      = helper::formatEffort((float)$task->estimate);
+                    $task->consumed      = helper::formatEffort((float)$task->consumed);
+                    $task->left          = helper::formatEffort((float)$task->left);
                     $task->totalEstimate = $task->estimate;
                     $task->totalConsumed = $task->consumed;
                     $task->totalLeft     = $task->left;
-                    $task->progress      = (($task->consumed + $task->left) == 0 ? 0 : round($task->consumed / ($task->consumed + $task->left), 4) * 100) . '%';
                     $task->begin         = !helper::isZeroDate($task->estStarted) ? $task->estStarted : '';
                     $task->end           = !helper::isZeroDate($task->deadline) ? $task->deadline : '';
                     $task->realBegan     = !helper::isZeroDate($task->realStarted) ? $task->realStarted : '';
@@ -3445,9 +3526,12 @@ class execution extends control
         if($from == 'execution') $this->session->set('taskSearchValue', $searchValue);
         if($from == 'RD')        $this->session->set('rdSearchValue', $searchValue);
 
-        $lastEditedTime = $this->execution->getLaneMaxEditedTime($executionID);
-        $enterTime      = date('Y-m-d H:i:s', $enterTime);
-        if(in_array(true, array(empty($lastEditedTime), strtotime($lastEditedTime) < 0, $lastEditedTime > $enterTime, $groupBy != 'default', !empty($searchValue))))
+        $lastEditedTime  = $this->execution->getLaneMaxEditedTime($executionID);
+        $enterTime       = date('Y-m-d H:i:s', $enterTime);
+        $laneTimeInvalid = empty($lastEditedTime) || strtotime($lastEditedTime) < 0;
+        $laneTimeChanged = $laneTimeInvalid || $lastEditedTime > $enterTime;
+        $filterChanged   = $groupBy != 'default' || !empty($searchValue);
+        if($laneTimeChanged || $filterChanged)
         {
             if($from == 'taskkanban')
             {
@@ -3527,7 +3611,7 @@ class execution extends control
         list($dateList, $interval) = $this->execution->getDateList($execution->begin, $endDate, $type, 0, 'Y-m-d', $execution->end);
 
         $executionEnd = strpos($type, 'withdelay') !== false ? $execution->end : '';
-        $this->view->chartData = $this->execution->buildBurnData($executionID, $dateList, 'left', $executionEnd);
+        $this->view->chartData = $this->execution->formatBurnChartData($this->execution->buildBurnData($executionID, $dateList, 'left', $executionEnd));
         $this->view->execution = $execution;
 
         $this->display();

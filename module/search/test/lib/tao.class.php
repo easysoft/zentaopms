@@ -252,6 +252,80 @@ class searchTaoTest extends baseTest
     }
 
     /**
+     * Test fetchFileRecords method.
+     *
+     * @param  array $results
+     * @access public
+     * @return array
+     */
+    public function fetchFileRecordsTest(array $results): array
+    {
+        $result = $this->invokeArgs('fetchFileRecords', [$results]);
+        if(dao::isError()) return dao::getError();
+        return $result;
+    }
+
+    /**
+     * Test resolveFileParents method.
+     *
+     * @param  array $fileCache
+     * @access public
+     * @return array
+     */
+    public function resolveFileParentsTest(array $fileCache): array
+    {
+        $result = $this->invokeArgs('resolveFileParents', [$fileCache]);
+        if(dao::isError()) return dao::getError();
+        return $result;
+    }
+
+    /**
+     * Test fetchParentTitles method.
+     *
+     * @param  array $resolvedFileParents
+     * @access public
+     * @return array
+     */
+    public function fetchParentTitlesTest(array $resolvedFileParents): array
+    {
+        $result = $this->invokeArgs('fetchParentTitles', [$resolvedFileParents]);
+        if(dao::isError()) return dao::getError();
+        return $result;
+    }
+
+    /**
+     * Test fetchParentObjects method.
+     *
+     * @param  array $resolvedFileParents
+     * @access public
+     * @return array
+     */
+    public function fetchParentObjectsTest(array $resolvedFileParents): array
+    {
+        $result = $this->invokeArgs('fetchParentObjects', [$resolvedFileParents]);
+        if(dao::isError()) return dao::getError();
+        return $result;
+    }
+
+    /**
+     * Test processFileRecord method.
+     *
+     * @param  object $record
+     * @param  array  $fileCache
+     * @param  array  $resolvedFileParents
+     * @param  array  $parentTitles
+     * @param  array  $parentObjectList
+     * @access public
+     * @return object
+     */
+    public function processFileRecordTest(object $record, array $fileCache, array $resolvedFileParents, array $parentTitles, array $parentObjectList): object
+    {
+        $result = $this->invokeArgs('processFileRecord', [$record, $fileCache, $resolvedFileParents, $parentTitles, $parentObjectList]);
+        if(dao::isError()) return dao::getError();
+        return $result;
+    }
+
+    /**
      * Test processDocRecord method.
      *
      * @param  object $record
@@ -642,6 +716,23 @@ class searchTaoTest extends baseTest
     }
 
     /**
+     * 测试人天模式下工时条件的换算。
+     * Set effort condition test.
+     *
+     * @param  string     $operator
+     * @param  string|int $value
+     * @param  array      $params
+     * @access public
+     * @return string
+     */
+    public function setEffortConditionTest(string $operator, string|int $value, array $params = array()): string
+    {
+        $result = $this->invokeArgs('setEffortCondition', [$operator, $value, $params]);
+        if(dao::isError()) return '';
+        return $result;
+    }
+
+    /**
      * 测试设置搜索条件。
      * Set condition test.
      *
@@ -662,13 +753,19 @@ class searchTaoTest extends baseTest
      * 测试设置搜索条件。
      * Set where test.
      *
+     * @param  string $field
+     * @param  string $operator
+     * @param  string $value
+     * @param  string $andOr
+     * @param  string $control
+     * @param  array  $params
      * @access public
      * @return string
      */
-    public function setWhereTest(string $field, string $operator, string $value, string $andOr, string $control = ''): string
+    public function setWhereTest(string $field, string $operator, string $value, string $andOr, string $control = '', array $params = array()): string
     {
         $where = '';
-        return $this->instance->setWhere($where, $field, $operator, $value, $andOr, $control);
+        return $this->instance->setWhere($where, $field, $operator, $value, $andOr, $control, $params);
     }
 
     /**

@@ -13,13 +13,20 @@ class testcaseZen extends testcase
 {
     /**
      * 检查是否有产品，如果没有则跳转到创建产品的页面。
+     * 指定产品时还需检查当前用户是否有权访问该产品。
      * Check products.
      *
+     * @param  int    $productID
      * @access protected
      * @return void
      */
-    protected function checkProducts(): void
+    protected function checkProducts(int $productID = 0): void
     {
+        if($productID && !isset($this->products[$productID]))
+        {
+            $this->app->control->sendError($this->lang->product->accessDenied);
+        }
+
         $objectID = 0;
         $tab      = $this->app->tab == 'project' || $this->app->tab == 'execution' ? $this->app->tab : 'qa';
         if($this->app->tab == 'project')
@@ -296,6 +303,7 @@ class testcaseZen extends testcase
         $this->view->branches       = $branches;
         $this->view->from           = $from;
         $this->view->param          = $param;
+        $this->view->copyTestcaseID = $testcaseID;
     }
 
 
@@ -1238,22 +1246,25 @@ class testcaseZen extends testcase
      * @param  string    $branch
      * @param  int       $moduleID
      * @param  int       $storyID
+     * @param  string    $from
+     * @param  int       $param
      * @access protected
      * @return void
      */
-    protected function assignForBatchCreate(int $productID, string $branch = '', int $moduleID = 0, int $storyID = 0)
+    protected function assignForBatchCreate(int $productID, string $branch = '', int $moduleID = 1, int $storyID = 0, string $from = '', int $param = 0)
     {
         $product = $this->product->getById($productID);
 
         /* 设置分支。 */
         /* Set branches. */
-        if($this->app->tab == 'project' and $product->type != 'normal')
+        if(in_array($this->app->tab, array('project', 'execution')) && $product->type != 'normal')
         {
             $this->lang->product->branch = sprintf($this->lang->product->branch, $this->lang->product->branchName[$product->type]);
 
-            $productBranches = $this->loadModel('execution')->getBranchByProduct(array($productID), $this->session->project, 'noclosed|withMain');
+            $objectID        = $from == 'execution' ? $param : $this->session->project;
+            $productBranches = $this->loadModel('execution')->getBranchByProduct(array($productID), $objectID, 'noclosed|withMain');
             $branches        = isset($productBranches[$productID]) ? $productBranches[$productID] : array();
-            $branch          = key($branches);
+            $branch          = (string)key($branches);
         }
         else
         {
@@ -1288,6 +1299,8 @@ class testcaseZen extends testcase
         $story       = $storyID ? $this->story->fetchByID($storyID) : '';
         $storyPairs += $storyID ? array($storyID => $story->id . ':' . $story->title) : array();
         if($storyID && empty($moduleID)) $moduleID = $story->module;
+
+        if($from == 'execution') $this->view->executionID = $param;
 
         $this->view->product         = $product;
         $this->view->branches        = $branches;
@@ -1355,10 +1368,12 @@ class testcaseZen extends testcase
      * Build cases for batch creating.
      *
      * @param  int       $productID
+     * @param  string    $from
+     * @param  int       $param
      * @access protected
      * @return array
      */
-    protected function buildCasesForBathcCreate(int $productID): array
+    protected function buildCasesForBatchCreate(int $productID, string $from = '', int $param = 0): array
     {
         $now            = helper::now();
         $account        = $this->app->user->account;
@@ -1373,6 +1388,7 @@ class testcaseZen extends testcase
             $project = $this->loadModel('project')->getByID($projectID);
             if(!$project->multiple) $executionID = $this->dao->select('id')->from(TABLE_PROJECT)->where('parent')->eq($projectID)->fetch('id');
         }
+        if($from == 'execution') $executionID = $param;
 
         foreach($testcases as $testcase)
         {
@@ -3368,6 +3384,43 @@ class testcaseZen extends testcase
         $this->session->set('xmindImportType', $fetchResult['type']);
 
         return (int)$fetchResult['pID'];
+    }
+
+    /**
+     * 获取导入的 xmind 内容。
+     * Get imported xmind content.
+     *
+     * @param  string $folder
+     * @param  string $type
+     * @access public
+     * @return array
+     */
+    public function getXmindImportData(string $folder, string $type): array
+    {
+        if(empty($folder)) return array();
+
+        if($type == 'xml')
+        {
+            $xmlPath = $folder . '/content.xml';
+            if(!is_file($xmlPath)) return array();
+
+            $previousError = libxml_use_internal_errors(true);
+            $xmlNode = simplexml_load_file($xmlPath);
+            libxml_clear_errors();
+            libxml_use_internal_errors($previousError);
+            if($xmlNode === false) return array();
+
+            $content = json_encode($this->testcase->xmlToArray($xmlNode));
+        }
+        else
+        {
+            $jsonPath = $folder . '/content.json';
+            if(!is_file($jsonPath)) return array();
+            $content = file_get_contents($jsonPath);
+        }
+
+        $data = json_decode((string)$content, true);
+        return is_array($data) ? $data : array();
     }
 
     /**

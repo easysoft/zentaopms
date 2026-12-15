@@ -9,6 +9,19 @@ class bugModelTest extends baseTest
     protected $className  = 'model';
 
     /**
+     * 测试 checkPriv 方法。
+     * Test checkPriv method.
+     *
+     * @param  object $bug
+     * @access public
+     * @return bool
+     */
+    public function checkPrivTest(object $bug, bool $allowDeleted = false): bool
+    {
+        return $this->instance->checkPriv($bug, $allowDeleted);
+    }
+
+    /**
      * Normalize dao errors for repeated assertions in one test file.
      *
      * @access private
@@ -235,6 +248,7 @@ class bugModelTest extends baseTest
                 $bug->$field = $value;
             }
         }
+        foreach($param as $field => $value) $bug->$field = $value;
 
         $result = $this->instance->update($bug, 'Edit');
         if(dao::isError()) return dao::getError();

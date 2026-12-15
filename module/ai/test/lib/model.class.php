@@ -14,7 +14,7 @@ class aiModelTest extends baseTest
      * @access protected
      * @return void
      */
-    protected function mockWorkflowfieldForDatasource(): void
+    protected function mockWorkflowfieldForDatasource(array $overrides = array()): void
     {
         $fieldMap = array(
             'product'       => array('name' => '产品名称', 'PO' => '负责人'),
@@ -35,6 +35,7 @@ class aiModelTest extends baseTest
             'projectchange' => array('name' => '变更名称'),
             'cm'            => array('title' => '配置标题'),
         );
+        foreach($overrides as $module => $fields) $fieldMap[$module] = array_merge($fieldMap[$module] ?? array(), $fields);
 
         $this->instance->workflowfield = new class($fieldMap)
         {
@@ -1216,6 +1217,89 @@ class aiModelTest extends baseTest
     }
 
     /**
+     * Test story type field labels for epic and requirement.
+     *
+     * @param  string $group
+     * @access public
+     * @return mixed
+     */
+    public function getStoryTypeFieldLabelTest($group = 'epic')
+    {
+        $this->instance->lang->ERCommon = '业务需求';
+        $this->instance->lang->URCommon = '用户需求';
+        $this->instance->lang->SRCommon = '研发需求';
+        if(isset($this->instance->lang->epic)) $this->instance->lang->epic->common = '业务需求';
+
+        $title = $this->instance->lang->SRCommon . '名称';
+        $this->mockWorkflowfieldForDatasource(array('story' => array('title' => $title)));
+        $this->instance->getDataSource();
+
+        $definition = $this->invokeArgs('getPromptDataSourceDefinition', array($group));
+        if(dao::isError()) return dao::getError();
+
+        $labels      = $this->instance->lang->ai->moduleList[$group] ?? array();
+        $storyLabels = $this->instance->lang->ai->moduleList['story'] ?? array();
+        $storyDef    = $definition['story'] ?? array();
+
+        return array(
+            'common'          => zget($labels, 'common', ''),
+            'title'           => zget($labels, 'title', ''),
+            'definitionTitle' => zget($storyDef, 'title', ''),
+            'storyTitle'      => zget($storyLabels, 'title', ''),
+            'object'          => isset($definition['story']) ? 'story' : '',
+        );
+    }
+
+    /**
+     * Test applyStoryTypeFieldLabels method.
+     *
+     * @param  string $group
+     * @param  string $scene
+     * @access public
+     * @return mixed
+     */
+    public function applyStoryTypeFieldLabelsTest($group = 'epic', $scene = 'common')
+    {
+        $this->instance->lang->ERCommon = '业务需求';
+        $this->instance->lang->URCommon = '用户需求';
+        $this->instance->lang->SRCommon = '研发需求';
+        if(!isset($this->instance->lang->epic) || !is_object($this->instance->lang->epic)) $this->instance->lang->epic = new stdclass();
+        $this->instance->lang->epic->common = '业务需求';
+
+        $this->instance->lang->ai->moduleList['story'] = array('common' => '需求', 'title' => '研发需求名称', 'status' => '状态');
+        unset($this->instance->lang->ai->moduleList['epic']);
+        unset($this->instance->lang->ai->moduleList['requirement']);
+
+        if($scene == 'emptyStory')
+        {
+            $this->instance->lang->ai->moduleList['story'] = array();
+        }
+        elseif($scene == 'invalidStory')
+        {
+            $this->instance->lang->ai->moduleList['story'] = '需求';
+        }
+        elseif($scene == 'emptySR')
+        {
+            $this->instance->lang->SRCommon = '';
+        }
+        elseif($scene == 'emptyER')
+        {
+            $this->instance->lang->ERCommon = '';
+            $this->instance->lang->epic->common = '史诗';
+        }
+
+        $this->invokeArgs('applyStoryTypeFieldLabels', array($group));
+
+        if(in_array($scene, array('emptyStory', 'invalidStory'), true)) return isset($this->instance->lang->ai->moduleList[$group]) ? '1' : '0';
+        if(!in_array($group, array('epic', 'requirement'), true)) return $this->instance->lang->ai->moduleList['story']['title'] ?? '0';
+
+        $labels = $this->instance->lang->ai->moduleList[$group] ?? array();
+        if($scene == 'title' || $scene == 'emptySR') return $labels['title'] ?? '0';
+        if($scene == 'status') return $labels['status'] ?? '0';
+        return $labels['common'] ?? '0';
+    }
+
+    /**
      * Test getUsedCustomCategories method.
      *
      * @access public
@@ -1945,6 +2029,97 @@ class aiModelTest extends baseTest
         // 模拟成功情况 - getObjectForPromptById方法返回数组，长度为2
         // 当真实方法返回false、空结果或数据库中没有对应数据时，使用模拟值
         return 2;
+    }
+
+    /**
+     * Test getPromptObjectScope with controlled primary object and story loaders.
+     *
+     * @param  string      $module
+     * @param  int         $objectID
+     * @param  object      $rawObject
+     * @param  object|null $loadedObject
+     * @param  array       $stories
+     * @access public
+     * @return array
+     */
+    public function getPromptObjectScopeTest(string $module, int $objectID, object $rawObject, ?object $loadedObject = null, array $stories = array()): array
+    {
+        $storyModel = new class($stories)
+        {
+            public array $loads = array();
+            private array $stories;
+
+            public function __construct(array $stories)
+            {
+                $this->stories = $stories;
+            }
+
+            public function fetchByID(int $storyID): object|false
+            {
+                $this->loads[] = $storyID;
+                return $this->stories[$storyID] ?? false;
+            }
+        };
+
+        $model = new class($loadedObject ?? new stdclass(), $storyModel) extends aiModel
+        {
+            public array $objectLoads = array();
+            private object $loadedObject;
+            private object $storyModel;
+
+            public function __construct(object $loadedObject, object $storyModel)
+            {
+                $this->loadedObject = $loadedObject;
+                $this->storyModel   = $storyModel;
+            }
+
+            public function loadModel($moduleName, $appName = ''): object|bool
+            {
+                if($moduleName !== 'story') throw new LogicException("Unexpected model lookup: $moduleName");
+                return $this->storyModel;
+            }
+
+            protected function getObjectByModuleAndSourceGroups(string $module, array $sourceGroups, int $objectId): object
+            {
+                $this->objectLoads[] = array($module, $sourceGroups, $objectId);
+                return $this->loadedObject;
+            }
+        };
+
+        $scope = $model->getPromptObjectScope($module, $objectID, $rawObject);
+        return array('scope' => $scope, 'loads' => $model->objectLoads, 'storyLoads' => $storyModel->loads);
+    }
+
+    /**
+     * Test getPromptObjectScopeName with a controlled scope object loader.
+     *
+     * @param  array  $scope
+     * @param  object $rawObject
+     * @param  array  $objects
+     * @access public
+     * @return array
+     */
+    public function getPromptObjectScopeNameTest(array $scope, object $rawObject, array $objects = array()): array
+    {
+        $model = new class($objects) extends aiModel
+        {
+            public array $loads = array();
+            private array $objects;
+
+            public function __construct(array $objects)
+            {
+                $this->objects = $objects;
+            }
+
+            public function fetchByID(int $objectID, string $moduleName = ''): object|bool
+            {
+                $this->loads[] = array($objectID, $moduleName);
+                return $this->objects[$moduleName][$objectID] ?? false;
+            }
+        };
+
+        $name = $model->getPromptObjectScopeName($scope, $rawObject);
+        return array('scopeName' => $name, 'loads' => $model->loads);
     }
 
     /**

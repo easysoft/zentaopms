@@ -17,6 +17,15 @@ class codescanZenTest extends baseTest
      */
     public function __construct($moduleName = '', $className = '')
     {
+        global $app, $lang;
+        $app->loadLang('codescan');
+        if(!isset($lang->codescan->notice))                $lang->codescan->notice = new stdclass();
+        if(!isset($lang->codescan->createBug))             $lang->codescan->createBug = '转Bug';
+        if(!isset($lang->codescan->ignoreIssue))           $lang->codescan->ignoreIssue = '忽略扫描问题';
+        if(!isset($lang->codescan->aiIgnoreIssue))         $lang->codescan->aiIgnoreIssue = '忽略AI扫描问题';
+        if(!isset($lang->codescan->activeIssue))           $lang->codescan->activeIssue = '激活扫描问题';
+        if(!isset($lang->codescan->notice->confirmActivateIssue)) $lang->codescan->notice->confirmActivateIssue = '确认激活扫描问题？';
+
         $this->moduleName = 'codescan';
         $this->className  = 'zen';
     }
@@ -263,22 +272,6 @@ class codescanZenTest extends baseTest
         $method = new ReflectionMethod($instance, 'processTaskData');
         $method->setAccessible(true);
         return $method->invoke($instance, $task, $repoList);
-    }
-
-    /**
-     * Test processIssueData method.
-     *
-     * @param  object $issue
-     * @access public
-     * @return object
-     */
-    public function processIssueDataTest(?object $issue = null)
-    {
-        $instance = $this->getZenInstance();
-        if($issue === null) $issue = new stdclass();
-        $method = new ReflectionMethod($instance, 'processIssueData');
-        $method->setAccessible(true);
-        return $method->invoke($instance, $issue);
     }
 
     /**

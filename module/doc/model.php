@@ -1251,6 +1251,93 @@ class docModel extends model
     }
 
     /**
+     * Get accessible docs ordered for a story.
+     *
+     * @param  int    $productID
+     * @param  bool   $projectFirst
+     * @param  string $filterDocs
+     * @access public
+     * @return array
+     */
+    public function getStoryRelatedDocs(int $productID, bool $projectFirst = false, string $filterDocs = ''): array
+    {
+        $docs = $this->getMySpaceDocs('all', 'bykeyword', '', 'id_desc', null, '', $filterDocs);
+        if(empty($docs) || empty($productID)) return $docs;
+
+        $linkedObjects = $this->dao->select('t2.id,t2.project,t2.type')->from(TABLE_PROJECTPRODUCT)->alias('t1')
+            ->leftJoin(TABLE_PROJECT)->alias('t2')->on('t1.project=t2.id')
+            ->where('t1.product')->eq($productID)
+            ->andWhere('t2.deleted')->eq(0)
+            ->fetchAll('id');
+
+        $projectIDList   = array();
+        $executionIDList = array();
+        foreach($linkedObjects as $linkedObject)
+        {
+            if($linkedObject->type == 'project')
+            {
+                $projectIDList[$linkedObject->id] = $linkedObject->id;
+                continue;
+            }
+
+            $executionIDList[$linkedObject->id] = $linkedObject->id;
+            $projectID = $linkedObject->project ? $linkedObject->project : $linkedObject->id;
+            $projectIDList[$projectID] = $projectID;
+        }
+
+        if($projectIDList)
+        {
+            $executionIDList = arrayUnion(
+                $executionIDList,
+                $this->dao->select('id')->from(TABLE_PROJECT)
+                    ->where('project')->in(array_keys($projectIDList))
+                    ->andWhere('deleted')->eq(0)
+                    ->fetchPairs('id', 'id')
+            );
+        }
+        $projectObjectIDList = arrayUnion($projectIDList, $executionIDList);
+
+        $libIDList = array();
+        foreach($docs as $doc) $libIDList[$doc->lib] = $doc->lib;
+
+        $libs = $this->dao->select('id,product,project,execution')->from(TABLE_DOCLIB)
+            ->where('id')->in(array_keys($libIDList))
+            ->fetchAll('id');
+
+        $productDocs = array();
+        $projectDocs = array();
+        $otherDocs   = array();
+        foreach($docs as $docID => $doc)
+        {
+            $lib = zget($libs, $doc->lib, null);
+
+            $isProductDoc = $lib && (int)$lib->product == $productID;
+            $isProjectDoc = $lib && (isset($projectObjectIDList[$lib->project]) || isset($projectObjectIDList[$lib->execution]));
+
+            if($projectFirst && $isProjectDoc)
+            {
+                $projectDocs[$docID] = $doc;
+            }
+            elseif($isProductDoc)
+            {
+                $productDocs[$docID] = $doc;
+            }
+            elseif($isProjectDoc)
+            {
+                $projectDocs[$docID] = $doc;
+            }
+            else
+            {
+                $otherDocs[$docID] = $doc;
+            }
+        }
+
+        return $projectFirst
+            ? arrayUnion($projectDocs, $productDocs, $otherDocs)
+            : arrayUnion($productDocs, $projectDocs, $otherDocs);
+    }
+
+    /**
      * 获取有权限查看的文档ID列表。
      * Get grant doc id list.
      *
@@ -2167,6 +2254,8 @@ class docModel extends model
         }
 
         unset($doc->files);
+        $doc->editedBy   = $this->app->user->account;
+        $doc->editedDate = helper::now();
         $this->dao->update(TABLE_DOC)->data($doc, 'content,contentType,rawContent,fromVersion,deleteFiles,renameFiles')
             ->autoCheck()
             ->batchCheck($requiredFields, 'notempty')
@@ -2195,6 +2284,7 @@ class docModel extends model
                 ->set('module')->eq($doc->module)
                 ->set('lib')->eq($doc->lib)
                 ->set('acl')->eq($doc->acl)
+                ->set('editedDate')->eq(helper::now())
                 ->where("FIND_IN_SET('{$docID}', `path`)")
                 ->exec();
         }
@@ -2857,6 +2947,8 @@ class docModel extends model
     public function getLibFiles(string $type, int $objectID, string $browseType = '', int $param = 0, string $orderBy = 'id_desc', ?object $pager = null): array
     {
         if(!in_array($type, array('execution', 'project', 'product'))) return array();
+        if(empty($objectID)) return array();
+        if(!$this->loadModel($type)->checkPriv($objectID)) return array();
 
         $searchModule = "{$type}DocFile";
         $queryID      = (int)$param;
@@ -4429,6 +4521,7 @@ class docModel extends model
      */
     public function batchMoveDoc(object $data, array $docIdList): bool
     {
+        $data->editedDate = helper::now();
         $this->dao->update(TABLE_DOC)->data($data)->where('id')->in($docIdList)->exec();
 
         return !dao::isError();
@@ -4447,7 +4540,11 @@ class docModel extends model
     {
         if($table != TABLE_DOC) return false;
 
-        $this->dao->update($table)->set('deleted')->eq('1')->where('id')->eq($id)->exec();
+        $this->dao->update($table)
+            ->set('deleted')->eq('1')
+            ->set('editedDate')->eq(helper::now())
+            ->where('id')->eq($id)
+            ->exec();
 
         $this->loadModel('action')->create('doc', $id, 'deleted', '', ACTIONMODEL::CAN_UNDELETED);
 
@@ -4812,7 +4909,11 @@ class docModel extends model
     {
         if(empty($id)) return false;
 
-        $this->dao->update(TABLE_DOC)->set('deleted')->eq(1)->where('id')->eq($id)->exec();
+        $this->dao->update(TABLE_DOC)
+            ->set('deleted')->eq(1)
+            ->set('editedDate')->eq(helper::now())
+            ->where('id')->eq($id)
+            ->exec();
         $this->loadModel('action')->create('doctemplate', $id, 'deleted', '', ACTIONMODEL::CAN_UNDELETED);
 
         return true;

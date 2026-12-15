@@ -3,7 +3,7 @@
 include dirname(__FILE__, 5) . '/test/lib/init.php';
 include dirname(__FILE__, 2) . '/lib/model.class.php';
 
-zenData('action')->loadYaml('action')->gen(99);
+zenData('action')->loadYaml('action')->gen(107);
 zenData('actionrecent')->gen(0);
 zenData('project')->gen(20, true, false);
 zenData('project')->loadYaml('execution')->gen(90, false, false);
@@ -116,6 +116,14 @@ cid=14903
 - 测试获取对象类型 task 对象ID 13 的动态信息 @nochanged
 - 测试获取对象类型 task 对象ID 14 的动态信息 @nochanged
 - 测试获取对象类型 task 对象ID 16 的动态信息 @nochanged
+- 测试获取对象类型 story 对象ID 550 的孪生评审同步动态（ID 100）的extra属性 @Reviewed|549
+- 测试获取对象类型 story 对象ID 550 的孪生变更同步动态（ID 101）的extra属性 @Changed|549
+- 测试获取对象类型 story 对象ID 549 的超级评审人通过动态的extra属性 @Pass|superReviewer
+- 测试获取对象类型 artifactasset 对象ID 1 的下载动态的extra属性 @app.zip
+- 测试获取对象类型 artifactdir 对象ID 8 的目录创建动态的extra属性 @release
+- 测试获取对象类型 artifactasset 对象ID 2 的下载动态信息（extra只有文件名） @app.zip
+- 测试获取对象类型 artifactasset 对象ID 3 的下载动态信息（extra为空） @~~
+- 测试获取对象类型 artifactasset 对象ID 4 的下载动态信息（extra以分隔符开头） @|app.zip
 
 */
 
@@ -333,3 +341,21 @@ r($action->getListTest($objectType[1], $taskID[13])) && p() && e('nochanged'); /
 
 // 操作 gitcommited 操作者存在
 r($action->getListTest($objectType[1], $taskID[15])) && p() && e('nochanged'); // 测试获取对象类型 task 对象ID 16 的动态信息
+
+// 按业务对象 ID 读取历史，返回数组的键是 action.yaml 中的动态 ID（100～107）。
+$actionModel = $tester->loadModel('action');
+$stories     = $actionModel->getList('story', array(549, 550));
+$assets      = $actionModel->getList('artifactasset', array(1, 2, 3, 4));
+$directories = $actionModel->getList('artifactdir', 8);
+
+// 孪生需求保留操作和来源编号，普通需求保留超级评审人的评审结果和身份。
+r($stories) && p('100:extra') && e('Reviewed|549');
+r($stories) && p('101:extra') && e('Changed|549');
+r($stories) && p('102:extra') && e('Pass|superReviewer');
+
+// 制品历史只在分隔符前有库编号时取第二段，其余输入保留原值。
+r($assets)      && p('103:extra') && e('app.zip');
+r($directories) && p('104:extra') && e('release');
+r($assets)      && p('105:extra') && e('app.zip');
+r($assets)      && p('106:extra') && e('~~');
+r($assets)      && p('107:extra') && e('|app.zip');

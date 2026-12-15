@@ -139,45 +139,55 @@ $config->storyCommonList['fr']['epic']        = 'Epic';
 $config->storyCommonList['fr']['requirement'] = 'Requirement';
 $config->storyCommonList['fr']['story']       = 'Story';
 
-$config->hourPointCommonList['zh-cn'][0] = '工时';
+$config->hourPointCommonList['zh-cn'][0] = '小时';
 $config->hourPointCommonList['zh-cn'][1] = '故事点';
 $config->hourPointCommonList['zh-cn'][2] = '功能点';
+$config->hourPointCommonList['zh-cn'][3] = '人天';
 
-$config->hourPointCommonList['zh-tw'][0] = '工时';
+$config->hourPointCommonList['zh-tw'][0] = '小时';
 $config->hourPointCommonList['zh-tw'][1] = '故事点';
 $config->hourPointCommonList['zh-tw'][2] = '功能点';
+$config->hourPointCommonList['zh-tw'][3] = '人天';
 
 $config->hourPointCommonList['en'][0] = 'Hours';
 $config->hourPointCommonList['en'][1] = 'story point';
 $config->hourPointCommonList['en'][2] = 'function point';
+$config->hourPointCommonList['en'][3] = 'person-day';
 
 $config->hourPointCommonList['de'][0] = 'Stunde';
 $config->hourPointCommonList['de'][1] = 'story point';
 $config->hourPointCommonList['de'][2] = 'function point';
+$config->hourPointCommonList['de'][3] = 'Personentag';
 
 $config->hourPointCommonList['fr'][0] = 'Heures';
 $config->hourPointCommonList['fr'][1] = 'story point';
 $config->hourPointCommonList['fr'][2] = 'function point';
+$config->hourPointCommonList['fr'][3] = 'jour-homme';
 
 $config->hourPointCommonList['vi'][0] = 'giờ';
 $config->hourPointCommonList['vi'][1] = 'điểm';
 $config->hourPointCommonList['vi'][2] = 'function point';
+$config->hourPointCommonList['vi'][3] = 'ngày công';
 
 $config->hourPointCommonList['ru'][0] = 'продолжительность рабочего времени';
 $config->hourPointCommonList['ru'][1] = 'точка повести';
 $config->hourPointCommonList['ru'][2] = 'функциональная точка';
+$config->hourPointCommonList['ru'][3] = 'человеко-день';
 
 $config->hourPointCommonList['ja'][0] = '工数';
 $config->hourPointCommonList['ja'][1] = 'ストーリーポイント';
 $config->hourPointCommonList['ja'][2] = 'きのうてん';
+$config->hourPointCommonList['ja'][3] = '人日';
 
 $config->hourPointCommonList['es'][0] = 'Horas de trabajo';
 $config->hourPointCommonList['es'][1] = 'Punto de historia';
 $config->hourPointCommonList['es'][2] = 'Punto de función';
+$config->hourPointCommonList['es'][3] = 'día-persona';
 
 $config->hourPointCommonList['pt'][0] = 'horas de trabalho';
 $config->hourPointCommonList['pt'][1] = 'Ponto da história';
 $config->hourPointCommonList['pt'][2] = 'Ponto de função';
+$config->hourPointCommonList['pt'][3] = 'dia-pessoa';
 
 $config->manualUrl['home'] = 'https://www.zentao.net/book/zentaopms/38.html?fullScreen=zentao';
 $config->manualUrl['int']  = 'https://www.zentao.pm/book/zentaomanual/zentao-installation-11.html?fullScreen=zentao';
@@ -300,6 +310,12 @@ define('TABLE_EXTENSION',     '`' . $config->db->prefix . 'extension`');
 define('TABLE_EXTUSER',       '`' . $config->db->prefix . 'extuser`');
 define('TABLE_CRON',          '`' . $config->db->prefix . 'cron`');
 define('TABLE_QUEUE',         '`' . $config->db->prefix . 'queue`');
+define('TABLE_QUEUEEXEC',     '`' . $config->db->prefix . 'queueexec`');
+define('TABLE_SERVERNODE',    '`' . $config->db->prefix . 'servernode`');
+define('TABLE_APITOKEN',      '`' . $config->db->prefix . 'apitoken`');
+define('TABLE_OLAPSYNC',      '`' . $config->db->prefix . 'olapsync`');
+define('TABLE_OLAPSYNCRUN',   '`' . $config->db->prefix . 'olapsyncrun`');
+define('TABLE_OLAPCHANGE',    '`' . $config->db->prefix . 'olapchange`');
 define('TABLE_BLOCK',         '`' . $config->db->prefix . 'block`');
 define('TABLE_DOCACTION',     '`' . $config->db->prefix . 'docaction`');
 define('TABLE_DOCCONTENT',    '`' . $config->db->prefix . 'doccontent`');
@@ -310,27 +326,27 @@ define('TABLE_TESTREPORT',    '`' . $config->db->prefix . 'testreport`');
 define('TABLE_ENTRY',         '`' . $config->db->prefix . 'entry`');
 define('TABLE_WEEKLYREPORT',  '`' . $config->db->prefix . 'weeklyreport`');
 define('TABLE_WEBHOOK',       '`' . $config->db->prefix . 'webhook`');
-define('TABLE_LOG',           '`' . $config->db->prefix . 'log`');
-define('TABLE_ERRORLOG',      '`' . $config->db->prefix . 'errorlog`');
-define('TABLE_ERRORLOGREQ',   '`' . $config->db->prefix . 'errorlogreq`');
 define('TABLE_SCORE',         '`' . $config->db->prefix . 'score`');
 define('TABLE_NOTIFY',        '`' . $config->db->prefix . 'notify`');
 define('TABLE_OAUTH',         '`' . $config->db->prefix . 'oauth`');
 define('TABLE_COMPILE',       '`' . $config->db->prefix . 'compile`');
 define('TABLE_MARK',          '`' . $config->db->prefix . 'mark`');
 
-define('TABLE_SERVERROOM',   '`' . $config->db->prefix . 'serverroom`');
-define('TABLE_HOST',         '`' . $config->db->prefix . 'host`');
-define('TABLE_RELATION',     '`' . $config->db->prefix . 'relation`');
-define('TABLE_KANBAN',       '`' . $config->db->prefix . 'kanban`');
-define('TABLE_KANBANSPACE',  '`' . $config->db->prefix . 'kanbanspace`');
-define('TABLE_KANBANREGION', '`' . $config->db->prefix . 'kanbanregion`');
-define('TABLE_KANBANLANE',   '`' . $config->db->prefix . 'kanbanlane`');
-define('TABLE_KANBANCOLUMN', '`' . $config->db->prefix . 'kanbancolumn`');
-define('TABLE_KANBANORDER',  '`' . $config->db->prefix . 'kanbanorder`');
-define('TABLE_KANBANGROUP',  '`' . $config->db->prefix . 'kanbangroup`');
-define('TABLE_KANBANCARD',   '`' . $config->db->prefix . 'kanbancard`');
-define('TABLE_KANBANCELL',   '`' . $config->db->prefix . 'kanbancell`');
+define('TABLE_SERVERROOM',           '`' . $config->db->prefix . 'serverroom`');
+define('TABLE_HOST',                 '`' . $config->db->prefix . 'host`');
+define('TABLE_RELATION',             '`' . $config->db->prefix . 'relation`');
+define('TABLE_RELATIONEXTERNALDATA', '`' . $config->db->prefix . 'relationexternaldata`');
+define('TABLE_KANBAN',               '`' . $config->db->prefix . 'kanban`');
+define('TABLE_KANBANSPACE',          '`' . $config->db->prefix . 'kanbanspace`');
+define('TABLE_KANBANREGION',         '`' . $config->db->prefix . 'kanbanregion`');
+define('TABLE_KANBANLANE',           '`' . $config->db->prefix . 'kanbanlane`');
+define('TABLE_KANBANCOLUMN',         '`' . $config->db->prefix . 'kanbancolumn`');
+define('TABLE_KANBANORDER',          '`' . $config->db->prefix . 'kanbanorder`');
+define('TABLE_KANBANGROUP',          '`' . $config->db->prefix . 'kanbangroup`');
+define('TABLE_KANBANGROUPORDER',     '`' . $config->db->prefix . 'kanbangrouporder`');
+define('TABLE_KANBANLANEORDER',      '`' . $config->db->prefix . 'kanbanlaneorder`');
+define('TABLE_KANBANCARD',           '`' . $config->db->prefix . 'kanbancard`');
+define('TABLE_KANBANCELL',           '`' . $config->db->prefix . 'kanbancell`');
 if(!defined('TABLE_LANG'))        define('TABLE_LANG', '`' . $config->db->prefix . 'lang`');
 if(!defined('TABLE_PROJECTSPEC')) define('TABLE_PROJECTSPEC', '`' . $config->db->prefix . 'projectspec`');
 
@@ -472,7 +488,6 @@ define('TABLE_AI_ASSISTANT',        '`' . $config->db->prefix . 'ai_assistant`')
 define('TABLE_AI_VECTORQUEUE',      '`' . $config->db->prefix . 'ai_vectorqueue`');
 
 define('TABLE_SQLITE_QUEUE', '`' . $config->db->prefix . 'sqlite_queue`');
-define('TABLE_DUCKDBQUEUE', '`' . $config->db->prefix . 'duckdbqueue`');
 
 if(!defined('TABLE_ROADMAP'))        define('TABLE_ROADMAP',        '`' . $config->db->prefix . 'roadmap`');
 if(!defined('TABLE_ROADMAPSTORY'))   define('TABLE_ROADMAPSTORY',   '`' . $config->db->prefix . 'roadmapstory`');
@@ -501,6 +516,8 @@ define('TABLE_DEVOPSSPACEUSER',  '`ops_spaceuser`');
 define('TABLE_PPM',              '`ops_ppm`');
 define('TABLE_PPMREVIEWERS',     '`ops_request_reviewers`');
 define('TABLE_SCANISSUE',        '`ops_scan_issues`');
+define('TABLE_SCANRULE',         '`ops_scan_rules`');
+define('TABLE_SCANTASK',         '`ops_scan_tasks`');
 define('TABLE_REPO',             '`ops_repo`');
 define('TABLE_DEVOPSREPOUSER',   '`ops_repouser`');
 define('TABLE_REPOHISTORY',      '`ops_repohistory`');
@@ -522,6 +539,7 @@ define('TABLE_ARTIFACTPACKAGES', '`ops_artifact_packages`');
 define('TABLE_ARTIFACTVERSIONS', '`ops_artifact_versions`');
 define('TABLE_PROVIDER',         '`ops_provider`');
 define('TABLE_RUNNER',           '`ops_runner`');
+define('TABLE_VARIABLE',         '`ops_variable`');
 
 $config->objectTables['dept']           = TABLE_DEPT;
 $config->objectTables['product']        = TABLE_PRODUCT;
@@ -581,7 +599,7 @@ $config->objectTables['dataview']       = TABLE_DATAVIEW;
 $config->objectTables['zahost']         = TABLE_ZAHOST;
 $config->objectTables['zanode']         = TABLE_ZAHOST;
 $config->objectTables['automation']     = TABLE_AUTOMATION;
-$config->objectTables['stepResult']     = TABLE_TESTRUN;
+$config->objectTables['stepResult']     = TABLE_TESTRESULT;
 $config->objectTables['scene']          = TABLE_SCENE;
 $config->objectTables['chart']          = TABLE_CHART;
 $config->objectTables['pivot']          = TABLE_PIVOT;
@@ -621,6 +639,9 @@ $config->objectTables['ops_review_flow'] = TABLE_REVIEWFLOW;
 $config->objectTables['repobranchtype'] = TABLE_BRANCHTYPE;
 $config->objectTables['provider']       = TABLE_PROVIDER;
 $config->objectTables['runner']         = TABLE_RUNNER;
+$config->objectTables['file']           = TABLE_FILE;
+$config->objectTables['variable']       = TABLE_VARIABLE;
+$config->objectTables['scanissue']      = TABLE_SCANISSUE;
 
 $config->newFeatures      = array('introduction', 'tutorial', 'youngBlueTheme', 'visions', 'aiPrompts', 'promptDesign', 'promptExec');
 $config->disabledFeatures = '';
@@ -661,7 +682,7 @@ $config->featureGroup->other    = array('program', 'devops', 'kanban', 'setCode'
 
 $config->db->sqliteBlacklist    = array('sqlite_queue', 'cron');
 $config->hasDropmenuApps        = array('program', 'project', 'product', 'execution', 'qa', 'admin', 'bi', 'feedback', 'demandpool', 'devops');
-$config->hasBranchMenuModules   = array('product', 'story', 'release', 'bug', 'testcase', 'testtask', 'branch', 'tree', 'workflowgroup', 'deliverable', 'process', 'activity', 'review', 'reviewcl', 'stage', 'auditcl');
+$config->hasBranchMenuModules   = array('product', 'story', 'requirement', 'epic', 'release', 'bug', 'testcase', 'testtask', 'branch', 'tree', 'workflowgroup', 'deliverable', 'process', 'activity', 'review', 'reviewcl', 'stage', 'auditcl');
 $config->excludeBranchMenu      = array('product-dashboard', 'product-view', 'product-whitelist', 'product-addwhitelist', 'branch-manage', 'branch-batchedit');
 $config->excludeDropmenuList    = array('program-browse', 'program-productview', 'program-kanban', 'product-all', 'product-index', 'product-kanban', 'project-kanban', 'execution-all', 'execution-executionkanban', 'project-browse', 'project-template', 'project-createtemplate', 'project-batchedit', 'product-batchedit', 'admin-index', 'product-create', 'project-create', 'execution-create', 'program-create', 'execution-batchedit', 'metric-preview', 'metric-browse', 'metric-view', 'metriclib-browse', 'qa-index', 'caselib-create', 'feedback-batchedit', 'feedback-batchclose', 'feedback-showimport', 'dimension-browse', 'dataview-browse', 'dataview-create', 'dataview-query', 'ticket-batchedit', 'ticket-batchfinish', 'ticket-batchactivate', 'ticket-showimport', 'file-download', 'feedback-products');
 $config->excludeDropmenuModules = array('reporttemplate', 'space');

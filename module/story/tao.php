@@ -989,25 +989,36 @@ class storyTao extends storyModel
      * @param  int       $storyID
      * @param  object    $story
      * @param  string    $extra
+     * @param  int       $projectID
      * @access protected
      * @return void
      */
-    public function linkToExecutionForCreate(int $executionID, int $storyID, object $story, string $extra = ''): void
+    public function linkToExecutionForCreate(int $executionID, int $storyID, object $story, string $extra = '', int $projectID = 0): void
     {
-        if(empty($executionID) || empty($storyID)) return;
+        if(empty($storyID) || (!$executionID && !$projectID)) return;
 
-        $this->linkStory($executionID, $story->product, $storyID);
-        if(in_array($this->config->systemMode, array('ALM', 'PLM')) && $this->session->project && $executionID != $this->session->project) $this->linkStory((int)$this->session->project, $story->product, $storyID);
+        $object = false;
+        if($executionID)
+        {
+            $object = $this->dao->select('id,type,project,multiple')->from(TABLE_PROJECT)->where('id')->eq($executionID)->fetch();
+            if($object && $object->type == 'project')
+            {
+                $projectID   = $projectID ?: (int)$executionID;
+                $executionID = 0;
+            }
+            elseif($object && !in_array($object->type, array('sprint', 'stage', 'kanban')))
+            {
+                return;
+            }
+        }
+
+        if($executionID) $this->linkStory($executionID, $story->product, $storyID);
+        if($projectID && $projectID != $executionID) $this->linkStory($projectID, $story->product, $storyID);
 
         $this->loadModel('action');
         $extra  = $this->parseExtra($extra);
-        $object = $this->dao->findById($executionID)->from(TABLE_PROJECT)->fetch();
-        if($object->type == 'project')
-        {
-            $this->action->create('story', $storyID, 'linked2project', '', $object->id);
-            return;
-        }
-        if($object->type == 'kanban')
+        if($projectID) $this->action->create('story', $storyID, 'linked2project', '', (string)$projectID);
+        if($executionID && $object && $object->type == 'kanban')
         {
             $laneID = zget($story, 'lane', 0);
             if(empty($laneID)) $laneID = zget($extra, 'laneID', 0);
@@ -1019,9 +1030,11 @@ class storyTao extends storyModel
             if(empty($laneID)  || empty($columnID))  $this->kanban->updateLane($executionID, 'story');
         }
 
-        $actionType = $object->type == 'kanban' ? 'linked2kanban' : 'linked2execution';
-        $this->action->create('story', $storyID, 'linked2project', '', (string)$object->project);
-        if($object->multiple) $this->action->create('story', $storyID, $actionType, '', (string)$executionID);
+        if($executionID && $object)
+        {
+            $actionType = $object->type == 'kanban' ? 'linked2kanban' : 'linked2execution';
+            if($object->multiple) $this->action->create('story', $storyID, $actionType, '', (string)$executionID);
+        }
     }
 
     /**
@@ -1312,10 +1325,11 @@ class storyTao extends storyModel
      * @param  array     $linkedProjects
      * @param  array     $trigger         trigger info
      * @param  string    $oldStage
+     * @param  string    $manualStage
      * @access protected
      * @return bool
      */
-    protected function updateStage(int $storyID, array $stages, array $oldStages = array(), array $linkedProjects = array(), array $trigger = array(), string $oldStage = ''): bool
+    protected function updateStage(int $storyID, array $stages, array $oldStages = array(), array $linkedProjects = array(), array $trigger = array(), string $oldStage = '', string $manualStage = ''): bool
     {
         $story = $this->dao->findById($storyID)->from(TABLE_STORY)->fetch();
         if(empty($stages) && $oldStages) $stages = array_column($oldStages, 'stage', 'branch');
@@ -1353,6 +1367,14 @@ class storyTao extends storyModel
             $stage   = 'inroadmap';
             $roadmap = $this->loadModel('roadmap')->getByID($story->roadmap);
             if($roadmap->status == 'launched') $stage = 'incharter';
+        }
+
+        if($manualStage)
+        {
+            $stageList      = array_keys($this->lang->story->stageList);
+            $manualPosition = array_search($manualStage, $stageList, true);
+            $stagePosition  = array_search($stage, $stageList, true);
+            if($manualPosition !== false && ($stagePosition === false || $manualPosition > $stagePosition)) $stage = $manualStage;
         }
 
         $this->dao->update(TABLE_STORY)->set('stage')->eq($stage)->where('id')->eq($storyID)->exec();
@@ -1925,18 +1947,20 @@ class storyTao extends storyModel
      */
     protected function getAffectedChildren(object $story, array $users): object
     {
-        $storyType = $story->type;
         foreach($story->children as $child)
         {
             $child->status   = $this->processStatus('story', $child);
             $child->openedBy = zget($users, $child->openedBy);
-            $storyType       = $child->type;
+
+            # mergePlanTitleAndChildren 会把 parent 改写成祖先数组，此时 originParent 才是直接父 ID；否则 parent 本就是直接父 ID。父不在子需求列表内（即直接子需求）时置 0 作为顶层，供 nestedToggle 展示父子层级。
+            $child->parent = $child->originParent ?? ($child->parent ?? 0);
+            if(!isset($story->children[$child->parent])) $child->parent = 0;
         }
 
         if(!isset($this->config->story->affect)) $this->config->story->affect = new stdclass();
         $this->config->story->affect->children = new stdclass();
         $this->config->story->affect->children->fields[] = array('name' => 'id',       'title' => $this->lang->idAB, 'type' => 'id', 'sortType' => false);
-        $this->config->story->affect->children->fields[] = array('name' => 'title',    'title' => $this->lang->story->name, 'link' => helper::createLink($storyType, 'view', 'id={id}'), 'type' => 'title', 'sortType' => false, 'data-toggle' => 'modal', 'data-size' => 'lg');
+        $this->config->story->affect->children->fields[] = array('name' => 'title',    'title' => $this->lang->story->name, 'link' => helper::createLink('{type}', 'view', 'storyID={id}'), 'type' => 'title', 'sortType' => false, 'nestedToggle' => true, 'data-toggle' => 'modal', 'data-size' => 'lg');
         $this->config->story->affect->children->fields[] = array('name' => 'pri',      'title' => $this->lang->priAB, 'type' => 'pri', 'sortType' => false);
         $this->config->story->affect->children->fields[] = array('name' => 'status',   'title' => $this->lang->story->status, 'type' => 'status', 'sortType' => false);
         $this->config->story->affect->children->fields[] = array('name' => 'openedBy', 'title' => $this->lang->story->openedBy, 'type' => 'user', 'sortType' => false);
@@ -1961,7 +1985,7 @@ class storyTao extends storyModel
         $this->config->story->affect->twins = new stdclass();
         $this->config->story->affect->twins->fields[] = array('name' => 'id',           'title' => $this->lang->idAB);
         $this->config->story->affect->twins->fields[] = array('name' => 'branch',       'title' => $this->lang->story->branch);
-        $this->config->story->affect->twins->fields[] = array('name' => 'title',        'title' => $this->lang->story->title, 'link' => $this->config->vision != 'or' ? helper::createLink('story', 'view', 'id={id}') : '', 'data-toggle' => 'modal', 'data-size' => 'lg', 'fixed' => false, 'sortType' => false, 'flex' => false);
+        $this->config->story->affect->twins->fields[] = array('name' => 'title',        'title' => $this->lang->story->title, 'link' => $this->config->vision != 'or' ? helper::createLink('story', 'view', 'storyID={id}') : '', 'data-toggle' => 'modal', 'data-size' => 'lg', 'fixed' => false, 'sortType' => false, 'flex' => false);
         $this->config->story->affect->twins->fields[] = array('name' => 'status',       'title' => $this->lang->statusAB);
         $this->config->story->affect->twins->fields[] = array('name' => 'stage',        'title' => $this->lang->story->stageAB);
         $this->config->story->affect->twins->fields[] = array('name' => 'openedBy',     'title' => $this->lang->story->openedBy);

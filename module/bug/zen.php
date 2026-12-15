@@ -3,46 +3,51 @@ declare(strict_types=1);
 class bugZen extends bug
 {
     /**
-     * 检查用户是否拥有所属执行的权限。
-     * Check bug execution priv.
+     * 检查用户是否可以访问 bug 所属的产品、项目或执行。
+     * Check access to the bug's product, project or execution.
      *
      * @param  object      $bug
+     * @param  bool        $allowDeleted
      * @access protected
-     * @return bool|int
+     * @return array
      */
-    protected function checkBugExecutionPriv(object $bug): bool|int
+    protected function checkBugAccessPriv(object $bug, bool $allowDeleted = false): array
     {
-        if($bug->execution && !$this->loadModel('execution')->checkPriv($bug->execution))
+        if($this->loadModel('bug')->checkPriv($bug, $allowDeleted)) return ['result' => 'success'];
+
+        $response = ['result' => 'fail', 'message' => $this->lang->error->accessDenied];
+
+        /* API 请求直接返回失败 JSON，避免界面提示和响应内容拼接成多段 JSON。*/
+        /* For API requests, return a failure JSON directly to avoid concatenated JSON from the UI notice and the response. */
+        if($this->app->apiVersion) return $response;
+
+        $loginLink      = $this->createLink('user', 'login');
+        $isLoginReferer = $this->server->http_referer && strpos($this->server->http_referer, $loginLink) !== false;
+
+        if(isInModal() || !$this->server->http_referer)
         {
-            /* API 请求直接返回失败 JSON，避免界面提示和响应内容拼接成多段 JSON。*/
-            /* For API requests, return a failure JSON directly to avoid concatenated JSON from the UI notice and the response. */
-            if($this->app->apiVersion)
+            if($isLoginReferer)
             {
-                $this->send(array('result' => 'fail', 'message' => $this->lang->bug->notice->executionAccessDenied));
-                return false;
+                $response['load'] = $this->createLink('bug', 'index', '');
+                return $response;
             }
 
-            if(isInModal() || !$this->server->http_referer)
+            if($this->app->tab == 'my')
             {
-                echo js::alert($this->lang->bug->notice->executionAccessDenied);
-
-                $loginLink = $this->createLink('user', 'login');
-                if($this->server->http_referer && strpos($this->server->http_referer, $loginLink) !== false) return print(js::locate($this->createLink('bug', 'index', '')));
-
-                if($this->app->tab == 'my') return print(js::reload('parent'));
-
-                return print(js::locate('back'));
+                $response['load'] = true;
+                return $response;
             }
-            else
-            {
-                $locate    = array('load' => true);
-                $loginLink = $this->createLink('user', 'login');
-                if($this->server->http_referer && (strpos($this->server->http_referer, $loginLink) !== false || strpos($this->server->http_referer, 'index'))) $locate = $this->createLink('bug', 'browse');
-                return $this->send(array('result' => 'fail', 'load' => array('alert' => $this->lang->bug->notice->executionAccessDenied, 'locate' => $locate)));
-            }
+
+            $response['load'] = ['back' => true];
+            return $response;
         }
+        else
+        {
+            $locate = ['load' => true];
+            if($isLoginReferer || strpos($this->server->http_referer, 'index')) $locate = $this->createLink('bug', 'browse');
 
-        return true;
+            return ['result' => 'fail', 'load' => ['alert' => $this->lang->error->accessDenied, 'locate' => $locate]];
+        }
     }
 
     /**
@@ -446,6 +451,29 @@ class bugZen extends bug
     }
 
     /**
+     * 获取解决bug时默认的指派人。
+     * Get the default assignedTo when resolving a bug.
+     *
+     * @param  object $bug
+     * @access public
+     * @return string
+     */
+    public function getDefaultAssignedTo(object $bug): string
+    {
+        $users = $this->loadModel('user')->getPairs('nodeleted');
+
+        if(!empty($bug->openedBy) && isset($users[$bug->openedBy])) return $bug->openedBy;
+
+        list($moduleOwner) = $this->bug->getModuleOwner((int)$bug->module, (int)$bug->product);
+        if($moduleOwner) return $moduleOwner;
+
+        $product = $this->loadModel('product')->fetchByID((int)$bug->product);
+        if($product && !empty($product->PO) && isset($users[$product->PO])) return $product->PO;
+
+        return '';
+    }
+
+    /**
      * 设置浏览页面的 cookie。
      * Set cookie in browse view.
      *
@@ -726,7 +754,18 @@ class bugZen extends bug
             }
         }
 
-        $bug = $this->loadModel('file')->processImgURL($bug, $this->config->bug->editor->edit['id'], $bug->uid);
+        $editorFields = $this->config->bug->editor->edit['id'];
+        if(isset($this->config->bug->submittedEditorFields))
+        {
+            $editorFields = explode(',', $editorFields);
+            foreach($editorFields as $editorField)
+            {
+                if(!in_array($editorField, $this->config->bug->submittedEditorFields)) unset($bug->$editorField);
+            }
+            $editorFields = $this->config->bug->submittedEditorFields;
+        }
+
+        $bug = $this->loadModel('file')->processImgURL($bug, $editorFields, $bug->uid);
 
         return $bug;
     }
@@ -812,6 +851,7 @@ class bugZen extends bug
         $this->view->stories         = $this->loadModel('story')->getPairsByList($storyIdList);
         $this->view->builds          = $this->loadModel('build')->getBuildPairs(array($product->id), $branch);
         $this->view->bugs            = $bugs;
+        $this->view->summary         = $this->loadModel('bug')->summary($bugs);
         $this->view->users           = $this->user->getPairs('noletter');
         $this->view->memberPairs     = $this->user->getPairs('noletter|noclosed');
     }
@@ -1124,7 +1164,7 @@ class bugZen extends bug
         $this->view->projectID             = $bug->projectID;
         $this->view->executions            = commonModel::isTutorialMode() ? $this->loadModel('tutorial')->getExecutionPairs() : $bug->executions;
         $this->view->execution             = $bug->execution;
-        $this->view->executionID           = !empty($executionID) ? $executionID : $bug->executionID;
+        $this->view->executionID           = !empty($bug->projectID) && !empty($executionID) ? $executionID : $bug->executionID;
         $this->view->branches              = $bug->branches;
         $this->view->builds                = $bug->builds;
         $this->view->moduleOptionMenu      = $bug->modules;
@@ -1424,10 +1464,11 @@ class bugZen extends bug
         }
 
         /* Get project information. */
-        $projectID = isset($execution) ? $execution->project : 0;
+        $projectID = isset($execution) ? (int)$execution->project : (int)zget($output, 'projectID', 0);
         $project   = $this->loadModel('project')->getByID($projectID);
 
         if(!$project) $project = new stdclass();
+        if($projectID && $this->app->tab == 'project') $this->project->setMenu($projectID);
         $this->assignVarsForBatchCreate($product, $project, $bugImagesFile);
 
         $this->view->projects         = $this->product->getProjectPairsByProduct($product->id, $branch ? "0,{$branch}" : '0');
@@ -2355,10 +2396,11 @@ class bugZen extends bug
      * @param  int       $executionID
      * @param  array     $bugIdList
      * @param  string    $message
+     * @param  int       $projectID
      * @access protected
      * @return bool
      */
-    protected function responseAfterBatchCreate(int $productID, string $branch, int $executionID, array $bugIdList, string $message = ''): bool
+    protected function responseAfterBatchCreate(int $productID, string $branch, int $executionID, array $bugIdList, string $message = '', int $projectID = 0): bool
     {
         helper::setcookie('bugModule', '0', 0);
 
@@ -2382,7 +2424,19 @@ class bugZen extends bug
         /* If link from no head then reload. */
         if(isInModal()) return $this->send(array('result' => 'success', 'message' => $message, 'closeModal' => true));
 
-        return $this->send(array('result' => 'success', 'message' => $message, 'load' => $this->createLink('bug', 'browse', "productID={$productID}&branch={$branch}&browseType=unclosed&param=0&orderBy=id_desc")));
+        if($this->app->tab == 'execution' && $executionID)
+        {
+            $location = $this->createLink('execution', 'bug', "executionID=$executionID");
+        }
+        elseif($this->app->tab == 'project' && $projectID)
+        {
+            $location = $this->createLink('project', 'bug', "projectID=$projectID");
+        }
+        else
+        {
+            $location = $this->createLink('bug', 'browse', "productID={$productID}&branch={$branch}&browseType=unclosed&param=0&orderBy=id_desc");
+        }
+        return $this->send(array('result' => 'success', 'message' => $message, 'load' => $location));
     }
 
     /**

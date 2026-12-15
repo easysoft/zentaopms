@@ -349,12 +349,11 @@ class todoZen extends todo
      *
      * @param  array|false $todoIdList
      * @param  string      $type
-     * @param  int         $userID
      * @param  string      $status
      * @access protected
      * @return void
      */
-    protected function batchEditFromMyTodo(array|false $todoIdList, string $type, int $userID, string $status): void
+    protected function batchEditFromMyTodo(array|false $todoIdList, string $type, string $status): void
     {
         /* Initialize vars. */
         if(empty($todoIdList)) $todoIdList = array();
@@ -362,9 +361,7 @@ class todoZen extends todo
         $columns     = 7;
         unset($this->lang->todo->typeList['cycle']);
 
-        if(empty($userID)) $userID = $this->app->user->id;
-        $user    = $this->loadModel('user')->getById($userID, 'id');
-        $account = $user->account;
+        $account = $this->app->user->account;
 
         list($editedTodos, $objectIdList) = $this->getBatchEditInitTodos($todoIdList, $type, $account, $status);
         $editedTodos = array_map(function($item) { $item->begin = str_replace(':', '', $item->begin); $item->end = str_replace(':', '', $item->end); return $item;}, $editedTodos);
@@ -401,7 +398,6 @@ class todoZen extends todo
         $this->view->editedTodos  = $editedTodos;
         $this->view->users        = $users;
         $this->view->type         = $type;
-        $this->view->userID       = $userID;
         $this->view->status       = $status;
         if($this->config->edition != 'open') $this->view->feedbacks = $feedbacks;
         if(in_array($this->config->edition, array('max', 'ipd')))
@@ -684,7 +680,7 @@ class todoZen extends todo
         $executions     = $projects ? $this->loadModel('execution')->getByProject(key($projects), 'undone') : array();
         foreach($executions as $execution) $executionPairs[$execution->id] = $execution->name;
 
-        $this->view->title           = $account == $todo->account ? "{$this->lang->todo->common} #$todo->id $todo->name" : $this->lang->todo->common;
+        $this->view->title           = $account === $todo->account ? "{$this->lang->todo->common} #$todo->id $todo->name" : $this->lang->todo->common;
         $this->view->user            = $this->user->getByID((string)$todo->account);
         $this->view->users           = $this->user->getPairs('noletter');
         $this->view->actions         = $this->loadModel('action')->getList('todo', (int)$todo->id);

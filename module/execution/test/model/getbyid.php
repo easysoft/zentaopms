@@ -5,7 +5,7 @@
 
 title=测试 executionModel::getByID();
 timeout=0
-cid=16303
+cid=0
 
 - 执行executionTest模块的getByIDTest方法，参数是3
  - 属性name @迭代1
@@ -24,6 +24,10 @@ cid=16303
 - 执行executionTest模块的getByIDTest方法，参数是3
  - 属性name @迭代1
  - 属性isParent @1
+- 模板执行不受 DAO 默认模板过滤影响，可以正常读取
+ - 属性name @模板执行
+- 读取模板执行后保留 DAO 模板过滤
+ - 属性filterTpl @always
 
 */
 
@@ -32,22 +36,23 @@ include dirname(__FILE__, 2) . '/lib/model.class.php';
 
 // 准备execution测试数据
 $execution = zenData('project');
-$execution->id->range('1-10');
-$execution->name->range('项目1,项目2,迭代1,迭代2,迭代3,子迭代1,子迭代2,延迟执行,已完成执行,挂起执行');
-$execution->type->range('project{2},sprint,waterfall,kanban,sprint{5}');
-$execution->status->range('doing{3},closed,doing,suspended,done,doing{3}');
-$execution->parent->range('0,0,1,1,2,3,3,0,0,0');
-$execution->grade->range('2{2},1{8}');
-$execution->path->range('1,2,`1,3`,`1,4`,`2,5`,`1,3,6`,`1,3,7`,8,9,10')->prefix(',')->postfix(',');
+$execution->id->range('1-11');
+$execution->name->range('项目1,项目2,迭代1,迭代2,迭代3,子迭代1,子迭代2,延迟执行,已完成执行,挂起执行,模板执行');
+$execution->type->range('project{2},sprint,waterfall,kanban,sprint{6}');
+$execution->status->range('doing{3},closed,doing,suspended,done,doing{4}');
+$execution->parent->range('0,0,1,1,2,3,3,0,0,0,0');
+$execution->grade->range('2{2},1{9}');
+$execution->path->range('1,2,`1,3`,`1,4`,`2,5`,`1,3,6`,`1,3,7`,8,9,10,11')->prefix(',')->postfix(',');
 $execution->begin->range('20230102 000000:0')->type('timestamp')->format('YY/MM/DD');
-$execution->end->range('20230212 000000:0,20230212 000000:0,20220101 000000:0,20230212 000000:0,20230212 000000:0,20230212 000000:0,20230212 000000:0,20220101 000000:0,20230212 000000:0,20230212 000000:0')->type('timestamp')->format('YY/MM/DD');
-$execution->estimate->range('100,200,150,300,250,180,120,400,350,280');
-$execution->consumed->range('50,120,80,180,150,90,60,200,350,140');
-$execution->left->range('50,80,70,120,100,90,60,200,0,140');
-$execution->days->range('10,15,12,20,18,14,10,25,22,16');
-$execution->desc->range('描述1,描述2,包含<img src="/test.jpg"/>的描述,描述4,描述5,描述6,描述7,描述8,描述9,描述10');
-$execution->deleted->range('0{10}');
-$execution->gen(10);
+$execution->end->range('20230212 000000:0,20230212 000000:0,20220101 000000:0,20230212 000000:0,20230212 000000:0,20230212 000000:0,20230212 000000:0,20220101 000000:0,20230212 000000:0,20230212 000000:0,20230212 000000:0')->type('timestamp')->format('YY/MM/DD');
+$execution->estimate->range('100,200,150,300,250,180,120,400,350,280,160');
+$execution->consumed->range('50,120,80,180,150,90,60,200,350,140,70');
+$execution->left->range('50,80,70,120,100,90,60,200,0,140,90');
+$execution->days->range('10,15,12,20,18,14,10,25,22,16,12');
+$execution->desc->range('描述1,描述2,包含<img src="/test.jpg"/>的描述,描述4,描述5,描述6,描述7,描述8,描述9,描述10,描述11');
+$execution->deleted->range('0{11}');
+$execution->isTpl->range('0{10},1');
+$execution->gen(11);
 
 // 准备team测试数据以测试工时计算
 $team = zenData('team');
@@ -90,3 +95,7 @@ r($executionTest->getByIDTest(3)) && p('name,totalHours') && e('迭代1,240.0');
 
 // 测试步骤7：测试父级执行检查
 r($executionTest->getByIDTest(3)) && p('name,isParent') && e('迭代1,1');
+
+dao::$filterTpl = 'always';
+r($executionTest->getByIDTest(11)) && p('name') && e('模板执行');
+r(dao::$filterTpl) && p() && e('always');

@@ -1,0 +1,17 @@
+---
+title: 缺陷表数据配置 - getIssueList方法测试
+desc: 为测试 ppmModel::getIssueList() 方法提供问题转缺陷数据
+author: Codex
+version: 1.0
+
+fields:
+- field: id
+  note: 缺陷ID
+  range: 300-301
+- field: issueKey
+  note: 关联问题ID
+  range: '1,4'
+- field: deleted
+  note: 是否删除
+  range: 0
+...

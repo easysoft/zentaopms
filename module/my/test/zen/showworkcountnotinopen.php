@@ -49,8 +49,8 @@ $tester->app->methodName = 'work';
 $myTest = new myZenTest();
 $count  = array('task' => 0,  'bug' => 0, 'ticket' => 0, 'feedback' => 0);
 
-r($myTest->showWorkCountNotInOpenTest($count)) && p('isIPD')    && e('1'); // 测试是否是ipd版本
-r($myTest->showWorkCountNotInOpenTest($count)) && p('bug')      && e('0'); // 测试获取bug数量
-r($myTest->showWorkCountNotInOpenTest($count)) && p('task')     && e('0'); // 测试获取task数量
-r($myTest->showWorkCountNotInOpenTest($count)) && p('ticket')   && e('0'); // 测试获取ticket数量
-r($myTest->showWorkCountNotInOpenTest($count)) && p('feedback') && e('0'); // 测试获取feedback数量
+r($myTest->showWorkCountNotInOpenTest('all', $count)) && p('isIPD')    && e('1'); // 测试是否是ipd版本
+r($myTest->showWorkCountNotInOpenTest('all', $count)) && p('bug')      && e('0'); // 测试获取bug数量
+r($myTest->showWorkCountNotInOpenTest('all', $count)) && p('task')     && e('0'); // 测试获取task数量
+r($myTest->showWorkCountNotInOpenTest('all', $count)) && p('ticket')   && e('0'); // 测试获取ticket数量
+r($myTest->showWorkCountNotInOpenTest('all', $count)) && p('feedback') && e('0'); // 测试获取feedback数量

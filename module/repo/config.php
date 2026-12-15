@@ -1,8 +1,8 @@
 <?php
 global $lang, $app;
-$app->loadLang('repo');
 $app->loadLang('deploy');
 $app->loadLang('system');
+$app->loadLang('codescan');
 
 $config->repo->notSetMenuVars = array('maintain', 'create', 'createrepo', 'edit', 'import', 'group');
 
@@ -50,7 +50,7 @@ $config->repo->repoSyncLog->failed         = array('failed', '失败');
 $config->repo->repoSyncLog->finish         = 'finish';
 $config->repo->repoSyncLog->emptyRepo      = array('empty repository', '空仓库');
 $config->repo->repoSyncLog->finishCount    = array('Counting objects: 100%');
-$config->repo->repoSyncLog->logFilePrefix  = '/log/clone.progress.';
+$config->repo->repoSyncLog->logFilePrefix  = '/repo/clone.progress.';
 $config->repo->repoSyncLog->finishCompress = array('Compressing objects: 100%');
 
 $config->repo->editor = new stdclass();
@@ -201,3 +201,7 @@ $config->repo->system->search['params']['id']            = array('operator' => '
 $config->repo->system->search['params']['name']          = array('operator' => 'include', 'control' => 'input',  'values' => '');
 $config->repo->system->search['params']['product']       = array('operator' => '=',       'control' => 'select', 'values' => array());
 $config->repo->system->search['params']['status']        = array('operator' => '=',       'control' => 'select', 'values' => $lang->system->statusList);
+
+$config->repo->issue = new stdclass();
+$config->repo->issue->typeList     = $lang->codescan->typeList;
+$config->repo->issue->severityList = $lang->codescan->severityList;

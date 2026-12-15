@@ -1,0 +1,31 @@
+---
+title: 分组表数据配置 - update方法测试
+desc: 为测试 groupModel::update() 方法提供独立的分组数据
+author: Codex
+version: 1.0
+
+fields:
+- field: id
+  note: 分组ID
+  range: 1-5
+- field: project
+  note: 所属项目
+  range: '0'
+- field: devopsSpace
+  note: 所属DevOps空间
+  range: '0'
+- field: name
+  note: 分组名称
+  range: '初始分组1,初始分组2,初始分组3,初始分组4,这是一个新的用户分组5'
+- field: role
+  note: 分组角色
+  range: ''
+- field: desc
+  note: 分组描述
+  range: 'update测试分组1,update测试分组2,update测试分组3,update测试分组4,update测试分组5'
+- field: developer
+  note: 是否研发分组
+  range: '1'
+- field: vision
+  note: 视野
+  range: 'rnd'

@@ -2,6 +2,13 @@
 
 class biModel extends model
 {
+    /**
+     * 当前请求内 DuckDB 列信息缓存。
+     *
+     * @var array
+     * @access protected
+     */
+    protected array $duckdbColumns = array();
 
     /**
      * 获得可查看的对象ID列表。
@@ -333,6 +340,57 @@ class biModel extends model
     }
 
     /**
+     * 选择实际查询引擎。
+     *
+     * @param  string $driver
+     * @param  string $sql
+     * @access protected
+     * @return string
+     */
+    protected function resolveQueryDriver(string $driver, string $sql = ''): string
+    {
+        return $this->app->service('olap')->resolveQueryDriverForSQL($driver, $sql);
+    }
+
+    /**
+     * 经独立 OLAP sidecar 执行只读 DuckDB 查询。
+     *
+     * @param  string $sql
+     * @param  int    $maxRows
+     * @param  int    $offset
+     * @param  bool   $skipCount
+     * @access protected
+     * @return array|false
+     */
+    protected function queryDuckDB(string $sql, int $maxRows = 10000, int $offset = 0, bool $skipCount = false): array|false
+    {
+        return $this->app->service('olap')->query($sql, $maxRows, $offset, $skipCount);
+    }
+
+    /**
+     * 从已有分页 SQL 提取行数和偏移量。
+     *
+     * @param  string $limitSql
+     * @access protected
+     * @return array
+     */
+    protected function duckdbLimit(string $limitSql): array
+    {
+        $matches = array();
+        if(preg_match_all('/\bLIMIT\s+(\d+)\s*,\s*(\d+)/i', $limitSql, $matches, PREG_SET_ORDER))
+        {
+            $match = end($matches);
+            return array((int)$match[2], (int)$match[1]);
+        }
+        if(preg_match_all('/\bLIMIT\s+(\d+)(?:\s+OFFSET\s+(\d+))?/i', $limitSql, $matches, PREG_SET_ORDER))
+        {
+            $match = end($matches);
+            return array((int)$match[1], (int)($match[2] ?? 0));
+        }
+        return array(10000, 0);
+    }
+
+    /**
      * Try to explain sql.
      *
      * @param  string     $sql
@@ -343,6 +401,14 @@ class biModel extends model
     public function explainSQL($sql, $driver = 'mysql')
     {
         $this->checkExecutableSql($sql);
+
+        $driver = $this->resolveQueryDriver($driver, $sql);
+        if($driver === 'duckdb')
+        {
+            $columns = $this->getColumns($sql, 'duckdb');
+            if($columns !== false) return array('result' => 'success');
+            return $this->olapQueryFailure();
+        }
 
         $dbh = $this->app->loadDriver($driver);
 
@@ -377,12 +443,24 @@ class biModel extends model
     {
         $this->checkExecutableSql($sql);
 
-        $dbh = $this->app->loadDriver($driver);
-
         /* 过滤掉模板数据。 */
         if(strpos($sql, 'zt_project') !== false) $sql = preg_replace('/\bzt_project\b(?!\w)/', 'ztv_projectnotpl', $sql);
         if(strpos($sql, 'zt_task') !== false)    $sql = preg_replace('/\bzt_task\b(?!\w)/', 'ztv_tasknotpl', $sql);
 
+        $driver = $this->resolveQueryDriver($driver, $sql);
+        if($driver === 'duckdb')
+        {
+            $result = $this->queryDuckDB($sql, $fetchAll ? 0 : 1, 0, true);
+            if($result === false)
+            {
+                $gate = $this->app->service('olap')->lastQueryGate();
+                if(is_array($gate) && ($gate['code'] ?? '') === 'olap_table_syncing') return $fetchAll ? array() : (object)array('count' => 0);
+                return $fetchAll ? array() : false;
+            }
+            return $fetchAll ? $result['rows'] : reset($result['rows']);
+        }
+
+        $dbh = $this->app->loadDriver($driver);
         if($fetchAll) $results = $dbh->query($sql)->fetchAll();
         else $results = $dbh->query($sql)->fetch();
 
@@ -402,15 +480,53 @@ class biModel extends model
     {
         $this->checkExecutableSql($sql);
 
+        $driver = $this->resolveQueryDriver($driver, $sql);
         if(!in_array($driver, $this->config->bi->drivers)) return false;
 
-        if($driver == 'mysql')
+        if($driver === 'duckdb')
+        {
+            $cacheKey = md5($sql);
+            if(isset($this->duckdbColumns[$cacheKey]))
+            {
+                $columns = $this->duckdbColumns[$cacheKey];
+            }
+            else
+            {
+                $result = $this->queryDuckDB($sql, 1, 0, true);
+                if($result === false) return false;
+
+                $columns = array();
+                foreach($result['columns'] as $name)
+                {
+                    $columns[] = array(
+                        'name'        => $name,
+                        'native_type' => $result['columnTypes'][$name] ?? 'VARCHAR',
+                        'table'       => '',
+                    );
+                }
+                $this->duckdbColumns[$cacheKey] = $columns;
+            }
+        }
+        elseif($driver == 'mysql')
         {
             $columns = $this->dao->getColumns($sql);
         }
+        elseif($driver == 'pgsql' || in_array($driver, $this->config->pgsqlDriverList))
+        {
+            $dbh  = $this->app->loadDriver($driver);
+            $stmt = $dbh->query("SELECT * FROM ($sql) AS zt_columns LIMIT 0");
+            if($stmt === false) return false;
+
+            $columns = array();
+            for($index = 0; $index < $stmt->columnCount(); $index++)
+            {
+                $column = $stmt->getColumnMeta($index);
+                if($column !== false) $columns[] = $column;
+            }
+        }
         else
         {
-            $dbh     = $this->app->loadDriver('duckdb');
+            $dbh     = $this->app->loadDriver($driver);
             $columns = $dbh->query("DESCRIBE $sql")->fetchAll();
         }
         if($returnOrigin) return $columns;
@@ -420,8 +536,8 @@ class biModel extends model
         {
             $column = (array)$column;
 
-            $name       = $driver == 'mysql' ? $column['name']        : $column['column_name'];
-            $nativeType = $driver == 'mysql' ? zget($column, 'native_type', 'string') : zget($column, 'column_type', 'string');
+            $name       = in_array($driver, array('mysql', 'duckdb')) ? $column['name']        : $column['column_name'];
+            $nativeType = in_array($driver, array('mysql', 'duckdb')) ? zget($column, 'native_type', 'string') : zget($column, 'column_type', 'string');
 
             $result[$name] = array('name' => $name, 'native_type' => $nativeType);
         }
@@ -441,7 +557,12 @@ class biModel extends model
      */
     public function getColumnsType(string $sql, string $driverName = 'mysql', array $columns = array()): object
     {
-        if(empty($columns)) $columns = $this->getColumns($sql, $driverName);
+        $driverName = $this->resolveQueryDriver($driverName, $sql);
+        if(empty($columns))
+        {
+            $columns = $this->getColumns($sql, $driverName);
+            if($columns === false) return new stdclass();
+        }
 
         $columnTypes = new stdclass();
         foreach($columns as $column)
@@ -711,8 +832,7 @@ class biModel extends model
         $this->checkExecutableSql($sql);
 
         $options = array();
-        $dbh     = $this->app->loadDriver($driver);
-        $cols    = $dbh->query($sql)->fetchAll();
+        $cols    = $this->queryWithDriver((string)$driver, $sql);
         $sample  = current($cols);
 
         if(!isset($sample->$keyField) or !isset($sample->$valueField)) return $options;
@@ -770,8 +890,8 @@ class biModel extends model
         if($moleculeWheres)    $moleculeSQL    .= 'where ' . implode(' and ', $moleculeWheres);
         if($denominatorWheres) $denominatorSQL .= 'where ' . implode(' and ', $denominatorWheres);
 
-        $molecule    = $this->dao->query($moleculeSQL)->fetch();
-        $denominator = $this->dao->query($denominatorSQL)->fetch();
+        $molecule    = $this->queryWithDriver('mysql', $moleculeSQL, false);
+        $denominator = $this->queryWithDriver('mysql', $denominatorSQL, false);
 
         $percent = $denominator->count ? round((float)$molecule->count / (float)$denominator->count, 4) : 0;
 
@@ -853,6 +973,54 @@ class biModel extends model
 
             $xLabels = array_merge($xLabels, array_keys($stat));
             $xLabels = array_unique($xLabels);
+        }
+
+        $groupField  = strtolower((string)$group);
+        $isYearMonth = $isMonth = $isNumeric = !empty($xLabels);
+        foreach($xLabels as $xLabel)
+        {
+            $xLabel = (string)$xLabel;
+            if(!preg_match('/^\d{4}-\d{1,2}(-\d{1,2})?$/', $xLabel)) $isYearMonth = false;
+            if(!preg_match('/^\d{1,2}月$/u', $xLabel))               $isMonth     = false;
+            if(!is_numeric($xLabel))                                 $isNumeric   = false;
+        }
+
+        $sorted = false;
+        if($date == 'YEARWEEK')
+        {
+            $weekKey = function($label)
+            {
+                preg_match_all('/\d+/', (string)$label, $matches);
+                list($first, $second) = array_pad($matches[0], 2, 0);
+                return strlen($first) == 4 ? array((int)$first, (int)$second) : array((int)$second, (int)$first);
+            };
+            usort($xLabels, function($a, $b) use ($weekKey) { return $weekKey($a) <=> $weekKey($b); });
+            $sorted = true;
+        }
+        elseif(!empty($date) || $isYearMonth || $isMonth)
+        {
+            sort($xLabels, SORT_NATURAL);
+            $sorted = true;
+        }
+        elseif($isNumeric && strpos($groupField, 'month') !== false)
+        {
+            sort($xLabels, SORT_NUMERIC);
+            $sorted = true;
+        }
+
+        if($sorted)
+        {
+            $orderedStats = array();
+            foreach($yStats as $stat)
+            {
+                $ordered = array();
+                foreach($xLabels as $label)
+                {
+                    if(array_key_exists($label, $stat)) $ordered[$label] = $stat[$label];
+                }
+                $orderedStats[] = $ordered;
+            }
+            $yStats = $orderedStats;
         }
 
         return array($group, $metrics, $aggs, $xLabels, $yStats);
@@ -940,6 +1108,8 @@ class biModel extends model
             if(isset($chart->fields))   $chart->fields   = $this->jsonEncode($chart->fields);
             if(isset($chart->langs))    $chart->langs    = $this->jsonEncode($chart->langs);
             if(!isset($chart->driver))  $chart->driver   = $this->config->bi->defaultDriver;
+            /* DuckDB SQL is generated only when the analysis engine is switched to DuckDB. */
+            unset($chart->duckdbSql);
 
             $exists = $this->dao->select('id')->from(TABLE_CHART)->where('id')->eq($chart->id)->fetch();
             if(!$exists) $currentOperate = 'insert';
@@ -1055,6 +1225,7 @@ class biModel extends model
             unset($pivot->name);
             unset($pivot->desc);
             unset($pivot->sql);
+            unset($pivot->duckdbSql);
             unset($pivot->settings);
             unset($pivot->filters);
             unset($pivot->fields);
@@ -1065,6 +1236,241 @@ class biModel extends model
             unset($pivot->drills);
 
             return array($pivot, $pivotSpec, $drills);
+    }
+
+    /**
+     * 为内置 MySQL SQL 预生成 DuckDB SQL。
+     *
+     * @param  string $sql
+     * @param  string $driver
+     * @access public
+     * @return string|null
+     */
+    public function prepareDuckDBSQL(string $sql, string $driver = 'mysql', string $key = ''): ?string
+    {
+        $sql = trim($sql);
+        if($sql === '' || $driver === 'duckdb') return $sql === '' ? null : $sql;
+        $overrides = $this->config->bi->duckdbSqlOverrides ?? array();
+        if($key !== '' && !empty($overrides[$key])) return (string)$overrides[$key];
+
+        $prefix = (string)($this->config->db->prefix ?? 'zt_');
+        foreach(olapSyncConfig::excludedTables() as $table)
+        {
+            $physical = str_starts_with($table, 'zt_') ? $prefix . substr($table, 3) : $table;
+            if(preg_match('/(?:`|")?\b' . preg_quote($physical, '/') . '\b(?:`|")?/i', $sql)) return null;
+        }
+
+        try
+        {
+            $tableMap = array();
+            foreach(olapConfig::tables() as $table) $tableMap[$prefix . substr($table, 3)] = $table;
+            $allowedTables = array_merge(olapConfig::tables(), olapConfig::logicalViews());
+            preg_match_all('/\b((?:zt|ztv)_[A-Za-z0-9_]+)\b/i', $sql, $matches);
+            foreach(array_unique($matches[1] ?? array()) as $table)
+            {
+                if(!in_array(strtolower($table), $allowedTables, true)) return null;
+            }
+            return olapCompiler::compile($sql, 'duckdb', $tableMap, 'mysql')->sql;
+        }
+        catch(Throwable $e)
+        {
+            return null;
+        }
+    }
+
+    /**
+     * 按稳定业务键生成内置对象的 DuckDB SQL。
+     *
+     * @access public
+     * @return bool
+     */
+    public function generateBuiltinDuckDBSQL(): bool
+    {
+        foreach($this->config->bi->builtin->charts as $chart)
+        {
+            $chart = (object)$chart;
+            if(empty($chart->builtin)) continue;
+
+            $duckdbSql = $this->prepareDuckDBSQL((string)$chart->sql, (string)($chart->driver ?? $this->config->bi->defaultDriver), 'chart:' . $chart->code);
+            $code = $this->dao->dbh->quote((string)$chart->code);
+            $row  = $this->fetchOlapRow("SELECT id FROM " . TABLE_CHART . " WHERE builtin = 1 AND code = {$code}");
+            if(!$row) continue;
+            if((int)$row->id !== (int)$chart->id) continue;
+
+            $this->dao->update(TABLE_CHART)->set('duckdbSql')->eq($duckdbSql)->where('id')->eq((int)$row->id)->exec();
+        }
+
+        foreach($this->config->bi->builtin->pivots as $pivot)
+        {
+            $pivot = (object)$pivot;
+            $code   = $this->dao->dbh->quote((string)$pivot->code);
+            $parent = $this->fetchOlapRow("SELECT id FROM " . TABLE_PIVOT . " WHERE builtin = 1 AND code = {$code}");
+            if(!$parent || (int)$parent->id !== (int)$pivot->id) continue;
+
+            $duckdbSql = $this->prepareDuckDBSQL((string)$pivot->sql, (string)($pivot->driver ?? $this->config->bi->defaultDriver), 'pivot:' . $pivot->id . '@' . $pivot->version);
+            $this->dao->update(TABLE_PIVOTSPEC)
+                ->set('duckdbSql')->eq($duckdbSql)
+                ->where('pivot')->eq((int)$pivot->id)
+                ->andWhere('version')->eq((string)$pivot->version)
+                ->exec();
+        }
+
+        foreach($this->config->bi->builtin->dataviews as $dataview)
+        {
+            $dataview = (object)$dataview;
+            $duckdbSql = $this->prepareDuckDBSQL((string)$dataview->sql, (string)($dataview->driver ?? $this->config->bi->defaultDriver), 'dataview:' . $dataview->code);
+            $this->dao->update(TABLE_DATAVIEW)
+                ->set('duckdbSql')->eq($duckdbSql)
+                ->where('code')->eq($dataview->code)
+                ->andWhere('view')->eq((string)($dataview->view ?? 'ztv_' . $dataview->code))
+                ->exec();
+        }
+
+        return !dao::isError();
+    }
+
+    /**
+     * 获取内置对象的 DuckDB SQL 覆盖率。
+     *
+     * @access public
+     * @return array
+     */
+    public function getOlapDuckDBCoverage(): array
+    {
+        $chartRows = $this->fetchOlapLiveRows("SELECT `duckdbSql` FROM " . TABLE_CHART . " WHERE builtin = 1");
+        $chart = (object)array(
+            'total' => count($chartRows),
+            'ready' => count(array_filter($chartRows, static fn(object $row): bool => trim((string)($row->duckdbSql ?? '')) !== '')),
+        );
+
+        $pivotRows = $this->fetchOlapLiveRows(
+            "SELECT s.`duckdbSql` FROM " . TABLE_PIVOT . " AS p " .
+            "INNER JOIN " . TABLE_PIVOTSPEC . " AS s ON p.id = s.pivot " .
+            "WHERE p.builtin = 1"
+        );
+        $pivot = (object)array(
+            'total' => count($pivotRows),
+            'ready' => count(array_filter($pivotRows, static fn(object $row): bool => trim((string)($row->duckdbSql ?? '')) !== '')),
+        );
+
+        $dataviewCodes = array();
+        foreach($this->config->bi->builtin->dataviews as $dataview) $dataviewCodes[] = (string)$dataview['code'];
+        $dataview = (object)array('total' => 0, 'ready' => 0);
+        if($dataviewCodes)
+        {
+            $quotedCodes = array_map(fn(string $code): string => $this->dao->dbh->quote($code), $dataviewCodes);
+            $dataviewRows = $this->fetchOlapLiveRows(
+                "SELECT `duckdbSql` FROM " . TABLE_DATAVIEW . " WHERE code IN (" . implode(',', $quotedCodes) . ")"
+            );
+            $dataview = (object)array(
+                'total' => count($dataviewRows),
+                'ready' => count(array_filter($dataviewRows, static fn(object $row): bool => trim((string)($row->duckdbSql ?? '')) !== '')),
+            );
+        }
+
+        return array(
+            'chart'    => array('total' => (int)($chart->total ?? 0), 'ready' => (int)($chart->ready ?? 0)),
+            'pivot'    => array('total' => (int)($pivot->total ?? 0), 'ready' => (int)($pivot->ready ?? 0)),
+            'dataview' => array('total' => (int)($dataview->total ?? 0), 'ready' => (int)($dataview->ready ?? 0)),
+        );
+    }
+
+    /**
+     * 获取业务表被哪些 BI 对象引用。
+     *
+     * @access public
+     * @return array
+     */
+    public function getOlapTableImpacts(): array
+    {
+        $objects = array();
+        $views   = array();
+        try
+        {
+            $dataviews = $this->fetchOlapLiveRows('SELECT id,name,`view` AS `viewName`,sql,`duckdbSql` FROM ' . TABLE_DATAVIEW . ' WHERE deleted = 0');
+            foreach($dataviews as $row)
+            {
+                $sql = trim((string)($row->duckdbSql ?? ''));
+                if($sql === '') $sql = (string)($row->sql ?? '');
+                $objects[] = array('type' => 'dataview', 'id' => (int)($row->id ?? 0), 'name' => (string)($row->name ?? ''), 'sql' => $sql);
+                if(!empty($row->viewName)) $views[(string)$row->viewName] = $sql;
+            }
+
+            $charts = $this->fetchOlapLiveRows('SELECT id,name,sql,`duckdbSql` FROM ' . TABLE_CHART . ' WHERE deleted = 0');
+            foreach($charts as $row)
+            {
+                $sql = trim((string)($row->duckdbSql ?? ''));
+                if($sql === '') $sql = (string)($row->sql ?? '');
+                $objects[] = array('type' => 'chart', 'id' => (int)($row->id ?? 0), 'name' => (string)($row->name ?? ''), 'sql' => $sql);
+            }
+
+            $pivots = $this->fetchOlapLiveRows(
+                'SELECT p.id,p.name,p.sql AS `pivotSql`,s.sql AS `specSql`,s.`duckdbSql` AS `specDuckdbSql` ' .
+                'FROM ' . TABLE_PIVOT . ' AS p ' .
+                'INNER JOIN ' . TABLE_PIVOTSPEC . ' AS s ON p.id = s.pivot AND p.version = s.version ' .
+                'WHERE p.deleted = 0'
+            );
+            foreach($pivots as $row)
+            {
+                $sql = trim((string)($row->specDuckdbSql ?? ''));
+                if($sql === '') $sql = (string)($row->specSql ?? ($row->pivotSql ?? ''));
+                $objects[] = array('type' => 'pivot', 'id' => (int)($row->id ?? 0), 'name' => (string)($row->name ?? ''), 'sql' => $sql);
+            }
+        }
+        catch(Throwable $e)
+        {
+            return array();
+        }
+        return olapImpactAnalyzer::analyze($objects, $views, (string)$this->config->db->prefix);
+    }
+
+    /**
+     * 读取管理页需要实时展示的覆盖率数据，绕过 DAO 查询结果缓存。
+     *
+     * @param  string $sql
+     * @access protected
+     * @return array
+     */
+    protected function fetchOlapLiveRows(string $sql): array
+    {
+        $statement = $this->queryOlapMaster($sql);
+        return $statement ? $statement->fetchAll() : array();
+    }
+
+    /**
+     * 读取一条实时记录，绕过 DAO 查询结果缓存。
+     *
+     * @param  string $sql
+     * @access protected
+     * @return object|false
+     */
+    protected function fetchOlapRow(string $sql)
+    {
+        $statement = $this->queryOlapMaster($sql);
+        return $statement ? $statement->fetch() : false;
+    }
+
+    /**
+     * 实时状态读取必须走主库，避免主从延迟导致同步进度回跳。
+     *
+     * @param  string $sql
+     * @access private
+     * @return mixed
+     */
+    private function queryOlapMaster(string $sql)
+    {
+        $usesSlave = is_object($this->dao) && property_exists($this->dao, 'slaveDBH');
+        $slaveDBH  = $usesSlave ? $this->dao->slaveDBH : null;
+        if($usesSlave) $this->dao->slaveDBH = false;
+
+        try
+        {
+            return $this->dao->query($sql);
+        }
+        finally
+        {
+            if($usesSlave) $this->dao->slaveDBH = $slaveDBH;
+        }
     }
 
     /**
@@ -1162,9 +1568,28 @@ class biModel extends model
         foreach($screens as $screenID)
         {
             $currentOperate = $operate;
-            $screenJson = file_get_contents(__DIR__ . DS . 'json' . DS . "screen{$screenID}.json");
-            $screen = json_decode($screenJson);
-            if(isset($screen->scheme)) $screen->scheme = json_encode($screen->scheme, JSON_UNESCAPED_UNICODE);
+            $screenFile = __DIR__ . DS . 'json' . DS . "screen{$screenID}.json";
+            $screenJson = is_file($screenFile) ? file_get_contents($screenFile) : false;
+            if($screenJson === false) throw new RuntimeException("Built-in screen JSON is unavailable: {$screenID}");
+
+            try
+            {
+                $screen = json_decode($screenJson, false, 512, JSON_THROW_ON_ERROR);
+            }
+            catch(JsonException $e)
+            {
+                throw new RuntimeException("Built-in screen JSON is invalid: {$screenID}", 0, $e);
+            }
+            if(!is_object($screen)) throw new RuntimeException("Built-in screen JSON must be an object: {$screenID}");
+
+            if(isset($screen->scheme))
+            {
+                $scheme = json_encode($screen->scheme, JSON_UNESCAPED_UNICODE);
+                if($scheme === false) throw new RuntimeException("Built-in screen scheme cannot be encoded: {$screenID}");
+
+                /* Encode backticks so PostgreSQL SQL formatting does not treat JSON data as identifiers. */
+                $screen->scheme = str_replace('`', '\u0060', $scheme);
+            }
 
             $exists = $this->dao->select('id')->from(TABLE_SCREEN)->where('id')->eq($screenID)->fetch();
 
@@ -1190,285 +1615,6 @@ class biModel extends model
         }
 
         return $screenSQLs;
-    }
-
-    /*
-     * 获取DuckDB的可执行文件路径。
-     * Get DcukDB path.
-     *
-     * @access public
-     * @return object|false
-     */
-    public function getDuckDBPath()
-    {
-        $duckdbBin  = $this->getDuckdbBinConfig();
-        $sourcePath = $this->app->getTmpRoot() . 'duckdb' . DS;
-
-        $checkSourceCode = $this->checkDuckDBFile($sourcePath, $duckdbBin);
-
-        if($checkSourceCode !== false) return $checkSourceCode;
-
-        return $this->checkDuckDBFile($duckdbBin['path'], $duckdbBin);
-    }
-
-    /**
-     * 检查duckDB引擎文件是否存在。
-     * Check duckDB bin file exists or not.
-     *
-     * @param  string $path
-     * @param  array  $bin
-     * @access public
-     * @return false|object
-     */
-    public function checkDuckDBFile($path, $bin)
-    {
-        $file      = $path . $bin['file'];
-        $extension = $path . $bin['extension'];
-
-        if(!file_exists($file) && !file_exists($extension) && !is_executable($file)) return false;
-
-        return (object)array('bin' => $file, 'extension' => $extension);
-    }
-
-    /**
-     * 获取ducbDB的bin目录配置。
-     * Get duckdb bin config.
-     *
-     * @param string  $driver
-     * @access public
-     * @return array
-     */
-    public function getDuckdbBinConfig()
-    {
-        $os        = PHP_OS == 'WINNT' ? 'win' : 'linux';
-        $duckdbBin = $this->config->bi->duckdbBin[$os];
-        $driver    = $this->config->db->driver;
-
-        /* 如果不是mysql数据库，那么统一使用达梦的扩展配置。*/
-        /* If it is not a mysql database, then use the same extension configuration of Dameng. */
-        if($driver == 'oceanbase') $driver = 'mysql';
-        if($driver !== 'mysql')    $driver = 'dm';
-
-        $duckdbBin['extension'] = $this->config->bi->duckdbExt[$os][$driver];
-
-        $duckdbBin['extension_dm']       = $this->config->bi->duckdbExt[$os]['dm'];
-        $duckdbBin['extension_mysql']    = $this->config->bi->duckdbExt[$os]['mysql'];
-        $duckdbBin['extensionUrl_dm']    = $this->config->bi->duckdbExtUrl[$os]['dm'];
-        $duckdbBin['extensionUrl_mysql'] = $this->config->bi->duckdbExtUrl[$os]['mysql'];
-
-        if($os == 'win') $duckdbBin['path'] = dirname(dirname($this->app->getBasePath())) . $duckdbBin['path'];
-
-        return $duckdbBin;
-    }
-
-    /**
-     * 获取DuckDB临时目录。
-     * Get DuckDB temp directory.
-     *
-     * @access public
-     * @return string|false
-     */
-    public function getDuckDBTmpDir($static = false)
-    {
-        $duckdbTmpPath = $this->app->getTmpRoot() . 'duckdb' . DS . 'bi' . DS;
-        if($static) return $duckdbTmpPath;
-        if(!is_dir($duckdbTmpPath) && !mkdir($duckdbTmpPath, 0755, true)) return false;
-
-        return $duckdbTmpPath;
-    }
-
-    /**
-     * Get sql by month.
-     *
-     * @param  string $month
-     * @access public
-     * @return array
-     */
-    public function getSqlByMonth($year = 'Y', $month = 'm')
-    {
-        $sqls   = array();
-        $prefix = $this->config->db->prefix;
-        $year   = date($year);
-        $month  = date($month);
-
-        $begin  = date("{$year}-{$month}-01 00:00:00");
-        $end    = date("{$year}-{$month}-t 23:59:59", strtotime("$year-$month-01"));
-        $sqls[$prefix . "action_{$year}_{$month}"] = "select * from zt_action where date >= TIMESTAMP '$begin' and date <= TIMESTAMP '$end'";
-
-        return $sqls;
-    }
-
-    /**
-     * Get action sync sql.
-     *
-     * @param  string $range
-     * @access public
-     * @return array
-     */
-    public function getActionSyncSql($range = 'current')
-    {
-        if($range == 'current') return $this->getSqlByMonth();
-
-        $actionDate = $this->biTao->fetchActionDate();
-        $begin      = new DateTime($actionDate->minDate);
-        $end        = new DateTime($actionDate->maxDate);
-
-        $sqls = array();
-        while($begin <= $end)
-        {
-            $year  = $begin->format('Y');
-            $month = $begin->format('m');
-            $sqls  += $this->getSqlByMonth($year, $month);
-            $begin->modify('+1 month');
-        }
-
-        return $sqls;
-    }
-
-    /**
-     * Init parquet.
-     *
-     * @access public
-     * @return void
-     */
-    public function initParquet()
-    {
-        $duckdb = $this->getDuckDBPath();
-        if(!$duckdb) return $this->lang->bi->binNotExists;
-
-        $duckdbTmpPath = $this->getDuckDBTmpDir();
-        if(!$duckdbTmpPath) return sprintf($this->lang->bi->tmpPermissionDenied, $this->getDuckDBTmpDir(true), $this->getDuckDBTmpDir(true));
-
-        $tables = $this->biTao->fetchAllTables();
-        $copySQLs = array();
-        foreach($tables as $table) $copySQLs[] = "copy (select * from {$table}) to '{$duckdbTmpPath}{$table}.parquet'";
-
-        $date = date("Y-m-01 00:00:00");
-        $prefix = $this->config->db->prefix;
-
-        $copySQLs[] = "copy (select * from {$prefix}action where date < TIMESTAMP '$date') to '{$duckdbTmpPath}{$prefix}action_" . date('Y_m', strtotime('-1 month')) . ".parquet'";
-
-        $copySQL = implode(';', $copySQLs);
-        if(empty($copySQL)) return true;
-
-        $command = $this->prepareSyncCommand($duckdb->bin, $duckdb->extension, $copySQL);
-        $output  = shell_exec($command);
-        $this->saveLogs("Sync command: $command");
-        return $output;
-    }
-
-    /**
-     * 准备同步数据库所需的复制SQL。
-     * Prepare copy SQL for sync.
-     *
-     * @param  string $duckdbTmpPath
-     * @access public
-     * @return string
-     */
-    public function prepareCopySQL($duckdbTmpPath)
-    {
-        $tables = $this->biTao->fetchTableQueue();
-
-        if(empty($tables)) return '';
-
-        $copySQLs  = array();
-        foreach($tables as $table) $copySQLs[] = "copy (select * from {$table}) to '{$duckdbTmpPath}{$table}.parquet'";
-
-        $actions = $this->getActionSyncSql();
-        foreach($actions as $table => $sql) $copySQLs[] = "copy ({$sql}) to '{$duckdbTmpPath}{$table}.parquet'";
-
-        $this->biTao->updateSyncTime($tables);
-
-        return implode(';', $copySQLs);
-    }
-
-    /**
-     * 准备同步命令。
-     * Prepare sync command.
-     *
-     * @param  string    $binPath
-     * @param  string    $extensionPath
-     * @param  string    $copySQL
-     * @access public
-     * @return string
-     */
-    public function prepareSyncCommand($binPath, $extensionPath, $copySQL)
-    {
-        $dbConfig   = $this->config->db;
-        $driver     = $dbConfig->driver;
-        $sqlContent = $this->config->bi->duckSQLTemp[$driver];
-        $variables  = array(
-            '{EXTENSIONPATH}' => $extensionPath,
-            '{DRIVER}'        => $driver,
-            '{DATABASE}'      => $dbConfig->name,
-            '{USER}'          => $dbConfig->user,
-            '{PASSWORD}'      => $dbConfig->password,
-            '{HOST}'          => $dbConfig->host,
-            '{PORT}'          => $dbConfig->port,
-            '{COPYSQL}'       => $copySQL
-        );
-
-        foreach($variables as $key => $value)
-        {
-            $sqlContent = str_replace($key, $value, $sqlContent);
-        }
-
-        if($driver == 'mysql') return "$binPath :memory: \"$sqlContent\" 2>&1";
-        return "$sqlContent 2>&1";
-    }
-
-    /**
-     * Generate parquet file.
-     *
-     * @access public
-     * @return string|true
-     */
-    public function generateParquetFile()
-    {
-        $duckdb = $this->getDuckDBPath();
-        if(!$duckdb) return $this->lang->bi->binNotExists;
-
-        $duckdbTmpPath = $this->getDuckDBTmpDir();
-        if(!$duckdbTmpPath) return sprintf($this->lang->bi->tmpPermissionDenied, $this->getDuckDBTmpDir(true), $this->getDuckDBTmpDir(true));
-
-        $copySQL = $this->prepareCopySQL($duckdbTmpPath);
-        if(empty($copySQL)) return true;
-
-        $command = $this->prepareSyncCommand($duckdb->bin, $duckdb->extension, $copySQL);
-        $output  = shell_exec($command);
-        $this->saveLogs("Sync command: $command");
-        if(!empty($output)) return $output;
-
-        return true;
-    }
-
-    /**
-     * 获取日志文件路径。
-     * Get log file.
-     *
-     * @access public
-     * @return string
-     */
-    public function getLogFile(): string
-    {
-        return $this->app->getTmpRoot() . 'log/syncparquet.' . date('Ymd') . '.log.php';
-    }
-
-    /**
-     * 存储日志。
-     * Save logs.
-     *
-     * @param  string $log
-     * @access public
-     * @return void
-     */
-    public function saveLogs(string $log): void
-    {
-        $logFile = $this->getLogFile();
-        $log     = date('Y-m-d H:i:s') . ' ' . trim($log) . "\n";
-        if(!file_exists($logFile)) $log = "<?php\ndie();\n?" . ">\n" . $log;
-
-        file_put_contents($logFile, $log, FILE_APPEND);
     }
 
     /**
@@ -1686,10 +1832,15 @@ class biModel extends model
 
         if(empty($sql)) return $this->lang->dataview->empty;
 
-        $result = $this->explainSQL($sql, $driver);
-        if($result['result'] === 'fail') return $result['message'];
+        $driver = $this->resolveQueryDriver($driver, $sql);
+        if($driver !== 'duckdb')
+        {
+            $result = $this->explainSQL($sql, $driver);
+            if($result['result'] === 'fail') return $result['message'];
+        }
 
         $sqlColumns = $this->getColumns($sql, $driver);
+        if($sqlColumns === false) return 'Sql error.';
         list($isUnique, $repeatColumn) = $this->dataview->checkUniColumn($sql, $driver, true, $sqlColumns);
 
         if(!$isUnique) return sprintf($this->lang->dataview->duplicateField, implode(',', $repeatColumn));
@@ -1763,6 +1914,7 @@ class biModel extends model
      */
     public function getSqlTypeAndFields($sql, $driver)
     {
+        $driver = $this->resolveQueryDriver($driver, $sql);
         $sqlColumns   = $this->getColumns($sql, $driver);
         $columnTypes  = $this->getColumnsType($sql, $driver, $sqlColumns);
         $columnFields = array();
@@ -1818,7 +1970,8 @@ class biModel extends model
     public function getSQL($sql, $driver = 'mysql', $recPerPage = 10, $pageID = 1)
     {
         $statement = $this->sql2Statement($sql);
-        $limitSql  = $this->prepareSqlPager($statement, $recPerPage, $pageID, $driver);
+        $useParser = is_object($statement) && !in_array($driver, array('pgsql', 'postgres', 'duckdb'), true);
+        $limitSql  = $useParser ? $this->prepareSqlPager($statement, $recPerPage, $pageID, $driver) : $this->prepareSqlPagerBySQL($sql, $recPerPage, $pageID, $driver);
 
         if($driver == 'mysql' && $this->config->db->driver == 'mysql')
         {
@@ -1833,6 +1986,26 @@ class biModel extends model
     }
 
     /**
+     * 不依赖 SQL Parser 生成分页 SQL。
+     *
+     * @param  string $sql
+     * @param  int    $recPerPage
+     * @param  int    $pageID
+     * @param  string $driver
+     * @access protected
+     * @return string
+     */
+    protected function prepareSqlPagerBySQL(string $sql, int $recPerPage, int $pageID, string $driver): string
+    {
+        $offset = $recPerPage * ($pageID - 1);
+        $mysql  = $driver == 'mysql' && $this->config->db->driver == 'mysql';
+        $select = $mysql ? 'SELECT SQL_CALC_FOUND_ROWS *' : 'SELECT *';
+        $limit  = in_array($driver, array('pgsql', 'postgres', 'duckdb'), true) ? "LIMIT $recPerPage OFFSET $offset" : "LIMIT $offset, $recPerPage";
+
+        return "$select FROM ($sql) AS zt_query $limit";
+    }
+
+    /**
      * Query sql.
      *
      * @param  string     $sql
@@ -1844,6 +2017,18 @@ class biModel extends model
     public function querySQL($sql, $limitSql, $driver = 'mysql')
     {
         $this->checkExecutableSql($sql);
+
+        $driver = $this->resolveQueryDriver($driver, $sql);
+        if($driver === 'duckdb')
+        {
+            list($maxRows, $offset) = $this->duckdbLimit($limitSql);
+            $result = $this->queryDuckDB($sql, $maxRows, $offset);
+            if($result === false)
+            {
+                return $this->olapQueryFailure();
+            }
+            return array('result' => 'success', 'rows' => $result['rows'], 'rowsCount' => $result['total']);
+        }
 
         $dbh = $this->app->loadDriver($driver);
 
@@ -1869,6 +2054,62 @@ class biModel extends model
     }
 
     /**
+     * 将查询门禁状态转换为可重试的查询响应。
+     *
+     * @access private
+     * @return array
+     */
+    private function olapQueryFailure(): array
+    {
+        $gate = $this->app->service('olap')->lastQueryGate();
+        $code = is_array($gate) ? (string)($gate['code'] ?? '') : '';
+        if($code === 'olap_table_syncing')
+        {
+            return array(
+                'result'     => 'fail',
+                'code'       => $code,
+                'tables'     => $gate['tables'] ?? array(),
+                'runID'      => (string)($gate['runID'] ?? ''),
+                'retryAfter' => max(1, (int)($gate['retryAfter'] ?? 15)),
+                'message'    => (string)($this->lang->bi->olapTableSyncing ?? '数据表正在同步到分析引擎，请稍后重试。'),
+            );
+        }
+        if($code === 'olap_capture_broken')
+        {
+            return array(
+                'result'  => 'fail',
+                'code'    => $code,
+                'tables'  => $gate['tables'] ?? array(),
+                'message' => (string)($this->lang->bi->olapCaptureBroken ?? '分析数据采集链路异常，已切回业务数据库，请联系管理员。'),
+            );
+        }
+        if($code === 'olap_change_backlog_too_large')
+        {
+            return array(
+                'result'  => 'fail',
+                'code'    => $code,
+                'tables'  => $gate['tables'] ?? array(),
+                'backlog' => (int)($gate['backlog'] ?? 0),
+                'limit'   => (int)($gate['limit'] ?? 0),
+                'message' => (string)($this->lang->bi->olapChangeBacklogTooLarge ?? '分析数据变更积压过多，暂不允许自动同步新表，请联系管理员。'),
+            );
+        }
+        if($code === 'olap_table_disabled')
+        {
+            return array('result' => 'fail', 'code' => $code, 'tables' => $gate['tables'] ?? array(), 'message' => (string)($this->lang->bi->olapTableDisabled ?? '该数据表未启用分析同步。'));
+        }
+        if($code === 'olap_table_forbidden')
+        {
+            return array('result' => 'fail', 'code' => $code, 'tables' => $gate['tables'] ?? array(), 'message' => (string)($this->lang->bi->olapTableForbidden ?? '该数据表禁止用于分析查询。'));
+        }
+        if($code === 'olap_table_missing')
+        {
+            return array('result' => 'fail', 'code' => $code, 'tables' => $gate['tables'] ?? array(), 'message' => (string)($this->lang->bi->olapTableMissing ?? '业务数据库中不存在该数据表。'));
+        }
+        return array('result' => 'fail', 'code' => $code, 'message' => (string)$this->app->service('olap')->lastError() ?: 'Sql error.');
+    }
+
+    /**
      * Query sql.
      *
      * @param  string    $sql
@@ -1879,8 +2120,8 @@ class biModel extends model
      */
     public function query($stateObj, $driver = 'mysql', $useFilter = true)
     {
-        $dbh = $this->app->loadDriver($driver);
         $sql = $stateObj->sql;
+        $driver = $this->resolveQueryDriver($driver, $sql);
         $this->checkExecutableSql($sql);
 
         if($useFilter) $sql = $this->processVars($sql, $stateObj->getFilters(), true);
@@ -1897,6 +2138,26 @@ class biModel extends model
 
         $recPerPage = $stateObj->pager['recPerPage'];
         $pageID     = $stateObj->pager['pageID'];
+
+        if($driver === 'duckdb')
+        {
+            $result = $this->queryDuckDB($sql, $recPerPage, $recPerPage * ($pageID - 1));
+            if($result === false) return $stateObj->setError('Sql error.');
+
+            $stateObj->queryData = $result['rows'];
+            $stateObj->setPager($result['total'], $recPerPage, $pageID);
+
+            list($columns, $relatedObject) = $this->prepareColumns($sql, $statement, $driver);
+            $stateObj->setFieldSettings($columns);
+            $stateObj->setFieldRelatedObject($relatedObject);
+            $stateObj->buildQuerySqlCols();
+
+            list($isUnique, $repeatColumn) = $this->loadModel('dataview')->checkUniColumn($sql, $driver, true);
+            if(!$isUnique) $stateObj->setError(sprintf($this->lang->dataview->duplicateField, implode(',', $repeatColumn)));
+            return $stateObj;
+        }
+
+        $dbh = $this->app->loadDriver($driver);
         list($limitSql, $countSql) = $this->getSQL($sql, $this->config->db->driver, $recPerPage, $pageID);
         if($this->config->db->driver)
         {
@@ -2382,172 +2643,6 @@ class biModel extends model
     }
 
     /**
-     * 下载duckdb引擎。
-     * Download duckdb.
-     *
-     * @access public
-     * @return string
-     */
-    public function downloadDuckdb(): string
-    {
-        $check = $this->checkDuckdbInstall();
-
-        if($check['loading']) return 'loading';
-
-        $this->loadModel('bi');
-        $binRoot   = $this->app->getTmpRoot() . 'duckdb' . DS;
-        $duckdbBin = $this->getDuckdbBinConfig();
-
-        if(!is_dir($binRoot)) mkdir($binRoot, 0755, true);
-
-        $this->updateDownloadingTagFile('file', 'create');
-        $this->updateDownloadingTagFile('extension_dm', 'create');
-        $this->updateDownloadingTagFile('extension_mysql', 'create');
-
-        $downloadDuckdb   = $this->downloadFile($duckdbBin['fileUrl'],            $binRoot, $duckdbBin['file']);
-        $downloadExtDM    = $this->downloadFile($duckdbBin['extensionUrl_dm'],    $binRoot, $duckdbBin['extension_dm']);
-        $downloadExtMysql = $this->downloadFile($duckdbBin['extensionUrl_mysql'], $binRoot, $duckdbBin['extension_mysql']);
-
-        $this->updateDownloadingTagFile('file', 'remove');
-        $this->updateDownloadingTagFile('extension_dm', 'remove');
-        $this->updateDownloadingTagFile('extension_mysql', 'remove');
-
-        return $downloadDuckdb && $downloadExtDM && $downloadExtMysql ? 'ok' : 'fail';
-    }
-
-    /**
-     * 检查 DuckDB 安装状态。
-     * Check duckdb install status.
-     *﹡
-     * @access public
-     * @return array
-     */
-    public function checkDuckdbInstall()
-    {
-        $checkDuckdb   = $this->updateDownloadingTagFile('file', 'check');
-        $checkExtDM    = $this->updateDownloadingTagFile('extension_dm', 'check');
-        $checkExtMysql = $this->updateDownloadingTagFile('extension_mysql', 'check');
-
-        $loading = $checkDuckdb == 'loading' || $checkExtDM == 'loading' || $checkExtMysql == 'loading';
-        $ok      = $checkDuckdb == 'ok' && $checkExtDM == 'ok' && $checkExtMysql == 'ok';
-        $fail    = $checkDuckdb == 'fail' || $checkExtDM == 'fail' || $checkExtMysql == 'fail';
-
-        return array('loading' => $loading, 'ok' => $ok, 'fail' => $fail, 'duckdb' => $checkDuckdb, 'ext_dm' => $checkExtDM, 'ext_mysql' => $checkExtMysql);
-    }
-
-    /**
-     * 更新tab文件下载状态。
-     * Update downloading tab file status.
-     *
-     * @param  string $type
-     * @param  string $action
-     * @access public
-     * @return string
-     */
-    public function updateDownloadingTagFile(string $type = 'file', string $action = 'create'): string
-    {
-        $downloading = '.downloading';
-        $binRoot     = $this->app->getTmpRoot() . 'duckdb' . DS;
-        $duckdbBin   = $this->getDuckdbBinConfig();
-        $binFile     = $binRoot . $duckdbBin[$type];
-        $zboxFile    = $duckdbBin['path'] . $duckdbBin[$type];
-        $tagFile     = $binFile . $downloading;
-
-        if($action == 'create')
-        {
-            if(file_exists($tagFile)) return 'fail';
-            file_put_contents($tagFile, 'Downloading...');
-            return 'ok';
-        }
-
-        if($action == 'check')
-        {
-            if(file_exists($binFile) || file_exists($zboxFile)) return 'ok';
-            if(file_exists($tagFile)) return 'loading';
-            return 'fail';
-        }
-        if($action == 'remove')
-        {
-            if(!file_exists($tagFile)) return 'fail';
-            unlink($tagFile);
-        }
-        return 'ok';
-    }
-
-    /**
-     * 解压文件。
-     * Unzip file.
-     *
-     * @param  string    $path
-     * @param  string    $file
-     * @param  string    $extractFile
-     * @access public
-     * @return bool
-     */
-    public function unzipFile(string $path, string $file, string $extractFile): bool
-    {
-        $this->app->loadClass('pclzip', true);
-        $zip = new pclzip($file);
-
-        /* 限制解压的文件内容以阻止 ZIP 解压缩的目录穿越漏洞。*/
-        /* Limit the file content to prevent the directory traversal vulnerability of ZIP decompression. */
-        $extractFiles = array($extractFile);
-        return $zip->extract(PCLZIP_OPT_PATH, $path, PCLZIP_OPT_BY_NAME, $extractFiles) === 0;
-    }
-
-    /**
-     * 下载文件。
-     * Download file.
-     *
-     * @param  string    $url
-     * @param  string    $savePath
-     * @param  string    $finalFile
-     * @access public
-     * @return bool
-     */
-    public function downloadFile(string $url, string $savePath, string $finalFile): bool
-    {
-        $ch = curl_init($url);
-        curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-        curl_setopt($ch, CURLOPT_CONNECTTIMEOUT, 30);
-        curl_setopt($ch, CURLOPT_TIMEOUT, 30);
-        $fileContents = curl_exec($ch);
-
-        if (curl_errno($ch))
-        {
-            curl_close($ch);
-            return false;
-        }
-
-        $result = json_decode($fileContents, true);
-        if(isset($result['error']))
-        {
-            curl_close($ch);
-            return false;
-        }
-
-        $filename = basename($url);
-        $filename = $savePath . $filename;
-        $result   = file_put_contents($filename, $fileContents);
-        if($result === false)
-        {
-            curl_close($ch);
-            return false;
-        }
-
-        curl_close($ch);
-        chmod($filename, 0755);
-
-        if(pathinfo($filename, PATHINFO_EXTENSION) === 'zip')
-        {
-            $this->unzipFile($savePath, $filename, $finalFile);
-            unlink($filename);
-        }
-
-        return chmod($savePath . $finalFile, 0755);
-    }
-
-    /**
      * Encode json.
      *
      * @param  object|array  $object
@@ -2833,5 +2928,704 @@ class biModel extends model
         if(preg_match('/^"(?:[^"\\\\]|\\\\.|"")*"$/s', $value) === 1) return true;
 
         return false;
+    }
+
+    /**
+     * 创建一次 OLAP 同步运行。
+     *
+     * @param  string $triggerType
+     * @param  array  $tables
+     * @access public
+     * @return string
+     */
+    public function createOlapRun(string $triggerType, array $tables = array()): string
+    {
+        if(in_array($triggerType, array('cron', 'enable', 'disable', 'on_demand', 'trigger_disable'), true)) $this->failStaleOlapRuns();
+        return $this->app->service('olap')->createSyncRun($triggerType, $tables);
+    }
+
+    /**
+     * 将 OLAP 运行加入持久队列。
+     *
+     * @param  string $runID
+     * @param  string $createdBy
+     * @access public
+     * @return bool
+     */
+    public function enqueueOlapRun(string $runID, string $createdBy = 'system'): bool
+    {
+        if(trim($runID) === '') return false;
+
+        $run = $this->dao->select('status')->from(TABLE_OLAPSYNCRUN)
+            ->where('runID')->eq($runID)
+            ->fetch();
+        if(!is_object($run) || !in_array((string)$run->status, array('queued', 'running'), true)) return false;
+
+        return $this->loadModel('cron')->enqueueOlapTask($runID, $createdBy);
+    }
+
+    /**
+     * 标记尚未被工作进程领取的 OLAP 任务为失败。
+     *
+     * @param  string $runID
+     * @param  string $errorCode
+     * @param  string $errorMessage
+     * @access public
+     * @return bool
+     */
+    public function failOlapRun(string $runID, string $errorCode, string $errorMessage = ''): bool
+    {
+        if($runID === '') return false;
+
+        $run = $this->dao->select('id,items,version')->from(TABLE_OLAPSYNCRUN)
+            ->where('runID')->eq($runID)
+            ->andWhere('status')->eq('queued')
+            ->fetch();
+        if(!$run) return false;
+
+        $items = json_decode((string)($run->items ?? ''), true);
+        if(!is_array($items)) $items = array();
+        foreach($items as $index => $item)
+        {
+            if(!in_array((string)($item['status'] ?? ''), array('queued', 'running'), true)) continue;
+            $items[$index]['status']       = 'failed';
+            $items[$index]['phase']        = 'done';
+            $items[$index]['errorCode']    = $errorCode;
+            $items[$index]['errorMessage'] = substr($errorMessage, 0, 1000);
+        }
+
+        $now      = $this->olapDatabaseNow();
+        $affected = $this->dao->update(TABLE_OLAPSYNCRUN)
+            ->set('status')->eq('failed')
+            ->set('currentPhase')->eq('finished')
+            ->set('failedTables')->eq(count($items))
+            ->set('errorCode')->eq($errorCode)
+            ->set('errorMessage')->eq(substr($errorMessage, 0, 1000))
+            ->set('items')->eq(json_encode($items, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES))
+            ->set('finishedDate')->eq($now)
+            ->set('editedDate')->eq($now)
+            ->set('version')->eq((int)$run->version + 1)
+            ->where('id')->eq((int)$run->id)
+            ->andWhere('status')->eq('queued')
+            ->andWhere('version')->eq((int)$run->version)
+            ->exec();
+        return (int)$affected === 1 && !dao::isError();
+    }
+
+    /**
+     * 记录触发器对账失败，避免 DuckDB 模式静默忽略清理异常。
+     *
+     * @param  array $cleanup
+     * @access public
+     * @return bool
+     */
+    public function logOlapCleanupFailures(array $cleanup): bool
+    {
+        $failedTables = array();
+        $details      = array();
+        $hasGlobal    = false;
+        foreach($cleanup as $table => $item)
+        {
+            $item = is_array($item) ? $item : array();
+            if(!in_array((string)$table, array('__global__', '__reconcile__'), true) && ($item['result'] ?? 'success') === 'success') continue;
+            $hasGlobal = $hasGlobal || in_array((string)$table, array('__global__', '__reconcile__'), true);
+            $failedTables[] = (string)$table;
+            $details[] = (string)$table . ': ' . trim((string)($item['error'] ?? $item['code'] ?? '') . ' ' . (string)($item['message'] ?? ''));
+        }
+        if(!$failedTables) return true;
+
+        try
+        {
+            return $this->app->service('log')->send(
+                'BI trigger reconciliation failed for ' . count($failedTables) . ' target(s).',
+                array(
+                    'topic'  => 'bi_sync',
+                    'level'  => $hasGlobal ? 'error' : 'warning',
+                    'fields' => array(
+                        'result'          => 'failed',
+                        'failedTables'    => count($failedTables),
+                        'failedTableList' => implode(',', $failedTables),
+                        'errorMessage'    => implode('; ', $details),
+                    ),
+                )
+            );
+        }
+        catch(Throwable $e)
+        {
+            error_log('BI trigger reconciliation log failed: ' . $e->getMessage());
+            return false;
+        }
+    }
+
+    /**
+     * 数据目录切换后终止旧运行并排队一次全量重建。
+     *
+     * @access public
+     * @return string
+     */
+    public function queueOlapFullRebuildAfterDataRootChange(): string
+    {
+        $now = $this->olapDatabaseNow();
+        $this->dao->update(TABLE_OLAPSYNCRUN)
+            ->set('status')->eq('failed')
+            ->set('currentPhase')->eq('finished')
+            ->set('errorCode')->eq('olap_data_root_changed')
+            ->set('errorMessage')->eq('OLAP data root changed; the previous run was superseded.')
+            ->set('finishedDate')->eq($now)
+            ->set('editedDate')->eq($now)
+            ->set('version = version + 1')
+            ->where('status')->in(array('queued', 'running'))
+            ->exec();
+        if(dao::isError()) throw new RuntimeException('olap_run_reset_failed');
+
+        return $this->createOlapRun('manual', array_keys(olapSyncConfig::all()['tables']));
+    }
+
+    /**
+     * 获取最近一次 OLAP 运行。
+     *
+     * @access public
+     * @return object|false
+     */
+    public function getLatestOlapRun()
+    {
+        $rows = $this->fetchOlapLiveRows('SELECT * FROM ' . TABLE_OLAPSYNCRUN . ' ORDER BY `id` DESC LIMIT 1');
+        return $rows[0] ?? false;
+    }
+
+    /**
+     * 获取 OLAP 表状态。
+     *
+     * @access public
+     * @return array
+     */
+    public function getOlapTableStates(): array
+    {
+        $states = array();
+        foreach($this->fetchOlapLiveRows('SELECT * FROM ' . TABLE_OLAPSYNC) as $state) $states[(string)$state->sourceTable] = $state;
+        foreach($states as $table => $state)
+        {
+            if(($state->triggerState ?? '') !== 'error') continue;
+            $errorCode = (string)($state->lastErrorCode ?? '');
+            if(!preg_match('/^olap_(?:provision_(?:permission_denied|trigger_privilege_missing|function_denied|definer_denied)|trigger_missing)/', $errorCode)) continue;
+            $states[$table]->permissionGuidance = $this->app->service('olap')->triggerPermissionGuidance((string)$table);
+        }
+        return $states;
+    }
+
+    /**
+     * 处理一条排队的 OLAP 重建任务。
+     *
+     * @param  string|null $runID
+     * @access public
+     * @return array
+     */
+    public function processOlapRun(?string $runID = null): array
+    {
+        $now = $this->olapDatabaseNow();
+        $retentionCutoff = (new DateTimeImmutable($now, new DateTimeZone('UTC')))->modify('-30 days')->format('Y-m-d H:i:s');
+        $this->dao->delete()->from(TABLE_OLAPSYNCRUN)
+            ->where('status')->in(array('success', 'failed'))
+            ->andWhere('finishedDate')->lt($retentionCutoff)
+            ->exec();
+        $this->failStaleOlapRuns();
+        $this->failSupersededEnableRuns();
+
+        $query = $this->dao->select('*')->from(TABLE_OLAPSYNCRUN)->where('status')->eq('queued');
+        if($runID !== null && $runID !== '') $query->andWhere('runID')->eq($runID);
+        $run = $query->orderBy('id')->limit(1)->fetch();
+        if(!$run)
+        {
+            if($runID !== null && $runID !== '')
+            {
+                $active = $this->dao->select('runID,status')->from(TABLE_OLAPSYNCRUN)
+                    ->where('runID')->eq($runID)
+                    ->andWhere('status')->in(array('queued', 'running'))
+                    ->fetch();
+                if($active) return array('result' => 'skipped', 'reason' => 'run_in_progress', 'runID' => (string)$active->runID);
+            }
+            return array('result' => 'skipped', 'reason' => 'no_queued_run');
+        }
+
+        $claimedVersion = (int)$run->version + 1;
+        $affected = $this->dao->update(TABLE_OLAPSYNCRUN)
+            ->set('status')->eq('running')
+            ->set('startedDate')->eq($now)
+            ->set('editedDate')->eq($now)
+            ->set('version')->eq($claimedVersion)
+            ->where('id')->eq((int)$run->id)
+            ->andWhere('status')->eq('queued')
+            ->andWhere('version')->eq((int)$run->version)
+            ->exec();
+        if((int)$affected !== 1) return array('result' => 'skipped', 'reason' => 'run_claimed');
+        $run->status  = 'running';
+        $run->version = $claimedVersion;
+
+        $items = json_decode((string)$run->items, true);
+        if(!is_array($items) || !$items) $items = array();
+        $tables = array();
+        foreach($items as $item) $tables[] = (string)$item['table'];
+        if(!$tables) $tables = array_keys(olapSyncConfig::all()['tables']);
+
+        $completed = 0;
+        $failed    = 0;
+        $rows      = 0;
+        $lastErrorCode = '';
+        $lastErrorMessage = '';
+        $currentTable = '';
+        $lastProcessedRows = max(0, (int)($run->processedRows ?? 0));
+        $disableRun = (string)$run->triggerType === 'disable';
+        if($disableRun || (string)$run->triggerType === 'trigger_disable')
+        {
+            $cleanup = $disableRun ? $this->app->service('olap')->removeCaptureTriggers() : $this->app->service('olap')->removeCaptureTriggers($tables);
+            $globalCleanup = $cleanup['__global__'] ?? null;
+            foreach($items as $index => $item)
+            {
+                $table = (string)($item['table'] ?? '');
+                $tableResult = $globalCleanup ?? ($cleanup[$table] ?? array('result' => 'success'));
+                $success = ($tableResult['result'] ?? 'success') === 'success';
+                $items[$index]['status']       = $success ? 'success' : 'failed';
+                $items[$index]['phase']        = 'done';
+                $items[$index]['errorCode']    = $success ? '' : (string)($tableResult['error'] ?? 'olap_trigger_cleanup_failed');
+                $items[$index]['errorMessage'] = $success ? '' : (string)($tableResult['message'] ?? '');
+                if($success) $completed++; else $failed++;
+            }
+            $now = $this->olapDatabaseNow();
+            $status = $failed ? 'failed' : 'success';
+            $this->dao->update(TABLE_OLAPSYNCRUN)
+                ->set('status')->eq($status)
+                ->set('completedTables')->eq($completed)
+                ->set('failedTables')->eq($failed)
+                ->set('currentPhase')->eq('finished')
+                ->set('errorCode')->eq($failed ? 'olap_trigger_cleanup_failed' : null)
+                ->set('errorMessage')->eq($failed ? 'One or more triggers could not be removed.' : null)
+                ->set('items')->eq(json_encode($items, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES))
+                ->set('finishedDate')->eq($now)
+                ->set('editedDate')->eq($now)
+                ->set('version')->eq((int)$run->version + 2)
+                ->where('id')->eq((int)$run->id)
+                ->andWhere('status')->eq('running')
+                ->andWhere('version')->eq((int)$run->version)
+                ->exec();
+            if($disableRun)
+            {
+                $engineState = new olapEngineState($this->dao);
+                if($failed)
+                {
+                    $engineState->save(array_merge($engineState->get(), array(
+                        'phase'         => 'cleanup_pending',
+                        'lastErrorCode' => 'olap_trigger_cleanup_failed',
+                        'lastError'     => 'One or more triggers could not be removed.',
+                    )));
+                }
+                else $engineState->finishDisabling();
+            }
+            $this->logOlapSyncRun($run, $items, $status, 0, $failed ? 'olap_trigger_cleanup_failed' : '', $failed ? 'One or more triggers could not be removed.' : '');
+            return array('result' => $status, 'runID' => $run->runID, 'tables' => count($tables), 'failed' => $failed, 'rows' => 0);
+        }
+        $callback = function(string $table, string $phase, mixed $result) use (&$completed, &$failed, &$rows, &$items, &$lastErrorCode, &$lastErrorMessage, &$currentTable, &$lastProcessedRows, $run): void
+        {
+            $now = $this->olapDatabaseNow();
+            $currentTable = $table;
+            $itemIndex = null;
+            foreach($items as $index => $item)
+            {
+                if($item['table'] === $table)
+                {
+                    $itemIndex = $index;
+                    break;
+                }
+            }
+            if($phase === 'export')
+            {
+                $processedRows = max($lastProcessedRows, is_int($result) ? $rows + $result : $rows);
+                $lastProcessedRows = $processedRows;
+                $update = $this->dao->update(TABLE_OLAPSYNCRUN)
+                    ->set('currentTable')->eq($table)
+                    ->set('currentPhase')->eq($phase)
+                    ->set('processedRows')->eq($processedRows)
+                    ->set('editedDate')->eq($now);
+                if(!is_int($result) && $itemIndex !== null)
+                {
+                    $items[$itemIndex]['status'] = 'running';
+                    $items[$itemIndex]['phase']  = 'export';
+                    $update->set('items')->eq(json_encode($items, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+                }
+                $update->where('id')->eq((int)$run->id)
+                    ->andWhere('status')->eq('running')
+                    ->andWhere('version')->eq((int)$run->version)
+                    ->exec();
+                return;
+            }
+
+            $completed++;
+            if(($result['status'] ?? '') === 'failed')
+            {
+                $failed++;
+                $lastErrorCode    = (string)($result['error'] ?? 'olap_table_failed');
+                $lastErrorMessage = (string)($result['message'] ?? $lastErrorCode);
+            }
+            $rows += (int)($result['rows'] ?? 0);
+            $processedRows = max($lastProcessedRows, $rows);
+            $lastProcessedRows = $processedRows;
+            if($itemIndex !== null)
+            {
+                $items[$itemIndex]['status']       = $result['status'] ?? 'failed';
+                $items[$itemIndex]['phase']        = 'done';
+                $items[$itemIndex]['rows']         = (int)($result['rows'] ?? 0);
+                $items[$itemIndex]['generation']   = (int)($result['generation'] ?? 0);
+                $items[$itemIndex]['errorCode']    = (string)($result['error'] ?? '');
+                $items[$itemIndex]['errorMessage'] = (string)($result['message'] ?? '');
+            }
+            $this->dao->update(TABLE_OLAPSYNCRUN)
+                ->set('completedTables')->eq($completed)
+                ->set('failedTables')->eq($failed)
+                ->set('processedRows')->eq($processedRows)
+                ->set('currentTable')->eq($table)
+                ->set('currentPhase')->eq('done')
+                ->set('errorCode')->eq($failed ? $lastErrorCode : null)
+                ->set('errorMessage')->eq($failed ? $lastErrorMessage : null)
+                ->set('items')->eq(json_encode($items, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES))
+                ->set('editedDate')->eq($now)
+                ->where('id')->eq((int)$run->id)
+                ->andWhere('status')->eq('running')
+                ->andWhere('version')->eq((int)$run->version)
+                ->exec();
+        };
+
+        try
+        {
+            $runtime = $this->app->service('olap')->ensureRuntime();
+            if(!empty($runtime['error'])) throw new RuntimeException($runtime['error']);
+            $olap = $this->app->service('olap');
+            $result = $run->triggerType === 'cron' ? $olap->runDueWithProgress($tables, $callback) : $olap->rebuildWithProgress($tables, $callback);
+        }
+        catch(Throwable $e)
+        {
+            $now = $this->olapDatabaseNow();
+            foreach($items as $index => $item)
+            {
+                if($item['table'] !== $currentTable || $item['status'] !== 'running') continue;
+                $items[$index]['status']       = 'failed';
+                $items[$index]['phase']        = 'done';
+                $items[$index]['errorCode']    = 'olap_run_exception';
+                $items[$index]['errorMessage'] = substr($e->getMessage(), 0, 1000);
+            }
+            $this->dao->update(TABLE_OLAPSYNCRUN)
+                ->set('status')->eq('failed')
+                ->set('errorCode')->eq('olap_run_exception')
+                ->set('errorMessage')->eq(substr($e->getMessage(), 0, 1000))
+                ->set('items')->eq(json_encode($items, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES))
+                ->set('finishedDate')->eq($now)
+                ->set('editedDate')->eq($now)
+                ->where('id')->eq((int)$run->id)
+                ->andWhere('status')->eq('running')
+                ->andWhere('version')->eq((int)$run->version)
+                ->exec();
+            $this->logOlapSyncRun($run, $items, 'failed', 0, 'olap_run_exception', $e->getMessage());
+            return array('result' => 'failed', 'runID' => $run->runID, 'error' => $e->getMessage());
+        }
+        $now    = $this->olapDatabaseNow();
+        if(isset($result['__global__']))
+        {
+            if($run->triggerType === 'manual')
+            {
+                foreach($items as $index => $item)
+                {
+                    if(($item['status'] ?? '') !== 'queued') continue;
+                    $items[$index]['status']       = 'failed';
+                    $items[$index]['phase']        = 'done';
+                    $items[$index]['errorCode']    = 'global_sync_locked';
+                    $items[$index]['errorMessage'] = 'global_sync_locked';
+                }
+                $this->dao->update(TABLE_OLAPSYNCRUN)
+                    ->set('status')->eq('failed')
+                    ->set('currentPhase')->eq('finished')
+                    ->set('errorCode')->eq('global_sync_locked')
+                    ->set('errorMessage')->eq('global_sync_locked')
+                    ->set('items')->eq(json_encode($items, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES))
+                    ->set('finishedDate')->eq($now)
+                    ->set('editedDate')->eq($now)
+                    ->set('version')->eq((int)$run->version + 2)
+                    ->where('id')->eq((int)$run->id)
+                    ->andWhere('status')->eq('running')
+                    ->andWhere('version')->eq((int)$run->version)
+                    ->exec();
+                $this->logOlapSyncRun($run, $items, 'failed', 0, 'global_sync_locked', 'global_sync_locked');
+                return array('result' => 'failed', 'runID' => $run->runID, 'error' => 'global_sync_locked');
+            }
+            $this->dao->update(TABLE_OLAPSYNCRUN)
+                ->set('status')->eq('queued')
+                ->set('currentPhase')->eq('waiting_lock')
+                ->set('editedDate')->eq($now)
+                ->set('version')->eq((int)$run->version + 1)
+                ->where('id')->eq((int)$run->id)
+                ->andWhere('status')->eq('running')
+                ->andWhere('version')->eq((int)$run->version)
+                ->exec();
+            return array('result' => 'retry', 'reason' => 'global_sync_locked');
+        }
+
+        $preflightErrorCode = '';
+        $preflightMessage   = '';
+        if(isset($result['state']))
+        {
+            $preflightErrorCode = (string)($result['state']['error'] ?? 'olap_state_unavailable');
+            $preflightMessage   = (string)($result['state']['message'] ?? $preflightErrorCode);
+        }
+        if(isset($result['__retired__']))
+        {
+            $preflightErrorCode = (string)($result['__retired__']['error'] ?? 'olap_unpublish_failed');
+            $preflightMessage   = (string)($result['__retired__']['message'] ?? $preflightErrorCode);
+        }
+        if($preflightErrorCode !== '')
+        {
+            $lastErrorCode    = $preflightErrorCode;
+            $lastErrorMessage = $preflightMessage;
+            foreach($items as $index => $item)
+            {
+                if(in_array($item['status'] ?? '', array('queued', 'running'), true))
+                {
+                    $items[$index]['status']       = 'failed';
+                    $items[$index]['phase']        = 'done';
+                    $items[$index]['errorCode']    = $preflightErrorCode;
+                    $items[$index]['errorMessage'] = substr($preflightMessage, 0, 1000);
+                    $failed++;
+                }
+            }
+            if($failed === 0) $failed = 1;
+        }
+        $status = $failed ? 'failed' : 'success';
+        $engineState = null;
+        if((string)$run->triggerType === 'enable')
+        {
+            $engineState = new olapEngineState($this->dao);
+            if($status === 'success')
+            {
+                $olapService = $this->app->service('olap');
+                $readiness   = $olapService->readinessReport();
+                if(!$readiness['ready'])
+                {
+                    $status = 'failed';
+                    $lastErrorCode = 'olap_core_tables_not_ready';
+                    $details = array();
+                    foreach(array_slice($readiness['tables'], 0, 10) as $item)
+                    {
+                        $details[] = $item['table'] . '[' . implode(',', $item['reasons']) . ']';
+                    }
+                    if(!empty($readiness['error'])) $details[] = 'readiness_error=' . $readiness['error'];
+                    $lastErrorMessage = 'Core OLAP tables are not ready after the enable run'
+                        . ($details ? ': ' . implode('; ', $details) : '')
+                        . (count($readiness['tables']) > 10 ? '; ...' : '');
+                }
+                elseif($readiness['backlog'] >= $readiness['backlogLimit'])
+                {
+                    $status = 'failed';
+                    $lastErrorCode = 'olap_change_backlog_too_large';
+                    $lastErrorMessage = sprintf(
+                        'The OLAP change backlog is too large after the enable run: %d pending, limit %d.',
+                        $readiness['backlog'],
+                        $readiness['backlogLimit']
+                    );
+                }
+                else
+                {
+                    $verified = $olapService->verifyCaptureTriggers();
+                    foreach($verified as $table => $item)
+                    {
+                        if(!empty($item['valid'])) continue;
+                        $status = 'failed';
+                        $lastErrorCode = (string)($item['error'] ?? 'olap_trigger_missing');
+                        $lastErrorMessage = 'Trigger verification failed for ' . $table . '.';
+                        break;
+                    }
+                }
+                if($status === 'success' && !$engineState->activateDuckDB())
+                {
+                    $status = 'failed';
+                    $lastErrorCode = 'olap_engine_activation_failed';
+                    $lastErrorMessage = 'Failed to persist the DuckDB engine activation state.';
+                }
+            }
+        }
+        /* 启用校验失败时没有失败的表行。错误信息按运行状态保留，$failed 仍是真实失败表数。 */
+        $this->dao->update(TABLE_OLAPSYNCRUN)
+            ->set('status')->eq($status)
+            ->set('finishedDate')->eq($now)
+            ->set('editedDate')->eq($now)
+            ->set('currentPhase')->eq('finished')
+            ->set('failedTables')->eq($failed)
+            ->set('errorCode')->eq($status === 'failed' ? $lastErrorCode : null)
+            ->set('errorMessage')->eq($status === 'failed' ? $lastErrorMessage : null)
+            ->set('items')->eq(json_encode($items, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES))
+            ->set('version')->eq((int)$run->version + 2)
+            ->where('id')->eq((int)$run->id)
+            ->andWhere('status')->eq('running')
+            ->andWhere('version')->eq((int)$run->version)
+            ->exec();
+        if($engineState !== null && $status === 'failed')
+        {
+            $engineState->fail($lastErrorCode ?: 'olap_enable_failed', $lastErrorMessage);
+            $cleanup = $this->app->service('olap')->removeCaptureTriggers();
+            $cleanupFailed = isset($cleanup['__global__']);
+            foreach($cleanup as $tableResult)
+            {
+                if(($tableResult['result'] ?? 'success') !== 'success') $cleanupFailed = true;
+            }
+            if($cleanupFailed) $engineState->save(array_merge($engineState->get(), array('phase' => 'cleanup_pending')));
+            $this->failSupersededEnableRuns();
+        }
+        $this->logOlapSyncRun($run, $items, $status, $rows, $lastErrorCode, $lastErrorMessage);
+        return array('result' => $status, 'runID' => $run->runID, 'tables' => count($tables), 'failed' => $failed, 'rows' => $rows);
+    }
+
+    /**
+     * 标记已失效的排队启用运行，避免永久停留在等待全局锁。
+     *
+     * @access public
+     * @return int
+     */
+    public function failSupersededEnableRuns(): int
+    {
+        $engineState = new olapEngineState($this->dao);
+        if((string)($engineState->get()['phase'] ?? '') === 'enabling') return 0;
+
+        $runs = $this->dao->select('runID')->from(TABLE_OLAPSYNCRUN)
+            ->where('status')->eq('queued')
+            ->andWhere('triggerType')->eq('enable')
+            ->fetchAll();
+        $failed = 0;
+        foreach($runs as $run)
+        {
+            if($this->failOlapRun(
+                (string)$run->runID,
+                'olap_enable_superseded',
+                'The queued enable run was superseded by an earlier transition failure.'
+            )) $failed++;
+        }
+        return $failed;
+    }
+
+    /**
+     * 写入一条 BI 同步执行日志。
+     *
+     * @param  object $run
+     * @param  array  $items
+     * @param  string $status
+     * @param  int    $rows
+     * @param  string $errorCode
+     * @param  string $errorMessage
+     * @access private
+     * @return void
+     */
+    private function logOlapSyncRun(object $run, array $items, string $status, int $rows, string $errorCode = '', string $errorMessage = ''): void
+    {
+        $completed = 0;
+        $failedTables = array();
+        $skippedTables = array();
+        foreach($items as $item)
+        {
+            $table  = (string)($item['table'] ?? '');
+            $result = (string)($item['status'] ?? '');
+            if($result === 'success') $completed++;
+            if($result === 'failed')
+            {
+                $failedTables[] = $table;
+                if($errorCode === '') $errorCode = (string)($item['errorCode'] ?? 'olap_table_failed');
+                if($errorMessage === '') $errorMessage = (string)($item['errorMessage'] ?? $errorCode);
+            }
+            if($result === 'skipped') $skippedTables[] = $table;
+        }
+
+        $tableCount = count($items);
+        $failed     = count($failedTables);
+        $message    = sprintf(
+            'BI sync %s: %s, %d/%d tables completed, %d failed, %d rows.',
+            $status === 'success' ? 'succeeded' : ($status === 'failed' ? 'failed' : $status),
+            (string)($run->runID ?? ''),
+            $completed,
+            $tableCount,
+            $failed,
+            $rows
+        );
+        if($errorCode !== '' || $errorMessage !== '') $message .= ' ' . trim($errorCode . ': ' . $errorMessage, ': ');
+
+        $startedAt = (string)($run->startedDate ?? $run->createdDate ?? '');
+        $startTimestamp = $startedAt === '' ? false : strtotime($startedAt);
+        $fields = array(
+            'runID'             => (string)($run->runID ?? ''),
+            'triggerType'       => (string)($run->triggerType ?? ''),
+            'result'            => $status,
+            'tables'            => $tableCount,
+            'completedTables'   => $completed,
+            'failedTables'      => $failed,
+            'failedTableList'   => $failedTables ? implode(',', array_slice($failedTables, 0, 20)) : '',
+            'skippedTables'     => count($skippedTables),
+            'skippedTableList'  => $skippedTables ? implode(',', array_slice($skippedTables, 0, 20)) : '',
+            'processedRows'     => $rows,
+            'errorCode'         => $errorCode,
+            'errorMessage'      => $errorMessage,
+            'durationMs'        => $startTimestamp === false ? 0 : max(0, (time() - $startTimestamp) * 1000),
+        );
+
+        try
+        {
+            $this->app->service('log')->send($message, array(
+                'topic'   => 'bi_sync',
+                'level'   => $status === 'failed' ? 'error' : ($status === 'success' ? 'info' : 'warning'),
+                'execID'  => (string)($run->runID ?? ''),
+                'traceID' => (string)($run->runID ?? ''),
+                'fields'  => $fields,
+            ));
+        }
+        catch(Throwable $e)
+        {
+            error_log('BI sync log write failed: ' . $e->getMessage());
+        }
+    }
+
+    /**
+     * 将长时间没有心跳的运行标记为失败，避免阻塞后续 cron。
+     *
+     * @access private
+     * @return void
+     */
+    private function failStaleOlapRuns(): void
+    {
+        $now = $this->olapDatabaseNow();
+        $cutoff = (new DateTimeImmutable($now, new DateTimeZone('UTC')))->modify('-' . olapConfig::syncRunStaleSeconds() . ' seconds')->format('Y-m-d H:i:s');
+        if($this->olapSyncLeaseActive($now, $cutoff)) return;
+
+        $this->dao->update(TABLE_OLAPSYNCRUN)
+            ->set('status')->eq('failed')
+            ->set('currentPhase')->eq('stale')
+            ->set('errorCode')->eq('olap_run_stale')
+            ->set('errorMessage')->eq('OLAP synchronization heartbeat expired.')
+            ->set('finishedDate')->eq($now)
+            ->set('editedDate')->eq($now)
+            ->set('version = version + 1')
+            ->where('status')->eq('running')
+            ->andWhere('editedDate')->lt($cutoff)
+            ->exec();
+    }
+
+    private function olapSyncLeaseActive(string $now, string $cutoff): bool
+    {
+        if(!defined('TABLE_SERVERNODE')) return false;
+        $row = $this->dao->select('tokenHash,leaderEnd,heartbeatTime')->from(TABLE_SERVERNODE)->where('nodeID')->eq('__olap_sync__')->fetch();
+        return is_object($row)
+            && !empty($row->tokenHash)
+            && !empty($row->leaderEnd)
+            && !empty($row->heartbeatTime)
+            && (string)$row->leaderEnd >= $now
+            && (string)$row->heartbeatTime >= $cutoff;
+    }
+
+    private function olapDatabaseNow(): string
+    {
+        $statement = $this->dao->query('SELECT LOCALTIMESTAMP AS server_time');
+        $row       = $statement === false ? false : $statement->fetch(PDO::FETCH_ASSOC);
+        if(!is_array($row) || empty($row['server_time'])) throw new RuntimeException('olap_database_time_failed');
+        return (string)$row['server_time'];
     }
 }

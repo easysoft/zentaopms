@@ -13,19 +13,41 @@ modalHeader(set::title($lang->kanban->editLaneColor), set::entityText($lane->nam
 setClass("size-sm");
 formPanel
 (
+    set::labelWidth('108px'),
     formRow
     (
         formGroup
         (
-            set::label($lang->kanbanlane->color),
+            set::label($lang->kanbanlane->presetColor),
             checkColorGroup
             (
-                set::name('color'),
-                set::items(array_flip($config->kanban->laneColorList)),
-                set::value($lane->color)
+                setID('lanePresetColor'),
+                set::name('presetColor'),
+                set::items(array_flip(array_map('strtolower', $config->kanban->laneColorList))),
+                set::value(strtolower($lane->color))
             )
         )
-    )
+    ),
+    formRow
+    (
+        formGroup
+        (
+            set::label($lang->kanbanlane->customColor),
+            div
+            (
+                setID('laneCustomColorPicker'),
+                setClass('form-group-wrapper'),
+                zui::colorInput
+                (
+                    set::name('color'),
+                    set::defaultValue($lane->color),
+                    set::hint($lang->kanbanlane->customColor),
+                    set::onChange(jsRaw('window.clearLanePresetColor'))
+                )
+            )
+        )
+    ),
+    on::change('[name=presetColor]')->call('syncLanePresetColor')
 );
 
 render();

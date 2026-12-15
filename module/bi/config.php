@@ -14,8 +14,6 @@ $config->bi->conditionList['NOT IN']      = 'NOT IN';
 $config->bi->conditionList['IS NOT NULL'] = 'IS NOT NULL';
 $config->bi->conditionList['IS NULL']     = 'IS NULL';
 
-$config->bi->duckdbExcludeTables = array('metriclib', 'repofiles', 'repohistory', 'queue', 'duckdbqueue', 'action');
-
 $config->bi->builtin = new stdclass();
 $config->bi->builtin->modules = new stdclass();
 $config->bi->builtin->screens = array(1, 2, 3, 4, 5, 6, 7, 8,1001);
@@ -25,22 +23,6 @@ $config->bi->default->styles  = json_decode('{"filterShow":false,"hueRotate":0,"
 $config->bi->default->status  = json_decode('{"lock":false,"hide":false}');
 $config->bi->default->request = json_decode('{"requestDataType":0,"requestHttpType":"get","requestUrl":"","requestInterval":null,"requestIntervalUnit":"second","requestContentType":0,"requestParamsBodyType":"none","requestSQLContent":{"sql":"select * from  where"},"requestParams":{"Body":{"form-data":{},"x-www-form-urlencoded":{},"json":"","xml":""},"Header":{},"Params":{}}}');
 $config->bi->default->events  = json_decode('{"baseEvent":{"click":null,"dblclick":null,"mouseenter":null,"mouseleave":null},"advancedEvents":{"vnodeMounted":null,"vnodeBeforeMount":null}}');
-
-// 是否开启 base/dao exec 的记录 zt_duckdbqueue 功能
-$config->bi->cdnUrl       = 'https://dl.zentao.net/duckdb/';
-$config->bi->duckdbHelp   = 'https://www.zentao.net/book/zentaopms/1313.html';
-
-$config->bi->duckdbBin = array();
-$config->bi->duckdbBin['win']   = array('path' => '/bin/duckdb/',   'file' => 'duckdb.exe', 'fileUrl' => $config->bi->cdnUrl . 'win/duckdb.zip');
-$config->bi->duckdbBin['linux'] = array('path' => '/opt/zbox/bin/', 'file' => 'duckdb',     'fileUrl' => $config->bi->cdnUrl . 'linux/amd64/duckdb.zip');
-
-$config->bi->duckdbExt = array();
-$config->bi->duckdbExt['win']   = array('dm' => 'sync2parquet.exe', 'mysql' => 'mysql_scanner.duckdb_extension');
-$config->bi->duckdbExt['linux'] = array('dm' => 'sync2parquet',     'mysql' => 'mysql_scanner.duckdb_extension');
-
-$config->bi->duckdbExtUrl = array();
-$config->bi->duckdbExtUrl['win']   = array('dm' => $config->bi->cdnUrl . 'win/sync2parquet.exe',     'mysql' => $config->bi->cdnUrl . 'win/mysql_scanner.duckdb_extension.zip');
-$config->bi->duckdbExtUrl['linux'] = array('dm' => $config->bi->cdnUrl . 'linux/amd64/sync2parquet', 'mysql' => $config->bi->cdnUrl . 'linux/amd64/mysql_scanner.duckdb_extension.zip');
 
 $charts = array();
 $charts['32']  = array("root" => 1, "name" => "产品", "grade" => 1);
@@ -120,12 +102,27 @@ $pivots['100'] = array("root" => 3, "name" => "Bug", "grade" => 2);
 $config->bi->builtin->modules->charts = $charts;
 $config->bi->builtin->modules->pivots = $pivots;
 
-$config->bi->duckSQLTemp = array();
-$config->bi->duckSQLTemp['mysql'] = "LOAD '{EXTENSIONPATH}';ATTACH 'host={HOST} user={USER} password={PASSWORD} port={PORT} database={DATABASE}' as mysqldb(TYPE MYSQL);USE mysqldb;{COPYSQL}";
-$config->bi->duckSQLTemp['dm']    = '{EXTENSIONPATH} --driver="{DRIVER}" --db="host={HOST} user={USER} password={PASSWORD} port={PORT} database={DATABASE}" --copy="{COPYSQL}"';
-
 $config->bi->drivers       = array('mysql', 'duckdb', 'dm');
 $config->bi->defaultDriver = 'mysql';
+
+$config->bi->olap = new stdclass();
+$config->bi->olap->engine   = 'business';
+$config->bi->olap->enabled  = 0;
+
+include __DIR__ . '/config/duckdb.php';
+$config->bi->olap->port = 8049;
+$config->bi->olap->syncInterval = 15; // 分钟。 Minutes.
+$olapDataRoot = trim((string)getenv('ZENTAO_OLAP_DATA_ROOT'));
+$ztDataRoot   = trim((string)getenv('ZT_DATA_ROOT'));
+if($olapDataRoot === '' && $ztDataRoot !== '')
+{
+    $olapDataRoot = $ztDataRoot . DIRECTORY_SEPARATOR . 'olap';
+}
+if($olapDataRoot === '')
+{
+    $olapDataRoot = dirname(__DIR__, 2) . DIRECTORY_SEPARATOR . 'tmp' . DIRECTORY_SEPARATOR . 'olap';
+}
+$config->bi->olap->dataRoot = $olapDataRoot;
 
 $config->bi->columnTypes = new stdclass();
 $config->bi->columnTypes->mysql['TINY']       = 'number';
@@ -214,54 +211,3 @@ $config->bi->columnTypes->BOOLEAN   = 'number';
 $config->bi->columnTypes->VARCHAR   = 'string';
 $config->bi->columnTypes->TIMESTAMP = 'date';
 $config->bi->columnTypes->DATE      = 'date';
-
-$config->bi->duckdb = new stdclass();
-$config->bi->duckdb->ztvtables = array();
-$config->bi->duckdb->ztvtables['dayactions'] = <<<EOT
-SELECT * FROM ztv_dayactions
-EOT;
-$config->bi->duckdb->ztvtables['dayuserlogin'] = <<<EOT
-SELECT * FROM ztv_dayuserlogin
-EOT;
-$config->bi->duckdb->ztvtables['dayeffort'] = <<<EOT
-SELECT * FROM ztv_dayeffort
-EOT;
-$config->bi->duckdb->ztvtables['daystoryopen'] = <<<EOT
-SELECT * FROM ztv_daystoryopen
-EOT;
-$config->bi->duckdb->ztvtables['daystoryclose'] = <<<EOT
-SELECT * FROM ztv_daystoryclose
-EOT;
-$config->bi->duckdb->ztvtables['daytaskopen'] = <<<EOT
-SELECT * FROM ztv_daytaskopen
-EOT;
-$config->bi->duckdb->ztvtables['daytaskfinish'] = <<<EOT
-SELECT * FROM ztv_daytaskfinish
-EOT;
-$config->bi->duckdb->ztvtables['daybugopen'] = <<<EOT
-SELECT * FROM ztv_daybugopen
-EOT;
-$config->bi->duckdb->ztvtables['daybugresolve'] = <<<EOT
-SELECT * FROM ztv_daybugresolve
-EOT;
-$config->bi->duckdb->ztvtables['productstories'] = <<<EOT
-SELECT * FROM ztv_productstories
-EOT;
-$config->bi->duckdb->ztvtables['productbugs'] = <<<EOT
-SELECT * FROM ztv_productbugs
-EOT;
-$config->bi->duckdb->ztvtables['projectsummary'] = <<<EOT
-SELECT * FROM ztv_projectsummary
-EOT;
-$config->bi->duckdb->ztvtables['executionsummary'] = <<<EOT
-SELECT * FROM ztv_executionsummary
-EOT;
-$config->bi->duckdb->ztvtables['projectstories'] = <<<EOT
-SELECT * FROM ztv_projectstories
-EOT;
-$config->bi->duckdb->ztvtables['projectbugs'] = <<<EOT
-SELECT * FROM ztv_projectbugs
-EOT;
-$config->bi->duckdb->ztvtables['projectteams'] = <<<EOT
-SELECT * FROM ztv_projectteams
-EOT;

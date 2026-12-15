@@ -3,8 +3,8 @@ namespace zin;
 
 $this->app->loadConfig('message');
 h::css("
-#versionTitle {background-image: url('{$config->webRoot}theme/default/images/main/version-upgrade.svg');}
-.icon-version {width: 20px; height: 24px; margin: -4px 3px 0px 0px; background-image: url('{$config->webRoot}theme/default/images/main/version-new.svg');}
+#versionTitle {background-image: url('" . $app->getWebRoot() . "theme/default/images/main/version-upgrade.svg');}
+.icon-version {width: 20px; height: 24px; margin: -4px 3px 0px 0px; background-image: url('" . $app->getWebRoot() . "theme/default/images/main/version-new.svg');}
 .icon-version:before {content:'';}
 ");
 
@@ -18,8 +18,8 @@ else
 {
     $version     = $config->version;
     $versionName = $lang->pmsName . $config->version;
-    if($config->edition == 'gitfox') $versionName = $config->version;
-    $upgradeBtn  = $config->systemMode != 'PLM' ? btn
+    if($config->edition == 'gitfox') $versionName = $lang->gitfoxName . ' ' . $config->gitfoxVersion;
+    $upgradeBtn  = $config->edition != 'gitfox' && $config->systemMode != 'PLM' ? btn
     (
         setID('bizLink'),
         on::click()->do(<<<'JS'
@@ -224,7 +224,7 @@ div
             set::text($versionName)
         ),
         $upgradeBtn,
-        panel
+        $upgradeBtn ? panel
         (
             setID('upgradeContent'),
             to::heading
@@ -241,14 +241,14 @@ div
                 setClass('p-4'),
                 $upgradeContent
             )
-        )
+        ) : null
     )
 );
 
 /* Inject zai config to index page. */
 $zaiLang = new stdClass();
 $this->app->loadLang('aiapp');
-if($zaiConfig && !empty($zaiConfig->host) && !empty($zaiConfig->token))
+if($zaiConfig && !empty($zaiConfig->host) && !empty($zaiConfig->appID))
 {
     if(!hasPriv('aiapp', 'conversation')) $zaiConfig->privs = 'disable-all';
     $zaiLang = $lang->aiapp->langData;
@@ -262,7 +262,8 @@ $zaiConfigUrl = createLink('zai', 'setting');
 $zaiLang->zaiConfigNotValid = str_replace('{zaiConfigUrl}', $zaiConfigUrl, $lang->aiapp->langData->zaiConfigNotValid);
 if(isset($zaiLang->unauthorizedError)) $zaiLang->unauthorizedError = str_replace('{zaiConfigUrl}', $zaiConfigUrl, $lang->aiapp->langData->unauthorizedError);
 
-$enableAITeammate = !empty($config->enableAITeammate);
+$isOpen = $config->edition == 'open';
+$enableAITeammate = !empty($config->enableAITeammate) && !$isOpen;
 h::jsVar('window.enableAITeammate', $enableAITeammate);
 if($config->edition != 'open' && $zaiConfig)
 {
@@ -281,6 +282,7 @@ if($config->edition != 'open' && $zaiConfig)
         $zaiConfig->teammateMap = $this->loadModel('aiteammate')->getMap();
     }
 }
+if($isOpen && $zaiConfig) $zaiConfig->codingAgent = false;
 
 to::headBefore(h::css('.icon-app-empty::before{content: "\ea6e"}'));
 

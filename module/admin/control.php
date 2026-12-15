@@ -47,6 +47,643 @@ class admin extends control
     }
 
     /**
+     * 分析引擎管理。
+     *
+     * @access public
+     * @return void
+     */
+    public function olap()
+    {
+        $this->admin->setMenu();
+        $this->loadModel('bi');
+
+        if($_POST)
+        {
+            $engine   = strtolower(trim((string)($_POST['engine'] ?? '')));
+            if($engine === '') $engine = !empty($_POST['enabled']) ? 'duckdb' : 'business';
+            if(!in_array($engine, array('business', 'duckdb'), true)) return $this->send(array('result' => 'fail', 'message' => $this->lang->admin->olap->invalidEngine));
+
+            $oldPort  = (int)($this->config->bi->olap->port ?? 8049);
+            $oldRoot  = (string)($this->config->bi->olap->dataRoot ?? $this->admin->getOlapDefaultDataRoot());
+            $oldSyncInterval = (int)($this->config->bi->olap->syncInterval ?? 15);
+            $port         = (int)($_POST['port'] ?? 8049);
+            $dataRoot     = trim((string)($_POST['dataRoot'] ?? ''));
+            $syncInterval = (int)($_POST['syncInterval'] ?? 15);
+            if($engine === 'business')
+            {
+                $port         = $oldPort;
+                $dataRoot     = $oldRoot;
+                $syncInterval = $oldSyncInterval;
+            }
+            $dataRootChanged = !olapConfig::sameLexicalPath($oldRoot, $dataRoot, (string)$this->app->getBasePath());
+            $olap = $this->app->service('olap');
+            $previousEngine = $olap->engine();
+            $switchingToDuckDB = $engine === 'duckdb' && $previousEngine !== 'duckdb';
+            if($engine === 'duckdb')
+            {
+                if($port < 1 || $port > 65535) return $this->send(array('result' => 'fail', 'message' => $this->lang->admin->olap->invalidPort));
+                if($dataRoot === '') return $this->send(array('result' => 'fail', 'message' => $this->lang->admin->olap->invalidDataRoot));
+                $dataRootError = $olap->validateDataRoot($dataRoot);
+                if($dataRootError !== '') return $this->send(array('result' => 'fail', 'message' => $this->formatOlapError($dataRootError)));
+                if(!isset($this->lang->admin->olap->syncIntervalList[$syncInterval])) return $this->send(array('result' => 'fail', 'message' => $this->lang->admin->olap->invalidSyncInterval));
+                if(!$this->bi->generateBuiltinDuckDBSQL()) return $this->send(array('result' => 'fail', 'message' => $this->lang->admin->olap->generateDuckDBSQLFailed));
+
+                $runtime = $olap->ensureRuntime($port, $dataRoot);
+                if(!empty($runtime['error'])) return $this->send(array('result' => 'fail', 'message' => $this->formatOlapError($runtime['error'])));
+            }
+            if(!$this->admin->updateOlapSyncCron())
+            {
+                $olap->ensureRuntime($oldPort, $oldRoot);
+                return $this->send(array('result' => 'fail', 'message' => $this->lang->admin->olap->syncCronUpdateFailed));
+            }
+            if($dataRootChanged && !$olap->resetSyncState())
+            {
+                $olap->ensureRuntime($oldPort, $oldRoot);
+                $message = $this->formatOlapLeaseError($olap->lastError(), $this->lang->admin->olap->syncStateResetFailed);
+                return $this->send(array('result' => 'fail', 'message' => $message));
+            }
+            if($switchingToDuckDB)
+            {
+                $engineState = new olapEngineState($this->dao);
+                try
+                {
+                    $transition = $olap->beginDuckDBEngineSwitch(function() use ($port, $dataRoot, $syncInterval)
+                    {
+                        $this->loadModel('setting')->setItems('system.bi.olap', array(
+                            'engine'       => 'duckdb',
+                            'enabled'      => 1,
+                            'port'         => $port,
+                            'dataRoot'     => $dataRoot,
+                            'syncInterval' => $syncInterval,
+                        ));
+                        if(dao::isError()) throw new RuntimeException((string)dao::getError());
+                    });
+                }
+                catch(Throwable $e)
+                {
+                    $resetIncomplete = str_contains($e->getMessage(), 'olap_engine_switch_reset_incomplete');
+                    $leaseError      = $this->formatOlapLeaseError($e->getMessage(), '');
+                    if($leaseError !== '') return $this->send(array('result' => 'fail', 'message' => $leaseError));
+                    $this->loadModel('setting')->setItems('system.bi.olap', array(
+                        'engine'       => $previousEngine,
+                        'enabled'      => $previousEngine === 'duckdb' ? 1 : 0,
+                        'port'         => $oldPort,
+                        'dataRoot'     => $oldRoot,
+                        'syncInterval' => $oldSyncInterval,
+                    ));
+                    $olap->ensureRuntime($oldPort, $oldRoot);
+                    $message = $resetIncomplete ? $this->lang->admin->olap->resetIncomplete : $this->lang->admin->olap->engineSwitchResetFailed;
+                    return $this->send(array('result' => 'fail', 'message' => $message));
+                }
+
+                $runID = (string)($transition['runID'] ?? '');
+                if($runID !== '' && !$this->enqueueOlapTask($runID))
+                {
+                    $this->bi->failOlapRun($runID, 'olap_queue_enqueue_failed', 'OLAP queue task could not be created.');
+                    $engineState->fail('olap_queue_enqueue_failed', 'OLAP queue task could not be created.');
+                    return $this->send(array('result' => 'fail', 'message' => $this->lang->admin->olap->enableWorkerStartFailed, 'runID' => $runID, 'queued' => true));
+                }
+                if(!empty($transition['active'])) $message = $this->lang->admin->olap->enableAlreadyActive;
+                elseif(!empty($transition['reused'])) $message = $this->lang->admin->olap->enableQueuedReused;
+                else $message = $dataRootChanged ? $this->lang->admin->olap->dataRootChangedQueued : $this->lang->admin->olap->enableQueued;
+                return $this->send(array('result' => 'success', 'message' => $message, 'runID' => $runID, 'reused' => !empty($transition['reused']), 'load' => true));
+            }
+
+            $activeEngine = $engine;
+            $activeEnabled = $activeEngine === 'duckdb' ? 1 : 0;
+            $this->loadModel('setting')->setItems('system.bi.olap', array('engine' => $activeEngine, 'enabled' => $activeEnabled, 'port' => $port, 'dataRoot' => $dataRoot, 'syncInterval' => $syncInterval));
+            if(dao::isError())
+            {
+                $olap->ensureRuntime($oldPort, $oldRoot);
+                return $this->send(array('result' => 'fail', 'message' => dao::getError()));
+            }
+            if($engine === 'duckdb' && $dataRootChanged)
+            {
+                $engineState = new olapEngineState($this->dao);
+                $engineState->beginEnabling();
+                try
+                {
+                    $runID = $this->bi->createOlapRun('enable', olapSyncConfig::activeTables());
+                }
+                catch(Throwable $e)
+                {
+                    $engineState->fail('olap_enable_queue_failed', $e->getMessage());
+                    return $this->send(array('result' => 'fail', 'message' => $this->lang->admin->olap->enableQueueFailed));
+                }
+                if(!$this->enqueueOlapTask($runID))
+                {
+                    $this->bi->failOlapRun($runID, 'olap_queue_enqueue_failed', 'OLAP queue task could not be created.');
+                    $engineState->fail('olap_queue_enqueue_failed', 'OLAP queue task could not be created.');
+                    return $this->send(array('result' => 'fail', 'message' => $this->lang->admin->olap->enableWorkerStartFailed, 'runID' => $runID, 'queued' => true));
+                }
+                $message = $dataRootChanged ? $this->lang->admin->olap->dataRootChangedQueued : $this->lang->admin->olap->enableQueued;
+                return $this->send(array('result' => 'success', 'message' => $message, 'runID' => $runID, 'load' => true));
+            }
+            if($engine === 'business' && $previousEngine === 'duckdb')
+            {
+                $engineState = new olapEngineState($this->dao);
+                $engineState->beginDisabling();
+                set_time_limit(0);
+                ignore_user_abort(true);
+                session_write_close();
+                try
+                {
+                    $runID = $this->bi->createOlapRun('disable', array_keys($this->bi->getOlapTableStates()));
+                    $result = $this->bi->processOlapRun($runID);
+                }
+                catch(Throwable $e)
+                {
+                    $engineState->save(array_merge($engineState->get(), array('phase' => 'cleanup_pending', 'lastErrorCode' => 'olap_disable_failed', 'lastError' => $e->getMessage())));
+                    return $this->send(array('result' => 'fail', 'message' => $this->lang->admin->olap->disableFailed));
+                }
+                if(($result['result'] ?? '') !== 'success') return $this->send(array('result' => 'fail', 'message' => $this->lang->admin->olap->disableFailed, 'runID' => $runID, 'load' => true));
+                return $this->send(array('result' => 'success', 'message' => $this->lang->admin->olap->disableCompleted, 'runID' => $runID, 'load' => true));
+            }
+            if($dataRootChanged)
+            {
+                try
+                {
+                    $runID = $this->bi->queueOlapFullRebuildAfterDataRootChange();
+                    if(!$this->enqueueOlapTask($runID))
+                    {
+                        $this->bi->failOlapRun($runID, 'olap_queue_enqueue_failed', 'OLAP queue task could not be created.');
+                        return $this->send(array('result' => 'fail', 'message' => $this->lang->admin->olap->workerStartFailed, 'runID' => $runID, 'queued' => true, 'load' => true));
+                    }
+                }
+                catch(Throwable $e)
+                {
+                    return $this->send(array('result' => 'fail', 'message' => $this->lang->admin->olap->dataRootChangedQueueFailed, 'load' => true));
+                }
+                return $this->send(array('result' => 'success', 'message' => $this->lang->admin->olap->dataRootChangedQueued, 'runID' => $runID, 'load' => true));
+            }
+            return $this->send(array('result' => 'success', 'message' => $this->lang->saveSuccess, 'load' => true));
+        }
+
+        $runtimeResult    = $this->app->service('olap')->ensureRuntime();
+        $settings         = clone $this->config->bi->olap;
+        $settings->engine = $this->app->service('olap')->engine();
+        $binary           = $this->app->service('olap')->binaryStatus();
+        $states           = $this->bi->getOlapTableStates();
+        $tableStatistics  = olapSyncConfig::tableStatistics();
+
+        $candidateTables = array();
+        foreach(olapSyncConfig::candidates() as $table => $spec)
+        {
+            $row = $states[$table] ?? null;
+            $candidateTables[$table] = array(
+                'name'               => $table,
+                'sourceType'         => $row->sourceType ?? ($spec['sourceType'] ?? 'builtin'),
+                'workflowName'       => $spec['workflowName'] ?? '',
+                'enabledPolicy'      => $row->enabledPolicy ?? ($spec['enabledPolicy'] ?? 'disabled'),
+                'triggerState'       => $row->triggerState ?? 'absent',
+                'status'             => $row->status ?? 'idle',
+                'generation'         => (int)($row->activeGeneration ?? 0),
+                'lastSuccess'        => $row->lastSuccessAt ?? '',
+                'lastError'          => $row->lastError ?? '',
+                'permissionGuidance' => $row->permissionGuidance ?? array(),
+                'statistics'         => $tableStatistics[$table] ?? array(),
+            );
+        }
+
+        $this->view->title           = $this->lang->admin->olap->common;
+        $this->view->settings        = $settings;
+        $this->view->database        = $this->admin->getOlapDatabaseType();
+        $this->view->duckdbReady     = $this->app->service('olap')->allReady();
+        $this->view->binary          = $binary;
+        $this->view->candidateTables = $candidateTables;
+        $this->view->olapSummary     = $this->app->service('olap')->statusSummary($states);
+
+        $this->bi->failSupersededEnableRuns();
+        $this->view->latestRun = $this->bi->getLatestOlapRun();
+        $lastError             = $runtimeResult['error'] ?? $this->app->service('olap')->lastError();
+        $this->view->lastError = $lastError === '' ? '' : $this->formatOlapError((string)$lastError);
+        $this->display();
+    }
+
+    /**
+     * 格式化 OLAP 错误信息。
+     *
+     * @param  string $error
+     * @access protected
+     * @return string
+     */
+    protected function formatOlapError(string $error): string
+    {
+        $messages = array(
+            'olap_data_root_empty'                   => $this->lang->admin->olap->invalidDataRoot,
+            'olap_data_root_relative'                => $this->lang->admin->olap->dataRootMustBeAbsolute,
+            'olap_data_root_invalid'                 => $this->lang->admin->olap->dataRootInvalid,
+            'olap_data_root_in_web_root'             => $this->lang->admin->olap->dataRootInWebRoot,
+        );
+        if(isset($messages[$error])) return $messages[$error];
+
+        $errorText = strtolower($error);
+        if(str_contains($errorText, 'daemon_binary_missing')) return $this->lang->admin->olap->binaryMissing;
+        $serviceStartFailed = str_contains($errorText, 'olap service exited before becoming healthy')
+            || str_contains($errorText, 'olap service readiness timeout')
+            || str_contains($errorText, 'start olap service')
+            || str_contains($errorText, 'olap_port_in_use')
+            || str_contains($errorText, 'address already in use')
+            || str_contains($errorText, 'only one usage of each socket address')
+            || str_contains($errorText, 'wsaeaddrinuse');
+        if($serviceStartFailed) return $this->lang->admin->olap->runtimeStartDiagnosis;
+        $startFailed = str_contains($errorText, 'connect control socket')
+            || str_contains($errorText, 'daemon manager did not start')
+            || str_contains($errorText, 'daemon_command_spawn_failed');
+        if($startFailed)
+        {
+            return $this->lang->admin->olap->runtimeStartFailed;
+        }
+        if(str_contains($errorText, 'durable queue')) return $this->lang->admin->olap->queueNotRunning;
+        return $error;
+    }
+
+    /**
+     * 格式化 OLAP 全局同步租约错误。
+     *
+     * @param  string $error
+     * @param  string $fallback
+     * @access protected
+     * @return string
+     */
+    protected function formatOlapLeaseError(string $error, string $fallback): string
+    {
+        $messages = array(
+            'olap_sync_in_progress'                => $this->lang->admin->olap->syncInProgress,
+            'olap_sync_lease_conflict'             => $this->lang->admin->olap->syncLeaseConflict,
+            'olap_sync_lease_unavailable'          => $this->lang->admin->olap->syncLeaseUnavailable,
+            'olap_sync_lease_transaction_conflict' => $this->lang->admin->olap->syncLeaseUnavailable,
+            'olap_sync_lease_transaction_failed'   => $this->lang->admin->olap->syncLeaseUnavailable,
+            'olap_sync_lease_internal_error'       => $this->lang->admin->olap->syncLeaseUnavailable,
+            'olap_database_time_failed'            => $this->lang->admin->olap->syncLeaseUnavailable,
+        );
+        return $messages[$error] ?? $fallback;
+    }
+
+    /**
+     * 获取同步操作前的全局锁提示。
+     *
+     * @param  object $olap
+     * @access protected
+     * @return string
+     */
+    protected function olapSyncLockMessage(object $olap): string
+    {
+        $error = $olap->syncLockError();
+        if($error === '') return '';
+        return $this->formatOlapLeaseError($error, $this->lang->admin->olap->syncInProgress);
+    }
+
+    /**
+     * AJAX: 获取 OLAP 当前状态。
+     *
+     * @access public
+     * @return void
+     */
+    public function ajaxOlapStatus()
+    {
+        session_write_close();
+        $this->loadModel('bi');
+        $states = $this->bi->getOlapTableStates();
+        $this->bi->failSupersededEnableRuns();
+        $result = array(
+            'result'  => 'success',
+            'binary'  => $this->app->service('olap')->binaryStatus(),
+            'run'     => $this->bi->getLatestOlapRun(),
+            'tables'  => $states,
+        );
+        if(!empty($_GET['health'])) $result['summary'] = $this->app->service('olap')->statusSummary($states);
+        return $this->send($result);
+    }
+
+    /**
+     * AJAX: 立即重建选中表。
+     *
+     * @access public
+     * @return void
+     */
+    public function ajaxOlapRebuild()
+    {
+        session_write_close();
+
+        $olap = $this->app->service('olap');
+        $this->loadModel('bi');
+        $tables = olapSyncConfig::normalizeTables($_POST['tables'] ?? array());
+        if(!$tables) return $this->send(array('result' => 'fail', 'message' => $this->lang->admin->olap->selectTable));
+        $disabledTables = array_values(array_diff($tables, olapSyncConfig::activeTables()));
+        if($disabledTables)
+        {
+            $message = count($disabledTables) > 3 ? sprintf($this->lang->admin->olap->rebuildDisabledCount, count($disabledTables)) : sprintf($this->lang->admin->olap->rebuildDisabledTables, implode(', ', $disabledTables));
+            return $this->send(array(
+                'result'         => 'fail',
+                'type'           => 'warning',
+                'message'        => $message,
+                'disabledTables' => $disabledTables,
+            ));
+        }
+        $lockMessage = $this->olapSyncLockMessage($olap);
+        if($lockMessage !== '') return $this->send(array('result' => 'fail', 'type' => 'warning', 'message' => $lockMessage));
+
+        try
+        {
+            $runID = $this->bi->createOlapRun('manual', $tables);
+            if(!$this->enqueueOlapTask($runID))
+            {
+                $this->bi->failOlapRun($runID, 'olap_queue_enqueue_failed', 'OLAP queue task could not be created.');
+                return $this->send(array('result' => 'fail', 'runID' => $runID, 'message' => $this->lang->admin->olap->workerStartFailed));
+            }
+        }
+        catch(Throwable $e)
+        {
+            return $this->send(array('result' => 'fail', 'message' => $e->getMessage()));
+        }
+        return $this->send(array('result' => 'success', 'runID' => $runID, 'queued' => true, 'message' => $this->lang->admin->olap->rebuildStarted));
+    }
+
+    /**
+     * 保存表级同步策略。
+     *
+     * @access public
+     * @return void
+     */
+    public function ajaxOlapTablePolicy()
+    {
+        $this->app->service('olap');
+        $tables        = olapSyncConfig::normalizeTables($_POST['tables'] ?? ($_POST['table'] ?? array()));
+        $enabledPolicy = strtolower(trim((string)($_POST['enabledPolicy'] ?? '')));
+        if(empty($tables)) return $this->send(array('result' => 'fail', 'message' => $this->lang->admin->olap->invalidTable));
+        if(!in_array($enabledPolicy, array('core', 'on_demand', 'disabled', 'forbidden'), true)) return $this->send(array('result' => 'fail', 'message' => $this->lang->admin->olap->invalidTablePolicy));
+
+        $candidates = olapSyncConfig::candidates();
+        $state      = new olapSyncState($this->dao);
+        $saved      = array();
+        $failed     = array();
+        $lastMessage = '';
+        foreach($tables as $table)
+        {
+            if($state->setPolicy($table, $enabledPolicy, $candidates[$table] ?? null, false))
+            {
+                $saved[] = $table;
+                continue;
+            }
+            $failed[] = $table;
+            $lastMessage = $this->lang->admin->olap->saveTablePolicyFailed;
+        }
+        olapSyncConfig::clearCache();
+        if(empty($saved)) return $this->send(array('result' => 'fail', 'message' => $lastMessage, 'failed' => $failed));
+        $message = $failed ? sprintf($this->lang->admin->olap->tablePolicyPartial, count($saved), count($failed)) . ' ' . $lastMessage : $this->lang->saveSuccess;
+        return $this->send(array('result' => 'success', 'message' => $message, 'saved' => $saved, 'failed' => $failed, 'load' => true));
+    }
+
+    /**
+     * 保存勾选式同步状态。
+     *
+     * @access public
+     * @return void
+     */
+    public function ajaxOlapSyncStatus()
+    {
+        $olap       = $this->app->service('olap');
+        $tables     = olapSyncConfig::normalizeTables($_POST['enabledTables'] ?? array());
+        if(!$tables) return $this->send(array('result' => 'fail', 'message' => $this->lang->admin->olap->selectEnableTable));
+        $lockMessage = $this->olapSyncLockMessage($olap);
+        if($lockMessage !== '') return $this->send(array('result' => 'fail', 'type' => 'warning', 'message' => $lockMessage));
+        $selected   = array_fill_keys($tables, true);
+        $candidates = olapSyncConfig::candidates();
+        $state      = new olapSyncState($this->dao);
+        $enabled    = $state->enabled();
+        $changed    = array();
+        $runTables  = array();
+        $failed     = array();
+
+        foreach(array_keys($selected) as $table)
+        {
+            if(!isset($candidates[$table]))
+            {
+                $failed[$table] = $this->lang->admin->olap->invalidTable;
+                continue;
+            }
+            if(!isset($enabled[$table]))
+            {
+                $policy = (string)($candidates[$table]['enabledPolicy'] ?? 'on_demand');
+                if($policy !== 'core') $policy = 'on_demand';
+                if(!$state->setPolicy($table, $policy, $candidates[$table], false))
+                {
+                    $failed[$table] = $this->lang->admin->olap->saveTablePolicyFailed;
+                    continue;
+                }
+                $changed[] = $table;
+            }
+
+            $row = $state->get($table);
+            if(in_array($table, $changed, true) || $row === null || (string)($row->triggerState ?? 'absent') !== 'installed' || (string)($row->status ?? 'idle') !== 'ready') $runTables[] = $table;
+        }
+        olapSyncConfig::clearCache();
+
+        if($failed && !$changed && !$runTables) return $this->send(array('result' => 'fail', 'message' => $this->lang->admin->olap->syncStatusSaveFailed, 'failed' => array_keys($failed)));
+
+        $runID = '';
+        $queueFailed = false;
+        if($runTables && (new olapEngineState($this->dao))->engine() === 'duckdb')
+        {
+            try
+            {
+                $this->loadModel('bi');
+                $runID = $this->bi->createOlapRun('on_demand', array_values(array_unique($runTables)));
+                if(!$this->enqueueOlapTask($runID))
+                {
+                    $this->bi->failOlapRun($runID, 'olap_queue_enqueue_failed', 'OLAP queue task could not be created.');
+                    $queueFailed = true;
+                }
+            }
+            catch(Throwable $e)
+            {
+                error_log('OLAP sync trigger queue failed: ' . $e->getMessage());
+                return $this->send(array('result' => 'fail', 'message' => $this->lang->admin->olap->syncTriggerQueueFailed, 'failed' => array_keys($failed)));
+            }
+        }
+
+        if($queueFailed) return $this->send(array('result' => 'fail', 'message' => $this->lang->admin->olap->workerStartFailed, 'runID' => $runID, 'queued' => true, 'changed' => $changed, 'failed' => array_keys($failed)));
+        $message = $failed ? sprintf($this->lang->admin->olap->tablePolicyPartial, count($changed), count($failed)) : $this->lang->admin->olap->syncStatusSaved;
+        return $this->send(array('result' => 'success', 'message' => $message, 'changed' => $changed, 'failed' => array_keys($failed), 'runID' => $runID, 'load' => true));
+    }
+
+    /**
+     * 关闭勾选表的同步触发器。
+     *
+     * @access public
+     * @return void
+     */
+    public function ajaxOlapTriggerDisable()
+    {
+        $olap   = $this->app->service('olap');
+        $tables = olapSyncConfig::normalizeTables($_POST['tables'] ?? array());
+        if(!$tables) return $this->send(array('result' => 'fail', 'message' => $this->lang->admin->olap->selectDisableTable));
+        $lockMessage = $this->olapSyncLockMessage($olap);
+        if($lockMessage !== '') return $this->send(array('result' => 'fail', 'type' => 'warning', 'message' => $lockMessage));
+
+        $candidates      = olapSyncConfig::candidates();
+        $state           = new olapSyncState($this->dao);
+        $changed         = array();
+        $runTables       = array();
+        $failed          = array();
+        $disabledPolicy  = 'disabled';
+
+        foreach($tables as $table)
+        {
+            if(!isset($candidates[$table]))
+            {
+                $failed[$table] = $this->lang->admin->olap->invalidTable;
+                continue;
+            }
+
+            $row = $state->get($table);
+            if(!$state->setPolicy($table, $disabledPolicy, $candidates[$table], false))
+            {
+                $failed[$table] = $this->lang->admin->olap->saveTablePolicyFailed;
+                continue;
+            }
+            $changed[] = $table;
+
+            $triggerState = (string)($row->triggerState ?? 'absent');
+            if(in_array($triggerState, array('installed', 'requested', 'removing', 'error'), true)) $runTables[] = $table;
+        }
+        olapSyncConfig::clearCache();
+
+        if($failed && !$changed) return $this->send(array('result' => 'fail', 'message' => $this->lang->admin->olap->syncStatusSaveFailed, 'failed' => array_keys($failed)));
+
+        $runID = '';
+        $queueFailed = false;
+        if($runTables)
+        {
+            try
+            {
+                $this->loadModel('bi');
+                $runID = $this->bi->createOlapRun('trigger_disable', array_values(array_unique($runTables)));
+                if(!$this->enqueueOlapTask($runID))
+                {
+                    $this->bi->failOlapRun($runID, 'olap_queue_enqueue_failed', 'OLAP queue task could not be created.');
+                    $queueFailed = true;
+                }
+            }
+            catch(Throwable $e)
+            {
+                error_log('OLAP trigger disable queue failed: ' . $e->getMessage());
+                return $this->send(array('result' => 'fail', 'message' => $this->lang->admin->olap->syncTriggerQueueFailed, 'failed' => array_keys($failed)));
+            }
+        }
+
+        if($queueFailed) return $this->send(array('result' => 'fail', 'message' => $this->lang->admin->olap->workerStartFailed, 'runID' => $runID, 'queued' => true, 'changed' => $changed, 'failed' => array_keys($failed)));
+        $message = $failed ? sprintf($this->lang->admin->olap->tablePolicyPartial, count($changed), count($failed)) : $this->lang->admin->olap->syncStatusSaved;
+        return $this->send(array('result' => 'success', 'message' => $message, 'changed' => $changed, 'failed' => array_keys($failed), 'runID' => $runID, 'load' => true));
+    }
+
+    /**
+     * 重试安装指定表的触发器。
+     *
+     * @access public
+     * @return void
+     */
+    public function ajaxOlapTriggerRetry()
+    {
+        $this->app->service('olap');
+        $table = trim((string)($_POST['table'] ?? ''));
+        if($table === '') return $this->send(array('result' => 'fail', 'message' => $this->lang->admin->olap->invalidTable));
+        $state = new olapSyncState($this->dao);
+        if(!$state->requestTrigger($table)) return $this->send(array('result' => 'fail', 'message' => $this->lang->admin->olap->retryTriggerFailed));
+        $engineState = new olapEngineState($this->dao);
+        $current = $engineState->get();
+        $runID = '';
+        $transitionRetry = false;
+        $queueFailed = false;
+        try
+        {
+            $this->loadModel('bi');
+            if(in_array((string)($current['phase'] ?? ''), array('enabling_failed', 'capture_broken', 'cleanup_pending'), true))
+            {
+                $transitionRetry = true;
+                $engineState->beginEnabling();
+                $tables = olapSyncConfig::activeTables();
+                if(!in_array($table, $tables, true)) $tables[] = $table;
+                $runID = $this->bi->createOlapRun('enable', $tables);
+            }
+            else
+            {
+                $runID = $this->bi->createOlapRun('on_demand', array($table));
+            }
+            if(!$this->enqueueOlapTask($runID))
+            {
+                $this->bi->failOlapRun($runID, 'olap_queue_enqueue_failed', 'OLAP queue task could not be created.');
+                if($transitionRetry) $engineState->fail('olap_queue_enqueue_failed', 'OLAP queue task could not be created.');
+                $queueFailed = true;
+            }
+        }
+        catch(Throwable $e)
+        {
+            error_log('OLAP trigger retry queue failed: ' . $e->getMessage());
+            if($runID !== '') $this->bi->failOlapRun($runID, 'olap_trigger_retry_failed', $e->getMessage());
+            if($transitionRetry) $engineState->fail('olap_trigger_retry_failed', $e->getMessage());
+            return $this->send(array('result' => 'fail', 'message' => $this->lang->admin->olap->retryTriggerFailed));
+        }
+        if($queueFailed) return $this->send(array('result' => 'fail', 'message' => $this->lang->admin->olap->workerStartFailed, 'runID' => $runID, 'queued' => true));
+        return $this->send(array('result' => 'success', 'message' => $this->lang->admin->olap->retryTriggerQueued, 'runID' => $runID, 'load' => true));
+    }
+
+    /**
+     * 将 OLAP 运行加入持久队列，由 daemon consumer 执行。
+     *
+     * @param  string $runID
+     * @access private
+     * @return bool
+     */
+    private function enqueueOlapTask(string $runID): bool
+    {
+        session_write_close();
+
+        $olap    = $this->app->service('olap');
+        $runtime = $olap->ensureRuntime();
+        if(!empty($runtime['error']))
+        {
+            $error = (string)$runtime['error'];
+            $recoverable = str_contains($error, 'apply_failed')
+                || str_contains($error, 'OLAP service readiness timeout')
+                || str_contains($error, 'OLAP service exited before becoming healthy');
+            if(!$recoverable)
+            {
+                error_log('OLAP queue is unavailable: ' . $error);
+                return false;
+            }
+
+            $deadline = microtime(true) + 5;
+            $ready    = false;
+            do
+            {
+                $status = $olap->managerStatus(2);
+                $service = is_array($status['service'] ?? null) ? $status['service'] : array();
+                $queue   = is_array($status['queue'] ?? null) ? $status['queue'] : array();
+                $ready   = !empty($service['healthy']) && !empty($queue['enabled']) && !empty($queue['healthy']);
+                if($ready) break;
+                usleep(200000);
+            }
+            while(microtime(true) < $deadline);
+
+            if(!$ready)
+            {
+                error_log('OLAP queue is unavailable after runtime recovery: ' . $error);
+                return false;
+            }
+            error_log('OLAP runtime recovered while queueing task: ' . $error);
+        }
+
+        $this->loadModel('bi');
+        $account = (string)($this->app->user->account ?? 'system');
+        if($this->bi->enqueueOlapRun($runID, $account)) return true;
+
+        error_log('OLAP queue task could not be created: ' . $runID);
+        return false;
+    }
+
+    /**
      * 获取禅道官网数据。
      * Get zentao.net data by api.
      *
@@ -239,9 +876,8 @@ class admin extends control
      */
     public function deleteLog()
     {
-        $date = date(DT_DATE1, strtotime("-{$this->config->admin->log->saveDays} days"));
-        $this->dao->delete()->from(TABLE_LOG)->where('date')->lt($date)->exec();
-        return !dao::isError();
+        $this->app->service('log')->prune();
+        return true;
     }
 
     /**
@@ -346,7 +982,7 @@ class admin extends control
             return $this->send(['result' => 'success']);
         }
 
-        $this->view->title = $this->lang->metriclib->common;
+        $this->view->title = $this->lang->admin->metricLib->common;
         $this->display();
     }
 

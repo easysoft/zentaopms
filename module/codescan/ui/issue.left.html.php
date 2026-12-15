@@ -62,6 +62,7 @@ sidebar
                     setClass('btn-close rounded-full'),
                     set::icon('close'),
                     set::url(inLink('issue', "repoID={$repoID}&taskID=0&serviceRepoID={$serviceRepoID}&type={$browseType}&queryID=0&severity={$severity}&extras=taskID={$selectTaskID}" . ($isRule ? ',ruleID=all' : ''))),
+                    setData('app', $app->tab),
                     set::size('sm'),
                     set::type('ghost')
                 )

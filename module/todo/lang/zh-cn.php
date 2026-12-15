@@ -144,6 +144,7 @@ $lang->todo->unfinishedTodo = '待办ID %s 不是完成状态，不能关闭。'
 $lang->todo->today          = '今日待办';
 $lang->todo->selectProduct  = "请选择{$lang->productCommon}";
 $lang->todo->privateTip     = '我创建且指派给我的待办才能设为私人事务，设为私人事务后只有我可以看到';
+$lang->todo->noDataToUpdate = '没有需要更新的数据';
 
 $lang->todo->periods['all']             = '指派自己';
 $lang->todo->periods['before']          = '未完';

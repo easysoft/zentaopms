@@ -233,7 +233,7 @@ $lang->userSelector->emptyText     = 'Aucun utilisateur disponible';
 $lang->common->common       = 'Module Commun';
 $lang->common->story        = 'Story';
 $lang->cache->common        = 'Cache';
-$lang->errorlog->common     = 'Journal des erreurs';
+$lang->syslog->common       = 'Journaux';
 $lang->my->common           = 'My';
 $lang->todo->common         = 'Agenda';
 $lang->block->common        = 'Bloc';
@@ -388,7 +388,10 @@ $lang->devops->execution        = 'Execution';
 $lang->artifact->common         = 'Artifact Repository';
 $lang->ssh->common              = 'SSH Key';
 $lang->codeReview->common       = 'Code Review';
-$lang->runner->common           = 'Runner';
+$lang->ppm->common              = 'Review Requests';
+$lang->runner->common           = 'Executor';
+$lang->runner->browse           = 'Executor List';
+$lang->reporeviewflow->common   = 'Review Flow';
 $lang->repobranchrule->common   = 'Branch Rule';
 
 $lang->dashboard       = 'Dashboard';
@@ -494,6 +497,7 @@ $lang->devops->scanPlan     = 'Scan Plan';
 $lang->devops->scanTask     = 'Scan Task';
 $lang->devops->reviewIssue  = 'Review Issue';
 $lang->devops->scanIssue    = 'Scan Issue';
+$lang->devops->issue        = 'Issue';
 $lang->devops->ruleSet      = 'Rule Set';
 $lang->devops->system       = 'Applications';
 $lang->systemManage->common = 'Applications';
@@ -504,11 +508,19 @@ $lang->scanplan->common     = 'Scan Plan';
 $lang->scantask->common     = 'Scan Task';
 $lang->scanissue->common    = 'Scan Issue';
 $lang->scanOverview->common = 'Scan Overview';
-$lang->provider->common     = 'Service';
+$lang->provider->common     = 'Third-party Services';
+$lang->variable->common     = 'Variable';
+$lang->codescan->common     = 'Code Scan';
+
+$lang->resourceManage->common = 'Resources';
 
 $lang->admin->module      = 'Module';
 $lang->admin->system      = 'System';
 $lang->admin->entry       = 'Access ZenTao';
+
+$lang->admin->entryApp      = 'Entry';
+$lang->admin->entryApiToken = 'API Credentials';
+
 $lang->admin->data        = 'Data';
 $lang->admin->cron        = 'Cron';
 $lang->admin->buildIndex  = 'Full Text Search';
@@ -744,5 +756,14 @@ $lang->aiapp->toolkit      = 'Toolkit';
 if(!helper::hasFeature('program')) unset($lang->searchObjects['program'], $lang->createObjects['program']);
 if(!helper::hasFeature('caselib')) unset($lang->searchObjects['caselib']);
 if(!helper::hasFeature('kanban') ) unset($lang->createObjects['kanban'], $lang->createObjects['kanbanspace']);
+
+$lang->formAutoSave = new stdclass();
+$lang->formAutoSave->indicatorText  = 'Enregistré automatiquement à %s';
+$lang->formAutoSave->restoreContent = 'Le système a détecté des données non enregistrées. Restaurer ?';
+$lang->formAutoSave->restore        = 'Restaurer';
+$lang->formAutoSave->ignore         = 'Ignorer';
+$lang->formAutoSave->expiredContent = 'Le système a détecté des données non enregistrées datant de {x} jour(s). Restaurer ?';
+$lang->formAutoSave->lastSavedHint  = 'Dernier enregistrement';
+$lang->formAutoSave->tips           = 'Pour éviter la perte de données, les données du formulaire sont automatiquement sauvegardées dans le navigateur local. Si les données ne sont pas soumises normalement, le système peut vous aider à les restaurer la prochaine fois.';
 
 include (dirname(__FILE__) . '/menu.php');

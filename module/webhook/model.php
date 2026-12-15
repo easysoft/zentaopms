@@ -90,12 +90,12 @@ class webhookModel extends model
      */
     public function getLogList(int $id, string $orderBy = 'date_desc', ?object $pager = null): array
     {
-        $logs = $this->dao->select('*')->from(TABLE_LOG)
-            ->where('`objectType`')->eq('webhook')
-            ->andWhere('`objectID`')->eq($id)
-            ->orderBy($orderBy)
-            ->page($pager)
-            ->fetchAll('id', false);
+        $limit  = $pager ? (int)$pager->recPerPage : 20;
+        $offset = $pager ? max(0, ((int)$pager->pageID - 1) * $limit) : 0;
+        $result = $this->loadModel('syslog')->getList(array('fields' => array('objectType' => 'webhook', 'objectID' => (string)$id)), $offset, $limit, $orderBy);
+        if($pager) $pager->recTotal = $result['total'];
+        $logs = array();
+        foreach($result['list'] as $log) $logs[$log->id] = $log;
 
         $actions = array();
         foreach($logs as $log) $actions[] = $log->action;
@@ -224,6 +224,7 @@ class webhookModel extends model
         }
 
         if(!empty($webhook->url) && !preg_match('/^http(s)?:\/\//', $webhook->url)) dao::$errors['url'] = $this->lang->webhook->error->url;
+        if(!empty($webhook->domain) && !$this->checkDomain($webhook->domain)) dao::$errors['domain'] = $this->lang->webhook->error->domain;
         if(dao::isError()) return false;
 
         $this->dao->insert(TABLE_WEBHOOK)->data($webhook, 'agentId,appKey,appSecret,wechatCorpId,wechatCorpSecret,wechatAgentId,feishuAppId,feishuAppSecret')
@@ -265,6 +266,7 @@ class webhookModel extends model
         }
 
         if(!empty($webhook->url) && !preg_match('/^http(s)?:\/\//', $webhook->url)) dao::$errors['url'] = $this->lang->webhook->error->url;
+        if(!empty($webhook->domain) && !$this->checkDomain($webhook->domain)) dao::$errors['domain'] = $this->lang->webhook->error->domain;
         if(dao::isError()) return false;
 
         $this->dao->update(TABLE_WEBHOOK)->data($webhook, 'agentId,appKey,appSecret,wechatCorpId,wechatCorpSecret,wechatAgentId,feishuAppId,feishuAppSecret')
@@ -273,6 +275,28 @@ class webhookModel extends model
             ->where('id')->eq($id)
             ->exec();
         return !dao::isError();
+    }
+
+    /**
+     * 检查域名是否合法。
+     * Check if the domain is valid.
+     *
+     * @param  string $domain
+     * @access public
+     * @return bool
+     */
+    function checkDomain(string $domain): bool
+    {
+        $domain = trim($domain);
+        if($domain === '' || !filter_var($domain, FILTER_VALIDATE_URL)) return false;
+
+        $url = parse_url($domain);
+        if(empty($url['scheme']) || empty($url['host'])) return false;
+        if(!in_array(strtolower($url['scheme']), array('http', 'https'), true)) return false;
+        if(isset($url['user']) || isset($url['pass']) || isset($url['query']) || isset($url['fragment'])) return false;
+        if(isset($url['path']) && $url['path'] !== '') return false;
+
+        return true;
     }
 
     /**
@@ -757,7 +781,8 @@ class webhookModel extends model
         $result   = curl_exec($ch);
         $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
         $error    = curl_error($ch);
-        curl_close($ch);
+
+        helper::closeCurl($ch);
 
         if($error)  return $error;
         if($result) return $result;
@@ -869,18 +894,15 @@ class webhookModel extends model
      */
     public function saveLog(object $webhook, int $actionID, string $data, string|int $result): bool
     {
-        $log = new stdclass();
-        $log->objectType  = 'webhook';
-        $log->objectID    = $webhook->id;
-        $log->action      = $actionID;
-        $log->date        = helper::now();
-        $log->url         = $webhook->url;
-        $log->contentType = $webhook->contentType;
-        $log->data        = $data;
-        $log->result      = (string)$result;
-
-        $this->dao->insert(TABLE_LOG)->data($log)->exec();
-        return !dao::isError();
+        return $this->loadModel('syslog')->save(array(
+            'objectType'  => 'webhook',
+            'objectID'    => $webhook->id,
+            'action'      => $actionID,
+            'url'         => $webhook->url,
+            'contentType' => $webhook->contentType,
+            'data'        => $data,
+            'result'      => (string)$result,
+        ));
     }
 
     /**

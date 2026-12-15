@@ -123,6 +123,7 @@ class fileZen extends file
     {
         $file = $this->file->getByID($fileID);
         if(!$file) return array('result' => 'fail', 'code' => 404, 'message' => $this->lang->file->fileNotFound);
+        if(!$this->file->checkPriv($file)) return array('result' => 'fail', 'message' => $this->lang->file->accessDenied);
 
         $data = fixer::input('post')->get();
         if(!validater::checkLength($data->fileName, 80, 1)) return array('result' => 'fail', 'message' => sprintf($this->lang->error->length[1], $this->lang->file->title, 80, 1));
@@ -143,6 +144,8 @@ class fileZen extends file
             ->beginIF($extension)->set('extension')->eq($extension)->fi()
             ->where('id')->eq($fileID)
             ->exec();
+
+        $this->file->updateSearchIndex($fileID, $fileName);
 
         if($file->objectType) $actionID = $this->loadModel('action')->create($file->objectType, $file->objectID, 'editfile', '', $fileName);
         $changes[] = array('field' => 'fileName', 'old' => $file->title, 'new' => $fileName, 'diff' => '');

@@ -219,7 +219,9 @@ foreach($actions as $key => $action)
         continue;
     }
 
-    if(isset($action['key']) && $action['key'] == 'createTask' && ($story->type != 'story' || in_array($story->status, array('reviewing', 'closed')) || $story->isParent == '1' || $app->tab == 'product' || $isInModal || ($app->tab == 'project' && !empty($project) && $project->multiple)))
+    $isCreateTaskAction = isset($action['key']) && $action['key'] == 'createTask';
+    $isInvalidStory     = $story->type != 'story' || $story->status != 'active' || $story->isParent == '1';
+    if($isCreateTaskAction && ($isInvalidStory || empty($createTaskExecutionID)))
     {
         unset($actions[$key]);
         continue;
@@ -292,8 +294,9 @@ $hiddenActions = $config->vision == 'or' && $story->type == 'story';
 
 detail
 (
-    set::urlFormatter(array('{id}' => $story->id, '{type}' => $story->type, '{product}' => $story->product, '{branch}' => $story->branch, '{module}' => $story->module, '{execution}' => isset($executionID) ? $executionID : (isset($projectID) ? $projectID : 0))),
+    set::urlFormatter(array('{id}' => $story->id, '{type}' => $story->type, '{product}' => $story->product, '{branch}' => $story->branch, '{module}' => $story->module, '{execution}' => isset($executionID) ? $executionID : (isset($projectID) ? $projectID : 0), '{createTaskExecution}' => isset($createTaskExecutionID) ? $createTaskExecutionID : 0)),
     set::objectType('story'),
+    set::aiObjectType($story->type),
     set::toolbar($toolbar),
     set::sections($sections),
     set::tabs($tabs),

@@ -40,10 +40,11 @@ class pipeline extends control
      */
     public function commonAction(int $spaceID = 0)
     {
-        $this->loadModel('space')->setMenu($spaceID);
+        $menuSpaceID = empty($this->app->params['allRepo']) ? $spaceID : 0;
+        $this->loadModel('space')->setMenu($menuSpaceID);
 
         $this->view->spaceID = $spaceID;
-        $this->view->inSpace = !empty($spaceID);
+        $this->view->inSpace = !empty($menuSpaceID);
     }
 
     /**
@@ -61,7 +62,7 @@ class pipeline extends control
      * @access public
      * @return void
      */
-    public function browse(int $space = 0, int $repoID = 0, string $type = 'space', string $queryID = '', string $orderBy = 'id_desc', int $recTotal = 0, int $recPerPage = 20, int $pageID = 1)
+    public function browse(int $space = 0, int $repoID = 0, string $type = 'space', string $queryID = '', string $orderBy = 'id_desc', int $recTotal = 0, int $recPerPage = 20, int $pageID = 1, int $allRepo = 0)
     {
         $this->commonAction($space);
 
@@ -117,7 +118,9 @@ class pipeline extends control
         $this->view->pager        = $pager;
         $this->view->pipelineList = $pipelineList;
         $this->view->users        = $this->loadModel('user')->getPairs('noletter|noclosed');
-        $this->view->spaces       = $this->config->edition == 'gitfox' ? $this->loadModel('space')->getPairs() : array();
+
+        $loadSpaces = $this->config->edition == 'gitfox' || commonModel::isDevopsHomeMenuPage();
+        $this->view->spaces = $loadSpaces ? $this->loadModel('space')->getPairs() : array();
 
         $this->display();
     }
@@ -300,7 +303,8 @@ class pipeline extends control
         $pipeline  = $this->pipeline->getByID($pipelineID);
         $variables = $pipeline->variables;
 
-        if($_POST || $noVars)
+        /* 弹窗预加载（GET）时不直接执行，等表单以 POST 提交后再执行，避免执行失败的提示被弹窗框架关闭。 */
+        if($_POST || ($noVars && isset($_SERVER['REQUEST_METHOD']) && $_SERVER['REQUEST_METHOD'] === 'POST'))
         {
             $formData = fixer::input('post')->get();
             $varPairs = array_column($variables, 'name', 'key');
@@ -347,7 +351,8 @@ class pipeline extends control
         $this->view->title      = $this->lang->pipeline->exec;
         $this->view->pipeline   = $pipeline;
         $this->view->variables  = $variables;
-        $this->view->branchList = $repo ? $scm->branch() : array();
+        $this->view->noVars     = $noVars;
+        $this->view->branchList = $noVars ? array() : ($repo ? $scm->branch() : array());
         $this->display();
     }
 
@@ -1121,13 +1126,14 @@ class pipeline extends control
             $this->session->set('repoID', '');
         }
 
-        $this->view->title     = $this->lang->pipeline->pipeline . $this->lang->hyphen . $this->lang->pipeline->execView;
-        $this->view->execution = $execution;
-        $this->view->pipeline  = $pipeline;
-        $this->view->repoID    = $repoID;
-        $this->view->type      = $type;
-        $this->view->repo      = $this->loadModel('repo')->getByID($repoID);
-        $this->view->canCancel = $this->pipeline->hasCancelPriv();
+        $this->view->title      = $this->lang->pipeline->pipeline . $this->lang->hyphen . $this->lang->pipeline->execView;
+        $this->view->execution  = $execution;
+        $this->view->pipeline   = $pipeline;
+        $this->view->repoID     = $repoID;
+        $this->view->type       = $type;
+        $this->view->repo       = $this->loadModel('repo')->getByID($repoID);
+        $this->view->canCancel  = $this->pipeline->hasCancelPriv();
+        $this->view->canArrange = !empty($pipeline) && $this->pipeline->isClickable($pipeline, 'arrange') && common::hasPriv('pipeline', 'arrange', $pipeline);
 
         $this->display();
     }

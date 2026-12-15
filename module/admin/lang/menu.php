@@ -41,10 +41,10 @@ $lang->admin->menuList->system['subMenu']['trash']       = array('link' => "{$la
 $lang->admin->menuList->system['subMenu']['safe']        = array('link' => "{$lang->security}|admin|safe|", 'alias' => 'checkweak,resetpwdsetting', 'links' => array('admin|resetpwdsetting|', 'admin|checkweak|'));
 $lang->admin->menuList->system['subMenu']['cache']       = array('link' => "{$lang->cache->common}|cache|setting|");
 $lang->admin->menuList->system['subMenu']['cron']        = array('link' => "{$lang->admin->cron}|cron|index|", 'subModule' => 'cron');
-$lang->admin->menuList->system['subMenu']['errorlog']    = array('link' => "{$lang->errorlog->common}|errorlog|browse|", 'subModule' => 'errorlog');
+$lang->admin->menuList->system['subMenu']['syslog']      = array('link' => "{$lang->syslog->common}|syslog|browse|", 'subModule' => 'syslog');
 $lang->admin->menuList->system['subMenu']['timezone']    = array('link' => "{$lang->timezone}|custom|timezone|");
 $lang->admin->menuList->system['subMenu']['buildindex']  = array('link' => "{$lang->admin->buildIndex}|search|buildindex|");
-$lang->admin->menuList->system['subMenu']['database']    = array('link' => "{$lang->admin->database}|admin|" . ($config->db->driver == 'mysql' ? 'tableengine' : 'dbview') . "|", 'alias' => 'tableengine,charset,dbview,metriclib');
+$lang->admin->menuList->system['subMenu']['database']    = array('link' => "{$lang->admin->database}|admin|" . ($config->db->driver == 'mysql' ? 'tableengine' : 'dbview') . "|", 'alias' => 'tableengine,charset,dbview,metriclib,olap');
 if(in_array($config->db->driver, $config->mysqlDriverList)) $lang->admin->menuList->system['subMenu']['backup'] = array('link' => "{$lang->backup->common}|backup|index|");
 
 if($config->db->driver == 'mysql')
@@ -55,9 +55,11 @@ if($config->db->driver == 'mysql')
     $lang->admin->menuList->system['tabMenu']['menuOrder']['database']['10'] = 'charset';
 }
 $lang->admin->menuList->system['tabMenu']['database']['dbview']      = array('link' => "{$lang->admin->dbView}|admin|dbview|");
-if(!in_array($config->edition, array('open', 'gitfox')) && $config->vision == 'rnd') $lang->admin->menuList->system['tabMenu']['database']['metriclib'] = array('link' => "{$lang->metriclib->common}|admin|metriclib|");
+$lang->admin->menuList->system['tabMenu']['database']['olap']        = array('link' => "{$lang->admin->olap->common}|admin|olap|");
+if(!in_array($config->edition, array('open', 'gitfox')) && $config->vision == 'rnd') $lang->admin->menuList->system['tabMenu']['database']['metriclib'] = array('link' => "{$lang->admin->metricLib->common}|admin|metriclib|");
 
 $lang->admin->menuList->system['tabMenu']['menuOrder']['database']['15'] = 'dbview';
+$lang->admin->menuList->system['tabMenu']['menuOrder']['database']['18'] = 'olap';
 if(!in_array($config->edition, array('open', 'gitfox')) && $config->vision == 'rnd') $lang->admin->menuList->system['tabMenu']['menuOrder']['database']['20'] = 'metriclib';
 
 $lang->admin->menuList->system['menuOrder']['5']  = 'mode';
@@ -68,7 +70,7 @@ $lang->admin->menuList->system['menuOrder']['35'] = 'cache';
 $lang->admin->menuList->system['menuOrder']['40'] = 'cron';
 $lang->admin->menuList->system['menuOrder']['45'] = 'timezone';
 $lang->admin->menuList->system['menuOrder']['50'] = 'buildindex';
-$lang->admin->menuList->system['menuOrder']['70'] = 'errorlog';
+$lang->admin->menuList->system['menuOrder']['70'] = 'syslog';
 $lang->admin->menuList->system['menuOrder']['65'] = 'database';  // The order 51-64 is reserved for extension.
 
 $lang->admin->menuList->system['dividerMenu'] = ',safe,';
@@ -82,7 +84,7 @@ $lang->admin->menuList->company['menuOrder']['10'] = 'browseUser';
 $lang->admin->menuList->company['menuOrder']['15'] = 'group';
 
 $lang->admin->menuList->feature['subMenu']['my']          = array('link' => "{$lang->my->common}|custom|set|module=todo&field=priList", 'exclude' => 'set,required');
-$lang->admin->menuList->feature['subMenu']['product']     = array('link' => "{$lang->productCommon}|custom|required|module=product", 'exclude' => 'set,required', 'alias' => 'browsestoryconcept,product');
+$lang->admin->menuList->feature['subMenu']['product']     = array('link' => "{$lang->productCommon}|custom|required|module=product", 'exclude' => 'set,required', 'alias' => 'browsestoryconcept,storyunit,product');
 $lang->admin->menuList->feature['subMenu']['project']     = array('link' => "{$lang->projectCommon}|custom|required|module=project", 'alias' => 'flow,percent,hours,estimate,project', 'subModule' => 'subject,holiday,design,reviewcl,alert', 'exclude' => 'set,required');
 $lang->admin->menuList->feature['subMenu']['execution']   = array('link' => "{$lang->execution->common}|custom|required|module=execution", 'exclude' => 'required,set', 'alias' => 'execution,limittaskdate', 'subModule' => 'stage');
 $lang->admin->menuList->feature['subMenu']['qa']          = array('link' => "{$lang->qa->common}|custom|required|module=bug", 'exclude' => 'set,required');
@@ -92,7 +94,7 @@ $lang->admin->menuList->feature['subMenu']['user']        = array('link' => "{$l
 $lang->admin->menuList->feature['tabMenu']['my']['todo']  = array('link' => "{$lang->todo->common}|custom|set|module=todo&field=priList", 'exclude' => 'custom-set');
 $lang->admin->menuList->feature['tabMenu']['my']['block'] = array('link' => "{$lang->block->common}|custom|set|module=block&field=closed", 'exclude' => 'custom-set');
 
-$lang->admin->menuList->feature['tabMenu']['product']['product'] = array('link' => "{$lang->productCommon}|custom|required|module=product", 'links' => array("custom|browsestoryconcept|", 'custom|product|'), 'alias' => 'browsestoryconcept,product', 'exclude' => 'custom-required');
+$lang->admin->menuList->feature['tabMenu']['product']['product'] = array('link' => "{$lang->productCommon}|custom|required|module=product", 'links' => array("custom|browsestoryconcept|", 'custom|storyunit|', 'custom|product|'), 'alias' => 'browsestoryconcept,storyunit,product', 'exclude' => 'custom-required');
 if($config->enableER) $lang->admin->menuList->feature['tabMenu']['product']['epic']        = array('link' => "{$lang->epic->common}|custom|required|module=epic", 'links' => array("custom|set|module=epic&field=categoryList"), 'exclude' => 'custom-required,custom-set');
 if($config->URAndSR)  $lang->admin->menuList->feature['tabMenu']['product']['requirement'] = array('link' => "{$lang->URCommon}|custom|required|module=requirement", 'links' => array("custom|set|module=requirement&field=categoryList"), 'exclude' => 'custom-required,custom-set');
 $lang->admin->menuList->feature['tabMenu']['product']['story']       = array('link' => "{$lang->SRCommon}|custom|required|module=story", 'links' => array("custom|set|module=story&field=categoryList"), 'exclude' => 'custom-required,custom-set');
@@ -167,6 +169,11 @@ $lang->admin->menuList->dev['subMenu']['db']       = array('link' => "{$lang->da
 $lang->admin->menuList->dev['subMenu']['langItem'] = array('link' => "{$lang->langItem}|dev|langitem|");
 $lang->admin->menuList->dev['subMenu']['editor']   = array('link' => "{$lang->editor->common}|dev|editor|", 'subModule' => 'editor');
 $lang->admin->menuList->dev['subMenu']['entry']    = array('link' => "{$lang->admin->entry}|entry|browse|", 'subModule' => 'entry');
+$lang->admin->menuList->dev['tabMenu']['entry']['application'] = array('link' => "{$lang->admin->entryApp}|entry|browse|");
+$lang->admin->menuList->dev['tabMenu']['entry']['apiToken']    = array('link' => "{$lang->admin->entryApiToken}|entry|apitoken|");
+
+$lang->admin->menuList->dev['tabMenu']['menuOrder']['entry']['5']  = 'application';
+$lang->admin->menuList->dev['tabMenu']['menuOrder']['entry']['10'] = 'apiToken';
 
 $lang->admin->menuList->dev['menuOrder']['5']  = 'api';
 $lang->admin->menuList->dev['menuOrder']['10'] = 'db';

@@ -228,13 +228,13 @@ $lang->product->statusList['closed'] = 'Geschlossen';
 
 global $config;
 $lang->product->aclList['open'] = "Standard (Benutzer mit Rechten für {$lang->productCommon} können zugreifen.)";
-if($config->systemMode == 'ALM' && helper::hasFeature('program'))
+if(in_array($config->systemMode, array('ALM', 'PLM')) && helper::hasFeature('program'))
 {
-    $lang->product->aclList['private'] = "Private {$lang->productCommon} (Manager and Stakeholders of the respective program, team members and stakeholders of the associated {$lang->projectCommon} can access)";
+    $lang->product->aclList['private'] = "Private {$lang->productCommon} (Manager, whitelist users and Stakeholders of the respective program, team members and stakeholders of the associated {$lang->projectCommon} can access)";
 }
 else
 {
-    $lang->product->aclList['private'] = "Private {$lang->productCommon} (Team members and stakeholders of the associated {$lang->projectCommon} can access)";
+    $lang->product->aclList['private'] = "Private {$lang->productCommon} (Team members, whitelist users and stakeholders of the associated {$lang->projectCommon} can access)";
 }
 
 $lang->product->abbr = new stdclass();
@@ -242,7 +242,7 @@ $lang->product->abbr->aclList['private'] = "Private {$lang->productCommon}";
 $lang->product->abbr->aclList['open']    = 'Default';
 
 $lang->product->aclTips['open']    = "Benutzer mit Rechten für {$lang->productCommon} können zugreifen.";
-$lang->product->aclTips['private'] = "{$lang->executionCommon} Nur Teammitglieder";
+$lang->product->aclTips['private'] = "{$lang->executionCommon} Nur Teammitglieder und Whitelist-Benutzer";
 
 $lang->product->allSummary           = "Total <strong>%s</strong> requirements on this page. Estimates <strong>%s</strong> ({$lang->hourCommon}), and Case Coverage: <strong>%s</strong>.";
 $lang->product->checkedAllSummary    = "<strong>%total%</strong> requirements selected, Esitmates: <strong>%estimate%</strong> ({$lang->hourCommon}), and Case Coverage: <strong>%rate%</strong>.";

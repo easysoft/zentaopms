@@ -1,5 +1,5 @@
 <?php
-declare(strict_types=1);
+#declare(strict_types=1);
 /**
  * The control file of example module of ZenTaoPMS.
  *
@@ -51,6 +51,13 @@ class createChildStoryTester extends tester
         $form->dom->decompose->click();
         $form->wait(3);
 
+        /*当子需求名称不为空并且有提醒弹窗时*/
+        if($childName && $form->dom->driver->executeScript('return $(".modal-alert .modal-footer button").length > 0;'))
+        {
+            $form->dom->alertModal('dismiss');
+            $form->wait(1);
+        }
+
         $form = $this->loadPage('requirement', 'batchCreate');
         $form->dom->name->setValue($childName);
         $form->dom->reviewer->multiPicker(array('admin'));
@@ -67,10 +74,10 @@ class createChildStoryTester extends tester
 
         $viewPage = $this->initForm('epic', 'view', array('storyID' => '3'), 'appIframe-product');
         $viewPage->wait(2);
-        if($viewPage->dom->getElement('//*[@id="table-story-children"]/div[2]/div[1]/div/div[2]/div/a')->getText() != $childName) return $this->failed('子需求名称不正确');
-        if($viewPage->dom->getElement('//*[@id="table-story-children"]/div[2]/div[2]/div/div[3]/div/span')->getText() != '评审中') return $this->failed('子需求状态不正确');
+        if($viewPage->dom->getElement('//*[@id="table-story-children"]/div[3]//div/div[2]/div/a')->getText() != $childName) return $this->failed('子需求名称不正确');
+        if($viewPage->dom->getElement('//*[@id="table-story-children"]/div[3]/div[2]/div/div[3]/div/span')->getText() != '评审中') return $this->failed('子需求状态不正确');
 
-        $viewPage->dom->getElement('//*[@id="table-story-children"]/div[2]/div[1]/div/div[2]/div/a')->click();
+        $viewPage->dom->getElement('//*[@id="table-story-children"]/div[3]//div/div[2]/div/a')->click();
         $viewPage->wait(2);
         $viewPage = $this->loadPage('requirement', 'view');
         $viewPage->wait(1);

@@ -143,3 +143,16 @@ $config->ppm->groupPrivs['link']       = 'view';
 $config->ppm->actions = new stdclass();
 $config->ppm->actions->view = array();
 $config->ppm->actions->view['mainActions'] = array('review', 'edit', 'close', 'reopen');
+
+$config->ppm->issueStatusList = array();
+$config->ppm->issueStatusList['static'] = array('wait', 'solved', 'ignore', 'closed');
+$config->ppm->issueStatusList['manual'] = array('wait', 'solved', 'closed');
+
+$config->ppm->issueStatusMaps = array();
+$config->ppm->issueStatusMaps['static'] = array('wait' => 'wait', 'solved' => 'solved', 'ignore' => 'ignore', 'closed' => 'closed');
+$config->ppm->issueStatusMaps['manual'] = array('wait' => 'wait', 'solved' => 'solved', 'closed' => 'closed');
+$config->ppm->issueStatusMaps['bug']    = array('wait' => 'active', 'solved' => 'resolved', 'closed' => 'closed');
+
+$config->ppm->issueScanMethods = array();
+$config->ppm->issueScanMethods['static'] = array('check', 'smell');
+$config->ppm->issueScanMethods['manual'] = array('manual');

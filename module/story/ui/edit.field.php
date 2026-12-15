@@ -167,7 +167,7 @@ $fields->field('product')
                     set::width('100px'),
                     set::name('branch'),
                     set::items(!empty($fieldData['branch']['options']) ? $fieldData['branch']['options'] : array()),
-                    set::value(!empty($fieldData['branch']['default']) ? $fieldData['branch']['default'] : ''),
+                    set::value(isset($fieldData['branch']['default']) ? $fieldData['branch']['default'] : ''),
                 ) : null
             )
         );
@@ -180,7 +180,7 @@ if(data('story.parent') > 0 && data('product.type') != 'normal')
         ->group($lang->story->legendBasicInfo)
         ->control('picker')
         ->items(!empty($fieldData['branch']['options']) ? $fieldData['branch']['options'] : array())
-        ->value(!empty($fieldData['branch']['default']) ? $fieldData['branch']['default'] : '');
+        ->value(isset($fieldData['branch']['default']) ? $fieldData['branch']['default'] : '');
 }
 
 $fields->field('module')
@@ -270,7 +270,7 @@ $fields->field('category')
 $fields->field('pri')
     ->position('basic')
     ->group($lang->story->legendBasicInfo)
-    ->control('picker')
+    ->control('priPicker')
     ->items($lang->{$storyType}->priList)
     ->value(!empty($fieldData['pri']['default']) ? $fieldData['pri']['default'] : '');
 

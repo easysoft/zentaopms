@@ -1,0 +1,58 @@
+---
+title: 扫描问题表数据配置 - getScanIssueListByIdList方法测试
+desc: 为测试 codescanModel::getScanIssueListByIdList() 方法提供独立的扫描问题数据
+author: Codex
+version: 1.0
+
+fields:
+- field: id
+  note: 问题ID
+  range: 9904-9905
+- field: issueKey
+  note: 问题唯一标识
+  range: 'local-manual-issue,local-scan-issue'
+- field: title
+  note: 问题标题
+  range: 'Local manual issue,Local scan issue'
+- field: content
+  note: 问题内容
+  range: 'Local manual content,Local scan content'
+- field: path
+  note: 文件路径
+  range: '/src/manual.php,/src/scan.php'
+- field: startLine
+  note: 开始行
+  range: '10,0'
+- field: endLine
+  note: 结束行
+  range: '12,0'
+- field: repoID
+  note: 仓库ID
+  range: '24'
+- field: status
+  note: 问题状态
+  range: 'wait'
+- field: scanMethod
+  note: 扫描方式
+  range: 'manual,check'
+- field: category
+  note: 问题类别
+  range: 'defect,other'
+- field: severity
+  note: 问题等级
+  range: 'medium,low'
+- field: ruleID
+  note: 扫描规则ID
+  range: '0,9901'
+- field: ppmID
+  note: 合并请求ID
+  range: '9903,0'
+- field: payload
+  note: 扩展数据，GitFox按JSON解析
+  range: '`{"tool":"phpstan"}`'
+- field: updatedByTaskID
+  note: 更新任务ID
+  range: '9902'
+- field: deleted
+  note: 是否删除
+  range: '0'

@@ -83,6 +83,7 @@ if(common::hasPriv('user', 'batchEdit')) $this->config->company->browse->dtable-
 
 foreach($users as $user)
 {
+    $user->realname = htmlspecialchars_decode($user->realname, ENT_QUOTES);
     if(!$user->last) $user->last = '';
 }
 

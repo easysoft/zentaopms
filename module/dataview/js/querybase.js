@@ -1,4 +1,23 @@
 var modal;
+var queryRetryTimer = null;
+var queryRetryToken = 0;
+
+function normalizeQueryErrorMessage(message)
+{
+    if(typeof message === 'string' && message.trim()) return message;
+    if(Array.isArray(message)) return message.map(normalizeQueryErrorMessage).filter(Boolean).join(' ');
+    if(message && typeof message === 'object') return Object.keys(message).map(function(key) { return normalizeQueryErrorMessage(message[key]); }).filter(Boolean).join(' ');
+
+    const configuredLabel = $('#queryPanel').data('queryFailedLabel');
+    if(configuredLabel) return configuredLabel;
+    return typeof lang !== 'undefined' && lang.queryFailed ? lang.queryFailed : '';
+}
+
+function showQueryError($queryError, message)
+{
+    $queryError.removeClass('hidden');
+    $queryError.find('.query-error-message, td').last().text(normalizeQueryErrorMessage(message));
+}
 
 /**
  * Query sql.
@@ -7,8 +26,15 @@ var modal;
  * @access public
  * @return void
  */
-function query(callback) {
+function query(callback, retryOptions) {
     DataStorage.isInsert = false;
+    var retryAttempt = retryOptions && retryOptions.attempt ? Number(retryOptions.attempt) : 0;
+    var retryToken = ++queryRetryToken;
+    if(queryRetryTimer && typeof clearTimeout === 'function') clearTimeout(queryRetryTimer);
+    queryRetryTimer = null;
+    var $queryError = $('#queryPanel .error');
+    $queryError.addClass('hidden');
+    $queryError.find('td').empty();
     var pivot = DataStorage.pivot;
     var filters = '';
     if(pivot)
@@ -31,22 +57,32 @@ function query(callback) {
     DataStorage.columns = {};
     DataStorage.rows    = [];
 
-    $('.query').addClass('disabled');
+    $('.query').addClass('disabled').prop('disabled', true);
     $('#querying').removeClass('hidden');
     var sql = $('#sql').val();
     sql = latin1ToBase64(sql);
-    $.post(createLink('dataview', 'ajaxQuery'), {sql: sql, driver: DataStorage.driver, filters: filters, recPerPage: DataStorage.recPerPage, pageID: DataStorage.pageID}, function(resp)
+    var request = $.ajax({
+        type: 'POST',
+        url: createLink('dataview', 'ajaxQuery'),
+        data: {sql: sql, driver: DataStorage.driver, filters: filters, recPerPage: DataStorage.recPerPage, pageID: DataStorage.pageID},
+        dataType: 'json'
+    });
+    request.done(function(resp)
     {
-        resp = JSON.parse(resp);
-        $('.query').removeClass('disabled');
-        $('#querying').addClass('hidden');
-        if(resp.result !== 'success')
+        if(!resp || resp.result !== 'success')
         {
             $('#exportDataview').addClass('hidden');
-            var message = resp.message;
-            $('.error').removeClass('hidden');
-            $('.error td').html(message);
+            showQueryError($queryError, resp && resp.message);
             drawTable([], []);
+            if(resp && resp.code === 'olap_table_syncing' && retryAttempt < 40)
+            {
+                var retryAfter = Math.max(1, Number(resp.retryAfter || 15));
+                queryRetryTimer = setTimeout(function()
+                {
+                    if(retryToken !== queryRetryToken) return;
+                    query(callback, {attempt: retryAttempt + 1});
+                }, retryAfter * 1000);
+            }
         }
         else
         {
@@ -79,6 +115,19 @@ function query(callback) {
             if(typeof callback == 'function') callback();
         }
     });
+    request.fail(function()
+    {
+        $('#exportDataview').addClass('hidden');
+        showQueryError($queryError);
+        drawTable([], []);
+    });
+    request.always(function()
+    {
+        $('.query').removeClass('disabled').prop('disabled', false);
+        $('#querying').addClass('hidden');
+    });
+
+    return request;
 }
 
 /**
@@ -429,11 +478,27 @@ function removeActive(obj)
     }
 }
 
+window.applyLegacyNaturalLanguageSQL = function(sql)
+{
+    $('#sql').val(sql).trigger('input').trigger('change');
+};
+
 $(document).ready(function()
 {
+    if(window.biNaturalLanguageQuery && typeof naturalLanguageQueryConfig !== 'undefined' && naturalLanguageQueryConfig.enabled)
+    {
+        const $root = $('#queryPanel');
+        Object.keys(naturalLanguageQueryConfig).forEach(function(key)
+        {
+            const dataKey = key.replace(/[A-Z]/g, function(letter) { return '-' + letter.toLowerCase(); });
+            $root.attr('data-' + dataKey, naturalLanguageQueryConfig[key]);
+        });
+        biNaturalLanguageQuery.init($root);
+    }
+
     $('#sql').on('input', function()
     {
-        $('.error').addClass('hidden');
+        $('#queryPanel .error').addClass('hidden');
         // fieldSettings = {};
     })
 
@@ -444,10 +509,11 @@ $(document).ready(function()
     })
 
     if($('#sql').val()) setTimeout(query, 500);
-    $('.query').click(function()
+    $('.query').click(function(event)
     {
         DataStorage.pageID = 1;
-        query();
+        if($(this).hasClass('natural-language-query-button') && window.biNaturalLanguageQuery) return biNaturalLanguageQuery.run(event);
+        return query();
     });
 
     $('.fieldSettings').click(function() {

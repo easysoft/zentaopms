@@ -438,23 +438,181 @@ class formdom
      */
     private function processZinEditors($xpath, $form, &$data)
     {
-        $editors = $xpath->query("//zen-editor", $form);
+        $editors = $xpath->query(".//*[@zui-create-zeneditor]", $form);
 
         foreach($editors as $editor)
         {
-            $name  = $editor->getAttribute('name');
-            $value = '';
-
-            $contentNode = $xpath->query(".//article[@slot='content']", $editor)->item(0);
-            if($contentNode)
+            $editorConfig = $editor->getAttribute('zui-create-zeneditor');
+            $config       = json_decode($editorConfig, true);
+            if(is_array($config))
             {
-                /* 获取内部HTML内容 */
-                $dom = $contentNode->ownerDocument;
-                foreach($contentNode->childNodes as $child) $value .= $dom->saveHTML($child);
+                $name  = array_key_exists('name', $config) ? $config['name'] : null;
+                $value = array_key_exists('content', $config) ? $config['content'] : null;
             }
+            else
+            {
+                $name  = $this->getZuiConfigString($editorConfig, 'name');
+                $value = $this->getZuiConfigString($editorConfig, 'content');
+            }
+            if(!is_string($name) || $name === '' || !is_string($value)) continue;
 
             $this->addValue($data, $name, $value);
         }
+    }
+
+    /**
+     * Get a string value from a ZUI control configuration.
+     *
+     * @param  string $config
+     * @param  string $key
+     * @access private
+     * @return string|null
+     */
+    private function getZuiConfigString(string $config, string $key): ?string
+    {
+        $length      = strlen($config);
+        $objectDepth = 0;
+        $arrayDepth  = 0;
+        $parenDepth  = 0;
+        $expectKey   = false;
+
+        for($index = 0; $index < $length; $index++)
+        {
+            $char = $config[$index];
+
+            if($char === "'" || $char === '`')
+            {
+                $quote = $char;
+                for($index++; $index < $length; $index++)
+                {
+                    if($config[$index] === '\\')
+                    {
+                        $index++;
+                        continue;
+                    }
+                    if($config[$index] === $quote) break;
+                }
+                continue;
+            }
+
+            if($char === '/' && $index + 1 < $length)
+            {
+                if($config[$index + 1] === '/')
+                {
+                    $index += 2;
+                    while($index < $length && $config[$index] !== "\n" && $config[$index] !== "\r") $index++;
+                    continue;
+                }
+                if($config[$index + 1] === '*')
+                {
+                    $commentEnd = strpos($config, '*/', $index + 2);
+                    if($commentEnd === false) return null;
+                    $index = $commentEnd + 1;
+                    continue;
+                }
+            }
+
+            if($char === '"')
+            {
+                $end       = $index;
+                $stringKey = $this->readZuiConfigString($config, $index, $end);
+                if($stringKey === null)
+                {
+                    if($end > $index) $index = $end;
+                    continue;
+                }
+
+                if($objectDepth === 1 && $arrayDepth === 0 && $parenDepth === 0)
+                {
+                    $colonIndex = $end + 1;
+                    while($colonIndex < $length && ctype_space($config[$colonIndex])) $colonIndex++;
+                    if(!$expectKey || $colonIndex >= $length || $config[$colonIndex] !== ':')
+                    {
+                        $index = $end;
+                        continue;
+                    }
+
+                    $expectKey = false;
+                    if($stringKey !== $key)
+                    {
+                        $index = $end;
+                        continue;
+                    }
+
+                    $valueIndex = $colonIndex + 1;
+                    while($valueIndex < $length && ctype_space($config[$valueIndex])) $valueIndex++;
+                    if($valueIndex >= $length || $config[$valueIndex] !== '"') return null;
+
+                    $valueEnd = $valueIndex;
+                    return $this->readZuiConfigString($config, $valueIndex, $valueEnd);
+                }
+
+                $index = $end;
+                continue;
+            }
+
+            if($char === '{')
+            {
+                $objectDepth++;
+                if($objectDepth === 1) $expectKey = true;
+            }
+            elseif($char === '}')
+            {
+                $objectDepth--;
+            }
+            elseif($char === '[')
+            {
+                $arrayDepth++;
+            }
+            elseif($char === ']')
+            {
+                $arrayDepth--;
+            }
+            elseif($char === '(')
+            {
+                $parenDepth++;
+            }
+            elseif($char === ')')
+            {
+                $parenDepth--;
+            }
+            elseif($char === ',' && $objectDepth === 1 && $arrayDepth === 0 && $parenDepth === 0)
+            {
+                $expectKey = true;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Read a JSON string from a ZUI control configuration.
+     *
+     * @param  string    $config
+     * @param  int       $start
+     * @param  int       $end
+     * @access private
+     * @return string|null
+     */
+    private function readZuiConfigString(string $config, int $start, int &$end): ?string
+    {
+        $length = strlen($config);
+        if($start >= $length || $config[$start] !== '"') return null;
+
+        for($index = $start + 1; $index < $length; $index++)
+        {
+            if($config[$index] === '\\')
+            {
+                $index++;
+                continue;
+            }
+            if($config[$index] === '"') break;
+        }
+        if($index >= $length) return null;
+
+        $end      = $index;
+        $string   = json_decode(substr($config, $start, $end - $start + 1));
+        return is_string($string) ? $string : null;
     }
 
     /**

@@ -250,6 +250,10 @@ CREATE TABLE IF NOT EXISTS `zt_approvalnode` (
   `forwardBy` varchar(30) NOT NULL DEFAULT '',
   `reviewedBy` varchar(30) NOT NULL DEFAULT '',
   `reviewedDate` datetime DEFAULT NULL,
+  `timeoutReject` tinyint unsigned NOT NULL DEFAULT 0 COMMENT '是否开启超时自动拒绝',
+  `timeout` int unsigned NOT NULL DEFAULT 24 COMMENT '超时时间',
+  `timeoutUnit` varchar(10) NOT NULL DEFAULT 'hour' COMMENT '超时单位',
+  `startedDate` datetime NULL COMMENT '进入节点时间',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
 CREATE INDEX `idx_reviewed_date` ON `zt_approvalnode`(`reviewedDate`);
@@ -564,6 +568,8 @@ CREATE TABLE IF NOT EXISTS `zt_chart` (
   `fields` mediumtext DEFAULT NULL,
   `langs` text DEFAULT NULL,
   `sql` mediumtext DEFAULT NULL,
+  `prompt` text DEFAULT NULL COMMENT '生成SQL的自然语言描述',
+  `duckdbSql` mediumtext DEFAULT NULL,
   `version` varchar(10) NOT NULL DEFAULT '1',
   `stage` varchar(10) NOT NULL DEFAULT 'draft',
   `builtin` tinyint unsigned NOT NULL DEFAULT 0,
@@ -740,6 +746,8 @@ CREATE TABLE IF NOT EXISTS `zt_dataview` (
   `driver` varchar(10) NOT NULL DEFAULT 'mysql',
   `view` varchar(57) NOT NULL DEFAULT '',
   `sql` text DEFAULT NULL,
+  `prompt` text DEFAULT NULL COMMENT '生成SQL的自然语言描述',
+  `duckdbSql` mediumtext DEFAULT NULL,
   `fields` text DEFAULT NULL,
   `langs` text DEFAULT NULL,
   `objects` text DEFAULT NULL,
@@ -1127,12 +1135,14 @@ CREATE TABLE IF NOT EXISTS `zt_kanban` (
   `order` int unsigned NOT NULL DEFAULT 0,
   `displayCards` smallint unsigned NOT NULL DEFAULT 0,
   `showWIP` tinyint unsigned NOT NULL DEFAULT 1,
+  `limitWIP` tinyint unsigned NOT NULL DEFAULT 0 COMMENT '是否限制在制品数量',
   `fluidBoard` tinyint unsigned NOT NULL DEFAULT 0,
   `colWidth` smallint unsigned NOT NULL DEFAULT 264,
   `minColWidth` smallint unsigned NOT NULL DEFAULT 200,
   `maxColWidth` smallint unsigned NOT NULL DEFAULT 384,
   `object` varchar(255) NOT NULL DEFAULT '',
   `alignment` varchar(10) NOT NULL DEFAULT 'center',
+  `backgroundPattern` int unsigned NOT NULL DEFAULT 0 COMMENT '泳道背景色规则',
   `createdBy` varchar(30) NOT NULL DEFAULT '',
   `createdDate` datetime DEFAULT NULL,
   `lastEditedBy` varchar(30) NOT NULL DEFAULT '',
@@ -1216,6 +1226,30 @@ CREATE TABLE IF NOT EXISTS `zt_kanbangroup` (
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
 
+-- DROP TABLE IF EXISTS `zt_kanbangrouporder`;
+CREATE TABLE IF NOT EXISTS `zt_kanbangrouporder` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT COMMENT 'ID',
+  `account` varchar(30) NOT NULL DEFAULT '' COMMENT '用户名',
+  `region` int unsigned NOT NULL DEFAULT 0 COMMENT '区域ID',
+  `orders` varchar(255) NOT NULL DEFAULT '' COMMENT '泳道组ID顺序',
+  `editedDate` datetime NULL COMMENT '编辑时间',
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB;
+CREATE UNIQUE INDEX `uk_account_region` ON `zt_kanbangrouporder`(`account`, `region`);
+CREATE INDEX `idx_region` ON `zt_kanbangrouporder`(`region`);
+
+-- DROP TABLE IF EXISTS `zt_kanbanlaneorder`;
+CREATE TABLE IF NOT EXISTS `zt_kanbanlaneorder` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT COMMENT 'ID',
+  `account` varchar(30) NOT NULL DEFAULT '' COMMENT '用户名',
+  `execution` int unsigned NOT NULL DEFAULT 0 COMMENT '执行ID',
+  `orders` varchar(255) NOT NULL DEFAULT '' COMMENT '泳道ID顺序',
+  `editedDate` datetime NULL COMMENT '编辑时间',
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB;
+CREATE UNIQUE INDEX `uk_account_execution` ON `zt_kanbanlaneorder`(`account`, `execution`);
+CREATE INDEX `idx_execution` ON `zt_kanbanlaneorder`(`execution`);
+
 -- DROP TABLE IF EXISTS `zt_kanbanlane`;
 CREATE TABLE IF NOT EXISTS `zt_kanbanlane` (
   `id` int unsigned NOT NULL AUTO_INCREMENT,
@@ -1256,6 +1290,7 @@ CREATE TABLE IF NOT EXISTS `zt_kanbancolumn` (
   `group` int unsigned NOT NULL DEFAULT 0,
   `name` varchar(255) NOT NULL DEFAULT '',
   `color` char(7) NOT NULL DEFAULT '',
+  `backgroundColor` char(7) NOT NULL DEFAULT '' COMMENT '列背景色',
   `limit` smallint NOT NULL DEFAULT -1,
   `order` int unsigned NOT NULL DEFAULT 0,
   `archived` tinyint unsigned NOT NULL DEFAULT 0,
@@ -1278,50 +1313,6 @@ CREATE TABLE IF NOT EXISTS `zt_lang` (
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
 CREATE UNIQUE INDEX `lang` ON `zt_lang`(`lang`,`module`,`section`,`key`,`vision`);
-
--- DROP TABLE IF EXISTS `zt_log`;
-CREATE TABLE IF NOT EXISTS `zt_log` (
-  `id` int unsigned NOT NULL AUTO_INCREMENT,
-  `objectType` varchar(30) NOT NULL DEFAULT '',
-  `objectID` int unsigned NOT NULL DEFAULT 0,
-  `action` int unsigned NOT NULL DEFAULT 0,
-  `date` datetime DEFAULT NULL,
-  `url` varchar(255) NOT NULL DEFAULT '',
-  `contentType` varchar(30) NOT NULL DEFAULT '',
-  `data` text DEFAULT NULL,
-  `result` text DEFAULT NULL,
-  PRIMARY KEY (`id`)
-) ENGINE=InnoDB;
-CREATE INDEX `objectType` ON `zt_log`(`objectType`);
-CREATE INDEX `obejctID`   ON `zt_log`(`objectID`);
-
--- DROP TABLE IF EXISTS `zt_errorlog`;
-CREATE TABLE IF NOT EXISTS `zt_errorlog` (
-  `md5` char(32) NOT NULL DEFAULT '' COMMENT '错误签名MD5',
-  `file` varchar(255) NOT NULL DEFAULT '' COMMENT '错误文件',
-  `line` int unsigned NOT NULL DEFAULT 0 COMMENT '错误行号',
-  `level` smallint unsigned NOT NULL DEFAULT 0 COMMENT '错误级别',
-  `message` text DEFAULT NULL COMMENT '错误信息',
-  `trace` text DEFAULT NULL COMMENT '错误堆栈',
-  PRIMARY KEY (`md5`)
-) ENGINE=InnoDB COMMENT='错误本体';
-
--- DROP TABLE IF EXISTS `zt_errorlogreq`;
-CREATE TABLE IF NOT EXISTS `zt_errorlogreq` (
-  `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '主键ID',
-  `requestID` varchar(64) NOT NULL DEFAULT '' COMMENT '请求ID',
-  `md5` char(32) NOT NULL DEFAULT '' COMMENT '错误签名MD5',
-  `module` varchar(30) NOT NULL DEFAULT '' COMMENT '模块',
-  `method` varchar(100) NOT NULL DEFAULT '' COMMENT '方法',
-  `account` varchar(30) NOT NULL DEFAULT '' COMMENT '用户账号',
-  `url` varchar(255) NOT NULL DEFAULT '' COMMENT '请求地址',
-  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
-  PRIMARY KEY (`id`)
-) ENGINE=InnoDB COMMENT='错误请求记录';
-CREATE UNIQUE INDEX `uk_requestID_md5` ON `zt_errorlogreq`(`requestID`, `md5`);
-CREATE INDEX `idx_requestID`   ON `zt_errorlogreq`(`requestID`);
-CREATE INDEX `idx_md5`         ON `zt_errorlogreq`(`md5`);
-CREATE INDEX `idx_createdDate` ON `zt_errorlogreq`(`createdDate`);
 
 -- DROP TABLE IF EXISTS `zt_module`;
 CREATE TABLE IF NOT EXISTS `zt_module` (
@@ -1592,6 +1583,7 @@ CREATE TABLE IF NOT EXISTS `zt_projectchange` (
   `type` varchar(30) NOT NULL DEFAULT '' COMMENT '变更类型',
   `deliverable` varchar(255) NOT NULL DEFAULT '' COMMENT '变更对象',
   `deliverableVersion` varchar(255) NOT NULL DEFAULT '' COMMENT '对象版本',
+  `tasks` text DEFAULT NULL COMMENT '关联验收任务',
   `status` varchar(30) NOT NULL DEFAULT '' COMMENT '变更状态',
   `approval`  int unsigned NOT NULL DEFAULT 0 COMMENT '审批流程',
   `reviewResult` varchar(20) NOT NULL DEFAULT '' COMMENT '审批结果',
@@ -1688,21 +1680,172 @@ CREATE INDEX `story` ON `zt_projectstory` (`story`);
 
 -- DROP TABLE IF EXISTS `zt_queue`;
 CREATE TABLE IF NOT EXISTS `zt_queue` (
-  `id` int unsigned NOT NULL AUTO_INCREMENT,
-  `cron` int unsigned NOT NULL DEFAULT 0,
-  `type` varchar(255) NOT NULL DEFAULT '',
-  `command` text DEFAULT NULL,
-  `status` varchar(10) NOT NULL DEFAULT 'wait',
-  `pending` tinyint unsigned NULL DEFAULT NULL,
-  `execId` int unsigned NOT NULL DEFAULT 0,
-  `createdDate` datetime DEFAULT NULL,
-  `startedDate` datetime DEFAULT NULL,
-  `deleted` tinyint unsigned NOT NULL DEFAULT 0,
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '队列任务ID，自增主键',
+  `uuid` char(36) NOT NULL DEFAULT '' COMMENT '队列任务全局唯一标识',
+  `channel` varchar(64) NOT NULL DEFAULT '' COMMENT '任务所属队列通道',
+  `cron` int unsigned NOT NULL DEFAULT 0 COMMENT '关联的定时任务ID，0表示非定时任务',
+  `handler` varchar(128) NOT NULL DEFAULT '' COMMENT '任务处理器标识',
+  `payload` text DEFAULT NULL COMMENT '任务载荷，JSON格式，包含任务类型和命令',
+  `status` varchar(16) NOT NULL DEFAULT 'queued' COMMENT '任务状态：queued待执行，retrying待重试，running执行中，succeeded成功，failed失败，canceled已取消',
+  `priority` smallint NOT NULL DEFAULT 0 COMMENT '任务优先级，数值越大越优先',
+  `attempts` int NOT NULL DEFAULT 0 COMMENT '当前已领取执行次数',
+  `maxAttempts` int NOT NULL DEFAULT 3 COMMENT '最大允许执行次数',
+  `availableDate` datetime DEFAULT NULL COMMENT '任务最早可被领取的时间',
+  `leaseOwner` varchar(128) DEFAULT NULL COMMENT '当前执行租约的持有者标识',
+  `leaseToken` char(36) DEFAULT NULL COMMENT '当前执行租约令牌',
+  `leaseEnd` datetime DEFAULT NULL COMMENT '当前执行租约的到期时间',
+  `heartbeatTime` datetime DEFAULT NULL COMMENT '当前执行租约的心跳时间',
+  `timeoutSeconds` int NOT NULL DEFAULT 60 COMMENT '单次执行超时时间，单位秒',
+  `idempotencyKey` varchar(191) DEFAULT NULL COMMENT '幂等键，用于防止同一计划任务重复入队',
+  `traceID` varchar(64) DEFAULT NULL COMMENT '链路追踪ID',
+  `cancelRequested` tinyint NOT NULL DEFAULT 0 COMMENT '是否请求取消，0否1是',
+  `lastErrorCode` varchar(64) DEFAULT NULL COMMENT '最近一次失败的错误码',
+  `lastError` text DEFAULT NULL COMMENT '最近一次失败的错误信息',
+  `createdBy` varchar(64) NOT NULL DEFAULT '' COMMENT '任务创建者',
+  `createdDate` datetime NOT NULL COMMENT '任务创建时间',
+  `startedDate` datetime DEFAULT NULL COMMENT '首次开始执行时间',
+  `finishedDate` datetime DEFAULT NULL COMMENT '任务最终结束时间',
+  `editedDate` datetime NOT NULL COMMENT '任务最后更新时间',
+  `version` int NOT NULL DEFAULT 1 COMMENT '乐观锁版本号，用于并发领取和结果写入',
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB COMMENT='持久化任务队列表';
+CREATE UNIQUE INDEX `uuid` ON `zt_queue`(`uuid`);
+CREATE UNIQUE INDEX `channel_idempotencyKey` ON `zt_queue`(`channel`, `idempotencyKey`);
+CREATE INDEX `channel_status_availableDate` ON `zt_queue`(`channel`, `status`, `availableDate`, `priority`, `id`);
+CREATE INDEX `status_leaseEnd` ON `zt_queue`(`status`, `leaseEnd`, `id`);
+CREATE INDEX `cron_id` ON `zt_queue`(`cron`, `id`);
+CREATE INDEX `status_createdDate` ON `zt_queue`(`status`, `createdDate`, `id`);
+
+-- DROP TABLE IF EXISTS `zt_queueexec`;
+CREATE TABLE IF NOT EXISTS `zt_queueexec` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '执行记录ID，自增主键',
+  `queueID` bigint unsigned NOT NULL DEFAULT 0 COMMENT '关联的队列任务ID',
+  `attempt` int NOT NULL DEFAULT 0 COMMENT '执行尝试次数',
+  `leaseToken` char(36) NOT NULL DEFAULT '' COMMENT '本次执行使用的租约令牌',
+  `nodeID` varchar(64) DEFAULT NULL COMMENT '执行任务的节点标识',
+  `instanceID` varchar(64) DEFAULT NULL COMMENT '执行实例标识',
+  `workerID` varchar(64) DEFAULT NULL COMMENT '执行进程标识',
+  `startedDate` datetime DEFAULT NULL COMMENT '本次执行开始时间',
+  `finishedDate` datetime DEFAULT NULL COMMENT '本次执行结束时间',
+  `result` varchar(16) NOT NULL DEFAULT '' COMMENT '本次执行结果',
+  `errorCode` varchar(64) DEFAULT NULL COMMENT '本次执行的错误码',
+  `errorMessage` text DEFAULT NULL COMMENT '本次执行的错误信息',
+  `retryAfterSeconds` int NOT NULL DEFAULT 0 COMMENT '失败后延迟重试的秒数',
+  `durationMs` int NOT NULL DEFAULT 0 COMMENT '本次执行耗时，单位毫秒',
+  `outputSummary` text DEFAULT NULL COMMENT '本次执行输出摘要',
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB COMMENT='任务队列执行记录表';
+CREATE INDEX `queueID_attempt` ON `zt_queueexec`(`queueID`, `attempt`);
+
+-- DROP TABLE IF EXISTS `zt_servernode`;
+CREATE TABLE IF NOT EXISTS `zt_servernode` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT COMMENT '节点记录ID，自增主键',
+  `nodeID` varchar(64) NOT NULL DEFAULT '' COMMENT '节点唯一标识，也用于控制类保留节点',
+  `nodeType` varchar(16) NOT NULL DEFAULT 'runtime' COMMENT '节点类型：runtime运行时节点，control控制节点，consumer消费节点',
+  `instanceID` varchar(64) NOT NULL DEFAULT '' COMMENT '节点实例标识',
+  `bootID` varchar(64) NOT NULL DEFAULT '' COMMENT '节点本次启动标识',
+  `tokenHash` char(64) NOT NULL DEFAULT '' COMMENT '租约持有者标识的哈希值',
+  `heartbeatTime` datetime DEFAULT NULL COMMENT '节点最近心跳时间',
+  `state` varchar(16) NOT NULL DEFAULT 'active' COMMENT '节点状态：active活动，stopped停止',
+  `role` varchar(32) NOT NULL DEFAULT '' COMMENT '节点角色：scheduler调度器，consumer消费者，web网页执行，runtime新运行时',
+  `leaderEnd` datetime DEFAULT NULL COMMENT '节点租约或领导权到期时间',
+  `profileVersion` int NOT NULL DEFAULT 0 COMMENT '节点配置版本号',
+  `profileDigest` char(64) NOT NULL DEFAULT '' COMMENT '节点配置摘要',
+  `profileData` mediumtext DEFAULT NULL COMMENT '节点配置数据',
+  `profileTime` datetime DEFAULT NULL COMMENT '节点配置更新时间',
+  `startedDate` datetime DEFAULT NULL COMMENT '节点启动时间',
+  `version` varchar(32) NOT NULL DEFAULT '' COMMENT '节点记录乐观锁版本号',
+  `editedDate` datetime NOT NULL COMMENT '节点记录最后更新时间',
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB COMMENT='服务节点与任务租约表';
+CREATE UNIQUE INDEX `nodeID` ON `zt_servernode`(`nodeID`);
+CREATE INDEX `nodeType_profile` ON `zt_servernode`(`nodeType`, `profileTime`);
+REPLACE INTO `zt_servernode` (`nodeID`, `nodeType`, `tokenHash`, `state`, `role`, `version`, `startedDate`, `editedDate`)
+VALUES
+('__cron_mode__', 'control', '', 'stopped', '', '0', NOW(), NOW()),
+('__runtime_scheduler__', 'control', '', 'stopped', '', '0', NOW(), NOW()),
+('__olap_sync__', 'control', '', 'stopped', '', '0', NOW(), NOW());
+
+-- DROP TABLE IF EXISTS `zt_apitoken`;
+CREATE TABLE IF NOT EXISTS `zt_apitoken` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '主键',
+  `account` varchar(30) NOT NULL DEFAULT '' COMMENT 'Token所属用户账号',
+  `prefix` varchar(11) NOT NULL DEFAULT '' COMMENT 'Token安全前缀，仅用于识别',
+  `hash` char(64) NOT NULL DEFAULT '' COMMENT 'Token SHA-256摘要',
+  `expiresDate` datetime DEFAULT NULL COMMENT '过期时间，NULL表示不自动过期',
+  `revokedDate` datetime DEFAULT NULL COMMENT '撤销时间',
+  `lastUsedDate` datetime DEFAULT NULL COMMENT '最近使用时间',
+  `createdBy` varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
+  `createdDate` datetime NOT NULL COMMENT '创建时间',
+  `version` int unsigned NOT NULL DEFAULT 1 COMMENT '记录版本',
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB COMMENT='长期API Token';
+CREATE UNIQUE INDEX `apitoken_hash` ON `zt_apitoken`(`hash`);
+CREATE INDEX `apitoken_account_revokedDate` ON `zt_apitoken`(`account`, `revokedDate`);
+
+-- DROP TABLE IF EXISTS `zt_olapsync`;
+CREATE TABLE IF NOT EXISTS `zt_olapsync` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '自增主键',
+  `sourceTable` varchar(64) NOT NULL DEFAULT '' COMMENT '同步逻辑表名',
+  `sourceType` varchar(16) NOT NULL DEFAULT 'builtin' COMMENT '来源类型：builtin|workflow',
+  `enabledPolicy` varchar(16) NOT NULL DEFAULT 'disabled' COMMENT '启用策略：core|on_demand|disabled|forbidden',
+  `triggerState` varchar(16) NOT NULL DEFAULT 'absent' COMMENT '触发器状态：absent|requested|installed|removing|error',
+  `triggerNames` text DEFAULT NULL COMMENT '触发器及函数名称 JSON',
+  `schemaVersion` int NOT NULL DEFAULT 1 COMMENT '同步结构版本',
+  `schemaHash` char(64) NOT NULL DEFAULT '' COMMENT '来源表结构哈希',
+  `watermarkID` bigint unsigned NOT NULL DEFAULT 0 COMMENT '增量同步 ID 水位',
+  `activeGeneration` bigint unsigned NOT NULL DEFAULT 0 COMMENT '当前已发布 Manifest 版本',
+  `status` varchar(16) NOT NULL DEFAULT 'idle' COMMENT '同步状态：idle|queued|running|ready|failed',
+  `leaseOwner` varchar(128) DEFAULT NULL COMMENT '当前同步租约持有者',
+  `leaseEnd` datetime DEFAULT NULL COMMENT '同步租约到期时间',
+  `lastErrorCode` varchar(64) DEFAULT NULL COMMENT '最近失败错误码',
+  `lastError` text DEFAULT NULL COMMENT '最近失败错误信息',
+  `lastSuccessAt` datetime DEFAULT NULL COMMENT '最近成功同步时间',
+  `lastFullAt` datetime DEFAULT NULL COMMENT '最近全量同步时间',
+  `editedDate` datetime NOT NULL COMMENT '更新时间',
+  `version` int NOT NULL DEFAULT 1 COMMENT '乐观锁版本号',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
-CREATE INDEX `status_createdDate` ON `zt_queue`(`status`, `createdDate`);
-CREATE INDEX `cron_createdDate` ON `zt_queue`(`cron`, `createdDate`);
-CREATE UNIQUE INDEX `uk_cron_pending` ON `zt_queue`(`cron`, `pending`);
+CREATE UNIQUE INDEX `sourceTable` ON `zt_olapsync`(`sourceTable`);
+
+-- DROP TABLE IF EXISTS `zt_olapsyncrun`;
+CREATE TABLE IF NOT EXISTS `zt_olapsyncrun` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '自增主键',
+  `runID` char(36) NOT NULL DEFAULT '' COMMENT '同步运行唯一标识',
+  `triggerType` varchar(16) NOT NULL DEFAULT 'manual' COMMENT '触发方式：manual|cron',
+  `status` varchar(16) NOT NULL DEFAULT 'queued' COMMENT '运行状态：queued|running|success|failed',
+  `items` text DEFAULT NULL COMMENT '分表执行进度 JSON',
+  `totalTables` int NOT NULL DEFAULT 0 COMMENT '总表数',
+  `completedTables` int NOT NULL DEFAULT 0 COMMENT '已完成表数',
+  `failedTables` int NOT NULL DEFAULT 0 COMMENT '失败表数',
+  `currentTable` varchar(64) NOT NULL DEFAULT '' COMMENT '当前处理表',
+  `currentPhase` varchar(16) NOT NULL DEFAULT '' COMMENT '当前执行阶段',
+  `processedRows` bigint unsigned NOT NULL DEFAULT 0 COMMENT '已处理行数',
+  `errorCode` varchar(64) DEFAULT NULL COMMENT '失败错误码',
+  `errorMessage` text DEFAULT NULL COMMENT '失败错误信息',
+  `startedBy` varchar(30) NOT NULL DEFAULT '' COMMENT '触发人',
+  `nodeID` varchar(64) NOT NULL DEFAULT '' COMMENT '执行节点标识',
+  `startedDate` datetime DEFAULT NULL COMMENT '开始时间',
+  `finishedDate` datetime DEFAULT NULL COMMENT '结束时间',
+  `createdDate` datetime NOT NULL COMMENT '创建时间',
+  `editedDate` datetime NOT NULL COMMENT '更新时间',
+  `version` int NOT NULL DEFAULT 1 COMMENT '乐观锁版本号',
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB;
+CREATE UNIQUE INDEX `runID`       ON `zt_olapsyncrun`(`runID`);
+CREATE INDEX `status_createdDate` ON `zt_olapsyncrun`(`status`, `createdDate`);
+
+-- DROP TABLE IF EXISTS `zt_olapchange`;
+CREATE TABLE IF NOT EXISTS `zt_olapchange` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '自增主键',
+  `captureEpoch` bigint unsigned NOT NULL DEFAULT 0 COMMENT '捕获周期',
+  `sourceTable` varchar(64) NOT NULL DEFAULT '' COMMENT '同步逻辑表名',
+  `sourceID` bigint unsigned NOT NULL DEFAULT 0 COMMENT '业务行主键',
+  `operation` char(1) NOT NULL DEFAULT '' COMMENT '操作：U更新，D删除',
+  `createdAt` datetime NOT NULL COMMENT '记录创建时间',
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB COMMENT='OLAP更新删除变更队列';
+CREATE INDEX `capture_source_id` ON `zt_olapchange`(`captureEpoch`, `sourceTable`, `id`);
 
 -- DROP TABLE IF EXISTS `zt_relation`;
 CREATE TABLE IF NOT EXISTS `zt_relation` (
@@ -1717,12 +1860,21 @@ CREATE TABLE IF NOT EXISTS `zt_relation` (
   `BType` varchar(30) NOT NULL DEFAULT '',
   `BID` int unsigned NOT NULL DEFAULT 0,
   `BVersion` smallint unsigned NOT NULL DEFAULT 1,
+  `system` tinyint unsigned DEFAULT NULL COMMENT '是否为系统自动创建的重复关联关系',
   `extra` varchar(30) NOT NULL DEFAULT '',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
 CREATE UNIQUE INDEX `relation` ON `zt_relation`(`product`,`relation`,`AType`,`BType`, `AID`, `BID`);
 CREATE INDEX `AID` ON `zt_relation` (`AType`, `AID`);
 CREATE INDEX `BID` ON `zt_relation` (`BType`, `BID`);
+
+-- DROP TABLE IF EXISTS `zt_relationexternaldata`;
+CREATE TABLE IF NOT EXISTS `zt_relationexternaldata` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT,
+  `name` varchar(255) NOT NULL DEFAULT '',
+  `content` text DEFAULT NULL COMMENT '外部系统数据内容',
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB;
 
 -- DROP TABLE IF EXISTS `zt_release`;
 CREATE TABLE IF NOT EXISTS `zt_release` (
@@ -2271,9 +2423,10 @@ CREATE TABLE IF NOT EXISTS `zt_testrun` (
   `lastRunDate` datetime DEFAULT NULL,
   `lastRunResult` varchar(30) NOT NULL DEFAULT '',
   `status` varchar(30) NOT NULL DEFAULT '',
+  `order` int unsigned NOT NULL DEFAULT 0 COMMENT '顺序',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
-CREATE UNIQUE INDEX `task` ON `zt_testrun`(`task`,`case`);
+CREATE UNIQUE INDEX `task`    ON `zt_testrun`(`task`,`case`);
 
 -- DROP TABLE IF EXISTS `zt_testsuite`;
 CREATE TABLE IF NOT EXISTS `zt_testsuite` (
@@ -2530,27 +2683,29 @@ CREATE TABLE IF NOT EXISTS `zt_webhook` (
 ) ENGINE=InnoDB;
 
 REPLACE INTO `zt_cron` (`m`, `h`, `dom`, `mon`, `dow`, `command`, `remark`, `type`, `buildin`, `status`, `lastTime`, `timeout`) VALUES
-('*',   '*',  '*', '*', '*', '',                                                         '监控定时任务',       'zentao', 1, 'normal', NULL, 300),
-('0',   '*',  '*', '*', '*', 'moduleName=metric&methodName=updateDashboardMetricLib',    '计算仪表盘数据',     'zentao', 1, 'normal', NULL, 3600),
-('*/1', '*',  '*', '*', '*', 'moduleName=mail&methodName=asyncSend',                     '异步发信',           'zentao', 1, 'normal', NULL, 300),
-('*/1', '*',  '*', '*', '*', 'moduleName=webhook&methodName=asyncSend',                  '异步发送Webhook',    'zentao', 1, 'normal', NULL, 300),
-('*/5', '*',  '*', '*', '*', 'moduleName=admin&methodName=deleteLog',                    '删除过期日志',       'zentao', 1, 'normal', NULL, 300),
-('*/5', '*',  '*', '*', '*', 'moduleName=errorlog&methodName=deleteLog',                 '删除过期错误日志',   'zentao', 1, 'normal', NULL, 300),
-('*/5', '*',  '*', '*', '*', 'moduleName=program&methodName=refreshStats',               '刷新项目集统计数据', 'zentao', 1, 'normal', NULL, 300),
-('*/5', '*',  '*', '*', '*', 'moduleName=product&methodName=refreshStats',               '刷新产品统计数据',   'zentao', 1, 'normal', NULL, 300),
-('0',   '0',  '*', '*', '*', 'moduleName=weekly&methodName=createCycleReport',           '定时生成报告',       'zentao', 1, 'normal', NULL, 300),
-('30',  '0',  '*', '*', '*', 'moduleName=backup&methodName=backup',                      '备份数据和附件',     'zentao', 1, 'normal', NULL, 3600),
-('0',   '1',  '*', '*', '*', 'moduleName=todo&methodName=createCycle',                   '生成周期性待办',     'zentao', 1, 'normal', NULL, 300),
-('30',  '1',  '*', '*', '*', 'moduleName=metric&methodName=updateMetricLib',             '计算度量数据',       'zentao', 1, 'normal', NULL, 7200),
-('30',  '7',  '*', '*', '*', 'moduleName=effort&methodName=remindNotRecord',             '提醒录入日志',       'zentao', 1, 'stop',   NULL, 300),
-('0',   '8',  '*', '*', '*', 'moduleName=report&methodName=remind',                      '每日任务提醒',       'zentao', 1, 'normal', NULL, 300),
-('30',  '23', '*', '*', '*', 'moduleName=execution&methodName=computeTaskEffort',        '计算任务剩余工时',   'zentao', 1, 'normal', NULL, 300),
-('40',  '23', '*', '*', '*', 'moduleName=execution&methodName=computeburn',              '更新燃尽图',         'zentao', 1, 'normal', NULL, 300),
-('50',  '23', '*', '*', '*', 'moduleName=execution&methodName=computecfd',               '更新累积流图',       'zentao', 1, 'normal', NULL, 300),
-('2',   '2',  '*', '*', '*', 'moduleName=auditplan&methodName=ajaxCreateCycleAuditplan', '生成周期性活动检查', 'zentao', 1, 'normal', NULL, 300),
-('*/5', '*',  '*', '*', '*', 'moduleName=zai&methodName=syncVectorization',              '自动同步向量化数据', 'zentao', 1, 'normal', NULL, 300),
-('*/5', '*',  '*', '*', '*', 'moduleName=ai&methodName=runTimerAgents',                  '执行定时智能体',     'zentao', 1, 'normal', NULL, 300),
-('*/1', '*',  '*', '*', '*', 'moduleName=aitask&methodName=exec',                        '执行数字人任务',     'zentao', 1, 'normal', NULL, 300);
+('*',   '*',  '*', '*', '*', '',                                                         '监控定时任务',         'zentao', 1, 'normal', NULL, 300),
+('0',   '*',  '*', '*', '*', 'moduleName=metric&methodName=updateDashboardMetricLib',    '计算仪表盘数据',       'zentao', 1, 'normal', NULL, 3600),
+('*/1', '*',  '*', '*', '*', 'moduleName=mail&methodName=asyncSend',                     '异步发信',             'zentao', 1, 'normal', NULL, 300),
+('*/1', '*',  '*', '*', '*', 'moduleName=webhook&methodName=asyncSend',                  '异步发送Webhook',      'zentao', 1, 'normal', NULL, 300),
+('*/5', '*',  '*', '*', '*', 'moduleName=syslog&methodName=deleteExpired',               '删除过期日志',         'zentao', 1, 'normal', NULL, 300),
+('*/5', '*',  '*', '*', '*', 'moduleName=program&methodName=refreshStats',               '刷新项目集统计数据',   'zentao', 1, 'normal', NULL, 300),
+('*/5', '*',  '*', '*', '*', 'moduleName=product&methodName=refreshStats',               '刷新产品统计数据',     'zentao', 1, 'normal', NULL, 300),
+('0',   '0',  '*', '*', '*', 'moduleName=weekly&methodName=createCycleReport',           '定时生成报告',         'zentao', 1, 'normal', NULL, 300),
+('30',  '0',  '*', '*', '*', 'moduleName=backup&methodName=backup',                      '备份数据和附件',       'zentao', 1, 'normal', NULL, 3600),
+('30',  '*',  '*', '*', '*', 'moduleName=cron&methodName=pruneQueueHistory',             '清理定时任务执行历史', 'zentao', 1, 'normal', NULL, 300),
+('0',   '1',  '*', '*', '*', 'moduleName=todo&methodName=createCycle',                   '生成周期性待办',       'zentao', 1, 'normal', NULL, 300),
+('30',  '1',  '*', '*', '*', 'moduleName=metric&methodName=updateMetricLib',             '计算度量数据',         'zentao', 1, 'normal', NULL, 7200),
+('30',  '7',  '*', '*', '*', 'moduleName=effort&methodName=remindNotRecord',             '提醒录入日志',         'zentao', 1, 'stop',   NULL, 300),
+('0',   '8',  '*', '*', '*', 'moduleName=report&methodName=remind',                      '每日任务提醒',         'zentao', 1, 'normal', NULL, 300),
+('30',  '23', '*', '*', '*', 'moduleName=execution&methodName=computeTaskEffort',        '计算任务剩余工时',     'zentao', 1, 'normal', NULL, 300),
+('40',  '23', '*', '*', '*', 'moduleName=execution&methodName=computeburn',              '更新燃尽图',           'zentao', 1, 'normal', NULL, 300),
+('50',  '23', '*', '*', '*', 'moduleName=execution&methodName=computecfd',               '更新累积流图',         'zentao', 1, 'normal', NULL, 300),
+('2',   '2',  '*', '*', '*', 'moduleName=auditplan&methodName=ajaxCreateCycleAuditplan', '生成周期性活动检查',   'zentao', 1, 'normal', NULL, 300),
+('*/5', '*',  '*', '*', '*', 'moduleName=zai&methodName=syncVectorization',              '自动同步向量化数据',   'zentao', 1, 'normal', NULL, 300),
+('*/5', '*',  '*', '*', '*', 'moduleName=ai&methodName=runTimerAgents',                  '执行定时智能体',       'zentao', 1, 'normal', NULL, 300),
+('*/5', '*',  '*', '*', '*', 'moduleName=bi&methodName=syncData',                        '同步BI分析数据',       'zentao', 1, 'normal', NULL, 7200),
+('*/1', '*',  '*', '*', '*', 'moduleName=aitask&methodName=exec',                        '执行数字人任务',       'zentao', 1, 'normal', NULL, 300),
+('0',   '*',  '*', '*', '*', 'moduleName=approval&methodName=checkTimeout',              '审批超时自动拒绝',     'zentao', 1, 'normal', NULL, 300);
 
 REPLACE INTO `zt_group` (`vision`, `name`, `role`, `desc`) VALUES
 ('rnd',  'ADMIN',          'admin',          'for administrator'),
@@ -2747,6 +2902,7 @@ CREATE TABLE IF NOT EXISTS `zt_ticket` (
   `estimate` decimal(10,2) unsigned NOT NULL DEFAULT 0.00,
   `left` decimal(10,2) unsigned NOT NULL DEFAULT 0.00,
   `status` varchar(30) NOT NULL DEFAULT '',
+  `subStatus` varchar(30) NOT NULL DEFAULT '',
   `openedBy` varchar(30) NOT NULL DEFAULT '',
   `openedDate` datetime DEFAULT NULL,
   `activatedCount` int unsigned NOT NULL DEFAULT 0,
@@ -3227,6 +3383,9 @@ REPLACE INTO `zt_grouppriv` (`group`, `module`, `method`) VALUES
 (1, 'activity', 'view'),
 (1, 'admin', 'checkDB'),
 (1, 'admin', 'checkWeak'),
+(1, 'admin', 'olap'),
+(1, 'admin', 'ajaxOlapStatus'),
+(1, 'admin', 'ajaxOlapRebuild'),
 (1, 'admin', 'index'),
 (1, 'admin', 'register'),
 (1, 'admin', 'safe'),
@@ -3475,7 +3634,6 @@ REPLACE INTO `zt_grouppriv` (`group`, `module`, `method`) VALUES
 (1, 'caselib', 'showImport'),
 (1, 'caselib', 'view'),
 (1, 'caselib', 'viewCase'),
-(1, 'ci', 'checkCompileStatus'),
 (1, 'ci', 'commitResult'),
 (1, 'classify', 'browse'),
 (1, 'cm', 'browse'),
@@ -3679,6 +3837,7 @@ REPLACE INTO `zt_grouppriv` (`group`, `module`, `method`) VALUES
 (1, 'execution', 'treeTask'),
 (1, 'execution', 'unbindWhitelist'),
 (1, 'execution', 'unlinkMember'),
+(1, 'execution', 'batchUnlinkMember'),
 (1, 'execution', 'unlinkStory'),
 (1, 'execution', 'updateOrder'),
 (1, 'execution', 'view'),
@@ -3929,6 +4088,7 @@ REPLACE INTO `zt_grouppriv` (`group`, `module`, `method`) VALUES
 (1, 'my', 'effort'),
 (1, 'my', 'execution'),
 (1, 'my', 'index'),
+(1, 'my', 'trash'),
 (1, 'my', 'issue'),
 (1, 'my', 'manageContacts'),
 (1, 'my', 'meeting'),
@@ -4023,6 +4183,7 @@ REPLACE INTO `zt_grouppriv` (`group`, `module`, `method`) VALUES
 (1, 'pivot', 'create'),
 (1, 'pivot', 'delete'),
 (1, 'pivot', 'design'),
+(1, 'pivot', 'drillModal'),
 (1, 'pivot', 'edit'),
 (1, 'pivot', 'export'),
 (1, 'pivot', 'preview'),
@@ -4034,6 +4195,7 @@ REPLACE INTO `zt_grouppriv` (`group`, `module`, `method`) VALUES
 (1, 'pivot', 'roadmap'),
 (1, 'pivot', 'storyLinkedBug'),
 (1, 'pivot', 'testcase'),
+(1, 'pivot', 'versions'),
 (1, 'pivot', 'workAssignSummary'),
 (1, 'pivot', 'workload'),
 (1, 'pivot', 'workSummary'),
@@ -4139,6 +4301,7 @@ REPLACE INTO `zt_grouppriv` (`group`, `module`, `method`) VALUES
 (1, 'project', 'testtask'),
 (1, 'project', 'unbindWhitelist'),
 (1, 'project', 'unlinkMember'),
+(1, 'project', 'batchUnlinkMember'),
 (1, 'project', 'updateOrder'),
 (1, 'project', 'view'),
 (1, 'project', 'whitelist'),
@@ -4408,6 +4571,7 @@ REPLACE INTO `zt_grouppriv` (`group`, `module`, `method`) VALUES
 (1, 'task', 'import'),
 (1, 'task', 'pause'),
 (1, 'task', 'recordWorkhour'),
+(1, 'task', 'batchRecordWorkhour'),
 (1, 'task', 'report'),
 (1, 'task', 'restart'),
 (1, 'task', 'showImport'),
@@ -5076,6 +5240,7 @@ REPLACE INTO `zt_grouppriv` (`group`, `module`, `method`) VALUES
 (2, 'my', 'effort'),
 (2, 'my', 'execution'),
 (2, 'my', 'index'),
+(2, 'my', 'trash'),
 (2, 'my', 'issue'),
 (2, 'my', 'manageContacts'),
 (2, 'my', 'meeting'),
@@ -5161,6 +5326,7 @@ REPLACE INTO `zt_grouppriv` (`group`, `module`, `method`) VALUES
 (2, 'pivot', 'bugSummary'),
 (2, 'pivot', 'build'),
 (2, 'pivot', 'casesrun'),
+(2, 'pivot', 'drillModal'),
 (2, 'pivot', 'preview'),
 (2, 'pivot', 'productSummary'),
 (2, 'pivot', 'projectDeviation'),
@@ -5331,6 +5497,7 @@ REPLACE INTO `zt_grouppriv` (`group`, `module`, `method`) VALUES
 (2, 'task', 'import'),
 (2, 'task', 'pause'),
 (2, 'task', 'recordWorkhour'),
+(2, 'task', 'batchRecordWorkhour'),
 (2, 'task', 'report'),
 (2, 'task', 'restart'),
 (2, 'task', 'showImport'),
@@ -5725,6 +5892,7 @@ REPLACE INTO `zt_grouppriv` (`group`, `module`, `method`) VALUES
 (3, 'my', 'effort'),
 (3, 'my', 'execution'),
 (3, 'my', 'index'),
+(3, 'my', 'trash'),
 (3, 'my', 'issue'),
 (3, 'my', 'manageContacts'),
 (3, 'my', 'meeting'),
@@ -5809,6 +5977,7 @@ REPLACE INTO `zt_grouppriv` (`group`, `module`, `method`) VALUES
 (3, 'pivot', 'bugSummary'),
 (3, 'pivot', 'build'),
 (3, 'pivot', 'casesrun'),
+(3, 'pivot', 'drillModal'),
 (3, 'pivot', 'preview'),
 (3, 'pivot', 'productSummary'),
 (3, 'pivot', 'projectDeviation'),
@@ -5960,6 +6129,7 @@ REPLACE INTO `zt_grouppriv` (`group`, `module`, `method`) VALUES
 (3, 'task', 'finish'),
 (3, 'task', 'pause'),
 (3, 'task', 'recordWorkhour'),
+(3, 'task', 'batchRecordWorkhour'),
 (3, 'task', 'report'),
 (3, 'task', 'restart'),
 (3, 'task', 'start'),
@@ -6228,7 +6398,6 @@ REPLACE INTO `zt_grouppriv` (`group`, `module`, `method`) VALUES
 (4, 'caselib', 'showImport'),
 (4, 'caselib', 'view'),
 (4, 'caselib', 'viewCase'),
-(4, 'ci', 'checkCompileStatus'),
 (4, 'ci', 'commitResult'),
 (4, 'classify', 'browse'),
 (4, 'cm', 'browse'),
@@ -6373,6 +6542,7 @@ REPLACE INTO `zt_grouppriv` (`group`, `module`, `method`) VALUES
 (4, 'execution', 'treeTask'),
 (4, 'execution', 'unbindWhitelist'),
 (4, 'execution', 'unlinkMember'),
+(4, 'execution', 'batchUnlinkMember'),
 (4, 'execution', 'unlinkStory'),
 (4, 'execution', 'updateOrder'),
 (4, 'execution', 'view'),
@@ -6489,6 +6659,7 @@ REPLACE INTO `zt_grouppriv` (`group`, `module`, `method`) VALUES
 (4, 'my', 'effort'),
 (4, 'my', 'execution'),
 (4, 'my', 'index'),
+(4, 'my', 'trash'),
 (4, 'my', 'issue'),
 (4, 'my', 'manageContacts'),
 (4, 'my', 'meeting'),
@@ -6583,6 +6754,7 @@ REPLACE INTO `zt_grouppriv` (`group`, `module`, `method`) VALUES
 (4, 'pivot', 'create'),
 (4, 'pivot', 'delete'),
 (4, 'pivot', 'design'),
+(4, 'pivot', 'drillModal'),
 (4, 'pivot', 'edit'),
 (4, 'pivot', 'export'),
 (4, 'pivot', 'preview'),
@@ -6594,6 +6766,7 @@ REPLACE INTO `zt_grouppriv` (`group`, `module`, `method`) VALUES
 (4, 'pivot', 'roadmap'),
 (4, 'pivot', 'storyLinkedBug'),
 (4, 'pivot', 'testcase'),
+(4, 'pivot', 'versions'),
 (4, 'pivot', 'workAssignSummary'),
 (4, 'pivot', 'workload'),
 (4, 'pivot', 'workSummary'),
@@ -6691,6 +6864,7 @@ REPLACE INTO `zt_grouppriv` (`group`, `module`, `method`) VALUES
 (4, 'project', 'testtask'),
 (4, 'project', 'unbindWhitelist'),
 (4, 'project', 'unlinkMember'),
+(4, 'project', 'batchUnlinkMember'),
 (4, 'project', 'updateOrder'),
 (4, 'project', 'view'),
 (4, 'project', 'whitelist'),
@@ -6916,6 +7090,7 @@ REPLACE INTO `zt_grouppriv` (`group`, `module`, `method`) VALUES
 (4, 'task', 'import'),
 (4, 'task', 'pause'),
 (4, 'task', 'recordWorkhour'),
+(4, 'task', 'batchRecordWorkhour'),
 (4, 'task', 'report'),
 (4, 'task', 'restart'),
 (4, 'task', 'showImport'),
@@ -7375,6 +7550,7 @@ REPLACE INTO `zt_grouppriv` (`group`, `module`, `method`) VALUES
 (5, 'execution', 'treeTask'),
 (5, 'execution', 'unbindWhitelist'),
 (5, 'execution', 'unlinkMember'),
+(5, 'execution', 'batchUnlinkMember'),
 (5, 'execution', 'unlinkStory'),
 (5, 'execution', 'updateOrder'),
 (5, 'execution', 'view'),
@@ -7488,6 +7664,7 @@ REPLACE INTO `zt_grouppriv` (`group`, `module`, `method`) VALUES
 (5, 'my', 'effort'),
 (5, 'my', 'execution'),
 (5, 'my', 'index'),
+(5, 'my', 'trash'),
 (5, 'my', 'issue'),
 (5, 'my', 'manageContacts'),
 (5, 'my', 'meeting'),
@@ -7578,6 +7755,7 @@ REPLACE INTO `zt_grouppriv` (`group`, `module`, `method`) VALUES
 (5, 'pivot', 'bugSummary'),
 (5, 'pivot', 'build'),
 (5, 'pivot', 'casesrun'),
+(5, 'pivot', 'drillModal'),
 (5, 'pivot', 'export'),
 (5, 'pivot', 'preview'),
 (5, 'pivot', 'productSummary'),
@@ -7688,6 +7866,7 @@ REPLACE INTO `zt_grouppriv` (`group`, `module`, `method`) VALUES
 (5, 'project', 'testtask'),
 (5, 'project', 'unbindWhitelist'),
 (5, 'project', 'unlinkMember'),
+(5, 'project', 'batchUnlinkMember'),
 (5, 'project', 'updateOrder'),
 (5, 'project', 'view'),
 (5, 'project', 'whitelist'),
@@ -7921,6 +8100,7 @@ REPLACE INTO `zt_grouppriv` (`group`, `module`, `method`) VALUES
 (5, 'task', 'import'),
 (5, 'task', 'pause'),
 (5, 'task', 'recordWorkhour'),
+(5, 'task', 'batchRecordWorkhour'),
 (5, 'task', 'report'),
 (5, 'task', 'restart'),
 (5, 'task', 'showImport'),
@@ -8268,6 +8448,7 @@ REPLACE INTO `zt_grouppriv` (`group`, `module`, `method`) VALUES
 (6, 'execution', 'treeTask'),
 (6, 'execution', 'unbindWhitelist'),
 (6, 'execution', 'unlinkMember'),
+(6, 'execution', 'batchUnlinkMember'),
 (6, 'execution', 'unlinkStory'),
 (6, 'execution', 'updateOrder'),
 (6, 'execution', 'view'),
@@ -8354,6 +8535,7 @@ REPLACE INTO `zt_grouppriv` (`group`, `module`, `method`) VALUES
 (6, 'my', 'effort'),
 (6, 'my', 'execution'),
 (6, 'my', 'index'),
+(6, 'my', 'trash'),
 (6, 'my', 'issue'),
 (6, 'my', 'manageContacts'),
 (6, 'my', 'meeting'),
@@ -8442,6 +8624,7 @@ REPLACE INTO `zt_grouppriv` (`group`, `module`, `method`) VALUES
 (6, 'pivot', 'bugSummary'),
 (6, 'pivot', 'build'),
 (6, 'pivot', 'casesrun'),
+(6, 'pivot', 'drillModal'),
 (6, 'pivot', 'preview'),
 (6, 'pivot', 'productSummary'),
 (6, 'pivot', 'projectDeviation'),
@@ -8525,6 +8708,7 @@ REPLACE INTO `zt_grouppriv` (`group`, `module`, `method`) VALUES
 (6, 'project', 'testtask'),
 (6, 'project', 'unbindWhitelist'),
 (6, 'project', 'unlinkMember'),
+(6, 'project', 'batchUnlinkMember'),
 (6, 'project', 'updateOrder'),
 (6, 'project', 'view'),
 (6, 'project', 'whitelist'),
@@ -8676,6 +8860,7 @@ REPLACE INTO `zt_grouppriv` (`group`, `module`, `method`) VALUES
 (6, 'task', 'finish'),
 (6, 'task', 'pause'),
 (6, 'task', 'recordWorkhour'),
+(6, 'task', 'batchRecordWorkhour'),
 (6, 'task', 'report'),
 (6, 'task', 'restart'),
 (6, 'task', 'start'),
@@ -9112,6 +9297,7 @@ REPLACE INTO `zt_grouppriv` (`group`, `module`, `method`) VALUES
 (7, 'my', 'effort'),
 (7, 'my', 'execution'),
 (7, 'my', 'index'),
+(7, 'my', 'trash'),
 (7, 'my', 'issue'),
 (7, 'my', 'manageContacts'),
 (7, 'my', 'meeting'),
@@ -9202,6 +9388,7 @@ REPLACE INTO `zt_grouppriv` (`group`, `module`, `method`) VALUES
 (7, 'pivot', 'bugSummary'),
 (7, 'pivot', 'build'),
 (7, 'pivot', 'casesrun'),
+(7, 'pivot', 'drillModal'),
 (7, 'pivot', 'export'),
 (7, 'pivot', 'preview'),
 (7, 'pivot', 'productSummary'),
@@ -9502,6 +9689,7 @@ REPLACE INTO `zt_grouppriv` (`group`, `module`, `method`) VALUES
 (7, 'task', 'finish'),
 (7, 'task', 'pause'),
 (7, 'task', 'recordWorkhour'),
+(7, 'task', 'batchRecordWorkhour'),
 (7, 'task', 'report'),
 (7, 'task', 'restart'),
 (7, 'task', 'start'),
@@ -9730,7 +9918,6 @@ REPLACE INTO `zt_grouppriv` (`group`, `module`, `method`) VALUES
 (8, 'caselib', 'showImport'),
 (8, 'caselib', 'view'),
 (8, 'caselib', 'viewCase'),
-(8, 'ci', 'checkCompileStatus'),
 (8, 'ci', 'commitResult'),
 (8, 'classify', 'browse'),
 (8, 'cm', 'browse'),
@@ -9911,6 +10098,7 @@ REPLACE INTO `zt_grouppriv` (`group`, `module`, `method`) VALUES
 (8, 'my', 'effort'),
 (8, 'my', 'execution'),
 (8, 'my', 'index'),
+(8, 'my', 'trash'),
 (8, 'my', 'issue'),
 (8, 'my', 'manageContacts'),
 (8, 'my', 'meeting'),
@@ -9995,6 +10183,7 @@ REPLACE INTO `zt_grouppriv` (`group`, `module`, `method`) VALUES
 (8, 'pivot', 'bugSummary'),
 (8, 'pivot', 'build'),
 (8, 'pivot', 'casesrun'),
+(8, 'pivot', 'drillModal'),
 (8, 'pivot', 'preview'),
 (8, 'pivot', 'productSummary'),
 (8, 'pivot', 'projectDeviation'),
@@ -10184,6 +10373,7 @@ REPLACE INTO `zt_grouppriv` (`group`, `module`, `method`) VALUES
 (8, 'task', 'finish'),
 (8, 'task', 'pause'),
 (8, 'task', 'recordWorkhour'),
+(8, 'task', 'batchRecordWorkhour'),
 (8, 'task', 'report'),
 (8, 'task', 'restart'),
 (8, 'task', 'start'),
@@ -10708,6 +10898,7 @@ REPLACE INTO `zt_grouppriv` (`group`, `module`, `method`) VALUES
 (9, 'my', 'effort'),
 (9, 'my', 'execution'),
 (9, 'my', 'index'),
+(9, 'my', 'trash'),
 (9, 'my', 'issue'),
 (9, 'my', 'manageContacts'),
 (9, 'my', 'meeting'),
@@ -10795,6 +10986,7 @@ REPLACE INTO `zt_grouppriv` (`group`, `module`, `method`) VALUES
 (9, 'pivot', 'bugSummary'),
 (9, 'pivot', 'build'),
 (9, 'pivot', 'casesrun'),
+(9, 'pivot', 'drillModal'),
 (9, 'pivot', 'export'),
 (9, 'pivot', 'preview'),
 (9, 'pivot', 'productSummary'),
@@ -10878,6 +11070,7 @@ REPLACE INTO `zt_grouppriv` (`group`, `module`, `method`) VALUES
 (9, 'project', 'testtask'),
 (9, 'project', 'unbindWhitelist'),
 (9, 'project', 'unlinkMember'),
+(9, 'project', 'batchUnlinkMember'),
 (9, 'project', 'updateOrder'),
 (9, 'project', 'view'),
 (9, 'project', 'whitelist'),
@@ -11018,6 +11211,7 @@ REPLACE INTO `zt_grouppriv` (`group`, `module`, `method`) VALUES
 (9, 'task', 'finish'),
 (9, 'task', 'pause'),
 (9, 'task', 'recordWorkhour'),
+(9, 'task', 'batchRecordWorkhour'),
 (9, 'task', 'report'),
 (9, 'task', 'restart'),
 (9, 'task', 'start'),
@@ -11296,6 +11490,7 @@ REPLACE INTO `zt_grouppriv` (`group`, `module`, `method`) VALUES
 (10, 'my', 'effort'),
 (10, 'my', 'execution'),
 (10, 'my', 'index'),
+(10, 'my', 'trash'),
 (10, 'my', 'issue'),
 (10, 'my', 'manageContacts'),
 (10, 'my', 'meeting'),
@@ -11363,6 +11558,7 @@ REPLACE INTO `zt_grouppriv` (`group`, `module`, `method`) VALUES
 (10, 'pivot', 'bugSummary'),
 (10, 'pivot', 'build'),
 (10, 'pivot', 'casesrun'),
+(10, 'pivot', 'drillModal'),
 (10, 'pivot', 'export'),
 (10, 'pivot', 'preview'),
 (10, 'pivot', 'productSummary'),
@@ -11493,6 +11689,7 @@ REPLACE INTO `zt_grouppriv` (`group`, `module`, `method`) VALUES
 (10, 'task', 'finish'),
 (10, 'task', 'pause'),
 (10, 'task', 'recordWorkhour'),
+(10, 'task', 'batchRecordWorkhour'),
 (10, 'task', 'report'),
 (10, 'task', 'restart'),
 (10, 'task', 'start'),
@@ -11771,6 +11968,7 @@ REPLACE INTO `zt_grouppriv` (`group`, `module`, `method`) VALUES
 (11, 'my', 'effort'),
 (11, 'my', 'execution'),
 (11, 'my', 'index'),
+(11, 'my', 'trash'),
 (11, 'my', 'issue'),
 (11, 'my', 'manageContacts'),
 (11, 'my', 'meeting'),
@@ -11834,6 +12032,7 @@ REPLACE INTO `zt_grouppriv` (`group`, `module`, `method`) VALUES
 (11, 'pivot', 'bugSummary'),
 (11, 'pivot', 'build'),
 (11, 'pivot', 'casesrun'),
+(11, 'pivot', 'drillModal'),
 (11, 'pivot', 'preview'),
 (11, 'pivot', 'productSummary'),
 (11, 'pivot', 'projectDeviation'),
@@ -11973,6 +12172,7 @@ REPLACE INTO `zt_grouppriv` (`group`, `module`, `method`) VALUES
 (11, 'task', 'finish'),
 (11, 'task', 'pause'),
 (11, 'task', 'recordWorkhour'),
+(11, 'task', 'batchRecordWorkhour'),
 (11, 'task', 'report'),
 (11, 'task', 'restart'),
 (11, 'task', 'start'),
@@ -12201,6 +12401,7 @@ REPLACE INTO `zt_grouppriv` (`group`, `module`, `method`) VALUES
 (17, 'my', 'dynamic'),
 (17, 'my', 'editProfile'),
 (17, 'my', 'index'),
+(17, 'my', 'trash'),
 (17, 'my', 'profile'),
 (17, 'my', 'team'),
 (17, 'my', 'todo'),
@@ -12399,6 +12600,7 @@ REPLACE INTO `zt_grouppriv` (`group`, `module`, `method`) VALUES
 (18, 'my', 'dynamic'),
 (18, 'my', 'editProfile'),
 (18, 'my', 'index'),
+(18, 'my', 'trash'),
 (18, 'my', 'profile'),
 (18, 'my', 'team'),
 (18, 'my', 'todo'),
@@ -12561,6 +12763,7 @@ REPLACE INTO `zt_grouppriv` (`group`, `module`, `method`) VALUES
 (19, 'my', 'dynamic'),
 (19, 'my', 'editProfile'),
 (19, 'my', 'index'),
+(19, 'my', 'trash'),
 (19, 'my', 'profile'),
 (19, 'my', 'team'),
 (19, 'my', 'todo'),
@@ -12794,6 +12997,7 @@ REPLACE INTO `zt_grouppriv` (`group`, `module`, `method`) VALUES
 (20, 'my', 'dynamic'),
 (20, 'my', 'editProfile'),
 (20, 'my', 'index'),
+(20, 'my', 'trash'),
 (20, 'my', 'profile'),
 (20, 'my', 'team'),
 (20, 'my', 'todo'),
@@ -12934,6 +13138,11 @@ REPLACE INTO `zt_grouppriv` (`group`, `module`, `method`) VALUES
 (21, 'codescan', 'editTrigger'),
 (21, 'codescan', 'exec'),
 (21, 'codescan', 'ignoreIssue'),
+(21, 'codescan', 'resolveIssue'),
+(21, 'codescan', 'closeIssue'),
+(21, 'codescan', 'resolveManualIssue'),
+(21, 'codescan', 'closeManualIssue'),
+(21, 'codescan', 'manualIssueView'),
 (21, 'codescan', 'issue'),
 (21, 'codescan', 'issueView'),
 (21, 'codescan', 'linkrule'),
@@ -13049,9 +13258,14 @@ REPLACE INTO `zt_grouppriv` (`group`, `module`, `method`) VALUES
 (21, 'runner', 'create'),
 (21, 'runner', 'edit'),
 (21, 'runner', 'delete'),
+(21, 'variable', 'browse'),
+(21, 'variable', 'create'),
+(21, 'variable', 'edit'),
+(21, 'variable', 'delete'),
 (22, 'codescan', 'browse'),
 (22, 'codescan', 'issue'),
 (22, 'codescan', 'issueView'),
+(22, 'codescan', 'manualIssueView'),
 (22, 'codescan', 'overview'),
 (22, 'codescan', 'plan'),
 (22, 'codescan', 'planView'),
@@ -13096,6 +13310,7 @@ REPLACE INTO `zt_grouppriv` (`group`, `module`, `method`) VALUES
 (22, 'artifact', 'browse'),
 (22, 'provider', 'browse'),
 (22, 'runner', 'browse'),
+(22, 'variable', 'browse'),
 (23, 'artifact', 'browse'),
 (23, 'artifact', 'createDir'),
 (23, 'artifact', 'deleteDir'),
@@ -13112,6 +13327,11 @@ REPLACE INTO `zt_grouppriv` (`group`, `module`, `method`) VALUES
 (23, 'codescan', 'activeIssue'),
 (23, 'codescan', 'ignoreIssue'),
 (23, 'codescan', 'confirmIssue'),
+(23, 'codescan', 'resolveIssue'),
+(23, 'codescan', 'closeIssue'),
+(23, 'codescan', 'resolveManualIssue'),
+(23, 'codescan', 'closeManualIssue'),
+(23, 'codescan', 'manualIssueView'),
 (23, 'codescan', 'exec'),
 (23, 'codescan', 'resend'),
 (23, 'codescan', 'browse'),
@@ -13180,7 +13400,8 @@ REPLACE INTO `zt_grouppriv` (`group`, `module`, `method`) VALUES
 (23, 'space', 'members'),
 (23, 'system', 'view'),
 (23, 'provider', 'browse'),
-(23, 'runner', 'browse');
+(23, 'runner', 'browse'),
+(23, 'variable', 'browse');
 
 REPLACE INTO `zt_grouppriv`(`module`, `method`,`group`)
 SELECT `module`, `method`, 14 FROM `zt_grouppriv` WHERE `group` = 1;
@@ -13224,6 +13445,10 @@ CREATE TABLE IF NOT EXISTS `zt_workflow` (
   `editedBy` varchar(30) NOT NULL DEFAULT '',
   `editedDate` datetime DEFAULT NULL,
   `vision` varchar(10) NOT NULL DEFAULT 'rnd',
+  `aiSession` varchar(64) NOT NULL DEFAULT '' COMMENT 'AI 会话ID',
+  `aiSpecHash` text DEFAULT NULL COMMENT 'AI 规范文件的版本与文件哈希',
+  `aiModel` varchar(64) NOT NULL DEFAULT '' COMMENT 'AI 会话使用的模型',
+  `aiDraft` mediumtext DEFAULT NULL COMMENT 'AI 生成的草稿：输入、定义与生成进度',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
 CREATE UNIQUE INDEX `unique` ON `zt_workflow`(`group`,`app`,`module`,`vision`);
@@ -13266,6 +13491,8 @@ CREATE TABLE IF NOT EXISTS `zt_workflowaction` (
   `action` varchar(50) NOT NULL DEFAULT '',
   `method` varchar(50) NOT NULL DEFAULT '',
   `name` varchar(50) NOT NULL DEFAULT '',
+  `icon` varchar(30) NOT NULL DEFAULT '',
+  `showType` varchar(10) NOT NULL DEFAULT 'text',
   `type` varchar(10) NOT NULL DEFAULT 'single',
   `batchMode` varchar(10) NOT NULL DEFAULT 'different',
   `extensionType` varchar(10) NOT NULL DEFAULT 'override',
@@ -13331,6 +13558,7 @@ CREATE TABLE IF NOT EXISTS `zt_workflowfield` (
   `control` varchar(20) NOT NULL DEFAULT '',
   `expression` text DEFAULT NULL,
   `options` text DEFAULT NULL,
+  `optionColors` text DEFAULT NULL,
   `default` varchar(100) NOT NULL DEFAULT '',
   `rules` varchar(255) NOT NULL DEFAULT '',
   `placeholder` varchar(255) NOT NULL DEFAULT '',
@@ -13541,23 +13769,23 @@ REPLACE INTO `zt_workflowrule`(`type`, `name`, `rule`, `builtin`, `createdBy`, `
 ('system','电话','phone',1,'admin','2020-10-14 14:06:14'),
 ('system','IP','ip',1,'admin','2020-10-14 14:06:14');
 
-INSERT INTO `zt_workflowgroup` (`id`, `objectID`, `type`, `projectModel`, `projectType`, `name`, `code`, `desc`, `disabledModules`, `status`, `vision`, `main`, `exclusive`, `createdBy`, `createdDate`, `editedBy`, `editedDate`, `deliverable`, `deleted`) VALUES
-(1,	  0,	'product',	'',	'project',	'默认流程',	'productproject',	NULL,	'',	'normal',	'rnd',	'1',	'0',	'',	NULL,	'',	NULL,	NULL,	'0'),
-(2,	  0,	'project',	'scrum',	'product',	'敏捷式产品研发',	'scrumproduct',	NULL,	'',	'normal',	'rnd',	'1',	'0',	'',	NULL,	'',	NULL,	NULL,	'0'),
-(3,	  0,	'project',	'scrum',	'project',	'敏捷式项目研发',	'scrumproject',	NULL,	'',	'normal',	'rnd',	'1',	'0',	'',	NULL,	'',	NULL,	NULL,	'0'),
-(4,	  0,	'project',	'waterfall',	'product',	'瀑布式产品研发',	'waterfallproduct',	NULL,	'',	'normal',	'rnd',	'1',	'0',	'',	NULL,	'',	NULL,	NULL,	'0'),
-(5,	  0,	'project',	'waterfall',	'project',	'瀑布式项目研发',	'waterfallproject',	NULL,	'',	'normal',	'rnd',	'1',	'0',	'',	NULL,	'',	NULL,	NULL,	'0'),
-(6,	  0,	'project',	'agileplus',	'product',	'融合敏捷式产品研发',	'agileplusproduct',	NULL,	'',	'normal',	'rnd',	'1',	'0',	'',	NULL,	'',	NULL,	NULL,	'0'),
-(7,	  0,	'project',	'agileplus',	'project',	'融合敏捷式项目研发',	'agileplusproject',	NULL,	'',	'normal',	'rnd',	'1',	'0',	'',	NULL,	'',	NULL,	NULL,	'0'),
-(8,	  0,	'project',	'waterfallplus',	'product',	'融合瀑布式产品研发',	'waterfallplusproduct',	NULL,	'',	'normal',	'rnd',	'1',	'0',	'',	NULL,	'',	NULL,	NULL,	'0'),
-(9,	  0,	'project',	'waterfallplus',	'project',	'融合瀑布式项目研发',	'waterfallplusproject',	NULL,	'',	'normal',	'rnd',	'1',	'0',	'',	NULL,	'',	NULL,	NULL,	'0'),
-(10,  0,  'project',	'kanban',	'product',	'看板式产品研发',	'kanbanproduct', NULL,	'',	'normal',	'rnd',	'1',	'0',	'',	NULL,	'',	NULL,	NULL,	'0'),
-(11,  0,  'project',	'kanban',	'project',	'看板式项目研发',	'kanbanproject', NULL,	'',	'normal',	'rnd',	'1',	'0',	'',	NULL,	'',	NULL,	NULL,	'0'),
-(12,	0,	'project',	'ipd',	'ipd',	'IPD集成产品研发',	'ipdproduct',	NULL,	'',	'normal',	'rnd',	'1',	'0',	'',	NULL,	'',	NULL,	NULL,	'0'),
-(13,	0,	'project',	'ipd',	'tpd',	'IPD预研产品研发',	'tpdproduct',	NULL,	'',	'normal',	'rnd',	'1',	'0',	'',	NULL,	'',	NULL,	NULL,	'0'),
-(14,	0,	'project',	'ipd',	'cbb',	'IPD平台产品研发',	'cbbproduct',	NULL,	'',	'normal',	'rnd',	'1',	'0',	'',	NULL,	'',	NULL,	NULL,	'0'),
-(15,	0,	'project',	'ipd',	'cpdproduct',	'IPD定制产品研发',	'cpdproduct',	NULL,	'',	'normal',	'rnd',	'1',	'0',	'',	NULL,	'',	NULL,	NULL,	'0'),
-(16,	0,	'project',	'ipd',	'cpdproject',	'IPD定制项目研发',	'cpdproject',	NULL,	'',	'normal',	'rnd',	'1',	'0',	'',	NULL,	'',	NULL,	NULL,	'0');
+INSERT INTO `zt_workflowgroup` (`id`, `objectID`, `type`, `projectModel`, `projectType`, `name`, `code`, `desc`, `disabledModules`, `disabledFeatures`, `status`, `vision`, `main`, `exclusive`, `createdBy`, `createdDate`, `editedBy`, `editedDate`, `deliverable`, `deleted`) VALUES
+(1,  0,	'product', '',             'project',   '默认流程',           'productproject',      NULL, '', '',           'normal', 'rnd', '1', '0', '', NULL, '', NULL, NULL, '0'),
+(2,  0,	'project', 'scrum',	   'product',   '敏捷式产品研发',     'scrumproduct',        NULL, '', '',           'normal', 'rnd', '1', '0', '', NULL, '', NULL, NULL, '0'),
+(3,  0,	'project', 'scrum',	   'project',   '敏捷式项目研发',     'scrumproject',        NULL, '', '',           'normal', 'rnd', '1', '0', '', NULL, '', NULL, NULL, '0'),
+(4,  0,	'project', 'waterfall',	   'product',   '瀑布式产品研发',     'waterfallproduct',    NULL, '', '',           'normal', 'rnd', '1', '0', '', NULL, '', NULL, NULL, '0'),
+(5,  0,	'project', 'waterfall',	   'project',   '瀑布式项目研发',     'waterfallproject',    NULL, '', '',           'normal', 'rnd', '1', '0', '', NULL, '', NULL, NULL, '0'),
+(6,  0,	'project', 'agileplus',	   'product',   '融合敏捷式产品研发', 'agileplusproduct',    NULL, '', '',           'normal', 'rnd', '1', '0', '', NULL, '', NULL, NULL, '0'),
+(7,  0,	'project', 'agileplus',	   'project',   '融合敏捷式项目研发', 'agileplusproject',    NULL, '', '',           'normal', 'rnd', '1', '0', '', NULL, '', NULL, NULL, '0'),
+(8,  0,	'project', 'waterfallplus','product',   '融合瀑布式产品研发', 'waterfallplusproduct',NULL, '', '',           'normal', 'rnd', '1', '0', '', NULL, '', NULL, NULL, '0'),
+(9,  0,	'project', 'waterfallplus','project',   '融合瀑布式项目研发', 'waterfallplusproject',NULL, '', '',           'normal', 'rnd', '1', '0', '', NULL, '', NULL, NULL, '0'),
+(10, 0, 'project', 'kanban',       'product',   '看板式产品研发',     'kanbanproduct',       NULL, '', '',           'normal', 'rnd', '1', '0', '', NULL, '', NULL, NULL, '0'),
+(11, 0, 'project', 'kanban',       'project',   '看板式项目研发',     'kanbanproject',       NULL, '', '',           'normal', 'rnd', '1', '0', '', NULL, '', NULL, NULL, '0'),
+(12, 0,	'project', 'ipd',          'ipd',       'IPD集成产品研发',    'ipdproduct',          NULL, '', 'needChange', 'normal', 'rnd', '1', '0', '', NULL, '', NULL, NULL, '0'),
+(13, 0,	'project', 'ipd',          'tpd',       'IPD预研产品研发',    'tpdproduct',          NULL, '', 'needChange', 'normal', 'rnd', '1', '0', '', NULL, '', NULL, NULL, '0'),
+(14, 0,	'project', 'ipd',          'cbb',       'IPD平台产品研发',    'cbbproduct',          NULL, '', 'needChange', 'normal', 'rnd', '1', '0', '', NULL, '', NULL, NULL, '0'),
+(15, 0,	'project', 'ipd',          'cpdproduct','IPD定制产品研发',    'cpdproduct',          NULL, '', 'needChange', 'normal', 'rnd', '1', '0', '', NULL, '', NULL, NULL, '0'),
+(16, 0,	'project', 'ipd',          'cpdproject','IPD定制项目研发',    'cpdproject',          NULL, '', 'needChange', 'normal', 'rnd', '1', '0', '', NULL, '', NULL, NULL, '0');
 
 INSERT INTO `zt_workflowdatasource` (`type`, `name`, `code`, `buildin`, `vision`, `createdBy`, `createdDate`, `datasource`, `view`, `keyField`, `valueField`) VALUES
 ('system',      '产品',           'products',                 '1', 'rnd', 'admin', '1970-01-01 00:00:01', '{\"app\":\"system\",\"module\":\"product\",\"method\":\"getPairs\",\"methodDesc\":\"Get product pairs.\",\"params\":[{\"name\":\"mode\",\"type\":\"string\",\"desc\":\"\",\"value\":\"all\"}]}',       '',     '',     ''),
@@ -14286,7 +14514,6 @@ CREATE TABLE IF NOT EXISTS `zt_reviewissue` (
   `listID` int unsigned NOT NULL DEFAULT 0,
   `title` varchar(255) NOT NULL DEFAULT '',
   `opinion` mediumtext NULL,
-  `opinionDate` DATE NULL,
   `status` char(30) NOT NULL DEFAULT '',
   `resolution` varchar(30) NOT NULL DEFAULT '',
   `resolutionBy` varchar(30) NOT NULL DEFAULT '',
@@ -14721,6 +14948,8 @@ CREATE TABLE IF NOT EXISTS `zt_pivotspec` (
   `name` text DEFAULT NULL,
   `desc` text DEFAULT NULL,
   `sql` text DEFAULT NULL,
+  `prompt` text DEFAULT NULL COMMENT '生成SQL的自然语言描述',
+  `duckdbSql` mediumtext DEFAULT NULL,
   `fields` text DEFAULT NULL,
   `langs` text DEFAULT NULL,
   `vars` text DEFAULT NULL,
@@ -15232,6 +15461,11 @@ INSERT INTO `zt_ai_agent` (`id`, `code`, `name`, `desc`, `model`, `module`, `dis
 (33, '', '反馈去重', '用于工序设计。', '', 'feedback', 'detail', 'empty.empty', ',feedback.id,feedback.product,feedback.module,feedback.title,feedback.type,feedback.solution,feedback.desc,feedback.status,feedback.public,feedback.notify,feedback.notifyEmail,feedback.source,feedback.likes,feedback.result,feedback.faq,feedback.openedBy,feedback.openedDate,feedback.reviewedBy,feedback.reviewedDate,feedback.processedBy,feedback.processedDate,feedback.closedBy,feedback.closedDate,feedback.closedReason,feedback.editedBy,feedback.editedDate,feedback.assignedTo,feedback.assignedDate,feedback.feedbackBy,feedback.mailto,', 'empty.empty', '【任务】\n1. 与历史反馈逐条比对，判断是否指向同一问题\n2. 给出判定结论：重复 / 疑似重复 / 不重复\n3. 判定为重复或疑似的，给出关联反馈 ID 和判定依据\n【输出格式】\n## 判定结论\n- 结论：重复 / 疑似重复 / 不重复\n## 关联反馈\n| 反馈ID | 标题 | 相似点 | 差异点 | 处理建议 |\n## 判定依据\n\n和用户确认是否要关闭重复反馈，如果用户关闭的话，关闭的话重复反馈选择哪一个。\n\n【约束】\n- 按\"是否为同一根因或同一现象\"判断，不只看措辞相似\n- 疑似重复必须给出具体差异，不要含糊\n- 结论为不重复时，也要说明比对过哪些、为什么排除', NULL, '你是一名反馈运营，负责识别重复反馈。', NULL, 'admin', '2026-09-20 16:44:36', 'active'),
 (34, '', '反馈处理方案', '用于工序设计。', '', 'feedback', 'detail', 'empty.empty', ',feedback.id,feedback.product,feedback.module,feedback.title,feedback.type,feedback.solution,feedback.desc,feedback.status,feedback.public,feedback.notify,feedback.notifyEmail,feedback.source,feedback.likes,feedback.result,feedback.faq,feedback.openedBy,feedback.openedDate,feedback.reviewedBy,feedback.reviewedDate,feedback.processedBy,feedback.processedDate,feedback.closedBy,feedback.closedDate,feedback.closedReason,feedback.editedBy,feedback.editedDate,feedback.assignedTo,feedback.assignedDate,feedback.feedbackBy,feedback.mailto,', 'empty.empty', '【任务】\n1. 判断该反馈应转为：研发需求 / Bug / 任务 / 工单 / 待办\n2. 说明判定理由\n3. 如果转需求或 Bug，直接生成符合规范的标题与描述草稿\n【输出格式】\n## 分流建议\n- 建议去向：\n- 置信度：高 / 中 / 低\n## 判定理由\n| 判断维度 | 实际情况 |\n| 是缺陷还是新功能 | |\n| 影响面是单客户还是通用 | |\n| 是否需研发排期 | |\n| 是否紧急需即时响应 | |\n## 目标对象草稿\n- 标题：\n- 描述：\n- 优先级：\n- 所属模块：\n【约束】\n- 只给建议，不要执行转化动作\n- 置信度为\"低\"时必须明确说明人工需要判断什么\n- 目标对象草稿要符合团队既有规范（如 Bug 需含重现步骤/环境/预期与实际）', NULL, '你是一名产品负责人，负责判断反馈的处理去向。', NULL, 'admin', '2026-09-20 16:46:23', 'active');
 
+INSERT INTO `zt_ai_agent` (`id`, `code`, `type`, `name`, `desc`, `model`, `knowledgeLib`, `skill`, `module`, `displayPosition`, `actionPurpose`, `operation`, `cycleType`, `cycleConfig`, `notifyRule`, `source`, `targetForm`, `purpose`, `elaboration`, `role`, `characterization`, `status`, `createdBy`, `createdDate`, `editedBy`, `editedDate`, `lastRunDate`, `deleted`) VALUES
+(120,	'',	'coding',	'Bug修改',	NULL,	'',	'',	'',	'bug',	'detail',	'coding',	'',	'',	NULL,	NULL,	',bug.id,bug.project,bug.product,bug.branch,bug.module,bug.execution,bug.plan,bug.story,bug.task,bug.toTask,bug.toStory,bug.title,bug.keywords,bug.severity,bug.pri,bug.type,bug.os,bug.browser,bug.hardware,bug.found,bug.steps,bug.status,bug.color,bug.confirmed,bug.activatedCount,bug.activatedDate,bug.feedbackBy,bug.notifyEmail,bug.mailto,bug.openedBy,bug.openedDate,bug.openedBuild,bug.assignedTo,bug.assignedDate,bug.deadline,bug.resolvedBy,bug.resolution,bug.resolvedBuild,bug.resolvedDate,bug.closedBy,bug.closedDate,bug.duplicateBug,bug.case,bug.caseVersion,bug.result,bug.repo,bug.mr,bug.entry,bug.lines,bug.v1,bug.v2,bug.repoType,bug.issueKey,bug.testtask,bug.lastEditedBy,bug.lastEditedDate,',	'empty.empty',	'根据Bug信息和Bug修改方案修改Bug修改bug，修改完成后告诉用户。',	NULL,	'你是一个资深开发。',	NULL,	'active',	'admin',	'2026-08-26 18:39:58',	'admin',	'2026-08-26 18:40:46',	NULL,	0),
+(121,	'',	'coding',	'Bug自测清单',	NULL,	'',	'',	'',	'bug',	'detail',	'coding',	'',	'',	NULL,	NULL,	',bug.id,bug.project,bug.product,bug.branch,bug.module,bug.execution,bug.plan,bug.story,bug.task,bug.toTask,bug.toStory,bug.title,bug.keywords,bug.severity,bug.pri,bug.type,bug.os,bug.browser,bug.hardware,bug.found,bug.steps,bug.status,bug.color,bug.confirmed,bug.activatedCount,bug.activatedDate,bug.feedbackBy,bug.notifyEmail,bug.mailto,bug.openedBy,bug.openedDate,bug.openedBuild,bug.assignedTo,bug.assignedDate,bug.deadline,bug.resolvedBy,bug.resolution,bug.resolvedBuild,bug.resolvedDate,bug.closedBy,bug.closedDate,bug.duplicateBug,bug.case,bug.caseVersion,bug.result,bug.repo,bug.mr,bug.entry,bug.lines,bug.v1,bug.v2,bug.repoType,bug.issueKey,bug.testtask,bug.lastEditedBy,bug.lastEditedDate,',	'empty.empty',	'你刚刚修复了这个的 Bug，请先回顾你的实际代码改动（包括修改的文件、函数、涉及的数据和权限逻辑），再生成一份《自测验收清单》，供用户在手动测试时逐条勾选确认。\n\n清单要求：\n按四类组织：修复验证（原 Bug 是否真的修好）、回归测试（关联功能不受影响）、边界/异常（空值、极端输入、重复操作、中断操作等）、数据/权限（如适用）。\n每条测试项包含三要素：操作步骤、预期结果、通过/不通过（留空勾选）。步骤要具体到能照着点，不写\"测试一下\"这类模糊表述。\n标注哪些项是\"最低验收项\"（必须全部通过才算修复完成）。\n控制在 5–15 条，优先覆盖修复验证和最高风险的回归项。\n最后给出\"验收结论\"三选一：通过 / 有条件通过 / 不通过，并附一句说明。',	NULL,	'你是测试验收助手。',	NULL,	'active',	'admin',	'2026-08-26 18:43:06',	'admin',	'2026-08-26 18:46:14',	NULL,	0),
+(122,	'',	'coding',	'Bug修改方案',	NULL,	'',	'',	'',	'bug',	'detail',	'coding',	'',	'',	NULL,	NULL,	',bug.id,bug.project,bug.product,bug.branch,bug.module,bug.execution,bug.plan,bug.story,bug.task,bug.toTask,bug.toStory,bug.title,bug.keywords,bug.severity,bug.pri,bug.type,bug.os,bug.browser,bug.hardware,bug.found,bug.steps,bug.status,bug.color,bug.confirmed,bug.activatedCount,bug.activatedDate,bug.feedbackBy,bug.notifyEmail,bug.mailto,bug.openedBy,bug.openedDate,bug.openedBuild,bug.assignedTo,bug.assignedDate,bug.deadline,bug.resolvedBy,bug.resolution,bug.resolvedBuild,bug.resolvedDate,bug.closedBy,bug.closedDate,bug.duplicateBug,bug.case,bug.caseVersion,bug.result,bug.repo,bug.mr,bug.entry,bug.lines,bug.v1,bug.v2,bug.repoType,bug.issueKey,bug.testtask,bug.lastEditedBy,bug.lastEditedDate,',	'empty.empty',	'不要修改任何代码，请根据 Bug 信息找到所属产品下的代码库，完成根因分析和修复方案设计。',	NULL,	'你是缺陷修复工程师。',	NULL,	'active',	'admin',	'2026-08-26 18:48:51',	'admin',	'2026-08-26 18:50:24',	NULL,	0),
+(123,	'',	'coding',	'Bug分析',	NULL,	'',	'',	'',	'bug',	'detail',	'coding',	'',	'',	NULL,	NULL,	',bug.id,bug.project,bug.product,bug.branch,bug.module,bug.execution,bug.plan,bug.story,bug.task,bug.toTask,bug.toStory,bug.title,bug.keywords,bug.severity,bug.pri,bug.type,bug.os,bug.browser,bug.hardware,bug.found,bug.steps,bug.status,bug.color,bug.confirmed,bug.activatedCount,bug.activatedDate,bug.feedbackBy,bug.notifyEmail,bug.mailto,bug.openedBy,bug.openedDate,bug.openedBuild,bug.assignedTo,bug.assignedDate,bug.deadline,bug.resolvedBy,bug.resolution,bug.resolvedBuild,bug.resolvedDate,bug.closedBy,bug.closedDate,bug.duplicateBug,bug.case,bug.caseVersion,bug.result,bug.repo,bug.mr,bug.entry,bug.lines,bug.v1,bug.v2,bug.repoType,bug.issueKey,bug.testtask,bug.lastEditedBy,bug.lastEditedDate,',	'empty.empty',	'先不要修改代码，也不要分析修复方案，只做一件事：确认这个 Bug 是否真实存在。\n\n在当前Bug所属产品的代码库下，分析Bug是否存在。',	NULL,	'你是缺陷确认工程师',	NULL,	'active',	'admin',	'2026-08-26 18:51:57',	'admin',	'2026-08-26 18:54:59',	NULL,	0);
 
 -- DROP TABLE IF EXISTS `zt_ai_agentfield`;
 CREATE TABLE IF NOT EXISTS `zt_ai_agentfield` (
@@ -15423,8 +15657,6 @@ CREATE TABLE IF NOT EXISTS `zt_ai_miniprogramstar` (
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
 CREATE UNIQUE INDEX `uk_appUser` ON `zt_ai_miniprogramstar` (`appID`, `userID`);
-
-ALTER TABLE `zt_ticket` ADD `subStatus` varchar(30) NOT NULL DEFAULT '';
 
 -- DROP TABLE IF EXISTS `zt_ai_assistant`;
 CREATE TABLE IF NOT EXISTS `zt_ai_assistant` (
@@ -15676,6 +15908,7 @@ CREATE TABLE IF NOT EXISTS `zt_ai_procedurerun` (
 
 INSERT INTO `zt_ai_procedure` (`id`, `name`, `module`, `desc`, `status`, `createdBy`, `createdDate`, `editedBy`, `editedDate`, `publishedBy`, `unpublishedBy`, `deleted`) VALUES
 (1,	'研发需求工序',	'story',	'需求完善--需求检查--工作量估算--价值评估',	'draft',	'admin',	'2026-08-26 18:37:14',	'',	NULL,	'',	'',	0),
+(2,	'Bug修改工序',	'bug',	'Bug分析--Bug修改方案--Bug修改--自测',	'draft',	'admin',	'2026-08-26 18:55:16',	'admin',	'2026-08-26 18:55:37',	'',	'',	0),
 (3,	'详细设计文档编写',	'task',	'理解需求 → 现状约束 → 方案设计 → 方案选型 → 接口数据 → 异常回滚 → 风险评审',	'draft',	'admin',	'2026-09-20 16:16:42',	'admin',	'2026-09-20 16:29:40',	'',	'',	0),
 (4,	'测试用例设计',	'story',	'测试点提炼 → 场景拆解 → 用例编写',	'draft',	'admin',	'2026-09-20 16:37:43',	'admin',	'2026-09-20 16:52:21',	'admin',	'admin',	0),
 (5,	'客户反馈受理与分派',	'feedback',	'反馈原文规范 → 反馈信息澄清 → 反馈去重 → 反馈处理方案',	'draft',	'admin',	'2026-09-20 16:47:36',	'admin',	'2026-09-20 16:55:02',	'',	'',	0);
@@ -15698,7 +15931,11 @@ INSERT INTO `zt_ai_procedurestep` (`id`, `procedure`, `agent`, `name`, `inputs`,
 (73,	1, 19,	'需求完善',	NULL,	1),
 (74,	1, 18,	'需求检查',	NULL,	2),
 (75,	1, 17,	'需求工作量估算',	NULL,	3),
-(76,	1, 16,	'需求价值评估',	NULL,	4);
+(76,	1, 16,	'需求价值评估',	NULL,	4),
+(87,	2, 123,	'Bug分析',	NULL,	1),
+(88,	2, 122,	'Bug修改方案',	NULL,	2),
+(89,	2, 120,	'Bug修改',	'{\"1\":88}',	3),
+(90,	2, 121,	'Bug自测清单',	NULL,	4);
 
 -- DROP TABLE IF EXISTS `zt_market`;
 CREATE TABLE IF NOT EXISTS `zt_market` (
@@ -15811,16 +16048,6 @@ CREATE INDEX `metricCode_project_date` ON `zt_metriclib` (`metricCode`, `project
 CREATE INDEX `metricCode_product_date` ON `zt_metriclib` (`metricCode`, `product`, `date`);
 CREATE INDEX `metricCode_execution_date` ON `zt_metriclib` (`metricCode`, `execution`, `date`);
 CREATE INDEX `metricCode_user_date` ON `zt_metriclib` (`metricCode`, `user`, `date`);
-
--- DROP TABLE IF EXISTS `zt_duckdbqueue`;
-CREATE TABLE IF NOT EXISTS `zt_duckdbqueue` (
-  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
-  `object` varchar(255) NOT NULL DEFAULT '',
-  `updatedTime` datetime DEFAULT NULL,
-  `syncTime` datetime DEFAULT NULL,
-  PRIMARY KEY (`id`)
-) ENGINE=InnoDB;
-CREATE UNIQUE INDEX `object` ON `zt_duckdbqueue`(`object`(190));
 
 UPDATE `zt_chart` SET `createdBy` = 'system' WHERE `createdBy` = 'admin';
 UPDATE `zt_pivot` SET `createdBy` = 'system' WHERE `createdBy` = 'admin';
@@ -16409,6 +16636,7 @@ CREATE INDEX `idx_repo` ON `ops_review_flow` (`repo`);
 CREATE TABLE IF NOT EXISTS `ops_runner` (
   `id` int unsigned NOT NULL AUTO_INCREMENT COMMENT 'ID',
   `name` varchar(200) NOT NULL DEFAULT '' COMMENT 'Runner名称',
+  `code` varchar(20) NOT NULL DEFAULT 'gitfox' COMMENT '执行器代号：gitfox、ztf、zencode',
   `desc` varchar(500) NOT NULL DEFAULT '' COMMENT 'Runner描述',
   `version` varchar(50) NOT NULL DEFAULT '' COMMENT 'Runner版本',
   `hostname` varchar(255) NOT NULL DEFAULT '' COMMENT '主机名',
@@ -16460,12 +16688,13 @@ CREATE TABLE IF NOT EXISTS `ops_scan_issues` (
   `newCode` text DEFAULT NULL COMMENT '建议代码片段',
   `repoID` int unsigned NOT NULL DEFAULT 0 COMMENT '仓库ID',
   `repoBranch` varchar(255) NOT NULL DEFAULT '' COMMENT '仓库分支',
+  `commit` varchar(64) NOT NULL DEFAULT '' COMMENT '提交SHA值',
   `createdByTaskID` int unsigned NOT NULL DEFAULT 0 COMMENT '创建该问题的任务ID',
   `updatedByTaskID` int unsigned NOT NULL DEFAULT 0 COMMENT '最后更新该问题的任务ID',
   `status` varchar(20) NOT NULL DEFAULT 'wait' COMMENT '问题状态（wait/todo/solving/solved/closed/ignore）',
   `scanMethod` varchar(20) NOT NULL DEFAULT '' COMMENT '扫描方法（check/smell/ai）',
-  `category` varchar(30) NOT NULL DEFAULT 'other' COMMENT '问题类别（critical,high,medium,low）',
-  `severity` varchar(30) NOT NULL DEFAULT '' COMMENT '严重程度（bug,security,performance,maintainability,test,style,documentation,other）',
+  `category` varchar(30) NOT NULL DEFAULT 'other' COMMENT '问题类别（bug,security,performance,maintainability,test,style,documentation,other）',
+  `severity` varchar(30) NOT NULL DEFAULT '' COMMENT '严重程度（critical,high,medium,low）',
   `payload` text DEFAULT NULL COMMENT '扩展数据（JSON）',
   `createdBy` varchar(30) NOT NULL DEFAULT '' COMMENT '创建人',
   `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
@@ -16818,6 +17047,8 @@ CREATE TABLE IF NOT EXISTS `ops_stage_executions` (
   `finished` datetime DEFAULT NULL COMMENT '阶段结束执行时间',
   `duration` int unsigned NOT NULL DEFAULT 0 COMMENT '执行时长(s)',
   `status` varchar(50) NOT NULL DEFAULT '' COMMENT '阶段执行状态',
+  `approvalStatus` varchar(30) NOT NULL DEFAULT '' COMMENT '审批状态：=未发起，inProgress=审批中，approved=通过，rejected=拒绝，canceled=已取消',
+  `approvalConfig` varchar(500) NOT NULL DEFAULT '' COMMENT '审批配置',
   `errorType` varchar(50) NOT NULL DEFAULT '' COMMENT '失败类型',
   `errorCode` int unsigned NOT NULL DEFAULT 0 COMMENT '阶段执行退出码（0=成功，非0=失败）',
   `errorLog` text DEFAULT NULL COMMENT '阶段执行错误信息（无错误则为空字符串）',
@@ -16942,3 +17173,24 @@ INSERT INTO `ops_plugin_group` (`name`, `desc`, `deleted`) VALUES
 ('artifact', '制品', 0),
 ('scm', '代码版本管理', 0),
 ('scan', '扫描', 0);
+
+-- DROP TABLE IF EXISTS `ops_variable`;
+CREATE TABLE IF NOT EXISTS `ops_variable` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT COMMENT 'ID',
+  `spaceID` int unsigned NOT NULL DEFAULT 0 COMMENT '空间ID',
+  `repoID` int unsigned NOT NULL DEFAULT 0 COMMENT '仓库ID',
+  `name` varchar(50) NOT NULL DEFAULT '' COMMENT '名称',
+  `key` varchar(50) NOT NULL DEFAULT '' COMMENT '变量键',
+  `value` text DEFAULT NULL COMMENT '变量值',
+  `scope` varchar(30) NOT NULL DEFAULT 'system' COMMENT '变量作用域',
+  `type` varchar(30) NOT NULL DEFAULT 'plain' COMMENT 'plain（明文）|cipher(密文)',
+  `desc` varchar(500) NOT NULL DEFAULT '' COMMENT '详情',
+  `createdBy` varchar(30) NOT NULL DEFAULT '' COMMENT '由谁创建',
+  `createdDate` datetime DEFAULT NULL COMMENT '创建时间',
+  `editedBy` varchar(30) NOT NULL DEFAULT '' COMMENT '由谁编辑',
+  `editedDate` datetime DEFAULT NULL COMMENT '编辑时间',
+  `deleted` tinyint unsigned NOT NULL DEFAULT 0 COMMENT '是否删除',
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB COMMENT='凭证表';
+CREATE UNIQUE INDEX `uk_spaceID_repoID_name` ON `ops_variable` (`spaceID`, `repoID`, `name`);
+CREATE UNIQUE INDEX `uk_key` ON `ops_variable` (`key`);

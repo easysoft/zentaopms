@@ -1,7 +1,7 @@
 <?php
 $lang->common      = new stdclass();
 $lang->cache       = new stdclass();
-$lang->errorlog    = new stdclass();
+$lang->syslog      = new stdclass();
 $lang->index       = new stdclass();
 $lang->my          = new stdclass();
 $lang->todo        = new stdclass();
@@ -175,6 +175,7 @@ $lang->ssh            = new stdclass();
 $lang->codeReview     = new stdclass();
 $lang->runner         = new stdclass();
 $lang->systemManage   = new stdclass();
+$lang->resourceManage = new stdclass();
 $lang->codeScan       = new stdclass();
 $lang->ruleset        = new stdclass();
 $lang->scansolution   = new stdclass();
@@ -183,6 +184,8 @@ $lang->scantask       = new stdclass();
 $lang->scanissue      = new stdclass();
 $lang->scanOverview   = new stdclass();
 $lang->provider       = new stdclass();
+$lang->variable       = new stdclass();
+$lang->codescan       = new stdclass();
 
 /* Common action icons. */
 $lang->icons['todo']      = 'check';

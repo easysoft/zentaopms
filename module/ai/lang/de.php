@@ -159,6 +159,8 @@ $lang->ai->prompts->fieldDefinition   = 'Field definitions:';
 $lang->ai->prompts->targetFormInfo    = '[Target form information]';
 $lang->ai->prompts->formLabel         = 'Form: %s';
 $lang->ai->prompts->fillableFields    = 'Fillable fields:';
+$lang->ai->prompts->requiredField     = 'Pflichtfeld';
+$lang->ai->prompts->optionsLabel      = 'Optionen: ';
 $lang->ai->prompts->returnJSONObject  = 'Please return a JSON object. The keys must match the field names above. Required fields must have values.';
 $lang->ai->prompts->returnJSONArray   = 'Please return a JSON array. Each element must match one row in the table and be an object whose keys match the fillable field names above. Required fields must have values.';
 $lang->ai->prompts->processDataPrefix = "The data to process is as follows:\n%s";
@@ -520,6 +522,7 @@ $lang->ai->targetForm['story']['create']            = 'Create ' . $lang->SRCommo
 $lang->ai->targetForm['story']['batchcreate']       = 'Batch Create ' . $lang->SRCommon;
 $lang->ai->targetForm['story']['totask']            = $lang->SRCommon . ' to Task';
 $lang->ai->targetForm['story']['testcasecreate']    = $lang->SRCommon . ' to Test Case';
+$lang->ai->targetForm['story']['testcasebatchcreate'] = 'Testfälle gesammelt erstellen';
 $lang->ai->targetForm['story']['edit']              = 'Edit ' . $lang->SRCommon;
 $lang->ai->targetForm['story']['batchedit']         = 'Batch Edit ' . $lang->SRCommon;
 $lang->ai->targetForm['story']['change']            = 'Change ' . $lang->SRCommon;
@@ -907,8 +910,10 @@ $lang->ai->formSchema['story']['create']->properties->verify = new stdclass();
 $lang->ai->formSchema['story']['create']->properties->title->type         = 'string';
 $lang->ai->formSchema['story']['create']->properties->title->description  = 'Title of story';
 $lang->ai->formSchema['story']['create']->properties->spec->type          = 'string';
+$lang->ai->formSchema['story']['create']->properties->spec->format        = 'html';
 $lang->ai->formSchema['story']['create']->properties->spec->description   = 'Description of story';
 $lang->ai->formSchema['story']['create']->properties->verify->type        = 'string';
+$lang->ai->formSchema['story']['create']->properties->verify->format      = 'html';
 $lang->ai->formSchema['story']['create']->properties->verify->description = 'Acceptance criteria of story';
 $lang->ai->formSchema['story']['create']->required = array('title', 'spec', 'verify');
 $lang->ai->formSchema['story']['edit'] = $lang->ai->formSchema['story']['create'];
@@ -1270,6 +1275,20 @@ $lang->ai->formSchema['testcase']['create']->properties->steps->items->propertie
 $lang->ai->formSchema['testcase']['create']->required = array('type', 'title', 'steps');
 $lang->ai->formSchema['testcase']['edit'] = $lang->ai->formSchema['testcase']['create'];
 
+$lang->ai->formSchema['testcase']['batchcreate'] = new stdclass();
+$lang->ai->formSchema['testcase']['batchcreate']->title = 'Testfälle';
+$lang->ai->formSchema['testcase']['batchcreate']->type  = 'object';
+$lang->ai->formSchema['testcase']['batchcreate']->properties = new stdclass();
+$lang->ai->formSchema['testcase']['batchcreate']->properties->cases = new stdclass();
+$lang->ai->formSchema['testcase']['batchcreate']->properties->cases->type = 'array';
+$lang->ai->formSchema['testcase']['batchcreate']->properties->cases->items = clone $lang->ai->formSchema['testcase']['create'];
+$lang->ai->formSchema['testcase']['batchcreate']->properties->cases->items->properties = clone $lang->ai->formSchema['testcase']['create']->properties;
+$lang->ai->formSchema['testcase']['batchcreate']->properties->cases->items->properties->type = clone $lang->ai->formSchema['testcase']['create']->properties->type;
+$lang->ai->formSchema['testcase']['batchcreate']->properties->cases->items->properties->type->enum = array_values(array_diff($lang->ai->formSchema['testcase']['create']->properties->type->enum, array('unit')));
+$lang->ai->formSchema['testcase']['batchcreate']->properties->cases->items->properties->steps = (object)array('type' => 'string', 'description' => 'Schritte, eine nummerierte Zeile pro Schritt, z. B. 1. und 1.1.');
+$lang->ai->formSchema['testcase']['batchcreate']->properties->cases->items->properties->expects = (object)array('type' => 'string', 'description' => 'Erwartete Ergebnisse, passend zu den Schritten nummeriert');
+$lang->ai->formSchema['testcase']['batchcreate']->required = array('cases');
+
 $lang->ai->formSchema['testreport']['create'] = new stdclass();
 $lang->ai->formSchema['testreport']['create']->title = 'Test Report';
 $lang->ai->formSchema['testreport']['create']->type  = 'object';
@@ -1349,6 +1368,13 @@ $lang->ai->formSchema['programplan']['create']->properties->stages->items->prope
 $lang->ai->formSchema['programplan']['create']->properties->stages->items->properties->end->format             = 'date';
 $lang->ai->formSchema['programplan']['create']->properties->stages->items->properties->end->description        = 'End date of stage';
 $lang->ai->formSchema['programplan']['create']->required = array('stages');
+
+/* Forms as JSON Schemas. */
+$lang->ai->formSchema['empty']['empty'] = new stdclass();
+$lang->ai->formSchema['empty']['empty']->title = 'Benutzerdefiniert';
+$lang->ai->formSchema['empty']['empty']->type  = 'object';
+$lang->ai->formSchema['empty']['empty']->properties = new stdclass();
+$lang->ai->formSchema['empty']['empty']->properties->title = new stdclass();
 
 $lang->ai->promptMenu = new stdclass();
 $lang->ai->promptMenu->dropdownTitle = '%s Assistant';

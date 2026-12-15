@@ -12,10 +12,14 @@ namespace zin;
 
 $linkRepoID   = empty($repo) ? 0 : $repo->id;
 $spaceItems   = array();
-$spaceItems[] = array('text' => $lang->artifact->allSpace, 'url' => createLink('artifact', 'browse', "spaceID=0&repoID=0&type={$type}"));
+
+$devopsAllRepos = common::isDevopsHomeMenuPage() && !$inSpace;
+$allRepoParam   = $devopsAllRepos ? '&recTotal=0&recPerPage=20&pageID=1&allRepo=1' : '';
+
+$spaceItems[] = array('text' => $lang->artifact->allSpace, 'url' => createLink('artifact', 'browse', "spaceID=0&repoID=0&type={$type}{$allRepoParam}"));
 foreach($spaces as $id => $spaceName)
 {
-    $spaceItems[] = array('text' => $spaceName, 'url' => createLink('artifact', 'browse', "spaceID={$id}&repoID={$linkRepoID}&type={$type}"));
+    $spaceItems[] = array('text' => $spaceName, 'url' => createLink('artifact', 'browse', "spaceID={$id}&repoID={$linkRepoID}&type={$type}{$allRepoParam}"));
 }
 if($repoID)
 {
@@ -23,9 +27,10 @@ if($repoID)
     if($app->tab != 'artifact') unset($lang->artifact->featureBar);
 }
 
+$showSpaceDropdown = !$inSpace && ($app->tab == 'artifact' || $devopsAllRepos);
 featureBar
 (
-    $app->tab != 'artifact' ? null : to::before
+    !$showSpaceDropdown ? null : to::before
     (
         dropdown
         (
@@ -34,9 +39,9 @@ featureBar
         )
     ),
     set::current($type),
-    set::link($this->createLink('artifact', 'browse', "spaceID={$spaceID}&repoID={$linkRepoID}&type={key}")),
+    set::link($this->createLink('artifact', 'browse', "spaceID={$spaceID}&repoID={$linkRepoID}&type={key}{$allRepoParam}")),
 );
-$canCreate = hasPriv('artifact', 'create') && $app->tab != 'artifact';
+$canCreate = hasPriv('artifact', 'create') && $app->tab != 'artifact' && !$devopsAllRepos;
 $canEdit   = hasPriv('artifact', 'edit');
 $canDelete = hasPriv('artifact', 'delete');
 
@@ -130,7 +135,7 @@ if(!empty($artifactLibList))
                                     $lang->artifact->repo . ' : ' . $repoName
                                 )
                             ) : null,
-                            empty($repoName) && $app->tab == 'artifact' && !empty($spaces[$artifactLib->spaceID]) ? div
+                            empty($artifactLib->repoID) && !$inSpace && !empty($spaces[$artifactLib->spaceID]) ? div
                             (
                                 setClass('absolute bottom-2 ml-0'),
                                 label

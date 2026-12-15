@@ -215,7 +215,9 @@ class fileModel extends model
             if($extra) $file['extra'] = $extra;
             unset($file['tmpname']);
             $this->dao->insert(TABLE_FILE)->data($file)->exec();
-            $fileTitles[$this->dao->lastInsertId()] = $file['title'];
+            $fileID = $this->dao->lastInsertId();
+            $this->updateSearchIndex($fileID, $file['title'], $now);
+            $fileTitles[$fileID] = $file['title'];
         }
         return $fileTitles;
     }
@@ -248,8 +250,11 @@ class fileModel extends model
         unset($file['tmpname']);
         $this->dao->insert(TABLE_FILE)->data($file)->exec();
 
+        $fileID = $this->dao->lastInsertId();
+        $this->updateSearchIndex($fileID, $file['title'], $now);
+
         $fileTitle        = new stdclass();
-        $fileTitle->id    = $this->dao->lastInsertId();
+        $fileTitle->id    = $fileID;
         $fileTitle->title = $file['title'];
 
         return $fileTitle;
@@ -612,7 +617,7 @@ class fileModel extends model
         if($file->objectType == 'traincourse' or $file->objectType == 'traincontents')
         {
             $file->realPath = $this->app->getWwwRoot() . 'data/course/' . $file->pathname;
-            $file->webPath  = $this->config->webRoot . 'data/course/' . $file->pathname;
+            $file->webPath  = $this->app->getWebRoot() . 'data/course/' . $file->pathname;
         }
         else
         {
@@ -637,16 +642,20 @@ class fileModel extends model
         $content = (string)$content;
         if(empty($content)) return $content;
 
-        static $fileLink, $imageLink;
-        if(empty($fileLink))  $fileLink  = helper::createLink('file', 'read', 'fileID=(%fileID%)', '\w+');
-        if(empty($imageLink)) $imageLink = helper::createLink('file', 'read', "fileID=$1", "$3");
+        $onload = '';
+        if($this->app->apiVersion != 'v2')
+        {
+            static $fileLink;
+            if(empty($fileLink)) $fileLink = helper::createLink('file', 'read', 'fileID=(%fileID%)', '\w+');
+            $readLinkReg = str_replace(array('%fileID%', '/', '.', '?'), array('[0-9]+', '\/', '\.', '\?'), $fileLink);
+            $onload      = ' onload="setImageSize(this,' . $maxSize . ')"';
+            $content     = preg_replace('/ src="(' . $readLinkReg . ')" /', $onload . ' src="$1" ', $content) ?? $content;
+            $content     = str_replace(' src="data/upload', $onload . ' src="data/upload', $content);
+        }
 
-        $readLinkReg = str_replace(array('%fileID%', '/', '.', '?'), array('[0-9]+', '\/', '\.', '\?'), $fileLink);
-
-        $content = preg_replace('/ src="(' . $readLinkReg . ')" /', ' onload="setImageSize(this,' . $maxSize . ')" src="$1" ', $content);
-        $content = preg_replace('/ src="{([0-9]+)(\.(\w+))?}" /', ' onload="setImageSize(this,' . $maxSize . ')" src="' . $imageLink . '" ', $content);
-
-        return str_replace(' src="data/upload', ' onload="setImageSize(this,' . $maxSize . ')" src="data/upload', $content);
+        if(!str_contains($content, 'src="{')) return $content;
+        $imageLink = helper::createLink('file', 'read', 'fileID=$1', '$2');
+        return preg_replace('/\ssrc="{([0-9]+)(?:\.(\w+))?}"(?=\s|\/?>)/', $onload . ' src="' . $imageLink . '"', $content) ?? $content;
     }
 
     /**
@@ -725,57 +734,247 @@ class fileModel extends model
     /**
      * Check file priv.
      *
-     * @param  object  $file
+     * @param  object $file
+     * @param  bool   $allowDeleted
      * @access public
      * @return bool
      */
-    public function checkPriv(object $file): bool
+    public function checkPriv(object $file, bool $allowDeleted = false): bool
     {
-        if(!$file->objectType || !$file->objectID) return true;
-        if(!$this->loadModel('user')->isLogon()) return true;
-        if($file->extra == 'editor') return true;
+        /* 未落库的附件仅归属上传者。Unsaved files belong to the account that uploaded them. */
+        if(!$file->objectType || !$file->objectID)
+        {
+            return !empty($file->addedBy) && $file->addedBy == $this->app->user->account;
+        }
 
-        $objectType = $file->objectType;
-        $objectID   = $file->objectID;
-        $table      = zget($this->config->objectTables, $objectType, '');
+        if($file->objectType == 'comment') return $this->checkCommentPriv($file, $allowDeleted);
 
-        if(!$table) return true;
+        return $this->checkObjectPriv($file->objectType, (int)$file->objectID, $allowDeleted);
+    }
+
+    /**
+     * 检查当前用户是否可以访问评论附件。
+     * Check whether the current user can access a comment attachment.
+     *
+     * @param  object $file
+     * @param  bool   $allowDeleted
+     * @access private
+     * @return bool
+     */
+    private function checkCommentPriv(object $file, bool $allowDeleted = false): bool
+    {
+        $action = $this->dao->select('objectType,objectID,action')->from(TABLE_ACTION)
+            ->where('id')->eq((int)$file->objectID)
+            ->fetch();
+        if(empty($action) || empty($action->objectType) || empty($action->objectID)) return false;
+
+        $extra                 = (string)$file->extra;
+        $expectedExtra         = "{$action->objectType}-{$action->objectID}";
+        $legacyReviewActions   = array('approvalreview', 'reviewed', 'approvalpass', 'approvalreject');
+        $isReviewAction        = in_array($action->action, $legacyReviewActions, true);
+        $allowLegacyEmptyExtra = $isReviewAction && $extra === '';
+
+        if($action->action != 'commented' && !$isReviewAction) return false;
+        if($extra !== $expectedExtra && !$allowLegacyEmptyExtra) return false;
+
+        return $this->checkObjectPriv($action->objectType, (int)$action->objectID, $allowDeleted);
+    }
+
+    /**
+     * 检查当前用户是否可以访问测试报告附件。
+     * Check whether the current user can access a test report attachment.
+     *
+     * @param  int  $reportID
+     * @param  bool $allowDeleted
+     * @access private
+     * @return bool
+     */
+    private function checkTestreportPriv(int $reportID, bool $allowDeleted = false): bool
+    {
+        $report = $this->dao->select('product,project,execution,deleted')->from(TABLE_TESTREPORT)
+            ->where('id')->eq($reportID)
+            ->fetch();
+        if(empty($report) || (!$allowDeleted && !empty($report->deleted))) return false;
+        $report->id = $reportID;
+
+        return $this->loadModel('testreport')->checkPriv($report, $allowDeleted);
+    }
+
+    /**
+     * 检查当前用户是否可以访问附件所属对象。
+     * Check whether the current user can access an attachment's object.
+     *
+     * @param  string $objectType
+     * @param  int    $objectID
+     * @param  bool   $allowDeleted
+     * @access private
+     * @return bool
+     */
+    private function checkObjectPriv(string $objectType, int $objectID, bool $allowDeleted = false): bool
+    {
+        if(empty($objectType) || empty($objectID)) return false;
+        if($objectType == 'comment') return false;
+        if($objectType == 'avatar') return !empty($this->app->user->id) && $objectID === (int)$this->app->user->id;
+        if($objectType == 'testreport') return $this->checkTestreportPriv($objectID, $allowDeleted);
+
+        /* 产品计划附件沿用历史的 plan 类型。Files created by product plans use the legacy "plan" type. */
+        if($objectType == 'plan') $objectType = 'productplan';
+        if($objectType == 'case') $objectType = 'testcase';
+
+        if($objectType == 'approvalnode')
+        {
+            $approvalID = $this->dao->select('approval')->from(TABLE_APPROVALNODE)->where('id')->eq($objectID)->fetch('approval');
+            if(empty($approvalID)) return false;
+
+            $approval = $this->dao->select('objectType,objectID,deleted')->from(TABLE_APPROVAL)->where('id')->eq((int)$approvalID)->fetch();
+            if(empty($approval) || (!$allowDeleted && !empty($approval->deleted)) || empty($approval->objectType) || empty($approval->objectID) || $approval->objectType == 'approvalnode') return false;
+
+            return $this->checkObjectPriv((string)$approval->objectType, (int)$approval->objectID, $allowDeleted);
+        }
+
+        $table = zget($this->config->objectTables, $objectType, '');
+        if(!$table) return false;
+
+        $object = $this->dao->select('*')->from($table)->where('id')->eq($objectID)->fetch();
+        if(empty($object) || (!$allowDeleted && !empty($object->deleted))) return false;
+
+        if($objectType == 'product' || $objectType == 'project' || $objectType == 'execution' || $objectType == 'program')
+        {
+            return $this->loadModel($objectType)->checkPriv($objectID);
+        }
+
+        if($objectType == 'todo')
+        {
+            $account = $this->app->user->account;
+            if(!empty($object->private)) return $object->account == $account;
+            if(!empty($this->app->user->admin)) return true;
+            return $object->account == $account || $object->assignedTo == $account || common::hasPriv('my', 'team');
+        }
+
+        if($objectType == 'stepResult')
+        {
+            return !empty($object->case) && $this->checkObjectPriv('testcase', (int)$object->case);
+        }
+
+        if($objectType == 'productplan') return $this->loadModel('product')->checkPriv((int)$object->product);
+        if($objectType == 'bug') return $this->loadModel('bug')->checkPriv($object, $allowDeleted);
+        if($objectType == 'testsuite' || $objectType == 'caselib')
+        {
+            if(!empty($object->product)) return $this->loadModel('product')->checkPriv((int)$object->product);
+            return !empty($object->project) && $this->loadModel('project')->checkPriv((int)$object->project);
+        }
+
+        if($objectType == 'kanban') return $this->loadModel('kanban')->checkPriv($objectID);
+        if($objectType == 'kanbancard')
+        {
+            $kanbanID = $this->dao->select('kanban')->from(TABLE_KANBANCARD)->where('id')->eq($objectID)->fetch('kanban');
+            return !empty($kanbanID) && $this->loadModel('kanban')->checkPriv((int)$kanbanID);
+        }
+        if($objectType == 'kanbanspace') return $this->checkAclObjectPriv($object);
+
+        if($objectType == 'repo') return $this->loadModel('repo')->checkPriv($object);
+        if($objectType == 'pipeline' || $objectType == 'reporeviewflow')
+        {
+            return !empty($object->repo) && $this->checkObjectPriv('repo', (int)$object->repo);
+        }
 
         $groupName = zget($this->config->file->objectGroup, $objectType, '');
         if(!empty($groupName))
         {
-            $groupID = $this->dao->findByID($objectID)->from($table)->fetch($groupName);
-            if($objectType == 'testcase' && $groupID == 0) return true;
+            $groupID = $object->$groupName;
+            if($objectType == 'testcase' && $groupID == 0)
+            {
+                if(!empty($object->lib)) return $this->checkCaseLibPriv((int)$object->lib);
+                return false;
+            }
             return $this->loadModel($groupName)->checkPriv((int)$groupID);
         }
 
         if($objectType == 'build')
         {
-            $build = $this->dao->select('project,execution')->from(TABLE_BUILD)->where('id')->eq($objectID)->fetch();
-            if($build->execution) return $this->loadModel('execution')->checkPriv($build->execution);
-            return $this->loadModel('project')->checkPriv($build->project);
+            if($object->execution) return $this->loadModel('execution')->checkPriv((int)$object->execution);
+            return $this->loadModel('project')->checkPriv((int)$object->project);
         }
 
         if($objectType == 'release')
         {
-            $release = $this->dao->select('project,product')->from(TABLE_RELEASE)->where('id')->eq($objectID)->fetch();
-            return $this->loadModel('product')->checkPriv($release->product);
+            return $this->loadModel('product')->checkPriv((int)$object->product);
         }
 
         if($objectType == 'doc')
         {
-            $doc = $this->dao->findById($objectID)->from(TABLE_DOC)->fetch();
-            return $this->loadModel('doc')->checkPrivDoc($doc);
+            return $this->loadModel('doc')->checkPrivDoc($object);
         }
 
         if($objectType == 'feedback')
         {
-            $productID     = $this->dao->findById($objectID)->from(TABLE_FEEDBACK)->fetch('product');
             $grantProducts = $this->loadModel('feedback')->getGrantProducts();
-            return in_array($productID, array_keys($grantProducts));
+            return in_array($object->product, array_keys($grantProducts));
         }
 
-        return true;
+        if($objectType == 'charter')
+        {
+            $productIDList = array_filter(explode(',', (string)$object->product));
+            if(empty($productIDList)) return false;
+            foreach($productIDList as $productID)
+            {
+                if(!$this->loadModel('product')->checkPriv((int)$productID)) return false;
+            }
+            return true;
+        }
+
+        /* 对象没有专用授权分支时，仅在存在唯一明确归属关系时放行。
+         * Use a single explicit relation when the object has no dedicated handler. */
+        $groupIDList = array();
+        foreach(array('product', 'project', 'execution', 'program') as $groupName)
+        {
+            if(isset($object->$groupName) && ctype_digit((string)$object->$groupName) && !empty($object->$groupName)) $groupIDList[$groupName] = (int)$object->$groupName;
+        }
+        if(count($groupIDList) == 1)
+        {
+            $groupName = key($groupIDList);
+            return $this->loadModel($groupName)->checkPriv($groupIDList[$groupName]);
+        }
+
+        /* 扩展对象仍需具备自身的查看权限；无法确认 ACL 时默认拒绝。
+         * Extension objects still need their own view capability; no ACL means fail closed. */
+        return common::hasPriv($objectType, 'view', $object);
+    }
+
+    /**
+     * 检查基于 ACL 的对象，例如看板空间。
+     * Check ACL based objects such as kanban spaces.
+     *
+     * @param  object $object
+     * @access private
+     * @return bool
+     */
+    private function checkAclObjectPriv(object $object): bool
+    {
+        if(!empty($this->app->user->admin) || $object->acl == 'open' || (!empty($object->type) && $object->type == 'public')) return true;
+
+        $account = $this->app->user->account;
+        if(isset($object->owner) && $object->owner == $account) return true;
+        if(isset($object->team) && in_array($account, explode(',', (string)$object->team))) return true;
+        if(isset($object->whitelist) && in_array($account, explode(',', (string)$object->whitelist))) return true;
+        return false;
+    }
+
+    /**
+     * 检查当前用户是否可以查看用例库中的用例。
+     * Check whether the current user can view cases in a case library.
+     *
+     * @param  int  $libID
+     * @access private
+     * @return bool
+     */
+    private function checkCaseLibPriv(int $libID): bool
+    {
+        $caseLib = $this->dao->select('id,type,deleted')->from(TABLE_TESTSUITE)->where('id')->eq($libID)->fetch();
+        if(empty($caseLib) || !empty($caseLib->deleted)) return false;
+        if($caseLib->type != 'library') return $this->checkObjectPriv('testsuite', $libID);
+
+        return common::hasPriv('caselib', 'viewCase');
     }
 
 	/**
@@ -868,7 +1067,9 @@ class fileModel extends model
 
         $fh   = fopen($csvFile, "r");
         $data = array();
-        while(($row = fgetcsv($fh, 0, ",", "\"", "\\")) !== false) $data[] = $row;
+        /* Disable backslash escaping so content containing escaped quotes is preserved. */
+        $escape = PHP_VERSION_ID >= 70400 ? '' : "\0";
+        while(($row = fgetcsv($fh, 0, ",", "\"", $escape)) !== false) $data[] = $row;
         fclose($fh);
 
         return $data;
@@ -890,26 +1091,59 @@ class fileModel extends model
         if(is_string($editorList)) $editorList = explode(',', str_replace(' ', '', $editorList));
         if(empty($editorList)) return $data;
 
-        $readLinkReg = helper::createLink('file', 'read', 'fileID=(%fileID%)', '(%viewType%)');
-        $readLinkReg = str_replace(array('%fileID%', '%viewType%', '?', '/'), array('[0-9]+', '\w+', '\?', '\/'), $readLinkReg);
+        $readLinkReg = preg_quote(helper::createLink('file', 'read', 'fileID=%fileID%', '%viewType%'), '~');
+        $readLinkReg = str_replace(array('%fileID%', '%viewType%'), array('([0-9]+)', '(\w+)'), $readLinkReg);
+        $requestType = $this->config->originRequestType ?? $this->config->requestType;
         $imageIdList = array();
         foreach($editorList as $editorID)
         {
             if(empty($editorID) or empty($data->$editorID)) continue;
 
-            $imgURL = $this->config->requestType == 'GET' ? '{$2.$1}' : '{$1.$2}';
-
             $content = $this->pasteImage($data->$editorID, $uid);
             if($content) $data->$editorID = $content;
 
-            $data->$editorID = preg_replace("/ src=\"$readLinkReg\" /", ' src="' . $imgURL . '" ', $data->$editorID);
-            $data->$editorID = preg_replace("/ src=\"" . htmlSpecialString($readLinkReg) . "\" /", ' src="' . $imgURL . '" ', $data->$editorID);
-
-            preg_match_all('/ src="{([0-9]+)\.\w+}"/', $data->$editorID, $matches);
-            if($matches[1])
+            /* 只处理图片真实的 src 属性，同站绝对地址也需要识别。Only normalize actual image sources. */
+            $processed = preg_replace_callback('~<img\b(?:[^>"\']++|"[^"]*"|\'[^\']*\')*>~i', function($image) use ($readLinkReg, $requestType, &$imageIdList)
             {
-                foreach($matches[1] as $imageID) $imageIdList[$imageID] = $imageID;
-            }
+                $tag = preg_replace_callback('~\s+([^\s=/>]+)\s*=\s*(?:"([^"]*)"|\'([^\']*)\'|([^\s>]+))(?=(\s|/?>))~', function($attribute) use ($readLinkReg, $requestType, &$imageIdList)
+                {
+                    if(strtolower($attribute[1]) != 'src') return $attribute[0];
+                    $source = html_entity_decode($attribute[2] ?? $attribute[3] ?? $attribute[4] ?? '', ENT_QUOTES, 'UTF-8');
+                    $url    = parse_url($source);
+                    if($url === false) return $attribute[0];
+
+                    if(isset($url['host']))
+                    {
+                        /* 同站地址只保留路径和查询参数，主机、端口按当前请求校验。Keep only the path of same-site URLs. */
+                        $scheme = strtolower($url['scheme'] ?? 'https');
+                        $site   = parse_url('http://' . ($_SERVER['HTTP_HOST'] ?? ''));
+                        if(!in_array($scheme, array('http', 'https')) || isset($url['user']) || isset($url['pass']) || empty($site['host'])) return $attribute[0];
+                        $defaultPort = $scheme == 'https' ? 443 : 80;
+                        if(strcasecmp($url['host'], $site['host']) != 0 || ($url['port'] ?? $defaultPort) != ($site['port'] ?? $defaultPort)) return $attribute[0];
+                        $source = ($url['path'] ?? '') . (isset($url['query']) ? '?' . $url['query'] : '');
+                    }
+                    elseif(isset($url['scheme'])) return $attribute[0];
+
+                    if(preg_match('~^\{([0-9]+)\.(\w+)\}$~D', $source, $matches))
+                    {
+                        list(, $imageID, $extension) = $matches;
+                    }
+                    elseif(preg_match('~^' . $readLinkReg . '$~D', $source, $matches))
+                    {
+                        $imageID   = $requestType == 'GET' ? $matches[2] : $matches[1];
+                        $extension = $requestType == 'GET' ? $matches[1] : $matches[2];
+                    }
+                    else return $attribute[0];
+
+                    $imageIdList[$imageID] = $imageID;
+                    /* 渲染函数依赖 src 后至少一个普通空格。Rendering requires a literal space after the source. */
+                    return ' src="{' . $imageID . '.' . $extension . '}"' . ($attribute[5] === ' ' ? '' : ' ');
+                }, $image[0], -1, $count, PREG_UNMATCHED_AS_NULL);
+                if($tag === null) $this->sendEditorImageError($editorID);
+                return $tag;
+            }, $data->$editorID);
+            if($processed === null) $this->sendEditorImageError($editorID);
+            $data->$editorID = $processed;
         }
 
         if(!empty($_SESSION['album'][$uid]))
@@ -920,6 +1154,30 @@ class fileModel extends model
             }
         }
         return $data;
+    }
+
+    /**
+     * 编辑器图片解析失败时终止保存。
+     * Stop saving when editor image references cannot be scanned completely.
+     *
+     * @param  string $editorID
+     * @access private
+     * @return never
+     * @throws EndResponseException
+     */
+    private function sendEditorImageError(string $editorID): never
+    {
+        $this->app->service('log')->send('file.editor_images.parse_failed', array(
+            'topic'  => 'error',
+            'level'  => 'error',
+            'fields' => array('field' => $editorID, 'pcreError' => (string)preg_last_error()),
+        ));
+        $code    = 'editor_image_parse_failed';
+        $message = 'Could not process images in "' . $editorID . '". Simplify the image formatting and retry saving.';
+        if(helper::isApiRequest()) helper::end(helper::response(array('error' => $message, 'code' => $code), 400));
+        helper::end(json_encode(array(
+            'result' => 'fail', 'status' => 'fail', 'code' => $code, 'message' => $message
+        )));
     }
 
     /**
@@ -1096,6 +1354,8 @@ class fileModel extends model
             if(is_numeric($data->$field)) $data->$field = (string)$data->$field;
             $data->$field = preg_replace('/ src="{([0-9]+)(\.(\w+))?}" /', ' src="' . helper::createLink('file', 'read', "fileID=$1", "$3") . '" ', $data->$field);
 
+            if(is_null($methodName)) continue;
+
             /* Convert plain text URLs into HTML hyperlinks. */
             if(isset($this->config->file->convertURL['common'][$methodName]) or isset($this->config->file->convertURL[$moduleName][$methodName]))
             {
@@ -1185,8 +1445,9 @@ class fileModel extends model
         }
         else
         {
-            $fileName   = str_replace("+", "%20", urlencode($fileName));
-            $attachment = "attachment; filename=\"{$fileName}\";";
+            $fileName     = html_entity_decode($fileName, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+            $fallbackName = str_replace('+', '%20', urlencode($fileName));
+            $attachment   = 'attachment; filename="' . $fallbackName . '"; filename*=UTF-8\'\'' . rawurlencode($fileName);
         }
 
         helper::header('Content-type', $contentType);
@@ -1581,6 +1842,52 @@ class fileModel extends model
     }
 
     /**
+     * 更新文件的搜索索引。
+     * Update search index of a file.
+     *
+     * @param  int    $fileID
+     * @param  string $title
+     * @param  string $addedDate
+     * @access public
+     * @return bool
+     */
+    public function updateSearchIndex(int $fileID, string $title, string $addedDate = ''): bool
+    {
+        $this->loadModel('search');
+
+        $file = $this->dao->select('objectType, objectID')->from(TABLE_FILE)->where('id')->eq($fileID)->fetch();
+        if(empty($file)) return false;
+
+        $vision = 'rnd';
+        if($file->objectType == 'comment')
+        {
+            $action = $this->dao->select('vision')->from(TABLE_ACTION)
+                ->where('id')->eq($file->objectID)->fetch('vision');
+            if($action) $vision = $action;
+        }
+        else
+        {
+            $parentModule = $file->objectType == 'case' ? 'testcase' : $file->objectType;
+            $parentTable  = zget($this->config->objectTables, $parentModule, '');
+            if($parentTable && $this->loadModel('common')->checkField($parentTable, 'vision'))
+            {
+                $parentVision = $this->dao->select('vision')->from($parentTable)
+                    ->where('id')->eq($file->objectID)->fetch('vision');
+                if($parentVision) $vision = $parentVision;
+            }
+        }
+
+        $data = new stdclass();
+        $data->id        = $fileID;
+        $data->title     = $title;
+        $data->addedDate = $addedDate ?: helper::today();
+        $data->vision    = $vision;
+        $data->comment   = '';
+
+        return $this->search->saveIndex('file', $data);
+    }
+
+    /**
      * Process file differcences for object.
      *
      * @param  string $objectType
@@ -1599,6 +1906,8 @@ class fileModel extends model
         $deleteFiles = array();
         if(!empty($newObject->deleteFiles))
         {
+            foreach($newObject->deleteFiles as $fileID) $this->loadModel('search')->deleteIndex('file', (int)$fileID);
+
             if(!isset($this->config->file->logicalDeletionType[$objectType]))
             {
                 $this->dao->delete()->from(TABLE_FILE)->where('id')->in($newObject->deleteFiles)->exec();
@@ -1622,6 +1931,7 @@ class fileModel extends model
             foreach($newObject->renameFiles as $renamedFileID => $newName)
             {
                 $this->dao->update(TABLE_FILE)->set('title')->eq($newName)->where('id')->in($renamedFileID)->exec();
+                $this->updateSearchIndex((int)$renamedFileID, $newName);
                 $renameFiles[$renamedFileID] = array('old' => isset($oldObject->{$filesName}[$renamedFileID]) ? $oldObject->{$filesName}[$renamedFileID]->title : '', 'new' => $newName);
             }
         }

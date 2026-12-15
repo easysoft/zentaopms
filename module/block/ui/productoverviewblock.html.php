@@ -197,7 +197,7 @@ if($block->width == 3)
                         $currentYear . $suffix
                     ),
                     set::placement('bottom-end'),
-                    set::menu(array('style' => array('minWidth' => 70, 'width' => 70))),
+                    set::menu(array('style' => array('minWidth' => 80, 'width' => 80))),
                     set::items($items)
                 )
             ),

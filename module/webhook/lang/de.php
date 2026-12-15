@@ -111,4 +111,5 @@ $lang->webhook->error               = new stdclass();
 $lang->webhook->error->curl         = 'Laden Sie php-curl in der php.ini.';
 $lang->webhook->error->noDept       = 'There is no department selected. Please choose department first.';
 $lang->webhook->error->url          = 'Webhook url must start with http:// or https://!';
+$lang->webhook->error->domain       = 'Geben Sie eine gültige Domain ein, z. B. https://zentao.example.com.';
 $lang->webhook->error->requestError = 'Request error!';

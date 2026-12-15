@@ -50,6 +50,134 @@ function checkScript()
     if(!$('#auto').prop('checked')) $('[name=script]').val('');
 }
 
+/**
+ * 自动保存恢复前禁用字段联动自动加载
+ */
+window.beforeFormRestore = function()
+{
+    const formGrid = $('.form-grid').zui('FormGrid');
+    if(formGrid) formGrid.disableAutoLoad();
+};
+
+/**
+ * 自动保存恢复后按恢复后的模块重载需求与场景
+ * @param formData - 缓存的表单数据
+ */
+window.afterFormRestore = function(formData)
+{
+    checkScript();
+    window.restoreStoryAndScene(formData);
+};
+
+/**
+ * 按缓存值重载模块、研发需求与所属场景
+ * @param formData - 缓存的表单数据
+ */
+window.restoreStoryAndScene = function(formData)
+{
+    if(!formData) return;
+
+    const formGrid  = $('.form-grid').zui('FormGrid');
+    const productID = formData.product !== undefined ? formData.product : $('[name=product]').val();
+    const moduleID  = formData.module !== undefined ? formData.module : $('[name=module]').val();
+    const branchID  = formData.branch !== undefined ? formData.branch : ($('[name=branch]').val() || 0);
+    const storyID   = formData.story !== undefined ? formData.story : '';
+    const sceneID   = formData.scene !== undefined ? formData.scene : '';
+
+    const afterOptions = function()
+    {
+        window.restoreStoryAndSceneOptions(productID, branchID, moduleID, storyID, sceneID, function()
+        {
+            if(formGrid) formGrid.enableAutoLoad();
+        });
+    };
+
+    const moduleLink = $.createLink('testcase', 'ajaxGetOptionMenu', `rootID=${productID}&branch=${branchID}&rootModuleID=0&returnType=html&fieldID=`);
+    $.getJSON(moduleLink, function(items)
+    {
+        const modulePicker = $('[name=module]').closest('.picker-box').zui('picker');
+        if(modulePicker) modulePicker.render({items: items});
+
+        window.applyFieldValue('module', moduleID);
+
+        afterOptions();
+    }).fail(afterOptions);
+};
+
+/**
+ * 按恢复后的模块加载需求与场景选项并回填
+ * @param productID - 产品 ID
+ * @param branchID - 分支 ID
+ * @param moduleID - 模块 ID
+ * @param storyID - 缓存的需求 ID
+ * @param sceneID - 缓存的场景 ID
+ * @param callback - 回填完成后的回调
+ */
+window.restoreStoryAndSceneOptions = function(productID, branchID, moduleID, storyID, sceneID, callback)
+{
+    const objectID = typeof window.objectID === 'undefined' ? 0 : window.objectID;
+    let pending = 2;
+
+    const done = function()
+    {
+        pending--;
+        if(pending === 0 && callback) callback();
+    };
+
+    const storyLink = $.createLink('story', 'ajaxGetProductStories', `productID=${productID}&branch=${branchID}&moduleID=${moduleID}&storyID=${storyID}&onlyOption=false&status=active&limit=0&type=&hasParent=0&objectID=${objectID}`);
+    $.getJSON(storyLink, function(items)
+    {
+        const picker = $('[name=story]').closest('.picker-box').zui('picker');
+        if(picker) picker.render({items: items});
+
+        window.applyFieldValue('story', storyID, done);
+    }).fail(done);
+
+    const sceneLink = $.createLink('testcase', 'ajaxGetScenes', `productID=${productID}&branch=${branchID}&moduleID=${moduleID}&sceneID=0`);
+    $.getJSON(sceneLink, function(items)
+    {
+        const picker = $('[name=scene]').closest('.picker-box').zui('picker');
+        if(picker) picker.render({items: items});
+
+        window.applyFieldValue('scene', sceneID, done);
+    }).fail(done);
+};
+
+/**
+ * 等待选项就绪后写回字段值
+ * @param name - 字段名称
+ * @param value - 缓存值
+ * @param callback - 写回后的回调
+ */
+window.applyFieldValue = function(name, value, callback)
+{
+    const finish = function()
+    {
+        if(callback) callback();
+    };
+
+    if(value === undefined || value === '')
+    {
+        finish();
+        return;
+    }
+
+    const field  = $(`[name="${name}"]`);
+    const picker = field.length ? field.closest('.picker-box').zui('picker') : null;
+    if(!picker || !picker.$ || !Array.isArray(picker.$.state.items))
+    {
+        finish();
+        return;
+    }
+
+    const exists = picker.$.state.items.some(function(item)
+    {
+        return String(item.value) === String(value);
+    });
+    picker.$.setValue(exists ? value : '');
+    finish();
+};
+
 window.showUploadScriptBtn = function()
 {
     $('[name=scriptFile]').siblings().first().show();

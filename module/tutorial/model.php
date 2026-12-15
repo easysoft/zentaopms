@@ -191,6 +191,7 @@ class tutorialModel extends model
         $project->isTpl         = 0;
         $project->linkType      = '';
         $project->workflowGroup = 0;
+        $project->taskDateLimit = '';
 
         list($guide, $guideTask, $guideStepIndex) = empty($_SERVER['HTTP_X_ZIN_TUTORIAL']) ? array('', '', '') : explode('-', $_SERVER['HTTP_X_ZIN_TUTORIAL']);
         if($guide && strpos($guide, 'scrumProjectManage') !== false)
@@ -297,21 +298,28 @@ class tutorialModel extends model
     {
         $execution = $this->getExecution();
 
-        $execution->progress      = 0;
-        $execution->estimate      = 0;
-        $execution->consumed      = 0;
-        $execution->left          = 0;
-        $execution->leftTasks     = '—';
-        $execution->teamMembers   = array_keys($this->getTeamMembers());
-        $execution->teamCount     = count($execution->teamMembers);
-        $execution->hasProduct    = '1';
-        $execution->multiple      = '';
-        $execution->order         = 1;
-        $execution->burns         = array();
-        $execution->type          = 'sprint';
-        $execution->projectName   = '';
-        $execution->projectModel  = 'scrum';
-        $execution->deliverable   = '';
+        $execution->progress       = 0;
+        $execution->estimate       = 0;
+        $execution->consumed       = 0;
+        $execution->left           = 0;
+        $execution->leftTasks      = '—';
+        $execution->teamMembers    = array_keys($this->getTeamMembers());
+        $execution->teamCount      = count($execution->teamMembers);
+        $execution->hasProduct     = '1';
+        $execution->multiple       = '';
+        $execution->order          = 1;
+        $execution->burns          = array();
+        $execution->type           = 'sprint';
+        $execution->projectName    = '';
+        $execution->projectModel   = 'scrum';
+        $execution->deliverable    = '';
+        $execution->openedBy       = $this->app->user->account;
+        $execution->lastEditedBy   = $this->app->user->account;
+        $execution->closedBy       = $this->app->user->account;
+        $execution->canceledBy     = $this->app->user->account;
+        $execution->lastEditedDate = helper::now();
+        $execution->canceledDate   = helper::now();
+        $execution->output         = '';
 
         if($browseType && $browseType != 'all') $execution->name .= '-' . $browseType;
 
@@ -648,6 +656,7 @@ class tutorialModel extends model
         $execution->milestone     = 0;
         $execution->workflowGroup = 0;
         $execution->deliverable   = '';
+        $execution->isTpl         = 0;
 
         list($guide, $guideTask, $guideStepIndex) = empty($_SERVER['HTTP_X_ZIN_TUTORIAL']) ? array('', '', '') : explode('-', $_SERVER['HTTP_X_ZIN_TUTORIAL']);
         if($guide && strpos($guide, 'scrumProjectManage') !== false)

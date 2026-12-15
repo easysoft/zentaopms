@@ -36,23 +36,6 @@ formPanel
             set::value(zget($this->config->custom, 'sprintConcept', '0')),
             set::inline(true)
         )
-    ),
-    formGroup
-    (
-        set::label('2.'),
-        setClass('items-center'),
-        span($lang->custom->conceptQuestions['storypoint'])
-    ),
-    formGroup
-    (
-        set::label(''),
-        radioList
-        (
-            set::name('hourPoint'),
-            set::items($lang->custom->conceptOptions->hourPoint),
-            set::value(zget($this->config->custom, 'hourPoint')),
-            set::inline(true)
-        )
     )
 );
 

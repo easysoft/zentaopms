@@ -1,0 +1,26 @@
+---
+title: 评审人员表数据配置 - printGitfoxWelcomeBlock方法测试
+desc: 为测试 GitFox 欢迎块提供独立的待评审数据
+author: Codex
+version: 1.0
+
+fields:
+- field: id
+  note: 记录ID
+  range: 1
+- field: requestID
+  note: 评审ID
+  range: 1
+- field: repoID
+  note: 仓库ID
+  range: 1
+- field: account
+  note: 评审人
+  range: admin
+- field: decision
+  note: 评审决策
+  range: pending
+- field: createdBy
+  note: 创建人
+  range: user1
+...

@@ -144,6 +144,7 @@ $lang->todo->unfinishedTodo = "Les entrées de l'ID %s ne sont pas terminés et 
 $lang->todo->today          = 'Todo Today';
 $lang->todo->selectProduct  = "Please select a {$lang->productCommon}";
 $lang->todo->privateTip     = 'Only the todo I create that is assigned to me can be set to private, and only I can see it once it is set to private.';
+$lang->todo->noDataToUpdate = 'Aucune donnée à mettre à jour.';
 
 $lang->todo->periods['all']             = 'Assigned to Yourself';
 $lang->todo->periods['before']          = 'Unfinished';

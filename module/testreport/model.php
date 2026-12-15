@@ -81,6 +81,28 @@ class testreportModel extends model
     }
 
     /**
+     * 检查当前用户是否可以访问测试报告。
+     * Check whether the current user can access a test report.
+     *
+     * @param  object $report
+     * @param  bool   $allowDeleted
+     * @access public
+     * @return bool
+     */
+    public function checkPriv(object $report, bool $allowDeleted = false): bool
+    {
+        if(empty($report->id) || (!$allowDeleted && !empty($report->deleted))) return false;
+        if($this->app->user->admin) return true;
+
+        /* 测试报告同时关联产品、项目和执行，任一上下文可访问即可查看。
+         * A test report can be viewed through any accessible product, project or execution context. */
+        if(!empty($report->product) && $this->loadModel('product')->checkPriv((int)$report->product)) return true;
+        if(!empty($report->project) && $this->loadModel('project')->checkPriv((int)$report->project)) return true;
+        if(!empty($report->execution) && $this->loadModel('execution')->checkPriv((int)$report->execution)) return true;
+        return false;
+    }
+
+    /**
      * 获取报告列表。
      * Get report list.
      *
@@ -101,12 +123,17 @@ class testreportModel extends model
         $reportQuery = '';
         if($browseType == 'bysearch') $reportQuery = $this->testreportTao->processSearchQuery($queryID);
 
-        return $this->dao->select('*')->from(TABLE_TESTREPORT)
-            ->where('deleted')->eq(0)
-            ->beginIF($objectType == 'execution')->andWhere('execution')->eq($objectID)->fi()
-            ->beginIF($objectType == 'project')->andWhere('project')->eq($objectID)->fi()
-            ->beginIF($objectType == 'product' && $extra)->andWhere('`objectID`')->eq($extra)->andWhere('`objectType`')->eq('testtask')->fi()
-            ->beginIF($objectType == 'product' && !$extra)->andWhere('product')->eq($objectID)->fi()
+        if($browseType == 'bysearch') $reportQuery = preg_replace('/`(\w+)`/', 't1.`$1`', $reportQuery);
+        $orderBy = preg_replace('/(^|,\s*)([a-zA-Z]\w*)_(asc|desc)/', '$1t1.$2_$3', $orderBy);
+
+        return $this->dao->select('t1.*')->from(TABLE_TESTREPORT)->alias('t1')
+            ->leftJoin(TABLE_PRODUCT)->alias('t2')->on('t1.product = t2.id')
+            ->where('t1.deleted')->eq(0)
+            ->andWhere('t2.deleted')->eq(0)
+            ->beginIF($objectType == 'execution')->andWhere('t1.execution')->eq($objectID)->fi()
+            ->beginIF($objectType == 'project')->andWhere('t1.project')->eq($objectID)->fi()
+            ->beginIF($objectType == 'product' && $extra)->andWhere('t1.`objectID`')->eq($extra)->andWhere('t1.`objectType`')->eq('testtask')->fi()
+            ->beginIF($objectType == 'product' && !$extra)->andWhere('t1.product')->eq($objectID)->fi()
             ->beginIF($browseType == 'bysearch')->andWhere($reportQuery)->fi()
             ->orderBy($orderBy)
             ->page($pager)
@@ -194,8 +221,9 @@ class testreportModel extends model
      */
     public function getTaskCases(array $tasks, string $begin, string $end, string $idList = '', ?object $pager = null): array
     {
-        $cases = $this->dao->select('t2.*, t1.task, t1.`assignedTo`, t1.status, t1.`lastRunDate` AS `maxRunDate`')->from(TABLE_TESTRUN)->alias('t1')
+        $cases = $this->dao->select('t2.*, t1.task, t1.`assignedTo`, t1.status, t1.`lastRunDate` AS `maxRunDate`, t1.version, IF(t4.title IS NULL, t2.title, t4.title) AS title')->from(TABLE_TESTRUN)->alias('t1')
             ->leftJoin(TABLE_CASE)->alias('t2')->on('t1.case = t2.id')
+            ->leftJoin(TABLE_CASESPEC)->alias('t4')->on('t1.`case` = t4.`case` AND t1.version = t4.version')
             ->where('t1.task')->in(array_keys($tasks))
             ->andWhere('t2.deleted')->eq('0')
             ->beginIF($idList)->andWhere('t2.id')->in($idList)->fi()

@@ -49,6 +49,8 @@ class projectZen extends project
         {
             if(in_array($this->post->model, array('scrum', 'kanban'))) $project->multiple = $copyProject->multiple;
             $project->hasProduct = $copyProject->hasProduct;
+            /* IPD 项目模板继承来源项目的一级阶段并行设置。 */
+            if($project->model == 'ipd' && $copyProject->model == 'ipd') $project->parallel = (int)$copyProject->parallel;
         }
 
         if(!isset($this->config->setCode) || $this->config->setCode == 0) unset($project->code);
@@ -73,7 +75,7 @@ class projectZen extends project
     protected function checkWorkdaysLegtimate($project): bool
     {
         $workdays = helper::diffDate($project->end, $project->begin) + 1;
-        if(isset($project->days) && $project->days > $workdays)
+        if(isset($project->days) && $project->days > $workdays && empty($project->isTpl))
         {
             dao::$errors['days'] = sprintf($this->lang->project->workdaysExceed, $workdays);
             return false;
@@ -188,7 +190,7 @@ class projectZen extends project
     {
         /* Judge workdays is legitimate. */
         $workdays = helper::diffDate($project->end, $project->begin) + 1;
-        if(isset($project->days) && $project->days > $workdays)
+        if(isset($project->days) && $project->days > $workdays && empty($project->isTpl))
         {
             dao::$errors['days'] = sprintf($this->lang->project->workdaysExceed, $workdays);
             return false;
@@ -362,6 +364,8 @@ class projectZen extends project
         $this->view->groups              = $this->loadModel('group')->getPairs();
         $this->view->filterPlans         = true;
 
+        /* 复制团队下拉的项目数据源：按当前所属项目集过滤，未选择时返回全部有权限项目。 */
+        $this->view->teams = $this->project->getPairsByProgram($programID, 'all', false, 'id_desc');
         if(!isset($this->view->linkedProducts)) $this->view->linkedProducts = $linkedProducts;
         if(!isset($this->view->linkedBranches)) $this->view->linkedBranches = $linkedBranches;
     }
@@ -495,15 +499,17 @@ class projectZen extends project
         $this->view->model                = $project->model;
         $this->view->disableModel         = $this->project->checkCanChangeModel($projectID, $project->model) ? false : true;
         $this->view->teamMembers          = $this->user->getTeamMemberPairs($projectID, 'project');
+        $this->view->teams                = $this->project->getPairsByProgram($programID, 'all', false, 'id_desc');
         $this->view->from                 = $from;
         $this->view->programID            = $programID;
         $this->view->disableParent        = $disableParent;
         $this->view->groups               = $this->loadModel('group')->getPairs();
 
-        if(in_array($this->config->edition, array('max', 'ipd')) && $this->project->checkUploadedDeliverable($projectID))
+        if(in_array($this->config->edition, array('max', 'ipd')))
         {
-            $this->view->disableModel = true;
+            if($this->project->checkUploadedDeliverable($projectID)) $this->view->disableModel = true;
         }
+        unset($this->view->teams[$projectID]);
     }
 
     /**
@@ -773,6 +779,14 @@ class projectZen extends project
      */
     protected function processGroupPrivs(object $project)
     {
+        /* 敏捷项目没有项目阶段，修改计划日期归入执行维护权限包。 */
+        if(in_array($project->model, $this->config->project->scrumList))
+        {
+            $privCode = 'project-batchChangePlanDate';
+            $this->config->group->package->manageExecution->privs[$privCode] = $this->config->group->package->programPlan->privs[$privCode];
+            unset($this->config->group->package->programPlan->privs[$privCode]);
+        }
+
         if($project->hasProduct)
         {
             unset($this->lang->resource->productplan);
@@ -866,6 +880,7 @@ class projectZen extends project
 
         $this->view->title            = $project->name . $this->lang->hyphen . $this->lang->bug->common;
         $this->view->bugs             = $bugs;
+        $this->view->summary          = $this->bug->summary($bugs);
         $this->view->build            = $this->loadModel('build')->getById($build);
         $this->view->buildID          = $this->view->build ? $this->view->build->id : 0;
         $this->view->pager            = $pager;
@@ -1257,6 +1272,64 @@ class projectZen extends project
         }
     }
 
+    #region
+    # 一、说明
+    #     项目列表批量编辑（project/batchEdit）在「打开批量编辑表单前」和「提交保存前」都需要把
+    #     「关闭后禁止修改」的项目剔除，并给出被剔除的项目 id 列表，用于提示文案。
+    #
+    # 二、判定规则
+    #     逐个调用 commonModel::canModify('project', $project)：
+    #         status == 'closed' 且 empty($config->CRProject) 时返回 false。
+    #     编辑按钮禁用复用同一判定，保证「按钮不可点」与「批量编辑被过滤」永远一致。
+    #
+    # 三、入参
+    #     $projects  array  项目对象数组，两种调用场景的键不同，方法内不使用数组键、统一取 $project->id：
+    #         1. batchEdit 打开表单：dao(...)->fetchAll('id', false)，键为项目 id；
+    #         2. batchEdit 保存时：form::batchData(...)->get()，键为表单行号 0..n。
+    #
+    # 四、出参
+    #     array($projects, $filteredIDList)
+    #         $projects       过滤后剩余的（可编辑）项目，键保持原样；
+    #         $filteredIDList 被过滤的项目 id 列表，整型、升序，由调用方拼成 '#123，#456' 形式。
+    #endregion
+    /**
+     * 过滤掉关闭后禁止修改的项目。
+     * Filter out the projects which can not be modified because they are closed and changes on closed projects are forbidden.
+     *
+     * @param  array     $projects
+     * @access protected
+     * @return array
+     */
+    protected function filterUnmodifiableProjects(array $projects): array
+    {
+        /* 批量编辑表单数据中没有 status 字段，按 id 批量补齐项目状态，避免读取未定义属性。 */
+        $noStatusIdList = array();
+        foreach($projects as $project)
+        {
+            if(!empty($project->id) && !isset($project->status)) $noStatusIdList[] = (int)$project->id;
+        }
+
+        $statusList = array();
+        if(!empty($noStatusIdList)) $statusList = $this->dao->select('id,status')->from(TABLE_PROJECT)->where('id')->in($noStatusIdList)->fetchPairs('id', 'status');
+
+        $filteredIdList = array();
+        foreach($projects as $key => $project)
+        {
+            $projectID = zget($project, 'id', 0);
+            if(empty($projectID)) continue;
+
+            if(!isset($project->status) && isset($statusList[$projectID])) $project->status = $statusList[$projectID];
+            if(!isset($project->status)) continue;
+            if(commonModel::canModify('project', $project)) continue;
+
+            $filteredIdList[] = $projectID;
+            unset($projects[$key]);
+        }
+        sort($filteredIdList);
+
+        return array($projects, $filteredIdList);
+    }
+
     /**
      * 提取关联用户故事无法移除的项目产品
      * Extract related stories cannot be removed product.
@@ -1425,14 +1498,10 @@ class projectZen extends project
      */
     protected function processProjectListData(array $projectList): array
     {
-        $userList = $this->dao->select('id,account,realname,avatar')->from(TABLE_USER)->fetchAll('account');
-
         $storyGroup     = $this->loadModel('story')->fetchStoriesByProjectIdList(array_keys($projectList));
         $executionGroup = $this->loadModel('execution')->fetchExecutionsByProjectIdList(array_keys($projectList));
         foreach($projectList as $project)
         {
-            $project = $this->project->formatDataForList($project, $userList);
-
             $projectStories = zget($storyGroup, $project->id, array());
             $project->storyCount  = count($projectStories);
             $project->storyPoints = 0;
@@ -1449,9 +1518,9 @@ class projectZen extends project
             $project->from    = 'project';
             $project->actions = $this->project->buildActionList($project);
 
-            $project->estimate = helper::formatHours($project->estimate);
-            $project->consume  = helper::formatHours($project->consume);
-            $project->left     = helper::formatHours($project->left);
+            $project->estimate = helper::formatEffort((float)$project->estimate);
+            $project->consume  = helper::formatEffort((float)$project->consumed);
+            $project->left     = helper::formatEffort((float)$project->left);
             $project->progress = (float)$project->progress;
         }
 
@@ -1754,6 +1823,10 @@ class projectZen extends project
 
             $executions = zget($executionGroup, $project->id, array());
             $project->executionCount = count($executions);
+
+            $project->estimate = helper::formatEffort((float)$project->estimate);
+            $project->consumed = helper::formatEffort((float)$project->consumed);
+            $project->left     = helper::formatEffort((float)zget($project, 'left', 0));
         }
 
         return $projects;
@@ -1893,7 +1966,7 @@ class projectZen extends project
             $groupData['data']['lanes'] = $lanes;
             $groupData['data']['cols']  = $columns;
             $groupData['data']['items'] = $items;
-            $kanbanList[] = array('items' => array($groupData), 'key' => $regionKey, 'heading' => array('title' => $this->lang->project->typeList[$regionKey]), 'kanbanProps' => array('laneNameWidth' => helper::hasFeature('program') ? null : '0'));
+            $kanbanList[] = array('items' => array($groupData), 'key' => $regionKey, 'heading' => array('title' => $this->lang->project->typeList[$regionKey]), 'kanbanProps' => helper::hasFeature('program') ? array() : array('laneNameWidth' => '0'));
         }
 
         return $kanbanList;

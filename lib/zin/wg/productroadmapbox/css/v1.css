@@ -2,7 +2,8 @@
 .productBox .distributeProduct, .productsBox .addProductBox .form-group{padding-left: 1px;}
 .productBox .roadmapBox {padding-right: 1px;}
 .productBox .actionsBox {padding: 6px 0px;}
-.productBox .c-actions {position: absolute; width: 100px; right: -100px;}
-.productBox .c-actions.first-action {bottom: calc(calc(100% - 64px) / 2);}
+.productBox .c-actions {position: absolute; width: 100px; right: -100px; top: 10px;}
+.productBox .c-actions.first-action {top: 38px;}
 
 .linkBranch {width: 100px}
+.picker-menu-list .roadmap-plan-label {color: inherit;}

@@ -47,17 +47,14 @@ class screenModel extends model
      * 判断是否有权限访问。
      * Check screen access.
      *
-     * @param  int    $dimensionID
+     * @param  int    $screenID
      * @access public
-     * @return array
+     * @return bool
      */
-    public function checkAccess($screenID)
+    public function checkAccess(int $screenID): bool
     {
         $viewableObjects = $this->bi->getViewableObject('screen');
-        if(!in_array($screenID, $viewableObjects))
-        {
-            return $this->app->control->sendError($this->lang->screen->accessDenied, helper::createLink('screen', 'browse'));
-        }
+        return in_array($screenID, $viewableObjects);
     }
 
     /**
@@ -143,6 +140,7 @@ class screenModel extends model
 
         if(!$screen->builtin or in_array($screen->id, $this->config->screen->builtinScreen))
         {
+            $asyncLoad = in_array($screen->id, $this->config->screen->builtinScreen);
             foreach($scheme->componentList as $component)
             {
                 if(!empty($component->isGroup))
@@ -150,12 +148,20 @@ class screenModel extends model
                     foreach($component->groupList as $key => $groupComponent)
                     {
                         if(isset($groupComponent->key) and $groupComponent->key === 'Select') $groupComponent = $this->buildSelect($groupComponent);
+                        if($asyncLoad && !empty($groupComponent->sourceID) && isset($groupComponent->chartConfig) && empty($groupComponent->chartConfig->sourceID))
+                        {
+                            $groupComponent->chartConfig->sourceID = $groupComponent->sourceID;
+                        }
                         $this->setComponentDefaults($groupComponent);
                     }
                 }
                 else
                 {
                     if(isset($component->key) and $component->key === 'Select') $component = $this->buildSelect($component);
+                    if($asyncLoad && !empty($component->sourceID) && isset($component->chartConfig) && empty($component->chartConfig->sourceID))
+                    {
+                        $component->chartConfig->sourceID = $component->sourceID;
+                    }
                     $this->setComponentDefaults($component);
                 }
             }
@@ -304,7 +310,15 @@ class screenModel extends model
 
         list($component, $typeChanged) = $this->initComponent($chart, $type, $component);
 
-        $component = $this->getChartOption($chart, $component, $filters);
+        if($type == 'chart' && ($chart->builtin or (isset($component->type) && $component->type == 'table')))
+        {
+            $component = $this->buildChart($component);
+        }
+        else
+        {
+            if($type == 'chart') $chart->sql = $this->setFilterSQL($chart);
+            $component = $this->getChartOption($chart, $component, $filters);
+        }
         if($type == 'chart') $component = $this->getAxisRotateOption($chart, $component);
 
         $latestFilters = $this->getChartFilters($chart);
@@ -336,14 +350,118 @@ class screenModel extends model
                 }
                 elseif($component->type != 'waterpolo' && !empty($component->option->dataset->dimensions) && count($component->option->dataset->dimensions) >= 2)
                 {
-                    $series = array();
-                    for($i = 1; $i < count($component->option->dataset->dimensions); $i ++) $series[] = $defaultSeries[0];
-                    $component->option->series = $series;
+                    $settings  = json_decode($chart->settings, true);
+                    $rateChart = isset($settings[0]['yaxis']);
+                    if($rateChart)
+                    {
+                        foreach($settings[0]['yaxis'] as $axis)
+                        {
+                            if(strtolower(substr((string)$axis['field'], -4)) !== 'rate')
+                            {
+                                $rateChart = false;
+                                break;
+                            }
+                        }
+                    }
+
+                    $component->option->series = $this->getChartSeries($defaultSeries, $component->option->dataset->dimensions, $component->type, $rateChart);
                 }
             }
         }
 
+        $settings = is_string($chart->settings) ? json_decode($chart->settings, true) : json_decode(json_encode($chart->settings), true);
+        $chartOption = isset($settings[0]['option']) && is_array($settings[0]['option']) ? $settings[0]['option'] : array();
+
+        if(isset($component->option) && is_object($component->option) && !empty($chartOption))
+        {
+            foreach($chartOption as $path => $value) $this->setValueByPath($component->option, $path, $value);
+        }
+
         return $component;
+    }
+
+    #region
+    # 入参：
+    #   array  $defaultSeries  当前组件已有的序列模板，来自组件配置或默认图表配置
+    #   array  $dimensions     dataset 维度，[分类字段, 指标1, 指标2, ...]
+    #   string $type           图表类型，如 cluBarY、cluBarX、line
+    #   bool   $rateChart      是否所有指标均为比率指标
+    #
+    # 权限：无，内部方法，仅由已通过权限校验的 genComponentData 调用
+    #
+    # 参照：screenModel::prepareChartDataset、BarCrossrange 组件现有数据结构
+    #
+    # 处理流程（伪代码）：
+    #   if 默认序列为空 -> 返回空数组
+    #
+    #   for 每个指标列:
+    #       优先使用对应下标的序列模板
+    #       模板不足时回退到第一个模板
+    #       深拷贝序列对象和 label 对象
+    #
+    #       横向柱状图:
+    #           encode = {x: 指标列下标, y: 0}
+    #       纵向柱状图/折线图:
+    #           encode = {x: 0, y: 指标列下标}
+    #
+    #       if rateChart 且原 label 没有 formatter:
+    #           label.formatter = "{@[指标列下标]}%"
+    #
+    #       追加到结果序列
+    #
+    #   return 结果序列
+    #
+    # 边界：
+    #   - dimensions 少于 2 -> 返回空数组
+    #   - 默认序列为空 -> 返回空数组
+    #   - 默认序列少于指标数 -> 后续指标复用第一个模板
+    #   - 已有自定义 formatter -> 保持原样
+    #   - 指标名不是 Rate 语义 -> 不自动追加百分号
+    #
+    # 前端：无直接交互，结果由 ajaxGetChart 返回给 ECharts 组件
+    #endregion
+    /**
+     * 按图表指标数量准备序列配置。
+     * Prepare series configurations for chart metrics.
+     *
+     * @param  array $defaultSeries
+     * @param  array $dimensions
+     * @param  string $type
+     * @param  bool $rateChart
+     * @access protected
+     * @return array
+     */
+    protected function getChartSeries(array $defaultSeries, array $dimensions, string $type = '', bool $rateChart = false): array
+    {
+        if(empty($defaultSeries)) return array();
+
+        $series      = array();
+        $seriesCount = count($defaultSeries);
+        $metricCount = count($dimensions) - 1;
+        for($index = 0; $index < $metricCount; $index ++)
+        {
+            $seriesItem = clone ($index < $seriesCount ? $defaultSeries[$index] : $defaultSeries[0]);
+
+            if(in_array($type, array('cluBarY', 'stackedBarY')))
+            {
+                $seriesItem->encode = (object)array('x' => $index + 1, 'y' => 0);
+            }
+            elseif(in_array($type, array('line', 'cluBarX', 'stackedBar', 'bar')))
+            {
+                $seriesItem->encode = (object)array('x' => 0, 'y' => $index + 1);
+            }
+
+            if(isset($seriesItem->label) && is_object($seriesItem->label)) $seriesItem->label = clone $seriesItem->label;
+            if($rateChart && (empty($seriesItem->label) || empty($seriesItem->label->formatter)))
+            {
+                if(empty($seriesItem->label)) $seriesItem->label = new stdclass();
+                $seriesItem->label->formatter = '{@[' . ($index + 1) . ']}%';
+            }
+
+            $series[] = $seriesItem;
+        }
+
+        return $series;
     }
 
     /**
@@ -847,6 +965,7 @@ class screenModel extends model
      */
     public function getChartOption($chart, $component, $filters = '')
     {
+        $chart = olapSqlResolver::resolveObject($chart, (string)($chart->driver ?: $this->config->db->driver), (string)$this->config->db->prefix, $this->app->service('olap')->engine());
         switch($component->type)
         {
             case 'line':
@@ -1678,7 +1797,7 @@ class screenModel extends model
         $this->loadModel('bi')->checkExecutableSql((string)$sql);
 
         $options = array();
-        $cols    = $this->dbh->query($sql)->fetchAll();
+        $cols    = $this->loadModel('bi')->queryWithDriver((string)$this->config->db->driver, $sql);
         $sample  = current($cols);
 
         if(!isset($sample->$keyField) or !isset($sample->$valueField)) return $options;
@@ -2237,16 +2356,15 @@ class screenModel extends model
         {
             if($chart->sql)
             {
-                $settings = json_decode($chart->settings);
+                $sourceData = array();
+                $settings   = json_decode($chart->settings);
                 if($settings and isset($settings->metric))
                 {
-                    $dimensions = array($settings->group[0]->name, $settings->metric[0]->field);
-                    $sourceData = array();
-
                     $sql     = $this->setFilterSQL($chart);
                     $results = $this->bi->queryWithDriver($chart->driver, $sql);
-                    $group = $settings->group[0]->field;
+                    $group   = $settings->group[0]->field;
 
+                    $dimensions = array($settings->group[0]->name, $settings->metric[0]->field);
                     $groupCount = array();
                     foreach($results as $result)
                     {
@@ -2374,7 +2492,7 @@ class screenModel extends model
                 if($settings and isset($settings->metric))
                 {
                     $sql        = $this->setFilterSQL($chart);
-                    $result     = $this->dao->query($sql)->fetch();
+                    $result     = $this->bi->queryWithDriver($chart->driver, $sql, false);
                     $group      = $settings->group[0]->field;
                     $sourceData = zget($result, $group, 0);
                     if(empty($sourceData)) $sourceData = 0;
@@ -2406,7 +2524,8 @@ class screenModel extends model
         else
         {
             $setting = json_decode($chart->settings, true)[0];
-            $options = $this->bi->genWaterPolo(json_decode($chart->fields, true), $setting, $chart->sql, $filters, $chart->driver);
+            $sql     = $this->setFilterSQL($chart);
+            $options = $this->bi->genWaterPolo(json_decode($chart->fields, true), $setting, $sql, $filters, $chart->driver);
             $value = $options['series'][0]['data'][0];
         }
 
@@ -2425,17 +2544,33 @@ class screenModel extends model
      */
     public function getMetricChartOption($metric, $resultHeader, $resultData, $component = null)
     {
-        $chartOption = $this->metric->getEchartsOptions($resultHeader, $resultData);
-        if(!$chartOption) return false;
-
-        if(isset($component) && isset($component->option->chartOption))
+        $chartOption    = $this->metric->getEchartsOptions($resultHeader, $resultData);
+        $preChartOption = (isset($component->option->chartOption) && is_object($component->option->chartOption)) ? $component->option->chartOption : null;
+        if($preChartOption)
         {
-            $preChartOption = $component->option->chartOption;
-            $preChartOption->series = $chartOption['series'];
-            if(!isset($preChartOption->xAxis)) $preChartOption->xAxis = $chartOption['xAxis'];
-            $preChartOption->xAxis->data = $chartOption['xAxis']['data'];
+            if($chartOption)
+            {
+                $preChartOption->series = $chartOption['series'];
+                if(!isset($preChartOption->xAxis)) $preChartOption->xAxis = $chartOption['xAxis'];
+                $preChartOption->xAxis->data = $chartOption['xAxis']['data'];
+            }
+            else
+            {
+                $preChartOption->series = array();
+                if(isset($preChartOption->xAxis)) $preChartOption->xAxis->data = array();
+            }
+
+            /* 图例上移，避免与折线图最高点重叠。Move up the legend to avoid overlapping the highest point of the line chart. */
+            if(!isset($preChartOption->legend)) $preChartOption->legend = new stdclass();
+            $preChartOption->legend->top = 10;
+
+            if(!isset($preChartOption->title)) $preChartOption->title = new stdclass();
+            if(!isset($preChartOption->title->text) || $preChartOption->title->text === '') $preChartOption->title->text = $metric->name;
+
             return $preChartOption;
         }
+
+        if(!$chartOption) $chartOption = array('series' => array(), 'xAxis' => array('data' => array()));
 
         if(!isset($chartOption['title']))
         {
@@ -2449,6 +2584,7 @@ class screenModel extends model
         $chartOption['backgroundColor'] = "#0B1727FF";
 
         if(!isset($chartOption['legend'])) $chartOption['legend'] = array();
+        $chartOption['legend']['top']                = 10;
         $chartOption['legend']['textStyle']['color'] = 'white';
         $chartOption['legend']['inactiveColor']      = 'gray';
 
@@ -2744,7 +2880,6 @@ class screenModel extends model
      */
     public function getBurnData()
     {
-        $type = 'withdelay';
         $this->loadModel('execution');
 
         $executionData = array();
@@ -2760,7 +2895,7 @@ class screenModel extends model
             $projectName     = zget($projectPairs, $execution->project, '');
             $execution->name = $projectName ? $projectName . '--' . $execution->name : $execution->name;
 
-            /* Get date list. */
+            $type = 'noweekend';
             if(((strpos('closed,suspended', $execution->status) === false and helper::today() > $execution->end)
                 or ($execution->status == 'closed'    and substr($execution->closedDate, 0, 10) > $execution->end)
                 or ($execution->status == 'suspended' and $execution->suspendedDate > $execution->end))
@@ -2770,7 +2905,7 @@ class screenModel extends model
             $deadline = $execution->status == 'closed' ? substr($execution->closedDate, 0, 10) : $execution->suspendedDate;
             $deadline = strpos('closed,suspended', $execution->status) === false ? helper::today() : $deadline;
             $endDate  = (strpos($type, 'withdelay') !== false and $deadline > $execution->end) ? $deadline : $execution->end;
-            list($dateList, $interval) = $this->execution->getDateList($execution->begin, $endDate, $type, 0, 'Y-m-d', $deadline);
+            list($dateList, $interval) = $this->execution->getDateList($execution->begin, $endDate, $type, 0, 'Y-m-d', $execution->end);
 
             $executionEnd = strpos($type, 'withdelay') !== false ? $execution->end : '';
             $chartData = $this->execution->buildBurnData($executionID, $dateList, 'left', $executionEnd);
@@ -2854,10 +2989,10 @@ class screenModel extends model
         if(isset($component->chartConfig))
         {
             $componentType = $chartType;
-            foreach($this->config->screen->chartConfig as $type => $chartConfig)
+            foreach($this->config->screen->chartConfig as $configType => $chartConfig)
             {
                 $chartConfig = json_decode($chartConfig, true);
-                if($chartConfig['key'] == $component->chartConfig->key) $componentType = $type;
+                if($chartConfig['key'] == $component->chartConfig->key) $componentType = $configType;
             }
 
             $typeChanged = $chartType != $componentType;
@@ -2902,6 +3037,10 @@ class screenModel extends model
                 $component->option->title->text      = $chartName;
                 $component->option->title->show      = false;
                 $component->option->title->titleShow = true;
+            }
+            elseif(!isset($component->option->title->titleShow))
+            {
+                $component->option->title->titleShow = false;
             }
         }
 

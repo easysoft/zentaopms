@@ -228,9 +228,10 @@ class group extends control
             $this->group->updateUser($groupID);
             return $this->send(array('result' => 'success', 'load' => true, 'closeModal' => true));
         }
+
         $group        = $this->group->getById($groupID);
         $groupUsers   = $this->group->getUserPairs($groupID);
-        $allUsers     = $this->loadModel('dept')->getDeptUserPairs($deptID, 'account', 'inside', '', false);
+        $allUsers     = $this->loadModel('dept')->getDeptUserPairs($deptID, 'account', 'inside', '', false, false);
         $otherUsers   = array_diff_assoc($allUsers, $groupUsers);
         $outsideUsers = $this->loadModel('user')->getPairs('outside|noclosed|noletter|noempty', '', 0, '', false);
 

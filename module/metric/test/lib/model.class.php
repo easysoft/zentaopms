@@ -624,7 +624,7 @@ class metricModelTest extends baseTest
 
             // 直接模拟getLogFile方法的逻辑
             $tmpRoot = call_user_func($mockApp->getTmpRoot);
-            return $tmpRoot . 'log/metriclib.' . date('Ymd') . '.log.php';
+            return logFileBackend::path('metric', 'test', date('Ymd'));
         }
 
         $result = $this->instance->getLogFile();
@@ -1324,10 +1324,11 @@ class metricModelTest extends baseTest
         $result['fileExists'] = file_exists($logFile);
 
         if($result['fileExists']) {
-            $content = file_get_contents($logFile);
-            $result['hasPhpHeader'] = !$originalExists && strpos($content, "<?php\ndie();\n?>") === 0;
-            $result['hasTimestamp'] = preg_match('/\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}/', $content);
-            $result['hasLogContent'] = strpos($content, trim($log)) !== false;
+            $lines = file($logFile, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
+            $event = $lines ? json_decode(end($lines), true) : null;
+            $result['hasPhpHeader'] = false;
+            $result['hasTimestamp'] = is_array($event) && !empty($event['time']);
+            $result['hasLogContent'] = is_array($event) && (string)$event['message'] === trim($log);
 
             // Clean up: restore original content or remove file
             if($originalExists) {
@@ -1396,5 +1397,218 @@ class metricModelTest extends baseTest
         } catch(Exception $e) {
             return 'Exception: ' . $e->getMessage();
         }
+    }
+
+    /**
+     * 设置工时单位配置，返回还原回调。
+     * Set effortUnit config and return the restore callback.
+     *
+     * @param  string $effortUnit
+     * @access protected
+     * @return callable
+     */
+    protected function setEffortUnitForTest(string $effortUnit)
+    {
+        $oldEffortUnit = zget($this->instance->config->execution, 'effortUnit', 'hour');
+        $this->instance->config->execution->effortUnit = $effortUnit;
+
+        return function() use ($oldEffortUnit)
+        {
+            $this->instance->config->execution->effortUnit = $oldEffortUnit;
+        };
+    }
+
+    /**
+     * Test isEffortUnitMetric method.
+     *
+     * @param  string $purpose
+     * @param  string $unit
+     * @param  string $effortUnit
+     * @param  bool   $emptyMetric
+     * @access public
+     * @return int
+     */
+    public function isEffortUnitMetricTest($purpose = 'hour', $unit = 'hour', $effortUnit = 'day', $emptyMetric = false)
+    {
+        $restore = $this->setEffortUnitForTest($effortUnit);
+
+        $metric = new stdClass();
+        if(!$emptyMetric)
+        {
+            $metric->purpose = $purpose;
+            $metric->unit    = $unit;
+        }
+
+        $result = $this->instance->isEffortUnitMetric($metric);
+
+        $restore();
+
+        return $result ? 1 : 0;
+    }
+
+    /**
+     * Test convertEffortUnitValue method.
+     *
+     * @param  string $purpose
+     * @param  string $unit
+     * @param  mixed  $value
+     * @param  string $effortUnit
+     * @param  float  $workhours
+     * @access public
+     * @return mixed
+     */
+    public function convertEffortUnitValueTest($purpose = 'hour', $unit = 'hour', $value = 8, $effortUnit = 'day', $workhours = 8)
+    {
+        $restore       = $this->setEffortUnitForTest($effortUnit);
+        $oldWorkhours  = zget($this->instance->config->execution, 'defaultWorkhours', '');
+
+        if($workhours !== '') $this->instance->config->execution->defaultWorkhours = $workhours;
+
+        $metric = new stdClass();
+        $metric->purpose = $purpose;
+        $metric->unit    = $unit;
+
+        $result = $this->instance->convertEffortUnitValue($metric, $value);
+
+        $restore();
+        if($oldWorkhours === '') unset($this->instance->config->execution->defaultWorkhours);
+        else $this->instance->config->execution->defaultWorkhours = $oldWorkhours;
+
+        return $result;
+    }
+
+    /**
+     * Test processEffortUnitText method.
+     *
+     * @param  string $name
+     * @param  string $alias
+     * @param  string $purpose
+     * @param  string $unit
+     * @param  string $effortUnit
+     * @access public
+     * @return string
+     */
+    public function processEffortUnitTextTest($name = '', $alias = '', $purpose = 'hour', $unit = 'hour', $effortUnit = 'day')
+    {
+        $restore = $this->setEffortUnitForTest($effortUnit);
+
+        $metric = new stdClass();
+        $metric->name    = $name;
+        $metric->alias   = $alias;
+        $metric->purpose = $purpose;
+        $metric->unit    = $unit;
+
+        $this->instance->processEffortUnitText($metric);
+
+        $restore();
+
+        return $metric->name . '|' . $metric->alias;
+    }
+
+    /**
+     * Test processEffortUnitMetrics method.
+     *
+     * @param  string $effortUnit
+     * @param  string $case  all|single|empty|hour|invalid
+     * @access public
+     * @return string
+     */
+    public function processEffortUnitMetricsTest($effortUnit = 'day', $case = 'all')
+    {
+        $restore = $this->setEffortUnitForTest($effortUnit);
+
+        $metric1 = new stdClass();
+        $metric1->name    = '任务消耗工时数';
+        $metric1->alias   = '消耗工时';
+        $metric1->purpose = 'hour';
+        $metric1->unit    = 'hour';
+
+        $metric2 = new stdClass();
+        $metric2->name    = '任务消耗人天数';
+        $metric2->alias   = '消耗人天';
+        $metric2->purpose = 'hour';
+        $metric2->unit    = 'manday';
+
+        $metric3 = new stdClass();
+        $metric3->name    = '任务总数';
+        $metric3->alias   = '任务数';
+        $metric3->purpose = 'scale';
+        $metric3->unit    = 'count';
+
+        if($case == 'all')
+        {
+            $metrics = $this->instance->processEffortUnitMetrics(array($metric1, $metric2, $metric3, 'invalid'));
+            $result  = $metrics[0]->name . '|' . $metrics[1]->name . '|' . $metrics[2]->name;
+        }
+        elseif($case == 'single')
+        {
+            $single = new stdClass();
+            $single->name    = '任务预计工时数';
+            $single->alias   = '预计工时';
+            $single->purpose = 'hour';
+            $single->unit    = 'hour';
+
+            $single = $this->instance->processEffortUnitMetrics($single);
+            $result = $single->name;
+        }
+        elseif($case == 'empty')
+        {
+            $empty  = $this->instance->processEffortUnitMetrics(array());
+            $result = is_array($empty) ? 'empty' : 'not-empty';
+        }
+        elseif($case == 'hour')
+        {
+            $metrics = $this->instance->processEffortUnitMetrics(array($metric1));
+            $result  = $metrics[0]->name;
+        }
+        else
+        {
+            $metrics = $this->instance->processEffortUnitMetrics(array('invalid', 0));
+            $result  = implode('|', $metrics);
+        }
+
+        $restore();
+
+        return $result;
+    }
+
+    /**
+     * Test getViewTableData method with effort unit.
+     * 人天模式下，工时类度量项的表格数值需要按每日工时换算成人天。
+     *
+     * @param  string $purpose
+     * @param  string $unit
+     * @param  string $effortUnit
+     * @param  float  $workhours
+     * @access public
+     * @return string
+     */
+    public function getViewTableDataForEffortUnitTest($purpose = 'hour', $unit = 'hour', $effortUnit = 'day', $workhours = 8)
+    {
+        $restore      = $this->setEffortUnitForTest($effortUnit);
+        $oldWorkhours = zget($this->instance->config->execution, 'defaultWorkhours', '');
+
+        if($workhours !== '') $this->instance->config->execution->defaultWorkhours = $workhours;
+
+        $metric = new stdClass();
+        $metric->code    = 'effort_unit_test_metric';
+        $metric->scope   = 'system';
+        $metric->purpose = $purpose;
+        $metric->unit    = $unit;
+
+        $result   = array();
+        $result[] = (object)array('value' => '16',  'date' => '2024-01-01 10:00:00', 'calcType' => 'cron', 'calculatedBy' => 'admin');
+        $result[] = (object)array('value' => '3',   'date' => '2024-01-02 10:00:00', 'calcType' => 'cron', 'calculatedBy' => 'admin');
+        $result[] = (object)array('value' => 'abc', 'date' => '2024-01-03 10:00:00', 'calcType' => 'cron', 'calculatedBy' => 'admin');
+
+        $data = $this->instance->getViewTableData($metric, $result);
+
+        $restore();
+        if($oldWorkhours === '') unset($this->instance->config->execution->defaultWorkhours);
+        else $this->instance->config->execution->defaultWorkhours = $oldWorkhours;
+
+        if(empty($data)) return 'empty';
+
+        return implode('|', array_column($data, 'value'));
     }
 }

@@ -395,7 +395,7 @@ $lang->story->confirmChangePlan      = $lang->SRCommon . ' %s is linked to the b
 $lang->story->errorDuplicateStory    = $lang->SRCommon . '%s not exist';
 $lang->story->confirmRecallChange    = "After undo the change, the story content will revert to the version before the change. Are you sure you want to undo?";
 $lang->story->confirmRecallReview    = "Are you sure you want to withdraw the review?";
-$lang->story->noStoryToTask          = "The status is not activated, and the parent {$lang->SRCommon} cannot be converted into a task!";
+$lang->story->noStoryToTask          = "{$lang->SRCommon} not in activated status and the parent {$lang->SRCommon} cannot be converted into a task!";
 $lang->story->ignoreClosedStory      = "{$lang->SRCommon} %s status is closed, and the operation has been filtered.";
 $lang->story->changeProductTips      = "Are you sure you want to modify the product? After modification, all sub-level requirements of the requirement will also be changed accordingly.";
 $lang->story->gradeOverflow          = "The system detects that the maximum level of sub-requirements under this requirement is %s. After synchronization modification, it is %s. It exceeds the level range set by the system and cannot be modified.";
@@ -405,6 +405,9 @@ $lang->story->batchGradeGtParent     = 'The grade of %s requirements cannot be h
 $lang->story->batchParentError       = "The parent requirement of %s requirement cannot be itself or its child requirement, which has been ignored in this modification.";
 $lang->story->errorNoGradeSplit      = "There has no grade to split.";
 $lang->story->errorRecordMinus       = '『%s』should not be negative number.';
+$lang->story->errorExecutionNotInProject  = 'The selected execution does not belong to the current project.';
+$lang->story->errorProjectContextMismatch = 'The requested project does not match the current project context.';
+$lang->story->errorInvalidCreateContext   = 'Invalid story creation context.';
 $lang->story->closeParentTips        = 'There are still unclosed child stories under this parent story: %s. If the parent story is closed, the child stories will also be closed. Are you sure you want to close the parent story?';
 $lang->story->undoneTasksTips        = "This story has %s undone tasks. Please confirm whether to close the story?";
 $lang->story->undoneTasksBatchTips   = "Story %s has %s undone tasks.";
@@ -451,6 +454,7 @@ $lang->story->action->linked2roadmap        = array('main' => '$date, linked by 
 $lang->story->action->unlinkedfromroadmap   = array('main' => '$date, unlinked by <strong>$actor</strong> from Roadmap <strong>$extra</strong>.');
 $lang->story->action->changedbycharter      = array('main' => '$date, launched by <strong>$actor</strong> for charter <strong>$extra</strong>, Synchronously adjust the story stage to In Charter.');
 $lang->story->action->changedstorystage     = array('main' => '$date, von <strong>$actor</strong> $extra.');
+$lang->story->action->confirmstorychange    = array('main' => '$date, by <strong>$actor</strong> confirmed story change $extra.');
 
 /* Statistical statement. */
 $lang->story->report = new stdclass();

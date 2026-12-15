@@ -145,20 +145,20 @@ $config->project->dtable->fieldList['realEnd']['group'] = 6;
 
 $config->project->dtable->fieldList['estimate']['title']    = $lang->project->estimate;
 $config->project->dtable->fieldList['estimate']['name']     = 'estimate';
-$config->project->dtable->fieldList['estimate']['type']     = 'number';
+$config->project->dtable->fieldList['estimate']['type']     = 'text';
 $config->project->dtable->fieldList['estimate']['sortType'] = true;
 $config->project->dtable->fieldList['estimate']['group']    = 7;
 if($isEn) $config->project->dtable->fieldList['estimate']['width'] = '120px';
 
 $config->project->dtable->fieldList['consume']['title']    = $lang->project->consume;
 $config->project->dtable->fieldList['consume']['name']     = 'consume';
-$config->project->dtable->fieldList['consume']['type']     = 'number';
+$config->project->dtable->fieldList['consume']['type']     = 'text';
 $config->project->dtable->fieldList['consume']['group']    = 7;
 $config->project->dtable->fieldList['consume']['sortType'] = false;
 
 $config->project->dtable->fieldList['left']['title']    = $lang->project->surplus;
 $config->project->dtable->fieldList['left']['name']     = 'left';
-$config->project->dtable->fieldList['left']['type']     = 'number';
+$config->project->dtable->fieldList['left']['type']     = 'text';
 $config->project->dtable->fieldList['left']['group']    = 7;
 $config->project->dtable->fieldList['left']['sortType'] = false;
 
@@ -374,11 +374,11 @@ $config->project->execution->dtable->fieldList['actions']['actionsMap']['confirm
 $config->project->execution->dtable->fieldList['actions']['actionsMap']['confirmStoryChange']['url']      = helper::createLink('task', 'confirmStoryChange', 'taskID={rawID}');
 $config->project->execution->dtable->fieldList['actions']['actionsMap']['confirmStoryChange']['data-app'] = $app->tab;
 
-$config->project->execution->dtable->actionsRule['scrum']         = array('start', 'createTask', 'edit', 'close|activate', 'delete');
-$config->project->execution->dtable->actionsRule['kanban']        = array('start', 'createTask', 'edit', 'close|activate', 'delete');
-$config->project->execution->dtable->actionsRule['agileplus']     = array('start', 'createTask', 'edit', 'close|activate', 'delete');
-$config->project->execution->dtable->actionsRule['waterfall']     = array('start', 'createTask', 'createChildStage', 'edit', 'close|activate', 'delete');
-$config->project->execution->dtable->actionsRule['waterfallplus'] = array('start', 'createTask', 'createChildStage', 'edit', 'close|activate', 'delete');
+$config->project->execution->dtable->actionsRule['scrum']         = array('start', 'createTask', 'edit', 'team', array('suspend', 'putoff', 'close|activate', 'delete'));
+$config->project->execution->dtable->actionsRule['kanban']        = array('start', 'createTask', 'edit', 'team', array('suspend', 'putoff', 'close|activate', 'delete'));
+$config->project->execution->dtable->actionsRule['agileplus']     = array('start', 'createTask', 'edit', 'team', array('suspend', 'putoff', 'close|activate', 'delete'));
+$config->project->execution->dtable->actionsRule['waterfall']     = array('start', 'createTask', 'edit', 'createChildStage', array('team', 'suspend', 'putoff', 'close|activate', 'delete'));
+$config->project->execution->dtable->actionsRule['waterfallplus'] = array('start', 'createTask', 'edit', 'createChildStage', array('team', 'suspend', 'putoff', 'close|activate', 'delete'));
 $config->project->execution->dtable->actionsRule['task']          = array('startTask', 'finishTask', 'closeTask', 'recordWorkhour', 'editTask', 'batchCreate');
 
 $app->loadLang('group');
@@ -455,37 +455,45 @@ $config->projectGroup->dtable->fieldList['actions']['list']['delete']['hint'] = 
 $config->projectGroup->dtable->fieldList['actions']['list']['delete']['url']  = 'javascript:confirmDelete("{id}", "{name}")';
 
 $app->loadLang('execution');
+$config->project->dtable->team->fieldList['userID']['title']    = $lang->idAB;
+$config->project->dtable->team->fieldList['userID']['name']     = 'userID';
+$config->project->dtable->team->fieldList['userID']['type']     = 'checkID';
+$config->project->dtable->team->fieldList['userID']['sortType'] = true;
+$config->project->dtable->team->fieldList['userID']['checkbox'] = true;
+$config->project->dtable->team->fieldList['userID']['group']    = 1;
+$config->project->dtable->team->fieldList['userID']['required'] = true;
+
 $config->project->dtable->team->fieldList['account']['title']    = $lang->team->realname;
 $config->project->dtable->team->fieldList['account']['align']    = 'left';
 $config->project->dtable->team->fieldList['account']['name']     = 'realname';
 $config->project->dtable->team->fieldList['account']['type']     = 'user';
 $config->project->dtable->team->fieldList['account']['link']     = array('module' => 'user', 'method' => 'view', 'params' => 'userID={userID}');
-$config->project->dtable->team->fieldList['account']['sortType'] = false;
+$config->project->dtable->team->fieldList['account']['sortType'] = true;
 
 $config->project->dtable->team->fieldList['role']['title']    = $lang->team->role;
 $config->project->dtable->team->fieldList['role']['type']     = 'user';
-$config->project->dtable->team->fieldList['role']['sortType'] = false;
+$config->project->dtable->team->fieldList['role']['sortType'] = true;
 
 $config->project->dtable->team->fieldList['join']['title']    = $lang->team->join;
 $config->project->dtable->team->fieldList['join']['type']     = 'date';
-$config->project->dtable->team->fieldList['join']['sortType'] = false;
+$config->project->dtable->team->fieldList['join']['sortType'] = true;
 
 $config->project->dtable->team->fieldList['days']['title']    = $lang->team->days;
 $config->project->dtable->team->fieldList['days']['type']     = 'number';
-$config->project->dtable->team->fieldList['days']['sortType'] = false;
+$config->project->dtable->team->fieldList['days']['sortType'] = true;
 
 $config->project->dtable->team->fieldList['hours']['title']    = $lang->team->hours;
 $config->project->dtable->team->fieldList['hours']['type']     = 'number';
-$config->project->dtable->team->fieldList['hours']['sortType'] = false;
+$config->project->dtable->team->fieldList['hours']['sortType'] = true;
 
 $config->project->dtable->team->fieldList['total']['title']    = $lang->team->totalHours;
 $config->project->dtable->team->fieldList['total']['type']     = 'number';
-$config->project->dtable->team->fieldList['total']['sortType'] = false;
+$config->project->dtable->team->fieldList['total']['sortType'] = true;
 
 $config->project->dtable->team->fieldList['limited']['title']    = $lang->team->limited;
 $config->project->dtable->team->fieldList['limited']['type']     = 'user';
 $config->project->dtable->team->fieldList['limited']['map']      = $lang->team->limitedList;
-$config->project->dtable->team->fieldList['limited']['sortType'] = false;
+$config->project->dtable->team->fieldList['limited']['sortType'] = true;
 
 $config->project->dtable->team->fieldList['actions']['type']       = 'actions';
 $config->project->dtable->team->fieldList['actions']['title']      = $lang->actions;

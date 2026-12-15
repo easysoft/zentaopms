@@ -18,13 +18,15 @@ window.handleClickBatchFormAction = function(action, $row, rowIndex)
     if(action !== 'addSub' && action !== 'addSibling') return;
 
     $this = this;
-    if(action == 'addSub' && $row.find('td[data-name="id"] input[name^=id]').val() > 0)
+    const stageID  = $row.find('td[data-name="id"] input[name^=id]').val();
+    const sourceID = $row.find('td[data-name="sourceID"] input[name^=sourceID]').val();
+    const checkID  = stageID > 0 ? stageID : sourceID;
+    if(action == 'addSub' && checkID > 0)
     {
         const $syncData = $row.find('td[data-name="syncData"] input[name^=syncData]');
         if($syncData.val() == '0')
         {
-            const executionID = $row.find('td[data-name="id"] input[name^=id]').val();
-            $.get($.createLink('project', 'ajaxCheckHasStageData', `executionID=${executionID}`), function(hasData)
+            $.get($.createLink('project', 'ajaxCheckHasStageData', `executionID=${checkID}`), function(hasData)
             {
                 if(!hasData) return window.clickToAddRow($this, action, $row, rowIndex);
 
@@ -74,6 +76,12 @@ window.clickToAddRow = function($this, action, $row, rowIndex)
 window.handleRenderRow = function($row, index, data)
 {
     if(!this.nestedLevelMap) this.nestedLevelMap = {};
+
+    /* 行内并行值跟随当前页面设置。 */
+    if(project.model === 'ipd' && planID === 0)
+    {
+        $row.find('input[name^="parallel["]').val(window.stageParallel ?? project.parallel);
+    }
 
     /* 上一行： */
     const $prevRow = $row.prev();
@@ -143,6 +151,23 @@ window.handleRenderRow = function($row, index, data)
     {
         $row.find('[data-name="ACTIONS"]').find('[data-type="delete"]').addClass('hidden');
         $row.find('[data-name="type"]').find('.picker-box').on('inited', function(e, info){ info[0].render({disabled: true}); });
+    }
+
+    /* 关闭后禁止修改的执行：整行操作置灰（添加同级/添加子级、同上、名称、阶段类型、负责人、访问权限、计划与实际起止、里程碑）。 */
+    if(typeof data != 'undefined' && data.readonly)
+    {
+        const $actions = $row.find('[data-name="ACTIONS"]');
+        $actions.find('[data-type="addSibling"]').prop('disabled', true).attr('title', readonlyTip);
+        $actions.find('[data-type="addSub"]').prop('disabled', true).attr('title', readonlyTip);
+
+        $row.find('[data-name="name"] input').prop('disabled', true);
+        $row.find('[data-name="milestone"]').find('input').prop('disabled', true);
+        $row.find('[data-name="attribute"],[data-name="PM"],[data-name="acl"]').find('.picker-box').on('inited', function(e, info){ info[0].render({disabled: true}); });
+        $row.find('.form-batch-ditto-btn').prop('disabled', true).attr('title', readonlyTip);
+
+        const $dates = $row.find('[data-name="begin"],[data-name="endBox"],[data-name="realBegan"],[data-name="realEnd"]');
+        $dates.on('inited', function(e, info){info[0].render($.extend({}, info[0].options, {disabled: true})); }); // 组件初始化完成时置灰。
+        $dates.find('.btn-calendar').addClass('disabled');
     }
 
     /* 如果管理方法不是"阶段"，禁用拆分子级按钮，禁用工作量占比字段。 */
@@ -232,9 +257,10 @@ window.handleRenderRow = function($row, index, data)
         if(typeof data != 'undefined' && typeof data.hasDeliverable != 'undefined') info[0].render({disabled: true});
     });
 
-    if(project.model == 'ipd')
+    if(project.model === 'ipd')
     {
-        if(planID == 0 && level == 0)
+        /* 复制项目与普通创建使用相同的一级 IPD 阶段编辑规则。 */
+        if(planID === 0 && level === 0)
         {
             $row.find('[data-name="ACTIONS"]').find('[data-type="sort"]').addClass('disabled').attr('title', sortableTip);
             $row.find('[data-name="ACTIONS"]').find('[data-type="addSibling"]').prop('disabled', true).attr('title', addSiblingTip);
@@ -251,11 +277,12 @@ window.handleRenderRow = function($row, index, data)
 
             if(typeof data != 'undefined' && typeof data.attribute != 'undefined' && !disabled)
             {
-                const stageID = data.stageID;
-                for(let point in ipdStagePoint[stageID])
+                const stageID     = data.stageID;
+                const stagePoints = data.pointItems || ipdStagePoint[stageID] || {};
+                for(let point in stagePoints)
                 {
                     let disabled = false
-                    let text     = ipdStagePoint[stageID][point];
+                    let text     = stagePoints[point];
                     let hint     = text;
 
                     /* 如果已经评审过，则置灰不能选。*/
@@ -329,6 +356,8 @@ window.handleRenderRow = function($row, index, data)
     }
 
     if(typeof data == "undefined" || !data.begin || !data.end || data.enabled == "off") $row.find(".btn-calendar").addClass("disabled");
+
+    window.applyStageDateDitto($row);
 };
 
 window.onChangeExecutionType = function(event)
@@ -336,10 +365,42 @@ window.onChangeExecutionType = function(event)
     loadPage($.createLink('programplan', 'create', `projectID=${projectID}&productID=${productID}&planID=${planID}&type=` + $(event.target).val() + `&from=&syncData=${syncData}`));
 };
 
+window.stageParallel = project.parallel;
+window.applyStageDateDitto = function($row, parallel)
+{
+    if(project.model != 'ipd' || planID) return;
+
+    if(parallel === undefined) parallel = window.stageParallel;
+    const allow = parallel == '1';
+    $row.find('td[data-name="begin"],td[data-name="end"],td[data-name="endBox"]').each(function()
+    {
+        const $td  = $(this);
+        const $btn = $td.find('.form-batch-ditto-btn');
+        if(!$btn.length) return;
+
+        if(allow)
+        {
+            $td.addClass('form-batch-ditto-control');
+            $btn.show();
+            $td.css('--form-batch-ditto-width', $btn.outerWidth() + 'px');
+        }
+        else
+        {
+            $td.attr('data-ditto', 'off').removeClass('form-batch-ditto-control');
+            $btn.hide();
+        }
+    });
+};
+
 window.onChangeParallel = function(event)
 {
     const parallel = $(event.target).val();
-    $('input[name^="parallel"]').val(parallel);
+    window.stageParallel = parallel;
+    $('input[name^="parallel["]').val(parallel);
+    $('#dataform tbody tr').each(function()
+    {
+        window.applyStageDateDitto($(this), parallel);
+    });
 }
 
 window.changeEnabled = function(obj)

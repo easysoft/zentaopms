@@ -80,11 +80,6 @@ class upgradeModel extends model
         }
         if($fromEdition == 'open') return $versions;
 
-        /* Update gitfox sql only from gitfox. */
-        foreach($this->config->upgrade->gitfoxVersion as $gitfox => $open)
-        {
-            if(isset($versions[$open])) $versions[$open]['gitfox'][] = $gitfox;
-        }
         if($fromEdition == 'gitfox') return $versions;
 
         /* Update pro sql from pro|biz|max|ipd. */
@@ -117,23 +112,294 @@ class upgradeModel extends model
     }
 
     /**
+     * 获取需要执行的GitFox升级版本。
+     * Get GitFox versions to update.
+     *
+     * @param  string $fromVersion
+     * @param  string $toVersion
+     * @access public
+     * @return array
+     */
+    public function getGitfoxVersionsToUpdate(string $fromVersion, string $toVersion): array
+    {
+        $fromVersion     = str_replace('.', '_', $fromVersion);
+        $toVersion       = str_replace('.', '_', $toVersion);
+        $fromOpenVersion = $this->getOpenVersion($fromVersion);
+        $toOpenVersion   = $this->getOpenVersion($toVersion);
+        $gitfoxVersions  = $this->getSortedGitfoxVersions();
+        $startVersion    = '';
+        $endVersion      = '';
+
+        if(empty($fromOpenVersion) || empty($toOpenVersion) || empty($gitfoxVersions)) return array();
+
+        $endVersion = $this->getTargetGitfoxVersion($toVersion);
+        if(empty($endVersion))
+        {
+            foreach($gitfoxVersions as $gitfoxVersion => $openVersion)
+            {
+                if($this->compareUpgradeVersions($openVersion, $toOpenVersion) === 0) $endVersion = $gitfoxVersion;
+            }
+        }
+        if(empty($endVersion)) $endVersion = $this->getLastGitfoxVersionInOpenRange($fromOpenVersion, $toOpenVersion, $gitfoxVersions);
+        if(empty($endVersion)) return array();
+
+        if($this->getEditionByVersion($fromVersion) == 'gitfox')
+        {
+            $startVersion = $fromVersion;
+        }
+        else
+        {
+            $startVersion = $this->getGitfoxStartVersion($fromOpenVersion, $gitfoxVersions);
+            if(empty($startVersion)) $startVersion = $this->getFirstGitfoxVersionInOpenRange($fromOpenVersion, $toOpenVersion, $gitfoxVersions);
+        }
+        if(empty($startVersion)) return array();
+
+        $versions = array();
+        foreach($gitfoxVersions as $gitfoxVersion => $openVersion)
+        {
+            if($this->compareUpgradeVersions($gitfoxVersion, $startVersion) < 0) continue;
+            if($this->compareUpgradeVersions($gitfoxVersion, $endVersion) >= 0) continue;
+            $versions[$gitfoxVersion] = $openVersion;
+        }
+        return $versions;
+    }
+
+    /**
+     * 获取目标版本对应的GitFox版本。
+     * Get the GitFox version corresponding to the target version.
+     *
+     * @param  string $toVersion
+     * @access private
+     * @return string
+     */
+    private function getTargetGitfoxVersion(string $toVersion): string
+    {
+        if($this->getEditionByVersion($toVersion) == 'gitfox') return $toVersion;
+        if($this->compareUpgradeVersions($toVersion, $this->config->version) !== 0) return '';
+        if(empty($this->config->gitfoxVersion)) return '';
+
+        $gitfoxVersion = str_replace('.', '_', $this->config->gitfoxVersion);
+        return str_starts_with($gitfoxVersion, 'gitfox') ? $gitfoxVersion : 'gitfox' . $gitfoxVersion;
+    }
+
+    /**
+     * 获取按版本排序的GitFox版本。
+     * Get sorted GitFox versions.
+     *
+     * @access private
+     * @return array
+     */
+    private function getSortedGitfoxVersions(): array
+    {
+        $versions = $this->config->upgrade->gitfoxVersion;
+        uksort($versions, function($left, $right)
+        {
+            return $this->compareUpgradeVersions($left, $right);
+        });
+        return $versions;
+    }
+
+    /**
+     * 获取上一个开源版本。
+     * Get previous open version.
+     *
+     * @param  string $openVersion
+     * @access private
+     * @return string
+     */
+    private function getPreviousOpenVersion(string $openVersion): string
+    {
+        $previousVersion = '';
+        foreach(array_keys($this->lang->upgrade->fromVersions) as $version)
+        {
+            if(!is_numeric($version[0])) continue;
+            if($this->compareUpgradeVersions($version, $openVersion) >= 0) continue;
+            if(empty($previousVersion) || $this->compareUpgradeVersions($version, $previousVersion) > 0) $previousVersion = $version;
+        }
+        return $previousVersion;
+    }
+
+    /**
+     * 获取指定开源版本的最后一个GitFox版本。
+     * Get last GitFox version for an open version.
+     *
+     * @param  string $openVersion
+     * @param  array  $gitfoxVersions
+     * @access private
+     * @return string
+     */
+    private function getLastGitfoxVersionForOpen(string $openVersion, array $gitfoxVersions): string
+    {
+        $gitfoxVersion = '';
+        if(empty($openVersion)) return $gitfoxVersion;
+
+        foreach($gitfoxVersions as $version => $mappedOpenVersion)
+        {
+            if($this->compareUpgradeVersions($mappedOpenVersion, $openVersion) === 0) $gitfoxVersion = $version;
+        }
+        return $gitfoxVersion;
+    }
+
+    /**
+     * 获取指定开源版本的第一个GitFox版本。
+     * Get first GitFox version for an open version.
+     *
+     * @param  string $openVersion
+     * @param  array  $gitfoxVersions
+     * @access private
+     * @return string
+     */
+    private function getFirstGitfoxVersionForOpen(string $openVersion, array $gitfoxVersions): string
+    {
+        foreach($gitfoxVersions as $version => $mappedOpenVersion)
+        {
+            if($this->compareUpgradeVersions($mappedOpenVersion, $openVersion) === 0) return $version;
+        }
+        return '';
+    }
+
+    /**
+     * 获取GitFox升级起始版本。
+     * Get the starting GitFox version for an upgrade.
+     *
+     * @param  string $fromOpenVersion
+     * @param  array  $gitfoxVersions
+     * @access private
+     * @return string
+     */
+    private function getGitfoxStartVersion(string $fromOpenVersion, array $gitfoxVersions): string
+    {
+        $openVersion = $fromOpenVersion;
+        for($searchCount = 0; $searchCount < 3; $searchCount++)
+        {
+            if($searchCount > 0)
+            {
+                $openVersion = $this->getPreviousOpenVersion($openVersion);
+                if(empty($openVersion)) break;
+            }
+
+            if($searchCount === 0) $gitfoxVersion = $this->getFirstGitfoxVersionForOpen($openVersion, $gitfoxVersions);
+            else                   $gitfoxVersion = $this->getLastGitfoxVersionForOpen($openVersion, $gitfoxVersions);
+            if(!empty($gitfoxVersion)) return $gitfoxVersion;
+        }
+        return '';
+    }
+
+    /**
+     * 获取开源升级区间内的第一个GitFox版本。
+     * Get first GitFox version in an open upgrade range.
+     *
+     * @param  string $fromOpenVersion
+     * @param  string $toOpenVersion
+     * @param  array  $gitfoxVersions
+     * @access private
+     * @return string
+     */
+    private function getFirstGitfoxVersionInOpenRange(string $fromOpenVersion, string $toOpenVersion, array $gitfoxVersions): string
+    {
+        foreach($gitfoxVersions as $version => $mappedOpenVersion)
+        {
+            if($this->compareUpgradeVersions($mappedOpenVersion, $fromOpenVersion) < 0) continue;
+            if($this->compareUpgradeVersions($mappedOpenVersion, $toOpenVersion) > 0) continue;
+            return $version;
+        }
+        return '';
+    }
+
+    /**
+     * 获取开源升级区间内的最后一个GitFox版本。
+     * Get the last GitFox version in an open upgrade range.
+     *
+     * @param  string $fromOpenVersion
+     * @param  string $toOpenVersion
+     * @param  array  $gitfoxVersions
+     * @access private
+     * @return string
+     */
+    private function getLastGitfoxVersionInOpenRange(string $fromOpenVersion, string $toOpenVersion, array $gitfoxVersions): string
+    {
+        $gitfoxVersion = '';
+        foreach($gitfoxVersions as $version => $mappedOpenVersion)
+        {
+            if($this->compareUpgradeVersions($mappedOpenVersion, $fromOpenVersion) < 0) continue;
+            if($this->compareUpgradeVersions($mappedOpenVersion, $toOpenVersion) >= 0) continue;
+            $gitfoxVersion = $version;
+        }
+        return $gitfoxVersion;
+    }
+
+    /**
+     * 比较两个升级版本。
+     * Compare two upgrade versions.
+     *
+     * @param  string $left
+     * @param  string $right
+     * @access private
+     * @return int
+     */
+    private function compareUpgradeVersions(string $left, string $right): int
+    {
+        return version_compare(str_replace('_', '.', $left), str_replace('_', '.', $right));
+    }
+
+    /**
+     * 执行GitFox升级SQL。
+     * Execute GitFox upgrade SQL files.
+     *
+     * @param  string $fromVersion
+     * @param  string $toVersion
+     * @access public
+     * @return bool
+     */
+    public function executeGitfoxUpgrades(string $fromVersion, string $toVersion): bool
+    {
+        $versions = $this->getGitfoxVersionsToUpdate($fromVersion, $toVersion);
+        foreach($versions as $version => $openVersion)
+        {
+            $result = $this->executeBeforeFunctions($version);
+            if(!$result) return false;
+
+            $sqlFile = $this->getUpgradeFile(str_replace('_', '.', $version));
+            if(is_file($sqlFile))
+            {
+                $this->saveLogs("Execute $version");
+                $result = $this->execSQL($sqlFile, $version);
+                if(!$result) return false;
+            }
+            else
+            {
+                $this->saveLogs("Skip $version: SQL file not found");
+            }
+
+            $result = $this->executeByConfig($version);
+            if(!$result) return false;
+        }
+        return true;
+    }
+
+    /**
      * 获取额外执行的方法。
      * Get other methods to execute.
      *
      * @param  string $fromEdition
+     * @param  string $fromVersion
      * @access public
      * @return array
      */
-    public function getOtherMethods(string $fromEdition): array
+    public function getOtherMethods(string $fromEdition, string $fromVersion = ''): array
     {
         $methods = [];
+        if($fromVersion === '') $fromVersion = $this->fromVersion;
+        if(strpos($fromVersion, 'gitfox') === 0 && $this->config->edition != 'gitfox') $methods['migrateGitfoxVision'] = [];
+
         /* Means open source/pro upgrade to biz or max. */
         if($this->config->edition != 'open' && $this->config->edition != 'gitfox' && ($fromEdition == 'open' || $fromEdition == 'pro'))
         {
-            $methods['importBuildinModules'] = [];
-            $methods['importLiteModules']    = [];
-            $methods['addSubStatus']         = [];
-            $methods['processDataset']       = [];
+            $methods['importBuildinModules']          = [];
+            $methods['importLiteModules']             = [];
+            $methods['addSubStatus']                  = [];
+            $methods['processDataset']                = [];
+            $methods['syncMissingWorkflowGroupData']  = [];
         }
 
         $methods['upgradeScreenAndMetricData'] = [];
@@ -144,6 +410,118 @@ class upgradeModel extends model
         $methods['deletePatch']                = [];
 
         return $methods;
+    }
+
+    #region
+    #
+    # 入参：无（升级上下文调用；来源 upgradeModel::getOtherMethods）
+    # 权限：无（内部方法；仅升级流程 executeOthers 调用）
+    # 参照：install::step5 的 workflowGroup::initAllWorkflowGroup；upgradeModel::upgradeProcessAndActivity。
+    #
+    # 处理流程（伪代码）：
+    #   if(目标版为 open/gitfox) return true;
+    #   $groupList = 查询已有 code 的内置项目流程组 id；
+    #   $missingGroups = 没有过程数据的流程组；
+    #   $this->dao->begin();
+    #   foreach($missingGroups as $groupID)
+    #   {
+    #       workflowGroup->addBuildinData($groupID);       // 复用已有流程组，补齐过程、活动、交付物等
+    #       校验该流程组已生成过程数据；
+    #       stage->addBuiltinPoint($groupID);              // 补齐阶段和评审点
+    #       if(dao::isError()) return rollback + false;
+    #   }
+    #   return commit();
+    #
+    # 副作用：仅向没有过程数据的流程组插入内置数据；不更新用户已有流程、不改项目与流程关联。
+    # 边界：无模板 -> 直接成功；已有 code -> 复用；重复执行 -> 不新增记录；中途失败 -> 返回 false，重试仍幂等。
+    # 前端：无（纯后端升级方法）。
+    #endregion
+    /**
+     * 补齐跨版本升级缺失的内置项目流程数据。
+     * Sync missing built-in project workflow data during cross-edition upgrades.
+     *
+     * @access public
+     * @return bool
+     */
+    public function syncMissingWorkflowGroupData(): bool
+    {
+        if(in_array($this->config->edition, array('open', 'gitfox'))) return true;
+
+        $workflowGroup = $this->loadModel('workflowGroup');
+        if(!is_object($workflowGroup) || !method_exists($workflowGroup, 'addBuildinData')) return true;
+
+        $groupList = $this->dao->select('id')->from(TABLE_WORKFLOWGROUP)
+            ->where('type')->eq('project')
+            ->andWhere('deleted')->eq('0')
+            ->andWhere('code')->ne('')
+            ->andWhere('projectModel')->ne('kanban')
+            ->fetchPairs('id', 'id');
+        if(empty($groupList)) return true;
+
+        $processGroups = $this->dao->select('`workflowGroup`')->from(TABLE_PROCESS)
+            ->where('workflowGroup')->in($groupList)
+            ->andWhere('deleted')->eq('0')
+            ->fetchPairs('workflowGroup', 'workflowGroup');
+
+        $missingGroups = array_diff($groupList, $processGroups);
+        if(empty($missingGroups)) return true;
+
+        $this->loadModel('stage');
+        $this->dao->begin();
+        foreach($missingGroups as $groupID)
+        {
+            $workflowGroup->addBuildinData((int)$groupID);
+            if(dao::isError())
+            {
+                $this->dao->rollback();
+                return false;
+            }
+
+            $processID = $this->dao->select('id')->from(TABLE_PROCESS)
+                ->where('workflowGroup')->eq($groupID)
+                ->andWhere('deleted')->eq('0')
+                ->fetch('id');
+            if(empty($processID))
+            {
+                $this->dao->rollback();
+                return false;
+            }
+
+            $this->stage->addBuiltinPoint((int)$groupID);
+            if(dao::isError())
+            {
+                $this->dao->rollback();
+                return false;
+            }
+        }
+
+        return $this->dao->commit();
+    }
+
+    /**
+     * 迁移GitFox用户和权限组的视图类型。
+     * Migrate the vision of GitFox users and permission groups.
+     *
+     * @access public
+     * @return bool
+     */
+    public function migrateGitfoxVision(): bool
+    {
+        $users = $this->dao->select('id,visions')->from(TABLE_USER)
+            ->where('visions')->eq('gitfox')
+            ->orWhere('visions')->like('gitfox,%')
+            ->orWhere('visions')->like('%,gitfox')
+            ->orWhere('visions')->like('%,gitfox,%')
+            ->fetchAll('id');
+
+        foreach($users as $id => $user)
+        {
+            $this->dao->update(TABLE_USER)->set('visions')->eq(str_replace('gitfox', 'rnd', $user->visions))->where('id')->eq($id)->exec();
+            if(dao::isError()) return false;
+        }
+
+        $this->dao->update(TABLE_GROUP)->set('vision')->eq('rnd')->where('vision')->eq('gitfox')->exec();
+        return !dao::isError();
     }
 
     /**
@@ -174,10 +552,6 @@ class upgradeModel extends model
 
         if(!isset($this->app->user)) $this->loadModel('user')->su();
         $this->dao->exec("SET @@sql_mode=''");
-
-        /* Set real time log file. */
-        dao::$realTimeFile = $this->getLogFile();
-        if(file_exists(dao::$realTimeFile)) unlink(dao::$realTimeFile);
 
         if(strpos($fromVersion, 'lite') !== false) $fromVersion = $this->config->upgrade->liteVersion[$fromVersion];
 
@@ -224,6 +598,9 @@ class upgradeModel extends model
 
             /* Execute open edition. */
             $this->saveLogs("Execute $openVersion");
+            $result = $this->executeBeforeFunctions($openVersion);
+            if(!$result) return $this->recordExecutedChanges();
+
             $result = $this->execSQL($this->getUpgradeFile(str_replace('_', '.', $openVersion)), $openVersion);
             if(!$result) return $this->recordExecutedChanges();
 
@@ -235,6 +612,9 @@ class upgradeModel extends model
                 foreach($chargedVersion as $version)
                 {
                     $this->saveLogs("Execute $version");
+                    $result = $this->executeBeforeFunctions($version);
+                    if(!$result) return $this->recordExecutedChanges();
+
                     $result = $this->execSQL($this->getUpgradeFile(str_replace('_', '.', $version)),$version);
                     if(!$result) return $this->recordExecutedChanges();
 
@@ -243,6 +623,9 @@ class upgradeModel extends model
                 }
             }
         }
+
+        $result = $this->executeGitfoxUpgrades($fromVersion, $toVersion);
+        if(!$result) return $this->recordExecutedChanges();
 
         /* 如果此次升级到最终版本，则执行额外的数据处理流程。*/
         if(version_compare($toVersion, $this->config->version, '='))
@@ -277,6 +660,28 @@ class upgradeModel extends model
         foreach($methods as $method => $params)
         {
             $result = $this->executeUpgradeMethod($version, $method, $params);
+            if(!$result) return false;
+        }
+        return true;
+    }
+
+    /**
+     * 在主 SQL 执行前运行配置的升级方法。
+     * Execute configured upgrade methods before the main SQL.
+     *
+     * @param  string $version
+     * @access public
+     * @return bool
+     */
+    public function executeBeforeFunctions(string $version): bool
+    {
+        $execConfig = zget($this->config->upgrade->execFlow, $version, array());
+        $functions  = zget($execConfig, 'beforeFunctions', '');
+        $params     = zget($execConfig, 'params', array());
+
+        foreach(array_filter(explode(',', $functions)) as $function)
+        {
+            $result = $this->executeUpgradeMethod($version, $function, zget($params, $function, array()));
             if(!$result) return false;
         }
         return true;
@@ -430,6 +835,14 @@ class upgradeModel extends model
                     }
                 }
             }
+        }
+
+        $toVersion      = str_replace('.', '_', $this->config->version);
+        $gitfoxVersions = $this->getGitfoxVersionsToUpdate($fromVersion, $toVersion);
+        foreach($gitfoxVersions as $gitfoxVersion => $openVersion)
+        {
+            $sqlFile = $this->getUpgradeFile(str_replace('_', '.', $gitfoxVersion));
+            if(file_exists($sqlFile)) $confirmContent .= file_get_contents($sqlFile);
         }
 
         return str_replace($this->config->db->defaultPrefix, $this->config->db->prefix, $confirmContent);
@@ -635,7 +1048,9 @@ class upgradeModel extends model
         preg_match_all('/CREATE TABLE [^`]*`([^`]*)`/', $createHead, $out);
         if(!isset($out[1][0])) return $changes;
 
-        $table = str_replace($this->config->db->defaultPrefix, $this->config->db->prefix, $out[1][0]);
+        /* 标准 SQL 已在 getStandardSQLs() 中完成实际前缀替换。 */
+        /* Standard SQL has already been normalized to the configured prefix in getStandardSQLs(). */
+        $table = $out[1][0];
         if($table == $this->config->db->prefix . 'metriclib') return $changes; // 度量库表数据量过大，检查到表结构不一致执行升级会导致长时间卡死，跳过检查。Skip checking metriclib table because it has too much data and checking it will cause long time stuck.
 
         $fields = array();
@@ -867,6 +1282,7 @@ class upgradeModel extends model
     {
         $logFile  = $this->getConsistencyLogFile();
         $lockFile = $logFile . '.lock';
+        if(!is_dir(dirname($logFile))) mkdir(dirname($logFile), 0777, true);
         if(file_exists($lockFile) && (time() - filemtime($lockFile)) < 60) return;
         if(file_exists($logFile)) unlink($logFile);
         touch($lockFile);
@@ -1337,7 +1753,7 @@ class upgradeModel extends model
         if(str_starts_with($version, 'gitfox'))
         {
             $version = str_replace('gitfox', '', $version);
-            return $this->app->getAppRoot() . 'db' . DS . 'gitfox' . DS . 'upgrade' . $version . '.sql';
+            return $this->app->getAppRoot() . 'db' . DS . 'gitfox' . DS . 'update' . $version . '.sql';
         }
         return $this->app->getAppRoot() . 'db' . DS . 'update' . $version . '.sql';
     }
@@ -2534,7 +2950,7 @@ class upgradeModel extends model
      */
     public function getConsistencyLogFile(): string
     {
-        return $this->app->getTmpRoot() . 'log/consistency.' . date('Ymd') . '.log.php';
+        return $this->app->getTmpRoot() . 'upgrade/consistency.' . date('Ymd') . '.state';
     }
 
     /**
@@ -2546,7 +2962,7 @@ class upgradeModel extends model
      */
     public function getLogFile(): string
     {
-        return $this->app->getTmpRoot() . 'log/upgrade.' . date('Ymd') . '.log.php';
+        return logFileBackend::path('upgrade', $this->app->service('log')->nodeID());
     }
 
     /**
@@ -2559,6 +2975,8 @@ class upgradeModel extends model
     public function checkProcess(): array
     {
         $fromVersion = $this->config->installedVersion;
+        if(strpos($fromVersion, 'gitfox') === 0) $fromVersion = $this->getOpenVersion(str_replace('.', '_', $fromVersion));
+
         $needProcess = array();
         if(strpos($fromVersion, 'ipd') !== false) return $needProcess;
         if(strpos($fromVersion, 'max') === false && strpos($fromVersion, 'biz') === false && (strpos($fromVersion, 'pro') === false ? version_compare($fromVersion, '8.3', '<') : version_compare($fromVersion, 'pro5.4', '<'))) $needProcess['updateFile'] = 'process';
@@ -3891,11 +4309,7 @@ class upgradeModel extends model
      */
     public function saveLogs(string $log): void
     {
-        $logFile = $this->getLogFile();
-        $log     = date('Y-m-d H:i:s') . ' ' . trim($log) . "\n";
-        if(!file_exists($logFile)) $log = "<?php\ndie();\n?" . ">\n" . $log;
-
-        file_put_contents($logFile, $log, FILE_APPEND);
+        $this->app->service('log')->send(trim($log), array('topic' => 'upgrade', 'level' => 'info'));
     }
 
     /**
@@ -7234,7 +7648,7 @@ class upgradeModel extends model
         $sender = new stdclass();
         $sender->id = 0;
         $sender->displayName = $this->lang->im->bot->commonName;
-        $sender->avatar = commonModel::getSysURL() . $this->config->webRoot . 'data/image/xuanbot.png';
+        $sender->avatar = commonModel::getSysURL() . $this->app->getWebRoot() . 'data/image/xuanbot.png';
         $this->im->messageCreateNotify($super, '', '', $this->lang->upgrade->jitsiConferenceNotice->super, 'text',  $this->lang->upgrade->jitsiConferenceNotice->setupLink, array(), $sender);
         $this->im->messageCreateNotify($users, '', '', $this->lang->upgrade->jitsiConferenceNotice->user, 'text', $this->lang->upgrade->jitsiConferenceNotice->manualLink, array(), $sender);
         return !dao::isError();
@@ -8573,7 +8987,7 @@ class upgradeModel extends model
      */
     public function createDemoAPI()
     {
-        $this->loadModel('api')->createDemoData($this->lang->api->zentaoAPI, commonModel::getSysURL() . $this->app->config->webRoot . 'api.php/v1', '16.0');
+        $this->loadModel('api')->createDemoData($this->lang->api->zentaoAPI, commonModel::getSysURL() . $this->app->config->webRoot . 'api.php/v1', 'v1');
         return true;
     }
 
@@ -12264,7 +12678,7 @@ class upgradeModel extends model
      */
     public function upgradeProjectDeliverable(array $deliverableList)
     {
-        $projectList           = $this->dao->select('id,deliverable,`workflowGroup`,type,project')->from(TABLE_PROJECT)->where('deliverable')->ne('')->fetchAll('id');
+        $projectList           = $this->dao->select('id,deliverable,`workflowGroup`,type,project')->from(TABLE_PROJECT)->fetchAll('id');
         $projectMainLibPairs   = $this->dao->select('project, id')->from(TABLE_DOCLIB)->where('main')->eq('1')->andWhere('type')->eq('project')->andWhere('project')->in(array_keys($projectList))->fetchPairs();
         $executionMainLibPairs = $this->dao->select('execution, id')->from(TABLE_DOCLIB)->where('main')->eq('1')->andWhere('type')->eq('execution')->andWhere('execution')->in(array_keys($projectList))->fetchPairs();
         $fileList              = $this->dao->select('*')->from(TABLE_FILE)->where('deleted')->eq('0')->andWhere('extra')->like('deliverable%')->fetchAll('id');
@@ -13509,6 +13923,7 @@ class upgradeModel extends model
      */
     public function initAIPrompts(): void
     {
+        $this->app->loadLang('ai');
         $this->app->loadConfig('ai');
         foreach($this->config->ai->initAIPrompts as $aiPrompt)
         {
@@ -14059,8 +14474,8 @@ class upgradeModel extends model
     }
 
     /**
-     * 检查并修复 cron 和 queue 表结构。
-     * Check and fix cron and queue table structure.
+     * 检查并修复 cron 表结构。
+     * Check and fix cron table structure.
      *
      * @access public
      * @return bool
@@ -14070,12 +14485,7 @@ class upgradeModel extends model
         $fields = $this->dao->descTable(TABLE_CRON);
         if(isset($fields['timeout'])) return true;
 
-        $sqls[] = "ALTER TABLE `zt_queue` ADD COLUMN `pending` tinyint unsigned NULL DEFAULT NULL COMMENT '待处理标记：1 表示该 cron 已有 wait/doing 任务，NULL 表示已完成' AFTER `status`;";
-        $sqls[] = "ALTER TABLE `zt_queue` ADD COLUMN `startedDate` datetime DEFAULT NULL COMMENT '任务开始执行时间，用于超时自愈' AFTER `createdDate`;";
-        $sqls[] = "CREATE UNIQUE INDEX `uk_cron_pending` ON `zt_queue` (`cron`, `pending`);";
         $sqls[] = "ALTER TABLE `zt_cron` ADD COLUMN `timeout` smallint unsigned NOT NULL DEFAULT 0 COMMENT '单次执行超时时间（秒），0 表示使用系统默认配置' AFTER `lastTime`;";
-        $sqls[] = "UPDATE `zt_queue` SET `status` = 'done', `pending` = NULL, `startedDate` = NULL WHERE `status` IN ('wait', 'doing');";
-        $sqls[] = "UPDATE `zt_queue` SET `pending` = 1 WHERE `status` IN ('wait', 'doing') AND `pending` IS NULL;";
         $sqls[] = "UPDATE `zt_cron` SET `timeout` = 7200 WHERE `timeout` = 0 AND `command` LIKE 'moduleName=metric&methodName=updateMetricLib';";
         $sqls[] = "UPDATE `zt_cron` SET `timeout` = 3600 WHERE `timeout` = 0 AND `command` LIKE 'moduleName=metric&methodName=updateDashboardMetricLib';";
         $sqls[] = "UPDATE `zt_cron` SET `timeout` = 3600 WHERE `timeout` = 0 AND `command` LIKE 'moduleName=backup&methodName=backup';";
@@ -14106,6 +14516,86 @@ class upgradeModel extends model
     }
 
     /**
+     * 清理 22.7 升级前不再需要的队列历史。
+     * Prune legacy queue history before the 22.7 upgrade.
+     *
+     * @param  int    $batchSize
+     * @access public
+     * @return bool
+     */
+    public function pruneQueueHistory(int $batchSize = 5000): bool
+    {
+        /* 兼容表不存在或已经完成 22.7 迁移的数据库，避免重复清理时报错。 */
+        if(!$this->dbh->tableExist(TABLE_QUEUE)) return true;
+
+        $fields = $this->dao->descTable(TABLE_QUEUE);
+        if(empty($fields) || !isset($fields['status']) || !isset($fields['cron']) || !isset($fields['createdDate'])) return !dao::isError();
+
+        /*
+         * 每次只删除有限数量的记录，避免一条大 DELETE 长时间持有锁、产生超大事务并阻塞定时任务。
+         * 下限避免批次过小导致大量数据库往返，上限避免单批对线上数据库造成过大压力。
+         */
+        $batchSize = max(100, min(100000, $batchSize));
+        $cronIDs   = $this->dao->select('id')->from(TABLE_CRON)->fetchPairs('id', 'id');
+
+        /* 旧队列只有 wait、doing、done 三种状态，这里只清理已完成的 done 历史。 */
+        $queueCrons = $this->dao->select('cron')->from(TABLE_QUEUE)
+            ->where('status')->eq('done')
+            ->groupBy('cron')
+            ->fetchPairs('cron', 'cron');
+        if(empty($queueCrons)) return !dao::isError();
+
+        $deleteBatch = function(int $cronID, int $keepID) use ($batchSize): bool
+        {
+            while(true)
+            {
+                $query = $this->dao->select('id')->from(TABLE_QUEUE)
+                    ->where('status')->eq('done')
+                    ->andWhere('cron')->eq($cronID);
+
+                /* keepID 是仍存在 cron 的最新调度记录，不能删除；cron 不存在时 keepID 为 0。 */
+                if($keepID > 0) $query->andWhere('id')->ne($keepID);
+
+                $ids = $query->orderBy('id')->limit($batchSize)->fetchPairs('id', 'id');
+                if(empty($ids)) return true;
+
+                /* 每批独立提交；中途失败后重跑时会从剩余记录继续，重复执行也是幂等的。 */
+                $this->dao->delete()->from(TABLE_QUEUE)->where('id')->in(array_keys($ids))->exec();
+                if(dao::isError()) return false;
+
+                $this->saveLogs("Prune legacy queue history, cron: {$cronID}, deleted: " . count($ids));
+                if(count($ids) < $batchSize) return true;
+
+                /* 完整批次后短暂停顿，降低主库压力并给主从复制留出追赶时间。 */
+                usleep(100000);
+            }
+        };
+
+        foreach($queueCrons as $cronID)
+        {
+            $keepID = 0;
+            if(isset($cronIDs[$cronID]))
+            {
+                /*
+                 * 调度器使用每个 cron 的 MAX(createdDate) 作为下次计算基准。
+                 * 保留最新一条，防止历史记录被全部删除后，长期停用的 cron 从 1970 年开始补调度。
+                 */
+                $latest = $this->dao->select('id')->from(TABLE_QUEUE)
+                    ->where('cron')->eq($cronID)
+                    ->orderBy('createdDate_desc,id_desc')
+                    ->limit(1)
+                    ->fetch();
+                if(!$latest) continue;
+                $keepID = (int)$latest->id;
+            }
+
+            if(!$deleteBatch((int)$cronID, $keepID)) return false;
+        }
+
+        return !dao::isError();
+    }
+
+    /**
      * 更新工作流字段的数据源.
      * Update workflow field options.
      *
@@ -14117,17 +14607,21 @@ class upgradeModel extends model
     {
         if($version == '22.6')
         {
+            /* 使用表常量适配实际前缀，PostgreSQL 系由 dbh 转换标识符引号。 */
+            /* Use table constants for the configured prefix; dbh converts identifier quotes for PostgreSQL-family databases. */
+            $workflowField      = TABLE_WORKFLOWFIELD;
+            $workflowDatasource = TABLE_WORKFLOWDATASOURCE;
             $sqls = "
-                UPDATE `zt_workflowfield` SET `options` = (SELECT `id` FROM `zt_workflowdatasource` WHERE `code` = 'taskMode'           LIMIT 1) WHERE `module` = 'task'     AND `field` = 'mode';
-                UPDATE `zt_workflowfield` SET `options` = (SELECT `id` FROM `zt_workflowdatasource` WHERE `code` = 'storyCategory'      LIMIT 1) WHERE `module` = 'story'    AND `field` = 'category';
-                UPDATE `zt_workflowfield` SET `options` = (SELECT `id` FROM `zt_workflowdatasource` WHERE `code` = 'taskDocs'           LIMIT 1) WHERE `module` = 'task'     AND `field` = 'docs';
-                UPDATE `zt_workflowfield` SET `options` = (SELECT `id` FROM `zt_workflowdatasource` WHERE `code` = 'caseScene'          LIMIT 1) WHERE `module` = 'testcase' AND `field` = 'scene';
-                UPDATE `zt_workflowfield` SET `options` = (SELECT `id` FROM `zt_workflowdatasource` WHERE `code` = 'bugInjection'       LIMIT 1) WHERE `module` = 'bug'      AND `field` = 'injection';
-                UPDATE `zt_workflowfield` SET `options` = (SELECT `id` FROM `zt_workflowdatasource` WHERE `code` = 'bugIdentify'        LIMIT 1) WHERE `module` = 'bug'      AND `field` = 'identify';
-                UPDATE `zt_workflowfield` SET `options` = (SELECT `id` FROM `zt_workflowdatasource` WHERE `code` = 'ticketClosedReason' LIMIT 1) WHERE `module` = 'ticket'   AND `field` = 'closedReason';
-                UPDATE `zt_workflowfield` SET `options` = (SELECT `id` FROM `zt_workflowdatasource` WHERE `code` = 'feedbackPri'        LIMIT 1) WHERE `module` = 'feedback' AND `field` = 'pri';
-                UPDATE `zt_workflowfield` SET `options` = (SELECT `id` FROM `zt_workflowdatasource` WHERE `code` = 'ticketRepeat'       LIMIT 1) WHERE `module` = 'ticket'   AND `field` = 'repeatTicket';
-                UPDATE `zt_workflowfield` SET `options` = (SELECT `id` FROM `zt_workflowdatasource` WHERE `code` = 'feedbackRepeat'     LIMIT 1) WHERE `module` = 'feedback' AND `field` = 'repeatFeedback';";
+                UPDATE {$workflowField} SET `options` = (SELECT `id` FROM {$workflowDatasource} WHERE `code` = 'taskMode'           LIMIT 1) WHERE `module` = 'task'     AND `field` = 'mode';
+                UPDATE {$workflowField} SET `options` = (SELECT `id` FROM {$workflowDatasource} WHERE `code` = 'storyCategory'      LIMIT 1) WHERE `module` = 'story'    AND `field` = 'category';
+                UPDATE {$workflowField} SET `options` = (SELECT `id` FROM {$workflowDatasource} WHERE `code` = 'taskDocs'           LIMIT 1) WHERE `module` = 'task'     AND `field` = 'docs';
+                UPDATE {$workflowField} SET `options` = (SELECT `id` FROM {$workflowDatasource} WHERE `code` = 'caseScene'          LIMIT 1) WHERE `module` = 'testcase' AND `field` = 'scene';
+                UPDATE {$workflowField} SET `options` = (SELECT `id` FROM {$workflowDatasource} WHERE `code` = 'bugInjection'       LIMIT 1) WHERE `module` = 'bug'      AND `field` = 'injection';
+                UPDATE {$workflowField} SET `options` = (SELECT `id` FROM {$workflowDatasource} WHERE `code` = 'bugIdentify'        LIMIT 1) WHERE `module` = 'bug'      AND `field` = 'identify';
+                UPDATE {$workflowField} SET `options` = (SELECT `id` FROM {$workflowDatasource} WHERE `code` = 'ticketClosedReason' LIMIT 1) WHERE `module` = 'ticket'   AND `field` = 'closedReason';
+                UPDATE {$workflowField} SET `options` = (SELECT `id` FROM {$workflowDatasource} WHERE `code` = 'feedbackPri'        LIMIT 1) WHERE `module` = 'feedback' AND `field` = 'pri';
+                UPDATE {$workflowField} SET `options` = (SELECT `id` FROM {$workflowDatasource} WHERE `code` = 'ticketRepeat'       LIMIT 1) WHERE `module` = 'ticket'   AND `field` = 'repeatTicket';
+                UPDATE {$workflowField} SET `options` = (SELECT `id` FROM {$workflowDatasource} WHERE `code` = 'feedbackRepeat'     LIMIT 1) WHERE `module` = 'feedback' AND `field` = 'repeatFeedback';";
 
             foreach(explode(';', $sqls) as $sql)
             {

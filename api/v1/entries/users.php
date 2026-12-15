@@ -71,7 +71,8 @@ class usersEntry extends entry
 
         if(!in_array($this->request('gender', zget($_POST, 'gender', 'f')), array('f', 'm'))) return $this->sendError(400, "The value of gender must be 'f' or 'm'");
 
-        $password = $this->request('password', zget($_POST, 'password', '')) ? md5($this->request('password', zget($_POST, 'password', ''))) : '';
+        $passwordPlain = trim((string)$this->request('password', zget($_POST, 'password', '')));
+        $password      = $passwordPlain === '' ? '' : md5($passwordPlain);
 
         $visions = $this->request('visions', array('rnd'));
         if(!is_array($visions)) $visions = explode(',', $visions);
@@ -84,9 +85,10 @@ class usersEntry extends entry
         $this->setPost('password1', $password . $this->app->session->rand);
         $this->setPost('password2', $password . $this->app->session->rand);
         $this->setPost('passwordStrength', 3);
+        $this->setPost('passwordPlain', $passwordPlain);
         $this->setPost('visions', $visions);
         $this->setPost('verifyPassword', md5($this->app->user->password . $this->app->session->rand));
-        $this->setPost('passwordLength', strlen($_POST['password1']));
+        $this->setPost('passwordLength', strlen($passwordPlain));
         unset($_POST['password']);
 
         $this->requireFields('account,gender,password1,realname');

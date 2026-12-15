@@ -162,6 +162,6 @@ $lang->gitfox->upgradeGitFoxFail = 'GitFox upgrade is not complete. Please run t
 global $config;
 if($config->inContainer)
 {
-    $lang->gitfox->upgradeGitFoxTip  = 'The currently installed GitFox engine version (%s, %s) does not match the version (%s, %s) required by ZenTao DevOps. Please run the upgrade script below inside the container to upgrade GitFox.';
-    $lang->gitfox->upgradeGitFoxFail = 'GitFox upgrade is not complete. Please run the upgrade script inside the container first, then click "Completed Upgrade".';
+    $lang->gitfox->upgradeGitFoxTip  = 'The currently installed GitFox engine version (%s, %s) does not match the version (%s, %s) required by ZenTao DevOps. Please update the GitFox image.';
+    $lang->gitfox->upgradeGitFoxFail = 'GitFox upgrade is not complete. Please update the GitFox image first, then click "Completed Upgrade".';
 }

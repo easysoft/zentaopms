@@ -94,20 +94,32 @@ class todoModel extends model
      * @param  array  $todos
      * @param  array  $todoIdList
      * @access public
-     * @return array|int
+     * @return array
      */
-    public function batchUpdate(array $todos, array $todoIdList): array|int
+    public function batchUpdate(array $todos, array $todoIdList): array
     {
-        if(empty($todos)) return $todos;
+        if(empty($todos) || empty($todoIdList))
+        {
+            dao::$errors[] = $this->lang->todo->noDataToUpdate;
+            return [];
+        }
+
+        /* Initialize todos from the post data. */
+        $oldTodos = $this->getByList($todoIdList);
+        foreach($oldTodos as $todo)
+        {
+            if(!static::isClickable($todo, 'edit')) dao::$errors[] = 'todo#' . $todo->id . ' ' . $this->lang->error->accessDenied;
+        }
+        if(dao::isError()) return [];
 
         $this->loadModel('action');
         if($this->config->edition != 'open') $this->loadModel('feedback');
 
-        /* Initialize todos from the post data. */
-        $oldTodos   = $this->getTodosByIdList($todoIdList);
-        $allChanges = array();
+        $allChanges = [];
         foreach($todos as $todoID => $todo)
         {
+            if(!isset($oldTodos[$todoID])) continue;
+
             $oldTodo = $oldTodos[$todoID];
             if(in_array($todo->type, $this->config->todo->moduleList))
             {
@@ -275,7 +287,11 @@ class todoModel extends model
             $todo->begin = date::formatTime($todo->begin);
             $todo->end   = date::formatTime($todo->end);
 
-            if($todo->private and $this->app->user->account != $todo->account) $todo->name = $this->lang->todo->thisIsPrivate;
+            if($todo->private && $this->app->user->account != $todo->account)
+            {
+                $todo->name = $this->lang->todo->thisIsPrivate;
+                $todo->desc = $this->lang->todo->thisIsPrivate;
+            }
         }
 
         return $todos;
@@ -331,22 +347,32 @@ class todoModel extends model
      * 判断当前动作是否可以点击。
      * Judge an action is clickable or not.
      *
-     * @param  object $todo
-     * @param  string $action
+     * @param  object|false $todo
+     * @param  string       $action
      * @access public
      * @return bool
      */
-    public static function isClickable(object $todo, string $action): bool
+    public static function isClickable(object|false $todo, string $action): bool
     {
-        global $app;
-        $action = strtolower($action);
+        if(!is_object($todo)) return false;
 
-        if($todo->private && $app->user->account != $todo->account) return false;
+        foreach(['account', 'assignedTo', 'status', 'cycle', 'private'] as $field)
+        {
+            if(!property_exists($todo, $field)) return false;
+        }
+
+        global $app;
+
+        if($todo->account != $app->user->account && $todo->private) return false; // 私有待办只能由创建者操作。Private todo can only be operated by the creator.
+        if($todo->account != $app->user->account && $todo->assignedTo != $app->user->account) return false; // 非私有待办只能由创建者和指派者操作。Non-private todo can only be operated by the creator and the assignee.
+
+        $action = strtolower($action);
         if($action == 'start')    return $todo->status == 'wait' && !$todo->cycle;
         if($action == 'activate') return $todo->status == 'done' or $todo->status == 'closed';
         if($action == 'close')    return $todo->status == 'done';
         if($action == 'assignto') return !$todo->private && $todo->status != 'done' && $todo->status != 'closed';
         if($action == 'finish')   return $todo->status != 'done' && $todo->status != 'closed' && !$todo->cycle;
+        if($action == 'delete')   return $todo->account === $app->user->account; // 只有创建者可以删除待办。Only the creator can delete the todo.
         return true;
     }
 
@@ -422,7 +448,7 @@ class todoModel extends model
     {
         $todoData = new stdclass();
         $todoData->status = 'wait';
-        if($oldTodo->assignedTo == 'closed') $todoData->assignedTo = $oldTodo->finishedBy;
+        if($oldTodo->assignedTo === 'closed') $todoData->assignedTo = $oldTodo->finishedBy;
         $this->dao->update(TABLE_TODO)->data($todoData)->where('id')->eq($todoID)->exec();
 
         $todo = $this->fetchByID($todoID);

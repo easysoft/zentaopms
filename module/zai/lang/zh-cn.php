@@ -5,9 +5,15 @@ $lang->zai->host       = '主机';
 $lang->zai->port       = '端口';
 $lang->zai->token      = '应用密钥';
 $lang->zai->adminToken = '管理密钥';
+$lang->zai->apiKey     = 'API Key';
 $lang->zai->addSetting = '添加 ZAI 配置';
 
 $lang->zai->testConnection           = '测试连接';
+$lang->zai->serverConnection         = '禅道服务器连接ZAI';
+$lang->zai->serverConnectionSuccess  = '已连接到 ZAI，版本 %s。';
+$lang->zai->serverConnectionFailed   = '禅道服务器无法连接到ZAI服务器读取服务器版本，请确保禅道服务器也能够访问到ZAI服务器。';
+$lang->zai->checkNoResult            = '未能取得检测结果，请重试。';
+$lang->zai->invalidServerAddress     = '请输入有效的主机和端口，端口可留空。';
 $lang->zai->configurationUnavailable = 'ZAI 配置不可用。';
 $lang->zai->illegalZentaoUser        = '非法禅道用户！';
 $lang->zai->onlyPostRequest          = '此操作只支持 POST 请求。';

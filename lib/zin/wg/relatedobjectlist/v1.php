@@ -29,16 +29,30 @@ class relatedObjectList extends relatedList
         {
             const obj   = $(e.target).closest('li').find('.removeObject');
             const ul    = obj.closest('ul');
-            const count = ul.closest('li').find('.listitem .item-content span').text();
+            const group = ul.closest('li');
+            const count = parseInt(group.find('.relation-count').text(), 10);
             zui.Modal.confirm({message: `{$lang->custom->removeObjectTip}`, icon:'icon-exclamation-sign', iconClass: 'warning-pale rounded-full icon-2x'}).then((res) =>
             {
                 if(res)
                 {
-                    $.get(obj.attr('data-url'), function()
+                    $.get(obj.attr('data-url'), function(result)
                     {
+                        if(result && result.result == 'fail')
+                        {
+                            const message = Array.isArray(result.message) ? result.message.join('<br>') : result.message;
+                            return zui.Modal.alert({message});
+                        }
+
+                        if(result && result.load)
+                        {
+                            if(typeof loadCurrentPage == 'function') loadCurrentPage();
+                            else location.reload();
+                            return;
+                        }
+
                         obj.closest('li').remove();
-                        ul.closest('li').find('.listitem .item-content span').text(count - 1);
-                        if(ul.find('li').length == 0) ul.closest('li').remove();
+                        if(!isNaN(count)) group.find('.relation-count').text(Math.max(count - 1, 0));
+                        if(ul.find('li').length == 0) group.remove();
                     });
                 }
             });
@@ -73,8 +87,14 @@ class relatedObjectList extends relatedList
 
         if(hasPriv('custom', 'removeObjects'))
         {
-            $disabled        = $relationType == 'default' ? 'disabled' : '';
-            $removeObjectUrl = createLink('custom', 'removeObjects', "objectID=$objectID&objectType=$objectType&relationName=$relationName&relatedObjectID=$relatedObjectID&relatedObjectType=$relatedObjectType");
+            /* 系统根据关闭原因自动建立的重复关联（relation = repetition && system = 1）与内置关系一样不能解除。*/
+            $disabled        = ($relationType == 'default' || !empty($relatedObjectInfo['system'])) ? 'disabled' : '';
+
+            /* 外部数据不支持按记录 ID 删除：removeRelationByID() 不会清理关系对应的外部数据。*/
+            /* Do not remove external data by relation ID: removeRelationByID() won't clean up zt_relationexternaldata. */
+            $relationID      = $relatedObjectType == 'external' ? 0 : (int)zget($relatedObjectInfo, 'relationID', 0);
+            $relationIDParam = $relationID > 0 ? "&relationID=$relationID" : '';
+            $removeObjectUrl = createLink('custom', 'removeObjects', "objectID=$objectID&objectType=$objectType&relationName=$relationName&relatedObjectID=$relatedObjectID&relatedObjectType=$relatedObjectType$relationIDParam");
 
             $btn = array
             (
@@ -121,7 +141,7 @@ class relatedObjectList extends relatedList
 
         $browseType = $this->prop('browseType', data('browseType'));
 
-        global $config, $app;
+        global $config, $app, $lang;
         $data = array();
         if($browseType == 'byRelation')
         {
@@ -160,6 +180,7 @@ class relatedObjectList extends relatedList
 
                 $relatedObjectTypePairs = $config->custom->relateObjectList;
                 if(helper::hasFeature('devops')) $relatedObjectTypePairs['commit'] = $config->custom->relateObjectList['repocommit'];
+                if($relatedObjectType == 'external') $relatedObjectTypePairs['external'] = $lang->custom->relatedExternalData;
                 if(!isset($relatedObjectTypePairs[$relatedObjectType])) $relatedObjectTypePairs[$relatedObjectType] = $app->loadLang($relatedObjectType)->$relatedObjectType->common;
                 $data[$relatedObjectType] = array
                 (

@@ -93,7 +93,7 @@ class cache
      * @access private
      * @var string
      */
-    private $namespace;
+    private $namespace = '';
 
     /**
      * 缓存键连接符。
@@ -102,7 +102,7 @@ class cache
      * @access private
      * @var string
      */
-    private $connector;
+    private $connector = '';
 
     /**
      * 缓存键。
@@ -189,6 +189,12 @@ class cache
 
         $this->setNamespace($namespace);
         $this->setConnector($connector);
+
+        if($driver == self::DRIVER_APCU && !\helper::isAPCuEnabled())
+        {
+            $this->setStatus('disabled');
+            return false;
+        }
 
         if($driver == self::DRIVER_APCU) return $this->cache = new $className($namespace, $lifetime, $scope, $connector);
         if($driver == self::DRIVER_REDIS) return $this->cache = new $className($namespace, $lifetime, $scope, $connector, $redis);
@@ -568,12 +574,11 @@ class cache
     {
         if(!$this->config->debug) return false;
 
-        $runMode = PHP_SAPI == 'cli' ? '_cli' : '';
-        $logFile = $this->app->getLogRoot() . 'cache' . $runMode . '.' . date('Ymd') . '.log.php';
-        if(!file_exists($logFile)) file_put_contents($logFile, '<?php die(); ?' . ">\n");
-
-        $content = date('Ymd H:i:s') . ': ' . $this->getURI() . "\nError: {$message} in $file on line $line\n";
-        file_put_contents($logFile, $content, FILE_APPEND);
+        $this->app->service('log')->send($message, array(
+            'topic'  => 'debug',
+            'level'  => 'debug',
+            'fields' => array('file' => $file, 'line' => (string)$line, 'backend' => 'cache'),
+        ));
 
         if($this->config->debug >= 2) $this->app->triggerError($message, __FILE__, __LINE__, true);
 
@@ -662,10 +667,9 @@ class cache
     public function fetch(string $table, int|string $id): object|null
     {
         if($this->status == 'disabled') return null;
+        if(empty($table)) return null;
+        if(empty($id))    return null;
         if(!$this->checkTable($table)) return $this->log("Table {$table} is not set in the cache configuration", __FILE__, __LINE__);
-
-        if(empty($table)) return $this->log('The table name is empty', __FILE__, __LINE__);
-        if(empty($id))    return $this->log('The id is empty', __FILE__, __LINE__);
 
         $this->setTable($table);
 
@@ -1066,6 +1070,7 @@ class cache
      */
     public function clear()
     {
+        if($this->status == 'disabled' || !is_object($this->cache)) return;
         $this->setStatus('disabled');
         $this->cache->clear();
         $this->setStatus('normal');
@@ -1080,6 +1085,7 @@ class cache
      */
     public function close()
     {
+        if(!is_object($this->cache)) return;
         if(method_exists($this->cache, 'close')) $this->cache->close();
     }
 
@@ -1092,6 +1098,7 @@ class cache
      */
     public function memory(string $type)
     {
+        if($this->status == 'disabled' || !is_object($this->cache)) return '';
         return $this->cache->memory($type);
     }
 }

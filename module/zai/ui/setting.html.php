@@ -10,6 +10,8 @@
 namespace zin;
 
 $readonly = $mode != 'edit';
+$isEmpty  = empty($setting->token) && empty($setting->apiKey);
+$isNewKey = $isEmpty || !empty($setting->apiKey);
 
 $fields = array();
 $fields[] = field('host')->label($lang->zai->host)->readonly($readonly);
@@ -20,8 +22,15 @@ if(!$readonly || !empty($setting->port))
     $fields[] = field('port')->label($lang->zai->port)->control('number')->readonly($readonly);
 }
 
-$fields[] = field('token')->label($lang->zai->token)->control($readonly ? 'password' : 'text')->readonly($readonly);
-$fields[] = field('adminToken')->label($lang->zai->adminToken)->control($readonly ? 'password' : 'text')->readonly($readonly);
+if($isNewKey || !$readonly)
+{
+    $fields[] = field('apiKey')->label($lang->zai->apiKey)->control($readonly ? 'password' : 'text')->value($isNewKey ? ($setting->apiKey ?? '') : ($setting->adminToken ?? ''))->readonly($readonly);
+}
+else
+{
+    $fields[] = field('token')->label($lang->zai->token)->control($readonly ? 'password' : 'text')->readonly($readonly);
+    $fields[] = field('adminToken')->label($lang->zai->adminToken)->control($readonly ? 'password' : 'text')->readonly($readonly);
+}
 
 $actions = array();
 if($readonly)
@@ -38,6 +47,9 @@ if($readonly)
 }
 else
 {
+    jsVar('zaiServerConnection', $lang->zai->serverConnection);
+    jsVar('zaiCheckNoResult', $lang->zai->checkNoResult);
+
     $actions[] = 'submit';
     $actions[] = setting()->text($lang->cancel)->url('zai', 'setting')->toArray();
     $actions[] = setting()->text($lang->zai->testConnection)->id('testConnectionBtn')->onClick('startTestConnection()')->toArray();

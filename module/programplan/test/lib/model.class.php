@@ -639,6 +639,30 @@ class programplanModelTest extends baseTest
         return $result;
     }
 
+#region
+# 入参：array $plans（待复制阶段对象数组），int $dateOffset（日期平移天数，默认 0），int|null $parallel（目标并行设置，默认不覆盖）
+# 权限：无（测试包装方法）
+# 参照：programplanModelTest::prepareEditPlanTest（同样经 getZenInstance 调用 zen）
+# 处理流程（伪代码）：
+#   return $this->getZenInstance()->prepareCopyPlansForCreate($plans, $dateOffset, $parallel);
+# 边界：空数组原样返回空数组；不在此补业务判断。
+# 前端：无（纯测试包装）
+#endregion
+/**
+ * 测试复制阶段作为新建行。
+ * Test prepare copied plans for create.
+ *
+ * @param  array    $plans
+ * @param  int      $dateOffset
+ * @param  int|null $parallel
+ * @access public
+ * @return array
+ */
+    public function prepareCopyPlansForCreateTest(array $plans, int $dateOffset = 0, ?int $parallel = null): array
+    {
+        return $this->getZenInstance()->prepareCopyPlansForCreate($plans, $dateOffset, $parallel);
+    }
+
     /**
      * Test buildEditView method.
      *

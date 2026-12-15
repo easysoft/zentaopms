@@ -9,6 +9,51 @@ class entryModelTest extends baseTest
     protected $className  = 'model';
 
     /**
+     * 初始化 API Token 测试数据。
+     * Initialize API token test data.
+     *
+     * @access public
+     * @return array
+     */
+    public function initApiTokensTest(): array
+    {
+        $account = 'apitoken_list_test';
+        $now     = time();
+
+        $sqlFile = $this->instance->app->getAppRoot() . 'test/data/apitoken.sql';
+        $this->instance->dao->exec(file_get_contents($sqlFile));
+        $this->instance->dao->delete()->from(TABLE_APITOKEN)->where('account')->eq($account)->exec();
+
+        $rows = array(
+            array('prefix' => 'at_10000001', 'expiresDate' => null,                      'revokedDate' => null,                         'createdBy' => 'admin'),
+            array('prefix' => 'at_10000002', 'expiresDate' => date(DT_DATETIME1, $now + 3600), 'revokedDate' => null,                      'createdBy' => 'admin'),
+            array('prefix' => 'at_10000003', 'expiresDate' => date(DT_DATETIME1, $now - 3600), 'revokedDate' => null,                      'createdBy' => 'admin'),
+            array('prefix' => 'at_10000004', 'expiresDate' => null,                      'revokedDate' => date(DT_DATETIME1, $now - 3600), 'createdBy' => 'admin'),
+            array('prefix' => 'at_10000005', 'expiresDate' => null,                      'revokedDate' => null,                         'createdBy' => 'user1')
+        );
+
+        $ids = array();
+        foreach($rows as $index => $row)
+        {
+            $data = new stdclass();
+            $data->account     = $account;
+            $data->prefix      = $row['prefix'];
+            $data->hash        = hash('sha256', $account . '-' . $index);
+            $data->expiresDate = $row['expiresDate'];
+            $data->revokedDate = $row['revokedDate'];
+            $data->lastUsedDate = null;
+            $data->createdBy   = $row['createdBy'];
+            $data->createdDate = date(DT_DATETIME1, $now - 100 + $index);
+            $data->version     = 1;
+
+            $this->instance->dao->insert(TABLE_APITOKEN)->data($data)->exec();
+            $ids[] = (int)$this->instance->dao->lastInsertID();
+        }
+
+        return array('account' => $account, 'ids' => $ids);
+    }
+
+    /**
      * 测试创建应用。
      * Test create a object.
      *
@@ -95,16 +140,15 @@ class entryModelTest extends baseTest
      * @param  int    $entryID
      * @param  string $url
      * @access public
-     * @return object
+     * @return object|false
      */
-    public function saveLogTest(int $entryID, string $url): object
+    public function saveLogTest(int $entryID, string $url): object|false
     {
         $this->instance->saveLog($entryID, $url);
         if(dao::isError()) return dao::getError();
 
-        global $tester;
-        $object = $tester->dbh->query("SELECT * FROM " . TABLE_LOG . " WHERE objectID = $entryID AND objectType = 'entry' ORDER BY id DESC")->fetch();
-        return $object;
+        $result = $this->instance->loadModel('syslog')->getList(array('fields' => array('objectType' => 'entry', 'objectID' => (string)$entryID)), 0, 1, 'time_desc');
+        return $result['list'][0] ?? false;
     }
 
     /**
@@ -120,6 +164,134 @@ class entryModelTest extends baseTest
         if(dao::isError()) return dao::getError();
 
         return $result;
+    }
+
+    /**
+     * Test getApiTokenList method.
+     *
+     * @param  string      $browseType
+     * @param  string      $orderBy
+     * @param  string      $searchQuery
+     * @param  object|null $pager
+     * @access public
+     * @return array
+     */
+    public function getApiTokenListTest(string $browseType = 'all', string $orderBy = 'id_desc', string $searchQuery = '', ?object $pager = null): array
+    {
+        $result = $this->instance->getApiTokenList($browseType, $orderBy, $searchQuery, $pager);
+        if(dao::isError()) return dao::getError();
+
+        return $result;
+    }
+
+    /**
+     * Test getApiTokenByID method.
+     *
+     * @param  int $tokenID
+     * @access public
+     * @return object|false|array
+     */
+    public function getApiTokenByIDTest(int $tokenID): object|false|array
+    {
+        $result = $this->instance->getApiTokenByID($tokenID);
+        if(dao::isError()) return dao::getError();
+
+        return $result;
+    }
+
+    /**
+     * Test prepareApiToken method.
+     *
+     * @param  object $token
+     * @access public
+     * @return object|array
+     */
+    public function prepareApiTokenTest(object $token): object|array
+    {
+        $result = $this->invokeArgs('prepareApiToken', array($token));
+        if(dao::isError()) return dao::getError();
+
+        return $result;
+    }
+
+    /**
+     * Test revokeApiToken method.
+     *
+     * @param  int $tokenID
+     * @access public
+     * @return bool|array
+     */
+    public function revokeApiTokenTest(int $tokenID): bool|array
+    {
+        $result = $this->instance->revokeApiToken($tokenID);
+        if(dao::isError()) return dao::getError();
+
+        return $result;
+    }
+
+    /**
+     * Test create an API token.
+     *
+     * @param  string      $account
+     * @param  string      $createdBy
+     * @param  string|null $expiresDate
+     * @access public
+     * @return array
+     */
+    public function createApiTokenTest(string $account, string $createdBy, ?string $expiresDate = null): array
+    {
+        $service = $this->instance->app->service('apitoken');
+        $token   = $service->issue($account, $createdBy, $expiresDate);
+        return array('token' => $token, 'error' => $service->lastError());
+    }
+
+    /**
+     * Test authenticate an API token.
+     *
+     * @param  string $token
+     * @access public
+     * @return object|false
+     */
+    public function authenticateApiTokenTest(string $token): object|false
+    {
+        $service = $this->instance->app->service('apitoken');
+        $result  = $service->authenticate($token);
+        return $result ?: false;
+    }
+
+    /**
+     * Test getApiTokenSearchQuery method.
+     *
+     * @param  string $browseType
+     * @param  int    $queryID
+     * @access public
+     * @return string|array
+     */
+    public function getApiTokenSearchQueryTest(string $browseType, int $queryID): string|array
+    {
+        $result = $this->instance->getApiTokenSearchQuery($browseType, $queryID);
+        if(dao::isError()) return dao::getError();
+
+        return $result;
+    }
+
+    /**
+     * Test buildApiTokenSearchForm method.
+     *
+     * @param  int    $queryID
+     * @param  string $actionURL
+     * @access public
+     * @return array
+     */
+    public function buildApiTokenSearchFormTest(int $queryID, string $actionURL): array
+    {
+        unset($_SESSION['entryApiTokenSearchFunc'], $_SESSION['entryApiTokensearchParams']);
+
+        $this->instance->app->loadConfig('entry', '', true);
+        $this->instance->buildApiTokenSearchForm($queryID, $actionURL);
+        if(dao::isError()) return dao::getError();
+
+        return $_SESSION['entryApiTokensearchParams'] ?? array();
     }
 
     /**

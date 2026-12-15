@@ -74,6 +74,22 @@ if(!empty($config->setCode)) $config->execution->form->edit['code'] = array('typ
 
 $config->execution->form->activate['comment'] = array('type' => 'string', 'required' => false, 'control' => 'editor', 'default' => '');
 
+$config->execution->form->batchedit = array();
+$config->execution->form->batchedit['id']          = array('type' => 'int',    'required' => false, 'base' => true);
+$config->execution->form->batchedit['name']        = array('type' => 'string', 'required' => true,  'filter' => 'trim');
+$config->execution->form->batchedit['PM']          = array('type' => 'string', 'required' => false);
+$config->execution->form->batchedit['PO']          = array('type' => 'string', 'required' => false);
+$config->execution->form->batchedit['QD']          = array('type' => 'string', 'required' => false);
+$config->execution->form->batchedit['RD']          = array('type' => 'string', 'required' => false);
+$config->execution->form->batchedit['lifetime']    = array('type' => 'string', 'required' => false);
+$config->execution->form->batchedit['begin']       = array('type' => 'date',   'required' => true);
+$config->execution->form->batchedit['end']         = array('type' => 'date',   'required' => true);
+$config->execution->form->batchedit['days']        = array('type' => 'int',    'required' => false);
+$config->execution->form->batchedit['team']        = array('type' => 'string', 'required' => false);
+$config->execution->form->batchedit['desc']        = array('type' => 'string', 'required' => false);
+$config->execution->form->batchedit['syncStories'] = array('type' => 'string', 'required' => false, 'default' => 'no');
+if(!empty($config->setCode)) $config->execution->form->batchedit['code'] = array('type' => 'string', 'required' => false, 'filter' => 'trim');
+
 $config->execution->form->close['comment'] = array('type' => 'string', 'required' => false, 'control' => 'editor', 'default' => '');
 
 $config->execution->form->putoff['comment'] = array('type' => 'string', 'required' => false, 'control' => 'editor', 'default' => '');

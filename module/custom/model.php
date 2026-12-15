@@ -386,7 +386,7 @@ class customModel extends model
                 $menuItem->order = (isset($customMenuMap[$name]) && isset($customMenuMap[$name]->order) ? $customMenuMap[$name]->order : $order ++);
                 if(!empty($customMenuMap) && !empty($customMenuMap[$name]->hidden)) $menuItem->hidden = true; // 自定义过滤掉的菜单不显示。
                 if(isset($customMenuMap[$name]) && isset($customMenuMap[$name]->divider)) $menuItem->divider = true;
-                if($app->viewType == 'mhtml' && isset($config->custom->moblieHidden[$menuModuleName]) && in_array($name, $config->custom->moblieHidden[$menuModuleName])) $menuItem->hidden = 1; // Hidden menu by config in mobile.
+                if($app->viewType == 'mhtml' && isset($config->custom->mobileHidden[$menuModuleName]) && in_array($name, $config->custom->mobileHidden[$menuModuleName])) $menuItem->hidden = 1; // Hidden menu by config in mobile.
                 while(isset($menu[$menuItem->order])) $menuItem->order ++;
                 $menu[$menuItem->order] = $menuItem;
             }
@@ -850,6 +850,109 @@ class customModel extends model
                 continue;
             }
             $this->dao->update(TABLE_BLOCK)->set("`title` = REPLACE(`title`, '{$executionCommonList[$oldConfig]}', '{$executionCommonList[$newConfig]}')")->where('dashboard')->eq('execution')->exec();
+        }
+        return !dao::isError();
+    }
+
+    /**
+     * 计算需求规模单位切换的默认换算系数。
+     * 工时(小时)与工时(天)之间按每日工时换算：1 小时 = 1/每日工时 天，1 天 = 每日工时 小时。
+     * 其他单位切换回落已保存的 scaleFactor，没有则为空，由用户在弹窗中填写。
+     *
+     * @param  string $fromUnit
+     * @param  string $toUnit
+     * @access public
+     * @return string
+     */
+    public function getDefaultConvertFactor(string $fromUnit, string $toUnit): string
+    {
+        $workhours = !empty($this->config->execution->defaultWorkhours) ? (float)$this->config->execution->defaultWorkhours : 8.0;
+        if($workhours <= 0) $workhours = 8.0;
+
+        if($fromUnit === '0' && $toUnit === '3') return helper::formatHours(1 / $workhours, 4);
+        if($fromUnit === '3' && $toUnit === '0') return helper::formatHours($workhours, 4);
+
+        return (string)zget($this->config->custom, 'scaleFactor', '');
+    }
+
+    /**
+     * 按换算系数批量更新需求的预计规模。
+     * 系数必须大于 0，否则写入错误并返回 false，避免把历史预计清成 0。
+     *
+     * @param  float $scaleFactor
+     * @access public
+     * @return bool
+     */
+    public function convertStoryEstimate(float $scaleFactor): bool
+    {
+        if($scaleFactor <= 0)
+        {
+            dao::$errors['scaleFactor'] = sprintf($this->lang->error->gt, $this->lang->custom->convertFactor, '0');
+            return false;
+        }
+
+        $ndigits = $scaleFactor > 1 ? 1 : 2;
+        $this->dao->update(TABLE_STORY)->set("`estimate` = ROUND(`estimate` * {$scaleFactor}, {$ndigits})")->exec();
+        return !dao::isError();
+    }
+
+    /**
+     * 按换算系数批量更新项目工作量估算的规模。
+     * 需求规模估算单位切换时，工作量估算的规模需要与需求的预计规模保持同一单位，按同一系数换算。
+     *
+     * @param  float $scaleFactor
+     * @access public
+     * @return bool
+     */
+    public function convertWorkestimationScale(float $scaleFactor): bool
+    {
+        if($scaleFactor <= 0)
+        {
+            dao::$errors['scaleFactor'] = sprintf($this->lang->error->gt, $this->lang->custom->convertFactor, '0');
+            return false;
+        }
+
+        $ndigits = $scaleFactor > 1 ? 1 : 2;
+        $this->dao->update(TABLE_WORKESTIMATION)->set("`scale` = ROUND(`scale` * {$scaleFactor}, {$ndigits})")->exec();
+        return !dao::isError();
+    }
+
+    /**
+     * 工时单位在小时与人天之间切换时，换算项目工作量估算的工时数据。
+     * 估算总工时和单位人工成本都按当前工时单位存储，切换后按每条估算自身的每日工时换算，估算人工成本保持不变。
+     * 每日工时为空时回退到全局每日工时，全局每日工时也不合法时按 8 处理。
+     *
+     * @param  string $fromUnit  hour|day
+     * @param  string $toUnit    hour|day
+     * @access public
+     * @return bool
+     */
+    public function convertWorkestimationEffort(string $fromUnit, string $toUnit): bool
+    {
+        if($fromUnit === $toUnit) return true;
+        if(!in_array($fromUnit, array('hour', 'day'), true) || !in_array($toUnit, array('hour', 'day'), true)) return true;
+
+        $defaultWorkhours = !empty($this->config->execution->defaultWorkhours) ? (float)$this->config->execution->defaultWorkhours : 8.0;
+        if($defaultWorkhours <= 0) $defaultWorkhours = 8.0;
+
+        $budgets = $this->dao->select('id,dayHour,duration,unitLaborCost')->from(TABLE_WORKESTIMATION)->fetchAll();
+        foreach($budgets as $budget)
+        {
+            $dayHour = !empty($budget->dayHour) ? (float)$budget->dayHour : $defaultWorkhours;
+            if($dayHour <= 0) $dayHour = $defaultWorkhours;
+
+            /* 小时转人天时工时除以每日工时，单位人工成本反向乘以每日工时，保证估算人工成本不变。 */
+            $durationFactor = $fromUnit === 'hour' ? (1 / $dayHour) : $dayHour;
+            $costFactor     = $fromUnit === 'hour' ? $dayHour : (1 / $dayHour);
+
+            $durationDigits = $durationFactor > 1 ? 1 : 2;
+            $costDigits     = $costFactor > 1 ? 1 : 2;
+
+            $this->dao->update(TABLE_WORKESTIMATION)
+                ->set("`duration` = ROUND(`duration` * {$durationFactor}, {$durationDigits})")
+                ->set("`unitLaborCost` = ROUND(`unitLaborCost` * {$costFactor}, {$costDigits})")
+                ->where('id')->eq($budget->id)
+                ->exec();
         }
         return !dao::isError();
     }
@@ -1363,5 +1466,42 @@ class customModel extends model
         if($cron && $cron->status != $cronStatus) $this->cron->changeStatus($cron->id, $cronStatus);
         $cron = $this->dao->select('id,status')->from(TABLE_CRON)->where('command')->like('%methodName=execCrontabQueue')->fetch();
         if($cron && $cron->status != $cronStatus) $this->cron->changeStatus($cron->id, $cronStatus);
+    }
+
+    /**
+     * 同步「重复」关联对象。
+     * Sync the duplicate relation.
+     *
+     * @param  string $objectType  对象类型，即 zt_relation 的 AType，如 story、requirement、epic、bug。
+     * @param  int    $objectID
+     * @param  int    $duplicateID 重复目标 ID。传 0 表示该对象已不是重复，需要清理建立的关联。
+     * @access public
+     * @return void
+     */
+    public function syncDuplicateRelation(string $objectType, int $objectID, int $duplicateID = 0): void
+    {
+        $relationID = '3';    /* 表zt_lang 中 module=custom、section=relationList、key=3的关系为重复 。*/
+
+        /* 清掉重复目标已变更的自动关联。用户手动建立的关联不由系统维护，要保留。*/
+        $this->dao->delete()->from(TABLE_RELATION)
+            ->where('relation')->eq($relationID)
+            ->andWhere('AType')->eq($objectType)
+            ->andWhere('AID')->eq($objectID)
+            ->andWhere('system')->eq(1)
+            ->beginIF(!empty($duplicateID))->andWhere('BID')->ne($duplicateID)->fi()
+            ->exec();
+
+        if(empty($duplicateID)) return;
+
+        /* 建立重复关系。如果手动创建过，又关闭时自动创建了，这时重复为系统自动创建，不可移除。*/
+        $relation = new stdClass();
+        $relation->product  = 0;
+        $relation->AType    = $objectType;
+        $relation->AID      = $objectID;
+        $relation->relation = $relationID;
+        $relation->BType    = $objectType;
+        $relation->BID      = $duplicateID;
+        $relation->system   = 1;
+        $this->dao->replace(TABLE_RELATION)->data($relation)->exec();
     }
 }

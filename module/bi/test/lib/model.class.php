@@ -562,191 +562,6 @@ class biModelTest extends baseTest
     }
 
     /**
-     * Test getDuckDBPath method.
-     *
-     * @access public
-     * @return mixed
-     */
-    public function getDuckDBPathTest()
-    {
-        $result = $this->instance->getDuckDBPath();
-        if(dao::isError()) return dao::getError();
-        return $result;
-    }
-
-    /**
-     * Test checkDuckDBFile method.
-     *
-     * @param  string $path
-     * @param  array  $bin
-     * @access public
-     * @return mixed
-     */
-    public function checkDuckDBFileTest($path, $bin)
-    {
-        $result = $this->instance->checkDuckDBFile($path, $bin);
-        if(dao::isError()) return dao::getError();
-        return $result;
-    }
-
-    /**
-     * Test getDuckdbBinConfig method.
-     *
-     * @access public
-     * @return mixed
-     */
-    public function getDuckdbBinConfigTest()
-    {
-        $result = $this->instance->getDuckdbBinConfig();
-        if(dao::isError()) return dao::getError();
-        return $result;
-    }
-
-    /**
-     * Test getDuckDBTmpDir method.
-     *
-     * @param  bool $static
-     * @access public
-     * @return mixed
-     */
-    public function getDuckDBTmpDirTest($static = false)
-    {
-        $result = $this->instance->getDuckDBTmpDir($static);
-        if(dao::isError()) return dao::getError();
-        return $result;
-    }
-
-    /**
-     * Test getSqlByMonth method.
-     *
-     * @param  string $year
-     * @param  string $month
-     * @access public
-     * @return mixed
-     */
-    public function getSqlByMonthTest($year = 'Y', $month = 'm')
-    {
-        $result = $this->instance->getSqlByMonth($year, $month);
-        if(dao::isError()) return dao::getError();
-        return $result;
-    }
-
-    /**
-     * Test getActionSyncSql method.
-     *
-     * @param  string $range
-     * @access public
-     * @return mixed
-     */
-    public function getActionSyncSqlTest($range = 'current')
-    {
-        $result = $this->instance->getActionSyncSql($range);
-        if(dao::isError()) return dao::getError();
-        return $result;
-    }
-
-    /**
-     * Test initParquet method.
-     *
-     * @access public
-     * @return mixed
-     */
-    public function initParquetTest()
-    {
-        $result = $this->instance->initParquet();
-        if(dao::isError()) return dao::getError();
-        return $result;
-    }
-
-    /**
-     * Test prepareCopySQL method.
-     *
-     * @param  string $duckdbTmpPath
-     * @access public
-     * @return mixed
-     */
-    public function prepareCopySQLTest($duckdbTmpPath)
-    {
-        $result = $this->instance->prepareCopySQL($duckdbTmpPath);
-        if(dao::isError()) return dao::getError();
-        return $result;
-    }
-
-    /**
-     * Test prepareSyncCommand method.
-     *
-     * @param  string $binPath
-     * @param  string $extensionPath
-     * @param  string $copySQL
-     * @access public
-     * @return mixed
-     */
-    public function prepareSyncCommandTest($binPath, $extensionPath, $copySQL)
-    {
-        $result = $this->instance->prepareSyncCommand($binPath, $extensionPath, $copySQL);
-        if(dao::isError()) return dao::getError();
-        return $result;
-    }
-
-    /**
-     * Test generateParquetFile method.
-     *
-     * @access public
-     * @return mixed
-     */
-    public function generateParquetFileTest()
-    {
-        $result = $this->instance->generateParquetFile();
-        if(dao::isError()) return dao::getError();
-        return $result;
-    }
-
-    /**
-     * Test getLogFile method.
-     *
-     * @access public
-     * @return string
-     */
-    public function getLogFileTest()
-    {
-        $result = $this->instance->getLogFile();
-        if(dao::isError()) return dao::getError();
-        return $result;
-    }
-
-    /**
-     * Test saveLogs method.
-     *
-     * @param  string $log
-     * @access public
-     * @return mixed
-     */
-    public function saveLogsTest($log)
-    {
-        $logFile = $this->instance->getLogFile();
-        if(file_exists($logFile)) unlink($logFile);
-
-        $this->instance->saveLogs($log);
-
-        // 检查文件是否被创建
-        if(!file_exists($logFile)) return false;
-
-        // 读取文件内容进行验证
-        $content = file_get_contents($logFile);
-
-        // 清理测试文件
-        if(file_exists($logFile)) unlink($logFile);
-
-        return array(
-            'fileExists' => true,
-            'hasPhpHeader' => strpos($content, '<?php') === 0,
-            'hasDieStatement' => strpos($content, 'die();') !== false,
-            'hasLogContent' => strpos($content, $log) !== false,
-            'hasTimestamp' => preg_match('/\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}/', $content) === 1
-        );
-    }
-
-    /**
      * Test parseSqlVars method.
      *
      * @param  string $sql
@@ -1075,79 +890,6 @@ class biModelTest extends baseTest
     }
 
     /**
-     * Test downloadDuckdb method.
-     *
-     * @access public
-     * @return string
-     */
-    public function downloadDuckdbTest()
-    {
-        $result = $this->instance->downloadDuckdb();
-        if(dao::isError()) return dao::getError();
-        return $result;
-    }
-
-    /**
-     * Test checkDuckdbInstall method.
-     *
-     * @access public
-     * @return mixed
-     */
-    public function checkDuckdbInstallTest()
-    {
-        $result = $this->instance->checkDuckdbInstall();
-        if(dao::isError()) return dao::getError();
-        return $result;
-    }
-
-    /**
-     * Test updateDownloadingTagFile method.
-     *
-     * @param  string $type
-     * @param  string $action
-     * @access public
-     * @return mixed
-     */
-    public function updateDownloadingTagFileTest($type = 'file', $action = 'create')
-    {
-        $result = $this->instance->updateDownloadingTagFile($type, $action);
-        if(dao::isError()) return dao::getError();
-        return $result;
-    }
-
-    /**
-     * Test unzipFile method.
-     *
-     * @param  string $path
-     * @param  string $file
-     * @param  string $extractFile
-     * @access public
-     * @return bool
-     */
-    public function unzipFileTest(string $path, string $file, string $extractFile): bool
-    {
-        $result = $this->instance->unzipFile($path, $file, $extractFile);
-        if(dao::isError()) return dao::getError();
-        return $result;
-    }
-
-    /**
-     * Test downloadFile method.
-     *
-     * @param  string $url
-     * @param  string $savePath
-     * @param  string $finalFile
-     * @access public
-     * @return mixed
-     */
-    public function downloadFileTest(string $url, string $savePath, string $finalFile)
-    {
-        $result = $this->instance->downloadFile($url, $savePath, $finalFile);
-        if(dao::isError()) return dao::getError();
-        return $result;
-    }
-
-    /**
      * Test jsonEncode method.
      *
      * @param  object|array $object
@@ -1398,5 +1140,46 @@ class biModelTest extends baseTest
             if($e instanceof EndResponseException) return $e->getContent();
             return 'error:' . get_class($e);
         }
+    }
+
+    /**
+     * Test processOlapRun method.
+     *
+     * @param  string|null $runID
+     * @access public
+     * @return array
+     */
+    public function processOlapRunTest(?string $runID = null): array
+    {
+        $result = $this->instance->processOlapRun($runID);
+        if(dao::isError()) return dao::getError();
+
+        $run = null;
+        if($runID !== null && $runID !== '')
+        {
+            $run = $this->instance->dao->select('*')->from(TABLE_OLAPSYNCRUN)
+                ->where('runID')->eq($runID)
+                ->fetch();
+        }
+
+        $items = array();
+        if(is_object($run))
+        {
+            $decoded = json_decode((string)$run->items, true);
+            if(is_array($decoded)) $items = $decoded;
+        }
+
+        return array_merge($result, array(
+            'runStatus'       => is_object($run) ? (string)$run->status : '',
+            'currentPhase'    => is_object($run) ? (string)$run->currentPhase : '',
+            'completedTables' => is_object($run) ? (int)$run->completedTables : 0,
+            'failedTables'    => is_object($run) ? (int)$run->failedTables : 0,
+            'processedRows'   => is_object($run) ? (int)$run->processedRows : 0,
+            'errorCode'       => is_object($run) ? (string)$run->errorCode : '',
+            'itemStatuses'    => implode(',', array_map(function(array $item): string
+            {
+                return (string)($item['status'] ?? '');
+            }, $items)),
+        ));
     }
 }

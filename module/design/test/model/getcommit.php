@@ -16,6 +16,7 @@ cid=15989
 - 测试查询每页20项第一页的提交记录 @1;2;3;4;5;6;7;8;9;10;11;12;13;14;15;16;17;18;19;20;
 - 测试查询每页20项第二页的提交记录 @1;2;3;4;5;6;7;8;9;10;11;12;13;14;15;16;17;18;19;20;
 - 测试设计数据不存在时的提交记录 @0
+- 测试提交记录携带设计所属项目 ID @60;60;60;60;60;
 
 */
 
@@ -43,3 +44,4 @@ r($designTester->getCommitTest($idList[2], $recPerPages[1], $pageIDs[1])) && p()
 r($designTester->getCommitTest($idList[2], $recPerPages[2], $pageIDs[0])) && p() && e('1;2;3;4;5;6;7;8;9;10;11;12;13;14;15;16;17;18;19;20;'); // 测试查询每页20项第一页的提交记录
 r($designTester->getCommitTest($idList[2], $recPerPages[2], $pageIDs[1])) && p() && e('1;2;3;4;5;6;7;8;9;10;11;12;13;14;15;16;17;18;19;20;'); // 测试查询每页20项第二页的提交记录
 r($designTester->getCommitTest($idList[3], $recPerPages[0], $pageIDs[0])) && p() && e('0');                                                   // 测试设计数据不存在时的提交记录
+r($designTester->getCommitTest($idList[2], $recPerPages[0], $pageIDs[0], 'projectID')) && p() && e('60;60;60;60;60;');                      // 测试提交记录携带设计所属项目 ID

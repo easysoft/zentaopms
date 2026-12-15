@@ -11,6 +11,7 @@ cid=17685
 - 获取项目集的发布数量 @0
 - 获取项目集的项目数量 @0
 - 获取项目集的进行中的执行数量 @2
+- 获取进行中执行的状态和进度字段 @1
 
 */
 
@@ -38,3 +39,5 @@ r(count($statistic[1])) && p() && e('0');  // 获取项目集的计划数量
 r(count($statistic[2])) && p() && e('0');  // 获取项目集的发布数量
 r(count($statistic[3])) && p() && e('0');  // 获取项目集的项目数量
 r(count($statistic[4])) && p() && e('2');  // 获取项目集的进行中的执行数量
+$doingExecution = reset($statistic[4]);
+r($doingExecution->status == 'doing' && isset($doingExecution->progress)) && p() && e('1'); // 获取进行中执行的状态和进度字段

@@ -31,16 +31,21 @@ cid=16924
 - 查看获取到的kanban5下的泳道数据
  - 第0条的title属性 @默认泳道
  - 第0条的type属性 @common
-- 测试获取到的kanban下的数据数量 @507
-- 测试获取到的kanban下的数据数量 @507
-- 测试获取到的kanban下的数据数量 @507
-- 测试获取到的kanban下的数据数量 @507
-- 测试获取到的kanban下的数据数量 @507
+- 测试获取到的kanban下的列、泳道和卡片数量 @columns:4, lanes:1, cards:0
+
+- 测试获取到的kanban下的列、泳道和卡片数量 @columns:4, lanes:1, cards:0
+
+- 测试获取到的kanban下的列、泳道和卡片数量 @columns:4, lanes:1, cards:0
+
+- 测试获取到的kanban下的列、泳道和卡片数量 @columns:4, lanes:1, cards:0
+
+- 测试获取到的kanban下的列、泳道和卡片数量 @columns:4, lanes:1, cards:0
 
 */
 
 global $tester;
 $tester->loadModel('kanban');
+$kanbanTest = new kanbanModelTest();
 
 r($tester->kanban->getKanbanData(1)[0]['items'][0]['data']['cols'])  && p('0:title,type') && e('未开始,column1');  // 查看获取到的kanban1下的列数据
 r($tester->kanban->getKanbanData(2)[0]['items'][0]['data']['lanes']) && p('0:title,type') && e('默认泳道,common'); // 查看获取到的kanban2下的泳道数据
@@ -48,8 +53,8 @@ r($tester->kanban->getKanbanData(3)[0]['key'])                       && p('')   
 r($tester->kanban->getKanbanData(4)[0]['items'][0]['data']['cols'])  && p('0:title,type') && e('未开始,column13'); // 查看获取到的kanban4下的列数据
 r($tester->kanban->getKanbanData(5)[0]['items'][0]['data']['lanes']) && p('0:title,type') && e('默认泳道,common'); // 查看获取到的kanban5下的泳道数据
 
-r(count($tester->kanban->getKanbanData(1), true)) && p() && e('507'); // 测试获取到的kanban下的数据数量
-r(count($tester->kanban->getKanbanData(2), true)) && p() && e('507'); // 测试获取到的kanban下的数据数量
-r(count($tester->kanban->getKanbanData(3), true)) && p() && e('507'); // 测试获取到的kanban下的数据数量
-r(count($tester->kanban->getKanbanData(4), true)) && p() && e('507'); // 测试获取到的kanban下的数据数量
-r(count($tester->kanban->getKanbanData(5), true)) && p() && e('507'); // 测试获取到的kanban下的数据数量
+r($kanbanTest->getKanbanDataTest(1)) && p() && e('columns:4, lanes:1, cards:0'); // 测试获取到的kanban下的列、泳道和卡片数量
+r($kanbanTest->getKanbanDataTest(2)) && p() && e('columns:4, lanes:1, cards:0'); // 测试获取到的kanban下的列、泳道和卡片数量
+r($kanbanTest->getKanbanDataTest(3)) && p() && e('columns:4, lanes:1, cards:0'); // 测试获取到的kanban下的列、泳道和卡片数量
+r($kanbanTest->getKanbanDataTest(4)) && p() && e('columns:4, lanes:1, cards:0'); // 测试获取到的kanban下的列、泳道和卡片数量
+r($kanbanTest->getKanbanDataTest(5)) && p() && e('columns:4, lanes:1, cards:0'); // 测试获取到的kanban下的列、泳道和卡片数量

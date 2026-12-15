@@ -15,6 +15,58 @@ declare(strict_types=1);
 class adminModel extends model
 {
     /**
+     * 获取当前业务数据库类型。
+     *
+     * @access public
+     * @return string
+     */
+    public function getOlapDatabaseType(): string
+    {
+        $driver = strtolower((string)$this->config->db->driver);
+        $types  = array(
+            'mysql'     => 'MySQL',
+            'oceanbase' => 'OceanBase',
+            'dm'        => '达梦 DM8',
+            'postgres'  => 'PostgreSQL',
+            'pgsql'     => 'PostgreSQL',
+            'gauss'     => 'GaussDB',
+            'kingbase'  => '人大金仓',
+            'highgo'    => '瀚高数据库',
+        );
+        return zget($types, $driver, $driver === '' ? 'Unknown' : strtoupper($driver));
+    }
+
+    /**
+     * 获取 OLAP 默认数据目录。
+     *
+     * @access public
+     * @return string
+     */
+    public function getOlapDefaultDataRoot(): string
+    {
+        return rtrim((string)$this->app->getBasePath(), '/\\') . DIRECTORY_SEPARATOR . 'tmp' . DIRECTORY_SEPARATOR . 'olap';
+    }
+
+    /**
+     * 将 OLAP 到期检查任务固定为每五分钟执行一次。
+     *
+     * @access public
+     * @return bool
+     */
+    public function updateOlapSyncCron(): bool
+    {
+        $this->dao->update(TABLE_CRON)
+            ->set('m')->eq('*/5')
+            ->set('h')->eq('*')
+            ->set('dom')->eq('*')
+            ->set('mon')->eq('*')
+            ->set('dow')->eq('*')
+            ->where('command')->eq('moduleName=bi&methodName=syncData')
+            ->exec();
+        return !dao::isError();
+    }
+
+    /**
      * 获取密钥。
      * Get secret key.
      *
@@ -446,7 +498,7 @@ class adminModel extends model
         curl_setopt($curl, CURLOPT_SSL_VERIFYPEER, false);
         curl_setopt($curl, CURLOPT_SSL_VERIFYHOST, false);
         $connected = curl_exec($curl);
-        curl_close($curl);
+        helper::closeCurl($curl);
 
         return (bool)$connected;
     }
@@ -490,7 +542,7 @@ class adminModel extends model
             if($this->config->vision == 'lite' and !in_array($menuKey, $this->config->admin->liteMenuList)) continue;
             $class = $menuKey == $currentMenuKey ? "active" : '';
             if(!empty($menuGroup['disabled'])) $class .= ' disabled not-clear-menu';
-            $output .= "<li class='$class'>" . html::a(!empty($menuGroup['disabled']) ? '###' : (!empty($menuGroup['link']) ? $menuGroup['link'] : ''), (!empty($menuGroup['icon']) ? "<i class='icon icon-{$menuGroup['icon']} svg-icon bg-{$menuGroup['bg']}' style='height:24px;width:24px;text-align:center;border-radius:0.375rem;color:#fff;align-content:center;margin-left:6px;opacity:1;transform: scale(1);'></i>" : "<img src='{$this->config->webRoot}static/svg/admin-{$menuKey}.svg'/>") . $menuGroup['name']) . "</li>";
+            $output .= "<li class='$class'>" . html::a(!empty($menuGroup['disabled']) ? '###' : (!empty($menuGroup['link']) ? $menuGroup['link'] : ''), (!empty($menuGroup['icon']) ? "<i class='icon icon-{$menuGroup['icon']} svg-icon bg-{$menuGroup['bg']}' style='height:24px;width:24px;text-align:center;border-radius:0.375rem;color:#fff;align-content:center;margin-left:6px;opacity:1;transform: scale(1);'></i>" : "<img src='" . $this->app->getWebRoot() . "static/svg/admin-{$menuKey}.svg'/>") . $menuGroup['name']) . "</li>";
         }
         $output .= "</ul></div>";
 

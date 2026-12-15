@@ -178,7 +178,7 @@ $lang->repo->codeRepo     = '代碼庫';
 $lang->report->common     = '统计';
 $lang->system->common     = '組織';
 $lang->admin->common      = '後台';
-$lang->errorlog->common   = '錯誤日誌';
+$lang->syslog->common     = '日誌';
 $lang->task->common       = '任務';
 $lang->bug->common        = 'Bug';
 $lang->testcase->common   = '用例';
@@ -320,6 +320,10 @@ $lang->devops->os           = '系统版本';
 
 $lang->admin->system     = '系統';
 $lang->admin->entry      = '應用';
+
+$lang->admin->entryApp      = '應用';
+$lang->admin->entryApiToken = 'API憑證';
+
 $lang->admin->data       = '數據';
 $lang->admin->cron       = '定時';
 $lang->admin->buildIndex = '重建索引';
@@ -525,5 +529,14 @@ $lang->aiapp->zentaoAgent  = '禪道智能體';
 $lang->aiapp->generalAgent = '通用智能體';
 $lang->aiapp->models       = '模型列表';
 $lang->aiapp->config       = 'ZAI配置';
+
+$lang->formAutoSave = new stdclass();
+$lang->formAutoSave->indicatorText  = '已於 %s 自動保存';
+$lang->formAutoSave->restoreContent = '系統檢查到您之前有未正常保存的內容，是否恢復？';
+$lang->formAutoSave->restore        = '恢復';
+$lang->formAutoSave->ignore         = '忽略';
+$lang->formAutoSave->expiredContent = '系統檢查到 {x} 天前您有未正常保存的內容，是否恢復？';
+$lang->formAutoSave->lastSavedHint  = '已自動保存';
+$lang->formAutoSave->tips           = '為避免異常情況發生，系統已自動將表單數據保存到本地瀏覽器，如因異常情況未正常保存數據，下次進入當前表單系統可以幫助您恢復數據。';
 
 include(dirname(__FILE__) . '/menu.php');

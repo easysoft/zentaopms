@@ -4,6 +4,7 @@
 /**
 
 title=测试 docModel->getLibFiles();
+timeout=0
 cid=16098
 
 - 测试空数据 @0
@@ -17,9 +18,9 @@ cid=16098
  - 第16条的objectType属性 @testcase
  - 第16条的objectID属性 @16
 - 获取关联项目ID=0数据的附件
- - 第13条的title属性 @文件标题13
- - 第13条的objectType属性 @task
- - 第13条的objectID属性 @13
+ - 第13条的title属性 @0
+ - 第13条的objectType属性 @0
+ - 第13条的objectID属性 @0
 - 获取关联项目ID=11数据的附件
  - 第1条的title属性 @文件标题1
  - 第1条的objectType属性 @task
@@ -103,7 +104,7 @@ r($docTester->getLibFilesTest($types[0], $products[0], $searchTitle[0]))   && p(
 r($docTester->getLibFilesTest($types[1], $products[0], $searchTitle[0]))   && p()                               && e('0');                      // 获取关联产品ID=0数据的附件
 r($docTester->getLibFilesTest($types[1], $products[1], $searchTitle[0]))   && p('16:title,objectType,objectID') && e('文件标题16,testcase,16'); // 获取关联产品ID=1数据的附件
 r($docTester->getLibFilesTest($types[1], $products[1], $searchTitle[1]))   && p('16:title,objectType,objectID') && e('文件标题16,testcase,16'); // 获取关联产品ID=1且名称中包含“文件”的附件
-r($docTester->getLibFilesTest($types[2], $projects[0], $searchTitle[0]))   && p('13:title,objectType,objectID') && e('文件标题13,task,13');     // 获取关联项目ID=0数据的附件
+r($docTester->getLibFilesTest($types[2], $projects[0], $searchTitle[0]))   && p('13:title,objectType,objectID') && e('0,0,0');                  // 获取关联项目ID=0数据的附件
 r($docTester->getLibFilesTest($types[2], $projects[1], $searchTitle[0]))   && p('1:title,objectType,objectID')  && e('文件标题1,task,1');       // 获取关联项目ID=11数据的附件
 r($docTester->getLibFilesTest($types[2], $projects[1], $searchTitle[1]))   && p('1:title,objectType,objectID')  && e('文件标题1,task,1');       // 获取关联项目ID=11且名称中包含“文件”的附件
 r($docTester->getLibFilesTest($types[3], $executions[0], $searchTitle[0])) && p()                               && e('0');                      // 获取关联执行ID=0数据的附件

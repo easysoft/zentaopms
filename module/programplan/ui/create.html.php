@@ -15,6 +15,9 @@ namespace zin;
 $fields         = $this->config->programplan->form->create;
 $reviewedPoints = isset($reviewedPoints) ? $reviewedPoints : array();
 $canParallel    = isset($canParallel)    ? $canParallel    : false;
+$from           = isset($from)           ? $from           : '';
+$copyProjectID  = isset($copyProjectID)  ? (int)$copyProjectID : 0;
+$copyFrom       = isset($copyFrom)       ? $copyFrom       : '';
 $customKey      = 'createFields';
 $section        = 'custom';
 unset($fields['level']);
@@ -40,16 +43,17 @@ else
 }
 
 /* Generate product list dropdown menu while stage by product. */
-$fnGenerateStageByProductList = function() use ($productID, $productList, $project, $planID, $syncData)
+$fnGenerateStageByProductList = function() use ($productID, $productList, $project, $planID, $syncData, $from, $copyProjectID, $copyFrom)
 {
     if(empty($productList) || $project->stageBy != 'product') return null;
 
     $defaultName = $productID != 0 ? zget($productList,$productID) : current($productList);
+    $copyParams  = $from == 'projectCopy' && $copyProjectID ? "&copyProjectID=$copyProjectID&copyFrom=$copyFrom" : '';
 
     $items = array();
     foreach($productList as $key => $product)
     {
-        $items[] = array('text' => $product, 'active' => $productID == $key, 'url' => createLink('programplan', 'create', "projectID=$project->id&productID=$key&planID=$planID&executionType=stage&from=&syncData={$syncData}"));
+        $items[] = array('text' => $product, 'active' => $productID == $key, 'url' => createLink('programplan', 'create', "projectID=$project->id&productID=$key&planID=$planID&executionType=stage&from=$from&syncData={$syncData}{$copyParams}"));
     }
 
     return dropdown($defaultName, span(setClass('caret')), set::items($items));
@@ -194,7 +198,11 @@ $fnGenerateFields = function() use ($lang, $requiredFields, $showFields, $fields
         }
         if($name == 'defaultPoint') $field['hidden'] = true;
 
-        if(isset($field['ditto']) && $field['ditto']) $field['defaultDitto'] = $defaultDitto;
+        if(isset($field['ditto']) && $field['ditto'])
+        {
+            $field['defaultDitto'] = $defaultDitto;
+            if($project->model == 'ipd' && empty($planID) && empty($project->parallel) && in_array($name, array('begin', 'end'))) $field['defaultDitto'] = 'off';
+        }
 
         if($name == 'name') $field['width'] = '240px';
         if(!isset($field['width'])) $field['width'] = '120px';
@@ -228,7 +236,7 @@ $fnGenerateDefaultData = function() use ($config, $plans, $planID, $stages, $exe
             $item->milestone    = 0;
             $item->point        = implode(',', $points);
             $item->defaultPoint = implode(',', $points);
-            $item->parallel     = 0;
+            $item->parallel     = $project->parallel;
             $item->stageID      = $stage->id;
 
             $items[] = $item;
@@ -243,7 +251,7 @@ $fnGenerateDefaultData = function() use ($config, $plans, $planID, $stages, $exe
         $item               = new stdClass();
         $item->disabled     = $plan->type != 'stage';
         $item->enabled      = $plan->enabled;
-        $item->id           = $plan->id;
+        $item->id           = isset($plan->id) ? $plan->id : 0;
         $item->type         = $plan->type;
         $item->name         = $plan->name;
         $item->code         = $plan->code;
@@ -262,10 +270,12 @@ $fnGenerateDefaultData = function() use ($config, $plans, $planID, $stages, $exe
         $item->order        = $plan->order;
         $item->parallel     = $plan->parallel;
         $item->point        = implode(',', $points);
-        $plan->stageID      = $plan->id;
+        $plan->stageID      = isset($plan->stageID) ? $plan->stageID : (isset($plan->id) ? $plan->id : 0);
         $plan->disabled     = !isset($plan->setMilestone);
         $plan->setMilestone = isset($plan->setMilestone) ? $plan->setMilestone : false;
         $plan->point        = implode(',', $points);
+        $plan->readonly     = !common::canModify('execution', $plan);
+        if($project->model == 'ipd' && empty($planID)) $plan->parallel = $project->parallel;
         if(in_array($config->edition, array('max', 'ipd')) && $executionType == 'stage')
         {
             $plan->output = empty($plan->output) ? $plan->output : explode(',', $plan->output);
@@ -289,6 +299,7 @@ jsVar('planGrade',        $programPlan ? $programPlan->grade + 1 : 1);
 jsVar('syncData',         $syncData);
 jsVar('cropStageTip',     $lang->programplan->cropStageTip);
 jsVar('childEnabledTip',  $lang->programplan->childEnabledTip);
+jsVar('readonlyTip',      $lang->execution->errorReadonly);
 jsVar('typeList',         $lang->execution->typeList);
 jsVar('confirmCreateTip', $lang->project->confirmCreateStage);
 jsVar('errorLang',        $lang->programplan->error);

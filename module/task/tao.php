@@ -303,7 +303,7 @@ class taskTao extends taskModel
     }
 
     /**
-     * 拼接团队成员信息，包括账号、预计、消耗、剩余，用来创建历史记录。例如：团队成员: admin, 预计: 2, 消耗: 0, 剩余: 3。
+     * 拼接团队成员信息，包括账号、预计、消耗、剩余，用来创建历史记录。例如：团队成员: admin, 预计: 2h, 消耗: 0h, 剩余: 3h。
      * Concat team info for create history.
      *
      * @param  array     $teamInfoList
@@ -314,8 +314,25 @@ class taskTao extends taskModel
     protected function concatTeamInfo(array $teamInfoList, array $userPairs): string
     {
         $teamInfo = '';
-        foreach($teamInfoList as $info) $teamInfo .= "{$this->lang->task->teamMember}: " . zget($userPairs, $info->account) . ", {$this->lang->task->estimateAB}: " . (float)$info->estimate . ", {$this->lang->task->consumedAB}: " . (float)$info->consumed . ", {$this->lang->task->leftAB}: " . (float)$info->left . "\n";
+        foreach($teamInfoList as $info) $teamInfo .= $this->formatTeamHistoryLine($info->account, $info->estimate, $info->consumed, $info->left, $userPairs) . "\n";
         return $teamInfo;
+    }
+
+    /**
+     * 拼接一条团队成员历史文案，工时按当前单位展示。
+     * Format one team member line for history.
+     *
+     * @param  string     $account
+     * @param  mixed      $estimate
+     * @param  mixed      $consumed
+     * @param  mixed      $left
+     * @param  array      $userPairs
+     * @access protected
+     * @return string
+     */
+    protected function formatTeamHistoryLine(string $account, mixed $estimate, mixed $consumed, mixed $left, array $userPairs): string
+    {
+        return "{$this->lang->task->teamMember}: " . zget($userPairs, $account) . ", {$this->lang->task->estimateAB}: " . helper::formatEffort((float)$estimate) . ", {$this->lang->task->consumedAB}: " . helper::formatEffort((float)$consumed) . ", {$this->lang->task->leftAB}: " . helper::formatEffort((float)$left);
     }
 
     /**
@@ -385,13 +402,13 @@ class taskTao extends taskModel
 
         $oldTeams    = $oldTask->team;
         $oldTeamInfo = array();
-        foreach($oldTeams as $team) $oldTeamInfo[$team->account][] = "{$this->lang->task->teamMember}: " . zget($users, $team->account) . ", {$this->lang->task->estimateAB}: " . (float)$team->estimate . ", {$this->lang->task->consumedAB}: " . (float)$team->consumed . ", {$this->lang->task->leftAB}: " . (float)$team->left;
+        foreach($oldTeams as $team) $oldTeamInfo[$team->account][] = $this->formatTeamHistoryLine($team->account, $team->estimate, $team->consumed, $team->left, $users);
 
         $newTeamInfo = array();
         foreach($this->post->team as $i => $account)
         {
             if(empty($account)) continue;
-            $newTeamInfo[$account][] = "{$this->lang->task->teamMember}: " . zget($users, $account) . ", {$this->lang->task->estimateAB}: " . zget($this->post->teamEstimate, $i, 0) . ", {$this->lang->task->consumedAB}: " . zget($this->post->teamConsumed, $i, 0) . ", {$this->lang->task->leftAB}: " . zget($this->post->teamLeft, $i, 0);
+            $newTeamInfo[$account][] = $this->formatTeamHistoryLine($account, zget($this->post->teamEstimate, $i, 0), zget($this->post->teamConsumed, $i, 0), zget($this->post->teamLeft, $i, 0), $users);
         }
 
         /* 只保留有变化的部分, 方便对比。*/
@@ -585,10 +602,11 @@ class taskTao extends taskModel
      * @param  int         $projectID
      * @param  int         $limit
      * @param  object|null $pager
+     * @param  bool        $pendingOnly 仅获取待处理的指派任务
      * @access protected
      * @return object[]
      */
-    protected function fetchUserTasksByType(string $account, string $type, string $orderBy, int $projectID, int $limit, object|null $pager): array
+    protected function fetchUserTasksByType(string $account, string $type, string $orderBy, int $projectID, int $limit, object|null $pager, bool $pendingOnly = false): array
     {
         $orderBy = str_replace('pri_', 'priOrder_', $orderBy);
         $orderBy = str_replace(array('executionName_', 'projectName_'), array('t1.execution_', 't1.project_'), $orderBy);
@@ -613,10 +631,10 @@ class taskTao extends taskModel
             ->orWhere('t5.status')->eq('done')
             ->markRight(1)
             ->fi()
-            ->beginIF($type == 'assignedTo' && ($this->app->rawModule == 'my' || $this->app->rawModule == 'block'))->andWhere('t2.status', true)->ne('suspended')->orWhere('t4.status')->ne('suspended')->markRight(1)->fi()
+            ->beginIF($type == 'assignedTo' && ($pendingOnly || $this->app->rawModule == 'my' || $this->app->rawModule == 'block'))->andWhere('t2.status', true)->ne('suspended')->orWhere('t4.status')->ne('suspended')->markRight(1)->fi()
             ->beginIF(!in_array($type, array('all', 'finishedBy', 'assignedTo', 'myInvolved')))->andWhere("t1.`$type`")->eq($account)->fi()
             ->beginIF($type == 'assignedTo')->andWhere("((t1.`assignedTo` = '{$account}') or (t1.mode = 'multi' and t5.`account` = '{$account}' and t1.status != 'closed' and t5.status != 'done') )")->fi()
-            ->beginIF($type == 'assignedTo' && $this->app->rawModule == 'my' && $this->app->rawMethod == 'work')->andWhere('t1.status')->notin('closed,cancel')->fi()
+            ->beginIF($type == 'assignedTo' && ($pendingOnly || ($this->app->rawModule == 'my' && ($this->app->rawMethod == 'work' || $this->app->rawMethod == 'ajaxgettodolist'))))->andWhere('t1.status')->notin('closed,cancel')->fi()
             ->beginIF($type == 'myInvolved')
             ->andWhere("((t5.`account` = '{$account}') OR t1.`assignedTo` = '{$account}' OR t1.`finishedby` = '{$account}')")
             ->fi()

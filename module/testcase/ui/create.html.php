@@ -35,7 +35,10 @@ formGridPanel
     set::title($lang->testcase->create),
     set::fields($fields),
     set::data($case),
-    set::loadUrl(helper::createLink('testcase', $app->rawMethod, "productID={product}&branch={branch}&moduleID={module}&from=$from&param=$param")),
+    set::autoSave($copyTestcaseID ? array('objectID' => $copyTestcaseID) : array('sourceBinding' => true)),
+    set::loadUrl(createLink('testcase', $app->rawMethod,
+        "productID={product}&branch={branch}&moduleID={module}"
+        . "&from=$from&param=$param&extras=$extras")),
     !empty($gobackLink) ? set::backUrl($gobackLink) : null,
     on::change('#story', 'changeStory'),
     on::change('[name=product]', 'loadProduct'),

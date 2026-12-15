@@ -259,7 +259,7 @@ class userEntry extends entry
                     if(!common::hasPriv('my', 'todo')) break;
 
                     $control = $this->loadController('my', 'todo');
-                    $control->todo($this->param('date', 'before'), '', 'all', 'date_desc', 0, (int)$this->param('limit', 5), 1);
+                    $control->todo($this->param('date', 'before'), 'all', 'date_desc', 0, (int)$this->param('limit', 5), 1);
                     $data = $this->getData();
 
                     if($data->status == 'success')
@@ -410,12 +410,13 @@ class userEntry extends entry
         if($this->request('gender') and !in_array($this->request('gender'), array('f', 'm'))) return $this->sendError(400, "The value of gendar must be 'f' or 'm'");
         $this->setPost('gender', $gender);
 
-        $password    = $this->request('password', zget($_POST, 'password', ''));
-        $setPassword = $password ? md5($password) . $this->app->session->rand : '';
+        $passwordPlain = trim((string)$this->request('password', zget($_POST, 'password', '')));
+        $setPassword   = $passwordPlain === '' ? '' : md5($passwordPlain) . $this->app->session->rand;
         $this->setPost('password1', $setPassword);
         $this->setPost('password2', $setPassword);
         $this->setPost('passwordStrength', 3);
-        $this->setPost('passwordLength', strlen($setPassword));
+        $this->setPost('passwordPlain', $passwordPlain);
+        $this->setPost('passwordLength', strlen($passwordPlain));
         $this->setPost('verifyPassword', md5($this->app->user->password . $this->app->session->rand));
 
         $control->edit((int)$userID);

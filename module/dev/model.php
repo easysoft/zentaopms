@@ -760,22 +760,19 @@ class devModel extends model
      */
     protected function writeQueryLog(string $sql, string $executedSql, int $rows, $total, float $elapsed, string $error = '')
     {
-        $logFile = $this->app->getTmpRoot() . 'log' . DS . 'sqlquery.' . date('Ymd') . '.log.php';
-        $account = isset($this->app->user->account) ? $this->app->user->account : '';
-        $ip      = isset($_SERVER['REMOTE_ADDR']) ? $_SERVER['REMOTE_ADDR'] : '';
-        $line    = sprintf(
-            "[%s] account=%s ip=%s rows=%d total=%s elapsed=%.4f error=%s sql=%s\n",
-            date('H:i:s'),
-            $account,
-            $ip,
-            $rows,
-            $total === null ? 'null' : $total,
-            $elapsed,
-            $error,
-            str_replace(array("\r", "\n"), ' ', $sql)
-        );
-
-        @file_put_contents($logFile, $line, FILE_APPEND | LOCK_EX);
+        $this->app->service('log')->send($sql, array(
+            'topic'      => 'sql',
+            'level'      => $error === '' ? 'debug' : 'warning',
+            'durationMs' => round($elapsed * 1000, 3),
+            'fields'     => array(
+                'source'      => 'dev_query',
+                'executedSql' => $executedSql,
+                'rows'        => (string)$rows,
+                'total'       => $total === null ? 'null' : (string)$total,
+                'error'       => $error,
+                'ip'          => (string)($_SERVER['REMOTE_ADDR'] ?? ''),
+            ),
+        ));
     }
 
     /**
@@ -2101,14 +2098,16 @@ class devModel extends model
     public function getAPIData($apiID = 0, $version = 'v2')
     {
         $modules = $this->loadModel('api')->getDemoData('module', $version);
-        foreach($modules as $index => $module)
+        usort($modules, function($moduleA, $moduleB)
         {
-            $modules[$module->order] = $module;
-            unset($modules[$index]);
+            return $moduleA->order <=> $moduleB->order;
+        });
 
+        $moduleiNames = array();
+        foreach($modules as $module)
+        {
             $moduleiNames[$module->id] = $module->name;
         }
-        ksort($modules);
 
         $apis    = $this->api->getDemoData('api', $version);
         $structs = $this->api->getDemoData('apistruct', $version);

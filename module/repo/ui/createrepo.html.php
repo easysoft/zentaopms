@@ -22,7 +22,6 @@ if(!in_array($this->app->tab, array('devops', 'repo')))
 
 formPanel
 (
-    on::change('#space')->call('loadMembers'),
     set::title($lang->repo->createRepoAction),
     formGroup
     (

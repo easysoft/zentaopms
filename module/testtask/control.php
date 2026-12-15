@@ -380,7 +380,7 @@ class testtask extends control
      * @access public
      * @return void
      */
-    public function cases(int $testtaskID, string $browseType = 'all', int $param = 0, string $orderBy = 'id_desc', int $recTotal = 0, int $recPerPage = 20, int $pageID = 1)
+    public function cases(int $testtaskID, string $browseType = 'all', int $param = 0, string $orderBy = 'order_asc', int $recTotal = 0, int $recPerPage = 20, int $pageID = 1)
     {
         /* 获取测试单信息。*/
         /* Get testtask info. */
@@ -1350,7 +1350,11 @@ class testtask extends control
     public function ignoreCaseChange(int $caseID, int $taskID)
     {
         $testtaskCaseVersion = $this->dao->select('version')->from(TABLE_TESTRUN)->where('task')->eq($taskID)->andWhere('case')->eq($caseID)->fetch('version');
-        $this->dao->update(TABLE_TESTRUN)->set('`caseVersion`')->eq($testtaskCaseVersion)->where('case')->eq($caseID)->andWhere('task')->eq($taskID)->exec();
+        $this->dao->update(TABLE_TESTRUN)
+            ->set('`caseVersion`')->eq($testtaskCaseVersion)
+            ->where('case')->eq($caseID)
+            ->andWhere('task')->eq($taskID)
+            ->exec();
         return $this->send(array('result' => 'success', 'message' => $this->lang->saveSuccess, 'load' => true, 'closeModal' => true));
     }
 
@@ -1395,7 +1399,33 @@ class testtask extends control
     {
         $caseIdList  = zget($_POST, 'caseIdList',  array());
         $versionList = $this->dao->select('`case`,version')->from(TABLE_TESTRUN)->where('task')->eq($taskID)->andWhere('case')->in($caseIdList)->fetchPairs('case');
-        foreach($versionList as $caseID => $taskCaseVersion) $this->dao->update(TABLE_TESTRUN)->set('`caseVersion`')->eq($taskCaseVersion)->where('case')->eq($caseID)->andWhere('task')->eq($taskID)->exec();
+        foreach($versionList as $caseID => $taskCaseVersion)
+        {
+            $this->dao->update(TABLE_TESTRUN)
+                ->set('`caseVersion`')->eq($taskCaseVersion)
+                ->where('case')->eq($caseID)
+                ->andWhere('task')->eq($taskID)
+                ->exec();
+        }
+        return $this->send(array('result' => 'success', 'message' => $this->lang->saveSuccess, 'load' => true));
+    }
+
+    /**
+     * 更新测试单中用例的排序。
+     * Update the order of cases in a testtask.
+     *
+     * @access public
+     * @return void
+     */
+    public function ajaxUpdateOrder()
+    {
+        $sourceID = (int)$this->post->sourceID;
+        $targetID = (int)$this->post->targetID;
+        $type     = (string)$this->post->type;
+
+        $this->testtask->updateOrder($sourceID, $targetID, $type);
+        if(dao::isError()) return $this->send(array('result' => 'fail', 'message' => dao::getError()));
+
         return $this->send(array('result' => 'success', 'message' => $this->lang->saveSuccess, 'load' => true));
     }
 }

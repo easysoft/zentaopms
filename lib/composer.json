@@ -65,7 +65,8 @@
                 "Fix libxml entity loader compatibility for PHP 8.0+": "patches/phpspreadsheet-fix-libxml-php8-compatibility.patch",
                 "Fix alignment check condition in Styles reader": "patches/phpspreadsheet-fix-alignment-check.patch",
                 "Fix Color brightness calculation type casting for PHP 8 compatibility": "patches/phpspreadsheet-fix-color-brightness-type-casting.patch",
-                "Fix PHP 8.4 deprecations (implicit nullable parameters and dynamic properties)": "patches/phpspreadsheet-fix-php84-deprecations.patch"
+                "Fix PHP 8.4 deprecations (implicit nullable parameters and dynamic properties)": "patches/phpspreadsheet-fix-php84-deprecations.patch",
+                "Fix Xls reader xfIndex init to avoid non-alphanumeric string increment deprecation": "patches/phpspreadsheet-fix-xls-xfindex-init.patch"
             },
             "phpoffice/phpword": {
                 "Fix PHP 8.4 deprecations (implicit nullable parameters and dynamic properties)": "patches/phpword-fix-php84-deprecations.patch"

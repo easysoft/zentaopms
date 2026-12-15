@@ -1,0 +1,29 @@
+---
+title: 扫描问题表数据配置 - getIssueTotal方法测试
+desc: 为测试 ppmModel::getIssueTotal() 方法提供独立的扫描问题数据
+author: Codex
+version: 1.0
+
+fields:
+- field: id
+  note: 问题ID
+  range: 1-10
+- field: issueKey
+  note: 问题唯一标识
+  range: 'ppm-total-1,ppm-total-2,ppm-total-3,ppm-total-4,ppm-total-5,ppm-total-6,ppm-total-7,ppm-total-8,ppm-total-9,ppm-total-10'
+- field: repoID
+  note: 仓库ID
+  range: '42,42,42,42,42,42,42,99,42,42'
+- field: ppmID
+  note: 合并请求ID
+  range: '81,81,81,81,81,81,81,81,82,81'
+- field: scanMethod
+  note: 扫描方式
+  range: 'check,smell,check,check,manual,manual,ai,check,check,check'
+- field: status
+  note: 问题状态
+  range: 'wait,solved,ignore,todo,closed,ignore,wait,wait,wait,wait'
+- field: deleted
+  note: 是否删除
+  range: '0,0,0,0,0,0,0,0,0,1'
+...

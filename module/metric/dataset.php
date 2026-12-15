@@ -884,6 +884,7 @@ class dataset
             ->leftJoin(TABLE_PROJECT)->alias('t3')->on('t2.project=t3.id')
             ->where('t2.type')->in('sprint,kanban,stage')
             ->andWhere('t1.deleted')->eq('0')
+            ->andWhere('t1.`isTpl`')->eq(0)
             ->andWhere('t2.deleted')->eq('0')
             ->andWhere('t3.deleted')->eq('0');
 
@@ -1220,7 +1221,7 @@ class dataset
             ->andWhere('t1.status')->ne('cancel')
             ->andWhere('t2.deleted')->eq('0')
             ->andWhere('t3.type')->eq('project')
-            ->andWhere('t3.model')->in('waterfall,waterfallplus');
+            ->andWhere('t3.model')->in('waterfall,waterfallplus,ipd');
 
         return $this->defaultWhere($stmt, 't3');
     }
@@ -1231,7 +1232,7 @@ class dataset
             ->leftJoin(TABLE_PROJECT)->alias('t2')->on('t1.project = t2.id')
             ->where('t1.deleted')->eq('0')
             ->andWhere('t2.deleted')->eq('0')
-            ->andWhere('t2.model')->eq('waterfall')
+            ->andWhere('t2.model')->in('waterfall,waterfallplus,ipd')
             ->andWhere('t2.type')->eq('project');
 
        return $this->defaultWhere($stmt, 't2');

@@ -164,13 +164,13 @@ class deptModel extends model
      * 获取部门树形结构所需的数据。
      * Get the treemenu of departments.
      *
-     * @param  int    $rootDeptID
-     * @param  array  $userFunc
-     * @param  int    $param
+     * @param  int        $rootDeptID
+     * @param  array      $userFunc
+     * @param  int|string $param
      * @access public
      * @return array
      */
-    public function getTreeMenu(int $rootDeptID = 0, array $userFunc = array(), int $param = 0): array
+    public function getTreeMenu(int $rootDeptID = 0, array $userFunc = array(), int|string $param = 0): array
     {
         $deptMenu = array();
         $depts    = $this->getChildDepts($rootDeptID);
@@ -355,20 +355,22 @@ class deptModel extends model
      * @param  string $key     id|account
      * @param  string $type    inside|outside
      * @param  string $params  all
-     * @param  bool   $followShowOutside
+     * @param  bool   $showOutside
+     * @param  bool   $showDeleted
      * @access public
      * @return array
      */
-    public function getDeptUserPairs(int $deptID = 0, string $key = 'account', string $type = 'inside', string $params = '', bool $followShowOutside = true): array
+    public function getDeptUserPairs(int $deptID = 0, string $key = 'account', string $type = 'inside', string $params = '', bool $showOutside = true, bool $showDeleted = true): array
     {
-        $childDepts = $this->getAllChildID($deptID);
-        $keyField   = $key == 'id' ? 'id' : 'account';
-        $type       = $type == 'outside' ? 'outside' : 'inside';
-        $showAll    = strpos($params, 'all') !== false || ($followShowOutside && !empty($this->config->user->showOutside));
+        $childDepts  = $this->getAllChildID($deptID);
+        $keyField    = $key == 'id' ? 'id' : 'account';
+        $type        = $type == 'outside' ? 'outside' : 'inside';
+        $showAll     = strpos($params, 'all') !== false || ($showOutside && !empty($this->config->user->showOutside));
+        $showDeleted = $showDeleted && !empty($this->config->user->showDeleted);
 
         return $this->dao->select("$keyField, realname")->from(TABLE_USER)
             ->where('1=1')
-            ->beginIF(strpos($params, 'queryAll') === false && empty($this->config->user->showDeleted))->andWhere('deleted')->eq(0)->fi()
+            ->beginIF(strpos($params, 'queryAll') === false && empty($showDeleted))->andWhere('deleted')->eq(0)->fi()
             ->beginIF(!$showAll)->andWhere('type')->eq($type)->fi()
             ->beginIF($childDepts)->andWhere('dept')->in($childDepts)->fi()
             ->beginIF($this->config->vision)->andWhere("CONCAT(',', visions, ',')")->like("%,{$this->config->vision},%")->fi()

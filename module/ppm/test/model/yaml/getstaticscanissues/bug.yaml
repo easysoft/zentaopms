@@ -1,0 +1,17 @@
+---
+title: 缺陷表数据配置 - getStaticScanIssues方法测试
+desc: 为测试 ppmModel::getStaticScanIssues() 方法提供问题转缺陷数据
+author: Codex
+version: 1.0
+
+fields:
+- field: id
+  note: 缺陷ID
+  range: 100
+- field: issueKey
+  note: 关联问题ID
+  range: 1
+- field: deleted
+  note: 是否删除
+  range: 0
+...

@@ -27,11 +27,13 @@ $cols['id']['checkbox']          = false;
 $cols['title']['data-toggle']    = 'modal';
 $cols['title']['data-size']      = 'lg';
 $cols['title']['link']['method'] = 'storyView';
-$cols['plan']['name']            = 'planTitle';
-$cols['product']['name']         = 'productTitle';
-if($storyType == 'requirement' || $this->config->vision == 'lite') unset($cols['plan']);
-if($this->config->vision == 'lite') unset($cols['stage']);
-if($this->config->vision == 'lite') $cols['product']['title'] = $lang->story->project;
+if($storyType == 'requirement') unset($cols['planTitle']);
+if($this->config->vision == 'lite')
+{
+    $cols['productTitle']['title'] = $lang->story->project;
+    unset($cols['stage']);
+    unset($cols['planTitle']);
+}
 
 $cols = array_map(function($col)
 {
@@ -39,7 +41,10 @@ $cols = array_map(function($col)
     return $col;
 }, $cols);
 
-foreach($stories as $story) $story->estimate .= $config->hourUnit;
+foreach($stories as $story)
+{
+    if(isset($story->estimate)) $story->estimate = helper::formatHours((float)$story->estimate) . $config->hourUnit;
+}
 
 div
 (

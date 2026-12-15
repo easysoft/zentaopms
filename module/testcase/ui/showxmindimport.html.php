@@ -11,6 +11,7 @@ declare(strict_types=1);
 namespace zin;
 jsVar('productID', $product->id);
 jsVar('branch', $branch);
+jsVar('xmindImportData', $xmindImportData);
 jsVar('userConfig_module', $settings['module']);
 jsVar('userConfig_scene', $settings['scene']);
 jsVar('userConfig_case', $settings['case']);

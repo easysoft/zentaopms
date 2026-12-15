@@ -286,7 +286,7 @@ $lang->install->groupList['DEVOPSADMIN']['name']     = 'DEVOPS ADMIN';
 $lang->install->groupList['DEVOPSINSPECTOR']['name'] = 'DEVOPS INSPECTOR';
 $lang->install->groupList['DEVOPSUSER']['name']      = 'DEVOPS DEVELOPER';
 
-$lang->install->cronList[''] = 'Moniteur Cron';
+$lang->install->cronList['']                                            = 'Moniteur Cron';
 $lang->install->cronList['moduleName=execution&methodName=computeBurn'] = 'Mise à jour Graphe Burndown';
 $lang->install->cronList['moduleName=report&methodName=remind']         = 'Rappel Tâches quotidiennes';
 $lang->install->cronList['moduleName=svn&methodName=run']               = 'Synchroniser SVN';
@@ -295,8 +295,9 @@ $lang->install->cronList['moduleName=backup&methodName=backup']         = 'Sauve
 $lang->install->cronList['moduleName=mail&methodName=asyncSend']        = 'Désynchroniser envoi Messages';
 $lang->install->cronList['moduleName=webhook&methodName=asyncSend']     = 'Désynchroniser envoi Webhooks';
 $lang->install->cronList['moduleName=admin&methodName=deleteLog']       = 'Suppression Logs échus';
-$lang->install->cronList['moduleName=errorlog&methodName=deleteLog']    = 'Suppression Logs d\'erreurs échus';
+$lang->install->cronList['moduleName=syslog&methodName=deleteExpired']  = 'Suppression des journaux échus';
 $lang->install->cronList['moduleName=todo&methodName=createCycle']      = 'Créer tâches récurrentes';
+$lang->install->cronList['moduleName=cron&methodName=pruneQueueHistory'] = 'Purger l’historique d’exécution des tâches planifiées';
 $lang->install->cronList['moduleName=ci&methodName=initQueue']          = 'Créer des Jenkins récurrents';
 $lang->install->cronList['moduleName=ci&methodName=checkCompileStatus'] = 'Synchroniser le statut Jenkins';
 $lang->install->cronList['moduleName=ci&methodName=exec']               = 'Executer Jenkins';

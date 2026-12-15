@@ -220,6 +220,7 @@ class doc extends control
             if($type == 'task')
             {
                 foreach($data as $task) $task->canView = $this->execution->checkPriv($task->execution);
+                $this->docZen->formatTaskListEffort($data);
             }
 
             $this->app->loadClass('pager', true);
@@ -1818,9 +1819,14 @@ class doc extends control
     {
         $this->loadModel('file');
         $file = $this->file->getByID($fileID);
-        if(empty($file) || $file->objectType != 'doc') return $this->sendError($this->lang->file->fileNotFound);
-        $doc = $this->doc->getByID((int)$file->objectID);
-        if(!$doc || !$this->doc->checkPrivDoc($doc)) return $this->sendError($this->lang->file->accessDenied);
+        if(empty($file)) return $this->sendError($this->lang->file->fileNotFound);
+
+        if($file->objectType == 'doc')
+        {
+            $doc = $this->doc->getByID((int)$file->objectID);
+            if(!$doc || !$this->doc->checkPrivDoc($doc)) return $this->sendError($this->lang->file->accessDenied);
+        }
+        if(!common::hasPriv('file', 'download')) return $this->sendError($this->lang->file->accessDenied);
 
         return print($this->fetch('file', 'download', "fileID=$fileID&mouse=$mouse"));
     }
@@ -1838,9 +1844,14 @@ class doc extends control
     {
         $this->loadModel('file');
         $file = $this->file->getByID($fileID);
-        if(empty($file) || $file->objectType != 'doc') return $this->sendError($this->lang->file->fileNotFound);
-        $doc = $this->doc->getByID((int)$file->objectID);
-        if(!$doc || !$this->doc->checkPrivDoc($doc)) return $this->sendError($this->lang->file->accessDenied);
+        if(empty($file)) return $this->sendError($this->lang->file->fileNotFound);
+
+        if($file->objectType == 'doc')
+        {
+            $doc = $this->doc->getByID((int)$file->objectID);
+            if(!$doc || !$this->doc->checkPrivDoc($doc)) return $this->sendError($this->lang->file->accessDenied);
+        }
+        if(!common::hasPriv('file', 'download')) return $this->sendError($this->lang->file->accessDenied);
 
         return print($this->fetch('file', 'preview', "fileID=$fileID&mouse=$mouse"));
     }
@@ -1912,13 +1923,37 @@ class doc extends control
                 $_POST['parent'] = 0;
             }
 
+            $tplProjectID = (int)$doc->project;
+            $this->dao->filterTpl('never');
+            if(!$tplProjectID && !empty($doc->execution))
+            {
+                $execution = $this->loadModel('execution')->fetchByID((int)$doc->execution);
+                $tplProjectID = $execution ? (int)$execution->project : 0;
+            }
+
+            $tplProject = $tplProjectID ? $this->loadModel('project')->fetchByID((int)$tplProjectID) : null;
+
+            $this->dao->filterTpl('always');
+            if($tplProject && !empty($tplProject->isTpl))
+            {
+                $postedSpace = (string)$this->post->space;
+                if($postedSpace === '') $postedSpace = $spaceType . '.' . $space;
+                if($postedSpace != "project.{$tplProject->id}") return $this->send(array('result' => 'fail', 'message' => $this->lang->doc->accessDenied));
+            }
+
             $data = $this->docZen->prepareDocFormData($spaceType, (string)$space);
             if(dao::isError()) return $this->send(array('result' => 'fail', 'message' => dao::getError()));
 
             $changes = common::createChanges($doc, $data);
             if($changes)
             {
-                $this->doc->doUpdateDoc($docID, $data);
+                $basicInfoChanged = false;
+                foreach($changes as $change)
+                {
+                    if(in_array($change['field'], array('project', 'product', 'lib', 'module', 'acl', 'groups', 'users', 'readGroups', 'readUsers'))) $basicInfoChanged = true;
+                }
+
+                $this->doc->doUpdateDoc($docID, $data, $basicInfoChanged);
                 if(dao::isError()) return $this->send(array('result' => 'fail', 'message' => dao::getError()));
 
                 $actionID = $this->loadModel('action')->create('doc', $docID, 'Moved', '', json_encode(array('from' => $doc->lib, 'to' => $data->lib)));
@@ -2452,7 +2487,7 @@ class doc extends control
         $picks   = $noPicks ? '' : ",$picks,";
 
         list($spaces, $spaceID) = $this->doc->getSpaces($type, $spaceID);
-        $data   = array();
+        $data   = $noPicks ? array('spaceID' => (int)$spaceID) : array();
         $libs   = $this->doc->getLibsOfSpace($type, $spaceID);
         $libIds = $libID ? array($libID) : array_keys($libs);
         foreach($libs as $lib)
@@ -2508,6 +2543,7 @@ class doc extends control
         $doc->privs   = array('edit' => common::hasPriv('doc', 'edit', $doc) && $doc->acl == 'open');
         $doc->editors = $this->doc->getEditors($docID);
         $doc->draft   = $doc->status == 'draft' ? $this->doc->getContent($docID, 0) : null;
+        foreach($doc->files as $file) $file->title = htmlspecialchars_decode($file->title);
 
         unset($doc->order); // 防止order覆盖左侧文档树导致乱跳
 

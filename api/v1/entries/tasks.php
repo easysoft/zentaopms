@@ -35,6 +35,14 @@ class tasksEntry extends entry
                 if($this->param($condName, false)) $searchParams[$condName] = $this->param($condName);
             }
 
+            foreach(array('priList', 'idList') as $condName)
+            {
+                if(!isset($searchParams[$condName])) continue;
+                $values = is_array($searchParams[$condName]) ? $searchParams[$condName] : explode(',', (string)$searchParams[$condName]);
+                $searchParams[$condName] = array_map('intval', $values);
+            }
+            if(isset($searchParams['statusList']) && !$this->isValidTaskStatus($searchParams['statusList'])) return $this->sendError(400, 'Invalid status.');
+
             $this->app->loadClass('pager', $static = true);
             $pager = pager::init($this->param('total', 0), $this->param('limit', 20), $this->param('page', 1));
             $tasks = $this->task->getListByCondition((object)$searchParams, $this->param('order', 'id_desc'), $pager);
@@ -70,8 +78,15 @@ class tasksEntry extends entry
             }
 
             /* Get tasks by execution. */
+            $status = $this->param('status', 'all');
+            if(!is_string($status)) return $this->sendError(400, 'Invalid status.');
+
+            $status      = strtolower(str_replace(' ', '', $status));
+            $browseTypes = array('all', 'unclosed', 'byexecution', 'undone', 'needconfirm', 'assignedtome', 'delayed', 'finishedbyme', 'myinvolved', 'assignedbyme', 'review', 'reviewedby');
+            if(!in_array($status, $browseTypes) && !$this->isValidTaskStatus($status)) return $this->sendError(400, 'Invalid status.');
+
             $control = $this->loadController('execution', 'task');
-            $control->task((int)$executionID, $this->param('status', 'all'), 0, $this->param('order', 'id_desc'), 0, (int)$this->param('limit', 100), (int)$this->param('page', 1));
+            $control->task((int)$executionID, $status, 0, $this->param('order', 'id_desc'), 0, (int)$this->param('limit', 100), (int)$this->param('page', 1));
             $data = $this->getData();
         }
 
@@ -191,5 +206,27 @@ class tasksEntry extends entry
         $task = $this->loadModel('task')->getByID($data->id);
 
         return $this->send(201, $this->format($task, 'deadline:date,openedBy:user,openedDate:time,assignedTo:user,assignedDate:time,realStarted:time,finishedBy:user,finishedDate:time,closedBy:user,closedDate:time,canceledBy:user,canceledDate:time,lastEditedBy:user,lastEditedDate:time,deleted:bool,mailto:userList'));
+    }
+
+    /**
+     * 检查任务状态是否合法，支持数组或逗号分隔的多个状态。
+     * Check whether the task statuses are valid, an array or comma separated statuses are supported.
+     *
+     * @param  mixed  $statusList
+     * @access private
+     * @return bool
+     */
+    private function isValidTaskStatus($statusList): bool
+    {
+        if(!is_array($statusList)) $statusList = explode(',', str_replace(' ', '', strtolower((string)$statusList)));
+        if(empty($statusList)) return false;
+
+        $this->app->loadLang('task');
+        $taskStatuses = array_filter(array_keys($this->lang->task->statusList));
+        foreach($statusList as $status)
+        {
+            if(!is_string($status) || !in_array(strtolower($status), $taskStatuses, true)) return false;
+        }
+        return true;
     }
 }

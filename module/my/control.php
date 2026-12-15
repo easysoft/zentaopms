@@ -70,7 +70,7 @@ class my extends control
      */
     public function calendar()
     {
-        $this->locate($this->createLink('my', 'todo', 'browseType=all&userID=&status=all'));
+        $this->locate($this->createLink('my', 'todo', 'browseType=all&status=all'));
     }
 
     /**
@@ -136,7 +136,6 @@ class my extends control
      * My todos.
      *
      * @param  string $browseType
-     * @param  int    $userID
      * @param  string $status
      * @param  string $orderBy
      * @param  int    $recTotal
@@ -145,7 +144,7 @@ class my extends control
      * @access public
      * @return void
      */
-    public function todo(string $browseType = 'all', string $userID = '', string $status = 'all', string $orderBy = "date_desc,status,begin", int $recTotal = 0, int $recPerPage = 20, int $pageID = 1)
+    public function todo(string $browseType = 'all', string $status = 'all', string $orderBy = "date_desc,status,begin", int $recTotal = 0, int $recPerPage = 20, int $pageID = 1)
     {
         /* Save session. */
         $uri = $this->app->getURI(true);
@@ -160,16 +159,12 @@ class my extends control
         if($this->app->getViewType() == 'mhtml') $recPerPage = 10;
         $pager = new pager($recTotal, $recPerPage, $pageID);
 
-        if(empty($userID)) $userID = $this->app->user->id;
-        $user    = $this->user->getById($userID, 'id');
-        $account = $user->account;
-
         /* Append id for second sort, get todos and tasks. */
         $sort = common::appendOrder($orderBy);
         if($browseType == 'before') $status = 'undone';
         if($browseType == 'all')    $status = 'noclosed';
-        $todos = $this->loadModel('todo')->getList($browseType, $account, $status, 0, $pager, $sort);
-        $tasks = $this->loadModel('task')->getUserSuspendedTasks($account);
+        $todos = $this->loadModel('todo')->getList($browseType, $this->app->user->account, $status, 0, $pager, $sort);
+        $tasks = $this->loadModel('task')->getUserSuspendedTasks($this->app->user->account);
 
         $count = array('wait' => 0, 'doing' => 0);
         foreach($todos as $key => $todo)
@@ -185,7 +180,6 @@ class my extends control
         $this->view->date         = (int)$browseType == 0 ? date(DT_DATE1) : date(DT_DATE1, strtotime($browseType));
         $this->view->browseType   = $browseType;
         $this->view->status       = $status;
-        $this->view->user         = $user;
         $this->view->users        = $this->user->getPairs('noletter');
         $this->view->account      = $this->app->user->account;
         $this->view->times        = date::buildTimeList($this->config->todo->times->begin, $this->config->todo->times->end, $this->config->todo->times->delta);
@@ -241,7 +235,7 @@ class my extends control
         }
         if(!empty($stories)) $stories = $this->story->mergeReviewer($stories);
 
-        foreach($stories as $story) $story->estimate = $story->estimate . $this->config->hourUnit;
+        foreach($stories as $story) $story->estimate = helper::formatHours((float)$story->estimate) . $this->config->hourUnit;
 
         /* 补充TBC、关联对象列数据。 */
         if(!empty($stories))
@@ -272,8 +266,6 @@ class my extends control
         $currentMethod = $this->app->rawMethod;
         $actionURL     = $this->createLink('my', $currentMethod, "mode=story&browseType=bysearch&param=myQueryID&orderBy={$orderBy}&recTotal={$recTotal}&recPerPage={$recPerPage}&pageID={$pageID}");
         $this->my->buildStorySearchForm($queryID, $actionURL, $currentMethod);
-
-        $this->myZen->showWorkCount($recTotal, $recPerPage, $pageID);
 
         /* Assign. */
         $this->view->title      = $this->lang->my->common . $this->lang->hyphen . $this->lang->my->story;
@@ -334,7 +326,7 @@ class my extends control
         }
         if(!empty($stories)) $stories = $this->story->mergeReviewer($stories);
 
-        foreach($stories as $story) $story->estimate = $story->estimate . $this->config->hourUnit;
+        foreach($stories as $story) $story->estimate = helper::formatHours((float)$story->estimate) . $this->config->hourUnit;
 
         /* 补充关联对象列数据。 */
         if(!empty($stories))
@@ -358,8 +350,6 @@ class my extends control
         $currentMethod = $this->app->rawMethod;
         $actionURL     = $this->createLink('my', $currentMethod, "mode=epic&browseType=bysearch&param=myQueryID&orderBy={$orderBy}&recTotal={$recTotal}&recPerPage={$recPerPage}&pageID={$pageID}");
         $this->my->buildEpicSearchForm($queryID, $actionURL, $currentMethod);
-
-        $this->myZen->showWorkCount($recTotal, $recPerPage, $pageID);
 
         /* Assign. */
         $this->view->title      = $this->lang->my->common . $this->lang->hyphen . $this->lang->my->story;
@@ -421,7 +411,7 @@ class my extends control
         }
         if(!empty($stories)) $stories = $this->story->mergeReviewer($stories);
 
-        foreach($stories as $story) $story->estimate = $story->estimate . $this->config->hourUnit;
+        foreach($stories as $story) $story->estimate = helper::formatHours((float)$story->estimate) . $this->config->hourUnit;
 
         /* 补充关联对象列数据。 */
         if(!empty($stories))
@@ -445,8 +435,6 @@ class my extends control
         $currentMethod = $this->app->rawMethod;
         $actionURL     = $this->createLink('my', $currentMethod, "mode=requirement&browseType=bysearch&param=myQueryID&orderBy={$orderBy}&recTotal={$recTotal}&recPerPage={$recPerPage}&pageID={$pageID}");
         $this->my->buildRequirementSearchForm($queryID, $actionURL, $currentMethod);
-
-        $this->myZen->showWorkCount($recTotal, $recPerPage, $pageID);
 
         /* Assign. */
         $this->view->title      = $this->lang->my->common . $this->lang->hyphen . $this->lang->my->story;
@@ -478,7 +466,7 @@ class my extends control
     public function task(string $browseType = 'assignedTo', int $param = 0, string $orderBy = 'id_desc', int $recTotal = 0, int $recPerPage = 20, int $pageID = 1)
     {
         /* Save session. */
-        if($browseType != 'bysearch')            $this->session->set('myTaskType', $browseType);
+        if($browseType != 'bysearch')      $this->session->set('myTaskType', $browseType);
         if($this->app->viewType != 'json') $this->session->set('taskList', $this->app->getURI(true), 'my');
 
         /* Load pager. */
@@ -510,8 +498,6 @@ class my extends control
 
         $actionURL = $this->createLink('my', $this->app->rawMethod, "mode=task&browseType=bysearch&queryID=myQueryID");
         $this->my->buildTaskSearchForm($queryID, $actionURL, $this->app->rawMethod . 'Task');
-
-        $this->myZen->showWorkCount($recTotal, $recPerPage, $pageID);
 
         foreach($tasks as $task)
         {
@@ -577,8 +563,6 @@ class my extends control
         $actionURL = $this->createLink('my', $this->app->rawMethod, "mode=bug&browseType=bysearch&queryID=myQueryID");
         $this->my->buildBugSearchForm($queryID, $actionURL);
 
-        $this->myZen->showWorkCount($recTotal, $recPerPage, $pageID);
-
         if($browseType == 'resolvedBy')
         {
             $unclosedCount = 0;
@@ -586,8 +570,11 @@ class my extends control
             {
                 if($bug->status != 'closed') $unclosedCount ++;
             }
-            $this->view->summary        = sprintf($this->lang->bug->notice->unClosedSummary, count($bugs), $unclosedCount);
-            $this->view->checkedSummary = str_replace('{total}', (string)count($bugs), $this->lang->bug->notice->checkedSummary);
+            $this->view->summary = sprintf($this->lang->bug->notice->unClosedSummary, count($bugs), $unclosedCount);
+        }
+        else
+        {
+            $this->view->summary = $this->bug->summary($bugs);
         }
 
         /* 检查是否需要确认撤销/移除。*/
@@ -608,6 +595,44 @@ class my extends control
         $this->view->pager       = $pager;
         $this->view->mode        = 'bug';
         $this->view->param       = $param;
+        $this->display();
+    }
+
+    /**
+     * 指派给我的问题列表。
+     * The issues assigned to me.
+     *
+     * @param  string $browseType
+     * @param  int    $param
+     * @param  string $orderBy
+     * @param  int    $recTotal
+     * @param  int    $recPerPage
+     * @param  int    $pageID
+     * @access public
+     * @return void
+     */
+    public function assignedIssue(string $browseType = 'wait', int $param = 0, string $orderBy = 'id_desc', int $recTotal = 0, int $recPerPage = 20, int $pageID = 1)
+    {
+        if(!in_array($browseType, array('all', 'solved', 'closed'))) $browseType = 'wait';
+
+        $this->app->loadLang('block');
+        $this->app->loadLang('codescan');
+        $this->app->loadConfig('codescan');
+
+        /* Load pager. */
+        $this->app->loadClass('pager', true);
+        if($this->app->getViewType() == 'mhtml') $recPerPage = 10;
+        $pager = pager::init($recTotal, $recPerPage, $pageID);
+
+        $title = isset($this->lang->my->assignedIssue) ? $this->lang->my->assignedIssue : $this->lang->my->work;
+
+        $this->view->title      = $this->lang->my->work . $this->lang->hyphen . $title;
+        $this->view->issues     = $this->my->getAssignedIssueList($pager, $browseType);
+        $this->view->browseType = $browseType;
+        $this->view->orderBy    = $orderBy;
+        $this->view->pager      = $pager;
+        $this->view->mode       = 'assignedissue';
+        $this->view->param      = $param;
         $this->display();
     }
 
@@ -663,8 +688,6 @@ class my extends control
             foreach(explode(',', $task->members) as $member) $members[] = zget($users, $member);
             $task->members = implode(',', array_unique($members));
         }
-
-        $this->myZen->showWorkCount($recTotal, $recPerPage, $pageID);
 
         $this->view->title        = $this->lang->my->common . $this->lang->hyphen . $this->lang->my->myTestTask;
         $this->view->users        = $users;
@@ -722,8 +745,6 @@ class my extends control
         $currentMethod = $this->app->rawMethod;
         $actionURL     = $this->createLink('my', $currentMethod, "mode=testcase&browseType=bysearch&param=myQueryID&orderBy={$orderBy}&recTotal={$recTotal}&recPerPage={$recPerPage}&pageID={$pageID}");
         $this->my->buildTestCaseSearchForm($queryID, $actionURL, $currentMethod);
-
-        $this->myZen->showWorkCount($recTotal, $recPerPage, $pageID);
 
         /* Assign. */
         $this->view->title      = $this->lang->my->common . $this->lang->hyphen . $this->lang->my->myTestCase;
@@ -903,8 +924,6 @@ class my extends control
         $actionURL  = $this->createLink('my', $this->app->rawMethod, "mode=issue&browseType=bysearch&param=myQueryID");
         $this->loadModel('issue')->buildSearchForm($actionURL, $queryID);
 
-        $this->myZen->showWorkCount($recTotal, $recPerPage, $pageID);
-
         $this->view->title       = $this->lang->my->issue;
         $this->view->mode        = 'issue';
         $this->view->users       = $this->user->getPairs('noclosed|noletter');
@@ -961,8 +980,6 @@ class my extends control
             $risks = $this->risk->getUserRisks($browseType, $this->app->user->account, $orderBy, $pager);
         }
 
-        $this->myZen->showWorkCount($recTotal, $recPerPage, $pageID);
-
         $this->view->title       = $this->lang->my->risk;
         $this->view->risks       = $risks;
         $this->view->users       = $this->user->getPairs('noclosed|noletter');
@@ -1015,8 +1032,6 @@ class my extends control
         {
             $reviewissues = $this->reviewissue->getUserReviewissues($browseType, $this->app->user->account, $orderBy, $pager);
         }
-
-        $this->myZen->showWorkCount($recTotal, $recPerPage, $pageID);
 
         $this->view->title        = $this->lang->my->reviewissue;
         $this->view->reviewissues = $reviewissues;
@@ -1117,8 +1132,6 @@ class my extends control
 
         $auditplans = $this->loadModel('auditplan')->getList(0, 'project', $browseType, $param, $orderBy, $pager);
 
-        $this->myZen->showWorkCount($recTotal, $recPerPage, $pageID);
-
         $this->view->title        = $this->lang->my->common . $this->lang->hyphen . $this->lang->my->auditplan;
         $this->view->browseType   = $browseType;
         $this->view->param        = $param;
@@ -1167,8 +1180,6 @@ class my extends control
         foreach($ncList as $nc) $ncIdList[] = $nc->id;
         $this->session->set('ncIdList', isset($ncIdList) ? $ncIdList : '');
 
-        $this->myZen->showWorkCount($recTotal, $recPerPage, $pageID);
-
         $this->view->title      = $this->lang->my->common . $this->lang->hyphen . $this->lang->my->nc;
         $this->view->browseType = $browseType;
         $this->view->ncs        = $ncList;
@@ -1207,8 +1218,6 @@ class my extends control
         $queryID   = $browseType == 'bysearch' ? (int)$param : 0;
         $actionURL = $this->createLink('my', 'work', "mode=mymeeting&browseType=bysearch&param=myQueryID");
         $this->loadModel('meeting')->buildSearchForm($queryID, $actionURL);
-
-        $this->myZen->showWorkCount($recTotal, $recPerPage, $pageID);
 
         $this->view->title      = $this->lang->my->common . $this->lang->hyphen . $this->lang->my->myMeeting;
         $this->view->browseType = $browseType;
@@ -1269,7 +1278,6 @@ class my extends control
 
         $this->myZen->assignRelatedData($feedbacks);
         $this->myZen->buildSearchFormForFeedback($queryID, $orderBy);
-        $this->myZen->showWorkCount($recTotal, $recPerPage, $pageID);
 
         $this->view->title       = $this->lang->my->feedback;
         $this->view->mode        = 'feedback';
@@ -1328,8 +1336,6 @@ class my extends control
         $actionURL = $this->createLink('my', $this->app->rawMethod, "mode=ticket&browseType=bysearch&param=myQueryID&orderBy={$orderBy}&recTotal={$recTotal}&recPerPage={$recPerPage}&pageID={$pageID}");
         $this->my->buildTicketSearchForm($queryID, $actionURL);
 
-        $this->myZen->showWorkCount($recTotal, $recPerPage, $pageID);
-
         $this->view->title      = $this->lang->ticket->browse;
         $this->view->products   = $this->loadModel('feedback')->getGrantProducts();
         $this->view->users      = $this->user->getPairs('noclosed|nodeleted|noletter');
@@ -1362,8 +1368,6 @@ class my extends control
         $this->loadModel('workflow');
         $this->loadModel('approval');
 
-        $this->myZen->showWorkCount($recTotal, $recPerPage, $pageID);
-
         /* Load flow zen.*/
         if(!class_exists('flow', false))
         {
@@ -1380,7 +1384,7 @@ class my extends control
         $searchURL = $this->createLink('my', 'work', "mode={$module}&type=bysearch&param=myQueryID&orderBy={$orderBy}&recTotal={$recTotal}&recPerPage={$recPerPage}&pageID={$pageID}");
         $this->flow->setSearchParams($flow, null, $searchURL);
 
-        $labels = $this->loadModel('workflowlabel', 'flow')->getList($module);
+        $labels = $this->loadModel('workflowlabel')->getList($module);
         if(!$label && $mode != 'bysearch')
         {
             $currentLabel = reset($labels);
@@ -1392,7 +1396,7 @@ class my extends control
 
         $dataList = $this->flow->getUserDataList($flow, $mode, $orderBy, $pager);
 
-        $fields = $this->loadModel('workflowaction', 'flow')->getPageFields($flow->module, 'browse', true, null, 0, $flow->group);
+        $fields = $this->loadModel('workflowaction')->getPageFields($flow->module, 'browse', true, null, 0, $flow->group);
 
         $this->app->rawModule = $flow->module; // 获取数据表格列的自定义项
 
@@ -1549,13 +1553,19 @@ class my extends control
      */
     public function manageContacts(int $listID = 0)
     {
+        $list = $listID ? $this->user->getContactListByID($listID) : null;
+        if($listID && !$list) return $this->send(array('result' => 'fail', 'message' => $this->lang->error->accessDenied));
+        if($list && $list->account != $this->app->user->account && !$list->public) return $this->send(array('result' => 'fail', 'message' => $this->lang->error->accessDenied));
+
         if($_POST)
         {
             $this->lang->my->listName = $this->lang->user->contacts->listName;
             $this->lang->my->userList = $this->lang->user->contacts->selectedUsers;
             if($listID)
             {
-                $userContact = form::data($this->config->my->form->manageContacts)->add('account', $this->app->user->account)->add('id', $listID)->get();
+                if($list->account != $this->app->user->account) return $this->send(array('result' => 'fail', 'message' => $this->lang->error->accessDenied));
+
+                $userContact = form::data($this->config->my->form->manageContacts)->add('account', $list->account)->add('id', $listID)->get();
                 $this->user->updateContactList($userContact);
             }
             else
@@ -1572,14 +1582,13 @@ class my extends control
             return $this->send(array('result' => 'success', 'message' => $this->lang->saveSuccess, 'load' => inlink('manageContacts', "listID={$listID}")));
         }
 
-        $list     = $listID ? $this->user->getContactListByID($listID) : null;
         $userList = !empty($list->userList) ? $list->userList : '';
 
         if($list)
         {
-            $mode  = $list->account == $this->app->user->account ? 'edit' : ($this->app->user->admin ? 'adminView' : 'view');
+            $mode  = $list->account == $this->app->user->account ? 'edit' : ($this->app->user->admin && $list->public ? 'adminView' : 'view');
             $label = $mode == 'edit' ? $this->lang->my->manageContacts : $this->lang->my->viewContacts;
-            $tip   = $mode == 'edit' ? $this->lang->my->manageSelf : $this->lang->my->adminView;
+            $tip   = $mode == 'edit' ? $this->lang->my->manageSelf : ($mode == 'adminView' ? $this->lang->my->adminView : '');
         }
         else
         {
@@ -1611,8 +1620,15 @@ class my extends control
      */
     public function deleteContacts(int $listID)
     {
+        $list = $this->user->getContactListByID($listID);
+        if(!$list) return $this->send(array('result' => 'fail', 'message' => $this->lang->error->accessDenied));
+
+        $canDelete = $list->account == $this->app->user->account || ($this->app->user->admin && $list->public);
+        if(!$canDelete) return $this->send(array('result' => 'fail', 'message' => $this->lang->error->accessDenied));
+
         $this->user->deleteContactList($listID);
-        return $this->send(array('result' => 'success', 'load' => true));
+        if(dao::isError()) return $this->send(array('result' => 'fail', 'message' => dao::getError()));
+        return $this->send(array('result' => 'success', 'message' => $this->lang->deleteSuccess, 'load' => inlink('manageContacts')));
     }
 
     /**
@@ -1642,13 +1658,36 @@ class my extends control
      */
     public function profile()
     {
-        if($this->app->user->account == 'guest') return print(js::alert('guest') . js::locate('back'));
+        $isApiV2 = $this->app->apiVersion == 'v2';
+        if($isApiV2)
+        {
+            if($this->app->action != 'get')
+            {
+                header('Allow: GET');
+                http_response_code(405);
+                return $this->sendError($this->lang->error->unsupportedReq);
+            }
 
-        $user = $this->user->getById($this->app->user->account);
+            /* An implicit route has no profile field selection. */
+            if($this->app->responseExtractor == '*')
+            {
+                http_response_code(404);
+                return $this->sendError($this->lang->notFound);
+            }
+        }
+        elseif($this->app->user->account == 'guest') return print(js::alert('guest') . js::locate('back'));
+
+        $user = ($isApiV2 && !$this->user->isLogon()) ? false : $this->user->getById($this->app->user->account);
+        if($isApiV2 && (!$user || !empty($user->deleted)))
+        {
+            http_response_code(401);
+            return $this->sendError($this->lang->error->accessDenied);
+        }
         unset($user->password);
+        $this->view->user = $user;
+        if($isApiV2) return $this->display();
 
         $this->view->title    = $this->lang->my->common . $this->lang->hyphen . $this->lang->my->profile;
-        $this->view->user     = $user;
         $this->view->groups   = $this->loadModel('group')->getByAccount($this->app->user->account);
         $this->view->deptPath = $this->dept->getParents($user->dept);
         $this->display();
@@ -1771,23 +1810,32 @@ class my extends control
      * Ajax: 切换界面.
      * Switch vision by ajax.
      *
-     * @param  string $vision
-     * @param  string $devopsSpace
+     * @param  string $vision 界面类型：lite 运营管理界面|rnd 研发管理界面|or 需求与市场管理界面
+     * @param  string $devopsSpace DevOps空间ID
      * @access public
      * @return void
      */
     public function ajaxSwitchVision(string $vision, string $devopsSpace = '')
     {
-        $_SESSION['vision'] = $vision;
-        $this->loadModel('setting')->setItem("{$this->app->user->account}.common.global.vision", $vision);
-        if(empty($this->config->hideVisionTips)) $this->setting->setItem("{$this->app->user->account}.common.global.hideVisionTips", 1);
-        $this->setting->setItem("{$this->app->user->account}.common.global.devopsSpace", $devopsSpace);
+        $visions = getVisions();
+        if(!isset($visions[$vision]) || !in_array($vision, explode(',', (string)$this->app->user->visions), true)) return $this->sendError($this->lang->error->accessDenied);
+
+        $account     = $this->app->user->account;
+        $devopsSpace = filter_var($devopsSpace, FILTER_VALIDATE_INT, array('options' => array('min_range' => 0)));
+        if($devopsSpace === false) return $this->sendError($this->lang->error->accessDenied);
+        if($devopsSpace && !$this->loadModel('space')->canAccess($devopsSpace, $account)) return $this->sendError($this->lang->error->accessDenied);
+
+        $this->loadModel('setting')->setItem("{$account}.common.global.vision", $vision);
+        $this->setting->setItem("{$account}.common.global.devopsSpace", $devopsSpace);
+        if(empty($this->config->hideVisionTips)) $this->setting->setItem("{$account}.common.global.hideVisionTips", 1);
+
+        $this->app->user->rights = $this->user->authorize($account);
+        $this->session->set('user', $this->app->user);
+        $this->session->set('vision', $vision);
         $this->config->vision = $vision;
 
-        $_SESSION['user']->rights = $this->user->authorize($this->app->user->account);
-
-        setcookie('vision', $vision, $this->config->cookieLife, $this->config->webRoot, '', false, false);
-        setcookie('devopsSpace', $devopsSpace, $this->config->cookieLife, $this->config->webRoot, '', false, false);
+        helper::setcookie('vision', $vision);
+        helper::setcookie('devopsSpace', $devopsSpace);
 
         return $this->send(array('result' => 'success', 'load' => helper::createLink('index', 'index')));
     }
@@ -1804,6 +1852,100 @@ class my extends control
     {
         if(isset($this->app->user->account)) $this->loadModel('setting')->setItem("{$this->app->user->account}.common.global.hideVisionTips", 1);
         return $this->send(array('result' => 'success', 'load' => helper::createLink('index', 'index')));
+    }
+
+    #region
+    #
+    # 地盘二级导航中的「回收站」菜单指向 my|trash，页面整体复用系统回收站 （action|trash），唯一差异是只展示当前登录人员删除的内容。
+    #
+    # 1. 参数与 action::trash() 完全一致，两个页面共用同一套数据构建逻辑（actionZen::buildTrashData）。
+    # 2. 先加载 action 模块的语言与 zen：$this->app->loadLang('action'); $this->loadZen('action');
+    #    baseControl::loadZen() 会把 zen 的 view 指向当前控制器，因此 zen 内对 $this->view 的赋值对本页面生效。
+    #    注意：zen 内取模型要用 $this->loadModel('action')，不能用 $this->action（跨模块加载时该属性属于当前模块）。
+    # 3. 复用系统回收站的 URL 记录：$this->actionZen->saveUrlIntoSession();
+    # 4. 搜索表单地址必须落在当前模块（否则搜索会跳到系统回收站）：
+    #    $actionURL = $this->createLink('my', 'trash', "browseType={$browseType}&type={$type}&byQuery=true&queryID=myQueryID");
+    # 5. 分页对象：$this->app->loadClass('pager', true); $pager = pager::init($recTotal, $recPerPage, $pageID);
+    # 6. 数据构建并传入本人账号，实现「只展示本人删除的内容」：
+    #    $this->actionZen->buildTrashData($browseType, $type, $byQuery, $queryID, $orderBy, $pager, $actionURL, $this->app->user->account);
+    # 7. 渲染复用系统回收站视图：$this->display('action', 'trash');
+    #endregion
+    /**
+     * 个人回收站。
+     * My trash.
+     *
+     * 整体复用系统回收站（action|trash）的数据与页面，差异点是只展示当前登录人员删除的内容。
+     * 权限：菜单与页面由权限点 my-trash 控制；列表行内「还原/隐藏」沿用 action-undelete、action-hideOne。
+     *
+     * @param  string $browseType
+     * @param  string $type all|hidden
+     * @param  bool   $byQuery
+     * @param  int    $queryID
+     * @param  string $orderBy
+     * @param  int    $recTotal
+     * @param  int    $recPerPage
+     * @param  int    $pageID
+     * @access public
+     * @return void
+     */
+    public function trash(string $browseType = 'all', string $type = 'all', bool $byQuery = false, int $queryID = 0, string $orderBy = 'date_desc', int $recTotal = 0, int $recPerPage = 20, int $pageID = 1)
+    {
+        $this->app->loadLang('action');
+
+        /* actionZen 继承自 action 控制器，跨模块复用前需先加载其控制器类。 */
+        /* actionZen extends the action controller, so load its control file before reusing it. */
+        helper::import($this->app->getModulePath('', 'action') . 'control.php');
+        $this->loadZen('action');
+
+        /* Url存入session。 */
+        /* Save url into session. */
+        $this->actionZen->saveUrlIntoSession();
+
+        /* 生成表单搜索数据。 */
+        /* Build the search form. */
+        $actionURL = $this->createLink('my', 'trash', "browseType=$browseType&type=$type&byQuery=true&queryID=myQueryID");
+
+        /* 分页初始化。 */
+        /* Load paper. */
+        $this->app->loadClass('pager', true);
+        $pager = pager::init($recTotal, $recPerPage, $pageID);
+
+        /* 构建回收站页面的数据，传入当前账号，只展示本人删除的内容。 */
+        /* Build the data of the trash page, pass the current account to show only the content deleted by the current user. */
+        $this->actionZen->buildTrashData($browseType, $type, $byQuery, $queryID, $orderBy, $pager, $actionURL, $this->app->user->account);
+
+        /* 复用系统回收站的页面。 */
+        /* Display the trash page of the action module. */
+        $this->display('action', 'trash');
+    }
+
+    /**
+     * 恢复一个回收站对象。
+     * Undelete an object.
+     *
+     * @param  int    $actionID
+     * @param  string $browseType
+     * @param  string $confirmChange
+     * @access public
+     * @return void
+     */
+    public function undelete(int $actionID, string $browseType = 'all', string $confirmChange = 'no')
+    {
+        return $this->fetch('action', 'undelete', array('actionID' => $actionID, 'browseType' => $browseType, 'confirmChange' => $confirmChange));
+    }
+
+    /**
+     * 隐藏一个已经被删除的对象。
+     * Hide an deleted object.
+     *
+     * @param  int    $actionID
+     * @param  string $browseType
+     * @access public
+     * @return void
+     */
+    public function hideOne(int $actionID, string $browseType = 'all')
+    {
+        return $this->fetch('action', 'hideOne', array('actionID' => $actionID, 'browseType' => $browseType));
     }
 
     /**
@@ -1955,5 +2097,18 @@ class my extends control
         $this->my->deleteSSH($sshID);
         if(dao::isError()) return $this->sendError(dao::getError());
         return $this->sendSuccess(array('message' => $this->lang->deleteSuccess, 'load' => true));
+    }
+
+    /**
+     * AJAX 获取待办项。
+     * Ajax get todo list.
+     *
+     * @access public
+     * @return void
+     */
+    public function ajaxGetTodoList()
+    {
+        $todoList = $this->myZen->showWorkCount();
+        return $this->send($todoList ?: array());
     }
 }

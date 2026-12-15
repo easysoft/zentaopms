@@ -233,12 +233,13 @@ class userModelTest extends baseTest
      *
      * @param  int|string $userID
      * @param  string     $field
+     * @param  string     $fields
      * @access public
      * @return void
      */
-    public function getByIdTest($userID, $field = 'account')
+    public function getByIdTest($userID, $field = 'account', $fields = '*')
     {
-        $objects = $this->instance->getById($userID, $field);
+        $objects = $this->instance->getById($userID, $field, $fields);
         if(dao::isError())
         {
              $error = dao::getError();
@@ -278,13 +279,8 @@ class userModelTest extends baseTest
      */
     public function createTest(object $user): array
     {
-        $userData      = clone $user;
-        $passwordPlain = isset($userData->passwordPlain) ? trim((string)$userData->passwordPlain) : '';
-        unset($userData->passwordPlain);
-
-        if($passwordPlain !== '') $this->instance->post->passwordPlain = $passwordPlain;
+        $userData = clone $user;
         $result = $this->instance->create($userData);
-        if($passwordPlain !== '') unset($this->instance->post->passwordPlain);
 
         $errors = dao::getError();
 
@@ -377,36 +373,9 @@ class userModelTest extends baseTest
      */
     public function updateTest(object $user): array
     {
-        $userData      = clone $user;
-        $passwordPlain = isset($userData->passwordPlain) ? trim((string)$userData->passwordPlain) : '';
-        unset($userData->passwordPlain);
-
-        if($passwordPlain !== '') $this->instance->post->passwordPlain = $passwordPlain;
+        $userData = clone $user;
         $result = $this->instance->update($userData);
-        if($passwordPlain !== '') unset($this->instance->post->passwordPlain);
 
-        $errors = dao::getError();
-
-        foreach($errors as $key => $error)
-        {
-            if(is_array($error)) $errors[$key] = implode('', $error);
-        }
-
-        return array('result' => (int)$result, 'errors' => $errors);
-    }
-
-    /**
-     * 测试检测用户名是否更改。
-     * Test check account change.
-     *
-     * @param  string $oldAccount
-     * @param  string $newAccount
-     * @access public
-     * @return array
-     */
-    public function checkAccountChangeTest(string $oldAccount, string $newAccount): array
-    {
-        $result = $this->instance->checkAccountChange($oldAccount, $newAccount);
         $errors = dao::getError();
 
         foreach($errors as $key => $error)
@@ -444,12 +413,13 @@ class userModelTest extends baseTest
      *
      * @param  array  $users
      * @param  string $verifyPassword
+     * @param  array  $userIdList
      * @access public
      * @return array
      */
-    public function batchUpdateTest(array $users, string $verifyPassword): array
+    public function batchUpdateTest(array $users, string $verifyPassword, array $userIdList = []): array
     {
-        $result = $this->instance->batchUpdate($users, $verifyPassword);
+        $result = $this->instance->batchUpdate($users, $verifyPassword, $userIdList);
         $errors = dao::getError();
 
         foreach($errors as $key => $error)

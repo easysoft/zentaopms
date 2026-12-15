@@ -253,9 +253,16 @@ class miscModel extends model
 
             foreach($images as $image)
             {
+                $title = is_array($image) ? ($image['title'] ?? '') : '';
+                $desc  = is_array($image) ? ($image['desc']  ?? '') : '';
+                $src   = is_array($image) ? ($image['src']   ?? '') : $image;
+                if(empty($src)) continue;
+
                 $pages[] = array(
                     'code'     => $feature['code'],
-                    'src'      => str_replace('{lang}', $clientLang, $image),
+                    'src'      => str_replace('{lang}', $clientLang, $src),
+                    'title'    => $title,
+                    'desc'     => $desc,
                     'moreLink' => $moreLink
                 );
             }
@@ -359,31 +366,33 @@ class miscModel extends model
             }
         }
 
-        curl_close($curl);
+        helper::closeCurl($curl);
 
         if($log or $app->config->debug)
         {
-            $runMode = PHP_SAPI == 'cli' ? '_cli' : '';
-            $logFile = $app->getLogRoot() . 'saas' . $runMode . '.' . date('Ymd') . '.log.php';
-            if(!file_exists($logFile)) file_put_contents($logFile, '<?php die(); ?' . '>');
-
-            $fh = fopen($logFile, 'a');
-            if($fh)
+            $isDebug = !empty($app->config->debug);
+            $fields  = array(
+                'requestType' => $requestType,
+                'client'      => 'misc',
+                'url'         => $url,
+                'httpCode'    => (string)($info['http_code'] ?? ''),
+            );
+            if(!empty($errors))
             {
-                fwrite($fh, date('Ymd H:i:s') . ': ' . $app->getURI() . "\n");
-                fwrite($fh, "{$requestType} url:    " . $url . "\n");
-                if(!empty($data)) fwrite($fh, 'data:   ' . print_r($data, true) . "\n");
-                fwrite($fh, 'results:' . print_r($response, true) . "\n");
-
-                if(!empty($errors))
-                {
-                    fwrite($fh, 'errno: ' . $errno . "\n");
-                    fwrite($fh, 'errors: ' . $errors . "\n");
-                    fwrite($fh, 'info: ' . print_r($info, true) . "\n");
-                }
-
-                fclose($fh);
+                $fields['errno']  = (string)$errno;
+                $fields['errors'] = (string)$errors;
+                $fields['info']   = $info;
             }
+            if($isDebug)
+            {
+                if(!empty($data))    $fields['data']    = $data;
+                if($response !== '') $fields['results'] = $response;
+            }
+            $app->service('log')->send($requestType . ' ' . $url, array(
+                'topic'  => 'http_client',
+                'level'  => empty($errors) ? ($isDebug ? 'debug' : 'info') : 'warning',
+                'fields' => $fields,
+            ));
         }
 
         if($errors) commonModel::$requestErrors[] = $errors;

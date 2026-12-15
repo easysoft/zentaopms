@@ -15,69 +15,86 @@ $(document).ready(function()
         }
     });
 
-    $.get($.createLink('testcase', 'getXmindImport'),function(res)
+    const importData = xmindImportData;
+    let initialized = false;
+    if(ztmindmap.isArray(importData) && importData.length && importData[0] && importData[0].rootTopic)
     {
-        var data = JSON.parse(res);
-        if(ztmindmap.isArray(data))
+        mindmapMgr.initFromJSON(importData[0].rootTopic);
+        initialized = true;
+    }
+    else if(importData && importData["xmap-content"] && importData["xmap-content"]["sheet"])
+    {
+        const sheetData = importData["xmap-content"]["sheet"];
+        const sheet     = ztmindmap.isArray(sheetData) ? sheetData[0] : sheetData;
+        if(sheet)
         {
-            var rootTopic = data[0].rootTopic;
-            mindmapMgr.initFromJSON(rootTopic);
-        }
-        else
-        {
-            var sheet = data["xmap-content"]["sheet"];
-            if(ztmindmap.isArray(sheet)) sheet = sheet[0];
             mindmapMgr.initFromSheet(sheet);
+            initialized = true;
         }
+    }
 
-        setTimeout(() => mindmapMgr.render(), 500)
-    });
+    if(initialized)
+    {
+        $('#xmindmapSave').prop('disabled', true);
+        setTimeout(() =>
+        {
+            try
+            {
+                mindmapMgr.render();
+                $('#xmindmapSave').prop('disabled', false);
+            }
+            catch(error)
+            {
+                console.error(error);
+                zui.Modal.alert(jsLng.caseNotExist);
+            }
+        }, 500);
+    }
+    else
+    {
+        $('#xmindmapSave').prop('disabled', true);
+        zui.Modal.alert(jsLng.caseNotExist);
+    }
 
     $("#xmindmapSave").on("click",function(e)
     {
-        var data = mindmapMgr.toJson();
-        if(data.testcaseList.length == 0)
+        if(!initialized)
         {
             zui.Modal.alert(jsLng.caseNotExist);
             return;
         }
 
-        var hasExist = false;
-        for(i in data.sceneList)
+        const mindmapData = mindmapMgr.toJson();
+        if(mindmapData.testcaseList.length === 0)
         {
-            if(hasExist) break;
-
-            var scene = data.sceneList[i];
-            if(typeof(scene.id) != 'undefined') hasExist = true;
-        }
-        for(i in data.testcaseList)
-        {
-            if(hasExist) break;
-
-            var testcase = data.testcaseList[i];
-            if(typeof(testcase.id) != 'undefined') hasExist = true;
-        }
-
-        if(hasExist)
-        {
-            var confirmActions = [{btnType: 'primary', class: 'btn-wide', key: 'confirm', text: importAndCoverLang}, {class: 'btn-wide', key: 'cancel', text: importAndInsertLang}];
-            zui.Modal.confirm({message: noticeImport, actions: confirmActions, onResult: (confirmed) => {submitXmindImport(data, confirmed ? 0 : 1);}});
+            zui.Modal.alert(jsLng.caseNotExist);
             return;
         }
 
-        submitXmindImport(data);
+        const hasExistScene    = mindmapData.sceneList.some(scene => typeof(scene.id) !== 'undefined');
+        const hasExistTestcase = mindmapData.testcaseList.some(testcase => typeof(testcase.id) !== 'undefined');
+        const hasExist         = hasExistScene || hasExistTestcase;
+
+        if(hasExist)
+        {
+            const confirmActions = [{btnType: 'primary', class: 'btn-wide', key: 'confirm', text: importAndCoverLang}, {class: 'btn-wide', key: 'cancel', text: importAndInsertLang}];
+            zui.Modal.confirm({message: noticeImport, actions: confirmActions, onResult: (confirmed) => {submitXmindImport(mindmapData, confirmed ? 0 : 1);}});
+            return;
+        }
+
+        submitXmindImport(mindmapData);
     })
 
 });
 
 function submitXmindImport(data, insert)
 {
-    if(typeof(insert) == 'undefined') insert = 1;
+    if(typeof(insert) === 'undefined') insert = 1;
 
-    var sceneList    = JSON.stringify(data.sceneList);
-    var testcaseList = JSON.stringify(data.testcaseList);
+    const sceneList    = JSON.stringify(data.sceneList);
+    const testcaseList = JSON.stringify(data.testcaseList);
 
-    var form = new FormData();
+    const form = new FormData();
     form.append("insert", insert);
     form.append("productID", productID);
     form.append("branch", branch);

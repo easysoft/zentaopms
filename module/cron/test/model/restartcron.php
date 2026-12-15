@@ -7,33 +7,35 @@ title=测试 cronModel::restartCron();
 timeout=0
 cid=15886
 
-- 步骤1：正常执行ID属性configAfter @2001
-- 步骤2：字符串执行ID属性configAfter @3002
-- 步骤3：空执行ID属性configAfter @~~
-- 步骤4：负数执行ID属性configAfter @-100
-- 步骤5：零执行ID属性configAfter @0
+- 重启前调度器处于活动状态 @active
+- 重启后调度器租约被释放 @stopped
+- 重启后执行模式被释放 @stopped
+- 消费者租约被释放 @0
+- 保留节点仍存在 @2
+- 保留执行模式时 daemon 状态不被释放 @active
 
 */
-
-// 1. 导入依赖（路径固定，不可修改）
 include dirname(__FILE__, 5) . '/test/lib/init.php';
 include dirname(__FILE__, 2) . '/lib/model.class.php';
 
-// 2. zendata数据准备
-$oldWeekDate = date("Y-m-d H:i:s", strtotime("-1 week"));
-$tester->dbh->exec("INSERT IGNORE INTO zt_config (owner, module, section, `key`, value) VALUES ('system', 'cron', 'scheduler', 'execId', '1000')");
-$tester->dbh->exec("INSERT IGNORE INTO zt_queue (cron, type, command, status, createdDate) VALUES (1, 'cron', 'test command', 'wait', '$oldWeekDate')");
-$tester->dbh->exec("INSERT IGNORE INTO zt_queue (cron, type, command, status, createdDate) VALUES (2, 'cron', 'test command', 'done', '$oldWeekDate')");
-
-// 3. 用户登录
-su('admin');
-
-// 4. 创建测试实例
 $cronTest = new cronModelTest();
+$cronTest->init();
 
-// 5. 强制要求：必须包含至少5个测试步骤
-r($cronTest->restartCronTest(2001)) && p('configAfter') && e('2001'); // 步骤1：正常执行ID
-r($cronTest->restartCronTest('3002')) && p('configAfter') && e('3002'); // 步骤2：字符串执行ID
-r($cronTest->restartCronTest('')) && p('configAfter') && e('~~'); // 步骤3：空执行ID
-r($cronTest->restartCronTest(-100)) && p('configAfter') && e('-100'); // 步骤4：负数执行ID
-r($cronTest->restartCronTest(0)) && p('configAfter') && e('0'); // 步骤5：零执行ID
+$tester->dbh->exec("UPDATE zt_servernode SET role = 'scheduler', tokenHash = SHA2('web:1', 256), state = 'active', leaderEnd = DATE_ADD(NOW(), INTERVAL 1 MINUTE) WHERE nodeID = '__runtime_scheduler__'");
+$tester->dbh->exec("INSERT INTO zt_servernode (nodeID, nodeType, tokenHash, state, role, heartbeatTime, leaderEnd, editedDate, version) VALUES ('consumer:test', 'consumer', SHA2('web:1', 256), 'active', 'consumer', NOW(), DATE_ADD(NOW(), INTERVAL 1 MINUTE), NOW(), '1')");
+r($tester->dbh->query("SELECT state FROM zt_servernode WHERE nodeID = '__runtime_scheduler__'")->fetchColumn()) && p() && e('active');
+
+$result = $cronTest->restartCronTest(0);
+r($result['schedulerState']) && p() && e('stopped');
+r($result['modeState']) && p() && e('stopped');
+r($result['consumerCount']) && p() && e('0');
+
+$result = $cronTest->restartCronTest(0);
+r($result['consumerCount']) && p() && e('0');
+
+$resultCount = (int)$tester->dbh->query("SELECT COUNT(1) FROM zt_servernode WHERE nodeID IN ('__cron_mode__', '__runtime_scheduler__')")->fetchColumn();
+r($resultCount) && p() && e('2');
+
+$tester->dbh->exec("UPDATE zt_servernode SET role = 'daemon', state = 'active', leaderEnd = DATE_ADD(NOW(), INTERVAL 1 MINUTE) WHERE nodeID = '__cron_mode__'");
+$result = $cronTest->restartCronTest(0, true);
+r($result['modeState']) && p() && e('active');

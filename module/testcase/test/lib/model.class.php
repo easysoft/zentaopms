@@ -2142,29 +2142,6 @@ class testcaseModelTest extends baseTest
     }
 
     /**
-     * Test getXmindImport method.
-     *
-     * @param  string $fileName
-     * @access public
-     * @return string|false
-     */
-    public function getXmindImportTest(string $fileName): string|false
-    {
-        if(!file_exists($fileName)) return false;
-
-        // Check if file can be loaded as XML (suppress XML errors)
-        libxml_use_internal_errors(true);
-        $xmlNode = simplexml_load_file($fileName);
-        libxml_clear_errors();
-        if($xmlNode === false) return false;
-
-        $result = $this->instance->getXmindImport($fileName);
-        if(dao::isError()) return dao::getError();
-
-        return $result;
-    }
-
-    /**
      * Test saveXmindImport method.
      *
      * @param  array $scenes
@@ -3565,13 +3542,13 @@ class testcaseModelTest extends baseTest
     }
 
     /**
-     * Test buildCasesForBathcCreate method.
+     * Test buildCasesForBatchCreate method.
      *
      * @param  int $productID
      * @access public
      * @return mixed
      */
-    public function buildCasesForBathcCreateTest(int $productID = 1)
+    public function buildCasesForBatchCreateTest(int $productID = 1)
     {
         global $tester;
 
@@ -3590,10 +3567,10 @@ class testcaseModelTest extends baseTest
             $testcases[] = $testcase;
         }
 
-        // 模拟调用zen层的buildCasesForBathcCreate方法
-        if(method_exists($this->objectTao, 'buildCasesForBathcCreate'))
+        // 模拟调用zen层的buildCasesForBatchCreate方法
+        if(method_exists($this->objectTao, 'buildCasesForBatchCreate'))
         {
-            $result = $this->objectTao->buildCasesForBathcCreate($productID);
+            $result = $this->objectTao->buildCasesForBatchCreate($productID);
         }
         else
         {

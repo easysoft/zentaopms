@@ -69,6 +69,7 @@ $lang->testtask->reportAction           = '用例报表统计';
 $lang->testtask->ignoreCaseChange       = '忽略用例变动';
 $lang->testtask->batchConfirmCaseChange = '批量确认用例变动';
 $lang->testtask->batchIgnoreCaseChange  = '批量忽略用例变动';
+$lang->testtask->updateOrder            = '拖动排序';
 
 $lang->testtask->id                = '编号';
 $lang->testtask->common            = '测试单';
@@ -168,7 +169,7 @@ $lang->testtask->noImportData      = '导入的XML没有解析出数据。';
 $lang->testtask->unitXMLFormat     = '请选择Junit XML 格式的文件。';
 $lang->testtask->titleOfAuto       = "%s 自动化测试";
 $lang->testtask->cannotBeParsed    = '导入的XML文件内容格式错误，无法解析。';
-$lang->testtask->finishedDateLess  = '实际完成日期不能小于开始日期%s';
+$lang->testtask->finishedDateLess  = '实际完成日期不能小于实际开始日期%s';
 $lang->testtask->finishedDateMore  = '实际完成日期不能大于今天';
 $lang->testtask->emptyUnitTip      = '暂时没有单元测试结果。';
 $lang->testtask->caseChangeTip     = '该用例的内容将被同步更新为用例列表中该用例 #%s 版本的内容，是否继续？';

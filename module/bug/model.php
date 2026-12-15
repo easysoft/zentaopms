@@ -15,6 +15,28 @@ declare(strict_types=1);
 class bugModel extends model
 {
     /**
+     * 检查当前用户是否可以访问指定 bug。
+     * Check whether the current user can access a bug.
+     *
+     * @param  object $bug
+     * @param  bool   $allowDeleted
+     * @access public
+     * @return bool
+     */
+    public function checkPriv(object $bug, bool $allowDeleted = false): bool
+    {
+        if(empty($bug->id) || (!$allowDeleted && !empty($bug->deleted))) return false;
+        if($this->app->user->admin) return true;
+
+        /* bug 同时出现在产品、项目和执行上下文，任一上下文可访问即视为可访问。
+         * A bug can appear in product, project and execution contexts; any accessible context grants access. */
+        if(!empty($bug->product) && $this->loadModel('product')->checkPriv((int)$bug->product)) return true;
+        if(!empty($bug->project) && $this->loadModel('project')->checkPriv((int)$bug->project)) return true;
+        if(!empty($bug->execution) && $this->loadModel('execution')->checkPriv((int)$bug->execution)) return true;
+        return false;
+    }
+
+    /**
      * bug 的入库操作。
      * Insert bug into zt_bug.
      *
@@ -395,6 +417,10 @@ class bugModel extends model
 
         if(dao::isError()) return false;
 
+        /* 解决方案或重复对象变更时同步「重复」关联对象。*/
+        $duplicateID = !empty($bug->resolution) && $bug->resolution == 'duplicate' ? (int)zget($bug, 'duplicateBug', 0) : 0;
+        if($duplicateID || $oldBug->resolution == 'duplicate') $this->loadModel('custom')->syncDuplicateRelation('bug', (int)$bug->id, $duplicateID);
+
         return $changes;
     }
 
@@ -538,6 +564,9 @@ class bugModel extends model
         /* If the edition is not pms, update feedback. */
         if($this->config->edition != 'open' && $oldBug->feedback) $this->loadModel('feedback')->updateStatus('bug', $oldBug->feedback, $bug->status, $oldBug->status, $oldBug->id);
 
+        /* 解决方案为重复时建立「重复」关联对象。*/
+        if(!empty($bug->resolution) && $bug->resolution == 'duplicate') $this->loadModel('custom')->syncDuplicateRelation('bug', (int)$bug->id, (int)zget($bug, 'duplicateBug', 0));
+
         return !dao::isError();
     }
 
@@ -639,6 +668,9 @@ class bugModel extends model
             }
         }
         if($this->config->edition != 'open' && $oldBug->feedback) $this->loadModel('feedback')->updateStatus('bug', $oldBug->feedback, $bug->status, $oldBug->status, $oldBug->id);
+
+        /* 激活后不再是重复，清掉自动建立的「重复」关联对象。*/
+        if($oldBug->resolution == 'duplicate') $this->loadModel('custom')->syncDuplicateRelation('bug', (int)$bug->id, 0);
 
         return !dao::isError();
     }
@@ -1022,8 +1054,10 @@ class bugModel extends model
 
             $bugs = $this->dao->select("t1.*, IF(t1.`pri` = 0, {$this->config->maxPriValue}, t1.`pri`) AS `priOrder`, IF(t1.`severity` = 0, {$this->config->maxPriValue}, t1.`severity`) AS `severityOrder`")->from(TABLE_BUG)->alias('t1')
                 ->leftJoin(TABLE_MODULE)->alias('t2')->on('t1.module=t2.id')
+                ->leftJoin(TABLE_PRODUCT)->alias('t4')->on('t1.product=t4.id')
                 ->beginIF($type == 'needconfirm')->leftJoin(TABLE_STORY)->alias('t3')->on('t1.story=t3.id')->fi()
                 ->where('t1.deleted')->eq(0)
+                ->andWhere('t4.deleted')->eq(0)
                 ->beginIF(empty($build))->andWhere('t1.project')->eq($projectID)->fi()
                 ->beginIF(!empty($productID))->andWhere('t1.product')->eq($productID)->fi()
                 ->beginIF(!empty($productID) and $branchID != 'all')->andWhere('t1.branch')->eq($branchID)->fi()
@@ -1107,8 +1141,10 @@ class bugModel extends model
 
             $bugs = $this->dao->select("t1.*, IF(t1.`pri` = 0, {$this->config->maxPriValue}, t1.`pri`) AS `priOrder`, IF(t1.`severity` = 0, {$this->config->maxPriValue}, t1.`severity`) AS `severityOrder`, INSTR('active,resolved,closed,', t1.status) as `statusOrder`")->from(TABLE_BUG)->alias('t1')
                 ->leftJoin(TABLE_MODULE)->alias('t2')->on('t1.module = t2.id')
+                ->leftJoin(TABLE_PRODUCT)->alias('t4')->on('t1.product = t4.id')
                 ->beginIF($type == 'needconfirm')->leftJoin(TABLE_STORY)->alias('t3')->on('t1.story = t3.id')->fi()
                 ->where('t1.deleted')->eq('0')
+                ->andWhere('t4.deleted')->eq('0')
                 ->beginIF(!empty($productID) && $branchID !== 'all')->andWhere('t1.branch')->eq($branchID)->fi()
                 ->beginIF(empty($builds))->andWhere('t1.execution')->eq($executionID)->fi()
                 ->beginIF(!empty($productID))->andWhere('t1.product')->eq($productID)->fi()

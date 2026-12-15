@@ -21,7 +21,7 @@ cid=18779
  - 属性storyVersion @2
 - 测试串行任务admin账号确认需求变更
  - 属性account @user1
- - 属性storyVersion @1
+ - 属性storyVersion @2
 - 测试并行任务user1账号确认需求变更
  - 属性account @admin
  - 属性storyVersion @1
@@ -49,7 +49,7 @@ r($taskTester->confirmStoryChangeTest($taskIdList[2])) && p('storyVersion,latest
 
 $linearTask = $taskTester->confirmStoryChangeTest($taskIdList[3]);
 r($linearTask->team[1]) && p('account,storyVersion') && e('admin,2'); // 测试串行任务admin账号确认需求变更
-r($linearTask->team[2]) && p('account,storyVersion') && e('user1,1'); // 测试串行任务admin账号确认需求变更
+r($linearTask->team[2]) && p('account,storyVersion') && e('user1,2'); // 测试串行任务admin账号确认需求变更
 
 su('user1');
 $multiTask = $taskTester->confirmStoryChangeTest($taskIdList[4]);

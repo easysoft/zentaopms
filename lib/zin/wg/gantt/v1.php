@@ -147,6 +147,7 @@ class gantt extends wg
             jsVar('userList',        $this->getUserList()),
             jsVar('ganttLang',       $ganttLang),
             jsVar('canGanttEdit',    $this->prop('canEdit')),
+            jsVar('hasReviewPoints', !empty($reviewPoints)),
             jsVar('canEditDeadline', $this->prop('canEditDeadline')),
             jsVar('ganttFields',     $ganttFields),
             jsVar('zooming',         $this->prop('zooming')),

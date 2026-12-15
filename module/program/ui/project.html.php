@@ -66,6 +66,9 @@ foreach($projectStats as $project)
     }
 
     $project = $this->project->formatDataForList($project, $PMList);
+    $project->estimate = helper::formatEffort((float)$project->estimate);
+    $project->consume  = helper::formatEffort((float)$project->consumed);
+    $project->left     = helper::formatEffort((float)$project->left);
 }
 
 $canBatchEdit = hasPriv('project', 'batchEdit');

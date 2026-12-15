@@ -1,34 +1,29 @@
 
-let showConfirmExecution = true;
-
 /**
- * Load module, stories and members.
+ * 加载执行的模块、需求、成员和父任务。
+ * Load modules, stories, members and parent tasks of the execution.
  *
- * @param  int    $executionID
  * @access public
  * @return void
  */
-window.loadAll = function()
+window.loadAll = (function(confirmedID)
 {
-    if(showConfirmExecution)
+    return function()
     {
-        const executionID = $('[name=execution]').val();
+        const executionID = $('[name=execution]').zui('picker').$.state.value;
+        if(String(executionID) === String(confirmedID)) return;
+
         zui.Modal.confirm(confirmChangeExecution).then((res) => {
-            if(res)
-            {
-                loadModuleMenu(executionID);
-                loadExecutionStories(executionID);
-                loadExecutionMembers(executionID);
-            }
-            else
-            {
-                $('[name=execution]').zui('picker').$.setValue(oldExecutionID);
-                showConfirmExecution = false;
-            }
+            if(!res) return $('[name=execution]').zui('picker').$.setValue(confirmedID);
+
+            confirmedID = executionID;
+            loadModuleMenu(executionID);
+            loadExecutionStories(executionID);
+            loadExecutionMembers(executionID);
+            loadExecutionParentTasks(executionID);
         });
-    }
-    showConfirmExecution = true;
-}
+    };
+})(oldExecutionID);
 
 /**
  * Load module of the execution.
@@ -51,6 +46,38 @@ function loadModuleMenu(executionID)
 }
 
 /**
+ * 加载执行的父任务候选列表。
+ * Load parent tasks of the execution.
+ *
+ * @param  int    $executionID
+ * @access public
+ * @return void
+ */
+function loadExecutionParentTasks(executionID)
+{
+    const $parent = $('[name=parent]').zui('picker');
+    $parent.render({items: []});
+    $parent.$.setValue('');
+    window.getParentEstStartedAndDeadline();
+
+    const link = $.createLink('task', 'ajaxGetParentTasks', 'executionID=' + executionID + '&taskID=' + taskID);
+    $.getJSON(link, function(parentItems)
+    {
+        if(String(executionID) !== String($('[name=execution]').val())) return;
+        if(!Array.isArray(parentItems))
+        {
+            if(parentItems && parentItems.result === 'fail') zui.Modal.alert(parentItems.message);
+            return;
+        }
+        $parent.render({items: parentItems});
+    }).fail(function(error)
+    {
+        if(String(executionID) !== String($('[name=execution]').val())) return;
+        zui.Modal.alert(error.message);
+    });
+}
+
+/**
  * Load stories of the execution.
  *
  * @param  int    $executionID
@@ -69,6 +96,45 @@ function loadExecutionStories(executionID, moduleID)
     });
 }
 
+// #region
+// 入参：executionID（int，执行 ID，来自编辑页 [name=execution] 的当前值）
+// 权限：无（仅生成前端链接；是否展示由服务端 hasPriv 计算出的 manageLinkList 是否为空决定）
+// 参照：module/task/js/batchedit.ui.js 的 renderRowData() 中拼装 pickerToolbar 的逻辑
+// 处理流程（伪代码）：
+//   if(!manageLinkList) return ''
+//   link = executionMultiple ? manageLinkList.execution.replace('{executionID}', executionID)
+//                            : manageLinkList.project.replace('{projectID}', projectID)
+//   return link ? [{'className': 'text-primary manageTeamBtn', 'key': 'manageTeam', 'text': manageTeamMemberText, 'icon': 'plus-solid-circle', 'url': link, 'data-toggle': 'modal', 'data-size': 'lg', 'data-dismiss': 'pick'}] : ''
+// 边界：manageLinkList 为空、模板为空，或未启用迭代且 projectID 为空 -> 返回 ''（不展示维护团队成员按钮）
+// 前端：返回值直接传给 picker.render({toolbar: ...})；空字符串表示清除工具栏
+// #endregion
+/**
+ * 获取指派给下拉中“维护团队成员”工具栏项。
+ * Get the manage team toolbar item for the assignedTo picker.
+ *
+ * @param  int    executionID
+ * @access public
+ * @return array|string
+ */
+function getManageTeamToolbar(executionID)
+{
+    if(!manageLinkList) return '';
+
+    let link = '';
+    if(executionMultiple)
+    {
+        link = manageLinkList.execution.replace('{executionID}', executionID);
+    }
+    else
+    {
+        if(!projectID) return '';
+        link = manageLinkList.project.replace('{projectID}', projectID);
+    }
+    if(!link) return '';
+
+    return [{'className': 'text-primary manageTeamBtn', 'key': 'manageTeam', 'text': manageTeamMemberText, 'icon': 'plus-solid-circle', 'url': link, 'data-toggle': 'modal', 'data-size': 'lg', 'data-dismiss': 'pick'}];
+}
+
 /**
  * Load team members of the execution.
  *
@@ -78,12 +144,22 @@ function loadExecutionStories(executionID, moduleID)
  */
 function loadExecutionMembers(executionID)
 {
-    const link = $.createLink('execution', 'ajaxGetMembers', 'executionID=' + executionID);
+    /* 如果任务状态是已关闭，不更新指派给字段。 */
+    if($('input[name="status"]').val() === 'closed') return false;
+
+    const toolbar = getManageTeamToolbar(executionID);
+    const link    = $.createLink('execution', 'ajaxGetMembers', 'executionID=' + executionID);
     $.getJSON(link, function(assignedToItems)
     {
         let $assignedToPicker = $('[name=assignedTo]').zui('picker');
-        $assignedToPicker.render({items: assignedToItems});
+        $assignedToPicker.render({items: assignedToItems, toolbar: toolbar});
         $assignedToPicker.$.setValue(oldAssignedTo);
+    });
+
+    $('#teamTable').find('.taskAssignedToBox').each(function()
+    {
+        const picker = $(this).zui('picker');
+        if(picker) picker.render({toolbar: toolbar});
     });
 }
 
@@ -101,13 +177,6 @@ window.loadAllModule = function()
     });
 }
 
-/**
- * Change mode event.
- *
- * @param  string $mode
- * @access public
- * @return void
- */
 window.changeMode = function()
 {
     const mode = $('[name=mode]').val();
@@ -115,26 +184,38 @@ window.changeMode = function()
     {
         if(mode != 'multi')
         {
-            $('#assignedTo').picker({disabled: true});
+            $('[name=assignedTo]').picker({disabled: true});
         }
         else
         {
-            $('#assignedTo').picker({disabled: false});
+            $('[name=assignedTo]').picker({disabled: false});
         }
 
         $('.team-group').removeClass('hidden');
-        $('#estimate').attr('readonly', 'readonly');
-        $('#left').attr('readonly', 'readonly');
+        $('[name=estimate]').attr('readonly', 'readonly')
+            .closest('.effort-input')
+            .find('.effort-input-days, .effort-input-hours')
+            .attr('readonly', 'readonly');
+        $('[name=left]').attr('readonly', 'readonly')
+            .closest('.effort-input')
+            .find('.effort-input-days, .effort-input-hours')
+            .attr('readonly', 'readonly');
         $('[name=parent]').zui('picker').$.setValue('');
         $('[name=parent]').zui('picker').render({disabled: true});
     }
     else
     {
         $('[name=parent]').zui('picker').render({disabled: false});
-        $('#assignedTo').picker({disabled: false});
+        $('[name=assignedTo]').picker({disabled: false});
         $('.team-group').addClass('hidden');
-        $('#estimate').removeAttr('readonly');
-        $('#left').removeAttr('readonly');
+        $('[name=estimate]').removeAttr('readonly')
+            .closest('.effort-input')
+            .find('.effort-input-days, .effort-input-hours')
+            .removeAttr('readonly');
+        $('[name=left]').removeAttr('readonly')
+            .closest('.effort-input')
+            .find('.effort-input-days, .effort-input-hours')
+            .removeAttr('readonly');
     }
 }
 
@@ -209,9 +290,32 @@ window.saveTeam = function()
         }
     }
 
-    $('#estimate').val(totalEstimate);
-    $('#consumedSpan').html(totalConsumed);
-    $('#left').val(totalLeft);
+    const estimateInput = $('[name=estimate]');
+    const leftInput     = $('[name=left]');
+    const estimateBox   = estimateInput.closest('.effort-input');
+    const estimateValue = estimateBox.find('input.effort-input-value');
+    if(typeof setEffortInputValue === 'function' && estimateValue.length)
+    {
+        setEffortInputValue(estimateValue[0], totalEstimate);
+        const leftValue = leftInput.closest('.effort-input').find('input.effort-input-value');
+        if(leftValue.length) setEffortInputValue(leftValue[0], totalLeft);
+        else leftInput.val(totalLeft);
+
+        const effortMode = estimateBox.data('mode');
+        const workhours  = estimateBox.data('workhours');
+        let consumedText = totalConsumed;
+        if(typeof formatEffortSplit === 'function')
+        {
+            consumedText = formatEffortSplit(totalConsumed, effortMode, workhours);
+        }
+        $('#consumedSpan').html(consumedText);
+    }
+    else
+    {
+        estimateInput.val(totalEstimate);
+        leftInput.val(totalLeft);
+        $('#consumedSpan').html(totalConsumed);
+    }
     updateAssignedTo();
 
     zui.Modal.hide();
@@ -294,6 +398,8 @@ window.renderRowData = function($row, index, row)
         const $team = info[0];
         const $preTeam = $row.prev().find('input[name^=team]').zui('picker');
         if($preTeam != undefined) $team.render({items: $preTeam.options.items});
+
+        $team.render({toolbar: getManageTeamToolbar($('[name=execution]').val())});
     })
 
     if(row && row.memberDisabled)
@@ -498,4 +604,74 @@ function checkEstStartedAndDeadline(event)
         if(parentEstStarted == '') $estStartedPicker.$.setValue('');
         if(parentDeadline == '') $deadlinePicker.$.setValue('');
     }
+}
+
+/**
+ * 自动保存恢复后重新应用页面表单联动
+ * @param formData - 缓存的表单数据
+ */
+window.afterFormRestore = function(formData)
+{
+    if(!formData) return;
+
+    const assignedTo = formData.assignedTo;
+    if(assignedTo)
+    {
+        const picker = $('[name=assignedTo]').closest('.picker-box').zui('picker');
+        if(picker) picker.$.setValue(assignedTo);
+    }
+
+    restoreStoriesLinkage(formData);
+
+    const mode = formData.mode;
+    if(!mode) return;
+
+    let totalEstimate = 0;
+    let totalConsumed = 0;
+    let totalLeft     = 0;
+    $('#teamTable').find('.picker-box').each(function()
+    {
+        if(!$(this).find('[name^=team]').val()) return;
+
+        const row = $(this).closest('tr');
+        totalEstimate += parseFloat(row.find('[name^=teamEstimate]').val() || 0);
+        totalConsumed += parseFloat(row.find('[name^=teamConsumed]').val() || 0);
+        totalLeft     += parseFloat(row.find('[name^=teamLeft]').val() || 0);
+    });
+
+    if(totalEstimate > 0 && !$('[name=estimate]').val()) $('[name=estimate]').val(totalEstimate);
+    if(totalConsumed > 0 && $('#consumedSpan').length)   $('#consumedSpan').html(totalConsumed);
+    if(totalLeft > 0 && !$('[name=left]').val())         $('[name=left]').val(totalLeft);
+}
+
+/**
+ * 自动保存恢复后重新加载研发需求并回填
+ * @param formData - 缓存的表单数据
+ */
+function restoreStoriesLinkage(formData)
+{
+    const story = formData && formData.story ? formData.story : '';
+    if(!story) return;
+
+    const executionID = formData.execution ? formData.execution : $('[name=execution]').val();
+    const moduleID    = formData.module ? formData.module : $('[name=module]').val();
+    const params      = [
+        `executionID=${executionID}`,
+        'productID=0',
+        'branch=all',
+        `moduleID=${moduleID}`,
+        `storyID=${story}`,
+        'pageType=',
+        'type=full',
+        'status=active'
+    ].join('&');
+    const link = $.createLink('story', 'ajaxGetExecutionStories', params);
+    $.getJSON(link, function(storyItems)
+    {
+        const picker = $('[name=story]').closest('.picker-box').zui('picker');
+        if(!picker) return;
+
+        picker.render({items: storyItems});
+        picker.$.setValue(story);
+    });
 }

@@ -13,6 +13,9 @@ namespace zin;
 
 if(!$longBlock)
 {
+    $config->block->story->dtable->fieldList['title']['width'] = 400;
+    $config->block->story->dtable->fieldList['pri']['width']   = 70;
+    unset($config->block->story->dtable->fieldList['title']['flex']);
     unset($config->block->story->dtable->fieldList['status']);
     unset($config->block->story->dtable->fieldList['category']);
     unset($config->block->story->dtable->fieldList['estimate']);
@@ -20,7 +23,7 @@ if(!$longBlock)
 }
 else
 {
-    foreach($stories as $story) $story->estimate .= $config->hourUnit;
+    foreach($stories as $story) $story->estimate = helper::formatHours((float)$story->estimate) . $config->hourUnit;
 }
 
 blockPanel

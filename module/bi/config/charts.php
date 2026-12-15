@@ -155,7 +155,7 @@ OR (t1.`objectType` = 'build' AND t1.action in('opened') and (select deleted fro
 union all
 SELECT YEAR(t1.date) as `year`, t1.actor, 'code' as `objectType`, t1.action from zt_action t1
 where t1.action in ('gitcommited', 'svncommited') and t1.`objectType` = 'task'
-) tt group by actor
+) tt GROUP BY tt.`year`, tt.actor
 EOT
 ,
     'settings'  => array
@@ -348,7 +348,7 @@ OR (t1.`objectType` = 'case' AND t1.action in('opened','run') and (select delete
 OR (t1.`objectType` = 'testtask' AND t1.action in('opened','edited') and (select deleted from zt_testtask where id = t1.`objectID`) = '0')
 )
 ) tt WHERE tt.year != '0000'
-GROUP BY tt.year, tt.dimension
+GROUP BY tt.year, tt.actor, tt.dimension
 EOT
 ,
     'settings'  => array
@@ -443,12 +443,12 @@ GROUP BY tt.id, tt.`year`, tt.account
 ) tt
 LEFT JOIN zt_task t1 on t1.execution = tt.id and YEAR(t1.`finishedDate`) = tt.year and t1.deleted = '0' and t1.`finishedBy` = tt.account
 LEFT JOIN zt_project t2 on t2.id = tt.id AND t2.`isTpl` = '0'
-GROUP BY tt.id, tt.`year`, tt.account
+GROUP BY tt.id, t2.name, tt.`year`, tt.account
 ) tt
 LEFT JOIN zt_bug t2 on t2.`resolvedBy` = tt.account and YEAR(t2.`resolvedDate`) = tt.year
 left join zt_build t3 on t2.`resolvedBuild` = t3.id and t3.execution = tt.id
 WHERE t2.deleted = '0'
-GROUP BY tt.account, tt.`year`, tt.id
+GROUP BY tt.account, tt.`year`, tt.id, tt.name, tt.`finishedStory`, tt.`finishedTask`
 EOT
 ,
     'settings'  => array
@@ -511,10 +511,10 @@ and t2.actor = tt.account
 and t2.action = 'opened'
 GROUP BY tt.account, tt.year, tt.id) tt
 LEFT JOIN zt_story t1 on t1.product = tt.id and YEAR(t1.`openedDate`) = tt.year and t1.`openedBy` = tt.account and t1.deleted = '0'
-GROUP BY tt.account, tt.year, tt.id) tt
+GROUP BY tt.account, tt.year, tt.id, tt.plans) tt
 LEFT JOIN zt_story t1 on t1.product = tt.id and YEAR(t1.`closedDate`) = tt.year and t1.`closedBy` = tt.account and t1.deleted = '0'
 LEFT JOIN zt_product t2 on t2.id = tt.id
-GROUP BY tt.account, tt.year, tt.id) tt
+GROUP BY tt.account, tt.year, tt.id, t2.name, tt.plans, tt.requirement, tt.story) tt
 WHERE tt.account = 'zhangpeng'
 EOT
 ,
@@ -605,7 +605,7 @@ LEFT JOIN (
 LEFT JOIN zt_dept AS t3 ON t1.dept=t3.id
 WHERE t1.deleted='0'
 AND t2.actor IS NOT NULL
-GROUP BY t2.`actionDate`,`deptName`,t1.account,realname
+GROUP BY t2.opened,t2.started,t2.finished,t2.paused,t2.activated,t2.canceled,t2.closed,t2.`actionDate`,`deptName`,t1.account,realname
 
 EOT
 ,
@@ -698,7 +698,7 @@ LEFT JOIN (
 LEFT JOIN zt_dept AS t3 ON t1.dept=t3.id
 WHERE t1.deleted='0'
 AND t2.actor IS NOT NULL
-GROUP BY t2.`actionDate`,`deptName`,t1.account,realname
+GROUP BY t2.opened,t2.activated,t2.closed,t2.`changed`,t2.`actionDate`,`deptName`,t1.account,realname
 
 EOT
 ,
@@ -789,7 +789,7 @@ LEFT JOIN (
 LEFT JOIN zt_dept AS t3 ON t1.dept=t3.id
 WHERE t1.deleted='0'
 AND t2.actor IS NOT NULL
-GROUP BY t2.`actionDate`,`deptName`,t1.account,realname
+GROUP BY t2.opened,t2.bugconfirmed,t2.activated,t2.resolved,t2.closed,t2.`actionDate`,`deptName`,t1.account,realname
 EOT
 ,
     'settings'  => array
@@ -978,7 +978,12 @@ $config->bi->builtin->charts[] = array
     'type'      => 'card',
     'group'     => '48',
     'sql'       => <<<EOT
-SELECT id FROM zt_productplan WHERE deleted='0'
+SELECT t1.id
+FROM zt_productplan AS t1
+LEFT JOIN zt_product AS t2 ON t1.product = t2.id
+WHERE t1.deleted = '0'
+    AND t2.deleted = '0'
+    AND (t2.vision LIKE '%rnd%' OR t2.vision IS NULL)
 EOT
 ,
     'settings'  => array
@@ -1001,7 +1006,15 @@ $config->bi->builtin->charts[] = array
     'type'      => 'card',
     'group'     => '49',
     'sql'       => <<<EOT
-SELECT id FROM zt_project WHERE type IN ('sprint','stage','kanban') AND deleted='0' AND multiple = '1' AND market = 0 AND `isTpl` = '0'
+SELECT t1.id
+FROM zt_project AS t1
+LEFT JOIN zt_project AS t2 ON t1.project = t2.id
+WHERE t1.deleted = '0'
+    AND t2.deleted = '0'
+    AND t1.type IN ('sprint', 'stage', 'kanban')
+    AND t1.multiple = '1'
+    AND t2.type = 'project'
+    AND (t1.vision LIKE '%rnd%' OR t1.vision IS NULL)
 EOT
 ,
     'settings'  => array
@@ -1070,7 +1083,15 @@ $config->bi->builtin->charts[] = array
     'type'      => 'card',
     'group'     => '52',
     'sql'       => <<<EOT
-SELECT id FROM zt_task WHERE deleted='0' AND type != 'research' AND `isTpl` = '0'
+SELECT t1.id
+FROM zt_task AS t1
+LEFT JOIN zt_project AS t2 ON t1.execution = t2.id
+LEFT JOIN zt_project AS t3 ON t2.project = t3.id
+WHERE t1.deleted = '0'
+    AND t2.deleted = '0'
+    AND t3.deleted = '0'
+    AND t2.type IN ('sprint', 'stage', 'kanban')
+    AND (t1.vision LIKE '%rnd%' OR t1.vision IS NULL)
 EOT
 ,
     'settings'  => array
@@ -1093,7 +1114,12 @@ $config->bi->builtin->charts[] = array
     'type'      => 'card',
     'group'     => '53',
     'sql'       => <<<EOT
-SELECT id FROM zt_bug WHERE deleted='0'
+SELECT t1.id
+FROM zt_bug AS t1
+LEFT JOIN zt_product AS t2 ON t1.product = t2.id
+WHERE t1.deleted = '0'
+    AND t2.deleted = '0'
+    AND (t2.vision LIKE '%rnd%' OR t2.vision IS NULL)
 EOT
 ,
     'settings'  => array
@@ -1116,7 +1142,10 @@ $config->bi->builtin->charts[] = array
     'type'      => 'card',
     'group'     => '54',
     'sql'       => <<<EOT
-SELECT id FROM zt_doc WHERE deleted='0'
+SELECT id
+FROM zt_doc
+WHERE deleted = '0'
+    AND (vision LIKE '%rnd%' OR vision IS NULL)
 EOT
 ,
     'settings'  => array
@@ -1376,7 +1405,7 @@ $config->bi->builtin->charts[] = array
     'type'      => 'card',
     'group'     => '46',
     'sql'       => <<<EOT
-SELECT id FROM zt_project WHERE type='project' AND `status`!='closed' AND deleted='0' AND `isTpl` = '0'
+SELECT id FROM zt_project WHERE type='project' AND `status`!='closed' AND deleted='0' AND `isTpl` = '0' AND (`vision` = 'rnd' OR `vision` IS NULL)
 EOT
 ,
     'settings'  => array
@@ -1399,7 +1428,13 @@ $config->bi->builtin->charts[] = array
     'type'      => 'card',
     'group'     => '48',
     'sql'       => <<<EOT
-SELECT id FROM (SELECT id,deleted FROM zt_productplan WHERE NOT ((`status`='closed' AND `closedReason`='done') OR `status`='done')) AS plan WHERE plan.deleted='0'
+SELECT t1.id
+FROM zt_productplan AS t1
+LEFT JOIN zt_product AS t2 ON t1.product = t2.id
+WHERE t1.deleted = '0'
+    AND t2.deleted = '0'
+    AND (t2.`vision` LIKE '%rnd%' OR t2.`vision` IS NULL)
+    AND NOT ((t1.`status` = 'closed' AND t1.`closedReason` = 'done') OR t1.`status` = 'done')
 EOT
 ,
     'settings'  => array
@@ -1468,7 +1503,17 @@ $config->bi->builtin->charts[] = array
     'type'      => 'card',
     'group'     => '52',
     'sql'       => <<<EOT
-SELECT id FROM (SELECT id,deleted FROM zt_task WHERE `status` NOT IN ('closed','cancel','done') AND `isTpl` = '0') AS task WHERE task.deleted='0'
+SELECT t1.id
+FROM zt_task AS t1
+LEFT JOIN zt_project AS t2 ON t1.execution = t2.id
+LEFT JOIN zt_project AS t3 ON t2.project = t3.id
+WHERE t2.type IN ('sprint', 'kanban', 'stage')
+    AND t1.deleted = '0'
+    AND t1.`isTpl` = '0'
+    AND t2.deleted = '0'
+    AND t3.deleted = '0'
+    AND (t1.`vision` = 'rnd' OR t1.`vision` IS NULL)
+    AND t1.`status` NOT IN ('closed', 'cancel', 'done')
 EOT
 ,
     'settings'  => array
@@ -2452,18 +2497,13 @@ SELECT
 FROM
     ( SELECT DISTINCT YEAR ( `date` ) AS `year` FROM zt_action ) AS t1
     LEFT JOIN (
-    SELECT
-        account, realname,
-        YEAR ( t112.`date` ) AS `year`
-    FROM
-        zt_user AS t111
-        LEFT JOIN zt_action t112 ON t111.id = t112.`objectID`
-        AND t112.`objectType` = 'user'
-    WHERE
-        t111.deleted = '0'
-        AND t112.action = 'created'
+        SELECT account, realname, YEAR ( `join` ) AS `year`
+        FROM zt_user
+        WHERE deleted = '0'
+            AND `join` IS NOT NULL
+            AND `join` > '0000-00-00'
     ) AS t2 ON t1.`year` = t2.`year`
- WHERE t2.account IS NOT NULL
+WHERE t2.account IS NOT NULL
 EOT
 ,
     'settings'  => array
@@ -2731,7 +2771,7 @@ left join (SELECT DISTINCT YEAR(`date`) as `year` FROM zt_action) t0 on YEAR(t1.
 left join zt_project t2 on t1.program = t2.id
 where t1.deleted = '0' and t1.shadow = '0'
 and t2.type = 'program' and t2.grade = 1 and t2.deleted = '0'
-group by t2.id, t0.`year`
+group by t2.id, t2.name, t0.`year`
 union all
 select t3.name as `topProgram`,t3.id as `programID`,t0.`year`,0 as product,count(1) as plan,0 as story,0 as bug,0 as `release`, 0 as doc
 from zt_productplan t1
@@ -2741,7 +2781,7 @@ left join zt_project t3 on t2.program = t3.id
 where t1.deleted = '0'
 and t2.deleted = '0'
 and t3.type = 'program' and t3.grade = 1 and t3.deleted = '0'
-group by t3.id, t0.`year`
+group by t3.id, t3.name, t0.`year`
 union all
 select t3.name as `topProgram`,t3.id as `programID`,t0.`year`,0 as product,0 as plan,0 as story,0 as bug,0 as `release`, count(1) as doc
 from zt_doc t1
@@ -2751,7 +2791,7 @@ left join zt_project t3 on t2.program = t3.id
 where t1.deleted = '0'
 and t2.deleted = '0'
 and t3.type = 'program' and t3.grade = 1 and t3.deleted = '0'
-group by t3.id, t0.`year`
+group by t3.id, t3.name, t0.`year`
 union all
 select t3.name as `topProgram`,t3.id as `programID`,t0.`year`,0 as product,0 as plan,0 as story,0 as bug,0 as `release`, count(distinct t1.id) as doc
 from zt_doc t1
@@ -2762,7 +2802,7 @@ left join zt_project t3 on t2.program = t3.id
 where t1.deleted = '0'
 and t2.deleted = '0'
 and t3.type = 'program' and t3.grade = 1 and t3.deleted = '0'
-group by t3.id, t0.`year`
+group by t3.id, t3.name, t0.`year`
 union all
 select t3.name as `topProgram`,t3.id as `programID`,t0.`year`,0 as product,0 as plan,0 as story,0 as bug,count(1) as `release`, 0 as doc
 from zt_release t1
@@ -2772,7 +2812,7 @@ left join zt_project t3 on t2.program = t3.id
 where t1.deleted = '0'
 and t2.deleted = '0'
 and t3.type = 'program' and t3.grade = 1 and t3.deleted = '0'
-group by t3.id, t0.`year`
+group by t3.id, t3.name, t0.`year`
 union all
 select t3.name as `topProgram`,t3.id as `programID`,t0.`year`,0 as product,0 as plan,count(1) as story,0 as bug,0 as `release`, 0 as doc
 from zt_story t1
@@ -2782,7 +2822,7 @@ left join zt_project t3 on t2.program = t3.id
 where t1.deleted = '0'
 and t2.deleted = '0'
 and t3.type = 'program' and t3.grade = 1 and t3.deleted = '0'
-group by t3.id, t0.`year`
+group by t3.id, t3.name, t0.`year`
 union all
 select t3.name as `topProgram`,t3.id as `programID`,t0.`year`,0 as product,0 as plan,0 as story,count(1) as bug,0 as `release`, 0 as doc
 from zt_bug t1
@@ -2792,9 +2832,9 @@ left join zt_project t3 on t2.program = t3.id
 where t1.deleted = '0'
 and t2.deleted = '0'
 and t3.type = 'program' and t3.grade = 1 and t3.deleted = '0'
-group by t3.id, t0.`year`
+group by t3.id, t3.name, t0.`year`
 ) tt
-group by tt.`programID`, tt.`year`
+GROUP BY tt.`topProgram`, tt.`programID`, tt.`year`
 EOT
 ,
     'settings'  => array
@@ -2834,7 +2874,7 @@ left join zt_project t2 on FIND_IN_SET(t2.id, t1.path)
 where t1.type = 'project' and t1.deleted = '0'
 and t2.type = 'program' and t2.grade = 1 and t2.deleted = '0'
 and t1.`status` = 'closed'
-group by t2.id, t0.`year`
+group by t2.id, t2.name, t0.`year`
 union all
 select t3.name as `topProgram`, t3.id as `programID`,t0.`year`,0 as `projectA`,count(1) as `executionA`,0 as `releaseA`,0 as `storyA`,0 as `bugA`
 from zt_project t1
@@ -2845,7 +2885,7 @@ where t1.type in ('sprint', 'stage', 'kanban') and t1.deleted = '0'
 and t2.type = 'project' and t2.deleted = '0'
 and t3.type = 'program' and t3.grade = 1 and t3.deleted = '0'
 and t1.`status` = 'closed'
-group by t3.id, t0.`year`
+group by t3.id, t3.name, t0.`year`
 union all
 select t3.name as `topProgram`,t3.id as `programID`,t0.`year`,0 as `projectA`,0 as `executionA`,count(1) as `releaseA`,0 as `storyA`,0 as `bugA`
 from zt_release t1
@@ -2855,7 +2895,7 @@ left join zt_project t3 on t2.program = t3.id
 where t1.deleted = '0'
 and t2.deleted = '0'
 and t3.type = 'program' and t3.grade = 1 and t3.deleted = '0'
-group by t3.id, t0.`year`
+group by t3.id, t3.name, t0.`year`
 union all
 select t3.name as `topProgram`,t3.id as `programID`,t0.`year`,0 as `projectA`,0 as `executionA`,0 as `releaseA`,count(1) as `storyA`,0 as `bugA`
 from zt_story t1
@@ -2865,7 +2905,7 @@ left join zt_project t3 on t2.program = t3.id
 where t1.deleted = '0' and t1.`closedReason` = 'done' and t1.status = 'closed'
 and t2.deleted = '0'
 and t3.type = 'program' and t3.grade = 1 and t3.deleted = '0'
-group by t3.id, t0.`year`
+group by t3.id, t3.name, t0.`year`
 union all
 select t3.name as `topProgram`,t3.id as `programID`,t0.`year`,0 as `projectA`,0 as `executionA`,0 as `releaseA`,0 as `storyA`,count(1) as `bugA`
 from zt_bug t1
@@ -2875,9 +2915,9 @@ left join zt_project t3 on t2.program = t3.id
 where t1.deleted = '0' and t1.resolution = 'fixed' and t1.status = 'closed'
 and t2.deleted = '0'
 and t3.type = 'program' and t3.grade = 1 and t3.deleted = '0'
-group by t3.id, t0.`year`
+group by t3.id, t3.name, t0.`year`
 ) tt
-group by tt.`programID`, tt.`year`
+GROUP BY tt.`topProgram`, tt.`programID`, tt.`year`
 EOT
 ,
     'settings'  => array
@@ -3114,7 +3154,7 @@ $config->bi->builtin->charts[] = array
 SELECT `YEARMONTH`, t1.year, CONCAT(t1.month, '月') AS `month`, IFNULL(t2.task, 0) AS `newTask`, IFNULL(t3.task, 0) AS `closedTask`
 FROM (SELECT DISTINCT DATE_FORMAT(date, '%Y-%m') `YEARMONTH`, Year(date) AS `year`, MONTH(date) AS `month` FROM zt_action) AS t1
 LEFT JOIN (SELECT YEAR(`openedDate`) AS `year`, MONTH(`openedDate`) AS `month`, COUNT(1) AS task FROM zt_task WHERE deleted = '0' AND `isTpl` = '0' GROUP BY `year`, `month`) AS t2 ON t1.year = t2.year AND t1.month = t2.month
-LEFT JOIN (SELECT YEAR(`closedDate`) AS `year`, MONTH(`closedDate`) AS `month`, COUNT(1) AS task FROM zt_task WHERE deleted = '0' AND status = 'closed' AND `isTpl` = '0' GROUP BY `year`, `month`) AS t3 ON t1.year = t3.year AND t1.month = t3.month
+LEFT JOIN (SELECT YEAR(`finishedDate`) AS `year`, MONTH(`finishedDate`) AS `month`, COUNT(1) AS task FROM zt_task WHERE deleted = '0' AND status = 'closed' AND `closedReason` = 'done' AND `isTpl` = '0' GROUP BY `year`, `month`) AS t3 ON t1.year = t3.year AND t1.month = t3.month
 ORDER BY `year`, t1.month LIMIT 999999
 EOT
 ,
@@ -3368,7 +3408,8 @@ LEFT JOIN (
   FROM zt_effort
   WHERE deleted = '0'
   GROUP BY `year`, `month`
-) AS t3 ON t1.`year` = t3.`year` AND t1.`month` = t3.`month`;
+) AS t3 ON t1.`year` = t3.`year` AND t1.`month` = t3.`month`
+ORDER BY `year`, t1.month LIMIT 999999;
 EOT
 ,
     'settings'  => array
@@ -6566,14 +6607,14 @@ LEFT JOIN (
   LEFT JOIN zt_projectstory AS t2 ON t1.id = t2.project
   LEFT JOIN zt_story AS t3 ON t2.story = t3.id AND t3.deleted = '0' AND t3.stage NOT IN ('verified', 'released', 'closed')
   WHERE t1.deleted = '0' AND t1.type IN ('sprint', 'stage', 'kanban') AND t1.status = 'doing' AND t1.multiple = '1'
-  GROUP BY execution
+  GROUP BY t1.id
 ) AS t3 ON t1.id = t3.execution
 LEFT JOIN (
   SELECT t1.id AS execution, SUM(IF(t2.status IN ('wait', 'doing'), 1, 0)) AS task, ROUND(SUM(IF(t2.status IN ('wait', 'doing', 'pause'), t2.left, 0)), 1) AS workhour
   FROM zt_project AS t1
   LEFT JOIN zt_task AS t2 ON t1.id = t2.execution AND t2.deleted = '0' AND t2.parent < 1
   WHERE t1.deleted = '0' AND t1.type IN ('sprint', 'stage', 'kanban') AND t1.status = 'doing' AND t1.multiple = '1'
-  GROUP BY execution
+  GROUP BY t1.id
 ) AS t4 ON t1.id = t4.execution
 WHERE t1.deleted = '0' AND t1.type IN ('sprint', 'stage', 'kanban') AND t1.status = 'doing' AND t1.multiple = '1'
 ORDER BY t2.id ASC, t1.id ASC LIMIT 999999
@@ -7182,6 +7223,14 @@ EOT
             'yaxis' => array
             (
                 array('field' => 'count', 'name' => 'count', 'valOrAgg' => 'sum')
+            ),
+            'option' => array
+            (
+                'grid.left'                 => 100,
+                'grid.containLabel'         => false,
+                'yAxis.axisLabel.width'     => 80,
+                'yAxis.axisLabel.overflow'  => 'truncate',
+                'yAxis.axisLabel.ellipsis'  => '...'
             )
         )
     ),
@@ -7241,6 +7290,14 @@ EOT
             'yaxis'   => array
             (
                 array('field' => 'bug', 'name' => 'bug', 'valOrAgg' => 'sum')
+            ),
+            'option' => array
+            (
+                'grid.left'                 => 100,
+                'grid.containLabel'         => false,
+                'yAxis.axisLabel.width'     => 80,
+                'yAxis.axisLabel.overflow'  => 'truncate',
+                'yAxis.axisLabel.ellipsis'  => '...'
             ),
             'rotateX' => 'notuse'
         )
@@ -7496,7 +7553,7 @@ $config->bi->builtin->charts[] = array
     'type'      => 'table',
     'group'     => '62',
     'sql'       => <<<EOT
-SELECT t1.id, t1.name, t1.year, t1.month, t1.`totalAccount`, ifnull(t2.`activeAccount`,0) as `activeAccount`, ifnull(concat(truncate(t2.`activeAccount`/t1.`totalAccount`*100,2),'%'), 0) as ratio
+SELECT t1.id, t1.name, t1.year, t1.month, t1.`totalAccount`, ifnull(t2.`activeAccount`,0) as `activeAccount`, if(t2.`activeAccount` is null, '0', concat(truncate(t2.`activeAccount`/t1.`totalAccount`*100,2),'%')) as ratio
 FROM (
 select t1.id, t1.name, t3.year, t3.month, count(distinct t2.`account`) as `totalAccount`
 from zt_project as t1
@@ -7508,7 +7565,7 @@ left join (
 left join zt_user as t4 on t2.account = t4.account
 where t1.type = 'project'
 and t4.deleted = '0'
-group by t1.id, t3.year, t3.month
+group by t1.id, t1.name, t3.year, t3.month
 ) AS t1 LEFT JOIN (
 SELECT t1.id, t1.name, t4.year,t4.month, COUNT(DISTINCT t3.id) AS `activeAccount`
 FROM
@@ -7522,7 +7579,7 @@ FROM
   ) AS t4 ON t3.id = t4.`objectID` and t2.`join` <= t4.date
 WHERE
   t3.deleted = '0' AND t1.type = 'project'
-GROUP BY t1.id, t4.year, t4.month
+GROUP BY t1.id, t1.name, t4.year, t4.month
 ) AS t2 ON t1.year = t2.year AND t1.month = t2.month AND t1.id = t2.id
 ORDER BY t2.`activeAccount` DESC LIMIT 999999
 EOT
@@ -7553,17 +7610,18 @@ $config->bi->builtin->charts[] = array
     'type'      => 'line',
     'group'     => '56',
     'sql'       => <<<EOT
-SELECT YEAR(t2.date) AS `year`, MONTH(t2.date) AS month, DAY(t2.date) AS day, COUNT(DISTINCT t1.account) AS count FROM zt_user AS t1
+SELECT CAST(t2.date AS DATE) AS `date`, YEAR(t2.date) AS `year`, MONTH(t2.date) AS `month`, COUNT(DISTINCT t1.account) AS count FROM zt_user AS t1
 LEFT JOIN zt_action AS t2 ON t1.account = t2.actor
 WHERE t2.`objectType` = 'user' AND t2.action = 'login'
-GROUP BY YEAR(t2.date), MONTH(t2.date), DAY(t2.date)
+GROUP BY CAST(t2.date AS DATE), YEAR(t2.date), MONTH(t2.date)
+ORDER BY `date` LIMIT 999999
 EOT
 ,
     'settings'  => array
     (
         'xaxis' => array
         (
-            array('field' => 'day', 'name' => '日期', 'group' => 'value')
+            array('field' => 'date', 'name' => '日期', 'group' => 'day')
         ),
         'yaxis' => array
         (
@@ -7768,6 +7826,7 @@ WHERE
     t1.type = 'project'
 GROUP BY
     t1.id,
+    t1.name,
     YEAR ( t2.`openedDate` ),
     MONTH ( t2.`openedDate` )
     ) AS t1 on t4.year = t1.year and t4.month = t1.month
@@ -7786,6 +7845,7 @@ WHERE
     AND t2.`finishedDate` IS NOT NULL
 GROUP BY
     t1.id,
+    t1.name,
     YEAR ( t2.`finishedDate` ),
     MONTH ( t2.`finishedDate` )
     ) AS t2 ON t1.id = t2.id
@@ -7797,7 +7857,7 @@ SELECT
     t1.`name`,
     YEAR ( t3.date ) AS YEAR,
     MONTH ( t3.date ) AS MONTH,
-    COUNT( DISTINCT t3.actor ) AS `CONTRIBUTORS`
+    COUNT( DISTINCT t3.actor ) AS `contributors`
 FROM
     zt_project AS t1
     LEFT JOIN zt_task AS t2 ON t1.id = t2.project
@@ -7808,6 +7868,7 @@ WHERE
     AND t3.action IN ( 'opened', 'closed', 'finished', 'canceled', 'assigned' )
 GROUP BY
     t1.id,
+    t1.name,
     YEAR ( t3.date ),
     MONTH ( t3.date )
     ) AS t3 ON t1.id = t3.id
@@ -7873,6 +7934,7 @@ WHERE
     AND t2.deleted = '0'
 GROUP BY
     t1.id,
+    t1.name,
     YEAR ( t2.`openedDate` ),
     MONTH ( t2.`openedDate` )
     ) AS t1 on t1.year = t6.year AND t1.month = t6.month
@@ -7893,6 +7955,7 @@ WHERE
     AND t2.resolution = 'fixed'
 GROUP BY
     t1.id,
+    t1.name,
     YEAR ( t2.`resolvedDate` ),
     MONTH ( t2.`resolvedDate` )
     ) AS t2 ON t1.id = t2.id
@@ -7915,6 +7978,7 @@ WHERE
     AND t2.resolution = 'fixed'
 GROUP BY
     t1.id,
+    t1.name,
     YEAR ( t2.`resolvedDate` ),
     MONTH ( t2.`resolvedDate` )
     ) AS t3 ON t1.id = t3.id
@@ -7939,6 +8003,7 @@ WHERE
     AND t3.deleted = '0'
 GROUP BY
     t1.id,
+    t1.name,
     YEAR ( t2.`openedDate` ),
     MONTH ( t2.`openedDate` )
     ) AS t4 ON t1.id = t4.id
@@ -7959,6 +8024,7 @@ WHERE
     AND t2.deleted = '0'
 GROUP BY
     t1.id,
+    t1.name,
     YEAR ( t2.`openedDate` ),
     MONTH ( t2.`openedDate` )
     ) AS t5 ON t1.id = t5.id
@@ -7997,85 +8063,91 @@ $config->bi->builtin->charts[] = array
     'sql'       => <<<EOT
 SELECT * FROM
 (
-SELECT
-    t1.id,
-    t1.name,
-    t3.year,
-    t3.month,
-    IFNULL(t1.count, 0) AS `createdStories`,
-    IFNULL(t2.count, 0) AS `deliveredStories`
-FROM
+    SELECT
+        productKeys.id,
+        productKeys.name,
+        productKeys.`year`,
+        productKeys.`month`,
+        IFNULL(createdStories.count, 0) AS `createdStories`,
+        IFNULL(deliveredStories.count, 0) AS `deliveredStories`
+    FROM
     (
-    select distinct year(date) as `year`, month(date) as month
-    from zt_action
-    )
-    as t3 left join
+        SELECT id, name, `year`, `month` FROM
+        (
+            SELECT
+                t2.id,
+                t2.`name`,
+                YEAR(t1.`openedDate`) AS `year`,
+                MONTH(t1.`openedDate`) AS `month`
+            FROM zt_story AS t1
+            LEFT JOIN zt_product AS t2 ON t1.product = t2.id
+            WHERE t2.deleted = '0'
+                AND t1.deleted = '0'
+                AND t1.type = 'story'
+            GROUP BY t2.id, t2.`name`, `year`, `month`
+        ) AS createdKeys
+        UNION
+        SELECT id, name, `year`, `month` FROM
+        (
+            SELECT
+                t2.id,
+                t2.`name`,
+                CASE WHEN t1.closedReason = 'done' THEN YEAR(t1.closedDate) ELSE YEAR(t1.releasedDate) END AS `year`,
+                CASE WHEN t1.closedReason = 'done' THEN MONTH(t1.closedDate) ELSE MONTH(t1.releasedDate) END AS `month`
+            FROM zt_story AS t1
+            LEFT JOIN zt_product AS t2 ON t1.product = t2.id
+            WHERE t1.deleted = '0'
+                AND t1.type = 'story'
+                AND t1.isParent = '0'
+                AND (t1.vision LIKE '%rnd%' OR t1.vision IS NULL)
+                AND t2.deleted = '0'
+                AND t2.shadow = '0'
+                AND (t1.stage != 'released' OR (t1.releasedDate IS NOT NULL AND t1.releasedDate > '0000-00-00 00:00:00'))
+                AND (
+                    (t1.closedReason = 'done' AND t1.closedDate IS NOT NULL AND t1.closedDate > '0000-00-00 00:00:00')
+                    OR (t1.stage = 'released' AND t1.closedReason != 'done' AND t1.releasedDate IS NOT NULL AND t1.releasedDate > '0000-00-00 00:00:00')
+                )
+            GROUP BY t2.id, t2.`name`, `year`, `month`
+        ) AS deliveredKeys
+    ) AS productKeys
+    LEFT JOIN
     (
-SELECT
-    t2.id,
-    t2.`name`,
-    YEAR ( t1.`openedDate` ) AS YEAR,
-    MONTH ( t1.`openedDate` ) AS MONTH,
-    COUNT( t1.id ) AS count
-FROM
-    zt_story AS t1
-    LEFT JOIN zt_product AS t2 ON t1.product = t2.id
-WHERE
-    t2.deleted = '0'
-    AND t1.deleted = '0'
-    AND t1.type = 'story'
-GROUP BY
-    t2.id,
-    YEAR,
-MONTH
-    ) AS t1 on t3.year = t1.year and t3.month = t1.month
-    LEFT JOIN (
-SELECT
-    t1.id,
-    t1.`name`,
-    t1.`YEAR`,
-    t1.`MONTH`,
-    COUNT( distinct t1.story ) AS count
-FROM
+        SELECT
+            t2.id,
+            t2.`name`,
+            YEAR(t1.`openedDate`) AS `year`,
+            MONTH(t1.`openedDate`) AS `month`,
+            COUNT(t1.id) AS count
+        FROM zt_story AS t1
+        LEFT JOIN zt_product AS t2 ON t1.product = t2.id
+        WHERE t2.deleted = '0'
+            AND t1.deleted = '0'
+            AND t1.type = 'story'
+        GROUP BY t2.id, t2.`name`, `year`, `month`
+    ) AS createdStories ON createdStories.id = productKeys.id AND createdStories.`year` = productKeys.`year` AND createdStories.`month` = productKeys.`month`
+    LEFT JOIN
     (
-SELECT
-    t2.id,
-    t2.`name`,
-    YEAR ( t3.date ) AS YEAR,
-    MONTH ( t3.date ) AS MONTH,
-    t1.id AS story
-FROM
-    zt_story AS t1
-    LEFT JOIN zt_product AS t2 ON t1.product = t2.id
-    LEFT JOIN ( SELECT `objectID`, MAX( date ) AS date FROM zt_action WHERE `objectType` = 'story' AND action = 'linked2release' GROUP BY `objectID` ) AS t3 ON t1.id = t3.`objectID`
-WHERE
-    t1.deleted = '0'
-    AND t2.deleted = '0'
-    AND EXISTS ( SELECT 1 FROM zt_action WHERE `objectID` = t1.id AND `objectType` = 'story' AND action = 'linked2release' )
-UNION
-SELECT
-    t2.id,
-    t2.`name`,
-    YEAR ( t1.`closedDate` ) AS YEAR,
-    MONTH ( t1.`closedDate` ) AS MONTH,
-    t1.id AS story
-FROM
-    zt_story AS t1
-    LEFT JOIN zt_product AS t2 ON t1.product = t2.id
-WHERE
-    t1.deleted = '0'
-    AND t2.deleted = '0'
-    AND t1.status = 'closed'
-    AND t1.`closedReason` = 'done'
-    ) AS t1
-GROUP BY
-    t1.id,
-    t1.name,
-    t1.`YEAR`,
-    t1.`MONTH` order by id asc
-    ) AS t2 ON t1.id = t2.id
-    AND t3.`YEAR` = t2.`YEAR`
-    AND t3.`MONTH` = t2.`MONTH`
+        SELECT
+            t2.id,
+            t2.`name`,
+            CASE WHEN t1.closedReason = 'done' THEN YEAR(t1.closedDate) ELSE YEAR(t1.releasedDate) END AS `year`,
+            CASE WHEN t1.closedReason = 'done' THEN MONTH(t1.closedDate) ELSE MONTH(t1.releasedDate) END AS `month`,
+            COUNT(t1.id) AS count
+        FROM zt_story AS t1
+        LEFT JOIN zt_product AS t2 ON t1.product = t2.id
+        WHERE t1.deleted = '0'
+            AND t1.type = 'story'
+            AND t1.isParent = '0'
+            AND (t1.vision LIKE '%rnd%' OR t1.vision IS NULL)
+            AND t2.deleted = '0'
+            AND t2.shadow = '0'
+            AND (t1.stage != 'released' OR (t1.releasedDate IS NOT NULL AND t1.releasedDate > '0000-00-00 00:00:00'))
+            AND (
+                (t1.closedReason = 'done' AND t1.closedDate IS NOT NULL AND t1.closedDate > '0000-00-00 00:00:00')
+                OR (t1.stage = 'released' AND t1.closedReason != 'done' AND t1.releasedDate IS NOT NULL AND t1.releasedDate > '0000-00-00 00:00:00')
+            )
+        GROUP BY t2.id, t2.`name`, `year`, `month`
+    ) AS deliveredStories ON deliveredStories.id = productKeys.id AND deliveredStories.`year` = productKeys.`year` AND deliveredStories.`month` = productKeys.`month`
 ) AS t
 WHERE t.name IS NOT NULL
 EOT
@@ -8136,6 +8208,7 @@ WHERE
     AND t3.deleted = '0'
 GROUP BY
     t3.id,
+    t3.name,
     YEAR,
 MONTH
     ) AS t1 on t1.year = t3.year and t1.month = t3.month
@@ -8226,6 +8299,7 @@ EOT
         'title' => array('type' => 'text', 'name' => ''),
         'type'  => 'value'
     ),
+    'filters'   => array(),
     'stage'     => 'published',
     'builtin'   => '1'
 );

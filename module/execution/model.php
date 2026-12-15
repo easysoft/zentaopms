@@ -26,7 +26,11 @@ class executionModel extends model
     public function checkPriv(int $executionID): bool
     {
         if(commonModel::isTutorialMode()) return true;
-        return !empty($executionID) && ($this->app->user->admin || (strpos(",{$this->app->user->view->sprints},", ",{$executionID},") !== false));
+        if(empty($executionID)) return false;
+        if($this->app->user->admin || strpos(",{$this->app->user->view->sprints},", ",{$executionID},") !== false) return true;
+
+        $execution = $this->dao->select('isTpl,deleted')->from(TABLE_EXECUTION)->where('id')->eq($executionID)->filterTpl('skip')->fetch();
+        return !empty($execution) && empty($execution->deleted) && !empty($execution->isTpl);
     }
 
     /**
@@ -105,11 +109,11 @@ class executionModel extends model
         if($execution->type == 'kanban') $this->executionTao->setKanbanMenu();
 
         /* Check execution permission. */
-        $executions = $this->fetchPairs($execution->project, 'all');
+        $executions = $this->fetchPairs($execution->project, 'all', false);
         if(!$executionID && $this->session->execution) $executionID = $this->session->execution;
         if(!$executionID) $executionID = key($executions);
         $canAccess = !empty($executions) && isset($executions[$executionID]) && $this->checkPriv($executionID);
-        if($execution->multiple && !$execution->isTpl && !$canAccess) return $this->accessDenied();
+        if(!$execution->isTpl && !$canAccess) return $this->accessDenied();
         if(empty($executionID)) return;
 
         /* Replaces the iterated language with the stage. */
@@ -387,6 +391,13 @@ class executionModel extends model
     public function update(int $executionID, object $postData): array|false
     {
         $oldExecution = $this->dao->findById($executionID)->from(TABLE_EXECUTION)->fetch();
+        if(!$oldExecution)
+        {
+            dao::$errors['id'] = $this->lang->notFound;
+            return false;
+        }
+
+        if(!$this->checkProjectChangePriv($oldExecution, $postData)) return false;
 
         /* Judge workdays is legitimate. */
         $this->app->loadLang('project');
@@ -546,20 +557,29 @@ class executionModel extends model
      * 批量编辑执行。
      * Batch update executions.
      *
-     * @param  object $postData
+     * @param  array  $data
      * @access public
      * @return array|false
      */
-    public function batchUpdate(object $postData): array|false
+    public function batchUpdate(array $data): array|false
     {
         $this->loadModel('user');
         $this->loadModel('project');
         $this->app->loadLang('programplan');
 
         $allChanges    = array();
-        $oldExecutions = $this->getByIdList($postData->id);
-        $executions    = $this->buildBatchUpdateExecutions($postData, $oldExecutions);
+        $oldExecutions = $this->getByIdList(array_keys($data));
+        $executions    = $this->buildBatchUpdateExecutions($data, $oldExecutions);
         if(dao::isError()) return false;
+
+        /* 批量迁移项目时先校验所有执行，避免部分写入后再拒绝。
+         * Validate every project change before any batch write. */
+        foreach($executions as $executionID => $execution)
+        {
+            if(!$this->checkProjectChangePriv($oldExecutions[$executionID], $execution)) return false;
+        }
+
+        $this->dao->begin();
 
         /* Update burn before close execution. */
         $closedIdList = array();
@@ -568,6 +588,11 @@ class executionModel extends model
             if(isset($execution->status) and in_array($execution->status, array('done', 'closed', 'suspended'))) $closedIdList[$executionID] = $executionID;
         }
         $this->computeBurn($closedIdList);
+        if(dao::isError())
+        {
+            $this->dao->rollBack();
+            return false;
+        }
 
         foreach($executions as $executionID => $execution)
         {
@@ -609,13 +634,22 @@ class executionModel extends model
                 ->where('id')->eq($executionID)
                 ->exec();
 
-            if(dao::isError()) return false;
+            if(dao::isError())
+            {
+                $this->dao->rollBack();
+                return false;
+            }
 
             if(!empty($execution->project) and $oldExecution->project != $execution->project)
             {
                 $execution->parent = $execution->project;
                 $execution->path   = ",{$execution->project},{$executionID},";
-                $this->changeProject((int)$execution->project, $oldExecution->project, $executionID, isset($postData->syncStories[$executionID]) ? $postData->syncStories[$executionID] : 'no');
+                $this->changeProject((int)$execution->project, $oldExecution->project, $executionID, isset($data[$executionID]->syncStories) ? $data[$executionID]->syncStories : 'no');
+                if(dao::isError())
+                {
+                    $this->dao->rollBack();
+                    return false;
+                }
             }
 
             if(!empty($execution->attribute) && $oldExecution->attribute != $execution->attribute && $execution->attribute != 'mix')
@@ -642,12 +676,49 @@ class executionModel extends model
                 $changedAccounts[] = $owner;
             }
             if(!empty($changedAccounts)) $this->updateUserView($executionID, 'sprint', $changedAccounts);
+            if(dao::isError())
+            {
+                $this->dao->rollBack();
+                return false;
+            }
 
             $allChanges[$executionID] = common::createChanges($oldExecution, $execution);
         }
 
+        $this->dao->commit();
+
         $this->fixOrder();
         return $allChanges;
+    }
+
+    /**
+     * 检查当前用户是否可以修改执行所属项目。
+     * Check whether the current user can change the execution project.
+     *
+     * @param  object $oldExecution
+     * @param  object $execution
+     * @access private
+     * @return bool
+     */
+    private function checkProjectChangePriv(object $oldExecution, object $execution): bool
+    {
+        $oldProjectID = (int)$oldExecution->project;
+        $newProjectID = isset($execution->project) ? (int)$execution->project : $oldProjectID;
+        if($newProjectID == $oldProjectID) return true;
+
+        $projectModel = $this->loadModel('project');
+        $newProject   = $projectModel->getByID($newProjectID);
+        if(empty($newProject))
+        {
+            dao::$errors['project'] = sprintf($this->lang->execution->projectNotFound, $newProjectID);
+            return false;
+        }
+        if(!$projectModel->checkPriv($newProjectID))
+        {
+            dao::$errors['project'] = sprintf($this->lang->execution->projectAccessDenied, $newProjectID);
+            return false;
+        }
+        return true;
     }
 
     /**
@@ -1367,8 +1438,8 @@ class executionModel extends model
     }
 
     /**
-     * 获取泳道的最后更新日期。
-     * Get the last updated date of the lane.
+     * 获取泳道、泳道组顺序和任务看板泳道顺序的最后更新日期。
+     * Get the last updated date of lanes, lane group order and task kanban lane order.
      *
      * @param  int    $executionID
      * @access public
@@ -1376,7 +1447,29 @@ class executionModel extends model
      */
     public function getLaneMaxEditedTime(int $executionID): string|null
     {
-        return $this->dao->select("max(`lastEditedTime`) as `lastEditedTime`")->from(TABLE_KANBANLANE)->where('execution')->eq($executionID)->fetch('lastEditedTime');
+        $laneTime = $this->dao->select("MAX(`lastEditedTime`) AS `lastEditedTime`")
+            ->from(TABLE_KANBANLANE)
+            ->where('execution')->eq($executionID)
+            ->fetch('lastEditedTime');
+
+        $account   = (string)($this->app->user->account ?? '');
+        $orderTime = $this->dao->select('MAX(o.editedDate) AS `time`')
+            ->from(TABLE_KANBANGROUPORDER)->alias('o')
+            ->leftJoin(TABLE_KANBANREGION)->alias('g')->on('o.region = g.id')
+            ->where('o.account')->eq($account)
+            ->andWhere('g.kanban')->eq($executionID)
+            ->andWhere('g.space')->eq(0)
+            ->andWhere('g.deleted')->eq(0)
+            ->fetch('time');
+
+        $laneOrderTime = $this->dao->select('MAX(editedDate) AS `time`')
+            ->from(TABLE_KANBANLANEORDER)
+            ->where('account')->eq($account)
+            ->andWhere('execution')->eq($executionID)
+            ->fetch('time');
+
+        $times = array_filter(array($laneTime, $orderTime, $laneOrderTime), function($time) { return !empty($time); });
+        return $times ? max($times) : null;
     }
 
     /**
@@ -1492,14 +1585,15 @@ class executionModel extends model
      * @param  string|int  $param      skipParent|hasParentName
      * @param  string      $orderBy
      * @param  object|null $pager
+     * @param  array       $excludeIdList 需要过滤掉的执行ID列表。Execution id list to be excluded.
      * @access public
      * @return array
      */
-    public function getStatData(int $projectID = 0, string $browseType = 'undone', int $productID = 0, int $branch = 0, bool $withTasks = false, string|int $param = '', string $orderBy = 'id_asc', ?object $pager = null): array
+    public function getStatData(int $projectID = 0, string $browseType = 'undone', int $productID = 0, int $branch = 0, bool $withTasks = false, string|int $param = '', string $orderBy = 'id_asc', ?object $pager = null, array $excludeIdList = array()): array
     {
         if(commonModel::isTutorialMode()) return $this->loadModel('tutorial')->getExecutionStats($browseType);
 
-        $executions = $this->fetchExecutionList($projectID, $browseType, $productID, (int) $param, $orderBy, $pager);
+        $executions = $this->fetchExecutionList($projectID, $browseType, $productID, (int) $param, $orderBy, $pager, $excludeIdList);
         $executions = $this->batchProcessExecution($executions, $projectID, $productID, $withTasks, $param);
 
         return array_values($executions);
@@ -1593,10 +1687,11 @@ class executionModel extends model
      * @param  string      $orderBy
      * @param  int         $param
      * @param  object|null $pager
+     * @param  array       $excludeIdList 需要过滤掉的执行ID列表。Execution id list to be excluded.
      * @access public
      * @return array
      */
-    public function fetchExecutionList(int $projectID = 0, string $browseType = 'undone', int $productID = 0, int $param = 0, string $orderBy = 'id_asc', ?object $pager = null): array
+    public function fetchExecutionList(int $projectID = 0, string $browseType = 'undone', int $productID = 0, int $param = 0, string $orderBy = 'id_asc', ?object $pager = null, array $excludeIdList = array()): array
     {
         if(strpos($orderBy, 'nameCol') !== false) $orderBy = str_replace('nameCol', 'name', $orderBy);
         /* Construct the query SQL at search executions. */
@@ -1625,6 +1720,7 @@ class executionModel extends model
             ->beginIF($browseType == 'reviewedby')
             ->andWhere("FIND_IN_SET('{$this->app->user->account}', t1.`reviewedBy`)")
             ->fi()
+            ->beginIF($excludeIdList)->andWhere('t1.id')->notin($excludeIdList)->fi()
             ->orderBy($orderBy)
             ->page($pager, 't1.id')
             ->fetchAll('id', false);
@@ -2226,6 +2322,11 @@ class executionModel extends model
         if(commonModel::isTutorialMode()) return $this->loadModel('tutorial')->getExecution();
 
         $execution = $this->fetchByID($executionID);
+        if(!$execution)
+        {
+            $execution = $this->dao->findByID($executionID)->from(TABLE_EXECUTION)->filterTpl('skip')->fetch();
+            if(!empty($execution->isTpl)) dao::$filterTpl = 'never';
+        }
         if(!$execution) return false;
 
         /* Judge whether the execution is delayed. */
@@ -2922,7 +3023,7 @@ class executionModel extends model
         $this->dao->update(TABLE_BUILD)->set('project')->eq($newProjectID)->where('project')->eq($oldProjectID)->andWhere('execution')->eq($executionID)->exec();
         $this->dao->update(TABLE_BUG)->set('project')->eq($newProjectID)->where('project')->eq($oldProjectID)->andWhere('execution')->eq($executionID)->exec();
         $this->dao->update(TABLE_CASE)->set('project')->eq($newProjectID)->where('project')->eq($oldProjectID)->andWhere('execution')->eq($executionID)->exec();
-        $this->dao->update(TABLE_DOC)->set('project')->eq($newProjectID)->where('project')->eq($oldProjectID)->andWhere('execution')->eq($executionID)->exec();
+        $this->dao->update(TABLE_DOC)->set('project')->eq($newProjectID)->set('editedDate')->eq(helper::now())->where('project')->eq($oldProjectID)->andWhere('execution')->eq($executionID)->exec();
         $this->dao->update(TABLE_DOCLIB)->set('project')->eq($newProjectID)->where('project')->eq($oldProjectID)->andWhere('execution')->eq($executionID)->exec();
         $this->dao->update(TABLE_TASK)->set('project')->eq($newProjectID)->where('project')->eq($oldProjectID)->andWhere('execution')->eq($executionID)->exec();
         $this->dao->update(TABLE_TESTREPORT)->set('project')->eq($newProjectID)->where('project')->eq($oldProjectID)->andWhere('execution')->eq($executionID)->exec();
@@ -3338,19 +3439,22 @@ class executionModel extends model
      * Get team members.
      *
      * @param  int    $executionID
+     * @param  string $orderBy
      * @access public
      * @return array
      */
-    public function getTeamMembers(int $executionID): array
+    public function getTeamMembers(int $executionID, string $orderBy = ''): array
     {
         if(commonModel::isTutorialMode()) return $this->loadModel('tutorial')->getTeamMembers();
 
+        $orderBy = $this->executionTao->processTeamOrderBy($orderBy);
         return $this->dao->select("t1.*, t1.hours * t1.days AS `totalHours`, t2.id as `userID`, if(t2.deleted='0', t2.realname, t1.account) as realname")->from(TABLE_TEAM)->alias('t1')
             ->leftJoin(TABLE_USER)->alias('t2')->on('t1.account = t2.account')
             ->where('t1.root')->eq((int)$executionID)
             ->andWhere('t1.type')->eq('execution')
             ->andWhere('t2.deleted')->eq('0')
             ->beginIF($this->config->vision)->andWhere("CONCAT(',', t2.visions, ',')")->like("%,{$this->config->vision},%")->fi()
+            ->beginIF($orderBy)->orderBy($orderBy)->fi()
             ->fetchAll('account');
     }
 
@@ -3518,7 +3622,9 @@ class executionModel extends model
         {
             if(isset($oldJoin[$member->account])) continue;
 
-            $accountList[]   = $member->account;
+            $oldJoin[$member->account] = $member->join;
+            $accountList[]             = $member->account;
+
             $member->root = $projectID;
             $member->type = $projectType;
             $this->dao->insert(TABLE_TEAM)->data($member)->exec();
@@ -3577,6 +3683,46 @@ class executionModel extends model
 
         $linkedProducts = $this->loadModel('product')->getProductPairsByProject($execution->id);
         if(!empty($linkedProducts)) $this->user->updateUserView(array_keys($linkedProducts), 'product', array($account));
+    }
+
+    #region
+    #
+    # 设计说明：
+    #   目标：为执行团队成员列表提供批量移除能力，遇错即返回 false。
+    #
+    # 输入：$executionID(int) 执行 ID；$accounts(array) 待移除账号集合（允许含空值）。
+    #
+    # 处理流程：参考 unlinkMember，批量移除执行团队成员，并更新移除的成员的执行权限。
+    #    基本逻辑：1. 在zt_team表中删除传入项目团队成员(accounts为用户名数组)。 2. 更新移除成员项目访问权限。
+    #
+    # 返回：
+    #   - dao 出错：返回 false。
+    #region
+    /**
+     * 批量移除执行团队成员。
+     * Batch unlink execution team members.
+     *
+     * @param  int    $executionID
+     * @param  array  $accounts
+     * @access public
+     * @return bool
+     */
+    public function batchUnlinkMembers(int $executionID, array $accounts): bool
+    {
+        if(empty($accounts)) return true;
+
+        /* Batch remove the user from the execution team members. */
+        $execution = $this->getByID($executionID);
+        $type   = strpos(',stage,sprint,kanban,', ",$execution->type,") !== false ? 'execution' : $execution->type;
+        $this->dao->delete()->from(TABLE_TEAM)->where('root')->eq($executionID)->andWhere('type')->eq($type)->andWhere('account')->in($accounts)->exec();
+
+        /* Update the user's execution permission. */
+        $this->updateUserView($executionID, 'sprint', $accounts);
+
+        $linkedProducts = $this->loadModel('product')->getProductPairsByProject($execution->id);
+        if(!empty($linkedProducts)) $this->loadModel('user')->updateUserView(array_keys($linkedProducts), 'product', $accounts);
+
+        return !dao::isError();
     }
 
     /**
@@ -4113,7 +4259,7 @@ class executionModel extends model
             $taskSum ++;
         }
 
-        return sprintf($this->lang->execution->taskSummary, $taskSum, $summations['wait'], $summations['doing'], round($totalEstimate, 1), round($totalConsumed, 1), round($totalLeft, 1));
+        return sprintf($this->lang->execution->taskSummary, $taskSum, $summations['wait'], $summations['doing'], helper::formatEffort($totalEstimate, 'long'), helper::formatEffort($totalConsumed, 'long'), helper::formatEffort($totalLeft, 'long'));
     }
 
     /**
@@ -4128,6 +4274,10 @@ class executionModel extends model
     public static function isClickable(object $execution, string $action): bool
     {
         if(!empty($execution->frozen) && in_array($action, array('edit', 'createChildStage', 'delete', 'putoff'))) return false;
+
+        /* 执行关闭后禁止修改时，编辑按钮不可用：执行列表/项目执行列表置灰，详情页隐藏。 */
+        if($action == 'edit' && !commonModel::canModify('execution', $execution)) return false;
+
         if($action == 'createChildStage') return commonModel::hasPriv('programplan', 'create') && $execution->type == 'stage';
         if($action == 'createTask')  return commonModel::hasPriv('task', 'create') && commonModel::hasPriv('execution', 'create') && empty($execution->isParent);
         if($action == 'edit') return isset($execution->projectModel) && in_array($execution->projectModel, array('waterfall', 'waterfallplus', 'ipd')) ? commonModel::hasPriv('programplan', 'edit') : commonModel::hasPriv('execution', 'edit');
@@ -4819,6 +4969,34 @@ class executionModel extends model
     }
 
     /**
+     * 人天模式下把燃尽图曲线的小时数换成天数，故事点不换。
+     * Convert burn chart hour series to man-days. Story-point series stay unchanged.
+     *
+     * @param  array  $chartData
+     * @param  string $burnBy     left|estimate|storyPoint
+     * @access public
+     * @return array
+     */
+    public function formatBurnChartData(array $chartData, string $burnBy = 'left'): array
+    {
+        if(!helper::isEffortDay() || $burnBy == 'storyPoint') return $chartData;
+
+        $workhours = !empty($this->config->execution->defaultWorkhours) ? (float)$this->config->execution->defaultWorkhours : 8.0;
+        if($workhours <= 0) return $chartData;
+
+        foreach(array('burnLine', 'baseLine', 'delayLine') as $key)
+        {
+            if(empty($chartData[$key]) || !is_array($chartData[$key])) continue;
+            foreach($chartData[$key] as $index => $value)
+            {
+                if(empty($value) || !is_numeric($value)) continue;
+                $chartData[$key][$index] = (float)helper::formatHours((float)$value / $workhours);
+            }
+        }
+        return $chartData;
+    }
+
+    /**
      * 在树状图中填充任务。
      * Fill tasks in tree.
      * @param  object $tree
@@ -5163,9 +5341,6 @@ class executionModel extends model
             }
         }
 
-        $canCreateChildStage = commonModel::hasPriv('programplan', 'create');
-        $canCreateTask       = commonModel::hasPriv('task', 'create');
-        $canEditStage        = commonModel::hasPriv('programplan', 'edit');
         foreach($executionList as $execution)
         {
             $execution->rawID       = $execution->id;
@@ -5182,32 +5357,23 @@ class executionModel extends model
             if(isset($this->config->project->execution->dtable->actionsRule[$execution->projectModel]))
             {
                 $canModify = common::canModify('execution', $execution);
-                $isStage   = in_array($execution->projectModel, array('waterfall', 'waterfallplus', 'ipd'));
                 foreach($this->config->project->execution->dtable->actionsRule[$execution->projectModel] as $actionKey)
                 {
-                    $action  = array();
-                    $actions = explode('|', $actionKey);
-                    foreach($actions as $actionName)
+                    /* 数组形式代表下拉菜单分组。 */
+                    if(is_array($actionKey))
                     {
-                        if(!$canModify && !in_array($actionName, array('edit', 'delete', 'activate'))) continue;
-                        if($actionName == 'createChildStage' && !$canCreateChildStage) continue;
-                        if($actionName == 'createTask' && !$canCreateTask)  continue;
-                        if($actionName == 'edit' && $isStage && !$canEditStage) continue;
-                        if($actionName == 'edit' && !$isStage && !commonModel::hasPriv('execution', 'edit')) continue;
-                        if(!in_array($actionName, array('createTask', 'createChildStage', 'edit')) && !commonModel::hasPriv('execution', $actionName)) continue;
-
-                        $action = array('name' => $actionName, 'disabled' => $this->isClickable($execution, $actionName) ? false : true);
-
-                        if($actionName == 'createChildStage' && $action['disabled'] && $execution->type != 'stage') $action['hint'] = $this->lang->programplan->error->notStage;
-                        if(!$action['disabled']) break;
-                        if($actionName == 'close' && $execution->status != 'closed') break;
-                        if(!empty($execution->frozen) && in_array($actionName, array('edit', 'createChildStage', 'delete', 'putoff'))) $action['hint'] = sprintf($this->lang->execution->stageFrozenTip, $this->lang->execution->$actionName);
+                        $group = array('name' => 'more', 'items' => array());
+                        foreach($actionKey as $subKey)
+                        {
+                            $item = $this->buildExecutionAction($execution, $subKey, $flowActionConditions, $canModify);
+                            if(!empty($item)) $group['items'][] = $item;
+                        }
+                        if(!empty($group['items'])) $execution->actions[] = $group;
                     }
-
-                    if(!empty($action))
+                    else
                     {
-                        if(!empty($flowActionConditions[$execution->workflowGroup][$action['name']]) && !$action['disabled']) $action['disabled'] = !$this->flow->checkConditions($flowActionConditions[$execution->workflowGroup][$action['name']], $execution);
-                        $execution->actions[] = $action;
+                        $action = $this->buildExecutionAction($execution, $actionKey, $flowActionConditions, $canModify);
+                        if(!empty($action)) $execution->actions[] = $action;
                     }
                 }
             }
@@ -5238,6 +5404,54 @@ class executionModel extends model
             if(isset($cols['deliverable'])) $rows = $this->loadModel('project')->countDeliverable($rows, 'execution');
         }
         return $rows;
+    }
+
+    /**
+     * 构造执行列表中的单个操作按钮数据。
+     * Build a single action data for the execution list.
+     *
+     * @param  object $execution
+     * @param  string $actionKey
+     * @param  array  $flowActionConditions
+     * @param  bool   $canModify
+     * @access public
+     * @return array
+     */
+    public function buildExecutionAction(object $execution, string $actionKey, array $flowActionConditions, bool $canModify = false): array
+    {
+        $isStage         = in_array($execution->projectModel, array('waterfall', 'waterfallplus', 'ipd'));
+        $readonlyActions = array('edit', 'createTask', 'createChildStage');
+
+        static $canCreateChildStage, $canCreateTask, $canEditStage, $canEditExecution;
+        if($canCreateChildStage === null) $canCreateChildStage = commonModel::hasPriv('programplan', 'create');
+        if($canCreateTask === null)       $canCreateTask       = commonModel::hasPriv('task', 'create');
+        if($canEditStage === null)        $canEditStage        = commonModel::hasPriv('programplan', 'edit');
+        if($canEditExecution === null)    $canEditExecution    = commonModel::hasPriv('execution', 'edit');
+
+        $action = array();
+        foreach(explode('|', $actionKey) as $actionName)
+        {
+            $isReadonlyAction = !$canModify && in_array($actionName, $readonlyActions);
+            if(!$canModify && !$isReadonlyAction && !in_array($actionName, array('delete', 'activate', 'gantt'))) continue;
+            if($actionName == 'createChildStage' && !$canCreateChildStage) continue;
+            if($actionName == 'createTask' && !$canCreateTask)  continue;
+            if($actionName == 'edit' && $isStage && !$canEditStage) continue;
+            if($actionName == 'edit' && !$isStage && !$canEditExecution) continue;
+            if(!in_array($actionName, array('createTask', 'createChildStage', 'edit')) && !commonModel::hasPriv('execution', $actionName)) continue;
+
+            $action = array('name' => $actionName, 'disabled' => $this->isClickable($execution, $actionName) ? false : true);
+            if($isReadonlyAction) $action['disabled'] = true;
+
+            if($actionName == 'createChildStage' && $action['disabled'] && $execution->type != 'stage') $action['hint'] = $this->lang->programplan->error->notStage;
+            if(!$action['disabled']) break;
+            if($actionName == 'close' && $execution->status != 'closed') break;
+            if(!empty($execution->frozen) && in_array($actionName, array('edit', 'createChildStage', 'delete', 'putoff'))) $action['hint'] = sprintf($this->lang->execution->stageFrozenTip, $this->lang->execution->$actionName);
+            if($isReadonlyAction) $action['hint'] = $this->lang->execution->errorReadonly;
+        }
+
+        if(empty($action)) return $action;
+        if(!empty($flowActionConditions[$execution->workflowGroup][$action['name']]) && !$action['disabled']) $action['disabled'] = !$this->flow->checkConditions($flowActionConditions[$execution->workflowGroup][$action['name']], $execution);
+        return $action;
     }
 
     /**

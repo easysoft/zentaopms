@@ -42,6 +42,20 @@ class aiAgentMenu extends wg
         $menuItems = array_map(function($prompt) use ($isFormPage, $objectID, $app, $formModule, $formMethod)
         {
             $itemProps = ['text' => $prompt->name];
+            if(($prompt->type ?? '') === 'coding')
+            {
+                $itemProps['trailing'] = array
+                (
+                    'component' => 'span',
+                    'className' => 'label size-sm primary-pale',
+                    'children'  => $app->lang->ai->prompts->typeList['coding']
+                );
+                if($app->config->edition === 'open')
+                {
+                    $itemProps['disabled']   = true;
+                    return $itemProps;
+                }
+            }
 
             if($isFormPage)
             {

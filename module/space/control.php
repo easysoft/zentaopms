@@ -94,6 +94,10 @@ class space extends control
      */
     public function create()
     {
+        $serverHeath = $this->loadModel('gitfox')->checkHealth();
+        if(!$serverHeath) return $this->locate($this->createLink('gitfox', "installGitFox"));
+        if($serverHeath == 'upgrade') return $this->locate($this->createLink('gitfox', 'upgradeGitFox'));
+
         $this->space->setMenu();
         if($_POST)
         {
@@ -652,6 +656,8 @@ class space extends control
     public function importGroup(int $spaceID)
     {
         $this->loadModel('group');
+        if(!$this->space->canAccess($spaceID)) return $this->sendError($this->lang->error->accessDenied);
+
         if(!empty($_POST))
         {
             if(!$this->post->sourceSpace)
@@ -663,12 +669,20 @@ class space extends control
                 return $this->sendError(array('sourceGroup' => sprintf($this->lang->error->notempty, $this->lang->space->sourceGroup)));
             }
 
+            $sourceSpace = (int)$this->post->sourceSpace;
+            $sourceGroup = (int)$this->post->sourceGroup;
+            $group       = $this->group->getById($sourceGroup);
+            if(empty($group) || empty($group->devopsSpace) || (int)$group->devopsSpace !== $sourceSpace || !$this->space->canAccess($sourceSpace))
+            {
+                return $this->sendError($this->lang->error->accessDenied);
+            }
+
             $this->lang->space->name = $this->lang->group->name;
             $newGroup = form::data($this->config->group->form->copy)
                 ->add('devopsSpace', $spaceID)
                 ->get();
 
-            $this->group->copy((int)$this->post->sourceGroup, $newGroup, array('copyPriv', 'copyUser'));
+            $this->group->copy($sourceGroup, $newGroup, array('copyPriv', 'copyUser'));
 
             if(dao::isError()) return $this->sendError(dao::getError());
             return $this->sendSuccess(array('load' => true));
@@ -689,6 +703,8 @@ class space extends control
      */
     public function ajaxGetGroupsBySpace(int $spaceID)
     {
+        if(!$this->space->canAccess($spaceID)) return print(json_encode(array()));
+
         $groups = $this->loadModel('group')->getList(0, $spaceID);
 
         $groupList = array();
@@ -708,6 +724,8 @@ class space extends control
     public function ajaxGetGroupByID(int $groupID)
     {
         $group = $this->loadModel('group')->getById($groupID);
+        if(empty($group) || empty($group->devopsSpace) || !$this->space->canAccess((int)$group->devopsSpace)) return print(json_encode(null));
+
         echo json_encode($group);
     }
 }

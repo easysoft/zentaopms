@@ -5,7 +5,7 @@
 
 title=测试 kanbanModel::importObject();
 timeout=0
-cid=16948
+cid=0
 
 - 执行kanban模块的importObjectTest方法，参数是1, 1, 1, 1, 'productplan', $param1 属性cards @,2,3,4,
 - 执行kanban模块的importObjectTest方法，参数是2, 2, 2, 5, 'release', $param2 属性cards @,5,6,7,
@@ -13,12 +13,57 @@ cid=16948
 - 执行kanban模块的importObjectTest方法，参数是4, 4, 4, 13, 'build', $param4 属性cards @,11,12,13,
 - 执行kanban模块的importObjectTest方法，参数是5, 5, 5, 17, 'task', $emptyParam 属性cards @,,
 - 执行kanban模块的importObjectTest方法，参数是1, 1, 1, 1, 'task', $param6 属性cards @,14,2,3,4,
-- 执行kanban模块的importObjectTest方法，参数是2, 2, 2, 5, 'story', $param7 属性cards @,15,16,17,18,19,20,21,22,5,6,7,
+- 执行kanban模块的importObjectTest方法，参数是2, 2, 2, 5, 'story', $param7 属性cards @,,5,6,7,
+- 无目标看板权限时拒绝导入 @0
+- 拒绝导入后看板单元格数量不变 @0
 
 */
 
 include dirname(__FILE__, 5) . '/test/lib/init.php';
 include dirname(__FILE__, 2) . '/lib/model.class.php';
+
+$space = zenData('kanbanspace');
+$space->id->range('1-5');
+$space->type->range('private');
+$space->owner->range('admin');
+$space->team->range(',admin');
+$space->deleted->range('0');
+$space->gen(5);
+
+$kanban = zenData('kanban');
+$kanban->id->range('1-5');
+$kanban->space->range('1-5');
+$kanban->owner->range('admin');
+$kanban->team->range(',admin');
+$kanban->deleted->range('0');
+$kanban->gen(5);
+
+$region = zenData('kanbanregion');
+$region->id->range('1-5');
+$region->kanban->range('1-5');
+$region->deleted->range('0');
+$region->gen(5);
+
+$group = zenData('kanbangroup');
+$group->id->range('1-5');
+$group->kanban->range('1-5');
+$group->region->range('1-5');
+$group->gen(5);
+
+$lane = zenData('kanbanlane');
+$lane->id->range('1-5');
+$lane->region->range('1-5');
+$lane->group->range('1-5');
+$lane->deleted->range('0');
+$lane->gen(5);
+
+$column = zenData('kanbancolumn');
+$column->id->range('1,5,9,13,17');
+$column->region->range('1-5');
+$column->group->range('1-5');
+$column->deleted->range('0');
+$column->archived->range('0');
+$column->gen(5);
 
 $table = zenData('kanbancard');
 $table->id->range('1-100');
@@ -78,4 +123,12 @@ r($kanban->importObjectTest(1, 1, 1, 1, 'task', $param6)) && p('cards', '|') && 
 // 测试用例7：大量对象导入测试（边界测试）
 $manyObjects = array('101', '102', '103', '104', '105', '106', '107', '108');
 $param7 = array('storys' => $manyObjects, 'targetLane' => '2');
-r($kanban->importObjectTest(2, 2, 2, 5, 'story', $param7)) && p('cards', '|') && e(',15,16,17,18,19,20,21,22,5,6,7,');
+r($kanban->importObjectTest(2, 2, 2, 5, 'story', $param7)) && p('cards', '|') && e(',,5,6,7,');
+
+su('user1');
+$tester->app->user->admin = false;
+$param8 = array('tasks' => array('14'), 'targetLane' => '1');
+$cellCount = (int)$tester->dao->select('COUNT(1) AS count')->from(TABLE_KANBANCELL)->where('kanban')->eq(1)->fetch('count');
+r($kanban->importObjectTest(1, 1, 1, 1, 'task', $param8)) && p() && e('0');
+$cellCountAfter = (int)$tester->dao->select('COUNT(1) AS count')->from(TABLE_KANBANCELL)->where('kanban')->eq(1)->fetch('count');
+r($cellCountAfter - $cellCount) && p() && e('0');

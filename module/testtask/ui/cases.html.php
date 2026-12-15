@@ -187,6 +187,8 @@ $runs = array_map(
     $runs
 );
 
+$canSort = $canBeChanged && strpos($orderBy, 'order_asc') !== false;
+
 dtable
 (
     set::customCols(true),
@@ -194,6 +196,10 @@ dtable
     set::nested(true),
     set::cols($cols),
     set::data($runs),
+    set::plugins(array('sortable')),
+    set::sortable($canSort),
+    set::onSortEnd($canSort ? jsRaw('window.onSortEnd') : null),
+    set::canSortTo($canSort ? jsRaw('window.canSortTo') : null),
     set::orderBy($orderBy),
     set::sortLink(createLink('testtask', 'cases', "taskID={$task->id}&browseType={$browseType}&param={$param}&order={name}_{sortType}&recTotal={$pager->recTotal}&recPerPage={$pager->recPerPage}&pageID={$pager->pageID}")),
     set::checkable($canBatchAction),

@@ -50,7 +50,7 @@ class user extends control
      */
     public function todo(int $userID, string $type = 'today', string $status = 'all', string $orderBy = 'date,status,begin', int $recTotal = 0, int $recPerPage = 20, int $pageID = 1)
     {
-        $user = $this->user->getById($userID, 'id');
+        $user = $this->user->getById($userID, 'id', 'id,account,deleted');
         if(empty($user)) return $this->send(array('result' => 'fail', 'load' => array('alert' => $this->lang->notFound, 'locate' => $this->createLink('my', 'team'))));
         if($user->deleted) return $this->send(array('result' => 'fail', 'load' => array('alert' => $this->lang->user->noticeHasDeleted, 'locate' => array('back' => true))));
 
@@ -476,13 +476,14 @@ class user extends control
         {
             if($this->app->apiVersion == 'v2')
             {
-                $_POST['password1']        = md5($_POST['password']);
-                $_POST['password2']        = md5($_POST['password']);
-                $_POST['passwordLength']   = strlen($_POST['password']);
+                $password                  = isset($_POST['password']) ? trim((string)$_POST['password']) : '';
+                $_POST['password1']        = md5($password);
+                $_POST['password2']        = md5($password);
+                $_POST['passwordLength']   = strlen($password);
                 $_POST['passwordStrength'] = 2;
-                $_POST['passwordPlain']    = $_POST['password'];
+                $_POST['passwordPlain']    = $password;
                 $_POST['verifyPassword']   = 'PASSWORD';
-                $this->post->passwordPlain = $_POST['password'];
+                $this->post->passwordPlain = $password;
             }
 
             $user = form::data($this->config->user->form->create)
@@ -566,11 +567,13 @@ class user extends control
         {
             if($this->app->apiVersion == 'v2')
             {
-                $_POST['password1']        = isset($_POST['password']) ? md5($_POST['password']) : '';
-                $_POST['password2']        = isset($_POST['password']) ? md5($_POST['password']) : '';
-                $_POST['passwordLength']   = isset($_POST['password']) ? strlen($_POST['password']) : 0;
+                $hasPassword               = isset($_POST['password']);
+                $password                  = $hasPassword ? trim((string)$_POST['password']) : '';
+                $_POST['password1']        = $hasPassword ? md5($password) : '';
+                $_POST['password2']        = $hasPassword ? md5($password) : '';
+                $_POST['passwordLength']   = strlen($password);
                 $_POST['passwordStrength'] = 2;
-                $_POST['passwordPlain']    = isset($_POST['password']) ? $_POST['password'] : '';
+                $_POST['passwordPlain']    = $password;
                 $this->post->passwordPlain = $_POST['passwordPlain'];
             }
 
@@ -616,9 +619,11 @@ class user extends control
         {
             $users = form::batchData($this->config->user->form->batchEdit)->get();
 
-            $this->user->batchUpdate($users, $this->post->verifyPassword);
+            $userIdList = is_array($this->session->batchEditUserIdList) ? $this->session->batchEditUserIdList : [];
+            $this->user->batchUpdate($users, $this->post->verifyPassword, $userIdList);
             if(dao::isError()) return $this->send(array('result' => 'fail', 'message' => dao::getError()));
 
+            $this->session->set('batchEditUserIdList', []);
             $locate = $this->session->userList ? $this->session->userList : $this->createLink('company', 'browse', "deptID={$deptID}&browseType={$type}");
             return $this->send(array('result' => 'success', 'message' => $this->lang->saveSuccess, 'load' => $locate));
         }
@@ -631,10 +636,13 @@ class user extends control
 
         $this->userZen->prepareCustomFields('batchEdit', 'edit');
 
+        $users = $this->user->getListByIdList($this->post->userIdList);
+        $this->session->set('batchEditUserIdList', array_keys($users));
+
         $this->view->title     = $this->lang->user->batchEdit;
         $this->view->companies = $this->loadModel('company')->getOutsideCompanies();
         $this->view->depts     = $this->loadModel('dept')->getOptionMenu();
-        $this->view->users     = $this->user->getListByIdList($this->post->userIdList);
+        $this->view->users     = $users;
         $this->view->rand      = updateSessionRandom();
         $this->view->visions   = getVisions();
         $this->view->type      = $type;
@@ -831,7 +839,7 @@ class user extends control
         helper::setcookie('tab', '', time() - 3600);
         helper::setcookie('logout', '1', 0);
 
-        $_SESSION = array();    // Clear session in roadrunner.
+        $_SESSION = array();    // Clear session before rebuilding identity.
         session_destroy();
 
         if($this->app->getViewType() == 'json') return $this->send(array('status' => 'success'));
@@ -1047,14 +1055,18 @@ class user extends control
      */
     public function ajaxGetOldContactUsers(int $contactListID, string $dropdownName = 'mailto')
     {
-        $list = $contactListID ? $this->user->getContactListByID($contactListID) : '';
-        $attr = $dropdownName == 'mailto' ? "data-placeholder='{$this->lang->chooseUsersToMail}' data-drop-direction='bottom'" : '';
+        $contacts = '';
+        if($contactListID)
+        {
+            $list = $this->user->getContactListByID($contactListID);
+            if($list && ($list->account == $this->app->user->account || $list->public)) $contacts = $list->userList;
+        }
 
-        $users = $this->user->getPairs('devfirst|nodeleted|noclosed', $list ? $list->userList : '', $this->config->maxCount);
+        $attr  = $dropdownName == 'mailto' ? "data-placeholder='{$this->lang->chooseUsersToMail}' data-drop-direction='bottom'" : '';
+        $users = $this->user->getPairs('devfirst|nodeleted|noclosed', $contacts, $this->config->maxCount);
         if(isset($this->config->user->moreLink)) $this->config->moreLinks[$dropdownName . "[]"] = $this->config->user->moreLink;
 
-        $defaultUsers = empty($contactListID) ? '' : $list->userList;
-        return print(html::select($dropdownName . "[]", $users, $defaultUsers, "class='form-control chosen' multiple $attr"));
+        return print(html::select($dropdownName . "[]", $users, $contacts, "class='form-control chosen' multiple $attr"));
     }
 
     /**
@@ -1070,7 +1082,7 @@ class user extends control
         if(!$contactListID) return $this->send(array());
 
         $list = $this->user->getContactListByID($contactListID);
-        if(!$list) return $this->send(array());
+        if(!$list || ($list->account != $this->app->user->account && !$list->public)) return $this->send(array());
 
         $accountList = array_filter(array_unique(explode(',', $list->userList)));
         if(!$accountList) return $this->send(array());

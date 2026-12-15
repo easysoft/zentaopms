@@ -12,8 +12,8 @@ cid=18493
 - 获取处理title之前的需求title第6条的title属性 @软件需求6
 - 获取处理title之后的需求列表数量 @2
 - 获取处理title之后的需求列表数量 @2
-- 获取处理title之后的需求title属性2 @2:软件需求2 (优先级:2,预计工时:2.00)
-- 获取处理title之后的需求title属性6 @6:软件需求6 (优先级:2,预计工时:2.00)
+- 获取处理title之后的需求title属性2 @2:软件需求2 (优先级:2,预计小时:2.00)
+- 获取处理title之后的需求title属性6 @6:软件需求6 (优先级:2,预计小时:2.00)
 
 */
 include dirname(__FILE__, 5) . '/test/lib/init.php';
@@ -39,5 +39,5 @@ r($stories1)              && p('2:title') && e('软件需求2');                
 r($stories2)              && p('6:title') && e('软件需求6');                            // 获取处理title之前的需求title
 r(count($formatStories1)) && p()          && e('2');                                    // 获取处理title之后的需求列表数量
 r(count($formatStories2)) && p()          && e('2');                                    // 获取处理title之后的需求列表数量
-r($formatStories1)        && p('2', '|')  && e('2:软件需求2 (优先级:2,预计工时:2.00)'); // 获取处理title之后的需求title
-r($formatStories2)        && p('6', '|')  && e('6:软件需求6 (优先级:2,预计工时:2.00)'); // 获取处理title之后的需求title
+r($formatStories1)        && p('2', '|')  && e('2:软件需求2 (优先级:2,预计小时:2.00)'); // 获取处理title之后的需求title
+r($formatStories2)        && p('6', '|')  && e('6:软件需求6 (优先级:2,预计小时:2.00)'); // 获取处理title之后的需求title

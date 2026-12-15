@@ -533,6 +533,9 @@ class metricZen extends metric
      */
     protected function completeMissingRecords($records, $metric)
     {
+        /* 无日期类型的度量按采集时间区分记录，不能合并为当天的一条记录。*/
+        if($metric->dateType == 'nodate') return $records;
+
         $now          = helper::now();
         $dateValues   = $this->metric->parseDateStr($now);
         $dateType     = $metric->dateType;
@@ -596,8 +599,7 @@ class metricZen extends metric
         {
             $this->loadModel('bi');
             $sql = $statement->get();
-            $dbh = $this->app->loadDriver('duckdb');
-            $rows = $dbh->query($sql)->fetchAll();
+            $rows = $this->bi->queryWithDriver('duckdb', $sql, true);
             foreach($rows as $row)
             {
                 foreach($calcList as $calc)
@@ -671,6 +673,14 @@ class metricZen extends metric
 
         $isOldMetric = $this->metric->isOldMetric($metric);
         $unit = $isOldMetric ? $metric->oldUnit : zget($this->lang->metric->unitList, $metric->unit);
+
+        /* 人天模式下，工时类度量项的名称、简称按人天展示。 */
+        $isEffortUnit = $this->metric->isEffortUnitMetric($metric);
+        if($isEffortUnit)
+        {
+            $this->metric->processEffortUnitText($metric);
+            $unit = $this->lang->metric->unitList['manday'];
+        }
 
         $legendBasic = array();
         if(strpos($fields, 'scope') !== false)      $legendBasic['scope']       = array('name' => $this->lang->metric->scope, 'text' => zget($this->lang->metric->scopeList, $metric->scope));
@@ -826,7 +836,7 @@ class metricZen extends metric
         $this->app->loadLang('custom');
         $key = zget($this->config->custom, 'hourPoint', '0');
 
-        $this->lang->metric->unitList['measure'] = $this->lang->custom->conceptOptions->hourPoint[$key];
+        $this->lang->metric->unitList['measure'] = zget($this->lang->custom->conceptOptions->hourPoint, $key, $this->lang->custom->conceptOptions->hourPoint['0']);
     }
 
     /**

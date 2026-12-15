@@ -1,0 +1,52 @@
+#columnPresetColor {
+    row-gap: 8px;
+}
+#columnPresetColor > .check-btn {
+    flex: 0 0 27px;
+}
+#columnPresetColor > .check-btn > label {
+    width: 20px;
+    height: 20px;
+    margin-right: 0;
+    color: #666;
+    --tw-ring-color: var(--color-gray-300);
+}
+#columnPresetColor > .check-btn > input:checked + label {
+    --tw-ring-color: var(--color-primary-400);
+}
+#columnCustomColorPicker .color-input {
+    width: 20px;
+    height: 20px;
+    padding: 0;
+}
+#columnCustomColorPicker .color-input::before {
+    opacity: 0;
+}
+#columnCustomColorPicker .color-input > label,
+#columnCustomColorPicker .color-input > input {
+    width: 20px;
+    height: 20px;
+}
+#columnCustomColorPicker .color-input > label::before {
+    --tw-ring-inset: ;
+    --tw-ring-color: var(--color-gray-300);
+    box-shadow: 0 0 0 1px var(--tw-ring-color);
+}
+#columnCustomColorPicker .color-input > label {
+    position: relative;
+}
+#columnCustomColorPicker .color-input > label::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    width: 20px;
+    height: 20px;
+    margin: 2px;
+    border-radius: 50%;
+    background: var(--state-color);
+    opacity: 0;
+    transition: opacity .2s;
+}
+#columnCustomColorPicker .color-input:hover > label::after {
+    opacity: 1;
+}

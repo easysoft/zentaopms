@@ -60,6 +60,20 @@ $lang->group->copyOptions['copyPriv'] = '複製權限';
 $lang->group->copyOptions['copyUser'] = '複製用戶';
 
 $lang->group->versions['']           = '修改歷史';
+$lang->group->versions['23.0']       = '禪道23.0';
+$lang->group->versions['22.7']       = '禪道22.7';
+$lang->group->versions['22.6']       = '禪道22.6';
+$lang->group->versions['22.5']       = '禪道22.5';
+$lang->group->versions['22.4']       = '禪道22.4';
+$lang->group->versions['22.3']       = '禪道22.3';
+$lang->group->versions['22.2']       = '禪道22.2';
+$lang->group->versions['22.0']       = '禪道22.0';
+$lang->group->versions['22.0.beta']  = '禪道22.0.beta';
+$lang->group->versions['21.7.6']     = '禪道21.7.6';
+$lang->group->versions['21.7.3']     = '禪道21.7.3';
+$lang->group->versions['21.7.1']     = '禪道21.7.1';
+$lang->group->versions['21.6.beta']  = '禪道21.6.beta';
+$lang->group->versions['21.4']       = '禪道21.4';
 $lang->group->versions['16_5_beta1'] = '禪道16.5.beta1';
 $lang->group->versions['16_4']       = '禪道16.4';
 $lang->group->versions['16_3']       = '禪道16.3';
@@ -123,5 +137,8 @@ $lang->group->versions['1_3']        = '禪道1.3';
 $lang->group->versions['1_2']        = '禪道1.2';
 $lang->group->versions['1_1']        = '禪道1.1';
 $lang->group->versions['1_0_1']      = '禪道1.0.1';
+
+if(!isset($lang->group->package)) $lang->group->package = new stdClass();
+$lang->group->package->syslog = '日誌';
 
 include (dirname(__FILE__) . '/resource.php');

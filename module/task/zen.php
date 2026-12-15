@@ -229,8 +229,6 @@ class taskZen extends task
         {
             if(!empty($execution) && $execution->type == 'stage' && strpos('estStarted,deadline', $field) !== false) continue;
             $customFields[$field] = $this->lang->task->$field;
-
-            if($this->app->getClientLang() == 'en' && $field == 'record') $customFields['record'] = $this->lang->task->consumedAB;
         }
         $this->view->customFields = $customFields;
         $this->view->showFields   = $this->config->task->custom->batchEditFields;
@@ -282,12 +280,16 @@ class taskZen extends task
         $manageLinkList['project']   = common::hasPriv('project', 'manageMembers') ? $this->createLink('project', 'manageMembers', "projectID={projectID}") : '';
         $manageLinkList['execution'] = common::hasPriv('execution', 'manageMembers') ? $this->createLink('execution', 'manageMembers', "executionID={executionID}") : '';
 
+        $users = $mailtoUsers = $this->loadModel('user')->getPairs('nodeleted');
+        unset($mailtoUsers['closed']);
+
         /* Assign. */
         $this->view->executionID        = $executionID;
         $this->view->tasks              = $tasks;
         $this->view->teams              = $this->task->getTeamMembersByIdList($this->post->taskIdList);
         $this->view->executionTeams     = $executionTeams;
-        $this->view->users              = $this->loadModel('user')->getPairs('nodeleted');
+        $this->view->users              = $users;
+        $this->view->mailtoUsers        = $mailtoUsers;
         $this->view->moduleGroup        = $moduleGroup;
         $this->view->childTasks         = $childTasks;
         $this->view->nonStoryChildTasks = $nonStoryChildTasks;
@@ -365,6 +367,10 @@ class taskZen extends task
             }
         }
 
+        /* 维护团队链接模板：编辑页切换所属执行后，由前端替换占位符生成新的维护团队链接。 */
+        $manageLinkList['project']   = common::hasPriv('project', 'manageMembers')   ? $this->createLink('project', 'manageMembers', "projectID={projectID}")         : '';
+        $manageLinkList['execution'] = common::hasPriv('execution', 'manageMembers') ? $this->createLink('execution', 'manageMembers', "executionID={executionID}") : '';
+
         if($this->view->execution->multiple)  $manageLink = common::hasPriv('execution', 'manageMembers') ? $this->createLink('execution', 'manageMembers', "execution={$this->view->execution->id}") : '';
         if(!$this->view->execution->multiple) $manageLink = common::hasPriv('project', 'manageMembers') ? $this->createLink('project', 'manageMembers', "projectID={$this->view->execution->project}") : '';
 
@@ -380,6 +386,7 @@ class taskZen extends task
         $this->view->childDateLimit = $childDateLimit;
         $this->view->parentTask     = !empty($task->parent) ? $this->task->getById($task->parent) : null;
         $this->view->manageLink     = $manageLink;
+        $this->view->manageLinkList = $manageLinkList;
         $this->view->project        = $task->project ? $this->loadModel('project')->fetchById($task->project) : null;
         $this->display();
     }
@@ -402,19 +409,36 @@ class taskZen extends task
         $members      = $this->loadModel('user')->getTeamMemberPairs($objectID, $memberType, 'nodeleted', $task->assignedTo);
 
         /* Compute next assignedTo. */
+        $canAssignLinearTask = false;
         if(!empty($task->team))
         {
             if(in_array($task->status, $this->config->task->unfinishedStatus)) $task->nextUser = $this->task->getAssignedTo4Multi($task->team, $task, 'next');
             $members = $this->task->getMemberPairs($task);
+
+            if($task->mode == 'linear' && $this->app->rawMethod == 'assignto')
+            {
+                $currentTeam = $this->task->getTeamByAccount($task->team, $this->app->user->account);
+                if(!empty($currentTeam) && in_array($currentTeam->status, $this->config->task->unfinishedStatus))
+                {
+                    $task->prevUser = $this->task->getAssignedTo4Multi($task->team, $task, 'prev');
+                    if(!empty($task->prevUser) && isset($members[$task->prevUser]))
+                    {
+                        $canAssignLinearTask = true;
+                        $prevRealname        = zget($members, $task->prevUser);
+                        $members             = array($task->prevUser => $prevRealname);
+                    }
+                }
+            }
         }
 
         if(isset($members['closed']) || $task->status == 'closed') $members['closed'] = 'Closed';
         if($this->view->execution->multiple)  $manageLink = common::hasPriv('execution', 'manageMembers') ? $this->createLink('execution', 'manageMembers', "execution={$this->view->execution->id}") : '';
         if(!$this->view->execution->multiple) $manageLink = common::hasPriv('project', 'manageMembers') ? $this->createLink('project', 'manageMembers', "projectID={$this->view->execution->project}") : '';
 
-        $this->view->members    = $members;
-        $this->view->users      = $this->loadModel('user')->getPairs();
-        $this->view->manageLink = $manageLink;
+        $this->view->members             = $members;
+        $this->view->users               = $this->loadModel('user')->getPairs();
+        $this->view->manageLink          = $canAssignLinearTask ? '' : $manageLink;
+        $this->view->canAssignLinearTask = $canAssignLinearTask;
     }
 
     /**
@@ -469,7 +493,7 @@ class taskZen extends task
 
         $this->view->title         = $this->lang->task->batchCreate;
         $this->view->execution     = $execution;
-        $this->view->project       = $this->loadModel('project')->fetchById($execution->project);
+        $this->view->project       = common::isTutorialMode() ? $this->loadModel('tutorial')->getProject() : $this->loadModel('project')->fetchById($execution->project);
         $this->view->modules       = $modules;
         $this->view->parent        = $taskID;
         $this->view->storyID       = $storyID;
@@ -1031,9 +1055,36 @@ class taskZen extends task
      * @access protected
      * @return void
      */
+    /**
+     * 人天模式下，把任务报表中预计/消耗/剩余相关的「工时/时间/Hours」改成「人天」。
+     * 小时模式不改语言项。
+     *
+     * @access public
+     * @return void
+     */
+    public function applyEffortDayReportLang(): void
+    {
+        if(!helper::isEffortDay()) return;
+
+        $this->app->loadLang('project');
+        $manDay = $this->lang->project->manDay;
+        $maps   = array(
+            $this->lang->task->hour => $manDay,
+            $this->lang->task->report->tasksPerEstimate->graph->xAxisName => $manDay
+        );
+
+        foreach(array('tasksPerEstimate', 'tasksPerLeft', 'tasksPerConsumed') as $chart)
+        {
+            if(isset($this->lang->task->report->charts[$chart]))           $this->lang->task->report->charts[$chart] = str_replace(array_keys($maps), array_values($maps), $this->lang->task->report->charts[$chart]);
+            if(isset($this->lang->task->report->$chart->item))             $this->lang->task->report->$chart->item = str_replace(array_keys($maps), array_values($maps), $this->lang->task->report->$chart->item);
+            if(isset($this->lang->task->report->$chart->graph->xAxisName)) $this->lang->task->report->$chart->graph->xAxisName = str_replace(array_keys($maps), array_values($maps), $this->lang->task->report->$chart->graph->xAxisName);
+        }
+    }
+
     protected function buildChartData(string $chartType): array
     {
         $this->loadModel('report');
+        $this->applyEffortDayReportLang();
 
         $chartList = array();
         $dataList  = array();
@@ -1060,14 +1111,22 @@ class taskZen extends task
      * Common actions of task module.
      *
      * @param  int       $taskID
+     * @param  string    $vision
+     * @param  bool      $allowDeleted
      * @access protected
      * @return void
      */
-    protected function commonAction(int $taskID, string $vision = ''): void
+    protected function commonAction(int $taskID, string $vision = '', bool $allowDeleted = false): void
     {
-        $task         = $this->task->getByID($taskID, true, $vision);
+        $task = $this->task->getByID($taskID, true, $vision);
+        if(!$this->task->checkPriv($taskID, $allowDeleted))
+        {
+            $this->app->control->sendError($this->lang->execution->accessDenied, $this->createLink('execution', 'all'));
+            return;
+        }
+
         $memberAppend = '';
-        if(empty($this->view->task->team) && $this->app->rawMethod == 'activate') $memberAppend = $task->finishedBy;
+        if(empty($task->team) && $this->app->rawMethod == 'activate') $memberAppend = $task->finishedBy;
 
         $this->view->task      = $task;
         $this->view->execution = $this->execution->getByID($this->view->task->execution);
@@ -1367,9 +1426,9 @@ class taskZen extends task
         $task->rawEstimate    = $task->estimate;
         $task->rawConsumed    = $task->consumed;
         $task->rawLeft        = $task->left;
-        $task->estimate       = $task->estimate . $this->lang->execution->workHourUnit;
-        $task->consumed       = $task->consumed . $this->lang->execution->workHourUnit;
-        $task->left           = $task->left     . $this->lang->execution->workHourUnit;
+        $task->estimate       = helper::formatEffort((float)$task->estimate);
+        $task->consumed       = helper::formatEffort((float)$task->consumed);
+        $task->left           = helper::formatEffort((float)$task->left);
 
         return $task;
     }

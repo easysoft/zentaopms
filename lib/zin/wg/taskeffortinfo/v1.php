@@ -20,12 +20,9 @@ class taskEffortInfo extends wg
 
         $items = array();
 
-        $items[$lang->task->estimate] =
-            $task->estimate . ' ' . $lang->task->suffixHour;
-        $items[$lang->task->consumed] =
-            $task->consumed . ' ' . $lang->task->suffixHour;
-        $items[$lang->task->left] =
-            $task->left . ' ' . $lang->task->suffixHour;
+        $items[$lang->task->estimate] = helper::formatEffort((float)$task->estimate);
+        $items[$lang->task->consumed] = helper::formatEffort((float)$task->consumed);
+        $items[$lang->task->left]     = helper::formatEffort((float)$task->left);
         $items[$lang->task->estStarted] = array('content' => helper::isZeroDate($task->estStarted) ? '' : $task->estStarted, 'contentClass' => 'estStarted-text');
         $items[$lang->task->realStarted] =
             helper::isZeroDate($task->realStarted) ? '' : substr($task->realStarted, 0, 19);

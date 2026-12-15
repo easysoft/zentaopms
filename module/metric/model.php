@@ -78,6 +78,7 @@ class metricModel extends model
                 $row->scopeID = $record[$scope];
             }
             $row->value = is_numeric($record['value']) ? round((float)$record['value'], 2) : $record['value'];
+            $row->value = $this->convertEffortUnitValue($metric, $row->value);
 
             $row->calcType     = zget($record, 'calcType', '');
             $row->calculatedBy = zget($record, 'calculatedBy', '');
@@ -944,10 +945,9 @@ class metricModel extends model
         {
             $this->loadModel('bi');
             $sql = $statement->get();
-            $dbh = $this->app->loadDriver('duckdb');
-            $statement = $dbh->query($sql);
+            $rows = $this->bi->queryWithDriver('duckdb', $sql, true);
         }
-        if($statement) $rows = $statement->fetchAll('', false);
+        elseif($statement) $rows = $statement->fetchAll('', false);
         if(!empty($rows)) foreach($rows as $row) $calculator->calculate($row);
     }
 
@@ -1039,7 +1039,7 @@ class metricModel extends model
      */
     public function getLogFile(): string
     {
-        return $this->app->getTmpRoot() . 'log/metriclib.' . date('Ymd') . '.log.php';
+        return logFileBackend::path('metric', $this->app->service('log')->nodeID());
     }
 
     /**
@@ -1052,11 +1052,7 @@ class metricModel extends model
      */
     public function saveLogs(string $log): void
     {
-        $logFile = $this->getLogFile();
-        $log     = date('Y-m-d H:i:s') . ' ' . trim($log) . "\n";
-        if(!file_exists($logFile)) $log = "<?php\ndie();\n?" . ">\n" . $log;
-
-        file_put_contents($logFile, $log, FILE_APPEND);
+        $this->app->service('log')->send(trim($log), array('topic' => 'metric', 'level' => 'info'));
     }
 
     /**
@@ -1429,7 +1425,7 @@ class metricModel extends model
         return $this->dao->select('id, name')->from(TABLE_PROJECT)
             ->where('deleted')->eq(0)
             ->andWhere('type')->eq('project')
-            ->andWhere('model')->in(array('waterfall', 'waterfallplus'))
+            ->andWhere('model')->in(array('waterfall', 'waterfallplus', 'ipd'))
             ->andWhere("vision LIKE '%{$vision}%'", true)
             ->orWhere("vision")->isNull()->markRight(1)
             ->fetchPairs();
@@ -1720,7 +1716,88 @@ class metricModel extends model
         $this->app->loadLang('custom');
         $key = zget($this->config->custom, 'hourPoint', '0');
 
-        $this->lang->metric->unitList['measure'] = $this->lang->custom->conceptOptions->hourPoint[$key];
+        $this->lang->metric->unitList['measure'] = zget($this->lang->custom->conceptOptions->hourPoint, $key, $this->lang->custom->conceptOptions->hourPoint['0']);
+    }
+
+    /**
+     * 判断度量项是否为工时类型。
+     * Check if the metric is effort unit metric.
+     *
+     * @param  object $metric
+     * @access public
+     * @return bool
+     */
+    public function isEffortUnitMetric(object $metric): bool
+    {
+        if(empty($metric)) return false;
+        if(!helper::isEffortDay()) return false;
+        if(!isset($metric->purpose) || $metric->purpose != 'hour') return false;
+        if(isset($metric->unit) && $metric->unit == 'manday') return false;
+
+        return true;
+    }
+
+    /**
+     * 人天模式下，将工时转换成人天。
+     * In effort day mode, convert effort unit value to manday.
+     *
+     * @param  object $metric
+     * @param  mixed  $value
+     * @access public
+     * @return mixed
+     */
+    public function convertEffortUnitValue(object $metric, mixed $value): mixed
+    {
+        if(!$this->isEffortUnitMetric($metric)) return $value;
+        if(!is_numeric($value)) return $value;
+
+        $this->app->loadConfig('execution');
+        $workhours = !empty($this->config->execution->defaultWorkhours) ? (float)$this->config->execution->defaultWorkhours : 8.0;
+
+        return round((float)$value / $workhours, 2);
+    }
+
+    /**
+     * 人天模式下，把度量项的名称和简称中的「工时」「小时」替换为「人天」。
+     * Replace "working hour" and "hour" with "manday" in metric's name and alias.
+     *
+     * @param  object $metric
+     * @access public
+     * @return void
+     */
+    public function processEffortUnitText(object $metric): void
+    {
+        if(!$this->isEffortUnitMetric($metric)) return;
+
+        $this->app->loadLang('task');
+
+        $manDay = $this->lang->metric->unitList['manday'];
+        $search = array($this->lang->workingHour, $this->lang->task->hour);
+
+        if(isset($metric->name))  $metric->name  = str_replace($search, $manDay, (string)$metric->name);
+        if(isset($metric->alias)) $metric->alias = str_replace($search, $manDay, (string)$metric->alias);
+    }
+
+    /**
+     * 人天模式下，批量处理度量项列表的名称和简称。
+     * In effort day mode, process metric's name and alias.
+     *
+     * @param  array|object $metrics
+     * @access public
+     * @return array|object
+     */
+    public function processEffortUnitMetrics(array|object $metrics): array|object
+    {
+        if(empty($metrics)) return $metrics;
+        if(!helper::isEffortDay()) return $metrics;
+
+        foreach(is_array($metrics) ? $metrics : array($metrics) as $metric)
+        {
+            if(!is_object($metric)) continue;
+            $this->processEffortUnitText($metric);
+        }
+
+        return $metrics;
     }
 
     /**

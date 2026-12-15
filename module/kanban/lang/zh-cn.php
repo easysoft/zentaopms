@@ -78,6 +78,11 @@ $lang->kanban->import              = '导入功能';
 $lang->kanban->importAB            = '导入';
 $lang->kanban->showClosed          = '显示已关闭';
 $lang->kanban->importCard          = '转入卡片';
+$lang->kanban->importProgram       = '项目集';
+$lang->kanban->importProject       = $lang->projectCommon;
+$lang->kanban->importTask          = '任务';
+$lang->kanban->importStory         = '需求';
+$lang->kanban->importBug           = 'Bug';
 $lang->kanban->importPlan          = '计划';
 $lang->kanban->importRelease       = '发布';
 $lang->kanban->importExecution     = $lang->execution->common;
@@ -86,8 +91,10 @@ $lang->kanban->importTicket        = '工单';
 $lang->kanban->allKanban           = '所有看板';
 $lang->kanban->allProjects         = '所有' . $lang->projectCommon;
 $lang->kanban->allProducts         = "所有{$lang->productCommon}";
+$lang->kanban->allExecutions       = "所有{$lang->execution->common}";
 $lang->kanban->mine                = '我负责';
 $lang->kanban->alignment           = '列标题对齐方式';
+$lang->kanban->backgroundPattern   = '泳道背景色规则';
 $lang->kanban->allUsers            = '加载所有用户';
 $lang->kanban->colWidth            = '列宽';
 $lang->kanban->minColWidth         = '最小列宽';
@@ -134,11 +141,15 @@ $lang->kanban->accessDenied        = '您无权访问该看板';
 $lang->kanban->confirmDeleteSpace  = '您确认要删除该空间吗？';
 $lang->kanban->confirmDeleteKanban = '您确认要删除该看板吗？';
 $lang->kanban->cardCountTip        = '请输入卡片数量';
+$lang->kanban->limitWIPTip         = '不限制：卡片数量超出设定值时，有警告。限制：卡片数量超出设定值时，禁止拖入新卡片。';
+$lang->kanban->limitWIPCountTip    = '可以设置当前列最多可拖入的卡片数量，超出限制后会提醒';
 
-$lang->kanban->selectedKanban  = '请选择看板';
-$lang->kanban->selectedProduct = "请选择{$lang->productCommon}";
-$lang->kanban->selectedProject = '请选择' . $lang->projectCommon;
-$lang->kanban->selectedLane    = '目标泳道';
+$lang->kanban->selectedKanban    = '请选择看板';
+$lang->kanban->selectedProduct   = "请选择{$lang->productCommon}";
+$lang->kanban->selectedProject   = '请选择' . $lang->projectCommon;
+$lang->kanban->selectedExecution = '请选择' . $lang->execution->common;
+$lang->kanban->selectedLane      = '目标泳道';
+$lang->kanban->selectedStoryType = '需求类型';
 
 $lang->kanban->aclGroup['open']    = '公开';
 $lang->kanban->aclGroup['private'] = '私有';
@@ -155,6 +166,9 @@ $lang->kanban->enableList['0'] = '不启用';
 
 $lang->kanban->alignmentList['center'] = '居中';
 $lang->kanban->alignmentList['left']   = '居左';
+
+$lang->kanban->backgroundPatternList[0] = '纵向保持一致';
+$lang->kanban->backgroundPatternList[1] = '横向保持一致';
 
 $lang->kanban->type = array();
 $lang->kanban->type['all']         = "综合看板";
@@ -202,6 +216,7 @@ $lang->kanban->WIPStatus          = '在制品状态';
 $lang->kanban->WIPStage           = '在制品阶段';
 $lang->kanban->WIPType            = '在制品类型';
 $lang->kanban->WIPCount           = '在制品数量';
+$lang->kanban->limitWIPCount      = '限制在制品数量';
 $lang->kanban->noLimit            = '不限制∞';
 $lang->kanban->setLane            = '泳道设置';
 $lang->kanban->editLaneName       = '修改泳道名';
@@ -219,6 +234,7 @@ $lang->kanban->more               = '更多';
 $lang->kanban->moreAction         = '更多操作';
 $lang->kanban->noGroup            = '无';
 $lang->kanban->limitExceeded      = '超出在制品限制';
+$lang->kanban->limitExceededTip   = '该列的在制品已超出上限，最多%s个';
 $lang->kanban->fullScreen         = '全屏';
 $lang->kanban->my                 = '我的看板';
 $lang->kanban->other              = '其他';
@@ -229,11 +245,16 @@ $lang->kanban->cancelCopy         = '取消复制';
 $lang->kanban->copyContent        = '复制内容';
 
 $lang->kanban->error = new stdclass();
-$lang->kanban->error->mustBeInt         = '在制品数量必须是正整数。';
-$lang->kanban->error->parentLimitNote   = '父列的在制品数量不能小于子列在制品数量之和';
-$lang->kanban->error->childLimitNote    = '子列在制品数量之和不能大于父列的在制品数量';
-$lang->kanban->error->importObjNotEmpty = '请至少选择一个导入对象';
-$lang->kanban->error->childLimitEmpty   = '请先设置子列的在制品数量后再操作';
+$lang->kanban->error->mustBeInt            = '在制品数量必须是正整数。';
+$lang->kanban->error->parentLimitNote      = '父列的在制品数量不能小于子列在制品数量之和';
+$lang->kanban->error->childLimitNote       = '子列在制品数量之和不能大于父列的在制品数量';
+$lang->kanban->error->importObjNotEmpty    = '请至少选择一个导入对象';
+$lang->kanban->error->childLimitEmpty      = '请先设置子列的在制品数量后再操作';
+$lang->kanban->error->ajustCreateCardCount = '该列在制品上限为 %s 个，最多还可以放入 %s 个卡片。';
+$lang->kanban->error->ajustImportCardCount = '该列在制品上限为 %s 个，最多还可以导入 %s 个卡片。';
+$lang->kanban->error->limitLtCardCount     = '该列已有 %s 个在制品，在制品数量不能小于 %s。';
+$lang->kanban->error->limitRestoreCard     = '该列在制品已达上限 %s 个，请先移出部分卡片，或调整在制品限制后再试。';
+$lang->kanban->error->invalidGroupOrder    = '泳道组顺序无效';
 
 $lang->kanban->orderList['id_asc']          = '需求ID正序';
 $lang->kanban->orderList['id_desc']         = '需求ID倒序';
@@ -248,15 +269,23 @@ $lang->kanban->importList['on']  = '启用导入功能（可以导入自己有�
 $lang->kanban->importList['off'] = '不启用导入功能';
 
 $lang->kanban->importObjectList = array();
+$lang->kanban->importObjectList['programs']   = '项目集';
+$lang->kanban->importObjectList['projects']   = $lang->projectCommon;
+$lang->kanban->importObjectList['executions'] = $lang->execution->common;
+$lang->kanban->importObjectList['tasks']      = '任务';
+$lang->kanban->importObjectList['stories']    = '需求';
+$lang->kanban->importObjectList['bugs']       = 'Bug';
 $lang->kanban->importObjectList['plans']      = '计划';
 $lang->kanban->importObjectList['releases']   = '发布';
 $lang->kanban->importObjectList['builds']     = '构建';
-$lang->kanban->importObjectList['executions'] = $lang->execution->common;
 if($this->config->edition != 'open') $lang->kanban->importObjectList['tickets'] = '工单';
 $lang->kanban->importObjectList['cards']      = '其他看板卡片';
 
 $lang->kanban->showWIPList[1] = '显示';
 $lang->kanban->showWIPList[0] = '不显示';
+
+$lang->kanban->limitWIPList[0] = '不限制';
+$lang->kanban->limitWIPList[1] = '限制';
 
 $lang->kanban->defaultColumn = array();
 $lang->kanban->defaultColumn['wait']   = '未开始';
@@ -354,13 +383,16 @@ $lang->kanbanspace->typeList['public']      = '公共空间';
 $lang->kanbanspace->typeList['private']     = '私人空间';
 
 $lang->kanbancolumn = new stdclass();
-$lang->kanbancolumn->name       = $lang->kanban->columnName;
-$lang->kanbancolumn->limit      = $lang->kanban->WIPCount;
-$lang->kanbancolumn->color      = '看板列颜色';
-$lang->kanbancolumn->childName  = '子列名称';
-$lang->kanbancolumn->childColor = '子状态颜色';
-$lang->kanbancolumn->empty      = '暂时没有看板列';
-$lang->kanbancolumn->common     = '看板列';
+$lang->kanbancolumn->name            = $lang->kanban->columnName;
+$lang->kanbancolumn->limit           = $lang->kanban->WIPCount;
+$lang->kanbancolumn->color           = '看板列颜色';
+$lang->kanbancolumn->backgroundColor = '背景色';
+$lang->kanbancolumn->presetColor     = '内置背景色';
+$lang->kanbancolumn->customColor     = '自定义背景色';
+$lang->kanbancolumn->childName       = '子列名称';
+$lang->kanbancolumn->childColor      = '子状态颜色';
+$lang->kanbancolumn->empty           = '暂时没有看板列';
+$lang->kanbancolumn->common          = '看板列';
 
 $lang->kanbancolumn->confirmArchive     = '您确认归档该列吗？归档列后，该列及列上的卡片将被隐藏，您可以在区域-已归档中查看已归档的列。';
 $lang->kanbancolumn->confirmDelete      = '您确认删除该列吗？删除列后不可恢复，列上的卡片也会消失。';
@@ -376,6 +408,8 @@ $lang->kanbanlane->default      = '默认泳道';
 $lang->kanbanlane->column       = '泳道看板列';
 $lang->kanbanlane->otherlane    = '选择共享看板列的泳道';
 $lang->kanbanlane->color        = '泳道颜色';
+$lang->kanbanlane->presetColor  = '内置背景色';
+$lang->kanbanlane->customColor  = '自定义背景色';
 $lang->kanbanlane->WIPType      = '泳道在制品类型';
 $lang->kanbanlane->heightByCard = '自适应（根据卡片高度自适应）';
 
@@ -440,6 +474,7 @@ $lang->kanbancard->archivedDate    = '归档时间';
 $lang->kanbancard->lblHour         = 'h';
 $lang->kanbancard->noAssigned      = '未指派';
 $lang->kanbancard->deadlineAB      = '截止';
+$lang->kanbancard->delayWarning    = "延期%s天";
 $lang->kanbancard->beginAB         = '开始';
 $lang->kanbancard->to              = '~';
 $lang->kanbancard->archived        = '已归档';

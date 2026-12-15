@@ -67,6 +67,13 @@ class pageBase extends wg
         $jsConfig->zin           = !empty($zinMode) ? $zinMode : true;
         $jsConfig->maxUploadSize = ini_get('upload_max_filesize');
 
+        $sourceModule = !empty($jsConfig->rawModule) ? $jsConfig->rawModule : $jsConfig->currentModule;
+        $sourceMethod = !empty($jsConfig->rawMethod) ? $jsConfig->rawMethod : $jsConfig->currentMethod;
+        $sourceParams = !empty($app->rawParams) ? $app->rawParams : array();
+        $commonModel  = $app->control ? $app->control->loadModel('common') : $app->loadTarget('common');
+        $sourceKey    = $commonModel->getPageSourceKey($sourceModule, $sourceMethod, $sourceParams);
+        if($sourceKey !== '') $jsConfig->sourceKey = $sourceKey;
+
         $headImports = array();
         $faviconUrl  = $webRoot . 'favicon.ico';
         if($config->edition == 'gitfox' && !empty($config->gitfox->logoImg)) $faviconUrl = $webRoot . 'theme/default/images/main/' . $config->gitfox->logoImg;
@@ -76,9 +83,10 @@ class pageBase extends wg
         $headImports[] = h::jsVar('window.config', $jsConfig, setID('configJS'));
         if($zui)
         {
-            $headImports[] = h::importCss($zuiPath . 'zui.zentao.css', setID('zuiCSS'));
+            $zuiSuffix = $config->debug > 5 ? ('?t='. time()) : '';
+            $headImports[] = h::importCss($zuiPath . 'zui.zentao.css' . $zuiSuffix, setID('zuiCSS'));
             $headImports[] = h::importCss($zuiPath . 'themes/' . $themeName . '.css', setID('zuiTheme'));
-            $headImports[] = h::importJs($zuiPath . 'zui.zentao.js', setID('zuiJS'));
+            $headImports[] = h::importJs($zuiPath . 'zui.zentao.js' . $zuiSuffix, setID('zuiJS'));
             $headImports[] = h::jsCall('$.setLibRoot', $zuiPath);
 
             $extraCSS = isset($config->zin->extraCSS) ? $config->zin->extraCSS : '';
@@ -105,7 +113,7 @@ class pageBase extends wg
             $headImports[] = h::js('window.zin = {};');
         }
 
-        if($setXuanClass) $headImports[] = h::importCss($config->webRoot . 'zentaoclient.css', setID('zentaoclient'));
+        if($setXuanClass) $headImports[] = h::importCss($webRoot . 'zentaoclient.css', setID('zentaoclient'));
         if($zui)
         {
             $extraJS = isset($config->zin->extraJS) ? $config->zin->extraJS : 'zin.js';

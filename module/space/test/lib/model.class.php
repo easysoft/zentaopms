@@ -100,6 +100,20 @@ class spaceModelTest extends baseTest
     }
 
     /**
+     * 检查用户是否可以访问空间。
+     * Check whether the user can access the space.
+     *
+     * @param  int    $spaceID
+     * @param  string $account
+     * @access public
+     * @return int
+     */
+    public function canAccessTest(int $spaceID, string $account = ''): int
+    {
+        return $this->instance->canAccess($spaceID, $account) ? 1 : 0;
+    }
+
+    /**
      * 创建默认空间。
      * Create default space.
      *
@@ -1016,6 +1030,53 @@ class spaceModelTest extends baseTest
 
         if(dao::isError()) return dao::getError();
         return $this->instance->session->devopsSpace;
+    }
+
+    /**
+     * Test the DevOps homeMenu of setMenu method.
+     * 返回二级菜单的显隐，1 表示菜单保留，0 表示菜单隐藏。
+     *
+     * @param  int    $spaceID
+     * @access public
+     * @return string
+     */
+    public function setMenuDevopsHomeMenuTest(int $spaceID): string
+    {
+        global $lang;
+
+        $oldHomeMenu = isset($lang->devops->homeMenu) ? $lang->devops->homeMenu : null;
+
+        /* 重新加载菜单定义，保证每个步骤从同一份菜单开始。 */
+        include dirname(__FILE__, 5) . '/module/common/lang/menu.php';
+
+        /* 固定菜单夹具，避免不同版本或扩展是否保留独立问题菜单影响测试结果。 */
+        $homeMenu = new stdclass();
+        $homeMenu->space    = array('link' => '空间|space|browse');
+        $homeMenu->configure = array('link' => '配置|repobranchtype|browse');
+        $homeMenu->codescan = array('link' => '代码扫描|codescan|task');
+        $homeMenu->ppmList  = array('link' => '评审请求|ppm|browse');
+        $homeMenu->issue    = array('link' => '问题|repo|review');
+        $homeMenu->runner   = array('link' => '执行器|runner|browse');
+        $homeMenu->resource = array('link' => '资源|provider|browse');
+        $homeMenu->pipeline = array('link' => '流水线|pipeline|browse|spaceID=%s');
+        $homeMenu->artifact = array('link' => '制品库|artifact|browse|spaceID=%s');
+        $homeMenu->spaceSetting = array('link' => '空间设置|space|view|spaceID=%s', 'subMenu' => new stdclass());
+        $homeMenu->spaceSetting['subMenu']->overview = array('link' => '概览|space|view|spaceID=%s');
+        $homeMenu->spaceSetting['subMenu']->member   = array('link' => '成员|space|members|spaceID=%s');
+        $homeMenu->spaceSetting['subMenu']->group    = array('link' => '权限|space|group|spaceID=%s');
+        $lang->devops->homeMenu = $homeMenu;
+
+        $this->instance->setMenu($spaceID);
+
+        $result  = 'pipeline:' . (isset($lang->devops->homeMenu->pipeline) ? 1 : 0) . '|artifact:' . (isset($lang->devops->homeMenu->artifact) ? 1 : 0);
+        $result .= '|spaceSetting:' . (isset($lang->devops->homeMenu->spaceSetting) ? 1 : 0);
+        $result .= '|ppmList:' . (isset($lang->devops->homeMenu->ppmList) ? 1 : 0) . '|issue:' . (isset($lang->devops->homeMenu->issue) ? 1 : 0);
+        $result .= '|runner:' . (isset($lang->devops->homeMenu->runner) ? 1 : 0) . '|resource:' . (isset($lang->devops->homeMenu->resource) ? 1 : 0);
+
+        if($oldHomeMenu === null) unset($lang->devops->homeMenu);
+        else                      $lang->devops->homeMenu = $oldHomeMenu;
+
+        return $result;
     }
 
     /**

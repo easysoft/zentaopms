@@ -12,6 +12,8 @@ cid=16488
 - 执行$result3 @0
 - 执行$result4 @0
 - 执行$result5 @0
+- 执行$result6 @0
+- 执行$result7 @0
 
 */
 
@@ -75,3 +77,19 @@ if(!is_dir($extDir5)) mkdir($extDir5, 0777, true);
 $result5 = $extensionTest->getHookFileTest($ext5, 'preinstall');
 r($result5) && p() && e('0');
 if(is_dir($extDir5)) rmdir($extDir5);
+
+// 步骤6: 穿越插件代号不能定位 pkg 目录外的钩子文件
+$canaryRoot = dirname(rtrim($pkgRoot, DS)) . DS . 'v036_hook_canary';
+$canaryHookDir = $canaryRoot . DS . 'hook';
+if(!is_dir($canaryHookDir)) mkdir($canaryHookDir, 0777, true);
+$canaryHook = $canaryHookDir . DS . 'preinstall.php';
+file_put_contents($canaryHook, '<?php // must not be included');
+$result6 = $extensionTest->getHookFileTest('../v036_hook_canary', 'preinstall');
+r($result6) && p() && e('0');
+unlink($canaryHook);
+rmdir($canaryHookDir);
+rmdir($canaryRoot);
+
+// 步骤7: 合法插件代号也不能通过非法钩子名称跳转路径
+$result7 = $extensionTest->getHookFileTest('test_hook_preinstall', '../../preinstall');
+r($result7) && p() && e('0');

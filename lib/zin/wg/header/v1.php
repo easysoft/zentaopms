@@ -107,6 +107,7 @@ class header extends wg
         if(!isset($app->user)) return;
 
         $user       = $app->user;
+        $realname   = htmlspecialchars_decode((string)zget($user, 'realname', ''), ENT_QUOTES);
         $isGuest    = $user->account == 'guest';
         $items      = array();
         $modalClass = (isset($config->zin->mode) && $config->zin->mode == 'compatible') ? 'open-in-parent' : null;
@@ -119,7 +120,7 @@ class header extends wg
                 'url'          => createLink('my', 'profile', '', '', true),
                 'leadingClass' => 'row items-center gap-2 px-2 py-1 text-inherit',
                 'icon'         => ' hidden',
-                'title'        => empty($user->realname) ? $user->account : $user->realname,
+                'title'        => empty($realname) ? $user->account : $realname,
                 'titleClass'   => 'text-lg',
                 'subtitle'     => $noRole ? null : $lang->user->roleList[$user->role],
                 'innerClass'   => $modalClass,
@@ -254,7 +255,7 @@ class header extends wg
             $items[] = array('text' => $lang->clientName, 'icon' => 'desktop', 'items' => $clientSubMenu);
         }
 
-        $mobileSubMenu[] = array('content' => array('html' => "<img src='{$config->webRoot}static/images/app-qrcode.png' />", 'style' => 'width: 100px; heigth: 100px;'));
+        $mobileSubMenu[] = array('content' => array('html' => "<img src='" . $app->getWebRoot() . "static/images/app-qrcode.png' />", 'style' => 'width: 100px; height: 100px;'));
 
         /* 禅道国际版隐藏该内容。 */
         if(empty($config->sanplexVersion) && $app->config->vision != 'gitfox')
@@ -462,6 +463,9 @@ class header extends wg
                     break;
                 case 'testcase':
                     $params = "productID=$productID&branch=&moduleID=0&from=&param=0&storyID=0&extras=from=global";
+                    break;
+                case 'feedback':
+                    $params = "extras=from=global";
                     break;
                 case 'execution':
                     $projectID = isset($_SESSION['project']) ? $_SESSION['project'] : 0;

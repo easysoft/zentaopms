@@ -122,7 +122,7 @@ class programplan extends control
             $this->view->ganttBaseline = $this->post->baselineVersion;
         }
 
-        $project     = $this->loadModel('project')->fetchByID($projectID);
+        $project     = common::isTutorialMode() ? $this->loadModel('tutorial')->getProject() : $this->loadModel('project')->fetchByID($projectID);
         $minBegin    = empty($plans['data']) ? $project->begin : min(array_column($plans['data'], 'begin'));
         $maxDeadline = empty($plans['data']) ? $project->end   : max(array_column($plans['data'], 'deadline'));
         $this->view->holidays    = $this->loadModel('execution')->getHolidays($project, $minBegin, $maxDeadline);
@@ -146,20 +146,58 @@ class programplan extends control
      * @param  string $executionType
      * @param  string $from
      * @param  int    $syncData
+     * @param  int    $copyProjectID
+     * @param  string $copyFrom
      * @access public
      * @return void
      */
-    public function create(int $projectID = 0, int $productID = 0, int $planID = 0, string $executionType = 'stage', string $from = '', int $syncData = 0)
+    public function create(int $projectID = 0, int $productID = 0, int $planID = 0, string $executionType = 'stage', string $from = '', int $syncData = 0, int $copyProjectID = 0, string $copyFrom = '')
     {
         $this->loadModel('review');
         $this->productID = $this->commonAction($projectID, $productID);
+        $copyProjectID   = $from == 'projectCopy' ? $copyProjectID : 0;
+        $copyFrom        = $from == 'projectCopy' ? $copyFrom : '';
+        $copyProject     = null;
+        if($from == 'projectCopy' && $copyProjectID)
+        {
+            $copyProject        = $this->project->getById($copyProjectID);
+            $accessibleProjects = $this->project->getPairsByProgram();
+            if(empty($copyProject) || (empty($copyProject->isTpl) && !isset($accessibleProjects[$copyProjectID]))) $copyProjectID = 0;
+            if($copyFrom == '' && !empty($copyProject->isTpl)) $copyFrom = 'template';
+        }
+
         if($_POST)
         {
             $plans = $this->programplanZen->buildPlansForCreate($projectID, $planID);
             if(dao::isError()) return $this->send(array('result' => 'fail', 'message' => dao::getError()));
 
-            $this->programplan->create($plans, $projectID, $this->productID, $planID, $syncData);
+            /* 项目模板与来源项目之间复制阶段时，锁定并继承来源项目的并行设置。 */
+            $project          = $this->project->fetchByID($projectID);
+            $isParallelLocked = $copyProject && $project->model == 'ipd' && (!empty($project->isTpl) || !empty($copyProject->isTpl) || $copyFrom == 'template');
+            if($isParallelLocked) foreach($plans as $plan) $plan->parallel = (int)$copyProject->parallel;
+
+            /* Keep the source stage mapping for copying related data later in this request. */
+            $stageMap = array();
+            $taskMap  = array();
+            $this->programplan->create($plans, $projectID, $this->productID, $planID, $syncData, $stageMap);
             if(dao::isError()) return $this->send(array('result' => 'fail', 'message' => dao::getError()));
+
+            if($from == 'projectCopy' && $copyProjectID)
+            {
+                $projectModel = $this->loadModel('project');
+                if(!empty($stageMap) && method_exists($projectModel, 'copyProjectTasksByStageMap'))
+                {
+                    $taskMap = $projectModel->copyProjectTasksByStageMap($copyProjectID, $projectID, $stageMap, $copyFrom);
+                    if(dao::isError()) return $this->send(array('result' => 'fail', 'message' => dao::getError()));
+                }
+
+                if(method_exists($projectModel, 'copyProjectStageDataByStageMap'))
+                {
+                    /* Project-level data such as docs still needs copying when no stage is mapped. */
+                    $projectModel->copyProjectStageDataByStageMap($copyProjectID, $projectID, $stageMap, $taskMap);
+                    if(dao::isError()) return $this->send(array('result' => 'fail', 'message' => dao::getError()));
+                }
+            }
 
             $locate = $this->session->projectPlanList ? $this->session->projectPlanList : $this->createLink('project', 'execution', "status=all&projectID={$projectID}&orderBy=order_asc&productID={$productID}");
             if(in_array($this->config->edition, array('max', 'ipd')))
@@ -179,29 +217,69 @@ class programplan extends control
                 }
             }
 
-            if($from == 'projectCreate') $locate = $this->createLink('project', 'create', "model=&programID=0&copyProjectID=0&extra=showTips=1,project=$projectID");
+            if(in_array($from, array('projectCreate', 'projectCopy'))) $locate = $this->createLink('project', 'create', "model=&programID=0&copyProjectID=0&extra=showTips=1,project=$projectID");
             $this->send(array('result' => 'success', 'message' => $this->lang->saveSuccess, 'load' => $locate));
         }
 
-        $project     = $this->project->getById($projectID);
-        $programPlan = $this->project->getById($planID);
+        $project     = common::isTutorialMode() ? $this->loadModel('tutorial')->getProject() : $this->project->fetchByID($projectID);
+        $programPlan = $this->project->fetchByID($planID);
         $productList = $this->session->hasProduct ? $this->product->getProductPairsByProject($projectID) : array();
+
+        $isParallelLocked = $copyProject && $project->model == 'ipd' && (!empty($project->isTpl) || !empty($copyProject->isTpl) || $copyFrom == 'template');
+        if($isParallelLocked) $project->parallel = (int)$copyProject->parallel;
 
         $plans = $this->programplan->getStage($projectID, $this->productID, 'all', 'grade_asc,order_asc');
         if($planID)
         {
-            foreach($plans as $planID => $plan)
+            foreach($plans as $id => $plan)
             {
-                if($plan->path == $programPlan->path || strpos($plan->path, $programPlan->path) !== 0) unset($plans[$planID]);
+                if($plan->path == $programPlan->path || strpos($plan->path, $programPlan->path) !== 0) unset($plans[$id]);
             }
         }
-        $plans = $this->programplanZen->sortPlans($plans);
+        $plans          = $this->programplanZen->sortPlans($plans);
+        $copyPlans      = false;
+        $copyDateOffset = 0;
+
+        if($from == 'projectCopy' && empty($plans) && $copyProjectID)
+        {
+            /* Template stages have isTpl=1; query by template only because the target product may differ from the template products. */
+            $plans     = $this->programplan->getStage($copyProjectID, 0, 'all', 'grade_asc,order_asc', true);
+            $plans     = $this->programplanZen->sortPlans($plans);
+            $copyPlans = true;
+
+            if($copyProject)
+            {
+                $copyBaseDate = (!empty($copyProject) && ($copyFrom == 'template' || !empty($copyProject->isTpl))) ? $copyProject->begin : '';
+                if(!empty($copyBaseDate) && helper::isZeroDate($copyBaseDate)) $copyBaseDate = '';
+                foreach($plans as $plan)
+                {
+                    if($copyBaseDate || empty($plan->begin) || helper::isZeroDate($plan->begin)) continue;
+                    $copyBaseDate = $plan->begin;
+                }
+                if(empty($copyBaseDate) && !empty($copyProject->begin) && !helper::isZeroDate($copyProject->begin)) $copyBaseDate = $copyProject->begin;
+                if(!empty($project->begin) && !empty($copyBaseDate)) $copyDateOffset = helper::diffDate($project->begin, $copyBaseDate);
+            }
+        }
+        if($isParallelLocked) foreach($plans as $plan) $plan->parallel = $project->parallel;
 
         /* Set programplan typeList. */
         if($executionType != 'stage') unset($this->lang->execution->typeList[''], $this->lang->execution->typeList['stage']);
 
-        /* Unset percent for create IPD project.*/
-        if($project->model == 'ipd') $this->config->programplan->list->customCreateFields = str_replace(',percent', '', $this->config->programplan->list->customCreateFields);
+        /* Unset percent for create IPD project or copy project. */
+        if($project->model == 'ipd' || $from == 'projectCopy')
+        {
+            $fields = explode(',', $this->config->programplan->list->customCreateFields);
+            $fields = array_diff($fields, array('percent'));
+            $this->config->programplan->list->customCreateFields = implode(',', $fields);
+
+            $customKey = 'create' . ucfirst($project->model) . 'Fields';
+            if(isset($this->config->programplan->custom->$customKey))
+            {
+                $fields = explode(',', $this->config->programplan->custom->$customKey);
+                $fields = array_diff($fields, array('percent'));
+                $this->config->programplan->custom->$customKey = implode(',', $fields);
+            }
+        }
 
         $viewData = new stdclass();
         $viewData->productID     = $productID;
@@ -212,6 +290,12 @@ class programplan extends control
         $viewData->project       = $project;
         $viewData->plans         = $plans;
         $viewData->syncData      = $syncData;
+        $viewData->from          = $from;
+        $viewData->copyPlans     = $copyPlans;
+        $viewData->copyProjectID  = $copyProjectID;
+        $viewData->copyFrom       = $copyFrom;
+        $viewData->copyDateOffset = $copyDateOffset;
+        $viewData->canParallel    = $isParallelLocked;
 
         $this->programplanZen->buildCreateView($viewData);
         $this->display();
@@ -309,6 +393,7 @@ class programplan extends control
         }
 
         /* Set Custom. */
+        $this->programplan->applyGanttEffortLang();
         foreach(explode(',', $this->config->programplan->custom->customGanttFields) as $field) $customFields[$field] = $this->lang->programplan->ganttCustom[$field];
         if(empty($this->config->setPercent)) unset($customFields['progress']);
 

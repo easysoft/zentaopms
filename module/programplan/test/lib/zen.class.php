@@ -590,6 +590,18 @@ class programplanZenTest extends baseTest
     }
 
     /**
+     * Test prepare copied plans for create.
+     *
+     * @param  array $plans
+     * @access public
+     * @return array
+     */
+    public function prepareCopyPlansForCreateTest(array $plans): array
+    {
+        return $this->zenInstance->prepareCopyPlansForCreate($plans);
+    }
+
+    /**
      * Test prepareEditPlan method.
      *
      * @param  int         $planID

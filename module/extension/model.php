@@ -49,6 +49,32 @@ class extensionModel extends model
     }
 
     /**
+     * Check whether an extension code is a single safe path segment.
+     *
+     * @param  string $code
+     * @access public
+     * @return bool
+     */
+    public function isValidCode(string $code): bool
+    {
+        if($code === '' || strlen($code) > 30) return false;
+        return preg_match('/^[A-Za-z0-9](?:[A-Za-z0-9_-]*(?:\.[A-Za-z0-9_-]+)*)?$/D', $code) === 1;
+    }
+
+    /**
+     * Get the extension package directory for a safe extension code.
+     *
+     * @param  string $extension
+     * @access public
+     * @return string
+     */
+    public function getPackageDir(string $extension): string
+    {
+        if(!$this->isValidCode($extension)) return '';
+        return $this->pkgRoot . $extension;
+    }
+
+    /**
      * 根据状态获取本地安装的插件。
      * Get extensions by status.
      *
@@ -231,8 +257,11 @@ class extensionModel extends model
      */
     public function getPathsFromPackage(string $extension): array
     {
+        if(!$this->isValidCode($extension)) return array();
+
         $paths = array();
         $packageFile = $this->getPackageFile($extension);
+        if(!$packageFile || !is_file($packageFile)) return $paths;
 
         /* Get files from the package file. */
         $this->app->loadClass('pclzip', true);
@@ -263,7 +292,8 @@ class extensionModel extends model
      */
     public function getFilesFromPackage(string $extension): array
     {
-        $extensionDir = $this->pkgRoot . $extension;
+        $extensionDir = $this->getPackageDir($extension);
+        if(!$extensionDir) return array();
         return $this->classFile->readDir($extensionDir, array('db', 'doc'));
     }
 
@@ -277,6 +307,7 @@ class extensionModel extends model
      */
     public function getPackageFile(string $extension): string
     {
+        if(!$this->isValidCode($extension)) return '';
         return $this->app->getTmpRoot() . 'extension/' . $extension . '.zip';
     }
 
@@ -291,7 +322,9 @@ class extensionModel extends model
      */
     public function getDBFile(string $extension, string $method = 'install'): string
     {
-        return $this->pkgRoot . "$extension/db/$method.sql";
+        $extensionDir = $this->getPackageDir($extension);
+        if(!$extensionDir) return '';
+        return $extensionDir . DS . 'db' . DS . "$method.sql";
     }
 
     /**
@@ -416,8 +449,12 @@ class extensionModel extends model
      */
     public function parseExtensionCFG(string $extension): object
     {
+        $info = new stdclass();
+        if(!$this->isValidCode($extension)) return $info;
+
         /* First, try ini file. before 2.5 version. */
-        $infoFile = $this->pkgRoot . "$extension/doc/copyright.txt";
+        $extensionDir = $this->getPackageDir($extension);
+        $infoFile = $extensionDir . DS . 'doc' . DS . 'copyright.txt';
         if(file_exists($infoFile)) return (object)parse_ini_file($infoFile);
 
         /**
@@ -425,10 +462,9 @@ class extensionModel extends model
          */
 
         /* Try the yaml of current lang, then try en. */
-        $info = new stdclass();
         $lang = $this->app->getClientLang();
-        $infoFile = $this->pkgRoot . "$extension/doc/$lang.yaml";
-        if(!file_exists($infoFile)) $infoFile = $this->pkgRoot . "$extension/doc/en.yaml";
+        $infoFile = $extensionDir . DS . 'doc' . DS . "$lang.yaml";
+        if(!file_exists($infoFile)) $infoFile = $extensionDir . DS . 'doc' . DS . 'en.yaml';
         if(!file_exists($infoFile)) return $info;
 
         /* Load the yaml file and parse it into object. */
@@ -475,6 +511,8 @@ class extensionModel extends model
      */
     public function removePackage(string $extension): array
     {
+        if(!$this->isValidCode($extension)) return array();
+
         $extension = $this->getInfoFromDB($extension);
         if(empty($extension))           return array();
         if($extension->type == 'patch') return array();   // 无法删除补丁类型的插件包。
@@ -498,6 +536,8 @@ class extensionModel extends model
      */
     public function erasePackage(string $extension): array
     {
+        if(!$this->isValidCode($extension)) return array();
+
         $this->dao->delete()->from(TABLE_EXTENSION)->where('code')->eq($extension)->exec();
 
         $packageFile = $this->getPackageFile($extension);
@@ -511,7 +551,7 @@ class extensionModel extends model
         }
 
         /* Remove the extracted files. */
-        $extractedDir = $this->pkgRoot . $extension;
+        $extractedDir = $this->getPackageDir($extension);
         if($extractedDir && $extractedDir != '/' && !$this->classFile->removeDir($extractedDir))
         {
             $removeCommands[] = helper::buildDeleteCommand($extractedDir, true);
@@ -534,6 +574,13 @@ class extensionModel extends model
         $result = new stdclass();
         $result->result = 'ok';
         $result->error  = '';
+
+        if(!$this->isValidCode($extension))
+        {
+            $result->result = 'fail';
+            $result->error  = $this->lang->extension->errorInvalidCode;
+            return $result;
+        }
 
         /* 获取安装或者卸载对应的SQL文件。 */
         $dbFile = $this->getDBFile($extension, $method);
@@ -582,6 +629,8 @@ class extensionModel extends model
      */
     public function saveExtension(string $code, string $type): bool
     {
+        if(!$this->isValidCode($code)) return false;
+
         //从插件包中获取配置信息。
         $extension = $this->getInfoFromPackage($code);
 
@@ -606,6 +655,7 @@ class extensionModel extends model
     public function updateExtension(array $extension): bool
     {
         if(empty($extension['code'])) return false;
+        if(!$this->isValidCode($extension['code'])) return false;
 
         /* 安装插件时新增的文件夹目录。 */
         $appRoot = $this->app->getAppRoot();

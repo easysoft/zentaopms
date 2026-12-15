@@ -66,9 +66,10 @@ class story extends control
             if(isset($_POST['modules'])) $moduleID = reset($_POST['modules']);
             helper::setcookie('lastStoryModule', $moduleID, $this->config->cookieLife, $this->config->webRoot, '', $this->config->cookieSecure, false);
 
-            /* API will post projectID or executionID. */
-            if($this->post->project)   $objectID = (int)$this->post->project;
-            if($this->post->execution) $objectID = (int)$this->post->execution;
+            $context = $this->story->resolveCreateContext($objectID, (int)$this->post->execution, (int)$this->post->project);
+            if(!$context) return $this->send(array('result' => 'fail', 'message' => dao::getError()));
+
+            $objectID = $context['contextID'];
 
             /* API only has productID. */
             if(!isset($_POST['product'])) $_POST['product'] = $productID;
@@ -79,7 +80,7 @@ class story extends control
 
             /* Insert story data. */
             $createFunction = (!empty($storyData->branches) && $storyData->type == 'story') ? 'createTwins' : 'create'; // 只有软件需求才有孪生需求
-            $storyID        = $this->story->{$createFunction}($storyData, $objectID, $bugID, $extra, $todoID);
+            $storyID        = $this->story->{$createFunction}($storyData, $context['executionID'], $bugID, $extra, $todoID, $context['projectID'], $context);
             if(empty($storyID) || dao::isError()) return $this->send(array('result' => 'fail', 'message' => dao::getError()));
 
             if(!empty($_POST['fileList']))
@@ -87,7 +88,7 @@ class story extends control
                 $fileList = $this->post->fileList;
                 if($fileList) $fileList = json_decode($fileList, true);
                 foreach($fileList as $file) $file['extra'] = is_numeric($file['extra']) ? 1 : $file['extra'];
-                $this->loadModel('file')->saveDefaultFiles($fileList, 'story', $storyID);
+                $this->loadModel('file')->saveDefaultFiles($fileList, $storyType, $storyID);
             }
 
             $productID = $this->post->product ? $this->post->product : $productID;
@@ -127,6 +128,7 @@ class story extends control
         $this->view->type        = $storyType;
         $this->view->story       = $initStory;
         $this->view->storyFiles  = $this->loadModel('file')->getByObject('story', $storyID);
+        $this->view->copyStoryID = $copyStoryID;
         $this->view->forceReview = $this->story->checkForceReview($storyType);
 
         $extras = str_replace(array(',', ' ', '*'), array('&', '', '-'), $extra);
@@ -386,6 +388,7 @@ class story extends control
         $this->view->showGrade    = !empty($this->config->showStoryGrade);
         $this->view->twins        = empty($story->twins) ? array() : $this->story->getByList($story->twins);
         $this->view->fields       = $fields;
+        $this->view->branch       = $story->branch;
         $this->view->branches     = $this->view->product->type == 'normal' ? array() : $this->loadModel('branch')->getPairs($story->product);
         $this->view->lastReviewer = $this->story->getLastReviewer($story->id);
 
@@ -629,6 +632,24 @@ class story extends control
         {
             $this->product->setMenu($story->product, $story->branch);
         }
+
+        $createTaskExecutionID = 0;
+        if(!empty($executionID))
+        {
+            $createTaskExecutionID = (int)$executionID;
+        }
+        else
+        {
+            $createTaskProjectID   = !empty($project) ? (int)$project->id : 0;
+            $createTaskExecutionID = $this->story->getLatestExecutionID($storyID, $createTaskProjectID);
+        }
+        if(!empty($createTaskExecutionID))
+        {
+            $createTaskExecution = $this->execution->getByID($createTaskExecutionID);
+            $canModify           = !empty($createTaskExecution) && common::canModify('execution', $createTaskExecution);
+            if(!$canModify || !$this->execution->checkPriv($createTaskExecutionID)) $createTaskExecutionID = 0;
+        }
+        $this->view->createTaskExecutionID = $createTaskExecutionID;
 
         $gradeGroup = array();
         $gradeList  = $this->story->getGradeList('');
@@ -1700,9 +1721,8 @@ class story extends control
 
         if($story->parent <= 0 && $this->config->edition == 'ipd') return $this->fetch('demand', 'processDemandChange', "objectID=$storyID&type=story");
 
-        $parent = $this->story->fetchByID($story->parent);
-
-        $this->dao->update(TABLE_STORY)->set('`parentVersion`')->eq($parent->version)->where('id')->eq($storyID)->exec();
+        $this->story->processStoryChange($storyID, $story->parent);
+        if(dao::isError()) return $this->send(array('result' => 'fail', 'message' => dao::getError()));
         return $this->send(array('result' => 'success', 'load' => true, 'closeModal' => true));
     }
 

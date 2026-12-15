@@ -3,4 +3,3 @@ Patches applied to this directory:
 
 Fix PHP 8.4 deprecations (implicit nullable parameters and dynamic properties)
 Source: patches/phpword-fix-php84-deprecations.patch
-

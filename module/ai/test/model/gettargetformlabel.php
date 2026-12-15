@@ -21,8 +21,8 @@ su('admin');
 
 $tester->loadModel('ai');
 
-
 $testObj = new aiModelTest();
+
 /**
 
 title=测试 aiModel::getTargetFormLabel()

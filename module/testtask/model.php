@@ -210,6 +210,7 @@ class testtaskModel extends model
             ->where('t1.project')->eq((int)$projectID)
             ->andWhere('t1.auto')->ne('unit')
             ->andWhere('t1.deleted')->eq('0')
+            ->andWhere('t4.deleted')->eq('0')
             ->beginIF($productID)->andWhere('t1.product')->eq($productID)->fi()
             ->beginIF($testtaskQuery)->andWhere($testtaskQuery)->fi()
             ->orderBy('`productOrder`_asc, ' . $orderBy)
@@ -244,6 +245,7 @@ class testtaskModel extends model
             ->leftJoin(TABLE_BUILD)->alias('t2')->on('t1.build = t2.id')
             ->leftJoin(TABLE_PRODUCT)->alias('t3')->on('t1.product = t3.id')
             ->where('t1.deleted')->eq('0')
+            ->andWhere('t3.deleted')->eq('0')
             ->beginIF($objectType == 'execution')->andWhere('t1.execution')->eq((int)$executionID)->fi()
             ->beginIF($objectType == 'project')->andWhere('t1.project')->eq((int)$executionID)->fi()
             ->beginIF($productID)->andWhere('t1.product')->eq($productID)->fi()
@@ -381,7 +383,7 @@ class testtaskModel extends model
             ->andWhere('(t1.owner')->eq($account)
             ->orWhere("FIND_IN_SET('$account', t1.members)")
             ->markRight(1)
-            ->beginIF($this->app->rawMethod == 'work')->andWhere('t1.status')->ne('done')->fi()
+            ->beginIF($this->app->rawMethod == 'work' || $this->app->rawMethod == 'ajaxgettodolist')->andWhere('t1.status')->ne('done')->fi()
             ->beginIF($this->app->rawMethod == 'contribute')->andWhere('t1.status')->eq('done')->fi()
             ->beginIF($testtaskQuery)->andWhere($testtaskQuery)->fi()
             ->orderBy($orderBy)
@@ -825,9 +827,18 @@ class testtaskModel extends model
         $oldTask = $this->fetchByID($taskID);
         if(!$oldTask || !self::isClickable($oldTask, 'close')) return false;
 
-        if($task->realFinishedDate <= $oldTask->begin) dao::$errors['realFinishedDate'][] = sprintf($this->lang->testtask->finishedDateLess, $oldTask->begin);
-        if($task->realFinishedDate > date('Y-m-d 00:00:00', strtotime('+1 day'))) dao::$errors['realFinishedDate'][] = $this->lang->testtask->finishedDateMore;
-        if(dao::isError()) return false;
+        /* 只比较日期部分：实际完成日期不能早于实际开始日期（未开始时跳过），也不能晚于今天，同一天允许。 */
+        $realFinishedDate = substr((string)$task->realFinishedDate, 0, 10);
+        if(!helper::isZeroDate($oldTask->realBegan) && $realFinishedDate < $oldTask->realBegan)
+        {
+            dao::$errors['realFinishedDate'][] = sprintf($this->lang->testtask->finishedDateLess, $oldTask->realBegan);
+            return false;
+        }
+        if($realFinishedDate > date('Y-m-d'))
+        {
+            dao::$errors['realFinishedDate'][] = $this->lang->testtask->finishedDateMore;
+            return false;
+        }
 
         $this->dao->update(TABLE_TESTTASK)->data($task, 'comment,uid')
             ->autoCheck()
@@ -940,24 +951,27 @@ class testtaskModel extends model
         if(!empty($testtask->execution))
         {
             $execution          = $this->loadModel('execution')->fetchByID((int)$testtask->execution);
-            $executionLastOrder = $this->dao->select('MAX(`order`) AS `order`')->from(TABLE_PROJECTCASE)->where('project')->eq((int)$execution->id)->fetch('order');
-            $projectLastOrder   = $this->dao->select('MAX(`order`) AS `order`')->from(TABLE_PROJECTCASE)->where('project')->eq((int)$execution->project)->fetch('order');
+            $executionLastOrder = (int)$this->dao->select('MAX(`order`) AS `order`')->from(TABLE_PROJECTCASE)->where('project')->eq((int)$execution->id)->fetch('order');
+            $projectLastOrder   = (int)$this->dao->select('MAX(`order`) AS `order`')->from(TABLE_PROJECTCASE)->where('project')->eq((int)$execution->project)->fetch('order');
         }
         elseif(!empty($testtask->project))
         {
-            $lastOrder = $this->dao->select('MAX(`order`) AS `order`')->from(TABLE_PROJECTCASE)->where('project')->eq((int)$testtask->project)->fetch('order');
+            $lastOrder = (int)$this->dao->select('MAX(`order`) AS `order`')->from(TABLE_PROJECTCASE)->where('project')->eq((int)$testtask->project)->fetch('order');
         }
 
         $case = new stdclass();
         $case->product = $this->session->product;
         $case->version = 1;
 
+        $runLastOrder = (int)$this->dao->select('MAX(`order`) AS `order`')->from(TABLE_TESTRUN)->where('task')->eq($taskID)->fetch('order');
+
         $this->loadModel('action');
         foreach($runs as $run)
         {
-            $run->task       = $taskID;
-            $run->status     = 'normal';
-            $run->assignedTo = zget($users, $run->case, '');
+            $run->task           = $taskID;
+            $run->status         = 'normal';
+            $run->assignedTo     = zget($users, $run->case, '');
+            $run->order          = ++$runLastOrder;
             $this->dao->replace(TABLE_TESTRUN)->data($run)->exec();
 
             if(!empty($testtask->joint)) continue;
@@ -1054,10 +1068,11 @@ class testtaskModel extends model
     {
         if(!empty($oldRun->assignedTo) && $run->assignedTo == $oldRun->assignedTo) return array();
 
+        $changes = common::createChanges($oldRun, $run);
         $this->dao->update(TABLE_TESTRUN)->data($run, 'comment,uid')->where('id')->eq($run->id)->exec();
 
         if(dao::isError()) return false;
-        return common::createChanges($oldRun, $run);
+        return $changes;
     }
 
     /**
@@ -1077,7 +1092,11 @@ class testtaskModel extends model
         $cases = $this->dao->select('`case`')->from(TABLE_TESTRUN)->where('task')->eq($taskID)->andWhere('`case`')->in($caseIdList)->fetchPairs();
         if(!$cases) return false;
 
-        $this->dao->update(TABLE_TESTRUN)->set('`assignedTo`')->eq($account)->where('task')->eq($taskID)->andWhere('`case`')->in($cases)->exec();
+        $this->dao->update(TABLE_TESTRUN)
+            ->set('`assignedTo`')->eq($account)
+            ->where('task')->eq($taskID)
+            ->andWhere('`case`')->in($cases)
+            ->exec();
         if(dao::isError()) return false;
 
         $this->loadModel('action');
@@ -1096,7 +1115,7 @@ class testtaskModel extends model
      */
     private function addPrefixToOrderBy(string $orderBy): string
     {
-        $specialFields = ',assignedTo,status,lastRunResult,lastRunner,lastRunDate,';
+        $specialFields = ',assignedTo,status,lastRunResult,lastRunner,lastRunDate,order,';
         $fieldToSort   = strpos($orderBy, '_') ? substr($orderBy, 0, strpos($orderBy, '_')) : $orderBy;
         $orderBy       = strpos($specialFields, ',' . $fieldToSort . ',') !== false ? ('t1.' . $orderBy) : ('t2.' . $orderBy);
         return $orderBy;
@@ -1115,7 +1134,8 @@ class testtaskModel extends model
      */
     public function getRuns(int $taskID, array $modules, string $orderBy, ?object $pager = null): array
     {
-        $orderBy = $this->addPrefixToOrderBy($orderBy);
+        $orderBy  = $this->addPrefixToOrderBy($orderBy);
+        $orderBy .= ',t1.id_asc';
 
         $runs = $this->dao->select("t2.*, t1.*, IF(t1.`caseVersion` = 0, t2.version, t1.`caseVersion`) AS `caseVersion`, COALESCE(t3.title, '') AS `storyTitle`, t2.status AS `caseStatus`, IF(t4.title IS NULL, t2.title, t4.title) AS title")->from(TABLE_TESTRUN)->alias('t1')
             ->leftJoin(TABLE_CASE)->alias('t2')->on('t1.case = t2.id')
@@ -1499,10 +1519,10 @@ class testtaskModel extends model
             /* 更新测试单中测试用例的执行结果。*/
             /* Update the execution results of the test case in testtask. */
             $run = new stdclass();
-            $run->status        = $caseResult == 'blocked' ? 'blocked' : 'normal';
-            $run->lastRunResult = $caseResult;
-            $run->lastRunner    = $this->app->user->account;
-            $run->lastRunDate   = $now;
+            $run->status         = $caseResult == 'blocked' ? 'blocked' : 'normal';
+            $run->lastRunResult  = $caseResult;
+            $run->lastRunner     = $this->app->user->account;
+            $run->lastRunDate    = $now;
             $this->dao->update(TABLE_TESTRUN)->data($run)->where('id')->eq($runID)->exec();
         }
 
@@ -1560,8 +1580,8 @@ class testtaskModel extends model
         $case->lastRunDate = $now;
 
         $run = new stdclass();
-        $run->lastRunner  = $this->app->user->account;
-        $run->lastRunDate = $now;
+        $run->lastRunner     = $this->app->user->account;
+        $run->lastRunDate    = $now;
 
         $this->loadModel('action');
         foreach($cases as $caseKey => $postCase)
@@ -2139,19 +2159,23 @@ class testtaskModel extends model
      */
     private function importRunOfUnitResult(object $case, int $caseID, object $testRun): int
     {
-        $testRun->case          = $caseID;
-        $testRun->version       = $case->version;
-        $testRun->lastRunner    = $case->lastRunner;
-        $testRun->lastRunDate   = $case->lastRunDate;
-        $testRun->lastRunResult = $case->lastRunResult;
+        $testRun->case           = $caseID;
+        $testRun->version        = $case->version;
+        $testRun->lastRunner     = $case->lastRunner;
+        $testRun->lastRunDate    = $case->lastRunDate;
+        $testRun->lastRunResult  = $case->lastRunResult;
 
         $testRunInfo = $this->dao->select('id')->from(TABLE_TESTRUN)->where('case')->eq($caseID)->andWhere('task')->eq($testRun->task)->fetch();
         if(isset($testRunInfo->id))
         {
-            $this->dao->update(TABLE_TESTRUN)->data($testRun)->where('id')->eq($testRunInfo->id)->exec();
+            /* $testRun 在循环外复用，order 只属于新增。更新时跳过，避免把上一轮的顺序写到已有记录上。 */
+            $this->dao->update(TABLE_TESTRUN)->data($testRun, 'order')->where('id')->eq($testRunInfo->id)->exec();
             return  $testRunInfo->id;
         }
+
+        $testRun->order = (int)$this->dao->select('MAX(`order`) AS `order`')->from(TABLE_TESTRUN)->where('task')->eq($testRun->task)->fetch('order') + 1;
         $this->dao->insert(TABLE_TESTRUN)->data($testRun)->exec();
+        unset($testRun->order);
         return dao::isError() ? 0 : $this->dao->lastInsertID();
     }
 
@@ -2686,5 +2710,47 @@ class testtaskModel extends model
 
         $branchPairs = $this->dao->select('id,name')->from(TABLE_BRANCH)->where('id')->in($branchIdList)->fetchPairs();
         return arrayUnion(array(BRANCH_MAIN => $this->lang->branch->main), $branchPairs);
+    }
+
+    /**
+     * 更新测试单中用例的排序。
+     * Update the order of cases in a testtask.
+     *
+     * @param  int    $sourceID
+     * @param  int    $targetID
+     * @param  string $type
+     * @access public
+     * @return bool
+     */
+    public function updateOrder(int $sourceID, int $targetID, string $type): bool
+    {
+        $source = $this->dao->select('id,task')->from(TABLE_TESTRUN)->where('id')->eq($sourceID)->fetch();
+        $target = $this->dao->select('id,task')->from(TABLE_TESTRUN)->where('id')->eq($targetID)->fetch();
+        if(!$source || !$target || $source->task != $target->task) return false;
+
+        $sortList = $this->dao->select('id')->from(TABLE_TESTRUN)
+            ->where('task')->eq($source->task)
+            ->orderBy('order_asc,id_asc')
+            ->fetchPairs('id', 'id');
+
+        $sortList    = array_keys($sortList);
+        $sourceIndex = array_search($sourceID, $sortList);
+        if($sourceIndex === false) return false;
+
+        $sourceData  = array_splice($sortList, $sourceIndex, 1);
+        $targetIndex = array_search($targetID, $sortList);
+        if($targetIndex === false) return false;
+
+        array_splice($sortList, $type == 'before' ? $targetIndex : ($targetIndex + 1), 0, $sourceData);
+
+        foreach($sortList as $order => $runID)
+        {
+            $this->dao->update(TABLE_TESTRUN)
+                ->set('`order`')->eq($order + 1)
+                ->where('id')->eq($runID)
+                ->exec();
+        }
+
+        return !dao::isError();
     }
 }
