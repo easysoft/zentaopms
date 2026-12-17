@@ -1,8 +1,61 @@
-/* 每个富文本字段共用原来的表单项，Markdown 源码和可直接显示的 HTML 一同保存。
+;/* 每个富文本字段共用原来的表单项，Markdown 源码和可直接显示的 HTML 一同保存。
  * Keep the original form control. Store the source on its HTML snapshot for lossless edits. */
 (function()
 {
     if(window.initEditorMarkdown) return;
+    const labels = editorMarkdownLabels;
+
+    /* Keep the stock editor, its form association, template menu and initial content. */
+    function prepare(editor, container)
+    {
+        const source = container.querySelector(':scope > textarea:not([name])');
+        if(!source || !editor.shadowRoot || typeof editor.getHTML !== 'function' || typeof editor.setHTML !== 'function') return false;
+        source.classList.add('editor-source');
+        source.setAttribute('aria-label', 'Markdown');
+        source.readOnly = editor.readonly;
+        container.dataset.editorMode = 'rich';
+        if(editor.getAttribute('size') === 'full') container.classList.add('editor-full');
+
+        if(!editor.readonly)
+        {
+            const toolbar = document.createElement('div');
+            toolbar.className = 'editor-formats flex items-center flex-wrap gap-1';
+            toolbar.dataset.loadError = labels.error;
+            const buttons = {rich: labels.rich, markdown: 'Markdown', preview: labels.preview, diagram: '+ Mermaid'};
+            for(const [mode, text] of Object.entries(buttons))
+            {
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.className = 'btn ghost size-sm';
+                button.dataset.format = mode;
+                button.textContent = text;
+                if(mode === 'diagram') button.title = labels.diagram;
+                toolbar.append(button);
+            }
+            const templates = container.querySelector(':scope > .btn-group.absolute.right-0');
+            if(templates)
+            {
+                templates.classList.remove('absolute', 'right-0');
+                templates.classList.add('ml-auto');
+                toolbar.append(templates);
+            }
+            container.insertBefore(toolbar, editor);
+        }
+
+        const preview = document.createElement('div');
+        preview.className = 'editor-preview article';
+        source.after(preview);
+        return true;
+    }
+
+    /* Use the same UMD loading convention as ZenEditor when Monaco is installed. */
+    async function loadMarked()
+    {
+        const amd = window.define && window.define.amd;
+        if(amd) window.define.amd = false;
+        try {return await $.getLib('marked');}
+        finally {if(amd) window.define.amd = amd;}
+    }
 
     const encoder = new TextEncoder();
     const decoder = new TextDecoder('utf-8', {fatal: true, ignoreBOM: true});
@@ -43,7 +96,7 @@
     async function loadParser()
     {
         if(parser) return;
-        const marked = await window.loadEditorLib('marked');
+        const marked = await loadMarked();
         if(parser) return;
         const renderer = new marked.Renderer();
         /* Treat inline HTML as text, including in previews before server-side purification. */
@@ -98,8 +151,9 @@
     function init(editor)
     {
         const container = editor.parentElement;
-        if(!container?.matches('.editor-container[data-editor-mode]') || container.dataset.formatsReady) return;
+        if(!container?.matches('.editor-container') || container.dataset.formatsReady) return;
         if(!editor.internals?.setFormValue || !editor.updateInputValue) return;
+        if(!prepare(editor, container)) return;
         container.dataset.formatsReady = 'true';
 
         const toolbar = container.querySelector('.editor-formats');

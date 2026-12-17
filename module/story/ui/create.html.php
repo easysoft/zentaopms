@@ -131,7 +131,5 @@ formGridPanel
     on::keyup('[name=keywords]',   "saveTmpInfo(e, 'Keywords')"),
     on::keyup('[name=spec]',       "saveTmpInfo(e, 'Spec')"),
     on::keyup('[name=verify]',     "saveTmpInfo(e, 'Verify')"),
-    on::change('[name=spec]',      "saveTmpInfo(e, 'Spec')"),
-    on::change('[name=verify]',    "saveTmpInfo(e, 'Verify')"),
     set::loadUrl($loadUrl)
 );

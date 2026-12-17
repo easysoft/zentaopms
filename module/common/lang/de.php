@@ -679,10 +679,6 @@ $lang->noResultsMatch     = "Keine weiteren Treffer!";
 $lang->searchMore         = "Weitere Treffer：";
 $lang->chooseUsersToMail  = "Choose users that will be notified.";
 $lang->noticePasteImg     = "Paste images here";
-$lang->editorRichText      = 'Rich Text';
-$lang->editorPreview       = 'Vorschau';
-$lang->editorInsertDiagram = 'Mermaid-Diagramm einfügen';
-$lang->editorLoadFailed    = 'Der Editor konnte nicht geladen werden. Bitte erneut versuchen.';
 $lang->pasteImgFail       = "Failed to paste images. Try again later.";
 $lang->pasteImgUploading  = "Uploading...";
 

@@ -679,10 +679,6 @@ $lang->noResultsMatch     = "Aucun résultat trouvé !";
 $lang->searchMore         = "Plus de résultats ：";
 $lang->chooseUsersToMail  = "Choisissez les utilisateurs à avertir.";
 $lang->noticePasteImg     = "Vous pouvez déposer des images dans l'éditeur.";
-$lang->editorRichText      = 'Texte enrichi';
-$lang->editorPreview       = 'Aperçu';
-$lang->editorInsertDiagram = 'Insérer un diagramme Mermaid';
-$lang->editorLoadFailed    = 'Impossible de charger l’éditeur. Veuillez réessayer.';
 $lang->pasteImgFail       = "Echec lors de la dépose des images. Essayez plus tard.";
 $lang->pasteImgUploading  = "Chargement...";
 

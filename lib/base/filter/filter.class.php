@@ -1138,7 +1138,7 @@ class baseFixer
             $htmlDef  = $purifierConfig->getHTMLDefinition(true);
 
             /*
-             * Keep mention metadata and the Markdown source alongside the filtered HTML.
+             * Keep mention metadata on span for every editor field in one request.
              * Register these before the first purify(); HTMLPurifier finalizes the
              * definition then, so later addAttribute() calls would be ignored.
              */
@@ -1147,7 +1147,6 @@ class baseFixer
                 'span|data-id|Text',
                 'span|data-type|Text',
                 'span|data-label|Text',
-                'div|data-zt-markdown|Text',
             );
 
             foreach($defaultAttributes as $attribute)

@@ -479,10 +479,6 @@ $lang->noResultsMatch    = "沒有匹配結果";
 $lang->searchMore        = "搜索此關鍵字的更多結果：";
 $lang->chooseUsersToMail = "選擇要發信通知的用戶...";
 $lang->noticePasteImg    = "可以在編輯器直接貼圖。";
-$lang->editorRichText      = '富文字';
-$lang->editorPreview       = '預覽';
-$lang->editorInsertDiagram = '插入 Mermaid 圖表';
-$lang->editorLoadFailed    = '編輯器載入失敗，請重試。';
 $lang->pasteImgFail      = "貼圖失敗，請稍後重試。";
 $lang->pasteImgUploading = "正在上傳圖片，請稍後...";
 

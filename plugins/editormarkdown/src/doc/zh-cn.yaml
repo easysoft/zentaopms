@@ -1,0 +1,13 @@
+name: "Markdown 和 Mermaid 编辑器扩展"
+code: editormarkdown
+type: extension
+author: "Local customization"
+desc: "为共用富文本字段增加独立的 Markdown 输入、预览和 Mermaid 图表显示，兼容原有富文本。"
+site: ""
+license: "ZPL-1.2 or AGPL-3.0"
+releases:
+  1.0.0:
+    zentao:
+      compatible: "22.7"
+      incompatible: ""
+    changelog: "为禅道开源版 22.7 提供独立插件，沿用原有字段。"

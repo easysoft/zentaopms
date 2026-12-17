@@ -18,6 +18,7 @@ class helper
 
 $app = new class
 {
+    public function getExtensionRoot() {return dirname(__DIR__, 2) . '/plugins/editormarkdown/src/extension/';}
     public function getWebRoot() {return 'www/';}
     public function getClientLang() {return 'zh-cn';}
     public function getModuleName() {return 'story';}
@@ -26,7 +27,7 @@ $app = new class
     public function loadClass($name, $static) {require_once dirname(__DIR__, 2) . "/lib/$name/$name.class.php";}
 };
 $config = (object)array('edition' => 'open', 'vision' => 'rnd', 'clientCache' => false, 'debug' => 0, 'webRoot' => 'www/', 'framework' => (object)array('purifier' => true));
-$lang = (object)array('noticePasteImg' => '', 'editorRichText' => '富文本', 'editorPreview' => '预览', 'editorInsertDiagram' => '插入图表', 'editorLoadFailed' => '加载失败');
+$lang = (object)array('noticePasteImg' => '');
 $lang->user = (object)array('saveTemplate' => '保存为模板', 'applyTemplate' => '应用模板', 'tplContentNotEmpty' => '', 'confirmDeleteTemplate' => '');
 
 require $root . '/lib/base/filter/filter.class.php';
@@ -40,6 +41,18 @@ $marker = 'data-zt-markdown="' . base64_encode($source) . '"';
 $config->allowedTags = '';
 $_POST['spec']   = '<p><strong>原文</strong></p>';
 $_POST['verify'] = "<div $marker><h2>验收</h2><p><strong>通过</strong> ✅</p><pre><code class=\"language-mermaid\">flowchart LR\n    A --&gt; B\n</code></pre></div>";
+$pluginRoot = $app->getExtensionRoot() . 'custom/common/ext/';
+require $pluginRoot . 'lang/zh-cn/editormarkdown.php';
+require $pluginRoot . 'config/editormarkdown.php';
+$common = new class($app, $config)
+{
+    public function __construct(public $app, public $config) {}
+    public function boot()
+    {
+        include $this->app->getExtensionRoot() . 'custom/common/ext/model/hook/sendheader.editormarkdown.php';
+    }
+};
+$common->boot();
 $fixer = new class('post') extends baseFixer
 {
     protected $rawconfig = array('spec' => array('control' => 'editor'), 'verify' => array('control' => 'editor'));
@@ -69,14 +82,29 @@ function field(array $props): string
 <body>
 <div id="result">Running…</div>
 <form>
+    <input type="hidden" name="tmpSpec">
+    <input type="hidden" name="tmpVerify">
     描述 <?= field(array('name' => 'spec', 'value' => $story->spec, 'templateType' => 'story')) ?>
     验收标准 <?= field(array('name' => 'verify')) ?>
     评论 <?= field(array('name' => 'comment', 'value' => $saved)) ?>
 </form>
 只读 <?= field(array('readonly' => true, 'value' => $saved)) ?>
+原生 Markdown <?= field(array('name' => 'nativeMarkdown', 'markdown' => true, 'value' => $source)) ?>
 <div id="detail" class="article"></div>
+<pre id="plain"><code class="language-mermaid">flowchart LR
+    A --&gt; B</code></pre>
 <script src="lib/zin/wg/editor/js/v1.js"></script>
-<script src="lib/zin/wg/editor/js/markdown.js"></script>
+<?php
+$ctx = zin\context();
+if(empty($ctx->pageCSS['editorMarkdown']) || empty($ctx->pageJS['editorMarkdown']) || empty($ctx->pageJS['editorMarkdownDiagrams'])) throw new RuntimeException('Zin resources not registered.');
+?>
+<style><?= $ctx->pageCSS['editorMarkdown'] ?></style>
+<script><?= $ctx->pageJS['editorMarkdownDiagrams'] ?></script>
+<script>
+<?= zin\js::defineVar('editorMarkdownLabels', $ctx->jsVars['editorMarkdownLabels']) ?>
+<?= $ctx->pageJS['editorMarkdown'] ?>
+</script>
+<script src="plugins/editormarkdown/src/extension/custom/story/ext/js/create/editormarkdown.ui.js"></script>
 <script src="www/js/zui3/zen-editor/zeneditor.js"></script>
 <script>
 document.body.dataset.loadedEditor = true;
@@ -108,10 +136,13 @@ async function selectMode(field, mode)
 
 async function run()
 {
-    const [spec, verify, comment, view] = document.querySelectorAll('.editor-container');
+    const [spec, verify, comment, view, native] = document.querySelectorAll('.editor-container');
     const input = verify.querySelector('textarea');
     const editor = verify.querySelector('zen-editor');
     await waitFor(() => view.querySelector('img.zt-mermaid') && comment.dataset.editorMode === 'markdown', 'Read-only Mermaid');
+    await waitFor(() => native.dataset.editorMode === 'markdown', 'Native Markdown initialization');
+    check(await native.querySelector('zen-editor').getHTML() === source, 'Native Markdown must remain plain text');
+    check(spec.querySelector('[data-format="rich"]').textContent === '富文本', 'Localized toolbar');
     check(!view.querySelector('button') && comment.querySelector('textarea').value === source, 'Source restoration');
     check(new FormData(form).get('comment') === saved, 'Resubmitting an unchanged Markdown field');
     check(spec.dataset.editorMode === 'rich' && verify.dataset.editorMode === 'rich', 'Rich text default');
@@ -133,10 +164,14 @@ async function run()
     const value = data.get('verify');
     check(data.get('spec') === rich && data.getAll('verify').length === 1, 'Independent form fields');
     check(value === await editor.getHTML() && value.includes('data-zt-markdown=') && !value.includes('data:image/svg'), 'Saved HTML');
+    input.dispatchEvent(new Event('change', {bubbles: true}));
+    check(form.elements.tmpVerify.value === value, 'Parent story field restoration');
+    check(spec.querySelector('.editor-formats .btn-group'), 'Retain story templates');
     const detail = document.getElementById('detail');
     detail.innerHTML = value;
     await waitFor(() => detail.querySelector('img.zt-mermaid'), 'Dynamic detail page');
 
+    check(document.querySelector('#plain code.language-mermaid'), 'Keep unrelated code blocks');
     await editor.setHTML('<p>Rich</p>');
     check(verify.dataset.editorMode === 'rich', 'Apply rich text template');
     await editor.setHTML(value);

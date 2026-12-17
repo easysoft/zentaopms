@@ -2,6 +2,8 @@
 declare(strict_types=1);
 namespace zin;
 
+require_once dirname(__DIR__) . DS . 'textarea' . DS . 'v1.php';
+
 class editor extends wg
 {
     protected static $version = '0.13.3'; // Keep in sync with ZenEditor release.
@@ -61,7 +63,6 @@ class editor extends wg
     {
         $version = self::$version;
         $content = file_get_contents(__DIR__ . DS . 'js' . DS . 'v1.js');
-        $content .= file_get_contents(__DIR__ . DS . 'js' . DS . 'markdown.js');
         $content .= "window.loadZenEditor('zen-editor/zeneditor.js?v=$version');";
         return $content;
     }
@@ -84,7 +85,7 @@ class editor extends wg
 
         return btnGroup
         (
-            setClass('ml-auto'),
+            setClass('absolute right-0'),
             btn
             (
                 setClass('ghost border-l border-r border-light'),
@@ -96,27 +97,6 @@ class editor extends wg
                 btn($lang->user->applyTemplate, setClass('ghost')),
                 set::items(array('url' => createLink('user', 'ajaxGetTemplates', "editor=$editor&type=$type")))
             )
-        );
-    }
-
-    /**
-     * 每个编辑器独立选择输入格式。
-     * Keep the format switch local to this field, including in modal forms.
-     */
-    protected function buildToolbar(): node
-    {
-        global $lang;
-        $templateType = $this->prop('templateType');
-
-        return div
-        (
-            setClass('editor-formats flex items-center flex-wrap gap-1'),
-            setData('load-error', $lang->editorLoadFailed),
-            h::button(set::type('button'), setClass('btn ghost size-sm'), setData('format', 'rich'), $lang->editorRichText),
-            h::button(set::type('button'), setClass('btn ghost size-sm'), setData('format', 'markdown'), 'Markdown'),
-            h::button(set::type('button'), setClass('btn ghost size-sm'), setData('format', 'preview'), $lang->editorPreview),
-            h::button(set::type('button'), setClass('btn ghost size-sm'), setData('format', 'diagram'), set::title($lang->editorInsertDiagram), '+ Mermaid'),
-            $templateType ? $this->buildTemplate($this->prop('name'), $templateType) : null
         );
     }
 
@@ -192,23 +172,21 @@ class editor extends wg
         if(empty($children)) $editor->setProp('initial-content', htmlspecialchars($initialContent ? $initialContent : '', ENT_COMPAT | ENT_SUBSTITUTE | ENT_HTML5, null, true));
         else                 $editor->add(h('article', set('slot', 'content'), $initialContent ? html($initialContent) : null, $children));
 
+        $templateType = $this->prop('templateType');
+
         return div
         (
             setClass('editor-container p-px mt-px rounded relative', $this->prop('readonly') ? 'is-readonly' : ''),
-            setData('editor-mode', 'rich'),
-            $props['size'] === 'full' ? setClass('editor-full h-full') : setClass('h-auto'),
+            $props['size'] === 'full' ? setStyle('height', '100%') : setClass('h-auto'),
             h::css(static::$css . $addCss), // Inject CSS on page, for tippy menus.
-            $this->prop('readonly') ? null : $this->buildToolbar(),
+            $templateType ? $this->buildTemplate($this->prop('name'), $templateType) : null,
             $editor,
-            h::textarea
+            textarea
             (
-                setClass('form-control editor-source'),
-                set('aria-label', 'Markdown'),
-                set::readonly($this->prop('readonly')),
+                $this->prop('value'),
                 set::rows(1),
-                $initialContent
+                set::size($props['size'])
             ),
-            div(setClass('editor-preview article')),
             input
             (
                 set::name('uid'),

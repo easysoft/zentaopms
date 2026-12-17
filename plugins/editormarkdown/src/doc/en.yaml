@@ -1,0 +1,13 @@
+name: "Markdown and Mermaid for ZenEditor"
+code: editormarkdown
+type: extension
+author: "Local customization"
+desc: "Adds per-field Markdown editing, preview and Mermaid diagrams to the shared editor."
+site: ""
+license: "ZPL-1.2 or AGPL-3.0"
+releases:
+  1.0.0:
+    zentao:
+      compatible: "22.7"
+      incompatible: ""
+    changelog: "Initial standalone extension for ZenTao Open Source 22.7."

@@ -680,10 +680,6 @@ $lang->noResultsMatch    = "没有匹配结果";
 $lang->searchMore        = "搜索此关键字的更多结果：";
 $lang->chooseUsersToMail = "选择要发信通知的用户...";
 $lang->noticePasteImg    = "可以在编辑器直接贴图。";
-$lang->editorRichText      = '富文本';
-$lang->editorPreview       = '预览';
-$lang->editorInsertDiagram = '插入 Mermaid 图表';
-$lang->editorLoadFailed    = '编辑器加载失败，请重试。';
 $lang->pasteImgFail      = "贴图失败，请稍后重试。";
 $lang->pasteImgUploading = "正在上传图片，请稍后...";
 

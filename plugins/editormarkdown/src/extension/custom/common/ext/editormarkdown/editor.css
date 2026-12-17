@@ -1,0 +1,24 @@
+.editor-formats {padding: 4px 6px; border-bottom: 1px solid var(--color-border);}
+.editor-formats [aria-pressed="true"] {color: var(--color-primary-600); background: var(--color-primary-100);}
+.editor-formats[aria-busy="true"] {cursor: progress;}
+.editor-container:not([data-formats-ready]) > .editor-formats,
+.editor-container[data-editor-mode="rich"] > .editor-formats [data-format="preview"],
+.editor-container:not([data-editor-mode="markdown"]) > .editor-formats [data-format="diagram"],
+.editor-container:not([data-editor-mode="preview"]) > .editor-preview,
+[data-loaded-editor] .editor-container[data-editor-mode]:not([data-editor-mode="rich"]) > zen-editor {display: none;}
+[data-loaded-editor] .editor-container[data-editor-mode="markdown"] > .editor-source {
+    display: block;
+    width: 100%;
+    height: 14rem;
+    max-height: 70vh;
+    padding: 10px 12px;
+    font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    line-height: 1.6;
+    resize: vertical;
+    tab-size: 4;
+    border: 0;
+}
+.editor-container > .editor-preview {padding: 10px 12px; min-height: 142px; overflow: auto; overflow-wrap: anywhere;}
+.editor-container.is-readonly > .editor-preview {padding: 0; min-height: 0;}
+.editor-container.editor-full {display: flex; flex-direction: column;}
+[data-loaded-editor] .editor-container.editor-full > :is(zen-editor, .editor-source, .editor-preview) {flex: 1; min-height: 0; max-height: none; resize: none;}
