@@ -563,7 +563,8 @@ class fileModel extends model
     public function setPathName(string|int $fileID, string $extension): string
     {
         $sessionID  = session_id();
-        $randString = substr($sessionID, mt_rand(0, strlen($sessionID) - 5), 3);
+        /* API requests authenticated by token have no session, session_id() is empty. */
+        $randString = strlen($sessionID) >= 5 ? substr($sessionID, mt_rand(0, strlen($sessionID) - 5), 3) : substr(bin2hex(random_bytes(4)), 0, 3);
         return date('Ym/dHis', $this->now) . $fileID . mt_rand(0, 10000) . $randString . '.' . $extension;
     }
 
