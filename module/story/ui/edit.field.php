@@ -13,6 +13,10 @@ $planCount      = !empty(data('story.planTitle')) ? count(data('story.planTitle'
 $multiplePlan   = (data('product.type') != 'normal' && empty(data('story.branch')) && $planCount > 1) || ($storyType != 'story');
 $showPlan       = $config->vision == 'or' ? false : true;
 
+/* The form submits a single upload UID for all of its editors. */
+$editorUID      = uniqid();
+data('storyEditEditorUID', $editorUID);
+
 $minStage    = data('story.stage') ?: '';
 $stageList   = implode(',', array_keys($lang->story->stageList));
 $minStagePos = $minStage ? strpos($stageList, $minStage) : false;
@@ -97,8 +101,8 @@ if(empty($canEditContent))
 }
 else
 {
-    $fields->field('spec')->control('editor')->value(data('story.spec'));
-    $fields->field('verify')->control('editor')->value(data('story.verify'));
+    $fields->field('spec')->control('editor', array('uid' => $editorUID))->value(data('story.spec'));
+    $fields->field('verify')->control('editor', array('uid' => $editorUID))->value(data('story.verify'));
 }
 
 $fields->field('twins')

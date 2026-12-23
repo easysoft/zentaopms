@@ -65,6 +65,7 @@ detailForm
 (
     setID('dataform'),
     set::ajax(array('beforeSubmit' => jsRaw('clickSubmit'))),
+    set::comment(array('control' => array('control' => 'editor', 'uid' => data('storyEditEditorUID')))),
     on::change('[name=parent]', 'loadGrade'),
     on::change('[name=grade]', 'checkGrade'),
     $actions ? set::actions($actions) : null,

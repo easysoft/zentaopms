@@ -3,7 +3,8 @@ namespace zin;
 
 global $lang, $config;
 
-$fields = defineFieldList('story.change');
+$fields    = defineFieldList('story.change');
+$editorUID = uniqid();
 
 $fields->field('reviewer')
     ->width('full')
@@ -61,7 +62,7 @@ $fields->field('title')
 $storyType = data('story.type') ? data('story.type') : 'story';
 
 $fields->field('lastEditedDate')->width('1/3')->control('hidden')->value(data('story.lastEditedDate'))->skipCustomUI();
-$fields->field('spec')->required(strpos(",{$config->{$storyType}->change->requiredFields},", ",spec,") !== false)->width('full')->control(array('control' => 'editor', 'value' => data('fields.spec.default')));
+$fields->field('spec')->required(strpos(",{$config->{$storyType}->change->requiredFields},", ",spec,") !== false)->width('full')->control('editor', array('uid' => $editorUID, 'value' => data('fields.spec.default')));
 
 $pageFields = data('fields') ? data('fields') : $config->story->form->change;
 unset($pageFields['reviewer'], $pageFields['title'], $pageFields['color'], $pageFields['status'], $pageFields['lastEditedDate'], $pageFields['spec']);
@@ -71,12 +72,13 @@ foreach($pageFields as $field => $attr)
     $fieldName = zget($attr, 'name', $field);
     $control   = array();
     $control['type'] = !empty($attr['control']) ? $attr['control'] : 'input';
+    if($control['type'] === 'editor') $control['uid'] = $editorUID;
     if(!empty($attr['options'])) $control['items'] = $attr['options'];
 
     $fields->field($fieldName)->label(!empty($attr['title']) ? $attr['title'] : null)->required($attr['required'])->width('full')->control($control)->value($attr['default']);
 }
 
-$fields->field('comment')->label($lang->comment)->width('full')->control('editor');
+$fields->field('comment')->label($lang->comment)->width('full')->control('editor', array('uid' => $editorUID));
 
 $files = data('story.files') ?: null;
 if(!empty($files))
